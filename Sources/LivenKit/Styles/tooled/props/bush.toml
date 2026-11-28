@@ -1,4 +1,4 @@
-about = "a bush in the Tooled manner: a low mound wider than it is tall, three lobed leaf-green masses cut with the line and parted by it, the back one given the light edge, sitting on the ground with no trunk, lobed along its top, struck with rows of small cups and with seven barn-red berries on it; rigged to sway in the wind and grow"
+about = "a bush in the Tooled manner: a low mound wider than it is tall, five leaf-green clumps of leaves cut with the line, each edged all round with small pointed leaf tips and struck with rows of small cups, on a fan of short walnut stems that meet at the ground with no trunk, with seven barn-red berries on it; rigged to sway in the wind and grow"
 category = "plants"
 label = "bush"
 height = 240
@@ -6,28 +6,29 @@ lines = "scale"
 
 [params]
 
-# The bush in Tooled, every piece cut with the line and the back mass given the light edge (`manner.md`, "People,
-# animals and plants"): a low mound, wider than it is tall, standing on y = 114 as every plant's foot with no trunk
-# under it, so it is not a tree's crown fallen to the ground. Three lobed masses make it, one behind spanning the
-# whole width and two in front, one at each side, all leaf-green and parted by the cut line, each lobed along its top
-# with shallow lobes, never a row of discs, and each struck with staggered rows of small cups at the fine width, the
-# marks following the growth. Its accent is the fruit: seven barn-red berries on the front. The whole bush is one
-# part jointed at its base and the berries another, so `sway` leans it from the ground and the berries with it a beat
+# The bush in Tooled, every piece cut with the line and the first clump given the light edge (`manner.md`, "People,
+# animals and plants"): a low mound, wider than it is tall, standing on y = 114 as every plant's foot. What makes it a
+# bush and not a blob is what it is made of: five clumps of leaves, each an oval edged all round with small pointed
+# leaf tips, two behind, one higher than the other so the top is uneven, and three in front of them, low, all
+# leaf-green and parted by the cut line, each struck with rows of small cups at the fine width, the marks following
+# the growth; and under them a fan of five short walnut stems that meet at one point on the ground, with no trunk,
+# showing between the clumps at the foot. Its accent is the fruit: seven barn-red berries. The whole bush is one part
+# jointed at its base and the berries another, so `sway` leans it from the ground and the berries with it a beat
 # behind, and `grow` rises from the foot.
 
-[template.piece]           # a piece written in the prop's own space
+[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
 kind = "path"
-box = [1, 1]
-size = [1, 1]
+box = [240, 240]
+size = [240, 240]
 at = [0, 0]
 stroke = "line"
 stroke_width = "line"
 
 [template.cup]             # a cup, a fine stroke struck on a mass; `at` sets where
 kind = "path"
-box = [1, 1]
-size = [1, 1]
-d = "M -4 0 C -2 4 2 4 4 0"
+box = [8, 6]
+size = [8, 6]
+d = "M 0 3 C 2 7 6 7 8 3"
 stroke = "line"
 stroke_width = "fine"
 
@@ -57,144 +58,172 @@ span = 2.4
 crown = { at = 0, dur = 1.8, scale = [0.4, 0.02] }
 fruit = { at = 0.6, dur = 1.5, scale = 0.05 }
 
-# ---- the mound: the back mass across the whole width with the light edge, then the two front masses, each with its cups
+# ---- the stems, drawn first: a fan from the foot, each a wedge to its tip under a clump
 
 [[shape]]
-id = "mass-back"
+id = "stems"
 in = "crown"
 like = "piece"
-d = "M -98 114 C -102 84 -92 56 -74 40 C -72 22 -54 8 -38 16 C -30 -2 -6 -8 10 6 C 24 -6 48 -2 58 16 C 76 10 92 28 90 50 C 102 62 104 90 98 114 Z"
-color = "leaf"
+stroke_width = "detail"
+d = "M 117.5 234 Q 91.8 218 74.7 210.2 L 77.3 205.8 Q 95.4 218 122.5 234 Z M 115.9 234 Q 103.9 215 95.9 203.4 L 100.1 200.6 Q 109.7 215 124.1 234 Z M 115 234 Q 116.5 214 117.5 200 L 122.5 200 Q 123.5 214 125 234 Z M 115.9 234 Q 130.3 215 139.9 200.6 L 144.1 203.4 Q 136.1 215 124.1 234 Z M 117.5 234 Q 144.6 218 162.7 205.8 L 165.3 210.2 Q 148.2 218 122.5 234 Z"
+color = "walnut"
+
+# ---- the clumps: two behind, the left the higher and with the light edge, then three in front, each with its cups
+
+[[shape]]
+id = "clump-back-1"
+in = "crown"
+like = "piece"
 edge = true
-
-[[shape]]
-in = "crown"
-like = "cup"
-each = 5
-at = "= [-40 + i * 24, 30]"
-
-[[shape]]
-in = "crown"
-like = "cup"
-each = 4
-at = "= [-28 + i * 24, 44]"
-
-[[shape]]
-in = "crown"
-like = "cup"
-each = 2
-at = "= [60 + i * 20, 60]"
-
-[[shape]]
-id = "mass-left"
-in = "crown"
-like = "piece"
-d = "M -98 114 C -98 92 -88 70 -70 62 C -66 46 -46 38 -32 50 C -16 40 4 48 8 66 C 24 66 38 82 36 100 L 38 114 Z"
+d = "M 86.3 130.4 C 85.6 124.2 95.1 122.2 100 119.4 C 104.9 122.2 114.4 124.2 113.7 130.4 C 117.4 125 126.5 128.1 132.4 128.3 C 134.4 133 140.7 139.3 135.8 144 C 142.6 141.5 147.7 148.5 152.4 151.6 C 150.7 156.4 151.5 164.6 144.2 166 C 151.5 167.4 150.7 175.6 152.4 180.4 C 147.7 183.5 142.6 190.5 135.8 188 C 140.7 192.7 134.4 199 132.4 203.7 C 126.5 203.9 117.4 207 113.7 201.6 C 114.4 207.8 104.9 209.8 100 212.6 C 95.1 209.8 85.6 207.8 86.3 201.6 C 82.6 207 73.5 203.9 67.6 203.7 C 65.6 199 59.3 192.7 64.2 188 C 57.4 190.5 52.3 183.5 47.6 180.4 C 49.3 175.6 48.5 167.4 55.8 166 C 48.5 164.6 49.3 156.4 47.6 151.6 C 52.3 148.5 57.4 141.5 64.2 144 C 59.3 139.3 65.6 133 67.6 128.3 C 73.5 128.1 82.6 125 86.3 130.4 Z"
 color = "leaf"
 
 [[shape]]
 in = "crown"
 like = "cup"
-each = 4
-at = "= [-62 + i * 24, 78]"
-
-[[shape]]
-in = "crown"
-like = "cup"
-each = 4
-at = "= [-74 + i * 24, 94]"
-
-[[shape]]
-id = "mass-right"
-in = "crown"
-like = "piece"
-d = "M 48 114 C 46 98 54 84 66 80 C 68 66 84 60 92 72 C 102 80 102 98 98 114 Z"
-color = "leaf"
+each = 3
+at = "= [-46 + i * 22, 20]"
 
 [[shape]]
 in = "crown"
 like = "cup"
 each = 2
-at = "= [66 + i * 20, 98]"
+at = "= [-34 + i * 24, 56]"
 
-# ---- the fruit: seven berries on the front
+[[shape]]
+id = "clump-back-2"
+in = "crown"
+like = "piece"
+d = "M 144.6 145.9 C 145.1 140.7 155.5 140.1 161.2 138.4 C 165.8 141.4 175.2 144.5 173.3 149.5 C 178.2 145.8 186.7 150.1 192.6 151.5 C 193.5 155.9 197.9 162.6 191.9 165.5 C 199.1 165 201.7 172.2 205 176 C 201.7 179.8 199.1 187 191.9 186.5 C 197.9 189.4 193.5 196.1 192.6 200.5 C 186.7 201.9 178.2 206.2 173.3 202.5 C 175.2 207.5 165.8 210.6 161.2 213.6 C 155.5 211.9 145.1 211.3 144.6 206.1 C 141.7 210.9 131.7 208.9 125.5 209 C 122.6 205.1 115.2 199.8 119.4 195.7 C 113 197.9 107.1 191.8 102.2 189.1 C 103.5 184.7 102.5 177.2 109.5 176 C 102.5 174.8 103.5 167.3 102.2 162.9 C 107.1 160.2 113 154.1 119.4 156.3 C 115.2 152.2 122.6 146.9 125.5 143 C 131.7 143.1 141.7 141.1 144.6 145.9 Z"
+color = "leaf"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 3
+at = "= [16 + i * 22, 36]"
+
+[[shape]]
+id = "clump-left"
+in = "crown"
+like = "piece"
+d = "M 47.8 178.8 C 47.2 174.7 55.6 173.2 60 171.3 C 64.4 173.2 72.8 174.7 72.2 178.8 C 75.6 175.4 83.5 178 88.6 178.5 C 90.2 181.9 95.3 186.8 90.9 189.7 C 96.7 188.5 100.4 194 103.8 196.7 C 101.9 200 101.2 206 95.2 206.3 C 100.7 208 98.4 213.8 98.6 217.4 C 94 219 87.8 223.3 82.9 220.9 C 85.6 224.6 78.4 228.1 75.2 230.9 C 70.2 230.1 61.5 230.7 60 226.7 C 58.5 230.7 49.8 230.1 44.8 230.9 C 41.6 228.1 34.4 224.6 37.1 220.9 C 32.2 223.3 26 219 21.4 217.4 C 21.6 213.8 19.3 208 24.8 206.3 C 18.8 206 18.1 200 16.2 196.7 C 19.6 194 23.3 188.5 29.1 189.7 C 24.7 186.8 29.8 181.9 31.4 178.5 C 36.5 178 44.4 175.4 47.8 178.8 Z"
+color = "leaf"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 3
+at = "= [-84 + i * 22, 66]"
+
+[[shape]]
+id = "clump-right"
+in = "crown"
+like = "piece"
+d = "M 179 181.1 C 179.9 177.3 188.3 177.3 193 176.4 C 196.3 178.8 203.6 181.6 201.5 185.2 C 205.8 182.7 212.2 186.3 216.7 187.6 C 217 190.9 219.9 196.2 214.8 198.1 C 220.6 198 222 203.5 224.2 206.5 C 221.3 209.2 218.5 214.4 212.8 213.7 C 217.3 216.1 213.1 221 212 224.2 C 207.2 225 200 227.8 196.4 224.8 C 197.5 228.6 189.6 230.5 185.7 232.5 C 181.3 231 173.1 230 173.2 226.2 C 170.4 229.6 162.6 227.6 157.7 227.4 C 155.8 224.4 150.4 220.1 154.1 217.2 C 148.8 218.6 144.7 213.7 141 211.4 C 142.5 208.2 142.5 202.6 148.1 202 C 142.7 200.7 144.2 195.2 143.6 191.9 C 147.7 190.1 153 185.8 158 187.8 C 155 184.5 161.4 180.9 164.1 178.1 C 169 178.5 177.2 177.5 179 181.1 Z"
+color = "leaf"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 3
+at = "= [38 + i * 22, 68]"
+
+[[shape]]
+id = "clump-front"
+in = "crown"
+like = "piece"
+d = "M 110.9 183.9 C 110.3 180.9 118 179.2 122 177.7 C 126 179.2 133.7 180.9 133.1 183.9 C 136.1 181.7 142.7 184.8 146.9 186.1 C 147.8 189.2 150.6 194.5 146.9 196 C 151.2 196.3 151.9 201.9 153 205 C 150.1 207.4 146 212.2 141.9 211.1 C 144.4 213.7 138.5 217.5 135.8 220.1 C 131.3 220 123.3 220.8 122 217.9 C 120.7 220.8 112.7 220 108.2 220.1 C 105.5 217.5 99.6 213.7 102.1 211.1 C 98 212.2 93.9 207.4 91 205 C 92.1 201.9 92.8 196.3 97.1 196 C 93.4 194.5 96.2 189.2 97.1 186.1 C 101.3 184.8 107.9 181.7 110.9 183.9 Z"
+color = "leaf"
+
+# ---- the fruit: seven berries, two on each side clump, one on the front and two on the back
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [-72, 78]
+at = [-76, 76]
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [-36, 92]
+at = [-46, 88]
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [0, 78]
+at = [50, 78]
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [36, 92]
+at = [76, 90]
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [-20, 58]
+at = [2, 78]
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [78, 90]
+at = [-30, 30]
 
 [[shape]]
 in = "fruit"
 like = "berry"
-at = [28, 104]
+at = [38, 42]
 
-[form.small]               # for a use under 80 px: the back mass and one front mass, no cups, and three berries larger
-height = 240
+[form.small]               # for a use under 80 px: three stems, one clump behind and two in front, their leaf tips
+height = 240               # fewer and larger, no cups, and three berries larger
 under = 80
 
 [[form.small.shape]]
 like = "piece"
-d = "M -98 114 C -102 84 -92 56 -74 40 C -72 22 -54 8 -38 16 C -30 -2 -6 -8 10 6 C 24 -6 48 -2 58 16 C 76 10 92 28 90 50 C 102 62 104 90 98 114 Z"
-color = "leaf"
-edge = true
+d = "M 116.9 234 Q 99.8 219 88.4 212 L 91.6 208 Q 104.2 219 123.1 234 Z M 115 234 Q 116.5 216 117.5 204 L 122.5 204 Q 123.5 216 125 234 Z M 116.9 234 Q 135.8 219 148.4 208 L 151.6 212 Q 140.2 219 123.1 234 Z"
+color = "walnut"
 
 [[form.small.shape]]
 like = "piece"
-d = "M -98 114 C -98 92 -88 70 -70 62 C -66 46 -46 38 -32 50 C -16 40 4 48 8 66 C 24 66 38 82 36 100 L 38 114 Z"
+edge = true
+d = "M 98.7 133.7 C 97.4 126.7 112.3 124.3 120 121.2 C 127.7 124.3 142.6 126.7 141.3 133.7 C 147.4 127.8 161.4 131.9 170.4 132.6 C 173.2 138 182.1 145.9 173.8 150.7 C 184.7 148.6 191.1 157.3 197.2 161.5 C 193.8 166.8 192.5 176.3 181.2 176.7 C 191.7 179.5 187.6 188.7 187.9 194.4 C 179.9 197 169 203.8 160 199.6 C 165.1 205.9 152.4 211.3 146.8 215.8 C 137.9 214.6 122.6 215.5 120 208.6 C 117.4 215.5 102.1 214.6 93.2 215.8 C 87.6 211.3 74.9 205.9 80 199.6 C 71 203.8 60.1 197 52.1 194.4 C 52.4 188.7 48.3 179.5 58.8 176.7 C 47.5 176.3 46.2 166.8 42.8 161.5 C 48.9 157.3 55.3 148.6 66.2 150.7 C 57.9 145.9 66.8 138 69.6 132.6 C 78.6 131.9 92.6 127.8 98.7 133.7 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "piece"
+d = "M 46 182.8 C 44.9 178.5 56.1 176.3 62 174.3 C 67.9 176.3 79.1 178.5 78 182.8 C 82.6 179.6 92.4 183.8 98.5 185.5 C 99.8 189.6 104 196.6 98 198.8 C 104.9 199.1 105.8 206.5 107.5 210.6 C 103.2 213.8 97.2 220.3 90.9 218.7 C 94.8 222.2 86.2 227.4 82.2 230.7 C 75.6 230.6 64 231.7 62 227.5 C 60 231.7 48.4 230.6 41.8 230.7 C 37.8 227.4 29.2 222.2 33.1 218.7 C 26.8 220.3 20.8 213.8 16.5 210.6 C 18.2 206.5 19.1 199.1 26 198.8 C 20 196.6 24.2 189.6 25.5 185.5 C 31.6 183.8 41.4 179.6 46 182.8 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "piece"
+d = "M 173.4 184.5 C 174.1 180.5 185.3 180.2 191.5 179.4 C 196.2 182 205.7 185.8 203 189.4 C 208.5 187.3 215.9 192.5 220.8 195 C 220.4 198.9 221.6 205.8 215.3 206.8 C 221.4 208.1 219.4 215 219.4 218.9 C 214.2 221.1 206.2 226 200.9 223.6 C 203.2 227.4 193.3 230.7 188.3 233.1 C 182.2 232 171.1 231.1 170.9 227.1 C 167.4 230.5 157.1 227.8 151 226.9 C 148.6 223.3 142.7 217.3 147.7 214.7 C 141.2 215.2 138.2 208.5 135.5 205 C 138.6 201.5 142.4 195 148.8 195.8 C 144.1 193 150.7 187.3 153.6 183.8 C 159.8 183.2 170.4 180.9 173.4 184.5 Z"
 color = "leaf"
 
 [[form.small.shape]]
 like = "berry"
 size = 16
-at = [-62, 80]
+at = [-60, 82]
 
 [[form.small.shape]]
 like = "berry"
 size = 16
-at = [-14, 64]
+at = [4, 38]
 
 [[form.small.shape]]
 like = "berry"
 size = 16
-at = [66, 76]
+at = [62, 84]
 
-[form.mark]                # for a use under 32 px: the mound alone and one berry
+[form.mark]                # for a use under 32 px: one clump with nine leaf tips and one berry
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "piece"
-d = "M -98 114 C -102 84 -92 56 -74 40 C -72 22 -54 8 -38 16 C -30 -2 -6 -8 10 6 C 24 -6 48 -2 58 16 C 76 10 92 28 90 50 C 102 62 104 90 98 114 Z"
-color = "leaf"
 edge = true
+d = "M 92.4 130.7 C 91.2 123.3 110.2 120.3 120 117.2 C 129.8 120.3 148.8 123.3 147.6 130.7 C 154.9 124.6 172.6 129.6 183.4 131 C 187.6 137.1 198.9 146.6 190 151.9 C 202.2 150 210.4 160.6 217.2 165.8 C 213.8 172.1 212.2 183.7 199.6 184.4 C 211 187.5 205.9 198.8 205.5 205.4 C 196 208.9 182.3 217.2 172 212.9 C 177.3 219.7 161.2 226.3 153.8 231.3 C 142.7 230.3 123.2 231.4 120 224.2 C 116.8 231.4 97.3 230.3 86.2 231.3 C 78.8 226.3 62.7 219.7 68 212.9 C 57.7 217.2 44 208.9 34.5 205.4 C 34.1 198.8 29 187.5 40.4 184.4 C 27.8 183.7 26.2 172.1 22.8 165.8 C 29.6 160.6 37.8 150 50 151.9 C 41.1 146.6 52.4 137.1 56.6 131 C 67.4 129.6 85.1 124.6 92.4 130.7 Z"
+color = "leaf"
 
 [[form.mark.shape]]
 like = "berry"
 size = 26
-at = [-20, 64]
+at = [-20, 54]

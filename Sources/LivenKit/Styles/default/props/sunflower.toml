@@ -26,10 +26,10 @@ shadow = false
 at = [0, 49.71]
 size = [85.71, 128.57]
 
-[template.head]            # a piece of the bud, written in the prop's space
+[template.head]            # a piece of the bud, written in a 560 box: its own space plus 280
 kind = "path"
-box = [1, 1]
-size = [0.4286, 0.4286]
+box = [560, 560]
+size = [240.016, 240.016]
 shadow = false
 at = [0, 0]
 
@@ -120,7 +120,7 @@ color = "green"
 id = "bud"
 in = "bloom"
 like = "head"
-d = "M 0 -30 C -34 -48 -30 -112 0 -136 C 30 -112 34 -48 0 -30 Z"
+d = "M 280 250 C 246 232 250 168 280 144 C 310 168 314 232 280 250 Z"
 color = "yellow"
 opacity = 0
 
@@ -128,7 +128,7 @@ opacity = 0
 id = "bud-sepals"
 in = "bloom"
 like = "head"
-d = "M 0 -30 C -40 -40 -46 -84 -30 -110 C -20 -86 -12 -76 -4 -72 C -6 -94 -2 -112 4 -124 C 10 -106 12 -88 10 -72 C 18 -80 28 -90 32 -108 C 46 -82 40 -42 0 -30 Z"
+d = "M 280 250 C 240 240 234 196 250 170 C 260 194 268 204 276 208 C 274 186 278 168 284 156 C 290 174 292 192 290 208 C 298 200 308 190 312 172 C 326 198 320 238 280 250 Z"
 color = "green"
 opacity = 0
 

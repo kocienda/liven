@@ -80,7 +80,7 @@ And, with a picture of the sunflower from Tooled's first sheets: "Note that the 
 | `tree` | A trunk widest at its foot that forks into two limbs under one round, lobed crown, the crown much wider than the trunk and overlapping the limbs | a `bush`, which has no trunk; a `pine`, whose crown is pointed |
 | `pine` | A tall narrow cone of three tiers, each wider than the one above, pointed at its top, on a straight trunk that shows only at the foot | a `tree`, whose crown is round |
 | `palm` | A tall thin trunk ringed with bands and curved to one side, a burst of long drooping fronds from one point at its top, a cluster of coconuts under them | a `tree`, whose crown is a mass and whose trunk is straight |
-| `bush` | A low mound wider than it is tall, lobed along its top, sitting on the ground with no trunk, a few berries on it | a `tree`'s crown fallen to the ground: it is lower and wider, and stands on its own base |
+| `bush` | A low mound wider than it is tall, made of clumps of leaves each edged with small pointed leaf tips, its top uneven, on a fan of short stems that meet at the ground with no trunk, a few berries on it (redrawn 2026-11-28: a mound lobed along its top read as a blob) | a `tree`'s crown fallen to the ground: it is lower and wider, and stands on its own base |
 | `cactus` | An upright ribbed column with rounded top and two arms that leave it and turn straight up, spines along its ribs and a small flower on its crown | a `tree` (no crown) and a `pine` (no tiers) |
 | `seaweed` | Three long wavy ribbons rising from one holdfast on the sea floor, each with blades off it, taller than wide, no head and no crown | `grass`, a short tuft fanned from a point |
 

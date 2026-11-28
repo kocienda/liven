@@ -489,6 +489,43 @@ final class CastRigTests: XCTestCase {
         }
     }
 
+    /// What the Stage selects a member by is the box about its shapes' boxes, and the frame a member is drawn alone
+    /// on, its picture in the Cast among them, is fitted to the same. So every member's shapes' boxes hold what it
+    /// draws, to within a line's reach and a shadow's: a path written in a box of 1 by 1 draws well and is selected
+    /// as a point, which is how the plants first stood.
+    func testEveryMembersBoxesHoldWhatItDraws() throws {
+        for style in Self.styles {
+            for row in Self.rows {
+                let here = "\(row.name) in \(style)"
+                let url = try file(row.name, in: style)
+                let s = try loadDrawing(prop: url, style: style, size: 240)
+                let layout = s.layout(at: 0)
+                var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
+                for item in layout.items where item.drawn {
+                    for p in try XCTUnwrap(item.outline, here).corners {
+                        lo = (min(lo.x, p.x), min(lo.y, p.y))
+                        hi = (max(hi.x, p.x), max(hi.y, p.y))
+                    }
+                }
+                let image = try s.image(at: 0, scale: 1, ground: false)
+                let w = image.width, h = image.height
+                var bytes = [UInt8](repeating: 0, count: w * h * 4)
+                let ctx = try XCTUnwrap(CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+                var ink = (x0: w, y0: h, x1: -1, y1: -1)
+                for y in 0..<h { for x in 0..<w where bytes[(y * w + x) * 4 + 3] > 32 {
+                    ink = (min(ink.x0, x), min(ink.y0, y), max(ink.x1, x), max(ink.y1, y))
+                } }
+                XCTAssertGreaterThan(ink.x1, ink.x0, here)
+                let reach = 16.0
+                XCTAssertGreaterThanOrEqual(Double(ink.x0), lo.x - reach, "\(here): drawn past its boxes' left")
+                XCTAssertLessThanOrEqual(Double(ink.x1 + 1), hi.x + reach, "\(here): drawn past its boxes' right")
+                XCTAssertGreaterThanOrEqual(Double(ink.y0), lo.y - reach, "\(here): drawn past its boxes' top")
+                XCTAssertLessThanOrEqual(Double(ink.y1 + 1), hi.y + reach, "\(here): drawn past its boxes' bottom")
+            }
+        }
+    }
+
     func testEveryPoseDrawsAlone() throws {
         for style in Self.styles {
             for row in Self.rows {

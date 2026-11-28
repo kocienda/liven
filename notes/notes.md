@@ -7,8 +7,7 @@
 
 ## Bugs
 
-- When I activate liven, When it wasn't active and there are no open windows, it must offer the OS open file dialog.
-- The selection color must *always be high contrast with respect to the background color. Make this dynamic so it can never be wrong, even if the user changes the background color.
+
 
 
 ## Changes
