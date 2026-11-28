@@ -1,3 +1,9 @@
+## Cast notes
+
+- hammer needs to be sized to match wrench
+- move deafult background to #959579
+
+
 ## Bugs
 
 When I activate liven, When it wasn't active and there are no open windows, it must offer the OS open file dialogue.
