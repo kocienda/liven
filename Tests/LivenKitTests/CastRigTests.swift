@@ -399,11 +399,11 @@ final class CastRigTests: XCTestCase {
         "Plant": (["stem", "crown", "branch", "leaf", "bloom", "fruit", "root", "perch"], []),
     ]
 
-    /// The styles whose casts carry the contract.
-    static let styles = ["tooled", "default", "neomod"]
+    /// The styles whose casts carry the contract: every carried folder with a cast, read from the folders.
+    static let styles = StyleFolder.carried.filter { $0.props != nil }.map(\.name)
 
-    /// The styles whose casts are the whole built-in cast.
-    static let whole = ["tooled", "default"]
+    /// The styles whose casts are the whole built-in cast: the fallback chain's, those carried.
+    static let whole = StyleCast.fallback.folders.map(\.name)
 
     /// The people whose skin is the `skin` param.
     static let skinned = rows.filter { $0.params.contains("skin") }.map(\.name)
@@ -426,6 +426,7 @@ final class CastRigTests: XCTestCase {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
         XCTAssertEqual(BuiltInProps.names.sorted(), names)
+        try requireCarried("neomod")
         let neomod = try folder("neomod").members
         for name in names { XCTAssertTrue(neomod.contains(name), "`neomod` holds `\(name)`") }
     }
@@ -433,6 +434,7 @@ final class CastRigTests: XCTestCase {
     /// Each of Neomod's members that takes a skin, the fifteen people and the hands, paints its skin with `$skin`
     /// alone, never a skin role or a color written in, so a use's `with` or a scene's `skin` role changes all of it.
     func testNeomodsPeopleTakeTheirSkinByParam() throws {
+        try requireCarried("neomod")
         XCTAssertEqual(Self.skinned.sorted(), ["adult", "boy", "bust", "crowd", "desk-worker", "dude", "elder", "gal", "gent", "girl", "grandma", "grandpa", "kid", "lady", "neighbor", "neighbor-man", "neighbor-woman", "pointing-hand", "relative", "thumbs-up", "waving-hand"])
         for name in Self.skinned {
             let url = try file(name, in: "neomod")

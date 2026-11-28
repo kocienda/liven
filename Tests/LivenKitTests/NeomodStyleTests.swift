@@ -4,6 +4,8 @@ import XCTest
 /// `neomod`, the third carried style: the mid-century console look, one look with no twin, carried as a style folder
 /// and found, loaded and offered with no code naming it.
 final class NeomodStyleTests: XCTestCase {
+    override func setUpWithError() throws { try requireCarried("neomod") }
+
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     private func folder() throws -> StyleFolder { try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }) }

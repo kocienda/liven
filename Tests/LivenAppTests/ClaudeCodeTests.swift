@@ -49,7 +49,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) behaviors),Bash(\(liven) behaviors *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *),Bash(\(liven) words *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) sheet *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) behaviors),Bash(\(liven) behaviors *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *),Bash(\(liven) words *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)

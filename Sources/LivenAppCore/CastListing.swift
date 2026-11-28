@@ -32,7 +32,7 @@ public enum CastListing {
     }
 
     /// The built-in cast's categories, in the order their groups are listed.
-    public static let categories = ["people", "animals", "things", "tech", "signs", "plants"]
+    public static let categories = CastSheet.categories
     /// The groups of the members that name no category: a prop's, a picture's and a font's.
     public static let other = "other", pictures = "pictures", fonts = "fonts"
 

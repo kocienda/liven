@@ -76,9 +76,17 @@ public struct StyleFolder: Equatable {
         return ((values["palette"] as? [String: Any]) ?? [:]).compactMapValues { $0 as? String }
     }
 
-    /// The carried styles' folder, `Styles` in the engine's resource bundle; nil where the bundle is not found.
+    /// The environment variable that names another folder for the carried styles than the bundle's: `liven sheet`
+    /// sets it to the `Sources/LivenKit/Styles/` of the tree it was built from, so a sheet is never of a stale cast,
+    /// unless it is set already; a test sets it to a copy of the carried styles with a folder taken out. Read once,
+    /// with `carriedRoot`, so it is set before anything reads a style.
+    public static let rootVariable = "LIVEN_CARRIED_STYLES"
+
+    /// The carried styles' folder: the one `rootVariable` names where it is set, else `Styles` in the engine's
+    /// resource bundle; nil where neither is found.
     public static let carriedRoot: URL? = {
-        guard let root = EngineBundle.resources?.appendingPathComponent("Styles", isDirectory: true) else { return nil }
+        let named = ProcessInfo.processInfo.environment[rootVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+        guard let root = named ?? EngineBundle.resources?.appendingPathComponent("Styles", isDirectory: true) else { return nil }
         var dir: ObjCBool = false
         return FileManager.default.fileExists(atPath: root.path, isDirectory: &dir) && dir.boolValue ? root : nil
     }()

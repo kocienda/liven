@@ -118,12 +118,14 @@ final class LibraryTests: XCTestCase {
         let settings = Settings(defaults)
         settings.libraryFolder = library.folder
         try write("size = [200, 200]\n\n[style]\nname = \"chalk\"\n", to: scene)
-        // Nothing is in the library yet, so the style is not found, by name.
-        guard case .failure(let missing) = SceneLoad.open(scene, with: settings.options(for: scene)) else { return XCTFail("chalk opened") }
-        XCTAssertTrue(missing.description.contains("no style `chalk`"), missing.description)
+        // Nothing is in the library yet, so the style is not found: the scene opens in the fallback look, saying so.
+        let standIn = try SceneLoad.open(scene, with: settings.options(for: scene)).get()
+        XCTAssertEqual(standIn.drawing.env.style.missing, "chalk")
+        XCTAssertEqual(standIn.drawing.env.style.name, Style.fallbackLook)
         try write("[ground]\ncolor = \"#102030\"\npattern = \"plain\"\n", to: library.folder(.styles).appendingPathComponent("chalk.toml"))
         let opened = try SceneLoad.open(scene, with: settings.options(for: scene)).get()
         XCTAssertEqual(opened.drawing.env.style.ground.color, "#102030")
+        XCTAssertNil(opened.drawing.env.style.missing)
     }
 
     // MARK: The sections

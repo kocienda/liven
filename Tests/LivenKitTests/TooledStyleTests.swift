@@ -8,6 +8,7 @@ final class TooledStyleTests: XCTestCase {
     var scratch: URL!
 
     override func setUpWithError() throws {
+        try requireCarried("tooled")
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-tooled-\(UUID().uuidString)").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
     }

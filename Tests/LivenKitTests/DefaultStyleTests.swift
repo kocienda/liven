@@ -4,6 +4,8 @@ import XCTest
 /// `default`, the built-in look Liven's own scenes are drawn in, and `liven`, the old look it was before it was
 /// redrawn, carried so the scenes drawn for it still draw as they did, and never offered.
 final class DefaultStyleTests: XCTestCase {
+    override func setUpWithError() throws { try requireCarried("default", "liven") }
+
     /// Reverses "`liven` is `default`'s first name" (the brief's B03): `liven` is now a look of its own.
     func testLivenLoadsTheOldLookByName() throws {
         let liven = try Style.load(name: "liven", dir: nil, overrides: [:])

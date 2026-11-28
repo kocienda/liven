@@ -128,6 +128,8 @@ final class MannerInstructionsTests: XCTestCase {
         // The cast gained the `dude`, so the members named after the three shown whole name it too.
         ("The rest are drawn the same way: `arrow`, `baker`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`,",
          "The rest are drawn the same way: `arrow`, `baker`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `face`,"),
+        // The assistant was given `liven sheet`, to see members of the cast together, beside `liven still`.
+        ("\n\n" + ClaudeCode.sheeting(checker: URL(fileURLWithPath: "/fixed/liven"), pictures: URL(fileURLWithPath: "/fixed/pictures"), styles: ""), ""),
     ]
 
     /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions
@@ -162,6 +164,9 @@ final class MannerInstructionsTests: XCTestCase {
         for (name, text) in now {
             XCTAssertNotEqual(text, try golden(name), "\(name): a rewritten sentence is in it")
             XCTAssertEqual(try asBefore(text), try golden(name), name)
+        }
+        for name in ["system-prompt.txt", "prop-prompt.txt"] {
+            XCTAssertTrue(now[name]!.contains(ClaudeCode.sheeting(checker: checker, pictures: pictures, styles: "")), "\(name) tells of `liven sheet`")
         }
     }
 

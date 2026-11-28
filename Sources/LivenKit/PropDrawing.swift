@@ -182,10 +182,11 @@ func sceneValues(_ text: String, at url: URL) throws -> [String: Any] {
 
 /// The style a scene is drawn in: the one the caller names, else the scene's `style.name`, else `tug`, under the
 /// scene's own `[style]` overrides. A path the scene writes is read from the scene's folder; one the caller gives,
-/// from where the caller is.
+/// from where the caller is. A style the scene names that is found nowhere is drawn in the fallback look, with a
+/// note (`Style.missingNote`); one the caller names is refused.
 func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?) throws -> Style {
     let look = try t.table("style")
     return try Style.load(
         name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:],
-        folder: styleName == nil ? url.deletingLastPathComponent() : nil)
+        folder: styleName == nil ? url.deletingLastPathComponent() : nil, standIn: styleName == nil)
 }

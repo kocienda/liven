@@ -159,10 +159,12 @@ final class BatchExportTests: XCTestCase {
                 XCTAssertEqual(try Data(contentsOf: app.appendingPathComponent(name)), try Data(contentsOf: command.appendingPathComponent(name)), "\(label): \(name)")
             }
         }
-        // The library's style is the one drawn: without it the app's frames are not these.
+        // The library's style is the one drawn: without it the scene is drawn in the fallback look, and the app's
+        // frames are not these.
         settings.libraryFolder = nil
         let plain = scratch.appendingPathComponent("plain")
         _ = try BatchExport.walk(scenes, out: plain, kind: .stills, options: .init(), settings: settings).run()
-        XCTAssertFalse(FileManager.default.fileExists(atPath: plain.appendingPathComponent("alpha mid.png").path))
+        let still = "alpha mid.png"
+        XCTAssertNotEqual(try Data(contentsOf: plain.appendingPathComponent(still)), try Data(contentsOf: scratch.appendingPathComponent("app-1").appendingPathComponent(still)))
     }
 }

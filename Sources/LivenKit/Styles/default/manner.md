@@ -53,21 +53,21 @@ Default's own roles, `paper`, `steel`, `graphite` and `signal`, are laid under e
 
 ## Sizes
 
-Default was settled at 240 px, and that is its first register. A member has up to three forms, each drawn in the full form's 240 units, so a form is a redrawing rather than a scaling:
+Default was settled at 240 px, and that is its first register. A member has two forms at most, each drawn in the full form's 240 units, so a form is a redrawing rather than a scaling. The full form is always drawn and is the one form a member must have. A small form is drawn only for a member whose full form fails shrunk to 48 px, and it serves every height under 80, 24 px included. The mark is no longer required: the sizes sheets of the whole cast (`liven sheet --sizes`, 2026-11-28) showed a small form at 24 px reading as well as a mark at 24, and often better, since it keeps the face and the feature the mark drops. The marks the cast carries stay in their files until the tuning round says which go; a new member is drawn with no mark.
 
-- **Full**, at 96 px and up: every piece, the 6 unit gap, the name under it.
-- **Small**, under 80 px, drawn at 48: pieces parted by 12 units, the fussiest pieces shed or merged. A document's fold and top strip become one sheet, a folder's tab one piece, a clock keeps one hand, a lock's keyhole is a round, a gear's hub shrinks so ground still rings it.
-- **Mark**, under 32 px, drawn at 24: pieces parted by 20 units, one or two pieces and the signal color. A document is a sheet and one blue line, a chat a bubble and its tail, a clock four quarters whose gaps are the hands, a gear a wheel whose hole is its hub, a person a bust, its hair over its face over its garment.
+- **Full**, at 80 px and up, and at every height for a member that holds shrunk: every piece, the 6 unit gap, the name under it at 96 and up. On the sheets the horse, the tree, the sunflower, the owl, the camera, the calendar, the bell, the battery, the bug, the cursor and the database hold at 48 with no second drawing.
+- **Small**, under 80 px, drawn at 48 and read down to 24: pieces parted by 12 units, the fussiest pieces shed or merged. A document's fold and top strip become one sheet, a folder's tab one piece, a clock keeps one hand, a lock's keyhole is a round, a gear's hub shrinks so ground still rings it, a person is a bust, its hair over its face over its garment. Every person needs one, since a standing figure at 48 px is a sliver; so do the browser, the menu, the keyboard, the server, the cart, the chip, the desktop and the crowd, whose full forms are noise at 48.
+- **Mark**, under 32 px, drawn at 24, in the members that still carry one: pieces parted by 20 units, one or two pieces and the signal color. A document is a sheet and one blue line, a chat a bubble and its tail, a clock four quarters whose gaps are the hands, a gear a wheel whose hole is its hub. Not drawn for a new member.
 
-**The gap is held in pixels, never below 2, and the smaller the thing, the fewer its pieces.**
+**The gap is held in pixels, never below 2 at 48 px and up, and the smaller the thing, the fewer its pieces.** At 24 px the small form's 12 unit gap is 1.2 px, which the sheets show still parts the pieces.
 
 | | Large | 96 px | 48 px | 24 px |
 |---|---|---|---|---|
-| Gap | 6 px | 2.4 px | 2.4 px (12 units) | 2 px (20 units) |
-| Pieces | every piece | every piece | the fussiest shed or merged | one or two, and the signal |
+| Gap | 6 px | 2.4 px | 2.4 px (12 units) | 1.2 px (12 units), or 2 px (20 units) in a kept mark |
+| Pieces | every piece | every piece | every piece, or the small form's where the full fails | the small form's, read small |
 | Name | 19 px | 10 px | none | none |
 
-A cast member's file says it as Tooled's do (`docs/liven.md`, "A cast member's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A sprite asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a tile's radius follows the sprite's size only with it (see "Known gaps in the engine").
+A cast member's file says it as Tooled's do (`docs/liven.md`, "A cast member's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` gives its own shapes, drawn in the same 240 units, as does the `[form.mark]` with `under = 32` a member still carries. A sprite asks for its height with `size`, and the engine picks the form with the smallest `under` above it. `lines = "scale"` is needed though the manner has no line, because a tile's radius follows the sprite's size only with it (see "Known gaps in the engine").
 
 ## The label
 

@@ -2471,6 +2471,7 @@ public final class Scene: Drawing {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")
             out += namingNotes.map { "  " + $0 }
         }
+        if let note = env.style.missingNote { out.append(note) }
         if let fontNote { out.append(fontNote) }
         if let narration = env.narration, narration.estimated {
             out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued markers move when a take is transcribed (the scene draws as it is)")

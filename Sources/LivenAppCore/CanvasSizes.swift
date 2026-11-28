@@ -94,10 +94,11 @@ public extension Settings {
         nonmutating set { defaults.set(newValue.fps, forKey: Self.newRateKey) }
     }
 
-    /// The look File ▸ New writes: `default`, Liven's own, until another is chosen; a stored `liven`, the old look's
-    /// name, reads as `default`, since New never writes `liven`.
+    /// The look File ▸ New writes: the fallback look (`Style.fallbackLook`), `default`, Liven's own, while its
+    /// folder is carried, until another is chosen; a stored `liven`, the old look's name, reads as it, since New
+    /// never writes `liven`.
     var newSceneStyle: String {
-        get { defaults.string(forKey: Self.newStyleKey).flatMap { $0.isEmpty ? nil : $0 == "liven" ? "default" : $0 } ?? "default" }
+        get { defaults.string(forKey: Self.newStyleKey).flatMap { $0.isEmpty ? nil : $0 == "liven" ? Style.fallbackLook : $0 } ?? Style.fallbackLook }
         nonmutating set { defaults.set(newValue, forKey: Self.newStyleKey) }
     }
 }

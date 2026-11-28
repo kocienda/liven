@@ -236,9 +236,11 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertLessThan(label.y, 100, "not under a foot 80 px lower, where a box centered on `at` would reach")
     }
 
-    /// Every member loads at 96, 48 and 24 px in each built-in look, and its size picks the form the manner names:
-    /// the full form at 96, the small form under 80 and the mark form under 32, each at the height the file the look
-    /// draws gives it.
+    /// Every member loads at 96, 48 and 24 px in each built-in look, and its size picks the form the manner names
+    /// under the rule of two forms: the full form at 96, the small form under 80 where the member has one and the
+    /// full form where it does not, and at 24 the mark the file still carries, else the small form, else the full,
+    /// each at the height the file the look draws gives it. Only the full form is required of a member; a small form
+    /// serves every height under 80 and a kept mark under 32.
     func testEveryMemberLoadsAtEverySizeInEveryLookAndPicksItsForm() throws {
         for name in BuiltInProps.names {
             for look in ["tug", "default", "tooled"] {
@@ -246,9 +248,14 @@ final class BuiltInPropsTests: XCTestCase {
                 let file = try XCTUnwrap(StyleCast.of(look: look, styles: nil).file(named: name), "\(name) in \(look)")
                 let prop = try PropFile(contentsOf: file)
                 let full = try XCTUnwrap(prop.height, name)
-                let small = try XCTUnwrap(prop.forms.first { $0.name == "small" }?.height, name)
-                let mark = try XCTUnwrap(prop.forms.first { $0.name == "mark" }?.height, name)
-                for (size, height) in [(96.0, full), (48.0, small), (24.0, mark)] {
+                let small = prop.forms.first { $0.name == "small" }
+                let mark = prop.forms.first { $0.name == "mark" }
+                if let small { XCTAssertEqual(small.under, 80, "\(name) in \(look): a small form serves every height under 80") }
+                if let mark { XCTAssertEqual(mark.under, 32, "\(name) in \(look): a kept mark serves under 32") }
+                XCTAssertEqual(Set(prop.forms.map(\.name)).subtracting(["small", "mark"]), [], "\(name) in \(look): no form but small and mark")
+                let at48 = small?.height ?? full
+                let at24 = mark?.height ?? at48
+                for (size, height) in [(96.0, full), (48.0, at48), (24.0, at24)] {
                     let scene = "size = [960, 540]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
                     let s = try XCTUnwrap(try loadDrawing(text: scene, at: scratch.appendingPathComponent("scene.liven")) as? Scene, "\(name) at \(size) in \(look)")
                     // The use's own group, which stands in the scene; a rigged member's parts and slots stand in it.

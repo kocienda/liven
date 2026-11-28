@@ -89,13 +89,15 @@ final class OpenOptionsTests: XCTestCase {
         XCTAssertEqual(Reload.watched(scene: scene, sources: nil, also: options.watched), [scene, bind])
     }
 
-    func testAStyleTheFolderDoesNotHaveIsRefusedByName() throws {
+    func testAStyleTheFolderDoesNotHaveOpensInTheFallbackLookWithANote() throws {
         let scene = scratch.appendingPathComponent("s.toml")
         try Data("size = [100, 100]\nend = 1\n[style]\nname = \"chalk\"\n[[shape]]\nkind = \"rect\"\nat = [50, 50]\nsize = [10, 10]\n".utf8).write(to: scene)
-        guard case .failure(let none) = SceneLoad.open(scene, with: OpenOptions()) else { return XCTFail("chalk opened") }
-        XCTAssertTrue(none.description.hasPrefix("no style `chalk` (no styles folder given)"), none.description)
-        guard case .failure(let missing) = SceneLoad.open(scene, with: OpenOptions(styles: try stylesFolder())) else { return XCTFail("chalk opened") }
-        XCTAssertTrue(missing.description.hasPrefix("no style `chalk` (looked for"), missing.description)
+        let none = try SceneLoad.open(scene, with: OpenOptions()).get().drawing.env.style
+        XCTAssertEqual(none.name, Style.fallbackLook)
+        XCTAssertEqual(none.missingNote, "note: no style `chalk` was found (no styles folder given); the scene is drawn in `\(Style.fallbackLook)` until it is (the scene draws as it is)")
+        let missing = try SceneLoad.open(scene, with: OpenOptions(styles: try stylesFolder())).get().drawing.env.style
+        XCTAssertEqual(missing.name, Style.fallbackLook)
+        XCTAssertTrue(try XCTUnwrap(missing.missingNote).hasPrefix("note: no style `chalk` was found (looked for"), missing.missingNote ?? "")
     }
 
     func testTheSettingsKeepOneStylesFolderAndOpenEachSceneWithTheBindingsBesideIt() {

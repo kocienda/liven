@@ -200,9 +200,11 @@ final class StillTests: XCTestCase {
         // The scene's own overrides still win over the file.
         let over = try write("[style]\nname = \"looks/mine.toml\"\npalette = { blue = \"#0a0b0c\" }\n", "work/over.toml")
         XCTAssertEqual(try loadDrawing(scene: over).env.style.hex("blue"), "#0a0b0c")
-        // A path with no file is refused, naming where it looked.
+        // A path with no file is drawn in the fallback look, and the note names where it looked.
         let missing = try write("[style]\nname = \"looks/none.toml\"\n", "work/missing.toml")
-        XCTAssertTrue(message { _ = try loadDrawing(scene: missing) }.contains("looked for \(scratch.path)/work/looks/none.toml"))
+        let standIn = try loadDrawing(scene: missing).env.style
+        XCTAssertEqual(standIn.missing, "looks/none.toml")
+        XCTAssertTrue(try XCTUnwrap(standIn.missingNote).contains("looked for \(scratch.path)/work/looks/none.toml"), standIn.missingNote ?? "")
         // A bare name is still the styles folder's.
         let named = try write("[style]\nname = \"mine\"\n", "elsewhere/named.toml")
         XCTAssertEqual(try loadDrawing(scene: named, styles: scratch.appendingPathComponent("work/looks")).env.style.hex("blue"), "#010203")

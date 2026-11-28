@@ -61,11 +61,15 @@ On the sheet command and the fallback: "yep!" On the rule of two forms: "GO!"
 
 **[B05] No list in the engine names a style that must exist.** The fallback chain and the underlay order become what the carried folders say of themselves, or stay as lists that skip what is missing, whichever the code reads cleaner; what is fixed is the outcome, tested: with any one carried folder gone, every scene in a remaining style draws, and the app's New still makes a scene that opens ([F08]).
 
+  *Settled in the work:* the chain and the underlay stay lists that skip what is missing, as they already read. The fallback look is the first folder of the fallback chain still carried that holds a cast, `default` and then `tooled`, else `tug` (`Style.fallbackLook`); a scene whose style is found nowhere is drawn in it, and New writes it by name, so with `default/` gone New writes `tooled`. A test points `liven` at a copy of the carried styles with each folder taken out in turn through `LIVEN_CARRIED_STYLES`.
+
 **[B06] The cast's contract is held in every carried style that has a cast.** `CastRigTests.styles` is read from the folders, so a fourth style's cast is held the day it is added and a removed one is no longer asked for ([F08], [F09]). A test that is about one manner's own rules stays that manner's and is skipped where its folder is gone.
 
 **[B07] A member has two forms, and the second only where it needs one.** The user's decision. The full form is always drawn, shedding its fussiest shapes as it shrinks by `shed_below`. A small form is drawn only for a member whose full form fails shrunk to 48 px on the sizes sheet, and serves every height below the full form's. The mark is no longer required of a member ([F11], [F12]).
 
 **[B08] The sizes spike is this command's first use, and settles what [B07] leaves.** Over all 160 in each style it answers: which members keep a small form; whether one small form holds at 24 px, so the mark can go ([F13]); at what height the full form hands over. The user reads the sheets and decides. The answers are written into the three manners' "Sizes" sections, `docs/liven.md` and `briefs/liven-rigged-cast-brief.md`, and the tests that require three forms are changed to require what was decided.
+
+  *Settled by the user on the sheets (2026-11-28, `/tmp/castsheet/sizes/`): two forms, the mark goes. The full form is the one form a member must have; a small form is drawn only where the full form fails shrunk to 48 px and serves every height under 80, 24 px included; a mark is no longer required or drawn for a new member. The marks in the files stay ([B09]). `BuiltInPropsTests` requires the full form of every member and, where a file has them, a small form `under = 80` and a mark `under = 32`, and no other form. Read off the sheets: every person needs a small form, a bust; in Tooled the full form of most animals holds at 48 and the small horse is a toy; the members whose full form is noise at 48 (the browser, menu, keyboard, server, cart, chip, desktop, crowd and bar chart) are named in each manner's "Sizes". Which members keep a small form is settled member by member in the tuning round.*
 
 **[B09] No form is deleted by this work.** The marks and small forms the cast has stay in its files. Which of them are removed, if any, is the user's to say after the spike.
 
@@ -77,8 +81,8 @@ On the sheet command and the fallback: "yep!" On the rule of two forms: "GO!"
 
 ## Open Questions {#open-questions}
 
-- **Whether one small form holds at 24 px.** Not drawn ([F13]). The sizes sheet shows it for all 160, and the user decides whether the mark goes.
-- **What the fallback look is when `default/` itself is gone.** With `default/` deleted the chain is Tooled's cast and the last resort is `tug`, which has no cast. Whether New then writes the first carried style by name, or `tug`, is seen when the test of [B05] is written.
+- ~~**Whether one small form holds at 24 px.**~~ Drawn by the sizes view's `small at 24` column for all 160 in each style: it holds, as well as the mark and often better. The user decided the mark goes ([B08]).
+- ~~**What the fallback look is when `default/` itself is gone.**~~ Settled under [B05]: the first carried folder of the chain that holds a cast, so `tooled`, which New then writes by name.
 
 ---
 

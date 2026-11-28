@@ -407,7 +407,13 @@ styles folder's `<name>.toml`; its folder `<name>/` (or, for
 `<name>-night`, that folder's `style-night.toml`); the folders the engine
 carries; a former name (`carved`, `tooled-night`, `carved-night`); and last `tug`.
 So a flat file of a name wins over a folder of it, and a library's folder
-over a carried one.
+over a carried one. A style a scene names that is found nowhere does not
+stop the scene: it is drawn in the fallback look, the folder that holds
+the fallback cast (`default`), and `liven check` and the app say which style
+was not found and which was used, a note that fails nothing. The scene's
+file still names its style, so the scene is drawn in it again once it can be
+found. A style named on the command line (`--style`, `liven style <name>`)
+that is found nowhere is refused.
 
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
@@ -1516,9 +1522,13 @@ skin (`waving-hand` and `thumbs-up`), animals (`rooster`, `dog`, `cat`,
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
 alone by its bare name where no file has that name. Each has its full form
-at its `height`, a `[form.small]` for 48 px and a `[form.mark]` for 24
-("A cast member's sizes"), and the glyphs are the examples a new sign or emoji is
-made from.
+at its `height`, which is the one form a member must have; a `[form.small]`
+with `under = 80`, drawn at 48 and serving every height under 80, where the
+full form fails shrunk to 48 px; and, in the members drawn before the rule
+of two forms was settled, a `[form.mark]` for 24, kept in the file and no
+longer required ("A cast member's sizes"; each manner's "Sizes" says which
+members need a small form). The glyphs are the examples a new sign or emoji
+is made from.
 
 A thing drawn in Tooled's colors draws in any style: a built-in member, a
 cast member of your own, a copy of a built-in you have changed, or a shape in the
@@ -5113,6 +5123,21 @@ across it at each frame, and a ring where it is at that moment.
 ```bash
 liven still <scene> --at 1 --guides --out /tmp/points.png
 ```
+
+## The cast seen together
+
+`liven sheet` draws members of the built-in cast together as one picture, each on its style's ground with its name under it, so a member is judged beside the others and not alone: siblings that look alike, one idea drawn three ways across the styles, a member too small beside its neighbors. It reads the style folders of the tree its `liven` was built from (`Sources/LivenKit/Styles/`), not the bundle a build copied beside it, and says which folder it read; a `liven` whose tree is gone reads its bundle's.
+
+```bash
+swift run liven sheet --style tooled --out /tmp/tooled.png                              # every member
+swift run liven sheet --style default --category animals --out /tmp/animals.png         # one category
+swift run liven sheet --style default,tooled,neomod horse tree crowd --out /tmp/three.png  # each in each style
+swift run liven sheet --style neomod --category tech --sizes --out /tmp/tech-sizes.png  # the sizes view
+```
+
+`--style` names a style, or several joined by commas, each drawn in the order given: a member's cells stand side by side, one a style, so one idea is seen in each. Members are named after the options, or `--category <word>` draws every member whose `category` is that word, or, with neither, every member the styles' casts hold, by category in the Cast panel's order and by name within one. A name a style's cast lacks, or a category no member has, is refused. Each member is drawn as one sprite `--size` px tall (160 unless given), at that size wherever it fits its cell, so the members keep their sizes beside one another. `--columns <n>` sets how many members stand across. A member that cannot be drawn is named on the sheet and in what the command prints, and the command exits 1.
+
+`--sizes` asks what each member's smaller forms ("A cast member's sizes", above) are for. Each member is drawn four times: its full form as a sprite 48 px tall beside its small form at 48, and its small form at 24 beside its mark at 24. Each cell draws the form it is headed with, whatever the height would choose, with the lines and the shed shapes of a sprite of that height; it is drawn at 2×, the pixels of a Retina screen, and each pixel enlarged whole with no smoothing, so the sheet shows what a screen would. A form the member does not have is left plainly empty.
 
 ## What an edit keeps
 

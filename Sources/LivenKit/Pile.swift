@@ -241,6 +241,6 @@ final class Pile: Drawing {
         [
             "style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(String(format: "%.2f", until)) s",
             "the pile: six windows landing at " + wins.map { String(format: "%.2f", $0.land) }.joined(separator: ", ") + ", the snap at \(String(format: "%.2f", snap)), fading from \(String(format: "%.2f", hold))",
-        ]
+        ] + (env.style.missingNote.map { [$0] } ?? [])
     }
 }

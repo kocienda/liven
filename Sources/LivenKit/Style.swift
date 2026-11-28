@@ -353,6 +353,22 @@ public struct Style {
     /// The style folder this look was read from: a carried one or a library's; none for a flat style file and `tug`.
     public internal(set) var folder: StyleFolder?
 
+    /// The style a scene named that was found nowhere, when this look is drawn in its place; nil otherwise. The
+    /// scene's file still names it, so the scene is drawn in it again once it can be found.
+    public internal(set) var missing: String?
+
+    /// Where the style a scene named was looked for, as its refusal would have said, for the note.
+    var missingLooked = ""
+
+    /// The look a scene is drawn in when the style it names is found nowhere: the carried folder that holds the
+    /// fallback cast, by its name, else `tug`.
+    public static var fallbackLook: String { StyleCast.fallbackFolder?.name ?? "tug" }
+
+    /// What `liven check` and the app say of a scene drawn in a stand-in look: a note that fails nothing.
+    public var missingNote: String? {
+        missing.map { "note: no style `\($0)` was found\(missingLooked); the scene is drawn in `\(name)` until it is (the scene draws as it is)" }
+    }
+
     public init(_ t: Table) throws {
         try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label"])
         name = try t.string("name") ?? name
@@ -483,8 +499,17 @@ public struct Style {
     /// that holds the look (`<name>/style.toml`, or `<name less -night>/style-night.toml`); the same in the carried
     /// folders of the engine's bundle; a former name in `formerNames`, as the carried look it became; and `tug`,
     /// the values written in this type. A flat file's own `name` key wins over `name`; a folder's look is named by
-    /// its folder, `<folder>` or `<folder>-night`, whatever its file says.
-    public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
+    /// its folder, `<folder>` or `<folder>-night`, whatever its file says. With `standIn`, as for the style a scene
+    /// names, a name found nowhere is drawn in `fallbackLook` instead, under the same overrides, with `missing` the
+    /// name asked for; without it, as for a style named on the command line or asked for by name, it is refused.
+    public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil, standIn: Bool = false) throws -> Style {
+        func standing(_ looked: String) throws -> Style {
+            guard standIn else { throw LivenError("no style `\(name)`" + looked) }
+            var style = try load(name: fallbackLook, dir: nil, overrides: overrides)
+            style.missing = name
+            style.missingLooked = looked
+            return style
+        }
         var file: URL?
         var lookFolder: StyleFolder?
         var values: [String: Any] = ["name": name]
@@ -495,7 +520,7 @@ public struct Style {
         }
         if name.hasSuffix(".toml") {
             let path = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name)
-            guard FileManager.default.fileExists(atPath: path.path) else { throw LivenError("no style `\(name)` (looked for \(path.path))") }
+            guard FileManager.default.fileExists(atPath: path.path) else { return try standing(" (looked for \(path.path))") }
             file = path
             if let held = StyleFolder.holding(look: path), let look = held.look(ofFile: path) {
                 try readLook((held, path), named: look)
@@ -515,7 +540,7 @@ public struct Style {
         } else if name != "tug" {
             let looked = dir.map { " (looked for \($0.appendingPathComponent("\(name).toml").path))" } ?? " (no styles folder given)"
             let bundle = StyleFolder.carriedRoot == nil ? "; the engine's resource bundle, \(EngineBundle.name), was not found" : ""
-            throw LivenError("no style `\(name)`" + looked + bundle)
+            return try standing(looked + bundle)
         }
         var over = overrides
         over["name"] = nil

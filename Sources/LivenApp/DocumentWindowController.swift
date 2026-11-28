@@ -556,8 +556,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             say(doc.failure ?? bake ?? "The scene did not open.")
         } else {
             // A prop drawn where nothing supplies a beat it names says so: the time reads as 0.
-            errorBar.message = doc.failure ?? bake ?? hint ?? doc.notice ?? (doc.isProp ? drawing.flatMap { PropDocument.missingBeats($0) } : nil)
-            errorBar.quiet = doc.failure == nil && bake != nil
+            // A scene whose style is found nowhere is drawn in the fallback look, and the bar says which.
+            let standIn = drawing.flatMap { $0.env.style.missingNote }
+            errorBar.message = doc.failure ?? bake ?? hint ?? doc.notice ?? (doc.isProp ? drawing.flatMap { PropDocument.missingBeats($0) } : standIn)
+            errorBar.quiet = doc.failure == nil && (bake != nil || (hint == nil && doc.notice == nil && errorBar.message == standIn))
         }
     }
 

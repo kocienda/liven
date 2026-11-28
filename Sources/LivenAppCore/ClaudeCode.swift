@@ -63,7 +63,7 @@ public enum ClaudeCode {
     /// mode `ai` chooses (`AISettings.arguments`, effort only where `catalog` says the model takes it), anything that
     /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
     /// limited to reading and editing files and, when the checker is given,
-    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `bingo` with or without arguments,
+    /// running its read-only verbs: `check`, `still` and `sheet` with any arguments, `shapes`, `bingo` with or without arguments,
     /// `trace` with any, `moves` and `behaviors` with or without arguments,
     /// `curves`, `style` with or without one, and `words` with any arguments, which reads the scene's narration and
     /// never `transcribe`, which makes it. Each rule matches a command run alone, which is why the instructions say
@@ -71,8 +71,8 @@ public enum ClaudeCode {
     /// document is one conversation.
     /// The prompt itself goes on standard input, framed (`message`).
     /// `pictures` is the session's folder for frames, the ones sent with its prompts and the stills it draws, outside
-    /// the scene's folder; reading in it is allowed by name. `still` is allowed with any arguments, as `check` is:
-    /// an allow rule cannot hold `--out` to a folder, the command writes only a PNG, and the instructions name where.
+    /// the scene's folder; reading in it is allowed by name. `still` and `sheet` are allowed with any arguments, as `check` is:
+    /// an allow rule cannot hold `--out` to a folder, each writes only a PNG, and the instructions name where.
     /// `forking` names a session kept for another scene: the run begins `session` as a fork of it, so the two scenes'
     /// conversations share what came before and nothing after.
     /// `allowed` is the scene's own rules, which Always Allow for This Scene has added, passed after Liven's.
@@ -89,6 +89,7 @@ public enum ClaudeCode {
             tools.append("Bash")
             allowed.append("Bash(\(checker.path) check *)")
             allowed.append("Bash(\(checker.path) still *)")
+            allowed.append("Bash(\(checker.path) sheet *)")
             allowed.append("Bash(\(checker.path) shapes)")
             allowed.append("Bash(\(checker.path) bingo)")
             allowed.append("Bash(\(checker.path) bingo *)")
@@ -224,6 +225,7 @@ public enum ClaudeCode {
         if let checker, let pictures {
             lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)\(fonts)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)\(fonts)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish. To see one of the scene's `[state.*]` pictures, `\(checker.path) still \(scene.path) --out \(pictures.path)/<name>.png --state <name>\(lookup)\(fonts)` draws the scene as it stands in that state, with no timing; draw each state's picture and read it before you look at the motion between them.")
             lines.append(guiding("add `--guides` to the still or the strip"))
+            lines.append(sheeting(checker: checker, pictures: pictures, styles: styles.map { " --styles \($0.path)" } ?? ""))
             let props = scene.deletingLastPathComponent().appendingPathComponent("props").path
             let (day, night) = grounds(manner)
             if twoGrounds(manner) {
@@ -304,6 +306,7 @@ public enum ClaudeCode {
                                      manner: manner))
             lines.append("`--size` is the height in pixels the cast member is drawn at: its own `height` for the full form. Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside the cast member.")
             lines.append(propGuiding("add `--guides` to the still"))
+            lines.append(sheeting(checker: checker, pictures: pictures, styles: lookup))
         }
         lines.append("Finish with one or two sentences saying what you drew or changed.")
         if let text {
@@ -529,6 +532,12 @@ public enum ClaudeCode {
             said.append("Nor does it offer the \(one ? "choreography" : "choreographies") \(list(choreographies)): never write `choreography` as \(one ? "it" : "one of them") unless the scene already does.")
         }
         return said.isEmpty ? nil : said.joined(separator: " ")
+    }
+
+    /// The sentence that tells both prompts how to see members of the built-in cast together, as one sheet: before a
+    /// member is chosen for a part or one is drawn like another, and to judge its smaller forms.
+    public static func sheeting(checker: URL, pictures: URL, styles: String) -> String {
+        "To see members of the built-in cast together, `\(checker.path) sheet --style <style> <name> <name>… --out \(pictures.path)/<name>.png\(styles)` draws each member named on the style's ground with its name under it, `--category <word>` in the place of the names draws a category's, `--style <style>,<style>` draws each member in each style side by side, and `--sizes` draws each member's full form at 48 px beside its small form, and its small form at 24 px beside its mark. Draw one and read it before you choose a member for a part, and before you draw a member like others of the cast, so it is seen beside them."
     }
 
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped

@@ -61,6 +61,15 @@
 //                                             the take cannot be heard
 //     liven words <scene> [--find "<phrase>"] the scene's narration as lines with their times; with `--find`, each
 //                                             place the phrase is spoken, as a beat's `cue` matches it
+//     liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>]
+//                                             members of the built-in cast drawn together as one labeled picture, on
+//                                             each style's ground: every member, a category's, or those named. With
+//                                             several styles, a member's cells stand side by side, a style each. Each
+//                                             is drawn `--size` px tall (160 unless given), from the style folders of
+//                                             the tree this `liven` was built from, which it names. `--sizes` draws
+//                                             each member's full form at 48 px beside its small form at 48, and its
+//                                             small form at 24 beside its mark at 24, each form forced and its 2×
+//                                             pixels enlarged; a form the member does not have is left empty
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
@@ -142,6 +151,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven words <scene> [--find "<phrase>"] [--words <file>]
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
+       liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -171,7 +181,8 @@ let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
     + (["check", "still", "render"].contains(command) ? ["--size", "--with"] : [])
-let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
+    + (command == "sheet" ? ["--size", "--category", "--columns"] : [])
+let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "sheet" ? ["--sizes"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -211,6 +222,50 @@ if command == "import" {
         try drawing.text.write(to: URL(fileURLWithPath: out[0]), atomically: true, encoding: .utf8)
         print("wrote \(out[0]): " + drawing.report.joined(separator: "; "))
         exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+// `sheet` draws members of the built-in cast together as one picture. It reads the carried styles from the tree this
+// `liven` was built from, not the bundle beside it, which a build may have left behind the tree; a `liven` whose tree
+// is gone reads the bundle's, and says which it read.
+if command == "sheet" {
+    if let one = options.keys.sorted().first(where: { !["--style", "--styles", "--library", "--out", "--size", "--sizes", "--category", "--columns"].contains($0) }) {
+        fail("\(one) is not for sheet: it draws members of the cast together and nothing else", code: 2)
+    }
+    guard let out = options["--out"]?.last else { fail("sheet needs --out <png>", code: 2) }
+    let looks = (options["--style"] ?? []).flatMap { $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty }
+    guard !looks.isEmpty else { fail("sheet needs --style <s>, or several as --style <s>,<s>", code: 2) }
+    let category = options["--category"]?.last
+    if category != nil, !positional.isEmpty { fail("a sheet draws a category or the members named, not both", code: 2) }
+    let members: CastSheet.Members = category.map { .category($0) } ?? (positional.isEmpty ? .all : .names(positional))
+    var size = 160.0
+    let sizes = options["--sizes"] != nil
+    if sizes, options["--size"] != nil { fail("--size is for the members view: --sizes draws each form at 48 and 24 px", code: 2) }
+    if let text = options["--size"]?.last {
+        guard let px = Double(text), px.isFinite else { fail("--size is the height in pixels each member is drawn at, not `\(text)`", code: 2) }
+        size = px
+    }
+    var columns: Int?
+    if let text = options["--columns"]?.last {
+        guard let n = Int(text) else { fail("--columns is a whole number, not `\(text)`", code: 2) }
+        columns = n
+    }
+    let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LivenKit/Styles", isDirectory: true)
+    var isDir: ObjCBool = false
+    if FileManager.default.fileExists(atPath: tree.path, isDirectory: &isDir), isDir.boolValue {
+        setenv(StyleFolder.rootVariable, tree.path, 0)
+    }
+    let folder = options["--styles"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("styles") }
+    guard let root = StyleFolder.carriedRoot else { fail("no carried styles: neither \(tree.path) nor the engine's bundle, \(EngineBundle.name), was found") }
+    do {
+        let sheet = try CastSheet(looks: looks, members: members, styles: folder, view: sizes ? .sizes : .members, size: size, columns: columns)
+        let drawn = try sheet.image()
+        try writePNG(drawn.image, to: URL(fileURLWithPath: out))
+        print("read the styles of \(root.path)")
+        print("\(out): \(sheet.names.count) members in \(looks.joined(separator: ", ")), \(drawn.image.width) × \(drawn.image.height) px")
+        for failure in drawn.failures { complain("liven: `\(failure.member)` in `\(failure.look)` was not drawn: \(failure.reason)") }
+        exit(drawn.failures.isEmpty ? 0 : 1)
     } catch {
         fail("\(error)")
     }
