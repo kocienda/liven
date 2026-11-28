@@ -1,0 +1,54 @@
+# The bush, the cactus and the seaweed, each at 240 px, with their small and mark forms at the right
+# (`briefs/liven-cast-flora-brief.md`, [B03]: each plant told apart by its silhouette, none sharing a body with
+# another recolored). Drawn once in each style with `liven still shrubs.liven --style <style> --at 0 --out shrubs-<style>.png`.
+size = [1000, 300]
+fps = 30
+end = 1
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "bush"
+at = [150, 150]
+size = 240
+
+[[shape]]
+prop = "cactus"
+at = [420, 150]
+size = 240
+
+[[shape]]
+prop = "seaweed"
+at = [690, 150]
+size = 240
+
+[[shape]]
+prop = "bush"
+at = [840, 60]
+size = 48
+
+[[shape]]
+prop = "cactus"
+at = [900, 60]
+size = 48
+
+[[shape]]
+prop = "seaweed"
+at = [960, 60]
+size = 48
+
+[[shape]]
+prop = "bush"
+at = [840, 200]
+size = 24
+
+[[shape]]
+prop = "cactus"
+at = [900, 200]
+size = 24
+
+[[shape]]
+prop = "seaweed"
+at = [960, 200]
+size = 24

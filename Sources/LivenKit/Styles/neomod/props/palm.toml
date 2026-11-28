@@ -1,0 +1,263 @@
+about = "a palm in the Neomod manner: a tall thin bakelite trunk ringed with dark seams and curved to the right, a burst of seven long drooping enamel fronds from one point at its top, green and a deeper green parted by the hard shadow, and a cluster of three coconuts lit amber under them, its one lit part; rigged to sway in the wind and grow, with a perch on its trunk"
+category = "plants"
+label = "palm"
+height = 240
+lines = "scale"
+
+[params]
+
+# The palm in Neomod, solid enamel masses with the one hard shadow straight down and no line (`manner.md`, "Plants"):
+# Default's drawing on the same lines, a thin bakelite trunk standing on y = 114 as every plant's foot, curving to the
+# right as it rises to one point at [33, -62], ringed with five thin `hood` seams laid square to its curve, as a
+# hand's creases are seams. From the point burst seven fronds, each a long lens drooping at its end, green and a
+# deeper green turn about, each parted from the next by the shadow it casts. A palm has no part that is on, so its
+# lit part is its fruit: three coconuts, each a lamp lit amber with a small halo, hanging under the fronds on the dark
+# green (rules 4 and 5). The fronds are one part jointed at the point and the coconuts another, so `sway` leans the
+# trunk from its foot and the crown a beat behind and further, and `grow` rises from the foot.
+
+[template.piece]           # a piece written in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+
+[template.frond]           # a frond, written about the point it leaves
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [33, -62]
+
+[template.seam]            # a band, a thin seam in the hood tone
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "hood"
+stroke_width = 2
+cap = "round"
+shadow = false
+
+[template.coconut]         # a coconut, a lamp lit amber
+kind = "disc"
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+shadow = false
+size = 13
+
+[template.halo]            # a lamp's small glow
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+size = 24
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the trunk, and the whole tree, at its foot
+joint = [0, 114]
+
+[group.perch]              # a socket: where a bird stands on the trunk's bend
+joint = [3, 20]
+in = "stem"
+
+[group.crown]              # the fronds, at the one point they leave
+joint = [33, -62]
+in = "stem"
+
+[group.fruit]              # the coconuts, under the fronds at the same point
+joint = [33, -62]
+in = "stem"
+
+[gesture.sway]             # the wind: the thin trunk leans from its foot, the fronds a beat behind and further and the
+span = 3                   # coconuts with them; every swing joins its own start
+stem = { at = 0, dur = 3, tilt = 2, wave = "swing" }
+crown = { at = 0.2, dur = 3, tilt = 4, wave = "swing" }
+fruit = { at = 0.2, dur = 3, tilt = 3, wave = "swing" }
+
+[gesture.grow]             # the tree sinks into its foot and comes up again: the trunk first, then the fronds opening
+span = 2.4                 # at the top and the coconuts with them
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+crown = { at = 0.4, dur = 1.8, scale = 0.05 }
+fruit = { at = 0.5, dur = 1.8, scale = 0.05 }
+
+# ---- the trunk and its seams
+
+[[shape]]
+in = "stem"
+like = "piece"
+d = "M -9 114 C -6 50 2 -10 26 -62 L 40 -62 C 20 -6 10 50 9 114 Z"
+color = "bakelite"
+
+[[shape]]
+in = "stem"
+like = "seam"
+d = "M -6.9 75.6 L 11.1 77 M -4 47.9 L 13.8 50.1 M 0.6 21 L 17.4 24 M 6.6 -5.1 L 22.2 -1.3 M 14.1 -30.3 L 28.5 -25.9"
+
+# ---- the crown: seven fronds from the point, the back ones first
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -4 -24 4 -42 18 -52 C 10 -36 2 -18 0 0 Z"
+color = "#2c6b45"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C 8 -32 26 -50 54 -54 C 28 -38 12 -22 0 0 Z"
+color = "green"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -8 -32 -26 -50 -54 -54 C -28 -38 -12 -22 0 0 Z"
+color = "green"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C 30 -40 72 -46 90 -24 C 70 -30 36 -22 0 0 Z"
+color = "#2c6b45"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -30 -40 -72 -46 -90 -24 C -70 -30 -36 -22 0 0 Z"
+color = "#2c6b45"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C 34 -14 72 -2 88 32 C 66 10 34 8 0 0 Z"
+color = "green"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -34 -14 -72 -2 -88 32 C -66 10 -34 8 0 0 Z"
+color = "green"
+
+# ---- the lit part: three coconuts, each a lamp in its halo, under the fronds
+
+[[shape]]
+id = "halo-1"
+in = "fruit"
+like = "halo"
+at = [46, -48]
+
+[[shape]]
+id = "halo-2"
+in = "fruit"
+like = "halo"
+at = [58, -44]
+
+[[shape]]
+id = "halo-3"
+in = "fruit"
+like = "halo"
+at = [52, -34]
+
+[[shape]]
+id = "coconut-1"
+in = "fruit"
+like = "coconut"
+at = [46, -48]
+
+[[shape]]
+id = "coconut-2"
+in = "fruit"
+like = "coconut"
+at = [58, -44]
+
+[[shape]]
+id = "coconut-3"
+in = "fruit"
+like = "coconut"
+at = [52, -34]
+
+[form.small]               # for a use under 80 px: the trunk, five fronds and two coconuts larger; no shadow and no halo
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+d = "M -10 114 C -7 50 2 -10 26 -62 L 40 -62 C 20 -6 11 50 10 114 Z"
+color = "bakelite"
+
+[[form.small.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C -4 -24 4 -42 18 -52 C 10 -36 2 -18 0 0 Z"
+color = "#2c6b45"
+
+[[form.small.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C 8 -32 26 -50 54 -54 C 28 -38 12 -22 0 0 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C -8 -32 -26 -50 -54 -54 C -28 -38 -12 -22 0 0 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C 30 -18 64 -6 78 28 C 54 16 26 12 0 0 Z"
+color = "#2c6b45"
+
+[[form.small.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C -30 -18 -64 -6 -78 28 C -54 16 -26 12 0 0 Z"
+color = "#2c6b45"
+
+[[form.small.shape]]
+like = "coconut"
+size = 20
+at = [42, -48]
+
+[[form.small.shape]]
+like = "coconut"
+size = 20
+at = [56, -40]
+
+[form.mark]                # for a use under 32 px: a thick trunk, four fat fronds and one lamp
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+d = "M -14 114 C -10 50 0 -10 24 -64 L 42 -60 C 22 -6 12 50 14 114 Z"
+color = "bakelite"
+
+[[form.mark.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C 4 -30 20 -50 48 -54 C 22 -34 8 -18 0 0 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C -4 -30 -20 -50 -48 -54 C -22 -34 -8 -18 0 0 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C 30 -18 64 -6 78 28 C 54 16 26 12 0 0 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "frond"
+shadow = false
+d = "M 0 0 C -30 -18 -64 -6 -78 28 C -54 16 -26 12 0 0 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "coconut"
+size = 28
+at = [48, -40]

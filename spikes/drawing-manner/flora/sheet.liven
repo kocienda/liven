@@ -1,0 +1,43 @@
+# The first two plants, drawn for the user's eye before anything else (`briefs/liven-cast-flora-brief.md`, [B11]):
+# the sunflower at rest, then the tree at rest, in autumn and bare, all at 240 px. Drawn once in each style with
+# `liven still sheet.liven --style <style> --at 0.5 --out sheet-<style>.png`.
+size = [1080, 290]
+fps = 30
+end = 1
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "sunflower"
+at = [150, 145]
+size = 240
+
+[[shape]]
+prop = "tree"
+at = [410, 145]
+size = 240
+
+[[shape]]
+prop = "tree"
+id = "autumn"
+at = [670, 145]
+size = 240
+
+[[shape]]
+prop = "tree"
+id = "bare"
+at = [930, 145]
+size = 240
+
+[[go]]
+use = "autumn"
+to = "autumn"
+at = 0
+dur = 0.2
+
+[[go]]
+use = "bare"
+to = "bare"
+at = 0
+dur = 0.2

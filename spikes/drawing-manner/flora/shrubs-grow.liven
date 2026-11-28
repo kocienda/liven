@@ -1,0 +1,27 @@
+# The bush, the cactus and the seaweed growing, side by side, each playing its `grow` once from 0.2 s: each rises from
+# its foot, the cactus's arms coming out of its column and its bloom last, the seaweed's ribbons after its holdfast.
+# Drawn once in each style with `liven still shrubs-grow.liven --style <style> --strip 0,3,6 --out shrubs-grow-<style>.png`.
+size = [840, 280]
+fps = 30
+end = 3.4
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "bush"
+at = [140, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "cactus"
+at = [420, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "seaweed"
+at = [700, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }

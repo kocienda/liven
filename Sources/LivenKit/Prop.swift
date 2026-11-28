@@ -714,11 +714,22 @@ enum Props {
             // that thing's `at` is written in. A smaller form rests, so its poses keep their names and nothing else;
             // a shape `shed_below` leaves out is not posed.
             if !posesWritten.isEmpty {
+                // A shape repeated by `each` is posed by the `id` it was written with: each of its copies is given
+                // the entry, as a gesture's accents are.
+                var copiesOf: [String: [String]] = [:]
+                for m in kept {
+                    guard let c = m.copy, let id = m.values["id"] as? String, id.hasSuffix("-\(c.index + 1)") else { continue }
+                    copiesOf[String(id.dropLast("-\(c.index + 1)".count)), default: []].append(id)
+                }
+                func posed(_ key: String) -> [String] {
+                    if partNames.contains(key) || ids.contains(key) { return [key] }
+                    return copiesOf[key] ?? []
+                }
                 var poses: [String: UsePoses.Pose] = [:]
                 for (pose, t) in posesWritten {
                     var entries: [String: Table] = [:]
-                    let order = (t.values["order"] as? [String] ?? []).filter { partNames.contains($0) || ids.contains($0) }
-                    for key in t.values.keys.sorted() where key != "order" && form == nil && (partNames.contains(key) || ids.contains(key)) {
+                    let order = (t.values["order"] as? [String] ?? []).flatMap(posed)
+                    for key in t.values.keys.sorted() where key != "order" && form == nil && !posed(key).isEmpty {
                         let place = "\(t.path).\(key)"
                         let raw = t.values[key] as? [String: Any] ?? [:]
                         try BingoValues.literal(raw, at: place)
@@ -729,7 +740,7 @@ enum Props {
                         } else if let part = shapeParts[key] {
                             v = Props.shifted(v, by: joints[part]!, shape: true)
                         }
-                        entries[Props.scoped(key, in: group)] = Table(v, path: place)
+                        for thing in posed(key) { entries[Props.scoped(thing, in: group)] = Table(v, path: place) }
                     }
                     poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { Props.scoped($0, in: group) } : [])
                 }

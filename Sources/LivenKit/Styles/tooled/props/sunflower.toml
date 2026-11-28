@@ -1,0 +1,304 @@
+about = "a sunflower in the Tooled manner: a big head of twelve sun petals over twelve bare ones, each with a cut rib, round a walnut center tooled in two rings about a bare boss, on a tall leaf-green stem with two ribbed and barbed leaves; rigged to sway in the wind and grow, with a closed bud and a wilt"
+category = "plants"
+label = "sunflower"
+height = 560               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The sunflower of Tooled's first sheets (`spikes/drawing-manner/carved/tries/props/sunflower.toml`), brought back as
+# it was drawn: the same petals, ribs, tooled center, stem and leaves, moved into the 240 px box with the foot of its
+# stem at y = 266 of its 560, the plants' one ground line (114 in the box), and its hand-drawn light edges given to
+# `edge`. The head is centered at [0, -74]. Every part is in the `stem`, jointed at the foot, so `sway` leans the
+# whole plant from the ground; each leaf is jointed where it leaves the stem and the `bloom` at the neck, under the
+# center, so each leans a beat behind the stem and a little further, the motion running up the plant.
+
+[template.petal]
+kind = "path"
+box = [56, 130]
+d = "M 28 0 C 54 44 52 96 28 130 C 4 96 2 44 28 0 Z"
+stroke = "line"
+stroke_width = "detail"
+size = [56, 130]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.stem]            # the stem and its leaves, written in the spike's 200 × 300 box
+kind = "path"
+box = [200, 300]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 116]
+size = [200, 300]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the whole plant, at its foot
+joint = [0, 266]
+
+[group.leaf-1]             # the left leaf, where it leaves the stem
+joint = [0, 136]
+in = "stem"
+
+[group.leaf-2]             # the right leaf, lower
+joint = [0, 186]
+in = "stem"
+
+[group.bloom]              # the head, at its neck under the center
+joint = [0, -30]
+in = "stem"
+
+[pose.bud]                 # the open head gone and the shut bud in its place, bowed a little, the leaves held up
+bloom = { tilt = 14 }
+bud = { opacity = 1 }
+bud-sepals = { opacity = 1 }
+center = { opacity = 0 }
+boss = { opacity = 0 }
+petals-back = { opacity = 0 }
+ribs-back = { opacity = 0 }
+petals-front = { opacity = 0 }
+ribs-front = { opacity = 0 }
+tooling-outer = { opacity = 0 }
+tooling-inner = { opacity = 0 }
+leaf-1 = { tilt = 8 }
+leaf-2 = { tilt = -8 }
+
+[pose.wilt]                # the head hung face down from the neck, so it is seen edge on, the stem bent over and
+bloom = { tilt = 100, scale = [0.45, 0.95] }    # the leaves drooped
+leaf-1 = { tilt = -26 }
+leaf-2 = { tilt = 26 }
+stem = { tilt = 7 }
+
+[gesture.sway]             # the wind: the stem leans from its foot, each leaf a beat behind it and further, the
+span = 2.4                 # head last; every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 2.5, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+bloom = { at = 0.6, dur = 2.4, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the plant sinks into its foot and comes up again: the stem first, then the leaves
+span = 2                   # opening off it, then the head
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
+bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
+
+# ---- stem and leaves
+
+[[shape]]
+in = "stem"
+like = "stem"
+d = "M 92 0 H 108 V 300 H 92 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "leaf-1"
+like = "stem"
+d = "M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z"
+color = "leaf"
+edge = true
+
+[[shape]]                  # a rib down the leaf, and barbs off it
+in = "leaf-1"
+like = "stem"
+stroke_width = "fine"
+d = "M 30 90 L 94 162 M 46 108 L 44 126 M 62 126 L 62 144 M 50 112 L 66 108 M 66 130 L 82 128"
+
+[[shape]]
+in = "leaf-2"
+like = "stem"
+d = "M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "leaf-2"
+like = "stem"
+stroke_width = "fine"
+d = "M 170 140 L 106 212 M 154 158 L 156 176 M 138 176 L 138 194 M 150 162 L 134 158 M 134 180 L 118 178"
+
+# ---- the bud the head is before it opens, clear but at `bud`: a sun tip shut in leaf-green sepals
+
+[[shape]]
+id = "bud"
+in = "bloom"
+like = "stem"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+d = "M 0 -30 C -34 -48 -30 -112 0 -136 C 30 -112 34 -48 0 -30 Z"
+color = "sun"
+opacity = 0
+
+[[shape]]
+id = "bud-sepals"
+in = "bloom"
+like = "stem"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+d = "M 0 -30 C -40 -40 -46 -84 -30 -110 C -20 -86 -12 -76 -4 -72 C -6 -94 -2 -112 4 -124 C 10 -106 12 -88 10 -72 C 18 -80 28 -90 32 -108 C 46 -82 40 -42 0 -30 Z"
+color = "leaf"
+opacity = 0
+
+# ---- the back ring: bare petals, with their light edge
+
+[[shape]]
+id = "petals-back"
+in = "bloom"
+like = "petal"
+each = 12
+color = "hide"
+edge = true
+at = "= [0, -74] + polar(112, i * 30 + 15)"
+tilt = "= i * 30 + 105"
+
+[[shape]]
+id = "ribs-back"
+in = "bloom"
+like = "mark"
+each = 12
+at = "= [0, -74] + polar(146, i * 30 + 15)"
+tilt = "= i * 30 + 105 + (rand(i, 1) - 0.5) * 8"
+size = [4, 28]
+
+# ---- the front ring: painted petals, a rib cut down each
+
+[[shape]]
+id = "petals-front"
+in = "bloom"
+like = "petal"
+each = 12
+color = "sun"
+at = "= [0, -74] + polar(100, i * 30)"
+tilt = "= i * 30 + 90"
+
+[[shape]]
+id = "ribs-front"
+in = "bloom"
+like = "mark"
+each = 12
+at = "= [0, -74] + polar(108, i * 30)"
+tilt = "= i * 30 + 90 + (rand(i, 2) - 0.5) * 8"
+size = [4, "= 52 + rand(i, 3) * 10"]
+
+# ---- the center: painted, then tooled in two rings round a bare boss
+
+[[shape]]
+id = "center"
+in = "bloom"
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, -74]
+size = 132
+
+[[shape]]
+id = "tooling-outer"
+in = "bloom"
+like = "mark"
+each = 16
+color = "edge"
+at = "= [0, -74] + polar(48, i * 22.5)"
+tilt = "= i * 22.5 + 90 + (rand(i, 4) - 0.5) * 14"
+size = [5, 15]
+
+[[shape]]
+id = "tooling-inner"
+in = "bloom"
+like = "mark"
+each = 9
+color = "edge"
+at = "= [0, -74] + polar(27, i * 40 + 12)"
+tilt = "= i * 40 + 102 + (rand(i, 5) - 0.5) * 14"
+size = [5, 11]
+
+[[shape]]
+id = "boss"
+in = "bloom"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -74]
+size = 24
+
+[form.small]               # for a use under 80 px: eight petals a ring and no ribs, a plain center round its boss,
+height = 560               # the stem and the two leaves bare of their barbs
+under = 80
+
+[[form.small.shape]]
+like = "stem"
+d = "M 90 0 H 110 V 300 H 90 Z M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
+color = "leaf"
+stroke_width = "line"
+edge = true
+
+[[form.small.shape]]
+like = "petal"
+each = 8
+color = "hide"
+stroke_width = "line"
+edge = true
+size = [70, 140]
+at = "= [0, -74] + polar(112, i * 45 + 22.5)"
+tilt = "= i * 45 + 112.5"
+
+[[form.small.shape]]
+like = "petal"
+each = 8
+color = "sun"
+stroke_width = "line"
+size = [70, 140]
+at = "= [0, -74] + polar(100, i * 45)"
+tilt = "= i * 45 + 90"
+
+[[form.small.shape]]
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, -74]
+size = 140
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [0, -74]
+size = 40
+
+[form.mark]                # for a use under 32 px: the head alone of six blunt petals round its center, on a stub
+height = 560               # of stem, as heavy as they go
+under = 32
+
+[[form.mark.shape]]
+like = "stem"
+d = "M 86 40 H 114 V 300 H 86 Z"
+color = "leaf"
+stroke_width = "line"
+
+[[form.mark.shape]]
+like = "petal"
+each = 6
+color = "sun"
+stroke_width = "line"
+size = [110, 160]
+at = "= [0, -74] + polar(110, i * 60)"
+tilt = "= i * 60 + 90"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, -74]
+size = 170

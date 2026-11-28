@@ -820,6 +820,28 @@ final class PropRigTests: XCTestCase {
         }
     }
 
+    func testAPoseOnAnEachShapeReachesEveryCopy() throws {
+        let pad = """
+        height = 240
+
+        [pose.dim]
+        dot = { opacity = 0 }
+
+        [[shape]]
+        id = "dot"
+        kind = "disc"
+        each = 3
+        size = 10
+        at = ["= -20 + i * 20", 0]
+        """
+        let s = try scene("[[go]]\nuse = \"pad-a\"\nto = \"dim\"\nat = 1\ndur = 0.5\n\n[[shape]]\nprop = \"pad\"\nid = \"pad-a\"\nat = [200, 150]\n", props: ["pad": pad])
+        for k in 1...3 {
+            let run = try XCTUnwrap(s.run(of: .named("pad-a/dot-\(k)"), key: "opacity"), "copy \(k)")
+            XCTAssertEqual(run.values.first ?? nil, .number(1), "copy \(k) at rest")
+            XCTAssertEqual(run.values.last ?? nil, .number(0), "copy \(k) in the pose")
+        }
+    }
+
     func testAPlayOnAPosedPartSwingsAboutThePose() throws {
         let head = "size = [400, 300]\nfps = 30\nend = 3\n"
         let play = kidUse("{ gesture = \"swing\", at = 1.5 }")
@@ -1077,5 +1099,45 @@ extension PropRigTests {
         XCTAssertEqual((to[0] - from[0]) / dur * span, stride * size / 240, accuracy: 1e-9, "carried at the walk's stride every span")
         let play = try XCTUnwrap(use["play"] as? [String: Any])
         XCTAssertEqual((play["count"] as? NSNumber)?.doubleValue ?? 1, dur / span, accuracy: 1e-9, "the walk plays the whole way across")
+    }
+
+    /// `Examples/flora.liven`: the seven plants on one ground line by one number, each standing at its foot, the tree
+    /// growing, turning to autumn and shedding, and a crow that flies in and lands on the tree's `perch`, following it
+    /// as the tree sways.
+    func testTheFloraExample() throws {
+        let url = package.appendingPathComponent("Examples/flora.liven")
+        let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let lines = s.summary
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group tree/perch (part perch of tree, in tree/branch-2)") }, lines.joined(separator: "\n"))
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group tree/stem (part stem of tree, in tree)") && $0.contains("accents 0.20, accents 3.00, accents 6.00") })
+        // The tree comes up from nothing: it appears as its `grow`, played at 0.2, reaches its low point.
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group tree (sprite of tree): appears 1.00") }, lines.joined(separator: "\n"))
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group crow/body (part body of crow, in crow)") && $0.contains("goes to flight 0.00") && $0.contains("goes to perch 4.70") })
+        XCTAssertTrue(lines.contains { $0.contains("(in tree/leaf): there from 0, goes to autumn 6.00, accents 7.20") })
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group seaweed#1/stem-1") && $0.contains("accents 0.00, accents 5.00") }, "the seaweed's sway is the water's, 5 s a swing")
+        XCTAssertTrue(s.rigNotes.isEmpty)
+
+        // The seven stand on one ground line: every plant's use at one size and one `at.y`, and the ground's top
+        // 95 px under it, the foot of a 240 px member drawn at 200.
+        let scene = try SceneFile(contentsOf: url)
+        let shapes = try XCTUnwrap(scene.values["shape"] as? [[String: Any]])
+        let plants = shapes.filter { ["sunflower", "tree", "pine", "palm", "bush", "cactus", "seaweed"].contains($0["prop"] as? String ?? "") }
+        XCTAssertEqual(plants.count, 7)
+        for plant in plants {
+            XCTAssertEqual((plant["size"] as? NSNumber)?.doubleValue, 200, "\(plant["prop"] ?? "")")
+            XCTAssertEqual((plant["at"] as? [Any])?.last.flatMap { ($0 as? NSNumber)?.doubleValue }, 520, "\(plant["prop"] ?? "")")
+        }
+        let ground = try XCTUnwrap(shapes.first { ($0["kind"] as? String) == "rect" })
+        let groundAt = try XCTUnwrap(ground["at"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+        let groundSize = try XCTUnwrap(ground["size"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+        XCTAssertEqual(groundAt[1] - groundSize[1] / 2, 520 + 114 * 200 / 240, accuracy: 1e-9, "the ground starts at the plants' foot")
+
+        // Once landed, the crow stands on the perch wherever the swaying tree carries it: the crow's `at` each frame
+        // is the perch's place then, 41 px up, and before the hand-over it is the move's own pose.
+        for t in [5.0, 6.0, 8.0, 9.5] {
+            XCTAssertEqual(try ValueText.eval("at('crow') - at('tree/perch')", scene: s, at: t), "[0, -41]", "at \(t) s")
+        }
+        XCTAssertEqual(try ValueText.eval("at('crow') - pose", scene: s, at: 3, thing: "crow"), "[0, 0]", "on its move at 3 s")
+        XCTAssertNotEqual(try ValueText.eval("at('tree/perch')", scene: s, at: 5), try ValueText.eval("at('tree/perch')", scene: s, at: 6), "the perch moves with the sway")
     }
 }

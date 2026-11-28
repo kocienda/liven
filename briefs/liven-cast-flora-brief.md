@@ -72,6 +72,41 @@ And, with a picture of the sunflower from Tooled's first sheets: "Note that the 
 
 **[B15] The review rounds' lessons hold for a plant.** `briefs/liven-rigged-cast-brief.md`, [B18], written from the user's reviews of the tech, the people and the animals (2026-11-27), governs here as it does every batch. For a plant that means: the feature that names it is written down before it is drawn, and it is named at once at 240 px with no label; it is one idea across the three styles, looked at three across; its small form is its own silhouette cut down, never a pile of discs; it rests as the thing itself at its largest, a `potted-plant` being the one whose pot is part of what it is; calm beats complete, so a crown is not every leaf; and it fits its box at rest, at the far lean of its `sway` and in every pose.
 
+**[B16] What names each of the first seven, written before it is drawn ([B15], [B03]).** Each is judged by this line: shown alone at 240 px with no label, a person names it from the feature, and cannot take it for its neighbor.
+
+| Member | The feature that names it | Not to be taken for |
+|---|---|---|
+| `sunflower` | A big round head facing us, two rings of long ribbed yellow petals round a broad dark center, on a tall stem with two broad leaves; the head is the largest thing on it and wider than the leaves | a daisy (`flower`), whose head is small and white on a thin stem |
+| `tree` | A trunk widest at its foot that forks into two limbs under one round, lobed crown, the crown much wider than the trunk and overlapping the limbs | a `bush`, which has no trunk; a `pine`, whose crown is pointed |
+| `pine` | A tall narrow cone of three tiers, each wider than the one above, pointed at its top, on a straight trunk that shows only at the foot | a `tree`, whose crown is round |
+| `palm` | A tall thin trunk ringed with bands and curved to one side, a burst of long drooping fronds from one point at its top, a cluster of coconuts under them | a `tree`, whose crown is a mass and whose trunk is straight |
+| `bush` | A low mound wider than it is tall, lobed along its top, sitting on the ground with no trunk, a few berries on it | a `tree`'s crown fallen to the ground: it is lower and wider, and stands on its own base |
+| `cactus` | An upright ribbed column with rounded top and two arms that leave it and turn straight up, spines along its ribs and a small flower on its crown | a `tree` (no crown) and a `pine` (no tiers) |
+| `seaweed` | Three long wavy ribbons rising from one holdfast on the sea floor, each with blades off it, taller than wide, no head and no crown | `grass`, a short tuft fanned from a point |
+
+**[B17] The contract rows of the seven, one for every style.** A part named in the Plant kind and numbered (`leaf-1`, `branch-2`) is the kind's, since [B04] numbers them where a member has several. `sway` and `grow` are every plant's ([B05], [B06]); no plant of the seven takes a param, the `sunflower` among them.
+
+| Member | Parts | Poses | Gestures | Params |
+|---|---|---|---|---|
+| `sunflower` | `stem`, `leaf-1`, `leaf-2`, `bloom` (the head: petals and center, jointed where it meets the stem) | `bud` (the head closed and bowed), `wilt` (the head hung, the leaves drooped) | `sway`, `grow` | — |
+| `tree` | `stem` (the trunk), `branch-1`, `branch-2` (the limbs it forks into), `crown` (at the fork), `crown-1`, `crown-2`, `crown-3` (its three lobed masses, [B19]), `leaf` (the few that `shed` drops, resting behind the crown's lower edge, [B19]), `perch` (a socket on `branch-2`) | `bare`, `autumn`, `blossom` | `sway`, `grow`, `shed` | — |
+| `pine` | `stem`, `crown` (the three tiers), `perch` | — | `sway`, `grow` | — |
+| `palm` | `stem`, `crown` (the fronds, jointed at their one point), `fruit` (the coconuts), `perch` | — | `sway`, `grow` | — |
+| `bush` | `crown`, `fruit` (the berries) | — | `sway`, `grow` | — |
+| `cactus` | `stem` (the column), `branch-1`, `branch-2` (the arms), `bloom` | — | `sway`, `grow` | — |
+| `seaweed` | `root` (the holdfast), `stem-1`, `stem-2`, `stem-3` (the ribbons) | — | `sway`, `grow` | — |
+
+How the tree's crown sways, as one part or two or three, was [B11]'s open question; its first drawing settled it, and the row above is amended as [B19] says.
+
+**[B18] A plant's foot stands at y = 114 in the 240 px box**, the box's origin at its center and y down, 6 px above the box's bottom edge so a line's half width and the light edge stay in it. It is the one number for every plant in every style ([B09]): the foot of the stem, or the base of a stemless `bush` or the `seaweed`'s holdfast, rests on it at `rest` and in every pose, and `grow` rises from it.
+
+**[B19] The three open questions, answered on the first tree (2026-11-28).** Drawn in all three styles from one set of lines, the sheet under `spikes/drawing-manner/flora/`.
+
+- **How far a crown simplifies.** In every manner a broadleaf crown is three lobed masses that overlap, one behind at the top and two side by side in front, each a scalloped outline of eight to ten shallow lobes, never a disc and never a cluster of discs: lobes cut deep enough to be half circles read as a cloud of balls, which is the line. In Tooled the masses are all one paint parted by the cut line, each struck with staggered rows of small cups, one under each clump of leaves, the plant's one part repeated; in Default they are flat pieces that touch, the back one a second tone (`teal` behind `green`); in Neomod they are enamel, the back one a deeper green, parted by the hard shadow.
+- **What Neomod lights on a tree.** Its fruit: three apples, each a lamp lit red with a small halo, on the dark green it hangs in, and in `blossom` the same three lamps lit pink. Default's signal is the same three apples in `red`, and Tooled hangs three `barn` apples, so the tree is one idea across the three.
+- **How a crown sways without tearing.** As three overlapping masses, each its own part (`crown-1`, `crown-2`, `crown-3`) inside the `crown`, jointed low on it: the trunk leans from its foot, the crown from the fork and each mass a beat later and a little further, the top one last and furthest, and the overlap holds at every lean. A morphing `d` was not needed.
+- **`shed` and the leaves it drops.** An accent only dims what it plays on, so a leaf clear at rest could never be shown by a gesture. The few leaves `shed` drops rest instead behind the crown's lower edge, drawn before it and hidden by it; `shed` carries each down and away with a flutter, fades it out near the ground and brings it home unseen, its fades laid so it is all but clear on the way back. The row in [B17] is amended to say so.
+
 ---
 
 ## Calls you have not seen {#unseen-calls}

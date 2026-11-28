@@ -1,0 +1,243 @@
+about = "a sunflower in the Default manner: a big head of twelve yellow petals over twelve amber ones round a graphite center, on a tall green stem with two teal leaves, one body of flat pieces that touch, told apart by tone; rigged to sway in the wind and grow, with a closed bud and a wilt"
+category = "plants"
+label = "sunflower"
+height = 240
+lines = "scale"            # no line to follow, but a path's box follows the scale only with this
+
+[params]
+
+# The sunflower in Default: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stem at y = 114
+# as every plant's, the head centered at [0, -31.71], with no line and no light edge. A plant is one body, so its
+# pieces touch rather than part by a gap of ground, and are told apart by tone: the stem green, the leaves teal, the
+# back petals amber, the front ones yellow, the head's color, and a graphite center. The rig is Tooled's: every part
+# in the `stem`, jointed at the foot, each leaf where it leaves the stem and the `bloom` at the neck.
+
+[template.petal]
+kind = "path"
+box = [56, 130]
+d = "M 28 0 C 54 44 52 96 28 130 C 4 96 2 44 28 0 Z"
+shadow = false
+size = [24, 55.71]
+
+[template.stem]            # the stem and its leaves, written in a 200 × 300 box
+kind = "path"
+box = [200, 300]
+shadow = false
+at = [0, 49.71]
+size = [85.71, 128.57]
+
+[template.head]            # a piece of the bud, written in the prop's space
+kind = "path"
+box = [1, 1]
+size = [0.4286, 0.4286]
+shadow = false
+at = [0, 0]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the whole plant, at its foot
+joint = [0, 114]
+
+[group.leaf-1]             # the left leaf, where it leaves the stem
+joint = [0, 58.29]
+in = "stem"
+
+[group.leaf-2]             # the right leaf, lower
+joint = [0, 79.71]
+in = "stem"
+
+[group.bloom]              # the head, at its neck under the center
+joint = [0, -12.86]
+in = "stem"
+
+[pose.bud]                 # the open head gone and the shut bud in its place, bowed a little, the leaves held up
+bloom = { tilt = 14 }
+bud = { opacity = 1 }
+bud-sepals = { opacity = 1 }
+petals-back = { opacity = 0 }
+petals-front = { opacity = 0 }
+center = { opacity = 0 }
+seeds = { opacity = 0 }
+boss = { opacity = 0 }
+leaf-1 = { tilt = 8 }
+leaf-2 = { tilt = -8 }
+
+[pose.wilt]                # the head hung face down from the neck, the stem bent over and the leaves drooped
+bloom = { tilt = 100, scale = [0.45, 0.95] }
+leaf-1 = { tilt = -26 }
+leaf-2 = { tilt = 26 }
+stem = { tilt = 7 }
+
+[gesture.sway]             # the wind: the stem leans from its foot, each leaf a beat behind it and further, the
+span = 2.4                 # head last; every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 2.5, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+bloom = { at = 0.6, dur = 2.4, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the plant sinks into its foot and comes up again: the stem first, then the leaves
+span = 2                   # opening off it, then the head
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
+bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
+
+# ---- stem and leaves
+
+[[shape]]
+in = "stem"
+like = "stem"
+d = "M 91 0 H 109 V 300 H 91 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-1"
+like = "stem"
+d = "M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z"
+color = "teal"
+
+[[shape]]                  # its midrib, a sliver of the stem's green laid on the leaf, touching, told apart by tone
+in = "leaf-1"
+like = "stem"
+d = "M 26 86 C 52 110 78 138 98 168 C 70 148 44 122 26 86 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-2"
+like = "stem"
+d = "M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
+color = "teal"
+
+[[shape]]
+in = "leaf-2"
+like = "stem"
+d = "M 174 136 C 148 160 122 188 102 218 C 130 198 156 172 174 136 Z"
+color = "green"
+
+# ---- the bud, clear but at `bud`: a yellow tip shut in green sepals
+
+[[shape]]
+id = "bud"
+in = "bloom"
+like = "head"
+d = "M 0 -30 C -34 -48 -30 -112 0 -136 C 30 -112 34 -48 0 -30 Z"
+color = "yellow"
+opacity = 0
+
+[[shape]]
+id = "bud-sepals"
+in = "bloom"
+like = "head"
+d = "M 0 -30 C -40 -40 -46 -84 -30 -110 C -20 -86 -12 -76 -4 -72 C -6 -94 -2 -112 4 -124 C 10 -106 12 -88 10 -72 C 18 -80 28 -90 32 -108 C 46 -82 40 -42 0 -30 Z"
+color = "green"
+opacity = 0
+
+# ---- the head: the back ring amber, the front ring yellow, the center graphite set with a ring of seeds round a
+# boss in the signal's dark tone, as Tooled's is tooled in rings round its boss
+
+[[shape]]
+id = "petals-back"
+in = "bloom"
+like = "petal"
+each = 12
+color = "amber"
+at = "= [0, -31.71] + polar(48, i * 30 + 15)"
+tilt = "= i * 30 + 105"
+
+[[shape]]
+id = "petals-front"
+in = "bloom"
+like = "petal"
+each = 12
+color = "yellow"
+at = "= [0, -31.71] + polar(42.86, i * 30)"
+tilt = "= i * 30 + 90"
+
+[[shape]]
+id = "center"
+in = "bloom"
+kind = "disc"
+color = "graphite"
+shadow = false
+at = [0, -31.71]
+size = 54.86
+
+[[shape]]
+id = "seeds"
+in = "bloom"
+kind = "disc"
+each = 12
+color = "amber-dark"
+shadow = false
+at = "= [0, -31.71] + polar(17.5, i * 30 + 15)"
+size = 5.2
+
+[[shape]]
+id = "boss"
+in = "bloom"
+kind = "disc"
+color = "amber-dark"
+shadow = false
+at = [0, -31.71]
+size = 15
+
+[form.small]               # for a use under 80 px: eight broader petals a ring round the center, the stem and leaves
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "stem"
+d = "M 89 0 H 111 V 300 H 89 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "stem"
+d = "M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
+color = "teal"
+
+[[form.small.shape]]
+like = "petal"
+each = 8
+color = "amber"
+size = [30, 60]
+at = "= [0, -31.71] + polar(48, i * 45 + 22.5)"
+tilt = "= i * 45 + 112.5"
+
+[[form.small.shape]]
+like = "petal"
+each = 8
+color = "yellow"
+size = [30, 60]
+at = "= [0, -31.71] + polar(42.86, i * 45)"
+tilt = "= i * 45 + 90"
+
+[[form.small.shape]]
+kind = "disc"
+color = "graphite"
+shadow = false
+at = [0, -31.71]
+size = 58.29
+
+[form.mark]                # for a use under 32 px: the head alone of six blunt petals round its center, on a stub
+height = 240               # of stem
+under = 32
+
+[[form.mark.shape]]
+like = "stem"
+d = "M 86 40 H 114 V 300 H 86 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "petal"
+each = 6
+color = "yellow"
+size = [47.14, 68.57]
+at = "= [0, -31.71] + polar(47.14, i * 60)"
+tilt = "= i * 60 + 90"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "graphite"
+shadow = false
+at = [0, -31.71]
+size = 68.57

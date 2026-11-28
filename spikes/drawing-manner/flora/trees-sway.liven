@@ -1,0 +1,20 @@
+# The pine and the palm in the wind, side by side, each playing its `sway` twice from 0, a 3 s swing joining its own
+# start. Drawn once in each style with `liven still trees-sway.liven --style <style> --strip 0,3,6 --out trees-sway-<style>.png`.
+size = [560, 280]
+fps = 30
+end = 6
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "pine"
+at = [140, 140]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }
+
+[[shape]]
+prop = "palm"
+at = [400, 140]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }

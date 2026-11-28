@@ -1,0 +1,261 @@
+about = "a palm in the Tooled manner: a tall thin walnut trunk cut with the line, ringed with fine strokes and curved to the right, a burst of seven long drooping leaf-green fronds from one point at its top, each with its rib cut down it, and a cluster of three walnut coconuts under them; rigged to sway in the wind and grow, with a perch on its trunk"
+category = "plants"
+label = "palm"
+height = 240
+lines = "scale"
+
+[params]
+
+# The palm in Tooled, every piece cut with the line and the trunk given the light edge (`manner.md`, "People, animals
+# and plants"): a thin walnut trunk standing on y = 114 as every plant's foot, curving to the right as it rises to one
+# point at [33, -62], ringed with five fine strokes laid square to its curve. From the point burst seven fronds, each
+# a long lens drooping at its end, all leaf-green and parted by the cut line, a plant's one part repeated, and each
+# with its rib struck down its middle at the fine width. Three walnut coconuts hang under them. The fronds are one
+# part jointed at the point and the coconuts another, so `sway` leans the trunk from its foot and the crown a beat
+# behind and further, the thin trunk swaying more than a tree's, and `grow` rises from the foot.
+
+[template.piece]           # a piece written in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "line"
+
+[template.frond]           # a frond, written about the point it leaves
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [33, -62]
+color = "leaf"
+stroke = "line"
+stroke_width = "detail"
+
+[template.rib]             # a frond's rib, a fine stroke down its middle, about the same point
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [33, -62]
+stroke = "line"
+stroke_width = "fine"
+
+[template.mark]            # a fine stroke in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "fine"
+
+[template.coconut]
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "detail"
+size = 13
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the trunk, and the whole tree, at its foot
+joint = [0, 114]
+
+[group.perch]              # a socket: where a bird stands on the trunk's bend
+joint = [3, 20]
+in = "stem"
+
+[group.crown]              # the fronds, at the one point they leave
+joint = [33, -62]
+in = "stem"
+
+[group.fruit]              # the coconuts, under the fronds at the same point
+joint = [33, -62]
+in = "stem"
+
+[gesture.sway]             # the wind: the thin trunk leans from its foot, the fronds a beat behind and further and the
+span = 3                   # coconuts with them; every swing joins its own start
+stem = { at = 0, dur = 3, tilt = 2, wave = "swing" }
+crown = { at = 0.2, dur = 3, tilt = 4, wave = "swing" }
+fruit = { at = 0.2, dur = 3, tilt = 3, wave = "swing" }
+
+[gesture.grow]             # the tree sinks into its foot and comes up again: the trunk first, then the fronds opening
+span = 2.4                 # at the top and the coconuts with them
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+crown = { at = 0.4, dur = 1.8, scale = 0.05 }
+fruit = { at = 0.5, dur = 1.8, scale = 0.05 }
+
+# ---- the trunk and its bands
+
+[[shape]]
+in = "stem"
+like = "piece"
+d = "M -9 114 C -6 50 2 -10 26 -62 L 40 -62 C 20 -6 10 50 9 114 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+in = "stem"
+like = "mark"
+d = "M -6.9 75.6 L 11.1 77 M -4 47.9 L 13.8 50.1 M 0.6 21 L 17.4 24 M 6.6 -5.1 L 22.2 -1.3 M 14.1 -30.3 L 28.5 -25.9"
+
+# ---- the crown: seven fronds from the point, the back ones first, each with its rib
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -4 -24 4 -42 18 -52 C 10 -36 2 -18 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C -1 -21 7 -39 18 -52"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C 8 -32 26 -50 54 -54 C 28 -38 12 -22 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C 10 -27 27 -44 54 -54"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -8 -32 -26 -50 -54 -54 C -28 -38 -12 -22 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C -10 -27 -27 -44 -54 -54"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C 30 -40 72 -46 90 -24 C 70 -30 36 -22 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C 33 -31 71 -38 90 -24"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -30 -40 -72 -46 -90 -24 C -70 -30 -36 -22 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C -33 -31 -71 -38 -90 -24"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C 34 -14 72 -2 88 32 C 66 10 34 8 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C 34 -3 69 4 88 32"
+
+[[shape]]
+in = "crown"
+like = "frond"
+d = "M 0 0 C -34 -14 -72 -2 -88 32 C -66 10 -34 8 0 0 Z"
+
+[[shape]]
+in = "crown"
+like = "rib"
+d = "M 0 0 C -34 -3 -69 4 -88 32"
+
+# ---- three coconuts under the fronds
+
+[[shape]]
+id = "coconut-1"
+in = "fruit"
+like = "coconut"
+at = [46, -48]
+
+[[shape]]
+id = "coconut-2"
+in = "fruit"
+like = "coconut"
+at = [58, -44]
+
+[[shape]]
+id = "coconut-3"
+in = "fruit"
+like = "coconut"
+at = [52, -34]
+
+[form.small]               # for a use under 80 px: the trunk, five fronds and two coconuts larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M -10 114 C -7 50 2 -10 26 -62 L 40 -62 C 20 -6 11 50 10 114 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "frond"
+d = "M 0 0 C -4 -24 4 -42 18 -52 C 10 -36 2 -18 0 0 Z"
+
+[[form.small.shape]]
+like = "frond"
+d = "M 0 0 C 8 -32 26 -50 54 -54 C 28 -38 12 -22 0 0 Z"
+
+[[form.small.shape]]
+like = "frond"
+d = "M 0 0 C -8 -32 -26 -50 -54 -54 C -28 -38 -12 -22 0 0 Z"
+
+[[form.small.shape]]
+like = "frond"
+d = "M 0 0 C 30 -18 64 -6 78 28 C 54 16 26 12 0 0 Z"
+
+[[form.small.shape]]
+like = "frond"
+d = "M 0 0 C -30 -18 -64 -6 -78 28 C -54 16 -26 12 0 0 Z"
+
+[[form.small.shape]]
+like = "coconut"
+size = 20
+at = [42, -48]
+
+[[form.small.shape]]
+like = "coconut"
+size = 20
+at = [56, -40]
+
+[form.mark]                # for a use under 32 px: a thick trunk, four fat fronds and one coconut
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -14 114 C -10 50 0 -10 24 -64 L 42 -60 C 22 -6 12 50 14 114 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "frond"
+d = "M 0 0 C 4 -30 20 -50 48 -54 C 22 -34 8 -18 0 0 Z"
+
+[[form.mark.shape]]
+like = "frond"
+d = "M 0 0 C -4 -30 -20 -50 -48 -54 C -22 -34 -8 -18 0 0 Z"
+
+[[form.mark.shape]]
+like = "frond"
+d = "M 0 0 C 30 -18 64 -6 78 28 C 54 16 26 12 0 0 Z"
+
+[[form.mark.shape]]
+like = "frond"
+d = "M 0 0 C -30 -18 -64 -6 -78 28 C -54 16 -26 12 0 0 Z"
+
+[[form.mark.shape]]
+like = "coconut"
+size = 28
+at = [48, -40]

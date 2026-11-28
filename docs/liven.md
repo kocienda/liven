@@ -412,11 +412,11 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 144 built-in members, so a scene in a
+that has the name. Both carry the same 151 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 144 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 151 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1246,7 +1246,7 @@ cast member's own parts (below). A cast member's file holds only `about`, `categ
 and `form` of its sizes (below). `about` is the cast member's note, which
 the app's Cast shows and the assistant reads; it draws nothing. `category`
 is one word the app's Cast groups it under, as `category = "people"`; the
-built-in cast's are `people`, `animals`, `things`, `tech` and `signs`, and
+built-in cast's are `people`, `animals`, `things`, `tech`, `signs` and `plants`, and
 a cast member may write any other word. It draws nothing either. A cast member's
 shape may carry an `id`, which its other shapes' `clip`, `of` and `along`
 name as they would in a scene; each sprite has its own, which the scene knows
@@ -1307,7 +1307,9 @@ written in the cast member's own space, as everything in the file is: a part's `
 where its joint goes, and a shape's `at` where it goes, whatever part it is in.
 `rest` is the member as written, which no pose redefines. A pose's name is a
 part's kind of name, lowercase letters, digits and hyphens, and an entry that
-names no part and no shape's `id` is refused, as is a key a state would refuse.
+names no part and no shape's `id` is refused, as is a key a state would refuse. An
+entry that names a shape repeated by `each` is given to every copy, as a
+gesture's is.
 
 A scene takes one sprite to a pose with a `[[go]]` that names the sprite, `use =
 "<use>"`, and the pose as its `to`, with `at`, `dur`, `ease` and `stagger` as a
@@ -1509,7 +1511,7 @@ param, three members built from them (`bust`, the adult's head and shoulders,
 `crowd`, the adult, the neighbor and the relative from the shoulders up, and
 `desk-worker`, the adult at a desk behind a laptop) and two hands in the same
 skin (`waving-hand` and `thumbs-up`), animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), the plants `sunflower`, `tree`, `pine`, `palm`, `bush`, `cactus` and `seaweed`, tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1759,6 +1761,7 @@ the same member drawn in another manner:
 | Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
 | Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
 | Animal | `body` (holding every other part), `head`, `eyes`, `lids`, `mouth` (a bird's lower beak), `ears`, `tail`, `wing` (the near wing), `wing-far`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up); a bird's `perch` (its `rest`) and `flight`; a butterfly's `closed` | `blink`, `nod`, `wag` (the tail), `flap` (the wing), and its gait: `walk`, `gallop`, `hop`, `leap`, `swim` or `slither`; a bird's `fly`, `take-off`, `land` and `sing` |
+| Plant | `stem` (a tree's trunk is its stem), `crown`, `branch`, `leaf`, `bloom`, `fruit`, `root`, each numbered where a member has several (`leaf-1`, `branch-2`) | socket `perch`, on a branch a bird stands on | `rest`; a tree's `bare`, `autumn` and `blossom`; a flower's `bud` and `wilt` | `sway` (wind, a seamless cycle running up the plant), `grow` (it sinks into its foot and comes up from it: the stem, then the branches, then the leaves and the head; a sprite that appears at the gesture's low point, half its stem's `dur` in, comes up from nothing, as the tree of `Examples/flora.liven` does); a tree's `shed` |
 
 A limb bends wherever a real one does, each part inside the one above it. A
 person's arm is `arm-left` at the shoulder, `forearm-left` at the elbow and
@@ -1995,6 +1998,13 @@ names beside `rest`. Every member's `label` is its file's name.
 | `owl` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `hummingbird` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `duck` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `swim`, `fly`, `take-off`, `land`, `sing` | — |
+| `sunflower` | Plant | `stem` (the whole plant, at its foot), `leaf-1`, `leaf-2`, `bloom` (the head, at its neck) | — | `bud` (the head shut in its sepals), `wilt` (the head hung face down) | `sway`, `grow` | — |
+| `tree` | Plant | `stem` (the trunk, at its foot), `branch-1`, `branch-2` (the limbs, at the fork), `crown` (at the fork), `crown-1`, `crown-2`, `crown-3` (its three lobed masses, each jointed low on it), `leaf` (the few leaves `shed` drops) | socket `perch` (on `branch-2`) | `bare`, `autumn`, `blossom` | `sway`, `grow`, `shed` | — |
+| `pine` | Plant | `stem` (the trunk, at its foot), `crown` (the three tiers, where they meet the trunk) | socket `perch` (on the lowest tier's hem) | — | `sway`, `grow` | — |
+| `palm` | Plant | `stem` (the trunk, at its foot), `crown` (the fronds, at the one point they leave), `fruit` (the coconuts, at the same point) | socket `perch` (on the trunk's bend) | — | `sway`, `grow` | — |
+| `bush` | Plant | `crown` (the mound, and the whole bush, at its base), `fruit` (the berries, on its front) | — | — | `sway`, `grow` | — |
+| `cactus` | Plant | `stem` (the column, at its foot), `branch-1`, `branch-2` (the arms, where each leaves the column), `bloom` (on the crown) | — | — | `sway`, `grow` | — |
+| `seaweed` | Plant | `root` (the holdfast, on the sea floor), `stem-1`, `stem-2`, `stem-3` (the ribbons, each at the holdfast) | — | — | `sway`, `grow` | — |
 
 The rigs hold in `neomod` too, for every built-in name, so a scene that rigs a
 member plays the same in all three styles.
@@ -4483,7 +4493,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **Finding a member.** At the panel's head are a search box and a
   control of two segments. The control arranges each part's members "By
   Name", one run in alphabetical order, or "By Category", under a head for
-  each category that has any: People, Animals, Things, Tech and Signs,
+  each category that has any: People, Animals, Things, Tech, Signs and Plants,
   the built-in cast's, then any other word a cast member's `category` writes,
   then Other for a cast member that writes none, then Pictures and Fonts. The
   choice is kept. The search box narrows every part as it is typed in: a

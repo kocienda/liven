@@ -1,0 +1,200 @@
+about = "a bush in the Tooled manner: a low mound wider than it is tall, three lobed leaf-green masses cut with the line and parted by it, the back one given the light edge, sitting on the ground with no trunk, lobed along its top, struck with rows of small cups and with seven barn-red berries on it; rigged to sway in the wind and grow"
+category = "plants"
+label = "bush"
+height = 240
+lines = "scale"
+
+[params]
+
+# The bush in Tooled, every piece cut with the line and the back mass given the light edge (`manner.md`, "People,
+# animals and plants"): a low mound, wider than it is tall, standing on y = 114 as every plant's foot with no trunk
+# under it, so it is not a tree's crown fallen to the ground. Three lobed masses make it, one behind spanning the
+# whole width and two in front, one at each side, all leaf-green and parted by the cut line, each lobed along its top
+# with shallow lobes, never a row of discs, and each struck with staggered rows of small cups at the fine width, the
+# marks following the growth. Its accent is the fruit: seven barn-red berries on the front. The whole bush is one
+# part jointed at its base and the berries another, so `sway` leans it from the ground and the berries with it a beat
+# behind, and `grow` rises from the foot.
+
+[template.piece]           # a piece written in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "line"
+
+[template.cup]             # a cup, a fine stroke struck on a mass; `at` sets where
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+d = "M -4 0 C -2 4 2 4 4 0"
+stroke = "line"
+stroke_width = "fine"
+
+[template.berry]
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+size = 9
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.crown]              # the mound, and the whole bush, at its base on the ground
+joint = [0, 114]
+
+[group.fruit]              # the berries, on the front of the mound
+joint = [0, 70]
+in = "crown"
+
+[gesture.sway]             # the wind: the mound leans from the ground, a little, and the berries with it a beat behind;
+span = 3                   # every swing joins its own start
+crown = { at = 0, dur = 3, tilt = 1.5, wave = "swing" }
+fruit = { at = 0.15, dur = 3, tilt = 1, wave = "swing" }
+
+[gesture.grow]             # the bush rises from the ground, flat and wide first, and the berries come after it
+span = 2.4
+crown = { at = 0, dur = 1.8, scale = [0.4, 0.02] }
+fruit = { at = 0.6, dur = 1.5, scale = 0.05 }
+
+# ---- the mound: the back mass across the whole width with the light edge, then the two front masses, each with its cups
+
+[[shape]]
+id = "mass-back"
+in = "crown"
+like = "piece"
+d = "M -98 114 C -102 84 -92 56 -74 40 C -72 22 -54 8 -38 16 C -30 -2 -6 -8 10 6 C 24 -6 48 -2 58 16 C 76 10 92 28 90 50 C 102 62 104 90 98 114 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 5
+at = "= [-40 + i * 24, 30]"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 4
+at = "= [-28 + i * 24, 44]"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 2
+at = "= [60 + i * 20, 60]"
+
+[[shape]]
+id = "mass-left"
+in = "crown"
+like = "piece"
+d = "M -98 114 C -98 92 -88 70 -70 62 C -66 46 -46 38 -32 50 C -16 40 4 48 8 66 C 24 66 38 82 36 100 L 38 114 Z"
+color = "leaf"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 4
+at = "= [-62 + i * 24, 78]"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 4
+at = "= [-74 + i * 24, 94]"
+
+[[shape]]
+id = "mass-right"
+in = "crown"
+like = "piece"
+d = "M 48 114 C 46 98 54 84 66 80 C 68 66 84 60 92 72 C 102 80 102 98 98 114 Z"
+color = "leaf"
+
+[[shape]]
+in = "crown"
+like = "cup"
+each = 2
+at = "= [66 + i * 20, 98]"
+
+# ---- the fruit: seven berries on the front
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [-72, 78]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [-36, 92]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [0, 78]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [36, 92]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [-20, 58]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [78, 90]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [28, 104]
+
+[form.small]               # for a use under 80 px: the back mass and one front mass, no cups, and three berries larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M -98 114 C -102 84 -92 56 -74 40 C -72 22 -54 8 -38 16 C -30 -2 -6 -8 10 6 C 24 -6 48 -2 58 16 C 76 10 92 28 90 50 C 102 62 104 90 98 114 Z"
+color = "leaf"
+edge = true
+
+[[form.small.shape]]
+like = "piece"
+d = "M -98 114 C -98 92 -88 70 -70 62 C -66 46 -46 38 -32 50 C -16 40 4 48 8 66 C 24 66 38 82 36 100 L 38 114 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "berry"
+size = 16
+at = [-62, 80]
+
+[[form.small.shape]]
+like = "berry"
+size = 16
+at = [-14, 64]
+
+[[form.small.shape]]
+like = "berry"
+size = 16
+at = [66, 76]
+
+[form.mark]                # for a use under 32 px: the mound alone and one berry
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -98 114 C -102 84 -92 56 -74 40 C -72 22 -54 8 -38 16 C -30 -2 -6 -8 10 6 C 24 -6 48 -2 58 16 C 76 10 92 28 90 50 C 102 62 104 90 98 114 Z"
+color = "leaf"
+edge = true
+
+[[form.mark.shape]]
+like = "berry"
+size = 26
+at = [-20, 64]

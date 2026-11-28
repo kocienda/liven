@@ -1,0 +1,309 @@
+about = "a seaweed in the Tooled manner: three long wavy leaf-green ribbons cut with the detail line, each with its rib struck down it, rising from one walnut holdfast given the light edge on the sea floor, the middle one tallest, each with blades off it and the middle one with three sun-yellow bladders along it, taller than wide with no head and no crown; rigged to sway in the water and grow"
+category = "plants"
+label = "seaweed"
+height = 240
+lines = "scale"
+
+[params]
+
+# The seaweed in Tooled, every piece cut with the line and the holdfast given the light edge (`manner.md`, "People,
+# animals and plants"): a low walnut holdfast standing on y = 114 as every plant's foot, and from it three long
+# ribbons, each a wavy band that narrows to a point, cut at the detail width so the leaf-green shows in so thin a
+# piece, the middle one rising nearly to the box's top and the two beside it leaning out and lower, so the plant is far
+# taller than it is wide and has no head. Each ribbon has its rib struck down its middle at the fine width, and off
+# each hang short blades, the one part repeated. Its accent is three sun-yellow bladders along the middle ribbon, the
+# floats a kelp has. Each ribbon is a part jointed at the holdfast, so `sway`, which is the water's and not the
+# wind's, bends each from its foot slowly and in turn, running the whole length, and `grow` rises from the foot, the
+# middle ribbon first.
+
+[template.piece]           # a piece written in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "line"
+
+[template.ribbon]          # a ribbon, thin, cut at the detail width
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+color = "leaf"
+stroke = "line"
+stroke_width = "detail"
+
+[template.rib]             # a ribbon's rib, a fine stroke down its middle
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "fine"
+
+[template.blade]           # a blade off a ribbon, pointing up and to the right; `at` sets where it leaves
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+d = "M 0 0 C 4 -10 14 -16 20 -10 C 14 -4 6 -2 0 0 Z"
+color = "leaf"
+stroke = "line"
+stroke_width = "detail"
+
+[template.blade-l]         # the same blade pointing up and to the left
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+d = "M 0 0 C -4 -10 -14 -16 -20 -10 C -14 -4 -6 -2 0 0 Z"
+color = "leaf"
+stroke = "line"
+stroke_width = "detail"
+
+[template.bladder]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+size = 10
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.root]               # the holdfast, and the whole plant, on the sea floor
+joint = [0, 114]
+
+[group.stem-1]             # the middle ribbon, the tallest, at the holdfast
+joint = [0, 108]
+in = "root"
+
+[group.stem-2]             # the left ribbon
+joint = [-11, 108]
+in = "root"
+
+[group.stem-3]             # the right ribbon
+joint = [11, 108]
+in = "root"
+
+[gesture.sway]             # the water: each ribbon bends slowly from its foot, far and in turn, the whole length going
+span = 5                   # with it; every swing joins its own start
+stem-1 = { at = 0, dur = 5, tilt = 4, wave = "swing" }
+stem-2 = { at = 0.4, dur = 5, tilt = 5, wave = "swing" }
+stem-3 = { at = 0.8, dur = 5, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the holdfast first, then the ribbons rise from it, the middle one first
+span = 3
+root = { at = 0, dur = 0.8, scale = 0.2 }
+stem-1 = { at = 0.2, dur = 2.4, scale = [0.3, 0.02] }
+stem-2 = { at = 0.5, dur = 2.4, scale = [0.3, 0.02] }
+stem-3 = { at = 0.6, dur = 2.4, scale = [0.3, 0.02] }
+
+# ---- the holdfast, with the light edge
+
+[[shape]]
+in = "root"
+like = "piece"
+d = "M -24 114 C -22 104 -12 100 0 102 C 12 100 22 104 24 114 Z"
+color = "walnut"
+edge = true
+
+# ---- the left ribbon, its rib and its blades
+
+[[shape]]
+id = "ribbon-2"
+in = "stem-2"
+like = "ribbon"
+d = "M -17 110 C -36 84 -38 50 -31 22 C -47 -4 -59 -30 -56 -60 C -50 -34 -38 -8 -23 20 C -25 50 -23 84 -5 110 Z"
+
+[[shape]]
+in = "stem-2"
+like = "rib"
+d = "M -11 106 C -30 82 -32 50 -27 22 C -42 -4 -54 -30 -55 -54"
+
+[[shape]]
+in = "stem-2"
+like = "blade-l"
+at = [-33, 72]
+
+[[shape]]
+in = "stem-2"
+like = "blade"
+at = [-28, 40]
+
+[[shape]]
+in = "stem-2"
+like = "blade-l"
+at = [-40, -4]
+
+[[shape]]
+in = "stem-2"
+like = "blade"
+at = [-48, -30]
+
+# ---- the right ribbon, its rib and its blades
+
+[[shape]]
+id = "ribbon-3"
+in = "stem-3"
+like = "ribbon"
+d = "M 5 110 C 22 80 14 40 28 4 C 40 -30 36 -60 50 -84 C 46 -60 50 -30 36 6 C 24 40 30 80 17 110 Z"
+
+[[shape]]
+in = "stem-3"
+like = "rib"
+d = "M 11 106 C 26 80 18 40 32 4 C 44 -30 40 -56 49 -78"
+
+[[shape]]
+in = "stem-3"
+like = "blade"
+at = [19, 70]
+
+[[shape]]
+in = "stem-3"
+like = "blade-l"
+at = [21, 36]
+
+[[shape]]
+in = "stem-3"
+like = "blade"
+at = [35, 0]
+
+[[shape]]
+in = "stem-3"
+like = "blade-l"
+at = [40, -36]
+
+[[shape]]
+in = "stem-3"
+like = "blade"
+at = [46, -62]
+
+# ---- the middle ribbon, in front, its rib, its blades and its bladders
+
+[[shape]]
+id = "ribbon-1"
+in = "stem-1"
+like = "ribbon"
+d = "M -7 110 C -16 80 -15 40 -5 10 C 5 -20 0 -40 -10 -62 C -17 -80 -9 -100 2 -108 C 2 -100 -5 -80 -1 -62 C 10 -40 16 -20 6 10 C -3 40 -3 80 7 110 Z"
+
+[[shape]]
+in = "stem-1"
+like = "rib"
+d = "M 0 106 C -10 80 -9 40 0 10 C 8 -20 4 -40 -6 -62 C -12 -80 -5 -96 1 -104"
+
+[[shape]]
+in = "stem-1"
+like = "blade-l"
+at = [-12, 84]
+
+[[shape]]
+in = "stem-1"
+like = "blade"
+at = [-10, 60]
+
+[[shape]]
+in = "stem-1"
+like = "blade-l"
+at = [-6, 24]
+
+[[shape]]
+in = "stem-1"
+like = "blade"
+at = [4, -12]
+
+[[shape]]
+in = "stem-1"
+like = "blade-l"
+at = [-6, -48]
+
+[[shape]]
+in = "stem-1"
+like = "blade"
+at = [-3, -80]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [-10, 44]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [2, -6]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [-6, -66]
+
+[form.small]               # for a use under 80 px: the holdfast, three wider ribbons, no ribs, fewer blades and two
+height = 240               # bladders
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M -26 114 C -24 102 -12 98 0 100 C 12 98 24 102 26 114 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "ribbon"
+d = "M -20 110 C -40 84 -42 50 -34 22 C -50 -4 -62 -30 -56 -60 C -48 -34 -36 -8 -20 20 C -22 50 -20 84 -2 110 Z"
+
+[[form.small.shape]]
+like = "ribbon"
+d = "M 2 110 C 20 80 10 40 26 4 C 38 -30 34 -60 50 -84 C 48 -60 52 -30 38 6 C 26 40 32 80 20 110 Z"
+
+[[form.small.shape]]
+like = "ribbon"
+d = "M -10 110 C -20 80 -18 40 -8 10 C 2 -20 -3 -40 -13 -62 C -20 -80 -10 -100 2 -108 C 4 -100 -2 -80 2 -62 C 12 -40 20 -20 10 10 C 0 40 0 80 10 110 Z"
+
+[[form.small.shape]]
+like = "blade-l"
+d = "M 0 0 C -6 -14 -20 -22 -28 -14 C -20 -6 -8 -3 0 0 Z"
+at = [-36, -4]
+
+[[form.small.shape]]
+like = "blade"
+d = "M 0 0 C 6 -14 20 -22 28 -14 C 20 -6 8 -3 0 0 Z"
+at = [34, -4]
+
+[[form.small.shape]]
+like = "blade"
+d = "M 0 0 C 6 -14 20 -22 28 -14 C 20 -6 8 -3 0 0 Z"
+at = [4, -14]
+
+[[form.small.shape]]
+like = "bladder"
+size = 16
+at = [-12, 44]
+
+[[form.small.shape]]
+like = "bladder"
+size = 16
+at = [-4, -56]
+
+[form.mark]                # for a use under 32 px: the holdfast and three thick ribbons, no blades, one bladder
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -28 114 C -26 100 -12 96 0 98 C 12 96 26 100 28 114 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "ribbon"
+d = "M -24 110 C -46 84 -48 50 -40 22 C -56 -4 -68 -30 -56 -60 C -44 -34 -32 -8 -16 20 C -18 50 -18 84 2 110 Z"
+
+[[form.mark.shape]]
+like = "ribbon"
+d = "M -2 110 C 18 80 6 40 22 4 C 34 -30 28 -60 50 -84 C 52 -60 56 -30 42 6 C 30 40 38 80 24 110 Z"
+
+[[form.mark.shape]]
+like = "ribbon"
+d = "M -14 110 C -26 80 -22 40 -12 10 C -2 -20 -8 -40 -18 -62 C -26 -80 -12 -100 2 -108 C 8 -100 2 -80 6 -62 C 16 -40 24 -20 14 10 C 4 40 4 80 14 110 Z"
+
+[[form.mark.shape]]
+like = "bladder"
+size = 24
+at = [-8, -10]

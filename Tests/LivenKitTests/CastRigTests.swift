@@ -328,6 +328,19 @@ final class CastRigTests: XCTestCase {
         Row(name: "owl", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
         Row(name: "hummingbird", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
         Row(name: "duck", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "swim", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk", "swim"]),
+        // The sunflower stands at the plants' foot line: every part in the `stem`, jointed at its foot, the two leaves
+        // where they leave it and the `bloom`, the head, at its neck; `bud` shuts the head in its sepals and `wilt`
+        // hangs it face down.
+        Row(name: "sunflower", kind: "Plant", parts: ["stem", "leaf-1", "leaf-2", "bloom"], slots: [], poses: ["bud", "wilt"], gestures: ["sway", "grow"], params: [], ownWords: []),
+        // The tree: the trunk is its `stem`, forking at the two limbs; the crown, jointed at the fork, is three lobed
+        // masses, each a part jointed low on it, so `sway` leans each a beat later and a little further without tearing
+        // the crown; `leaf` holds the few leaves `shed` drops, and `perch` is the socket on the right limb a bird stands on.
+        Row(name: "tree", kind: "Plant", parts: ["stem", "branch-1", "branch-2", "perch", "crown", "leaf", "crown-1", "crown-2", "crown-3"], slots: [], poses: ["bare", "autumn", "blossom"], gestures: ["sway", "grow", "shed"], params: [], ownWords: []),
+        Row(name: "pine", kind: "Plant", parts: ["stem", "crown", "perch"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "palm", kind: "Plant", parts: ["stem", "perch", "crown", "fruit"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "bush", kind: "Plant", parts: ["crown", "fruit"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "cactus", kind: "Plant", parts: ["stem", "branch-1", "branch-2", "bloom"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "seaweed", kind: "Plant", parts: ["root", "stem-1", "stem-2", "stem-3"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
     ]
 
     /// A person of the five pairs, a man and a woman of each age: the boy and the girl, the dude and the gal, the gent
@@ -357,13 +370,15 @@ final class CastRigTests: XCTestCase {
     /// to `flight`; and `land`, the wings braking and the legs reaching at the turn back.
     static let flying = ["fly", "take-off", "land"]
 
-    /// The standard names by kind: parts (sockets among them) and slots.
+    /// The standard names by kind: parts (sockets among them) and slots. A plant's part may be numbered where the
+    /// member has several, `leaf-1` and `leaf-2` both the kind's `leaf`.
     static let kinds: [String: (parts: [String], slots: [String])] = [
         "Person": (["head", "eyes", "brows", "lids", "mouth", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "shin-left", "foot-left", "leg-right", "shin-right", "foot-right", "hand-left", "hand-right"], []),
         "Device": (["base", "keys", "lid", "case", "back"], ["screen"]),
         "Container": (["back", "tab", "flap"], ["inside"]),
         "Sign": (["board", "mark", "stand"], ["face"]),
         "Animal": (["body", "head", "eyes", "lids", "mouth", "ears", "tail", "wing", "wing-far", "fin", "leg-near", "leg-far", "shin-near", "shin-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far", "shin-front-near", "shin-front-far", "shin-back-near", "shin-back-far"], []),
+        "Plant": (["stem", "crown", "branch", "leaf", "bloom", "fruit", "root", "perch"], []),
     ]
 
     /// The styles whose casts carry the contract.
@@ -388,7 +403,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 144)
+        XCTAssertEqual(names.count, 151)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -433,10 +448,44 @@ final class CastRigTests: XCTestCase {
         for row in Self.rows {
             let kind = try XCTUnwrap(Self.kinds[row.kind], row.kind)
             for part in row.parts {
-                XCTAssertTrue(kind.parts.contains(part) || row.ownWords.contains(part), "\(row.name)'s part `\(part)` is no \(row.kind)'s and none of its own words")
+                XCTAssertTrue(Self.isKinds(part, row.kind) || row.ownWords.contains(part), "\(row.name)'s part `\(part)` is no \(row.kind)'s and none of its own words")
             }
-            for word in row.ownWords { XCTAssertFalse(kind.parts.contains(word), "\(row.name)'s `\(word)` is its kind's, not its own") }
+            for word in row.ownWords { XCTAssertFalse(Self.isKinds(word, row.kind), "\(row.name)'s `\(word)` is its kind's, not its own") }
             for slot in row.slots { XCTAssertTrue(kind.slots.contains(slot), "\(row.name)'s slot `\(slot)` is no \(row.kind)'s") }
+        }
+    }
+
+    /// Whether `part` is one of `kind`'s standard names, or, for a plant, one numbered: `branch-2` is a `branch`.
+    static func isKinds(_ part: String, _ kind: String) -> Bool {
+        guard let names = kinds[kind]?.parts else { return false }
+        if names.contains(part) { return true }
+        guard kind == "Plant", let dash = part.lastIndex(of: "-"), !part[part.index(after: dash)...].isEmpty,
+              part[part.index(after: dash)...].allSatisfy(\.isNumber) else { return false }
+        return names.contains(String(part[..<dash]))
+    }
+
+    /// The Plant kind's numbered parts are its own: a numbered name is a plant's, and no other kind's.
+    func testAPlantsPartsMayBeNumbered() {
+        XCTAssertTrue(Self.isKinds("leaf-2", "Plant"))
+        XCTAssertTrue(Self.isKinds("perch", "Plant"))
+        XCTAssertFalse(Self.isKinds("leaf-", "Plant"))
+        XCTAssertFalse(Self.isKinds("petal-1", "Plant"))
+        XCTAssertFalse(Self.isKinds("mark-1", "Sign"))
+    }
+
+    /// Every plant stands at its foot on one line in every style: the part that holds the rest, the first of its row,
+    /// is jointed at y = 114 of the 240 px box, so a row of plants at one size is set on the ground by one number.
+    func testEveryPlantStandsOnTheFootLine() throws {
+        for style in Self.styles {
+            for row in Self.rows where row.kind == "Plant" {
+                let url = try file(row.name, in: style)
+                let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
+                let groups = try XCTUnwrap(try SceneFile(contentsOf: url).values["group"] as? [String: Any])
+                let root = try XCTUnwrap(groups[row.parts[0]] as? [String: Any], "\(row.name) in \(style)")
+                let joint = try XCTUnwrap(root["joint"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+                XCTAssertEqual(joint.count, 2, "\(row.name) in \(style)")
+                XCTAssertEqual(joint[1] * 240 / height, 114, accuracy: 1e-9, "\(row.name) in \(style): its foot")
+            }
         }
     }
 

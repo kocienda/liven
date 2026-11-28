@@ -1,0 +1,44 @@
+# The pine and the palm beside the tree, each at 240 px, with their small and mark forms at the right
+# (`briefs/liven-cast-flora-brief.md`, [B03]: each kind of tree told apart by its silhouette). Drawn once in each
+# style with `liven still trees.liven --style <style> --at 0 --out trees-<style>.png`.
+size = [1000, 300]
+fps = 30
+end = 1
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "pine"
+at = [150, 150]
+size = 240
+
+[[shape]]
+prop = "palm"
+at = [420, 150]
+size = 240
+
+[[shape]]
+prop = "tree"
+at = [690, 150]
+size = 240
+
+[[shape]]
+prop = "pine"
+at = [860, 100]
+size = 48
+
+[[shape]]
+prop = "palm"
+at = [930, 100]
+size = 48
+
+[[shape]]
+prop = "pine"
+at = [860, 200]
+size = 24
+
+[[shape]]
+prop = "palm"
+at = [930, 200]
+size = 24

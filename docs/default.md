@@ -2,7 +2,7 @@
 
 Default is the manner of the look a new scene is drawn in. It is neutral and technical: clean geometry and flat color, the opposite of Tooled's warm hand. Nothing in it is struck, stitched, cut or wobbled. A thing is a few flat pieces parted by an even gap of ground where they are separate things, and the gap is the only line it draws; one body's own parts touch, so a thing always reads whole. It asks for nothing the engine does not have, and because every part that moves is already a piece of its own, its things are drawn to be rigged.
 
-Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Cast Member… writes in a scene in it. In its `props/` it carries the built-in cast, the same 144 members as Tooled's (`docs/tooled.md`), each drawn in this manner and rigged the same as Tooled's, with the same parts, slots, poses, gestures and params (`docs/liven.md`, "Rigging a member"). It is first in the fallback chain, so a scene in any style that lacks a member draws Default's, and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their cast members. Nothing in Liven reads from the spike; the rules are all here.
+Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Cast Member… writes in a scene in it. In its `props/` it carries the built-in cast, the same 151 members as Tooled's (`docs/tooled.md`), each drawn in this manner and rigged the same as Tooled's, with the same parts, slots, poses, gestures and params (`docs/liven.md`, "Rigging a member"). It is first in the fallback chain, so a scene in any style that lacks a member draws Default's, and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their cast members. Nothing in Liven reads from the spike; the rules are all here.
 
 ## The rules
 
@@ -127,6 +127,22 @@ A member that moves is rigged in its file: its parts, `[group.<name>]` each with
 
 **The smaller forms keep the read and drop the detail, and are never a pile of discs.** At 48 px a person is a bust: the hair's own shape over the face, with the hat or the bun where it has one, over a garment's shoulders in its color, parted from the chin by 12 units; at 24 px the same bust parted by 20, its eyes, brows and mouth shed. An animal is its own silhouette cut down, the full drawing less its fussiest pieces, keeping the one feature that names it: the cat's ears, the crow's bill and tail, the rooster's comb and tail, the dog's ear and tail, the duck's bill.
 
+## Plants
+
+**A plant is one body of flat pieces that touch and are told apart by tone.** The gap parts separate things and never one body (rule 2), so a trunk and its crown, a stem and its leaves, a head and its petals touch or overlap with no ground between them; the gap parts a plant only from what stands beside it, a pot, a bird on its perch. Within the body each part is read by its tone against the next: a `graphite` trunk under a `green` crown, `teal` leaves off a `green` stem, `yellow` petals over `amber` ones round a `graphite` center. Every plant stands on one foot line, y = 114 in the 240 box, 6 units above its bottom edge, at rest and in every pose.
+
+**A trunk is one piece widest at its foot**, tapering to the fork and splitting into its limbs, each limb one piece with its twigs, the left climbing into the crown and the right running out under it to a `perch`. A stem is a piece with round ends, or a path that widens where a leaf leaves it.
+
+**A crown is a few lobed pieces, never discs.** A broadleaf crown is three lobed masses that overlap, one behind at the top and two side by side in front, each a scalloped outline of eight to ten shallow lobes; the back one is a second tone, `teal` behind `green`, so the three read as one crown with depth. The line between a crown and a cluster of balls is the depth of the lobe: a lobe cut deep enough to be a half circle is a disc, and a crown of them is a cloud of balls, while a shallow lobe, a quarter of a circle or less, is a clump of leaves. The masses' edges overlap the limbs so nothing floats, and the twigs off each limb sit inside the crown's outline, seen only in `bare`.
+
+**A leaf is one piece with a point**, a lens or a teardrop, its midrib a narrower piece of a second tone laid on it (a `green` rib on a `teal` leaf) where the leaf is large enough to carry one. A petal is one piece repeated in a ring, and two rings of the same petal in two tones are a head.
+
+**One signal color, the bloom or the fruit.** As every Default thing carries one signal (rule 4), a plant's is the part that names it: the tree's three `red` apples, a sunflower's `yellow` petals round its `graphite` center, a bush's berries, a cactus's bloom. The crown and the stem stay in the greens, and a pose that turns the season recolors the masses (`autumn` to `orange`, `amber` and `amber-dark`, `blossom` to `pink` over `paper`) and never adds a second signal.
+
+**A plant is rigged as a body of parts, each jointed low on it** ("Rigging"): the whole plant in its `stem`, jointed at its foot on the foot line, each leaf where it leaves the stem, a `bloom` at its neck, a tree's limbs at the fork and each mass of its crown a part of its own inside the `crown`, so `sway` leans the trunk from its foot, the limbs and the crown a beat behind and each mass later and a little further, the top one last, and the overlap holds at every lean so a crown never tears. `grow` rises from the foot by scale, the stem first and the crown opening over it. A gesture can only dim what it plays on, so a leaf that `shed` drops rests behind the crown's lower edge, drawn before it and hidden by it, and is carried down, faded out near the ground and brought home unseen.
+
+**The smaller forms are the plant's own silhouette cut down, never a pile of discs.** At 48 px a tree is its trunk and fork under one lobed outline, the three masses' outline cut down, with its apples larger; at 24 px a thick trunk under the lobed outline and one apple. A sunflower is its head of fewer petals on its stem, then a round of petals on a stem.
+
 ## What Default does not do
 
 - No outlines or strokes, and no light edge.
@@ -135,6 +151,7 @@ A member that moves is rigged in its file: its parts, `[group.<name>]` each with
 - No wobble, moving or at rest.
 - No more than one signal color to a thing, but a flame.
 - No tilted or bent pieces in a still.
+- No crown of discs: a crown is lobed pieces, and its lobes are shallow.
 
 ## Known gaps in the engine
 

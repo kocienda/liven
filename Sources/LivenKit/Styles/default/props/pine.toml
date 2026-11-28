@@ -1,0 +1,141 @@
+about = "a pine in the Default manner: a tall narrow cone of three tiers, each wider than the one above and pointed at the top, green over teal over green, told apart by tone, on a graphite trunk that shows only at the foot, with three dark cones hanging at the hems; rigged to sway in the wind and grow, with a perch on its lowest tier"
+category = "plants"
+label = "pine"
+height = 240
+lines = "scale"            # no line to follow, but a path's box follows the scale only with this
+
+[params]
+
+# The pine in Default, one body of flat pieces that touch and are told apart by tone (`manner.md`, "Plants"): a
+# graphite trunk standing on y = 114 as every plant's foot and showing only there, under a crown of three tiers, each
+# a cone with sides that sweep in and a straight hem, wider than the one above, the top one pointed at y = -112. The
+# tiers are green, teal and green, so each reads against the next with no gap through the body. Its signal is the
+# three cones in `amber-dark`, one hanging at each hem. The crown is one part jointed where it meets the trunk, so
+# `sway` leans the trunk from its foot and the whole crown a beat behind and further, and `grow` rises from the foot.
+
+[template.piece]           # a piece written in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+shadow = false
+
+[template.cone]            # a pine cone, hanging at a tier's hem
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+d = "M 0 -9 C 6 -8 6 8 0 10 C -6 8 -6 -8 0 -9 Z"
+color = "amber-dark"
+shadow = false
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the trunk, and the whole tree, at its foot
+joint = [0, 114]
+
+[group.crown]              # the three tiers, where they meet the trunk
+joint = [0, 60]
+in = "stem"
+
+[group.perch]              # a socket: where a bird stands on the lowest tier's hem
+joint = [78, 52]
+in = "crown"
+
+[gesture.sway]             # the wind: the trunk leans from its foot, the crown a beat behind and further; every swing
+span = 3                   # joins its own start
+stem = { at = 0, dur = 3, tilt = 1, wave = "swing" }
+crown = { at = 0.2, dur = 3, tilt = 2, wave = "swing" }
+
+[gesture.grow]             # the tree sinks into its foot and comes up again: the trunk first, then the crown over it
+span = 2.4
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+crown = { at = 0.3, dur = 1.8, scale = 0.05 }
+
+# ---- the trunk, showing only at the foot
+
+[[shape]]
+in = "stem"
+like = "piece"
+d = "M -12 114 C -9 92 -8 70 -8 40 L 8 40 C 8 70 9 92 12 114 Z"
+color = "graphite"
+
+# ---- the crown: three tiers, the lowest first
+
+[[shape]]
+id = "tier-1"
+in = "crown"
+like = "piece"
+d = "M 0 -28 C 20 -2 48 28 86 54 C 80 40 72 52 66 66 C 60 52 50 48 44 62 C 38 48 28 52 22 66 C 16 52 6 48 0 62 C -6 48 -16 52 -22 66 C -28 52 -38 48 -44 62 C -50 48 -60 52 -66 66 C -72 52 -80 40 -86 54 C -48 28 -20 -2 0 -28 Z"
+color = "green"
+
+[[shape]]
+id = "tier-2"
+in = "crown"
+like = "piece"
+d = "M 0 -72 C 14 -48 36 -12 62 10 C 56 -2 50 6 44 20 C 38 6 32 2 26 16 C 20 2 14 6 8 20 C 2 6 -4 2 -10 16 C -16 2 -22 6 -28 20 C -34 6 -40 2 -46 16 C -52 2 -58 -4 -64 10 C -36 -12 -14 -48 0 -72 Z"
+color = "teal"
+
+[[shape]]
+id = "tier-3"
+in = "crown"
+like = "piece"
+d = "M 0 -112 C 8 -92 24 -62 40 -42 C 34 -52 30 -46 24 -34 C 18 -46 14 -50 8 -38 C 2 -50 -2 -46 -8 -34 C -14 -46 -18 -50 -24 -38 C -30 -50 -34 -54 -40 -42 C -24 -62 -8 -92 0 -112 Z"
+color = "green"
+
+# ---- the signal: three cones, one at each hem
+
+[[shape]]
+id = "cone-1"
+in = "crown"
+like = "cone"
+at = [-44, 70]
+
+[[shape]]
+id = "cone-2"
+in = "crown"
+like = "cone"
+at = [26, 24]
+
+[[shape]]
+id = "cone-3"
+in = "crown"
+like = "cone"
+at = [8, -30]
+
+[form.small]               # for a use under 80 px: the trunk under the three tiers as one stepped cone, one cone larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M -12 114 L -10 56 L 10 56 L 12 114 Z"
+color = "graphite"
+
+[[form.small.shape]]
+like = "piece"
+d = "M 0 -112 L 42 -44 L 24 -44 L 64 6 L 40 6 L 86 50 L 72 62 L 56 52 L 40 62 L 24 52 L 8 62 L -8 52 L -24 62 L -40 52 L -56 62 L -72 52 L -86 50 L -40 6 L -64 6 L -24 -44 L -42 -44 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "cone"
+d = "M 0 -13 C 8 -12 8 12 0 14 C -8 12 -8 -12 0 -13 Z"
+at = [-40, 68]
+
+[form.mark]                # for a use under 32 px: a thick trunk under a two-step cone, one cone
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -16 114 L -12 56 L 12 56 L 16 114 Z"
+color = "graphite"
+
+[[form.mark.shape]]
+like = "piece"
+d = "M 0 -112 L 60 -20 L 36 -20 L 90 50 L 68 64 L 44 52 L 20 64 L -4 52 L -28 64 L -52 52 L -74 64 L -90 50 L -36 -20 L -60 -20 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "cone"
+d = "M 0 -15 C 10 -15 10 15 0 15 C -10 15 -10 -15 0 -15 Z"
+at = [-38, 66]

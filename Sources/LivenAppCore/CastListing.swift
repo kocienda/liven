@@ -2,7 +2,7 @@
 // members a search leaves out.
 //
 // A prop says its category with a top-level `category`, one word; the built-in cast's are `people`, `animals`,
-// `things`, `tech` and `signs`, which come first in that order. Any other word a prop writes is a group of its own
+// `things`, `tech`, `signs` and `plants`, which come first in that order. Any other word a prop writes is a group of its own
 // after them, by name; a prop that writes none is under Other, and pictures and fonts are each a group at the end.
 //
 // A search is what is typed, word by word: a member stays where each word is found in its name, its category or its
@@ -32,7 +32,7 @@ public enum CastListing {
     }
 
     /// The built-in cast's categories, in the order their groups are listed.
-    public static let categories = ["people", "animals", "things", "tech", "signs"]
+    public static let categories = ["people", "animals", "things", "tech", "signs", "plants"]
     /// The groups of the members that name no category: a prop's, a picture's and a font's.
     public static let other = "other", pictures = "pictures", fonts = "fonts"
 

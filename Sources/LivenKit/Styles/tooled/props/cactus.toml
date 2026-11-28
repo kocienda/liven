@@ -1,0 +1,209 @@
+about = "a cactus in the Tooled manner: an upright leaf-green column cut with the line and given the light edge, rounded at its top, two fine rib strokes down it and two arms that leave it and turn straight up, spines struck as fine pairs along every rib and a small peony flower with a sun heart on its crown; rigged to sway in the wind and grow"
+category = "plants"
+label = "cactus"
+height = 240
+lines = "scale"
+
+[params]
+
+# The cactus in Tooled, every piece cut with the line and the column given the light edge (`manner.md`, "People,
+# animals and plants"): an upright leaf-green column standing on y = 114 as every plant's foot, rounded at its top,
+# with two arms that leave it, one low on the left and one higher on the right, and turn straight up, each parted
+# from the column by the cut line. Its ribs are fine strokes down the column and each arm, and its spines are pairs
+# of fine strokes struck along every rib, the one part repeated and the marks following the growth. Its accent is the
+# bloom, a small peony flower with a sun heart on the crown. The column is one part at its foot, each arm a part
+# jointed where it leaves the column and the bloom a part on the crown, so `sway` leans the stiff column a little and
+# the arms and bloom with it a beat behind, and `grow` rises from the foot with the arms coming out after it.
+
+[template.piece]           # a piece written in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "line"
+
+[template.mark]            # a fine stroke in the prop's own space
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+at = [0, 0]
+stroke = "line"
+stroke_width = "fine"
+
+[template.spine]           # a spine, a pair of fine strokes leaving a rib; `at` sets where
+kind = "path"
+box = [1, 1]
+size = [1, 1]
+d = "M -3.5 -3.5 L 0 0 L 3.5 -3.5"
+stroke = "line"
+stroke_width = "fine"
+
+[template.heart]           # the bloom's heart
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+size = 7
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the column, and the whole cactus, at its foot
+joint = [0, 114]
+
+[group.branch-1]           # the left arm, where it leaves the column
+joint = [-24, 30]
+in = "stem"
+
+[group.branch-2]           # the right arm, where it leaves the column
+joint = [24, -10]
+in = "stem"
+
+[group.bloom]              # the flower, on the crown
+joint = [0, -83]
+in = "stem"
+
+[gesture.sway]             # the wind: the stiff column leans a little from its foot, the arms and the bloom with it a
+span = 3                   # beat behind; every swing joins its own start
+stem = { at = 0, dur = 3, tilt = 0.8, wave = "swing" }
+branch-1 = { at = 0.15, dur = 3, tilt = 1.5, wave = "swing" }
+branch-2 = { at = 0.15, dur = 3, tilt = 1.5, wave = "swing" }
+bloom = { at = 0.25, dur = 3, tilt = 2, wave = "swing" }
+
+[gesture.grow]             # the cactus rises from its foot, the arms come out of the column after it and the bloom
+span = 2.6                 # opens last
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+branch-1 = { at = 0.5, dur = 1.6, scale = 0.05 }
+branch-2 = { at = 0.7, dur = 1.6, scale = 0.05 }
+bloom = { at = 1.4, dur = 1.2, scale = 0.05 }
+
+# ---- the column with the light edge, its two ribs and their spines
+
+[[shape]]
+id = "column"
+in = "stem"
+like = "piece"
+d = "M -25 114 L -23 -62 C -22 -75 -12 -83 0 -83 C 12 -83 22 -75 23 -62 L 25 114 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "stem"
+like = "mark"
+d = "M -9.5 108 L -9.5 -68 M 9.5 108 L 9.5 -68"
+
+[[shape]]
+in = "stem"
+like = "spine"
+each = 9
+at = "= [-9.5, -60 + i * 20]"
+
+[[shape]]
+in = "stem"
+like = "spine"
+each = 9
+at = "= [9.5, -50 + i * 20]"
+
+# ---- the left arm, low, with its rib and spines
+
+[[shape]]
+id = "arm-1"
+in = "branch-1"
+like = "piece"
+d = "M -24 46 C -52 46 -70 40 -70 14 L -70 -22 C -70 -30 -64 -36 -56 -36 C -48 -36 -42 -30 -42 -22 L -42 16 C -42 20 -36 14 -24 14 Z"
+color = "leaf"
+
+[[shape]]
+in = "branch-1"
+like = "mark"
+d = "M -56 36 L -56 -22"
+
+[[shape]]
+in = "branch-1"
+like = "spine"
+each = 4
+at = "= [-56, -24 + i * 16]"
+
+# ---- the right arm, higher, with its rib and spines
+
+[[shape]]
+id = "arm-2"
+in = "branch-2"
+like = "piece"
+d = "M 24 6 C 50 6 70 0 70 -26 L 70 -52 C 70 -60 64 -66 56 -66 C 48 -66 42 -60 42 -52 L 42 -22 C 42 -26 34 -26 24 -26 Z"
+color = "leaf"
+
+[[shape]]
+in = "branch-2"
+like = "mark"
+d = "M 56 0 L 56 -52"
+
+[[shape]]
+in = "branch-2"
+like = "spine"
+each = 4
+at = "= [56, -54 + i * 16]"
+
+# ---- the bloom on the crown
+
+[[shape]]
+id = "flower"
+in = "bloom"
+like = "piece"
+d = "M -14 -83 C -20 -94 -14 -110 -5 -102 C -3 -112 3 -112 5 -102 C 14 -110 20 -94 14 -83 Z"
+color = "peony"
+
+[[shape]]
+in = "bloom"
+like = "heart"
+at = [0, -90]
+
+[form.small]               # for a use under 80 px: the column, the arms and the bloom, no ribs and no spines
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M -25 114 L -23 -62 C -22 -75 -12 -83 0 -83 C 12 -83 22 -75 23 -62 L 25 114 Z"
+color = "leaf"
+edge = true
+
+[[form.small.shape]]
+like = "piece"
+d = "M -24 46 C -52 46 -70 40 -70 14 L -70 -22 C -70 -30 -64 -36 -56 -36 C -48 -36 -42 -30 -42 -22 L -42 16 C -42 20 -36 14 -24 14 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "piece"
+d = "M 24 6 C 50 6 70 0 70 -26 L 70 -52 C 70 -60 64 -66 56 -66 C 48 -66 42 -60 42 -52 L 42 -22 C 42 -26 34 -26 24 -26 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "piece"
+d = "M -18 -82 C -26 -96 -18 -114 -6 -104 C -4 -116 4 -116 6 -104 C 18 -114 26 -96 18 -82 Z"
+color = "peony"
+
+[form.mark]                # for a use under 32 px: a thick column, two thick arms and the bloom
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -30 114 L -28 -60 C -27 -76 -14 -84 0 -84 C 14 -84 27 -76 28 -60 L 30 114 Z"
+color = "leaf"
+edge = true
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -28 52 C -58 52 -80 44 -80 14 L -80 -20 C -80 -32 -72 -40 -62 -40 C -52 -40 -44 -32 -44 -20 L -44 16 C -44 20 -38 16 -28 16 Z"
+color = "leaf"
+
+[[form.mark.shape]]
+like = "piece"
+d = "M 28 10 C 56 10 80 2 80 -26 L 80 -52 C 80 -64 72 -72 62 -72 C 52 -72 44 -64 44 -52 L 44 -22 C 44 -26 38 -26 28 -26 Z"
+color = "leaf"
+
+[[form.mark.shape]]
+like = "piece"
+d = "M -22 -82 C -30 -98 -22 -116 -8 -106 C -4 -118 4 -118 8 -106 C 22 -116 30 -98 22 -82 Z"
+color = "peony"

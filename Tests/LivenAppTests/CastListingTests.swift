@@ -11,7 +11,7 @@ final class CastListingTests: XCTestCase {
     var members: [CastListing.Listed] {
         [listed("robot", "tech"), listed("girl", "people", note: "a standing girl"), listed("cat", "animals", note: "a seated cat"),
          listed("arrow", "signs"), listed("Zebra", "other"), listed("grandma", "people"), listed("grandpa", "people"),
-         listed("logo", "pictures", kind: .picture), listed("badge", "vehicles"), listed("lock", "things")]
+         listed("logo", "pictures", kind: .picture), listed("badge", "vehicles"), listed("lock", "things"), listed("tree", "plants")]
     }
 
     func names(_ groups: [CastListing.Group]) -> [[String]] { groups.map { $0.members.map(\.member.name) } }
@@ -19,12 +19,12 @@ final class CastListingTests: XCTestCase {
     func testByNameIsOneRunInAlphabeticalOrder() {
         let groups = CastListing.groups(members, arrangement: .name)
         XCTAssertEqual(groups.map(\.title), [nil])
-        XCTAssertEqual(names(groups), [["arrow", "badge", "cat", "girl", "grandma", "grandpa", "lock", "logo", "robot", "Zebra"]])
+        XCTAssertEqual(names(groups), [["arrow", "badge", "cat", "girl", "grandma", "grandpa", "lock", "logo", "robot", "tree", "Zebra"]])
     }
 
     func testByCategoryIsTheTaxonomyThenAPropsOwnThenOtherPicturesAndFonts() {
         let groups = CastListing.groups(members, arrangement: .category)
-        XCTAssertEqual(groups.map(\.title), ["People", "Animals", "Things", "Tech", "Signs", "Vehicles", "Other", "Pictures"])
+        XCTAssertEqual(groups.map(\.title), ["People", "Animals", "Things", "Tech", "Signs", "Plants", "Vehicles", "Other", "Pictures"])
         XCTAssertEqual(names(groups).first, ["girl", "grandma", "grandpa"])
     }
 

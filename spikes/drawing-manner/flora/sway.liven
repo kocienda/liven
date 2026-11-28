@@ -1,0 +1,21 @@
+# The sunflower and the tree in the wind, side by side, each playing its `sway` twice from 0; the sunflower's swing is
+# 2.4 s and the tree's 3 s, each joining its own start. Drawn once in each style with
+# `liven still sway.liven --style <style> --strip 0,3,6 --out sway-<style>.png`.
+size = [500, 260]
+fps = 30
+end = 6
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "sunflower"
+at = [125, 130]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }
+
+[[shape]]
+prop = "tree"
+at = [375, 130]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }
