@@ -86,8 +86,8 @@ text = "$day"
 color = "black"
 tilt = -1.8
 shadow = false
-at = [0, 30]
-size = 96
+at = [0, 42]
+size = 84
 
 [[shape]]
 id = "band"
@@ -145,8 +145,8 @@ text = "$day"
 color = "black"
 tilt = -1.8
 shadow = false
-at = [0, 36]
-size = 112
+at = [0, 62]
+size = 90
 
 [[form.small.shape]]
 like = "cut"
