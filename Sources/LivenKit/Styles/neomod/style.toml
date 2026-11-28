@@ -4,9 +4,9 @@
 # It has no twin, and a second ground, a deep teal, a scene may take. The manner it draws in is `manner.md` beside it.
 
 [ground]
-color = "#5f7b86"
+color = "#2f4f5a"
 pattern = "plain"
-second = "#2f4f5a"         # its other ground, a deep teal, which a scene takes with `use = "second"` in `[style.ground]`
+second = "#5f7b86"         # its other ground, which a scene takes with `use = "second"` in `[style.ground]`
 
 # Neomod's palette (`manner.md`, "The palette"): a few enamels for bodies, caps in small parts, the lights, the
 # boards of a sign, `letter` for the engraved names and a person's skin in one of two tones, gray or an emoji's yellow,

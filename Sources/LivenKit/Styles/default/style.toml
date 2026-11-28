@@ -5,7 +5,7 @@
 # folder held before, the dark ground of dots, is the carried look `liven`.
 
 [ground]
-color = "#857d75"
+color = "#66524E"
 pattern = "plain"
 second = "#cfd6dd"         # its other ground, a light cool gray, which a scene takes with `use = "second"` in `[style.ground]`
 
