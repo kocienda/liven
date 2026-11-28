@@ -1,0 +1,207 @@
+about = "a desk globe in the Default manner: a blue ball with a few calm green landmasses on it, its axis tipped 23 degrees, held in a graphite half ring parted from the ball by the gap, on a stem and a foot"
+category = "signs"
+label = "globe"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.land]            # a landmass, in the ball's own box, so it slides with `spin`
+kind = "path"
+shadow = false
+box = [156, 156]
+color = "green"
+at = [0, -18]
+size = [160, 160]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The ball's center is
+# [0, -18], its axis tipped 23 degrees with its top to the right, and the half ring round its right side.
+
+[group.mark]               # the whole globe, about the box's center
+joint = [0, 0]
+
+[group.stand]              # the half ring, its stem and its foot
+joint = [0, 0]
+in = "mark"
+
+[group.continents]         # the landmasses, drawn only inside the ball
+joint = [0, -18]
+in = "mark"
+clip = "ball"
+
+[gesture.pulse]            # the globe swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.spin]             # the landmasses slide a way round the ball along its tipped turn and come back
+span = 0.9
+continents = { at = 0, dur = 0.9, by = [46, 20] }
+
+# ---- the shapes: the stand, one body in one tone and parted from the ball by the gap; then the ball, its
+# landmasses touching it and told apart by tone, and its shade
+
+[[shape]]                  # the foot
+id = "foot"
+in = "stand"
+kind = "rect"
+shadow = false
+color = "graphite"
+radius = 8
+at = [0, 107]
+size = [114, 16]
+
+[[shape]]                  # the stem, from the ring's foot down to the foot
+id = "stem"
+in = "stand"
+kind = "rect"
+shadow = false
+color = "graphite"
+at = [0, 90]
+size = [16, 24]
+
+[[shape]]                  # the half ring, round the ball's right side from pole to pole
+id = "ring"
+in = "stand"
+kind = "path"
+shadow = false
+color = "graphite"
+box = [240, 240]
+d = "M 158.29 11.79 A 98 98 0 1 1 81.71 192.21 L 86.4 181.16 A 86 86 0 1 0 153.6 22.84 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the ball, the sea
+id = "ball"
+in = "mark"
+kind = "disc"
+shadow = false
+color = "blue"
+at = [0, -18]
+size = 160
+
+[[shape]]                  # the land to the upper left
+id = "land-west"
+in = "continents"
+like = "land"
+d = "M 26 44 C 40 24 74 20 88 34 C 97 44 86 56 76 60 C 66 64 70 80 60 86 C 48 92 36 78 32 66 C 28 56 18 54 26 44 Z"
+
+[[shape]]                  # the land to the lower right
+id = "land-east"
+in = "continents"
+like = "land"
+d = "M 96 70 C 110 60 134 68 142 84 C 148 98 138 118 122 126 C 108 132 100 122 98 110 C 96 100 86 94 88 84 C 89 77 91 73 96 70 Z"
+
+[[shape]]                  # the island to the upper right
+id = "land-isle"
+in = "continents"
+like = "land"
+d = "M 112 30 C 120 25 131 29 131 38 C 131 46 121 49 114 45 C 107 41 105 34 112 30 Z"
+
+[[shape]]                  # the land coming round the ball's left edge
+id = "land-edge"
+in = "continents"
+like = "land"
+d = "M -40 92 C -10 84 18 92 22 106 C 26 120 12 130 -2 128 C -20 126 -40 118 -40 92 Z"
+
+[[shape]]                  # the ball's shade, a crescent on its lower right, by tone
+id = "shade"
+in = "mark"
+kind = "path"
+shadow = false
+box = [156, 156]
+d = "M 27.9 137.8 A 78 78 0 1 0 128.1 18.2 A 104 104 0 0 1 27.9 137.8 Z"
+color = "graphite"
+opacity = 0.2
+clip = "ball"
+at = [0, -18]
+size = [160, 160]
+
+# ---- the small and mark forms, at rest, the gap widened in their own units (12 and 20): the small keeps the
+# ball, three landmasses and the stand; the mark the ball, its two great landmasses and the half ring
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+color = "graphite"
+radius = 8
+at = [0, 110]
+size = [120, 16]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+color = "graphite"
+at = [0, 94]
+size = [18, 22]
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+color = "graphite"
+box = [240, 240]
+d = "M 159.85 8.11 A 102 102 0 1 1 80.15 195.89 L 84.84 184.85 A 90 90 0 1 0 155.16 19.15 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+id = "ball"
+kind = "disc"
+shadow = false
+color = "blue"
+at = [0, -18]
+size = 156
+
+[[form.small.shape]]
+like = "land"
+d = "M 26 44 C 40 24 74 20 88 34 C 97 44 86 56 76 60 C 66 64 70 80 60 86 C 48 92 36 78 32 66 C 28 56 18 54 26 44 Z"
+size = [156, 156]
+
+[[form.small.shape]]
+like = "land"
+d = "M 96 70 C 110 60 134 68 142 84 C 148 98 138 118 122 126 C 108 132 100 122 98 110 C 96 100 86 94 88 84 C 89 77 91 73 96 70 Z"
+size = [156, 156]
+
+[[form.small.shape]]
+like = "land"
+d = "M 112 30 C 120 25 131 29 131 38 C 131 46 121 49 114 45 C 107 41 105 34 112 30 Z"
+size = [156, 156]
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+color = "graphite"
+box = [240, 240]
+d = "M 166.88 9.54 A 120 120 0 1 1 73.12 230.46 L 77.8 219.41 A 108 108 0 1 0 162.2 20.59 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+id = "ball"
+kind = "disc"
+shadow = false
+color = "blue"
+at = [0, 0]
+size = 176
+
+[[form.mark.shape]]
+like = "land"
+d = "M 26 44 C 40 24 74 20 88 34 C 97 44 86 56 76 60 C 66 64 70 80 60 86 C 48 92 36 78 32 66 C 28 56 18 54 26 44 Z"
+at = [0, 0]
+size = [176, 176]
+
+[[form.mark.shape]]
+like = "land"
+d = "M 96 70 C 110 60 134 68 142 84 C 148 98 138 118 122 126 C 108 132 100 122 98 110 C 96 100 86 94 88 84 C 89 77 91 73 96 70 Z"
+at = [0, 0]
+size = [176, 176]

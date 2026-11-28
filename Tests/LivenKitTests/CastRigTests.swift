@@ -161,6 +161,18 @@ final class CastRigTests: XCTestCase {
         // The coffee is a cup with its handle on a saucer, the `mark`, and two thin curls of `steam` jointed at their
         // foot over the cup; `waft` lifts the steam a little, wavering it, and brings it back.
         Row(name: "coffee", kind: "Sign", parts: ["mark", "steam"], slots: [], poses: [], gestures: ["pulse", "shake", "waft"], params: [], ownWords: ["steam"]),
+        // The globe is a desk globe: its ball, the `mark`, with its few `continents` on it, clipped by the ball, and its
+        // `stand`, the half ring that holds the ball's axis tipped 23 degrees, on a stem and a foot; `spin` slides the
+        // continents a way round the ball along its tipped turn and back while the stand keeps still.
+        Row(name: "globe", kind: "Sign", parts: ["mark", "continents", "stand"], slots: [], poses: [], gestures: ["pulse", "shake", "spin"], params: [], ownWords: ["continents"]),
+        // The house is a pitched roof with a chimney over a square front painted by `paint`, a window with its cross,
+        // the `mark`, and its `door`, jointed at its hinge; `open` swings the door in on the hinge and shows the dark of
+        // the doorway behind it.
+        Row(name: "house", kind: "Sign", parts: ["mark", "door"], slots: [], poses: ["open"], gestures: ["pulse", "shake"], params: ["paint"], ownWords: ["door"]),
+        // The building is a tall flat-roofed block with its grid of windows, three across and five up, and a door at
+        // its foot, the `mark`, and its `lights`, the lit panes of seven of its windows, clear at rest; `lit` shows
+        // them, the same seven in every style.
+        Row(name: "building", kind: "Sign", parts: ["mark", "lights"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: ["lights"]),
         // The switch is a toggle, its track the `board` and its `knob` at the left, resting off; `on` carries the knob
         // to the right and lights the track, so the knob's side tells off from on without color alone.
         Row(name: "switch", kind: "Sign", parts: ["board", "knob"], slots: [], poses: ["on"], gestures: ["pulse", "shake"], params: [], ownWords: ["knob"]),
@@ -360,7 +372,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 136)
+        XCTAssertEqual(names.count, 139)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

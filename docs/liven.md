@@ -412,11 +412,11 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 136 built-in members, so a scene in a
+that has the name. Both carry the same 139 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 136 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 139 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1951,6 +1951,9 @@ names beside `rest`. Every member's `label` is its file's name.
 | `bolt` | Sign | `mark` (one zigzag, wider at its head) | — | — | `pulse`, `shake`, *`strike`* (a short drop with a flash of scale, and back) | `paint` |
 | `flame` | Sign | `mark` (the outer flame, jointed at its foot), *`inner`* (the lighter flame inside it, jointed at the same foot) | — | — | `pulse`, `shake`, *`flicker`* (the tip leaning each way and the inner flame stretching up three times, as the rocket's) | — |
 | `coffee` | Sign | `mark` (the cup, its handle and the saucer), *`steam`* (two thin curls, jointed at their foot over the cup) | — | — | `pulse`, `shake`, *`waft`* (the steam lifted a little, wavering, and back) | — |
+| `globe` | Sign | `mark` (the ball, tilted in its half ring), *`continents`* (clipped to the ball), `stand` (the stem and plinth) | — | — | `pulse`, `shake`, *`spin`* (the land slid across the ball inside its outline, and back) | — |
+| `house` | Sign | `mark` (the front, the pitched roof, the chimney on its right slope, the window and the doorway), *`door`* (jointed at its hinge, its left side) | — | `open` (the door swung in, the doorway dark beside it) | `pulse`, `shake` | `paint` |
+| `building` | Sign | `mark` (a tall flat-roofed block, its parapet, a grid of windows three across and five up and the door at its foot), *`lights`* (seven of the windows, clear at rest) | — | `lit` (the seven windows lit) | `pulse`, `shake` | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
