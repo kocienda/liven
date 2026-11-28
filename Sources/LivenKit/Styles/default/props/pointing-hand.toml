@@ -1,4 +1,4 @@
-about = "a pointing hand in the Default manner: a hand seen from the back with its first finger up and its thumb out, one piece in its skin, its three curled fingers shown as knuckles along the fist's top parted by two short seams, no cuff"
+about = "a pointing hand in the Default manner: a hand seen from the back, leaning in from its wrist, its first finger up, its thumb resting out at the side and its three other fingers curled into knuckles along the fist's top, one piece in its skin with its creases darker bands, no cuff"
 category = "tech"
 label = "pointing-hand"
 height = 240
@@ -7,10 +7,9 @@ lines = "scale"            # no line to follow, but a path's radius follows the 
 [params]
 skin = "skin"              # the hand: `skin`, `skin-gray` or `skin-yellow`, as the people's hands take it
 
-[template.piece]
+[template.piece]           # the hand's outline, written in the 240 px box
 kind = "path"
 box = [240, 240]
-radius = 4
 shadow = false
 at = [0, 0]
 size = [240, 240]
@@ -31,47 +30,43 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.3
 mark = { at = 0, dur = 0.3, by = [0, 5], scale = 0.92 }
 
-# ---- the hand, from the back: the first finger up, the curled fingers, the thumb out at the left
+# ---- the hand, from the back and leaning in from its wrist about its fingertip, in one outline: the first finger up
+# and tapered, three knuckles stepping down along the fist's top, the thumb resting out at the left
 
 [[shape]]
 id = "hand"
 in = "mark"
 like = "piece"
-d = "M 108 43 Q 108 28 120 28 Q 132 28 132 43 V 106 Q 132 96 142 96 Q 152 96 152 104 Q 152 96 160 96 Q 168 96 168 104 Q 168 96 175 96 Q 183 96 183 108 V 182 Q 183 210 155 210 H 113 Q 83 210 81 186 L 65 158 Q 57 142 71 136 Q 81 132 89 144 L 108 160 Z"
+radius = 4
+d = "M 130.8 212.1 L 129.5 202.2 C 114.9 197.9 100.4 175.9 89.8 166.7 L 89.8 166.8 C 80.7 158.9 75.8 149.2 69.6 138.9 C 66.1 133.0 68.0 125.3 73.9 121.8 C 79.8 118.2 87.5 120.1 91.1 126.0 C 97.2 136.3 100.4 136.3 109.5 144.1 C 116.1 150.4 119.0 141.0 115.0 108.2 L 115.0 108.2 C 111.7 81.2 112.0 67.5 108.7 40.5 C 107.8 33.4 112.9 26.9 120.0 26.0 C 127.1 25.1 133.6 30.2 134.5 37.3 C 137.8 64.3 141.4 77.6 144.8 104.6 C 146.6 95.3 162.3 91.3 169.5 100.5 C 173.7 94.0 187.8 94.2 191.0 103.9 C 196.7 101.2 206.6 108.1 207.1 120.1 C 209.3 146.0 210.5 172.1 197.0 193.9 L 198.3 203.8 Z"
 color = "$skin"
 
-[[shape]]                  # the seams between the curled fingers: a darker tone of whatever skin, filled bands
-id = "seams"
+[[shape]]                  # the curled fingers parted at their knuckles: a darker tone of whatever skin, filled bands
+id = "crease"
 in = "mark"
-kind = "rect"
-radius = 2
+like = "piece"
 color = "graphite"
 opacity = 0.3
-shadow = false
-each = 2
-at = ["= 32 + i * 16", -6]
-size = [4, 22]
+d = "M 171.4 100.3 C 172.6 109.8 173.2 114.6 174.4 124.1 C 174.5 125.2 173.7 126.2 172.6 126.3 C 171.5 126.5 170.5 125.7 170.4 124.6 C 169.2 115.1 168.6 110.3 167.5 100.8 Z M 193.0 103.7 C 194.1 112.4 194.6 116.8 195.7 125.5 C 195.8 126.6 195.0 127.6 194.0 127.7 C 192.9 127.9 191.9 127.1 191.7 126.0 C 190.6 117.3 190.1 112.9 189.0 104.2 Z"
 
-[template.heavy]           # the hand of the smaller forms, its finger and palm broader
-kind = "path"
-box = [240, 240]
-radius = 6
-shadow = false
-at = [0, 0]
-size = [240, 240]
-d = "M 100 36 Q 100 12 120 12 Q 140 12 140 36 V 98 H 174 Q 198 98 198 122 V 176 Q 198 222 152 222 H 108 Q 66 222 62 188 L 42 158 Q 32 136 52 128 Q 68 122 78 140 L 100 162 Z"
-color = "$skin"
+# ---- the smaller forms: the same hand, its fingers a little broader, its creases dropped
 
-[form.small]               # the hand, heavier
+[form.small]               # for a use under 80 px: the hand
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "heavy"
+like = "piece"
+radius = 4
+d = "M 130.8 212.1 L 129.5 202.2 C 114.9 197.9 100.4 175.9 89.8 166.7 L 88.8 167.9 C 79.7 160.0 74.5 150.0 68.3 139.7 C 64.4 133.0 66.5 124.4 73.1 120.5 C 79.8 116.5 88.4 118.6 92.3 125.3 C 98.5 135.5 101.4 135.1 110.4 143.0 C 116.1 150.4 119.0 141.0 115.0 108.2 L 113.5 108.4 C 110.2 81.4 110.5 67.7 107.2 40.7 C 106.2 32.7 111.9 25.5 119.8 24.5 C 127.8 23.5 135.0 29.2 136.0 37.1 C 139.3 64.1 142.9 77.4 146.2 104.4 C 146.6 95.3 162.3 91.3 169.5 100.5 C 173.7 94.0 187.8 94.2 191.0 103.9 C 196.7 101.2 206.6 108.1 207.1 120.1 C 209.3 146.0 210.5 172.1 197.0 193.9 L 198.3 203.8 Z"
+color = "$skin"
 
-[form.mark]                # the hand, as heavy as it goes
+[form.mark]                # for a use under 32 px: the hand, as heavy as it goes
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "heavy"
+like = "piece"
+radius = 4
+d = "M 130.8 212.1 L 129.5 202.2 C 114.9 197.9 100.4 175.9 89.8 166.7 L 87.8 169.0 C 78.8 161.2 73.2 150.7 67.1 140.4 C 62.6 133.1 65.0 123.6 72.4 119.2 C 79.7 114.8 89.2 117.1 93.6 124.5 C 99.8 134.8 102.4 134.0 111.4 141.9 C 116.1 150.4 119.0 141.0 115.0 108.2 L 112.0 108.6 C 108.7 81.6 109.0 67.9 105.7 40.9 C 104.6 32.1 110.9 24.1 119.6 23.0 C 128.4 21.9 136.4 28.2 137.5 37.0 C 140.8 64.0 144.4 77.2 147.7 104.2 C 146.6 95.3 162.3 91.3 169.5 100.5 C 173.7 94.0 187.8 94.2 191.0 103.9 C 196.7 101.2 206.6 108.1 207.1 120.1 C 209.3 146.0 210.5 172.1 197.0 193.9 L 198.3 203.8 Z"
+color = "$skin"
