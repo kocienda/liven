@@ -96,4 +96,13 @@ The count is stricter than the first one where a lamp was counted because it was
 
 **Signs (20): 16 pass, 4 redraw.** A lit legend is a sign's custom, not its law, so a sign that turns passes. Redraw: `check` (its glyph a little heavier, as `check-jaunt`, by the user's word), `moon` (a flat crescent, unlit), `play` (a round disc upright and unlit; `play-jaunt`), `warning` (an upright triangle, its lamp too small). Pass: `arrow`, `cross`, `face`, `flame`, `heart`, `link`, `plus`, `question`, `shield`, `star`, `sun` (lit legends and lit shapes), `music-note` (its beam on a slant with its bulbs), `pin` (round, its lamp at the center, as the user asked of `pin-jaunt`), `bolt` (leaning over, a turn), `flag` (on a slant), `globe` (on its tilted axis, a turn).
 
-**Totals: 105 pass, 55 redraw, of 160.** Most of the 55 want one move that is not neon: the people and their composites a dash or a cocked head, the animals and plants a turn.
+**Totals: 102 pass, 58 redraw, of 160**, after the user's notes below moved the `archive`, `hammer` and `face` from pass to redraw. Most of the 58 want one move that is not neon: the people and their composites a dash or a cocked head, the animals and plants a turn.
+
+## The user's notes for the tuning round, 2026-11-28
+
+- **`hammer`:** size it to match the `wrench`. The two are a pair, and the hammer is drawn smaller.
+- **`archive`:** give it the same treatment as the `crate`, an off-angle view of the box, not the square front it has now.
+- **`coffee`:** the saucer could be better. The coffee is already a redraw for having no way that reads, so the saucer is redrawn with it.
+- **`face`:** it can't look so psychotic. Its lit eyes and its smile read as a stare, so the face is softened while its lamps stay its light.
+
+The `hammer`, `archive` and `face` passed the count above, and these notes make them redraws.
