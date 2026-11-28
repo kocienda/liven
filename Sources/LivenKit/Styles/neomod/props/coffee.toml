@@ -1,7 +1,7 @@
-# A cup of coffee in the neomod manner: a diner's navy cup in profile, a little narrower at its foot, its handle at the
-# right, on a cream saucer, both throwing the hard shadow, with a band round its rim lit amber, its one lit part, on the
-# dark cup, and two thin cream curls of steam rising over it.
-about = "a cup of coffee in the Neomod manner: a navy cup in profile with its handle at the right, on a cream saucer, a band round its rim lit amber, and two thin cream curls of steam rising over it"
+# A cup of coffee in the neomod manner: a diner's navy cup seen from a little above, the coffee in its mouth, a little
+# narrower at its foot, its handle at the right, on a cream saucer, both throwing the hard shadow, with a band round its
+# rim lit amber, its one lit part, on the dark cup, and two thin cream curls of steam rising over it.
+about = "a cup of coffee in the Neomod manner: a navy cup seen from a little above, the coffee in its mouth, with its handle at the right, on a cream saucer, a band round its rim lit amber, and two thin cream curls of steam rising over it"
 category = "things"
 label = "coffee"
 height = 240
@@ -18,7 +18,7 @@ size = [240, 240]
 [template.cup-cut]         # the cup, its rim wide and its foot a little narrower, rounded at the bottom
 like = "piece"
 color = "hood"
-d = "M 56 112 H 168 L 160 176 Q 156 192 140 192 H 84 Q 68 192 64 176 Z"
+d = "M 56 112 L 61 170 C 63 188 86 198 112 198 C 138 198 161 188 163 170 L 168 112 Z"
 
 [template.handle-cut]      # the handle, a loop out from the cup's right side
 like = "piece"
@@ -28,13 +28,25 @@ d = "M 165 126 C 210 120 212 174 160 172 L 161.5 160 C 194 162 194 134 166.5 138
 [template.saucer-cut]      # the saucer, a flat dish under the cup
 like = "piece"
 color = "cream"
-d = "M 36 200 H 204 Q 212 200 210 206 Q 206 214 196 214 H 44 Q 34 214 30 206 Q 28 200 36 200 Z"
+d = "M 30 198 A 90 16 0 1 1 210 198 A 90 16 0 1 1 30 198 Z"
+
+[template.rim-cut]         # the cup's mouth, seen from a little above, so the coffee shows inside it
+like = "piece"
+shadow = false
+color = "hood"
+d = "M 56 112 A 56 18 0 1 1 168 112 A 56 18 0 1 1 56 112 Z"
+
+[template.brew-cut]        # the coffee inside the mouth
+like = "piece"
+shadow = false
+color = "bakelite"
+d = "M 64 116 A 48 12 0 1 1 160 116 A 48 12 0 1 1 64 116 Z"
 
 [template.band-cut]        # the band round the rim, lit
 like = "piece"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-d = "M 57.25 122 H 166.75 L 165 136 H 59 Z"
+d = "M 57 124 A 55 18 0 0 0 167 124 L 166 138 A 54 18 0 0 1 58 138 Z"
 
 [template.steam-cut]       # a curl of steam, cream enamel, throwing no shadow
 like = "piece"
@@ -93,6 +105,16 @@ in = "mark"
 like = "cup-cut"
 
 [[shape]]
+id = "rim"
+in = "mark"
+like = "rim-cut"
+
+[[shape]]
+id = "brew"
+in = "mark"
+like = "brew-cut"
+
+[[shape]]
 id = "band"
 in = "mark"
 like = "band-cut"
@@ -123,8 +145,14 @@ like = "cup-cut"
 shadow = false
 
 [[form.small.shape]]
+like = "rim-cut"
+
+[[form.small.shape]]
+like = "brew-cut"
+
+[[form.small.shape]]
 like = "band-cut"
-d = "M 57.25 122 H 166.75 L 164 144 H 60 Z"
+d = "M 57 124 A 55 18 0 0 0 167 124 L 165 146 A 53 18 0 0 1 59 146 Z"
 
 [form.mark]                # the cup, its handle, its lit band and one broad curl
 height = 240
@@ -142,8 +170,16 @@ d = "M 162 122 C 220 110 222 184 156 184 L 159 156 C 186 158 186 142 166 144 Z"
 [[form.mark.shape]]
 like = "cup-cut"
 shadow = false
-d = "M 52 112 H 172 L 163 184 Q 159 204 140 204 H 84 Q 65 204 61 184 Z"
+d = "M 52 112 L 58 180 C 60 200 86 208 112 208 C 138 208 164 200 166 180 L 172 112 Z"
+
+[[form.mark.shape]]
+like = "rim-cut"
+d = "M 52 112 A 60 20 0 1 1 172 112 A 60 20 0 1 1 52 112 Z"
+
+[[form.mark.shape]]
+like = "brew-cut"
+d = "M 61 116 A 51 14 0 1 1 163 116 A 51 14 0 1 1 61 116 Z"
 
 [[form.mark.shape]]
 like = "band-cut"
-d = "M 53.25 122 H 170.75 L 168.25 142 H 55.75 Z"
+d = "M 53 126 A 59 20 0 0 0 171 126 L 169 146 A 57 20 0 0 1 55 146 Z"

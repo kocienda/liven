@@ -21,7 +21,7 @@ size = [240, 240]
 kind = "path"
 box = [184, 30]
 shadow = false
-at = [0, -33]
+at = [0, -24]
 size = [184, 30]
 
 # ---- the rig, in the prop's own space, the box's center at the origin. The stick is jointed at its hinge, the
@@ -31,15 +31,15 @@ size = [184, 30]
 joint = [0, 38]
 
 [group.stick]              # the clapstick, about its hinge, lifted open
-joint = [-90, -20]
-tilt = -20
+joint = [-90, -11]
+tilt = -27
 
 [pose.closed]              # the stick down on the slate's band
-stick = { tilt = 0 }
+stick = { tilt = -6 }
 
 [gesture.pulse]            # the clapperboard swells and comes back, each piece about the box's center
 board = { at = 0, dur = 0.5, scale = 1.06, by = [0, 2.28] }
-stick = { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -1.2] }
+stick = { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -0.66] }
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
@@ -48,7 +48,7 @@ stick = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 [gesture.clap]             # the stick snaps shut on the band and springs open again, the slate giving a little
 span = 0.5
-stick = { at = 0, dur = 0.5, tilt = 20 }
+stick = { at = 0, dur = 0.5, tilt = 21 }
 board = { at = 0.18, dur = 0.2, scale = 0.97 }
 
 # ---- the slate, black enamel cut on a tilt, throwing the shadow; its rows and its lamp
@@ -62,14 +62,14 @@ at = [0, 0]
 size = [240, 240]
 color = "black"
 radius = 12
-d = "M 30 100 L 210 98 L 212 210 L 28 212 Z"
+d = "M 24 110 L 216 90 L 208 212 L 32 222 Z"
 
 [[shape]]                  # the rows: two steel bars across, set to the slate's tilt, and a divide
 in = "board"
 like = "piece"
 color = "steel"
 radius = 2
-d = "M 44 152 L 196 150.4 L 196 155.4 L 44 157 Z M 44 180 L 196 178.4 L 196 183.4 L 44 185 Z M 118 185 L 123 185 L 123 200 L 118 200 Z"
+d = "M 46 154 L 196 138.4 L 196 143.4 L 46 159 Z M 46 182 L 196 166.4 L 196 171.4 L 46 187 Z M 118 180 L 123 180 L 123 198 L 118 198 Z"
 
 [[shape]]                  # the tally lamp's light, then the lamp, red, lit
 in = "board"
@@ -94,14 +94,14 @@ id = "band"
 in = "board"
 like = "piece"
 color = "cream"
-d = "M 36 106 L 204 104.3 L 204 127 L 36 128.7 Z"
+d = "M 33 115.1 L 207 96.9 L 206 118.9 L 34 137.1 Z"
 
 [[shape]]
 in = "board"
 like = "piece"
 color = "black"
 clip = "band"
-d = "M 14 130 L 36 130 L 62 96 L 40 96 Z M 58 130 L 80 130 L 106 96 L 84 96 Z M 102 130 L 124 130 L 150 96 L 128 96 Z M 146 130 L 168 130 L 194 96 L 172 96 Z M 190 130 L 212 130 L 238 96 L 216 96 Z"
+d = "M 0 144 L 22 144 L 61 92 L 39 92 Z M 44 144 L 66 144 L 105 92 L 83 92 Z M 88 144 L 110 144 L 149 92 L 127 92 Z M 132 144 L 154 144 L 193 92 L 171 92 Z M 176 144 L 198 144 L 237 92 L 215 92 Z"
 
 # ---- the stick, cream with its stripes the other way, throwing the shadow, and the brass hinge pin over its end
 
@@ -110,18 +110,18 @@ id = "stick-body"
 in = "stick"
 kind = "path"
 box = [184, 30]
-at = [0, -33]
+at = [0, -24]
 size = [184, 30]
 color = "cream"
 radius = 4
-d = "M 2 2 H 182 V 26 H 2 Z"
+d = "M 4 3 L 182 1 L 179 26 L 2 28 Z"
 
 [[shape]]
 in = "stick"
 like = "stick-piece"
 color = "black"
 clip = "stick-body"
-d = "M 14 2 L 36 2 L 56 26 L 34 26 Z M 58 2 L 80 2 L 100 26 L 78 26 Z M 102 2 L 124 2 L 144 26 L 122 26 Z M 146 2 L 168 2 L 188 26 L 166 26 Z"
+d = "M 12 0 L 34 0 L 59 30 L 37 30 Z M 56 0 L 78 0 L 103 30 L 81 30 Z M 100 0 L 122 0 L 147 30 L 125 30 Z M 144 0 L 166 0 L 191 30 L 169 30 Z"
 
 [[shape]]                  # the hinge pin
 id = "hinge"
@@ -129,7 +129,7 @@ in = "stick"
 kind = "disc"
 color = "brass"
 shadow = false
-at = [-82, -21]
+at = [-82, -12]
 size = 14
 
 [form.small]               # the slate, its striped band, the stick open and the lamp larger, no shadow
@@ -140,17 +140,17 @@ under = 80
 like = "piece"
 color = "black"
 radius = 12
-d = "M 26 98 L 214 96 L 216 212 L 24 214 Z"
+d = "M 20 108 L 220 88 L 212 214 L 28 222 Z"
 
 [[form.small.shape]]
 like = "piece"
 color = "cream"
-d = "M 34 106 L 206 104 L 206 130 L 34 132 Z M 30 90 L 200 28 L 191 4 L 21 66 Z"
+d = "M 30 116 L 210 98 L 209 124 L 31 142 Z M 28 100 L 194 26 L 184 2 L 18 76 Z"
 
 [[form.small.shape]]
 like = "piece"
 color = "black"
-d = "M 56 132 L 84 132 L 104 106 L 76 106 Z M 118 131 L 146 131 L 166 105 L 138 105 Z M 180 130 L 206 130 L 206 104 L 200 104 Z"
+d = "M 54 139.6 L 82 136.8 L 104 108.6 L 76 111.4 Z M 116 133.4 L 144 130.6 L 166 102.4 L 138 105.2 Z M 178 127.2 L 206 124.4 L 209 124.1 L 210 98 L 200 99 Z"
 
 [[form.small.shape]]
 kind = "disc"
@@ -167,17 +167,17 @@ under = 32
 like = "piece"
 color = "black"
 radius = 14
-d = "M 20 92 L 220 90 L 222 214 L 18 216 Z"
+d = "M 14 102 L 226 80 L 218 214 L 24 222 Z"
 
 [[form.mark.shape]]
 like = "piece"
 color = "cream"
-d = "M 30 102 L 210 100 L 210 134 L 30 136 Z M 24 86 L 196 30 L 187 2 L 15 58 Z"
+d = "M 26 112 L 214 92.4 L 213 126.4 L 27 146 Z M 22 98 L 190 20 L 180 0 L 12 74 Z"
 
 [[form.mark.shape]]
 like = "piece"
 color = "black"
-d = "M 62 136 L 96 136 L 120 102 L 86 102 Z M 140 135 L 174 135 L 198 101 L 164 101 Z"
+d = "M 62 142.3 L 96 138.7 L 120 102.2 L 86 105.8 Z M 140 134.1 L 174 130.6 L 198 94.1 L 164 97.6 Z"
 
 [[form.mark.shape]]
 kind = "disc"
