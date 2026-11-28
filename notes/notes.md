@@ -3,7 +3,7 @@
 - hammer needs to be sized to match wrench
 - move deafult background to #959579
 - archive needas the same tratment as crate, an off-angle representaion
-
+- coffee cup saucer could be improved
 
 ## Bugs
 

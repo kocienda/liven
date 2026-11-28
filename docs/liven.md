@@ -1974,7 +1974,7 @@ names beside `rest`. Every member's `label` is its file's name.
 | `neighbor` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `overalls`, `skin` |
 | `robot` | Person | as `boy`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
 | `waving-hand` | Sign | `mark` (the open hand, jointed at the wrist, tipped as a wave starts) | — | — | `pulse`, `shake`, `wave` | `skin` |
-| `thumbs-up` | Sign | `mark` (the fist, side on with its wrist behind it, jointed at its middle, so it turns half round inside its box) | — | `down` (the whole hand turned half round) | `pulse`, `shake` | `skin` |
+| `thumbs-up` | Sign | `mark` (the fist from its thumb side, its forearm leaving behind, jointed at its middle, so it turns half round inside its box) | — | `down` (the whole hand turned half round) | `pulse`, `shake` | `skin` |
 | `bust` | Person | `head` (the adult's, at the neck), `eyes` | — | — | `blink`, `nod` | `pullover`, `skin` |
 | `crowd` | Person | `head`, `eyes` (the adult's, in front), *`back-left`* (the neighbor behind at the left, whole), *`back-right`* (the relative behind at the right, whole) | — | — | `blink`, `nod`, `bob` (the two behind, one after the other) | `skin` |
 | `desk-worker` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right` (the adult's from the chest up, the forearms come in to the keys), `lid` (the laptop's, its back toward us) | — | — | `blink`, `nod`, `type` (the forearms struck, one after the other) | `pullover`, `skin` |
