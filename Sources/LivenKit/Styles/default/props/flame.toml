@@ -1,0 +1,82 @@
+about = "a flame in the Default manner: the rocket's fire stood upright and large, an orange teardrop with its tip curled to one side, and a smaller yellow flame inside it rising from the same foot"
+category = "signs"
+label = "flame"
+height = 240
+lines = "scale"            # no line to follow, but a radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a flame, in the prop's own space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.outer-cut]       # the outer flame, round at its foot, its tip curled over to the left
+like = "piece"
+shadow = false
+color = "orange"
+d = "M 120 228 C 72 228 42 194 44 152 C 46 112 74 92 96 64 C 110 46 116 30 112 12 C 150 26 176 56 184 92 C 192 126 198 150 192 176 C 184 210 156 228 120 228 Z"
+
+[template.inner-cut]       # the inner flame, lighter, rising from the same foot
+like = "piece"
+shadow = false
+color = "yellow"
+d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 116 80 C 136 94 150 116 154 140 C 158 164 154 184 144 196 C 138 204 130 210 120 210 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The flame stands on its foot; the inner
+# flame is jointed there too, inside the outer, so it leans with it and stretches up from it.
+
+[group.mark]               # the outer flame, jointed at its foot
+joint = [0, 108]
+
+[group.inner]              # the inner flame, in the outer, jointed at its foot
+joint = [0, 90]
+in = "mark"
+
+[gesture.pulse]            # the flame swells about the box's center and comes back
+mark = { at = 0, dur = 0.5, scale = 1.05, by = [0, 5.4] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flicker]          # the tip leans each way as it burns, and the inner flame stretches up and settles three times
+span = 0.6
+mark = { at = 0, dur = 0.6, tilt = 5, wave = "swing", count = 2 }
+inner = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
+
+# ---- the shapes: the outer flame, then the inner over it
+
+[[shape]]
+id = "outer-flame"
+in = "mark"
+like = "outer-cut"
+
+[[shape]]
+id = "inner-flame"
+in = "inner"
+like = "inner-cut"
+
+[form.small]               # the two flames, the inner larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "outer-cut"
+
+[[form.small.shape]]
+like = "inner-cut"
+d = "M 120 212 C 90 212 72 192 74 166 C 76 140 96 126 106 104 C 112 92 114 80 112 68 C 136 84 154 110 158 138 C 162 166 158 188 146 200 C 140 207 130 212 120 212 Z"
+
+[form.mark]                # the outer flame and a broad inner one
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "outer-cut"
+
+[[form.mark.shape]]
+like = "inner-cut"
+d = "M 120 214 C 86 214 66 192 68 164 C 70 136 92 120 102 96 C 108 84 110 72 108 60 C 138 78 158 106 162 136 C 166 166 162 190 148 203 C 140 210 130 214 120 214 Z"

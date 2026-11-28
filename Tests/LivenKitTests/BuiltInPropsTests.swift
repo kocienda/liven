@@ -91,6 +91,21 @@ final class BuiltInPropsTests: XCTestCase {
         }
     }
 
+    /// `play` is a member's name and the key a use plays a gesture by; the two never meet, since a use names its member
+    /// by `prop`, so a use of the member `play` plays its own `press` in every style.
+    func testAMemberNamedPlayPlaysItsGestures() throws {
+        XCTAssertTrue(BuiltInProps.names.contains("play"))
+        for look in ["tooled", "default", "neomod"] {
+            let text = "size = [300, 300]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"play\"\nid = \"button\"\nat = [150, 150]\nsize = 240\nplay = [{ gesture = \"press\", at = 0.2 }]\n"
+            let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene, look)
+            XCTAssertEqual(s.rigNotes, [], look)
+            func board(at t: Double) throws -> Double {
+                try XCTUnwrap(s.layout(at: t).items.first { $0.kind == .group("button/board") }?.outline, "the board in \(look)").y
+            }
+            XCTAssertGreaterThan(try board(at: 0.4), try board(at: 0.1) + 4, "`press` sinks the cap in \(look)")
+        }
+    }
+
     func testTheScenesOwnPropOfTheNameWins() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)

@@ -1,0 +1,178 @@
+about = "a film clapperboard in the Tooled manner: a coal slate with a few cream rows struck on it and a cream band of coal diagonal stripes across its top, and its striped clapstick lifted open on a bare hinge at the top left; closed, the stick lies down on the band"
+category = "things"
+label = "clapperboard"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part, in the prop's own space: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.stick-cut]       # a part of the stick, in the stick's own box, so the stick turns about its hinge alone
+kind = "path"
+box = [184, 30]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, -33]
+size = [184, 30]
+
+[template.row]             # a row ruled on the slate, struck in cream
+like = "cut"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The stick is jointed at its hinge, the
+# slate's top left, and rests lifted open; `closed` lays it down on the band.
+
+[group.board]              # the slate, its band and its rows
+joint = [0, 38]
+
+[group.stick]              # the clapstick, about its hinge, lifted open
+joint = [-90, -20]
+tilt = -20
+
+[pose.closed]              # the stick down on the slate's band
+stick = { tilt = 0 }
+
+[gesture.pulse]            # the clapperboard swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.06, by = [0, 2.28] }
+stick = { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -1.2] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+stick = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.clap]             # the stick snaps shut on the band and springs open again, the slate giving a little
+span = 0.5
+stick = { at = 0, dur = 0.5, tilt = 20 }
+board = { at = 0.18, dur = 0.2, scale = 0.97 }
+
+# ---- the slate, coal, with the light edge, and its rows struck in cream
+
+[[shape]]
+id = "slate"
+in = "board"
+like = "cut"
+color = "coal"
+edge = true
+d = "M 30 100 H 210 V 196 Q 210 210 196 210 H 44 Q 30 210 30 196 Z"
+
+[[shape]]                  # the rows: two rules across, and a divide between the lower two cells
+in = "board"
+like = "row"
+d = "M 44 154 H 196 M 44 182 H 196 M 120 182 V 198"
+
+# ---- the band across the slate's top, cream, with its coal stripes
+
+[[shape]]
+id = "band"
+in = "board"
+like = "cut"
+color = "cream"
+d = "M 30 100 H 210 V 128 H 30 Z"
+
+[[shape]]
+in = "board"
+like = "cut"
+color = "coal"
+stroke = "coal"
+stroke_width = "fine"
+clip = "band"
+d = "M 8 128 L 30 128 L 56 96 L 34 96 Z M 52 128 L 74 128 L 100 96 L 78 96 Z M 96 128 L 118 128 L 144 96 L 122 96 Z M 140 128 L 162 128 L 188 96 L 166 96 Z M 184 128 L 206 128 L 232 96 L 210 96 Z"
+
+[[shape]]                  # the band's outline again over its stripes
+in = "board"
+like = "cut"
+fill = false
+d = "M 30 100 H 210 V 128 H 30 Z"
+
+# ---- the stick, cream with its stripes the other way, and the hinge pin over its end
+
+[[shape]]
+id = "stick-body"
+in = "stick"
+like = "stick-cut"
+color = "cream"
+edge = true
+d = "M 2 2 H 182 V 28 H 2 Z"
+
+[[shape]]
+in = "stick"
+like = "stick-cut"
+color = "coal"
+stroke = "coal"
+stroke_width = "fine"
+clip = "stick-body"
+d = "M 8 2 L 28 2 L 49 28 L 29 28 Z M 52 2 L 72 2 L 93 28 L 73 28 Z M 96 2 L 116 2 L 137 28 L 117 28 Z M 140 2 L 160 2 L 181 28 L 161 28 Z"
+
+[[shape]]
+in = "stick"
+like = "stick-cut"
+fill = false
+d = "M 2 2 H 182 V 28 H 2 Z"
+
+[[shape]]                  # the hinge pin
+id = "hinge"
+in = "stick"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [-82, -21]
+size = 14
+
+[form.small]               # for a use under 80 px: the slate, its striped band and the stick open, the stripes heavier and fewer
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+color = "coal"
+edge = true
+d = "M 26 98 H 214 V 196 Q 214 212 198 212 H 42 Q 26 212 26 196 Z"
+
+[[form.small.shape]]
+like = "cut"
+color = "cream"
+d = "M 26 98 H 214 V 130 H 26 Z M 26 98 L 202.7 33.7 L 191.8 3.6 L 15.1 67.9 Z"
+
+[[form.small.shape]]
+like = "cut"
+color = "coal"
+stroke = "coal"
+stroke_width = "fine"
+d = "M 48 128 L 76 128 L 100 100 L 72 100 Z M 110 128 L 138 128 L 162 100 L 134 100 Z M 172 128 L 200 128 L 212 114 L 212 100 L 196 100 Z"
+
+[form.mark]                # for a use under 32 px: the slate, the striped band and the stick, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "coal"
+edge = true
+d = "M 20 92 H 220 V 194 Q 220 214 200 214 H 40 Q 20 214 20 194 Z"
+
+[[form.mark.shape]]
+like = "cut"
+color = "cream"
+d = "M 20 92 H 220 V 132 H 20 Z M 20 92 L 200.7 33.3 L 190.8 2.9 L 10.1 61.6 Z"
+
+[[form.mark.shape]]
+like = "cut"
+color = "coal"
+stroke = "coal"
+stroke_width = "fine"
+d = "M 56 130 L 90 130 L 116 94 L 82 94 Z M 136 130 L 170 130 L 196 94 L 162 94 Z"

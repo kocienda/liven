@@ -1,0 +1,187 @@
+# A film clapperboard in the neomod manner: a black enamel slate cut on a tilt, its rows steel bars and a red tally lamp
+# lit in its lower right cell, its one lit part; a cream band of black diagonal stripes across its top, and its cream
+# clapstick striped the other way, lifted open on a brass hinge at the top left. The slate and the stick each throw the
+# hard shadow. Closed, the stick lies down on the band.
+about = "a film clapperboard in the Neomod manner: a black enamel slate cut on a tilt with steel rows and a red tally lamp lit, a cream band of black stripes across its top, and its striped clapstick lifted open on a brass hinge at the top left"
+category = "things"
+label = "clapperboard"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part in the prop's own space, set in the slate, no shadow of its own
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.stick-piece]     # a part of the stick, in the stick's own box, so the stick turns about its hinge alone
+kind = "path"
+box = [184, 30]
+shadow = false
+at = [0, -33]
+size = [184, 30]
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The stick is jointed at its hinge, the
+# slate's top left, and rests lifted open; `closed` lays it down on the band.
+
+[group.board]              # the slate, its band, its rows and its lamp
+joint = [0, 38]
+
+[group.stick]              # the clapstick, about its hinge, lifted open
+joint = [-90, -20]
+tilt = -20
+
+[pose.closed]              # the stick down on the slate's band
+stick = { tilt = 0 }
+
+[gesture.pulse]            # the clapperboard swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.06, by = [0, 2.28] }
+stick = { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -1.2] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+stick = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.clap]             # the stick snaps shut on the band and springs open again, the slate giving a little
+span = 0.5
+stick = { at = 0, dur = 0.5, tilt = 20 }
+board = { at = 0.18, dur = 0.2, scale = 0.97 }
+
+# ---- the slate, black enamel cut on a tilt, throwing the shadow; its rows and its lamp
+
+[[shape]]
+id = "slate"
+in = "board"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+color = "black"
+radius = 12
+d = "M 30 100 L 210 98 L 212 210 L 28 212 Z"
+
+[[shape]]                  # the rows: two steel bars across, set to the slate's tilt, and a divide
+in = "board"
+like = "piece"
+color = "steel"
+radius = 2
+d = "M 44 152 L 196 150.4 L 196 155.4 L 44 157 Z M 44 180 L 196 178.4 L 196 183.4 L 44 185 Z M 118 185 L 123 185 L 123 200 L 118 200 Z"
+
+[[shape]]                  # the tally lamp's light, then the lamp, red, lit
+in = "board"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e2262c55"], [1, "#e2262c00"]], radial = true }
+at = [38, 72]
+size = 30
+
+[[shape]]
+in = "board"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd6cc"], [0.5, "#ff4a3a"], [1, "#b0141b"]], radial = true }
+at = [38, 72]
+size = 15
+
+# ---- the band across the slate's top, cream, with its black stripes
+
+[[shape]]
+id = "band"
+in = "board"
+like = "piece"
+color = "cream"
+d = "M 36 106 L 204 104.3 L 204 127 L 36 128.7 Z"
+
+[[shape]]
+in = "board"
+like = "piece"
+color = "black"
+clip = "band"
+d = "M 14 130 L 36 130 L 62 96 L 40 96 Z M 58 130 L 80 130 L 106 96 L 84 96 Z M 102 130 L 124 130 L 150 96 L 128 96 Z M 146 130 L 168 130 L 194 96 L 172 96 Z M 190 130 L 212 130 L 238 96 L 216 96 Z"
+
+# ---- the stick, cream with its stripes the other way, throwing the shadow, and the brass hinge pin over its end
+
+[[shape]]
+id = "stick-body"
+in = "stick"
+kind = "path"
+box = [184, 30]
+at = [0, -33]
+size = [184, 30]
+color = "cream"
+radius = 4
+d = "M 2 2 H 182 V 26 H 2 Z"
+
+[[shape]]
+in = "stick"
+like = "stick-piece"
+color = "black"
+clip = "stick-body"
+d = "M 14 2 L 36 2 L 56 26 L 34 26 Z M 58 2 L 80 2 L 100 26 L 78 26 Z M 102 2 L 124 2 L 144 26 L 122 26 Z M 146 2 L 168 2 L 188 26 L 166 26 Z"
+
+[[shape]]                  # the hinge pin
+id = "hinge"
+in = "stick"
+kind = "disc"
+color = "brass"
+shadow = false
+at = [-82, -21]
+size = 14
+
+[form.small]               # the slate, its striped band, the stick open and the lamp larger, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+radius = 12
+d = "M 26 98 L 214 96 L 216 212 L 24 214 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "cream"
+d = "M 34 106 L 206 104 L 206 130 L 34 132 Z M 30 90 L 200 28 L 191 4 L 21 66 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+d = "M 56 132 L 84 132 L 104 106 L 76 106 Z M 118 131 L 146 131 L 166 105 L 138 105 Z M 180 130 L 206 130 L 206 104 L 200 104 Z"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd6cc"], [0.5, "#ff4a3a"], [1, "#b0141b"]], radial = true }
+at = [42, 56]
+size = 34
+
+[form.mark]                # the slate, the striped band, the stick and the lamp, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "black"
+radius = 14
+d = "M 20 92 L 220 90 L 222 214 L 18 216 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "cream"
+d = "M 30 102 L 210 100 L 210 134 L 30 136 Z M 24 86 L 196 30 L 187 2 L 15 58 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "black"
+d = "M 62 136 L 96 136 L 120 102 L 86 102 Z M 140 135 L 174 135 L 198 101 L 164 101 Z"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd6cc"], [0.5, "#ff4a3a"], [1, "#b0141b"]], radial = true }
+at = [46, 58]
+size = 44

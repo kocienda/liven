@@ -1,0 +1,80 @@
+# A lightning bolt in the neomod manner: one zigzag in yellow enamel, wider at its head and leaning, coming down to a
+# sharp point at its foot and throwing the hard shadow, lit from within, its glow brightest at the waist, as a sign's
+# lamp is lit behind its face. `paint` paints the enamel; the glow lies over it.
+about = "a lightning bolt in the Neomod manner: one zigzag in yellow enamel, wider at its head and leaning, down to a sharp point, lit from within; `paint` paints the enamel"
+category = "signs"
+label = "bolt"
+height = 240
+lines = "scale"
+
+[params]
+paint = "yellow"           # the bolt's enamel; the glow lies over it
+
+[template.piece]           # the bolt, in the prop's own space
+kind = "path"
+box = [240, 240]
+color = "$paint"
+radius = 6
+at = [0, 0]
+size = [240, 240]
+
+[template.lit]             # the glow over the enamel, the same bolt, light at its waist fading to its tips
+kind = "path"
+box = [240, 240]
+shadow = false
+radius = 6
+color = { stops = [[0, "#fffaeaee"], [0.45, "#fff3cf66"], [1, "#fff3cf00"]], radial = true }
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole bolt and its glow, jointed at the box's center
+joint = [0, 0]
+
+[gesture.pulse]            # the bolt swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # the bolt drops a short way with a quick flash of scale and comes back, inside its box
+span = 0.4
+mark = { at = 0, dur = 0.4, by = [0, 10], scale = 1.05 }
+
+# ---- the shapes: the enamel bolt, then the glow over it
+
+[[shape]]
+id = "bolt"
+in = "mark"
+like = "piece"
+d = "M 132 20 L 184 20 L 132 98 L 188 98 L 86 220 L 108 130 L 58 130 Z"
+
+[[shape]]
+id = "light"
+in = "mark"
+like = "lit"
+d = "M 132 20 L 184 20 L 132 98 L 188 98 L 86 220 L 108 130 L 58 130 Z"
+
+[form.small]               # the bolt broader and its glow, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+d = "M 126 14 L 190 14 L 140 92 L 198 92 L 82 226 L 104 136 L 48 136 Z"
+
+[[form.small.shape]]
+like = "lit"
+d = "M 126 14 L 190 14 L 140 92 L 198 92 L 82 226 L 104 136 L 48 136 Z"
+
+[form.mark]                # the bolt as broad as it goes, its enamel alone
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+d = "M 122 10 L 196 10 L 146 88 L 206 88 L 78 230 L 100 140 L 40 140 Z"

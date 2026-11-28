@@ -138,6 +138,29 @@ final class CastRigTests: XCTestCase {
         // The button is a push button, its `board`, in the manner's strong color, its label the slot `face` with a
         // stand-in bar, the `content`; `press` sinks it and lets it back.
         Row(name: "button", kind: "Sign", parts: ["board", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "press"], params: ["stand_in"], ownWords: ["content"]),
+        // The play button's `paused` hides its triangle, the `mark`, and shows its two `bars` in its place; `press`
+        // sinks the round cap onto its side, as the button's does.
+        Row(name: "play", kind: "Sign", parts: ["board", "mark", "bars"], slots: [], poses: ["paused"], gestures: ["pulse", "shake", "press"], params: ["paint"], ownWords: ["bars"]),
+        // The music note is all `mark`, jointed at its foot so `sway` tips it from there.
+        Row(name: "music-note", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "sway"], params: ["paint"], ownWords: []),
+        // The clapperboard rests open, its `stick` jointed at its hinge at the slate's top left; `closed` lays the stick
+        // down on the `board`, and `clap` snaps it shut and lets it spring open again.
+        Row(name: "clapperboard", kind: "Sign", parts: ["board", "stick"], slots: [], poses: ["closed"], gestures: ["pulse", "shake", "clap"], params: [], ownWords: ["stick"]),
+        // The sun is its disc, the `mark`, and its eight `rays`, jointed at the disc's center; `shine` turns the rays a
+        // sixteenth of a turn and back while they reach out a little.
+        Row(name: "sun", kind: "Sign", parts: ["mark", "rays"], slots: [], poses: [], gestures: ["pulse", "shake", "shine"], params: [], ownWords: ["rays"]),
+        // The moon is a crescent alone, all `mark`, its horns up and to the right; `rock` tips it a few degrees each way
+        // about its center and back.
+        Row(name: "moon", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "rock"], params: [], ownWords: []),
+        // The bolt is one zigzag, all `mark`, `paint` its paint; `strike` drops it a short way with a quick flash of
+        // scale and returns it, inside its box.
+        Row(name: "bolt", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "strike"], params: ["paint"], ownWords: []),
+        // The flame is the rocket's fire stood upright, the outer flame the `mark` and the lighter `inner` flame jointed
+        // at its foot; `flicker` leans the tip and stretches the inner flame and settles it, as the rocket's does.
+        Row(name: "flame", kind: "Sign", parts: ["mark", "inner"], slots: [], poses: [], gestures: ["pulse", "shake", "flicker"], params: [], ownWords: ["inner"]),
+        // The coffee is a cup with its handle on a saucer, the `mark`, and two thin curls of `steam` jointed at their
+        // foot over the cup; `waft` lifts the steam a little, wavering it, and brings it back.
+        Row(name: "coffee", kind: "Sign", parts: ["mark", "steam"], slots: [], poses: [], gestures: ["pulse", "shake", "waft"], params: [], ownWords: ["steam"]),
         // The switch is a toggle, its track the `board` and its `knob` at the left, resting off; `on` carries the knob
         // to the right and lights the track, so the knob's side tells off from on without color alone.
         Row(name: "switch", kind: "Sign", parts: ["board", "knob"], slots: [], poses: ["on"], gestures: ["pulse", "shake"], params: [], ownWords: ["knob"]),
@@ -337,7 +360,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 128)
+        XCTAssertEqual(names.count, 136)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

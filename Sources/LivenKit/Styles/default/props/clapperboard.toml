@@ -1,0 +1,146 @@
+about = "a film clapperboard in the Default manner: a graphite slate ruled in paper, a paper band of graphite diagonal stripes across its top, and its paper clapstick striped the other way, lifted open on a red hinge pin at the top left; closed, the stick lies down over the band"
+category = "things"
+label = "clapperboard"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece in the prop's own space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.stick-piece]     # a piece of the stick, in the stick's own box, so the stick turns about its hinge alone
+kind = "path"
+box = [184, 30]
+shadow = false
+at = [0, -33]
+size = [184, 30]
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The stick is jointed at its hinge, the
+# slate's top left, and rests lifted open; `closed` lays it down over the band, a gap of ground between them.
+
+[group.board]              # the slate, its band and its rules
+joint = [0, 38]
+
+[group.stick]              # the clapstick, about its hinge, lifted open
+joint = [-90, -20]
+tilt = -20
+
+[pose.closed]              # the stick down over the slate's band
+stick = { tilt = 0 }
+
+[gesture.pulse]            # the clapperboard swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.06, by = [0, 2.28] }
+stick = { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -1.2] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+stick = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.clap]             # the stick snaps shut over the band and springs open again, the slate giving a little
+span = 0.5
+stick = { at = 0, dur = 0.5, tilt = 20 }
+board = { at = 0.18, dur = 0.2, scale = 0.97 }
+
+# ---- the slate, graphite, ruled in paper
+
+[[shape]]
+id = "slate"
+in = "board"
+like = "piece"
+color = "graphite"
+radius = 10
+d = "M 30 100 H 210 V 210 H 30 Z"
+
+[[shape]]                  # the rules: two across, and a divide between the lower two cells
+in = "board"
+like = "piece"
+color = "paper"
+d = "M 44 152 H 196 V 156 H 44 Z M 44 180 H 196 V 184 H 44 Z M 118 184 H 122 V 198 H 118 Z"
+
+# ---- the band across the slate's top, paper, with its graphite stripes
+
+[[shape]]
+id = "band"
+in = "board"
+like = "piece"
+color = "paper"
+d = "M 36 106 H 204 V 128 H 36 Z"
+
+[[shape]]
+in = "board"
+like = "piece"
+color = "graphite"
+clip = "band"
+d = "M 14 128 L 36 128 L 62 96 L 40 96 Z M 58 128 L 80 128 L 106 96 L 84 96 Z M 102 128 L 124 128 L 150 96 L 128 96 Z M 146 128 L 168 128 L 194 96 L 172 96 Z M 190 128 L 212 128 L 238 96 L 216 96 Z"
+
+# ---- the stick, paper, with its graphite stripes the other way, and the red hinge pin over its end
+
+[[shape]]
+id = "stick-body"
+in = "stick"
+like = "stick-piece"
+color = "paper"
+radius = 4
+d = "M 2 2 H 182 V 24 H 2 Z"
+
+[[shape]]
+in = "stick"
+like = "stick-piece"
+color = "graphite"
+clip = "stick-body"
+d = "M 14 2 L 36 2 L 54 24 L 32 24 Z M 58 2 L 80 2 L 98 24 L 76 24 Z M 102 2 L 124 2 L 142 24 L 120 24 Z M 146 2 L 168 2 L 186 24 L 164 24 Z"
+
+[[shape]]                  # the hinge pin
+id = "hinge"
+in = "stick"
+kind = "disc"
+color = "red"
+shadow = false
+at = [-82, -21]
+size = 14
+
+[form.small]               # the slate, its striped band and the stick open, the stripes heavier and fewer
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "graphite"
+radius = 12
+d = "M 26 98 H 214 V 212 H 26 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "paper"
+d = "M 34 106 H 206 V 130 H 34 Z M 30 90 L 200 28 L 191 4 L 21 66 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "graphite"
+d = "M 56 130 L 84 130 L 104 106 L 76 106 Z M 118 130 L 146 130 L 166 106 L 138 106 Z M 180 130 L 206 130 L 206 106 L 200 106 Z"
+
+[form.mark]                # the slate, the striped band and the stick, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "graphite"
+radius = 14
+d = "M 20 92 H 220 V 214 H 20 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "paper"
+d = "M 30 102 H 210 V 134 H 30 Z M 24 86 L 196 30 L 187 2 L 15 58 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "graphite"
+d = "M 62 134 L 96 134 L 120 102 L 86 102 Z M 140 134 L 174 134 L 198 102 L 164 102 Z"

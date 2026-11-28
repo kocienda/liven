@@ -1,0 +1,145 @@
+# A music note in the neomod manner: two eighth notes in black enamel joined by one thick slanted beam, two tilted
+# oval heads at different heights on two thin stems, each part throwing the hard shadow, and along the beam a row of
+# three amber bulbs, its one lit part, as a marquee's legend is lit. `paint` paints the enamel; the bulbs stay amber.
+about = "a music note in the Neomod manner: two eighth notes in black enamel joined by a thick slanted beam, two tilted oval heads at different heights on thin stems, with a row of three amber bulbs lit along the beam; `paint` paints the enamel"
+category = "signs"
+label = "music-note"
+height = 240
+lines = "scale"
+
+[params]
+paint = "black"            # the note's enamel; the bulbs stay amber
+
+[template.piece]           # a part in the prop's own space
+kind = "path"
+box = [240, 240]
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+[template.head]            # a note's head, an oval tipped up to the right
+kind = "disc"
+size = [66, 46]
+tilt = -24
+
+[template.lamp]            # a bulb, a lamp
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole note and its bulbs, jointed at its foot so `sway` tips it from there
+joint = [0, 96]
+
+[gesture.pulse]            # the note swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.sway]             # the note tips a few degrees each way about its foot, in time, and comes back
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 6, wave = "swing", count = 2 }
+
+# ---- the shapes: the stems and the beam as one part, the two heads, then the bulbs along the beam
+
+[[shape]]                  # the two thin stems and the beam that joins them
+id = "beam"
+in = "mark"
+like = "piece"
+color = "$paint"
+d = "M 84 182 L 84 70 L 188 40 L 188 158 L 178 158 L 178 72 L 94 96 L 94 182 Z"
+
+[[shape]]                  # the lower head, at the left
+id = "head-low"
+in = "mark"
+like = "head"
+color = "$paint"
+at = [-56, 64]
+
+[[shape]]                  # the higher head, at the right
+id = "head-high"
+in = "mark"
+like = "head"
+color = "$paint"
+at = [38, 40]
+
+[[shape]]                  # the bulbs' light, then the bulbs, along the beam's middle
+in = "mark"
+like = "halo"
+each = 3
+at = ["= -14 + i * 30", "= -42 - i * 8.5"]
+size = 26
+
+[[shape]]
+in = "mark"
+like = "lamp"
+each = 3
+at = ["= -14 + i * 30", "= -42 - i * 8.5"]
+size = 14
+
+[form.small]               # the same note, the stems heavier, no shadow, the bulbs larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "$paint"
+d = "M 80 182 L 80 68 L 192 36 L 192 158 L 178 158 L 178 74 L 94 98 L 94 182 Z"
+
+[[form.small.shape]]
+like = "head"
+shadow = false
+color = "$paint"
+at = [-58, 64]
+size = [72, 52]
+
+[[form.small.shape]]
+like = "head"
+shadow = false
+color = "$paint"
+at = [40, 40]
+size = [72, 52]
+
+[[form.small.shape]]
+like = "lamp"
+each = 3
+at = ["= -16 + i * 32", "= -42 - i * 9"]
+size = 20
+
+[form.mark]                # the two notes as heavy as they go, and one lamp on the beam
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "$paint"
+d = "M 76 186 L 76 62 L 198 28 L 198 160 L 178 160 L 178 76 L 96 100 L 96 186 Z"
+
+[[form.mark.shape]]
+like = "head"
+shadow = false
+color = "$paint"
+at = [-60, 66]
+size = [82, 60]
+
+[[form.mark.shape]]
+like = "head"
+shadow = false
+color = "$paint"
+at = [42, 42]
+size = [82, 60]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [16, -52]
+size = 30

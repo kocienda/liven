@@ -1,0 +1,103 @@
+# A sun in the neomod manner: a round lamp lit amber, its one lit part, with its light around it, and eight separate
+# brass rays around it, evenly spaced, each a short enamel bar cut a little to a point at its outer end and throwing
+# the hard shadow.
+about = "a sun in the Neomod manner: a round amber lamp lit with its light around it, and eight separate brass rays around it, evenly spaced, each a short enamel bar throwing the hard shadow"
+category = "signs"
+label = "sun"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.ray]             # one ray, a short brass bar standing out from the disc's center
+kind = "rect"
+color = "brass"
+size = [22, 34]
+radius = 8
+at = ["= 91 * sin(i * 45)", "= -91 * cos(i * 45)"]
+tilt = "= i * 45"
+
+[template.lamp]            # the sun, a lamp
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [0, 0]
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+at = [0, 0]
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The rays are jointed at the disc's center,
+# so `shine` turns them about it.
+
+[group.mark]               # the lamp and its light
+joint = [0, 0]
+
+[group.rays]               # the eight rays
+joint = [0, 0]
+
+[gesture.pulse]            # the sun swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+rays = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+rays = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.shine]            # the rays turn a sixteenth of a turn and back, reaching out a little as they go
+span = 1
+rays = { at = 0, dur = 1, tilt = 22.5, scale = 1.08 }
+
+# ---- the shapes: the rays, then the lamp's light and the lamp
+
+[[shape]]
+id = "ray"
+in = "rays"
+like = "ray"
+each = 8
+
+[[shape]]
+in = "mark"
+like = "halo"
+size = 148
+
+[[shape]]
+id = "disc"
+in = "mark"
+like = "lamp"
+size = 116
+
+[form.small]               # the lamp larger and the eight rays heavier, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "ray"
+each = 8
+shadow = false
+size = [30, 36]
+radius = 10
+at = ["= 94 * sin(i * 45)", "= -94 * cos(i * 45)"]
+
+[[form.small.shape]]
+like = "lamp"
+size = 128
+
+[form.mark]                # the lamp and eight blunt rays, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "ray"
+each = 8
+shadow = false
+size = [38, 38]
+radius = 12
+at = ["= 96 * sin(i * 45)", "= -96 * cos(i * 45)"]
+
+[[form.mark.shape]]
+like = "lamp"
+size = 136

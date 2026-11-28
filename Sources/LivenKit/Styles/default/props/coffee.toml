@@ -1,0 +1,138 @@
+about = "a cup of coffee in the Default manner: a paper cup in profile, a little narrower at its foot, with a red band round its rim and its handle at the right, on a steel saucer apart from it by the gap, and two thin steel curls of steam rising over it"
+category = "things"
+label = "coffee"
+height = 240
+lines = "scale"            # no line to follow, but a radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece in the prop's own space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.cup-cut]         # the cup, its rim wide and its foot a little narrower, rounded at the bottom
+like = "piece"
+shadow = false
+color = "paper"
+d = "M 56 112 H 168 L 160 176 Q 156 192 140 192 H 84 Q 68 192 64 176 Z"
+
+[template.handle-cut]      # the handle, a loop out from the cup's right side
+like = "piece"
+shadow = false
+color = "paper"
+d = "M 165 126 C 210 120 212 174 160 172 L 161.5 160 C 194 162 194 134 166.5 138 Z"
+
+[template.saucer-cut]      # the saucer, a flat dish under the cup
+like = "piece"
+shadow = false
+color = "steel"
+d = "M 36 200 H 204 Q 212 200 210 206 Q 206 214 196 214 H 44 Q 34 214 30 206 Q 28 200 36 200 Z"
+
+[template.steam-cut]       # a curl of steam
+like = "piece"
+shadow = false
+color = "steel"
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The cup, its handle and the saucer are the
+# mark; the steam is a part of its own, jointed where it rises from the cup.
+
+[group.mark]               # the cup, its band and handle, and the saucer
+joint = [0, 0]
+
+[group.steam]              # the two curls, jointed at their foot over the cup
+joint = [-8, -24]
+
+[gesture.pulse]            # the coffee swells about the box's center and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+steam = { at = 0, dur = 0.5, scale = 1.06, by = [-0.48, -1.44] }
+
+[gesture.shake]            # a short swing side to side, the whole coffee together
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+steam = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.waft]             # the steam lifts a little, wavering as it goes, and comes back
+span = 1.2
+steam = [{ at = 0, dur = 1.2, by = [0, -10] }, { at = 0, dur = 1.2, tilt = 4, wave = "swing", count = 2 }]
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the left curl
+id = "curl-1"
+in = "steam"
+like = "steam-cut"
+d = "M 87 96 C 71 76 103 52 87 28 A 5 5 0 0 1 97 28 C 113 52 81 76 97 96 A 5 5 0 0 1 87 96 Z"
+
+[[shape]]                  # the right curl
+id = "curl-2"
+in = "steam"
+like = "steam-cut"
+d = "M 127 96 C 111 76 143 52 127 28 A 5 5 0 0 1 137 28 C 153 52 121 76 137 96 A 5 5 0 0 1 127 96 Z"
+
+[[shape]]
+id = "saucer"
+in = "mark"
+like = "saucer-cut"
+
+[[shape]]
+id = "handle"
+in = "mark"
+like = "handle-cut"
+
+[[shape]]
+id = "cup"
+in = "mark"
+like = "cup-cut"
+
+[[shape]]                  # the band round the rim, the cup's one signal
+id = "band"
+in = "mark"
+like = "piece"
+color = "red"
+d = "M 57.25 122 H 166.75 L 165 136 H 59 Z"
+
+[form.small]               # the cup, a heavier handle, the band and the saucer, and two broader curls
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "steam-cut"
+d = "M 84 98 C 70 78 100 52 84 28 A 8 8 0 0 1 100 28 C 116 52 86 78 100 98 A 8 8 0 0 1 84 98 Z"
+
+[[form.small.shape]]
+like = "steam-cut"
+d = "M 124 98 C 110 78 140 52 124 28 A 8 8 0 0 1 140 28 C 156 52 126 78 140 98 A 8 8 0 0 1 124 98 Z"
+
+[[form.small.shape]]
+like = "saucer-cut"
+
+[[form.small.shape]]
+like = "handle-cut"
+d = "M 163 124 C 216 114 218 180 158 178 L 160.5 156 C 188 158 188 140 166 142 Z"
+
+[[form.small.shape]]
+like = "cup-cut"
+
+[[form.small.shape]]
+like = "piece"
+color = "red"
+d = "M 57.25 122 H 166.75 L 164.5 140 H 59.5 Z"
+
+[form.mark]                # the cup, its handle and one broad curl
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "steam-cut"
+d = "M 102 96 C 90 76 116 52 102 24 A 10 10 0 0 1 122 24 C 136 52 110 76 122 96 A 10 10 0 0 1 102 96 Z"
+
+[[form.mark.shape]]
+like = "handle-cut"
+d = "M 162 122 C 220 110 222 184 156 184 L 159 156 C 186 158 186 142 166 144 Z"
+
+[[form.mark.shape]]
+like = "cup-cut"
+d = "M 52 112 H 172 L 163 184 Q 159 204 140 204 H 84 Q 65 204 61 184 Z"

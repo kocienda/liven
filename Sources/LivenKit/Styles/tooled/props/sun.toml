@@ -1,0 +1,101 @@
+about = "a sun in the Tooled manner: a round sun-yellow disc cut with its light edge, and eight separate rays around it, evenly spaced, each a short rounded bar parted from the disc by a gap of ground"
+category = "signs"
+label = "sun"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.ray]             # one ray, a short rounded bar standing out from the disc's center
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+size = [20, 32]
+radius = 10
+at = ["= 90 * sin(i * 45)", "= -90 * cos(i * 45)"]
+tilt = "= i * 45"
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The rays are jointed at the disc's center,
+# so `shine` turns them about it.
+
+[group.mark]               # the disc
+joint = [0, 0]
+
+[group.rays]               # the eight rays
+joint = [0, 0]
+
+[gesture.pulse]            # the sun swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+rays = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+rays = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.shine]            # the rays turn a sixteenth of a turn and back, reaching out a little as they go
+span = 1
+rays = { at = 0, dur = 1, tilt = 22.5, scale = 1.08 }
+
+# ---- the shapes: the rays, then the disc over their center
+
+[[shape]]
+id = "ray"
+in = "rays"
+like = "ray"
+each = 8
+edge = true
+
+[[shape]]
+id = "disc"
+in = "mark"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 116
+
+[form.small]               # for a use under 80 px: the disc larger and the eight rays heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "ray"
+each = 8
+size = [28, 36]
+radius = 14
+at = ["= 92 * sin(i * 45)", "= -92 * cos(i * 45)"]
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 124
+
+[form.mark]                # for a use under 32 px: the disc and eight blunt rays, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "ray"
+each = 8
+size = [36, 38]
+radius = 18
+at = ["= 94 * sin(i * 45)", "= -94 * cos(i * 45)"]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 132

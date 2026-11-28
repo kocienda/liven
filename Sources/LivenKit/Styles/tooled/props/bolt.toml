@@ -1,0 +1,62 @@
+about = "a lightning bolt in the Tooled manner: one zigzag, wider at its head and leaning, coming down to a sharp point at its foot, cut as a thing with its light edge; `paint` paints it"
+category = "signs"
+label = "bolt"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+paint = "sun"              # the bolt's paint
+
+[template.cut]             # the bolt, in the prop's own space, painted
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+color = "$paint"
+edge = true
+radius = 3
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole bolt, jointed at the box's center
+joint = [0, 0]
+
+[gesture.pulse]            # the bolt swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # the bolt drops a short way with a quick flash of scale and comes back, inside its box
+span = 0.4
+mark = { at = 0, dur = 0.4, by = [0, 10], scale = 1.05 }
+
+# ---- the shape: the head's top, down its right side to the notch, out, down the long blade to the foot, up to the
+# left notch, out, and back up the left side
+
+[[shape]]
+id = "bolt"
+in = "mark"
+like = "cut"
+d = "M 132 20 L 184 20 L 132 98 L 188 98 L 86 220 L 108 130 L 58 130 Z"
+
+[form.small]               # for a use under 80 px: the bolt broader
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 126 14 L 190 14 L 140 92 L 198 92 L 82 226 L 104 136 L 48 136 Z"
+
+[form.mark]                # for a use under 32 px: the bolt as broad as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 122 10 L 196 10 L 146 88 L 206 88 L 78 230 L 100 140 L 40 140 Z"
