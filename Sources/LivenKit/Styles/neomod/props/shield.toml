@@ -1,0 +1,118 @@
+# A shield in the neomod manner: a shield of enamel set a little off true, its field halved down the middle, blue
+# on the left and the darker navy on the right, and a lit turquoise tube bent round inside its edge.
+about = "a shield in the Neomod manner: a flat top with square shoulders, its sides curving in to a point, halved in blue and navy enamel and set a little off true, with a lit turquoise tube round inside its edge"
+category = "signs"
+label = "shield"
+height = 240
+lines = "scale"
+
+[template.body]            # the whole shield, in navy, casting the shadow
+kind = "path"
+box = [240, 240]
+color = "navy"
+radius = 12
+tilt = -4
+at = [0, 0]
+size = [240, 240]
+d = "M 42 24 L 198 24 L 198 100 C 198 158 162 196 120 222 C 78 196 42 158 42 100 Z"
+
+[template.left]            # the left half, the lighter, laid on the body
+kind = "path"
+box = [240, 240]
+color = "blue"
+shadow = false
+tilt = -4
+at = [0, 0]
+size = [240, 240]
+d = "M 120 24 L 54 24 Q 42 24 42 36 L 42 100 C 42 158 78 196 120 222 Z"
+
+[template.tube]            # the tube round inside the edge
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "turquoise"
+join = "round"
+shadow = false
+tilt = -4
+at = [0, 0]
+size = [240, 240]
+d = "M 66 48 L 174 48 L 174 102 C 174 146 148 176 120 196 C 92 176 66 146 66 102 Z"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole shield, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the shield swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.guard]            # the shield is raised and braced, as against a blow
+span = 0.6
+mark = [{ at = 0, dur = 0.6, by = [0, -14] }, { at = 0.25, dur = 0.3, scale = 1.06 }]
+
+# ---- the shapes: the body, its lighter half, then the tube's light twice and the tube
+
+[[shape]]
+id = "plate"
+in = "mark"
+like = "body"
+
+[[shape]]
+in = "mark"
+like = "left"
+
+[[shape]]
+in = "mark"
+like = "tube"
+stroke_width = 30
+opacity = 0.16
+
+[[shape]]
+in = "mark"
+like = "tube"
+stroke_width = 20
+opacity = 0.3
+
+[[shape]]
+id = "tube"
+in = "mark"
+like = "tube"
+stroke_width = 11
+core = "#effffc"
+core_width = 4
+
+[form.small]               # the halves and the tube, heavier, with no shadow or light
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+
+[[form.small.shape]]
+like = "left"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 20
+core = "#effffc"
+core_width = 7
+
+[form.mark]                # the outline with its halves, and the tube round inside them
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+
+[[form.mark.shape]]
+like = "left"
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 16

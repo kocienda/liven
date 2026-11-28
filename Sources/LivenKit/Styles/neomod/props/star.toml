@@ -1,0 +1,109 @@
+# A star in the neomod manner: a navy star cut as a sign's board, tipped a few degrees, and on it a lit tube bent
+# into a smaller star of the same five straight-sided points. `paint` paints the tube.
+about = "a star in the Neomod manner: a navy star of five points cut as a sign's board, tipped a few degrees, with a lit amber tube bent into a star on it; `paint` paints the tube"
+category = "signs"
+label = "star"
+height = 240
+lines = "scale"
+
+[params]
+paint = "amber"            # the tube's paint, the sign's one light
+
+[template.plate]           # the star's board, in every form
+kind = "path"
+box = [240, 240]
+d = "M 120 12 L 147 90.8 L 230.3 92.2 L 163.7 142.2 L 188.2 221.8 L 120 174 L 51.8 221.8 L 76.3 142.2 L 9.7 92.2 L 93 90.8 Z"
+radius = 12
+color = "hood"
+tilt = -6
+
+[template.loop]            # the tube: a smaller star, as a stroke
+kind = "path"
+box = [100, 100]
+d = "M 50 3 L 61.8 36.8 L 97.6 37.5 L 69 59.2 L 79.4 93.5 L 50 73 L 20.6 93.5 L 31 59.2 L 2.4 37.5 L 38.2 36.8 Z"
+stroke = "$paint"
+join = "round"
+shadow = false
+tilt = -6
+
+# ---- the rig, in the prop's own space, the star's box centered on the origin
+
+[group.mark]               # the whole star, its board and its tube
+joint = [0, 0]
+
+[gesture.pulse]            # the star swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "plate"
+in = "mark"
+like = "plate"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tube's light, twice, then the tube
+in = "mark"
+like = "loop"
+stroke_width = 30
+opacity = 0.16
+at = [0, 2]
+size = [116, 116]
+
+[[shape]]
+in = "mark"
+like = "loop"
+stroke_width = 20
+opacity = 0.3
+at = [0, 2]
+size = [116, 116]
+
+[[shape]]
+id = "tube"
+in = "mark"
+like = "loop"
+stroke_width = 11
+core = "#fff6e2"
+core_width = 4
+at = [0, 2]
+size = [116, 116]
+
+[form.small]               # the board and the tube, heavier, with no light around it
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "loop"
+stroke_width = 20
+core = "#fff6e2"
+core_width = 7
+at = [0, 2]
+size = [112, 112]
+
+[form.mark]                # the board and a lit star on it, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+like = "loop"
+stroke = "hide"
+color = "$paint"
+at = [0, 2]
+size = [124, 124]

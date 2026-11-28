@@ -1,0 +1,52 @@
+about = "a star in the Default manner: a yellow star of five points with straight sides, one point up, one piece; `paint` paints it"
+category = "signs"
+label = "star"
+height = 240
+lines = "scale"            # no line to follow, but a radius follows the scale only with this
+
+[params]
+paint = "yellow"           # the star's paint, its one signal color
+
+[template.star]            # the star, written in the prop's own 240 × 240 space
+kind = "path"
+color = "$paint"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+d = "M 120 12 L 147 90.8 L 230.3 92.2 L 163.7 142.2 L 188.2 221.8 L 120 174 L 51.8 221.8 L 76.3 142.2 L 9.7 92.2 L 93 90.8 Z"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole star, so a pulse swells it all
+joint = [0, 0]
+
+[gesture.pulse]            # the star swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the star
+in = "mark"
+like = "star"
+radius = 10
+
+[form.small]               # the same star, its points a little blunter
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "star"
+radius = 14
+
+[form.mark]                # the same star, blunter still
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "star"
+radius = 18

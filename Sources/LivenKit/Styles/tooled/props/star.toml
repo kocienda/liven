@@ -1,0 +1,71 @@
+about = "a star in the Tooled manner: a sun star of five points with straight sides, one point up, cut as a thing with its light edge; `paint` paints it"
+category = "signs"
+label = "star"
+height = 232               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+paint = "sun"              # the star's paint
+
+[template.cut]             # the star's outline, painted
+kind = "path"
+box = [200, 200]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [200, 200]
+
+# ---- the rig, in the prop's own space, its 200 box centered on the origin
+
+[group.mark]               # the whole star, so a pulse swells it all
+joint = [0, 0]
+
+[gesture.pulse]            # the star swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the star, with the light edge
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 6
+edge = true
+d = "M 100 12 L 122.3 77.3 L 191.3 78.3 L 136.1 119.7 L 156.4 185.7 L 100 146 L 43.6 185.7 L 63.9 119.7 L 8.7 78.3 L 77.7 77.3 Z"
+
+[form.small]               # for a use under 80 px: the star
+height = 58.6
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [48, 48]
+size = [48, 48]
+stroke = "line"
+stroke_width = "line"
+color = "$paint"
+radius = 1.5
+edge = true
+at = [0, 0]
+d = "M 24 3 L 29.4 18.6 L 45.9 18.9 L 32.7 28.8 L 37.5 44.6 L 24 35.2 L 10.5 44.6 L 15.3 28.8 L 2.1 18.9 L 18.6 18.6 Z"
+
+[form.mark]                # for a use under 32 px: the star alone
+height = 29.3
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [24, 24]
+size = [24, 24]
+stroke = "line"
+stroke_width = "line"
+color = "$paint"
+radius = 0.8
+edge = true
+at = [0, 0]
+d = "M 12 1.5 L 14.7 9.3 L 22.9 9.4 L 16.4 14.4 L 18.8 22.3 L 12 17.6 L 5.2 22.3 L 7.6 14.4 L 1.1 9.4 L 9.3 9.3 Z"

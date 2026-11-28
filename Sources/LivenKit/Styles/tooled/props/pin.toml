@@ -1,0 +1,77 @@
+about = "a pin in the Tooled manner: a map pin, a round barn head drawn down to a point, with a round hole through the head, cut with its light edge; `paint` paints it"
+category = "signs"
+label = "pin"
+height = 232               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+paint = "barn"             # the pin's paint
+
+[template.cut]             # the pin, a painted outline with its hole, in the 200 box
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+rule = "evenodd"
+box = [200, 200]
+at = [0, 0]
+size = [200, 200]
+
+# ---- the rig, in the prop's own space, its 200 box centered on the origin
+
+[group.mark]               # the whole pin, standing on its point
+joint = [0, 88]
+
+[gesture.pulse]            # the pin swells from its point and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.plant]            # the pin lifts and drives down onto its point, squashing as it lands
+span = 0.7
+mark = [{ at = 0, dur = 0.4, by = [0, -12] }, { at = 0.35, dur = 0.3, scale = [1.1, 0.88] }]
+
+# ---- the shapes
+
+[[shape]]                  # the head drawn down to its point, the hole through it, with the light edge
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 6
+edge = true
+d = "M 100 188 L 48.97 105.58 A 60 60 0 1 1 151.03 105.58 Z M 76 74 A 24 24 0 1 0 124 74 A 24 24 0 1 0 76 74 Z"
+
+[form.small]               # for a use under 80 px: the pin and a larger hole
+height = 58.6
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [48, 48]
+size = [48, 48]
+stroke = "line"
+stroke_width = "line"
+rule = "evenodd"
+color = "$paint"
+radius = 1.5
+edge = true
+at = [0, 0]
+d = "M 24 45.1 L 11.75 25.38 A 14.4 14.4 0 1 1 36.25 25.38 Z M 18.2 17.8 A 5.8 5.8 0 1 0 29.8 17.8 A 5.8 5.8 0 1 0 18.2 17.8 Z"
+
+[form.mark]                # for a use under 32 px: the pin with its hole
+height = 29.3
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [24, 24]
+size = [24, 24]
+stroke = "line"
+stroke_width = "line"
+rule = "evenodd"
+color = "$paint"
+radius = 0.8
+at = [0, 0]
+d = "M 12 22.6 L 5.88 12.69 A 7.2 7.2 0 1 1 18.12 12.69 Z M 9 8.9 A 3 3 0 1 0 15 8.9 A 3 3 0 1 0 9 8.9 Z"

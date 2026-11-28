@@ -1,0 +1,134 @@
+# A flag in the neomod manner: a red enamel cloth, swallow-tailed and cut a little out of true, flying from a black
+# pole, and the pole's knob the one lit part, an amber lamp in a black bezel.
+about = "a flag in the Neomod manner: a red enamel swallow-tailed cloth cut a little out of true, flying from a black pole whose knob is an amber lamp lit in its bezel; `paint` paints the cloth"
+category = "signs"
+label = "flag"
+height = 240
+lines = "scale"
+
+[params]
+paint = "red"              # the cloth's enamel
+
+[template.pole]            # the pole, black enamel
+kind = "rect"
+radius = 7
+color = "black"
+
+[template.cloth]           # the cloth, in every form
+kind = "path"
+box = [240, 240]
+color = "$paint"
+at = [0, 0]
+size = [240, 240]
+
+[template.bezel]           # the knob: a black bezel round the lamp
+kind = "disc"
+color = "black"
+shadow = false
+
+[template.lamp]            # the lamp, lit amber
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the pole and its lamp, so a pulse swells it all
+joint = [0, 0]
+
+[group.cloth]              # the cloth, fixed to the pole at its middle
+joint = [-62, -28]
+in = "mark"
+
+[gesture.pulse]            # the flag swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flutter]          # the cloth lifts and falls on the pole in the wind
+span = 1.2
+cloth = { at = 0, dur = 1.2, tilt = -10, wave = "swing", count = 3 }
+
+# ---- the shapes: the pole, the cloth, then the lamp on top
+
+[[shape]]                  # the pole
+in = "mark"
+like = "pole"
+at = [-72, 22]
+size = [14, 192]
+
+[[shape]]                  # the cloth, swallow-tailed, a little out of true
+in = "cloth"
+like = "cloth"
+radius = 10
+d = "M 58 38 C 104 28 150 44 228 30 L 176 92 L 224 150 C 150 160 104 140 58 146 Z"
+
+[[shape]]                  # the knob: its light, the bezel, then the lamp
+in = "mark"
+like = "halo"
+at = [-72, -92]
+size = 64
+
+[[shape]]
+in = "mark"
+like = "bezel"
+at = [-72, -92]
+size = 34
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [-72, -92]
+size = 22
+
+[form.small]               # the pole, the cloth's cut and a larger lamp, with no shadow or light
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "pole"
+shadow = false
+radius = 10
+at = [-74, 22]
+size = [20, 196]
+
+[[form.small.shape]]
+like = "cloth"
+shadow = false
+radius = 10
+d = "M 62 30 C 108 22 152 36 230 24 L 172 92 L 226 158 C 152 168 108 148 62 154 Z"
+
+[[form.small.shape]]
+like = "bezel"
+at = [-74, -90]
+size = 44
+
+[[form.small.shape]]
+like = "lamp"
+at = [-74, -90]
+size = 30
+
+[form.mark]                # the cloth on its pole, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "pole"
+shadow = false
+radius = 13
+at = [-78, 16]
+size = [26, 208]
+
+[[form.mark.shape]]
+like = "cloth"
+shadow = false
+radius = 12
+d = "M 66 14 H 232 L 168 88 L 232 162 H 66 Z"

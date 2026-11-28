@@ -1,0 +1,125 @@
+# A warning in the neomod manner: a roadside caution sign, a yellow enamel triangle on its base, cut a little out of
+# true, with a black exclamation mark whose dot is a red lamp in a black bezel, the sign's one light.
+about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark whose dot is a red lamp in a black bezel"
+category = "signs"
+label = "warning"
+height = 240
+lines = "scale"
+
+[template.board]           # the triangle, in every form
+kind = "path"
+box = [240, 220]
+d = "M 116 6 L 236 214 L 6 210 Z"
+radius = 18
+color = "yellow"
+at = [0, 0]
+size = [240, 220]
+
+[template.bar]             # the exclamation's bar, black enamel with round ends
+kind = "path"
+box = [240, 220]
+fill = false
+stroke = "black"
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 220]
+
+[template.bezel]           # the dot: a black bezel round the lamp
+kind = "disc"
+color = "black"
+shadow = false
+
+[template.lamp]            # the lamp, lit red
+kind = "disc"
+color = { stops = [[0, "#ffe1d6"], [0.55, "#e2262c"], [1, "#9a1418"]], radial = true }
+shadow = false
+
+# ---- the rig, in the prop's own space, the triangle's box centered on the origin
+
+[group.board]              # the triangle
+joint = [0, 0]
+
+[group.mark]               # the bar and the lamp
+joint = [0, 0]
+
+[gesture.pulse]            # the whole sign swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "plate"
+in = "board"
+like = "board"
+
+[[shape]]                  # the bar
+in = "mark"
+like = "bar"
+stroke_width = 28
+d = "M 120 84 L 120 136"
+
+[[shape]]                  # the dot: the bezel, then its lamp
+in = "mark"
+like = "bezel"
+at = [0, 72]
+size = 36
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [0, 72]
+size = 22
+
+[form.small]               # the board, a heavier bar and a larger lamp, with no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+
+[[form.small.shape]]
+like = "bar"
+stroke_width = 34
+d = "M 120 86 L 120 126"
+
+[[form.small.shape]]
+like = "bezel"
+at = [0, 75]
+size = 44
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, 75]
+size = 30
+
+[form.mark]                # the board, the bar and the lamp as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+
+[[form.mark.shape]]
+like = "bar"
+stroke_width = 40
+d = "M 120 86 L 120 124"
+
+[[form.mark.shape]]
+like = "bezel"
+at = [0, 76]
+size = 46
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 76]
+size = 34

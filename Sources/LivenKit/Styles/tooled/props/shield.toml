@@ -1,0 +1,92 @@
+about = "a shield in the Tooled manner: a flat top with square shoulders, its sides curving in to a point at the foot, its field halved down the middle, cobalt on the left and the darker blue on the right"
+category = "signs"
+label = "shield"
+height = 232               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.cut]             # an outline or a half: `color` paints it, "hide" leaves it bare
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+join = "round"
+box = [200, 200]
+at = [0, 0]
+size = [200, 200]
+
+# ---- the rig, in the prop's own space, its 200 box centered on the origin
+
+[group.mark]               # the whole shield, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the shield swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.guard]            # the shield is raised and braced, as against a blow
+span = 0.6
+mark = [{ at = 0, dur = 0.6, by = [0, -12] }, { at = 0.25, dur = 0.3, scale = 1.06 }]
+
+# ---- the shapes: the outline bare with the light edge, then the two halves over it, their cut lines meeting down
+# the middle
+
+[[shape]]
+in = "mark"
+like = "cut"
+color = "hide"
+edge = true
+d = "M 38 22 L 162 22 L 162 84 C 162 130 134 162 100 184 C 66 162 38 130 38 84 Z"
+
+[[shape]]                  # the left half, the lighter
+in = "mark"
+like = "cut"
+color = "cobalt"
+d = "M 100 22 L 38 22 L 38 84 C 38 130 66 162 100 184 Z"
+
+[[shape]]                  # the right half, the darker
+in = "mark"
+like = "cut"
+color = "blue-dark"
+d = "M 100 22 L 162 22 L 162 84 C 162 130 134 162 100 184 Z"
+
+[form.small]               # for a use under 80 px: the same shield and its halves
+height = 58.6
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+color = "hide"
+edge = true
+d = "M 38 22 L 162 22 L 162 84 C 162 130 134 162 100 184 C 66 162 38 130 38 84 Z"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+color = "cobalt"
+d = "M 100 22 L 38 22 L 38 84 C 38 130 66 162 100 184 Z"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+color = "blue-dark"
+d = "M 100 22 L 162 22 L 162 84 C 162 130 134 162 100 184 Z"
+
+[form.mark]                # for a use under 32 px: the outline with its halves
+height = 29.3
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+color = "cobalt"
+d = "M 100 22 L 38 22 L 38 84 C 38 130 66 162 100 184 Z"
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+color = "blue-dark"
+d = "M 100 22 L 162 22 L 162 84 C 162 130 134 162 100 184 Z"

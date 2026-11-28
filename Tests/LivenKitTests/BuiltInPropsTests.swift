@@ -77,6 +77,20 @@ final class BuiltInPropsTests: XCTestCase {
         }
     }
 
+    /// A cast member and a shape kind may share a name, as `star` does: a scene writes the member as `prop = "star"`
+    /// and the shape as `kind = "star"`, two keys that never meet, so one scene draws both, each as itself.
+    func testAMemberAndAShapeKindShareTheNameStar() throws {
+        XCTAssertTrue(BuiltInProps.names.contains("star"))
+        XCTAssertTrue(ShapeKinds.all.contains { $0.name == "star" })
+        for look in ["tooled", "default", "neomod"] {
+            let text = "size = [600, 300]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"star\"\nat = [150, 150]\nsize = 240\n[[shape]]\nkind = \"star\"\npoints = 5\ncolor = \"blue\"\nat = [450, 150]\nsize = [200, 200]\n"
+            let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene, look)
+            let shapes = s.actors.compactMap(\.shape)
+            XCTAssertEqual(shapes.filter { $0 is StarShape }.count, 1, "the one shape of kind `star` in \(look)")
+            XCTAssertGreaterThan(shapes.count, 1, "the member `star` draws its own shapes too in \(look)")
+        }
+    }
+
     func testTheScenesOwnPropOfTheNameWins() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
@@ -92,7 +106,7 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("no prop `unicorn`"), said)
         XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/unicorn.toml").path), said)
         XCTAssertTrue(said.contains("and in the cast of style `tug` and its fallbacks: " + BuiltInProps.names.joined(separator: ", ")), said)
-        XCTAssertTrue(said.contains("flamingo, folder, frog, gal, gear, gent, girl, goggles, grandma, grandpa, hammer, handset, headphones, heart, horse, hummingbird, key, keyboard, kid, lady, laptop, lock"), said)
+        XCTAssertTrue(said.contains("flamingo, folder, frog, gal, gear, gent, girl, goggles, grandma, grandpa, hammer, handset, headphones, heart, horse, hummingbird, key, keyboard, kid, lady, laptop, link, lock"), said)
     }
 
     /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.

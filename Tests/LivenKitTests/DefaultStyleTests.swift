@@ -188,8 +188,12 @@ final class DefaultStyleTests: XCTestCase {
                 let s = try XCTUnwrap(try loadDrawing(text: text, at: at) as? Scene, "\(name) at \(size)")
                 let drawn = s.actors.compactMap(\.shape)
                 XCTAssertEqual(drawn.count, shapes, "\(name) at \(size)")
-                let frame = ShapeFrame(w: 100, h: 100, alpha: 1, morph: 0, sinceLand: 0, t: 0, land: 0, gone: .infinity, restW: 100, typed: nil)
-                for shape in drawn { XCTAssertNotNil(shape.extent(frame, s.env), "\(name) at \(size) has a shape with no extent") }
+                // Each shape in the frame the scene gives it at rest, which hands a path built by `op` its outline.
+                for a in s.actors where a.shape != nil {
+                    let (pose, since) = try XCTUnwrap(s.framePose(a, 0), "\(name) at \(size) has a shape not in the frame")
+                    let frame = s.shapeFrame(a, pose, since: since, at: 0, shown: nil, scale: 1)
+                    XCTAssertNotNil(a.shape?.extent(frame, s.env), "\(name) at \(size) has a shape with no extent")
+                }
                 XCTAssertNotNil(try s.image(at: 0, panels: []), "\(name) at \(size)")
             }
         }

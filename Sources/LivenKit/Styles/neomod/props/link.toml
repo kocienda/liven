@@ -1,0 +1,209 @@
+# A link in the neomod manner: a navy board cut on a tilt, and on it two long rounded loops of lit turquoise tube on
+# a slant, one through the other, each loop's round end standing in front of the other where it crosses, with a strip
+# of the board's navy round it.
+about = "a link in the Neomod manner: two long rounded loops of lit turquoise tube on a slant, one through the other, on a navy board cut on a tilt"
+category = "signs"
+label = "link"
+height = 240
+lines = "scale"
+
+# The loops are written level, the left one a little low and the right one a little high, their round ends meeting
+# on the middle line, and the `mark` rests turned 45° the other way about the box's center so they run up to the
+# right; the board is turned back 39° within it, so it rests 6° off true.
+
+[template.board]           # the board, in every form
+kind = "rect"
+color = "hood"
+radius = 48
+at = [0, 0]
+size = [224, 224]
+
+[template.tube]            # a loop of tube, in the 240 box
+kind = "path"
+fill = false
+stroke = "turquoise"
+join = "round"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.gap]             # the board's navy round a round end that stands in front
+kind = "path"
+fill = false
+stroke = "hood"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the board and both loops, turned onto the slant
+joint = [0, 0]
+tilt = -45
+
+[group.left]               # the left loop, about its center
+joint = [-28.8, 13.2]
+in = "mark"
+
+[group.right]              # the right loop, about its center
+joint = [28.8, -13.2]
+in = "mark"
+
+[pose.broken]              # the loops drawn a short way apart along the slant, no longer through each other
+left = { at = [-67.2, 13.2] }
+right = { at = [67.2, -13.2] }
+
+[gesture.pulse]            # the link swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes: the board; the left loop, its light twice then the tube; the right loop, its round end set off
+# from the left one by the navy; the left loop's round end again, set off from the right one
+
+[[shape]]
+id = "plate"
+in = "mark"
+like = "board"
+tilt = 39
+
+[[shape]]
+in = "left"
+like = "tube"
+stroke_width = 30
+opacity = 0.16
+d = "M 62.4 106.8 L 120 106.8 A 26.4 26.4 0 0 1 120 159.6 L 62.4 159.6 A 26.4 26.4 0 0 1 62.4 106.8 Z"
+
+[[shape]]
+in = "left"
+like = "tube"
+stroke_width = 20
+opacity = 0.3
+d = "M 62.4 106.8 L 120 106.8 A 26.4 26.4 0 0 1 120 159.6 L 62.4 159.6 A 26.4 26.4 0 0 1 62.4 106.8 Z"
+
+[[shape]]
+in = "left"
+like = "tube"
+stroke_width = 11
+core = "#effffc"
+core_width = 4
+d = "M 62.4 106.8 L 120 106.8 A 26.4 26.4 0 0 1 120 159.6 L 62.4 159.6 A 26.4 26.4 0 0 1 62.4 106.8 Z"
+
+[[shape]]
+in = "right"
+like = "tube"
+stroke_width = 30
+opacity = 0.16
+d = "M 120 80.4 L 177.6 80.4 A 26.4 26.4 0 0 1 177.6 133.2 L 120 133.2 A 26.4 26.4 0 0 1 120 80.4 Z"
+
+[[shape]]
+in = "right"
+like = "tube"
+stroke_width = 20
+opacity = 0.3
+d = "M 120 80.4 L 177.6 80.4 A 26.4 26.4 0 0 1 177.6 133.2 L 120 133.2 A 26.4 26.4 0 0 1 120 80.4 Z"
+
+[[shape]]                  # the navy round the right loop's end where it crosses the left one
+in = "right"
+like = "gap"
+stroke_width = 17
+cap = "butt"
+d = "M 98.37 121.94 A 26.4 26.4 0 0 1 98.37 91.66"
+
+[[shape]]
+id = "tube"
+in = "right"
+like = "tube"
+stroke_width = 11
+core = "#effffc"
+core_width = 4
+d = "M 120 80.4 L 177.6 80.4 A 26.4 26.4 0 0 1 177.6 133.2 L 120 133.2 A 26.4 26.4 0 0 1 120 80.4 Z"
+
+[[shape]]                  # the navy round the left loop's end where it crosses the right one, then the end again
+in = "left"
+like = "gap"
+stroke_width = 17
+cap = "butt"
+d = "M 141.63 118.06 A 26.4 26.4 0 0 1 141.63 148.34"
+
+[[shape]]
+in = "left"
+like = "tube"
+stroke_width = 11
+core = "#effffc"
+core_width = 4
+cap = "butt"
+d = "M 141.63 118.06 A 26.4 26.4 0 0 1 141.63 148.34"
+
+[form.small]               # the board and the two loops through each other, heavier, with no light around them
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+tilt = -6
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 20
+core = "#effffc"
+core_width = 7
+tilt = -45
+d = "M 62.4 106.8 L 120 106.8 A 26.4 26.4 0 0 1 120 159.6 L 62.4 159.6 A 26.4 26.4 0 0 1 62.4 106.8 Z"
+
+[[form.small.shape]]
+like = "gap"
+stroke_width = 28
+cap = "butt"
+tilt = -45
+d = "M 98.37 121.94 A 26.4 26.4 0 0 1 98.37 91.66"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 20
+core = "#effffc"
+core_width = 7
+tilt = -45
+d = "M 120 80.4 L 177.6 80.4 A 26.4 26.4 0 0 1 177.6 133.2 L 120 133.2 A 26.4 26.4 0 0 1 120 80.4 Z"
+
+[[form.small.shape]]
+like = "gap"
+stroke_width = 28
+cap = "butt"
+tilt = -45
+d = "M 141.63 118.06 A 26.4 26.4 0 0 1 141.63 148.34"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 20
+core = "#effffc"
+core_width = 7
+cap = "butt"
+tilt = -45
+d = "M 141.63 118.06 A 26.4 26.4 0 0 1 141.63 148.34"
+
+[form.mark]                # the board and the two loops, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+tilt = -6
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 26
+tilt = -45
+d = "M 62.4 106.8 L 120 106.8 A 26.4 26.4 0 0 1 120 159.6 L 62.4 159.6 A 26.4 26.4 0 0 1 62.4 106.8 Z"
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 26
+tilt = -45
+d = "M 120 80.4 L 177.6 80.4 A 26.4 26.4 0 0 1 177.6 133.2 L 120 133.2 A 26.4 26.4 0 0 1 120 80.4 Z"

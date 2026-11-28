@@ -1,0 +1,97 @@
+about = "a flag in the Default manner: a red swallow-tailed cloth flying from the top of a thin graphite pole with a round knob, each piece parted by the gap; `paint` paints the cloth"
+category = "signs"
+label = "flag"
+height = 240
+lines = "scale"            # no line to follow, but a radius follows the scale only with this
+
+[params]
+paint = "red"              # the cloth's paint, its one signal color
+
+[template.pole]            # the pole, a thin pill
+kind = "rect"
+color = "graphite"
+shadow = false
+
+[template.knob]            # the knob at its top, parted from the pole by the gap
+kind = "disc"
+color = "graphite"
+shadow = false
+
+[template.cloth]           # the cloth, written in the prop's own 240 × 240 space
+kind = "path"
+color = "$paint"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the pole and its knob, so a pulse swells it all
+joint = [0, 0]
+
+[group.cloth]              # the cloth, fixed to the pole at its middle
+joint = [-54, -30]
+in = "mark"
+
+[gesture.pulse]            # the flag swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flutter]          # the cloth lifts and falls on the pole in the wind
+span = 1.2
+cloth = { at = 0, dur = 1.2, tilt = -10, wave = "swing", count = 3 }
+
+# ---- the shapes: the pole, its knob, then the cloth
+
+[[shape]]                  # the pole
+in = "mark"
+like = "pole"
+radius = 7
+at = [-72, 22]
+size = [14, 196]
+
+[[shape]]                  # the knob
+in = "mark"
+like = "knob"
+at = [-72, -94]
+size = 26
+
+[[shape]]                  # the cloth, swallow-tailed, parted from the pole by the gap
+in = "cloth"
+like = "cloth"
+radius = 10
+d = "M 66 34 C 108 26 150 46 226 34 L 178 90 L 226 146 C 150 158 108 136 66 146 Z"
+
+[form.small]               # the pole and the cloth's cut, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "pole"
+radius = 10
+at = [-74, 20]
+size = [20, 200]
+
+[[form.small.shape]]
+like = "cloth"
+radius = 10
+d = "M 68 22 C 110 16 152 32 228 22 L 172 88 L 228 154 C 152 166 110 146 68 154 Z"
+
+[form.mark]                # the cloth on its pole, heavier still
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "pole"
+radius = 13
+at = [-78, 16]
+size = [26, 208]
+
+[[form.mark.shape]]
+like = "cloth"
+radius = 12
+d = "M 68 14 H 230 L 168 88 L 230 162 H 68 Z"

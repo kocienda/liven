@@ -28,7 +28,15 @@ final class CastRigTests: XCTestCase {
         Row(name: "arrow", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
         Row(name: "check", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
         Row(name: "cross", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "plus", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "question", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "warning", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: []),
         Row(name: "heart", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "star", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "flag", kind: "Sign", parts: ["mark", "cloth"], slots: [], poses: [], gestures: ["pulse", "shake", "flutter"], params: ["paint"], ownWords: ["cloth"]),
+        Row(name: "pin", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "plant"], params: ["paint"], ownWords: []),
+        Row(name: "link", kind: "Sign", parts: ["mark", "left", "right"], slots: [], poses: ["broken"], gestures: ["pulse", "shake"], params: [], ownWords: ["left", "right"]),
+        Row(name: "shield", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "guard"], params: [], ownWords: []),
         Row(name: "chip", kind: "Sign", parts: ["board", "mark"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
         Row(name: "laptop", kind: "Device", parts: ["keys", "lid", "content"], slots: ["screen"], poses: ["closed"], gestures: ["type"], params: ["stand_in"], ownWords: ["content"]),
         Row(name: "code", kind: "Device", parts: ["case", "content", "cursor"], slots: ["screen"], poses: [], gestures: ["type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
@@ -314,7 +322,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 112)
+        XCTAssertEqual(names.count, 120)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

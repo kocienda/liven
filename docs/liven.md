@@ -412,11 +412,11 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 112 built-in members, so a scene in a
+that has the name. Both carry the same 120 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 112 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 120 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1927,6 +1927,14 @@ names beside `rest`. Every member's `label` is its file's name.
 | `eye` | Sign | `mark` (the white), *`iris`*, *`eyelid`* (clipped to the white) | — | `closed` | `pulse`, `shake`, `blink` | — |
 | `target` | Sign | `board` (the rings), *`arrow`* (its point in the center) | — | — | `pulse`, `shake`, `strike` (the arrow drawn back and landed, the board giving) | — |
 | `magnifier` | Sign | `mark` (on a slant, the lens to the upper left) | — | — | `pulse`, `shake`, *`scan`* (a short sweep to the side and back) | — |
+| `plus` | Sign | `board` (the round), `mark` (two bars crossed upright) | — | — | `pulse`, `shake` | `paint` |
+| `question` | Sign | `board` (the round), `mark` (the hook and the dot) | — | — | `pulse`, `shake` | `paint` |
+| `warning` | Sign | `board` (the triangle), `mark` (the bar over the dot) | — | — | `pulse`, `shake` | — |
+| `star` | Sign | `mark` (five points, one up) | — | — | `pulse`, `shake` | `paint` |
+| `flag` | Sign | `mark` (the pole and its knob), *`cloth`* (swallow-tailed, jointed at the pole) | — | — | `pulse`, `shake`, *`flutter`* (the cloth swings at the pole) | `paint` |
+| `pin` | Sign | `mark` (standing on its point) | — | — | `pulse`, `shake`, *`plant`* (a lift and a drive down onto its point) | `paint` |
+| `link` | Sign | `mark` (on a slant), *`left`*, *`right`* (the two loops, one through the other) | — | `broken` (the loops a short way apart) | `pulse`, `shake` | — |
+| `shield` | Sign | `mark` (halved down the middle) | — | — | `pulse`, `shake`, *`guard`* (raised and braced) | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
