@@ -1,0 +1,395 @@
+# The desk worker in Neomod: the adult at a desk, seen across it, its head drawn from the adult's own numbers 1.2
+# times, so a point the adult writes at (x, y) in its own space stands at (1.2 x, 1.2 y + 37.6) here: the neck at
+# (0, -17.6), the eyes' row at -53.1. Its blue pullover is cut on the tilt as the bust's is and runs down behind a
+# bakelite desk's top, cut on the tilt too. On the desk a laptop stands with the putty back of its lid toward us,
+# cut on the tilt as its lid is, over the steel edge of its base, kept smaller than the face and shoulders. The arms
+# bend at the elbow, out at the sides, and the forearms come in along the desk to the keys behind the lid, where the
+# edge of each hand shows. Its lit part is the lamp on the lid's back, turquoise as the laptop's glint is lit; the
+# pullover's pin is under the lid, so it is left off.
+#
+# Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
+# `with`, never a flesh color.
+about = "a desk worker in the Neomod manner: the adult from the chest up, brown hair cut to the jaw and the blue pullover cut on the tilt, behind a bakelite desk's top, a laptop on it with the putty back of its lid toward us and a lamp lit on it, its forearms come in to the keys behind the lid; rigged to type, nod and blink"
+category = "people"
+label = "desk-worker"
+height = 240
+lines = "scale"
+
+[params]
+pullover = "blue"
+skin = "skin"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.limb]
+kind = "rect"
+radius = 10
+
+[template.head-cut]        # a piece of the adult's head, at the desk worker's size
+kind = "path"
+shadow = false
+box = [82, 103]
+at = [0, -53]
+size = [98.4, 123.6]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e6fffb"], [0.55, "#3fd0c2"], [1, "#1f9e93"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd0c266"], [1, "#3fd0c200"]], radial = true }
+
+# ---- the parts: the arms at the shoulders, the forearms at the elbows, the hands at the keys, the lid at its hinge
+
+[group.arm-left]
+joint = [-58, 0]
+
+[group.forearm-left]       # the elbow
+joint = [-70, 51]
+in = "arm-left"
+
+[group.hand-left]
+joint = [-42, 50]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [58, 0]
+
+[group.forearm-right]
+joint = [70, 51]
+in = "arm-right"
+
+[group.hand-right]
+joint = [42, 50]
+in = "forearm-right"
+
+[group.lid]                # at the hinge, on the base's edge
+joint = [0, 48]
+
+[group.head]
+joint = [0, -17.6]
+tilt = -4
+
+[group.eyes]
+joint = [0, -53.1]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.type]             # the hands struck on the keys, one after the other, twice
+span = 0.6
+forearm-left = { at = 0, dur = 0.3, tilt = -5, count = 2 }
+forearm-right = { at = 0.15, dur = 0.3, tilt = 5, count = 2 }
+
+# ---- the neck, behind the pullover, so a nod takes it down under the crew neck
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "flat"
+color = "$skin"
+at = [0, -14]
+size = [24, 24]
+
+# ---- the pullover cut on its tilt, its crew neck over a cream tee's edge, run down behind the desk
+
+[[shape]]
+id = "body"
+kind = "path"
+box = [166, 80]
+d = "M 0 7 L 166 0 L 163 80 H 3 Z"
+radius = 14
+color = "$pullover"
+at = [0, 20.3]
+size = [128, 80]
+
+[[shape]]
+id = "tee"
+like = "head-cut"
+d = "M 25 83 H 57 Q 57 99 41 99 Q 25 99 25 83 Z"
+color = "cream"
+
+[[shape]]
+id = "collar"
+like = "head-cut"
+d = "M 29 83 H 53 Q 53 94 41 94 Q 29 94 29 83 Z"
+color = "$skin"
+
+# ---- the desk's top, bakelite, cut on the tilt
+
+[[shape]]
+id = "desk"
+kind = "path"
+box = [236, 76]
+d = "M 0 6 L 236 0 L 236 76 H 0 Z"
+radius = 6
+color = "bakelite"
+at = [0, 80]
+size = [236, 76]
+
+# ---- the upper arms, out at the sides and down to the elbows on the desk
+
+[[shape]]
+id = "sleeve-left"
+in = "arm-left"
+like = "limb"
+radius = 11
+tilt = 13
+color = "$pullover"
+at = [-64, 26]
+size = [22, 58]
+
+[[shape]]
+id = "sleeve-right"
+in = "arm-right"
+like = "limb"
+radius = 11
+tilt = -13
+color = "$pullover"
+at = [64, 26]
+size = [22, 58]
+
+# ---- the forearms come in along the desk, and the hands at the keys behind the lid, only their edges showing
+
+[[shape]]
+id = "forearm-left-piece"
+in = "forearm-left"
+like = "limb"
+color = "$pullover"
+at = [-57, 51]
+size = [34, 20]
+
+[[shape]]
+id = "hand-left-piece"
+in = "hand-left"
+kind = "disc"
+color = "$skin"
+at = [-42, 50]
+size = 22
+
+[[shape]]
+id = "forearm-right-piece"
+in = "forearm-right"
+like = "limb"
+color = "$pullover"
+at = [57, 51]
+size = [34, 20]
+
+[[shape]]
+id = "hand-right-piece"
+in = "hand-right"
+kind = "disc"
+color = "$skin"
+at = [42, 50]
+size = 22
+
+# ---- the laptop: the steel edge of its base, the putty back of its lid cut on the tilt, and the lamp lit on it
+
+[[shape]]
+id = "base"
+kind = "rect"
+radius = 3
+color = "steel"
+at = [0, 52]
+size = [76, 8]
+
+[[shape]]
+id = "lid-back"
+in = "lid"
+kind = "path"
+box = [200, 140]
+d = "M 0 0 L 196 10 L 196 140 L 4 140 Z"
+radius = 12
+color = "plate"
+at = [0, 16]
+size = [88, 64]
+
+[[shape]]
+id = "lid-halo"
+in = "lid"
+like = "halo"
+shed_below = 160
+at = [0, 16]
+size = 30
+
+[[shape]]
+id = "lid-lamp"
+in = "lid"
+like = "lamp"
+shed_below = 160
+at = [0, 16]
+size = 12
+
+# ---- the head: the shared head and face, bakelite hair parted at the side and cut at the ears
+
+[[shape]]
+id = "face"
+in = "head"
+kind = "rect"
+radius = 33.6
+color = "$skin"
+at = [0, -60.8]
+size = [67.2, 76.8]
+
+[[shape]]
+id = "hair"
+in = "head"
+like = "head-cut"
+shadow = true
+d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
+radius = 3.6
+color = "bakelite"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "black"
+at = ["= 1.2 * (-12 + i * 24)", -53.1]
+size = 10.8
+
+[[shape]]
+id = "lids"
+like = "head-cut"
+in = "head"
+d = "M 23.5 51 H 34.5 V 46 H 23.5 Z M 47.5 51 H 58.5 V 46 H 47.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+like = "head-cut"
+in = "head"
+d = "M 22 44 L 36 43 L 36 40 L 22 41 Z M 46 40 L 60 37 L 60 34 L 46 37 Z"
+color = "black"
+
+[[shape]]
+id = "mouth"
+like = "head-cut"
+in = "head"
+d = "M 31 66 H 47 Q 51 66 53 62 L 55 63 Q 53 69 47 69 H 31 Z"
+color = "black"
+
+# ---- the smaller forms: the bust behind the lid on the desk's line, the lit part no larger than an eye; the mark
+# keeps the hair, the face, the lid with its lamp and the desk's line and sheds the features. No shadow and no halo.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]                  # the pullover
+kind = "path"
+shadow = false
+box = [176, 84]
+d = "M 0 7 L 176 0 L 173 84 H 3 Z"
+radius = 16
+color = "$pullover"
+at = [0, 20]
+size = [136, 84]
+
+[[form.small.shape]]                  # the desk's line
+kind = "path"
+shadow = false
+box = [236, 60]
+d = "M 0 6 L 236 0 L 236 60 H 0 Z"
+radius = 8
+color = "bakelite"
+at = [0, 90]
+size = [236, 60]
+
+[[form.small.shape]]                  # the lid
+kind = "path"
+shadow = false
+box = [200, 140]
+d = "M 0 0 L 196 10 L 196 140 L 4 140 Z"
+radius = 14
+color = "plate"
+at = [0, 24]
+size = [100, 70]
+
+[[form.small.shape]]                  # the lit part
+like = "lamp"
+at = [0, 24]
+size = 12
+
+[[form.small.shape]]                  # face
+kind = "rect"
+radius = 33.6
+color = "$skin"
+at = [0, -60.8]
+size = [67.2, 76.8]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "head-cut"
+d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
+radius = 3.6
+color = "bakelite"
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "black"
+at = ["= 1.2 * (-12 + i * 24)", -53.1]
+size = 10.8
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "head-cut"
+d = "M 31 66 H 47 Q 51 66 53 62 L 55 63 Q 53 69 47 69 H 31 Z"
+color = "black"
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]                  # the desk's line
+kind = "path"
+shadow = false
+box = [236, 50]
+d = "M 0 6 L 236 0 L 236 50 H 0 Z"
+radius = 10
+color = "bakelite"
+at = [0, 95]
+size = [236, 50]
+
+[[form.mark.shape]]                  # the lid
+kind = "path"
+shadow = false
+box = [200, 140]
+d = "M 0 0 L 196 10 L 196 140 L 4 140 Z"
+radius = 16
+color = "plate"
+at = [0, 28]
+size = [124, 80]
+
+[[form.mark.shape]]                  # the lit part
+like = "lamp"
+at = [0, 28]
+size = 16
+
+[[form.mark.shape]]                  # face
+kind = "rect"
+radius = 33.6
+color = "$skin"
+at = [0, -60.8]
+size = [67.2, 76.8]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "head-cut"
+d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
+radius = 3.6
+color = "bakelite"

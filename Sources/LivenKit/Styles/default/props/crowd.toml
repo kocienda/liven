@@ -1,0 +1,526 @@
+about = "a crowd in the Default manner: three people from the shoulders up, overlapping as one group, the adult in its violet pullover in front, the neighbor in its red cap and denim overalls behind at the left and the relative with its yellow waves, brown coat and red scarf behind at the right; rigged to nod, blink and bob"
+category = "people"
+label = "crowd"
+height = 240
+lines = "scale"
+
+# Three busts, each the person's own head and shoulders as its bust draws them: the head half as large again as the
+# person's own, 1.45 times, over its garment. The adult stands in front, drawn at 0.74 of its bust and set down so
+# its pullover is cut by the foot of the box: a point its bust writes at (x, y) stands at (0.74 x, 0.74 y + 31.2)
+# here, its neck at (0, 40.75) and its eyes' row at 3.23. The neighbor and the relative stand behind, each a part at
+# (∓58, -36) holding its bust written at full size about that point and scaled to 0.62 there, their heads up beside
+# the adult's and their garments run down behind it to the foot of the box. All three faces take the `skin` param.
+#
+# The three are separate things, so the even gap of ground parts them: each piece of the two behind is cut by the
+# adult's outline grown by the gap, `gap-body` round its pullover and `gap-head` round its head and neck, which nods
+# with the head, so the gap follows the adult as it nods and the two behind as they bob.
+
+[params]
+skin = "skin"             # the three faces and necks: `skin`, `skin-gray` or `skin-yellow`
+
+[template.front-cut]       # a piece of the adult's head, at the front person's size
+kind = "path"
+shadow = false
+box = [116, 134]
+at = [-2.146, 1.071]
+size = [124.468, 143.782]
+
+[template.front-body]      # the adult's pullover, at the front person's size
+kind = "path"
+shadow = false
+box = [194, 150]
+at = [0, 79.3]
+size = [143.56, 111]
+
+[template.left-cut]        # a piece of the neighbor's head, hidden, written at its bust's size about its part's joint
+kind = "path"
+shadow = false
+hide = true
+in = "back-left"
+box = [90, 82]
+at = [-58, -91.22]
+size = [130.5, 118.9]
+
+[template.left-body]       # the neighbor's clothes, hidden, at its bust's size about its part's joint
+kind = "path"
+shadow = false
+hide = true
+in = "back-left"
+box = [162, 250]
+at = [-58, 95]
+size = [162, 250]
+
+[template.right-cut]       # a piece of the relative's head, hidden, written at its bust's size about its part's joint
+kind = "path"
+shadow = false
+hide = true
+in = "back-right"
+box = [88, 154]
+at = [58, -53.52]
+size = [127.6, 223.3]
+
+[template.right-body]      # the relative's clothes, hidden, at its bust's size about its part's joint
+kind = "path"
+shadow = false
+hide = true
+in = "back-right"
+box = [162, 250]
+at = [58, 95]
+size = [162, 250]
+
+[template.cut-out]         # a piece of the two behind as drawn: the piece less the adult's outline grown by the gap
+kind = "path"
+op = "subtract"
+shadow = false
+
+[template.feature]         # a brow or a mouth of the two behind, inside its face
+kind = "path"
+shadow = false
+box = [44, 42]
+size = [63.8, 60.9]
+
+# ---- the parts: the two behind, each whole, and the front person's head and eyes
+
+[group.back-left]          # the neighbor
+joint = [-58, -36]
+scale = [0.62, 0.62]
+
+[group.back-right]         # the relative
+joint = [58, -36]
+scale = [0.62, 0.62]
+
+[group.head]               # the adult's neck
+joint = [0, 40.75]
+tilt = -4
+
+[group.eyes]
+joint = [0, 3.23]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.bob]              # the two behind bob up and back, one after the other, as a crowd shifts on its feet
+span = 1.2
+back-left = { at = 0, dur = 0.6, by = [0, -6], count = 2 }
+back-right = { at = 0.3, dur = 0.6, by = [0, -6], count = 2 }
+
+# ---- the adult's outline grown by the gap, hidden: what the pieces behind are cut by
+
+[[shape]]
+id = "gap-body"
+like = "front-body"
+hide = true
+d = "M 12 138 V 68 C 12 33 33 12 65 12 H 129 C 161 12 182 33 182 68 V 138 Z"
+
+[[shape]]
+id = "gap-head"
+in = "head"
+like = "front-cut"
+hide = true
+d = "M 18 78 C 10 40 32 9 67 9 C 92 13 106 30 99 52 L 94 57 V 74 C 94 88 86 97 77 99 V 130 H 43 V 99 C 34 97 28 90 27 83 Z"
+
+# ---- the neighbor, behind at the left: a paper shirt, the overalls' bib on its straps, the face, short hair at
+# the ears under a red cap worn forward
+
+[[shape]]
+id = "neighbor-shirt-piece"
+like = "left-body"
+d = "M 4 246 V 52 C 4 23 23 4 49 4 H 113 C 139 4 158 23 158 52 V 246 Z"
+
+[[shape]]
+id = "neighbor-shirt"
+like = "cut-out"
+of = ["neighbor-shirt-piece", "gap-body", "gap-head"]
+color = "paper"
+
+[[shape]]
+id = "neighbor-overalls-piece"
+like = "left-body"
+d = "M 39 246 V 54 H 55 V 5 H 67 V 54 H 95 V 5 H 107 V 54 H 123 V 246 Z"
+
+[[shape]]
+id = "neighbor-overalls"
+like = "cut-out"
+of = ["neighbor-overalls-piece", "gap-body", "gap-head"]
+color = "blue-dark"
+
+[[shape]]
+id = "neighbor-face-piece"
+like = "left-cut"
+d = "M 17 43 C 21 37 27 33 35 30 C 49 25 65 29 73 41 L 73 58 C 73 70 65 78 53 78 H 37 C 25 78 17 70 17 58 Z"
+
+[[shape]]
+id = "neighbor-face"
+like = "cut-out"
+of = ["neighbor-face-piece", "gap-body", "gap-head"]
+color = "$skin"
+
+[[shape]]
+id = "neighbor-hair-piece"
+like = "left-cut"
+d = "M 9 43 H 14 V 58 H 9 Z M 76 42 H 81 V 58 H 76 Z"
+
+[[shape]]
+id = "neighbor-hair"
+like = "cut-out"
+of = ["neighbor-hair-piece", "gap-body", "gap-head"]
+color = "graphite"
+
+[[shape]]
+id = "neighbor-cap-piece"
+like = "left-cut"
+d = "M 4 44 L 6 37 C 7 36 9 36 12 37 C 9 18 23 4 45 4 C 67 4 82 18 78 35 L 78 37 C 81 36 83 36 84 37 L 86 44 C 69 33 21 33 4 44 Z"
+
+[[shape]]
+id = "neighbor-cap"
+like = "cut-out"
+of = ["neighbor-cap-piece", "gap-body", "gap-head"]
+color = "red"
+
+[[shape]]
+id = "neighbor-eye"
+in = "back-left"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= -58 + 1.45 * (-11 + i * 22)", -73.83]
+size = 13.05
+
+[[shape]]
+id = "neighbor-brows"
+in = "back-left"
+like = "feature"
+at = [-58, -73.82]
+d = "M 4 14 L 17 13 L 17 10 L 4 11 Z M 27 10 L 40 7 L 40 4 L 27 7 Z"
+color = "graphite"
+
+[[shape]]
+id = "neighbor-mouth"
+in = "back-left"
+like = "feature"
+at = [-58, -73.82]
+d = "M 12 35 H 28 Q 32 35 34 31 L 36 32 Q 34 38 28 38 H 12 Z"
+color = "graphite"
+
+# ---- the relative, behind at the right: the brown overcoat, the red scarf at its neck with one end hanging, the
+# face and yellow wavy hair swept up
+
+[[shape]]
+id = "relative-coat-piece"
+like = "right-body"
+d = "M 4 246 V 52 C 4 23 23 4 49 4 H 113 C 139 4 158 23 158 52 V 246 Z"
+
+[[shape]]
+id = "relative-coat"
+like = "cut-out"
+of = ["relative-coat-piece", "gap-body", "gap-head"]
+color = "amber-dark"
+
+[[shape]]
+id = "relative-scarf-piece"
+like = "right-cut"
+d = "M 24 98 C 24 90 64 90 64 98 L 65 107 C 54 114 34 114 23 107 Z M 48 110 C 53 111 58 110 63 107 L 55 150 L 51 146 L 47 150 L 41 148 Z"
+
+[[shape]]
+id = "relative-scarf"
+like = "cut-out"
+of = ["relative-scarf-piece", "gap-body", "gap-head"]
+color = "red"
+
+[[shape]]
+id = "relative-face-piece"
+like = "right-cut"
+d = "M 16 53 C 20 47 26 43 34 40 C 48 35 64 39 72 51 L 72 68 C 72 80 64 88 52 88 H 36 C 24 88 16 80 16 68 Z"
+
+[[shape]]
+id = "relative-face"
+like = "cut-out"
+of = ["relative-face-piece", "gap-body", "gap-head"]
+color = "$skin"
+
+[[shape]]
+id = "relative-hair-piece"
+like = "right-cut"
+d = "M 10 60 C 4 50 4 36 12 28 C 14 16 28 8 40 13 C 50 4 70 6 74 20 C 84 28 84 48 77 60 L 73 60 L 76 46 C 64 33 48 29 34 34 C 24 37 17 41 12 47 L 14 60 Z"
+
+[[shape]]
+id = "relative-hair"
+like = "cut-out"
+of = ["relative-hair-piece", "gap-body", "gap-head"]
+color = "yellow"
+
+[[shape]]
+id = "relative-eye"
+in = "back-right"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= 58 + 1.45 * (-11 + i * 22)", -73.83]
+size = 13.05
+
+[[shape]]
+id = "relative-brows"
+in = "back-right"
+like = "feature"
+at = [58, -73.82]
+d = "M 4 14 L 17 13 L 17 10 L 4 11 Z M 27 10 L 40 7 L 40 4 L 27 7 Z"
+color = "graphite"
+
+[[shape]]
+id = "relative-mouth"
+in = "back-right"
+like = "feature"
+at = [58, -73.82]
+d = "M 12 35 H 28 Q 32 35 34 31 L 36 32 Q 34 38 28 38 H 12 Z"
+color = "graphite"
+
+# ---- the adult, in front: its neck behind the pullover, the pullover with its crew neck cut flat at the foot of the
+# box, and the shared head and face under its hair
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "front-cut"
+d = "M 49 96 H 71 V 108 H 49 Z"
+radius = 3
+color = "$skin"
+
+[[shape]]
+id = "body"
+like = "front-body"
+d = "M 20 130 V 68 C 20 39 39 20 65 20 H 74 C 80 31 114 31 120 20 H 129 C 155 20 174 39 174 68 V 130 Z"
+radius = 3
+color = "violet"
+
+[[shape]]
+id = "face"
+in = "head"
+like = "front-cut"
+d = "M 32 59 C 36 53 42 49 50 46 C 64 41 80 45 88 57 L 88 74 C 88 86 80 94 68 94 H 52 C 40 94 32 86 32 74 Z"
+color = "$skin"
+
+[[shape]]
+id = "hair"
+in = "head"
+like = "front-cut"
+d = "M 24 77 C 17 42 36 15 67 15 L 69 33 L 72 16 C 88 19 98 32 93 51 L 92 52 C 80 39 64 35 50 40 C 40 43 33 47 28 53 L 29 70 Z"
+radius = 2.15
+color = "amber-dark"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= 1.073 * (-11 + i * 22)", 3.23]
+size = 9.66
+
+[[shape]]
+id = "lids"
+in = "head"
+like = "front-cut"
+d = "M 43.5 69 H 54.5 V 64 H 43.5 Z M 65.5 69 H 76.5 V 64 H 65.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "front-cut"
+d = "M 42 62 L 55 61 L 55 58 L 42 59 Z M 65 58 L 78 55 L 78 52 L 65 55 Z"
+color = "graphite"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "front-cut"
+d = "M 50 83 H 66 Q 70 83 72 79 L 74 80 Q 72 86 66 86 H 50 Z"
+color = "graphite"
+
+# ---- the smaller forms: three busts in their colors, the front one over the two behind and parted from them by the
+# small form's wider gap, each its hair over its face over its clothes, the front one keeping its eyes; the mark three
+# heads over one line of shoulders, each parted from the next by the mark's gap
+
+[template.small-back-cut]  # a head behind, hidden, at its size, its place given by `at`
+kind = "path"
+shadow = false
+hide = true
+box = [240, 240]
+size = [215.76, 215.76]
+
+[template.small-back-body] # clothes behind, hidden, at their size, their place given by `at`
+kind = "path"
+shadow = false
+hide = true
+box = [240, 240]
+size = [148.8, 148.8]
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]                  # the adult's outline grown by the small form's gap
+id = "small-gap-body"
+like = "front-body"
+hide = true
+d = "M 4 146 V 68 C 4 28 27 4 65 4 H 129 C 167 4 190 28 190 68 V 146 Z"
+
+[[form.small.shape]]
+id = "small-gap-head"
+like = "front-cut"
+hide = true
+d = "M 13 79 C 4 36 28 4 67 4 C 96 8 112 28 104 53 L 99 59 V 74 C 99 92 88 103 76 105 V 130 H 44 V 105 C 32 102 23 92 22 84 Z"
+
+[[form.small.shape]]
+id = "small-neighbor-body"
+like = "small-back-body"
+d = "M 43 372 V 178 C 43 149 62 130 88 130 H 152 C 178 130 197 149 197 178 V 372 Z"
+at = [-58, -36]
+
+[[form.small.shape]]                  # the neighbor's overalls
+like = "cut-out"
+of = ["small-neighbor-body", "small-gap-body", "small-gap-head"]
+color = "blue-dark"
+
+[[form.small.shape]]
+id = "small-neighbor-face"
+like = "small-back-cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+at = [-58, 4.38]
+
+[[form.small.shape]]                  # the neighbor's face
+like = "cut-out"
+of = ["small-neighbor-face", "small-gap-body", "small-gap-head"]
+color = "$skin"
+
+[[form.small.shape]]
+id = "small-neighbor-cap"
+like = "small-back-cut"
+d = "M 79 40 L 81 33 C 82 32 84 32 87 33 C 84 14 98 0 120 0 C 142 0 157 14 153 31 L 153 33 C 156 32 158 32 159 33 L 161 40 C 144 29 96 29 79 40 Z"
+at = [-58, 4.38]
+
+[[form.small.shape]]                  # the neighbor's cap
+like = "cut-out"
+of = ["small-neighbor-cap", "small-gap-body", "small-gap-head"]
+color = "red"
+
+[[form.small.shape]]
+id = "small-relative-body"
+like = "small-back-body"
+d = "M 43 372 V 178 C 43 149 62 130 88 130 H 152 C 178 130 197 149 197 178 V 372 Z"
+at = [58, -36]
+
+[[form.small.shape]]                  # the relative's coat
+like = "cut-out"
+of = ["small-relative-body", "small-gap-body", "small-gap-head"]
+color = "amber-dark"
+
+[[form.small.shape]]
+id = "small-relative-face"
+like = "small-back-cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+at = [58, 4.38]
+
+[[form.small.shape]]                  # the relative's face
+like = "cut-out"
+of = ["small-relative-face", "small-gap-body", "small-gap-head"]
+color = "$skin"
+
+[[form.small.shape]]
+id = "small-relative-hair"
+like = "small-back-cut"
+d = "M 86 46 C 80 36 80 22 88 14 C 90 2 104 -6 116 -1 C 126 -10 146 -8 150 6 C 160 14 160 34 153 46 L 149 46 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 90 46 Z"
+at = [58, 4.38]
+
+[[form.small.shape]]                  # the relative's hair
+like = "cut-out"
+of = ["small-relative-hair", "small-gap-body", "small-gap-head"]
+color = "yellow"
+
+[[form.small.shape]]                  # the adult's pullover
+like = "front-body"
+d = "M 20 130 V 68 C 20 39 39 20 65 20 H 129 C 155 20 174 39 174 68 V 130 Z"
+color = "violet"
+
+[[form.small.shape]]                  # the adult's face
+like = "front-cut"
+d = "M 32 59 C 36 53 42 49 50 46 C 64 41 80 45 88 57 L 88 74 C 88 86 80 94 68 94 H 52 C 40 94 32 86 32 74 Z"
+color = "$skin"
+
+[[form.small.shape]]                  # the adult's hair
+like = "front-cut"
+d = "M 24 77 C 17 42 36 15 67 15 L 69 33 L 72 16 C 88 19 98 32 93 51 L 92 52 C 80 39 64 35 50 40 C 40 43 33 47 28 53 L 29 70 Z"
+radius = 2.15
+color = "amber-dark"
+
+[[form.small.shape]]                  # the adult's eyes
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= 1.073 * (-11 + i * 22)", 3.23]
+size = 9.66
+
+[template.mark-head]       # a head in the mark, its place given by `at`
+kind = "path"
+shadow = false
+box = [240, 240]
+size = [204, 204]
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]                  # one line of shoulders, in the adult's pullover
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 4 240 V 150 C 4 128 20 115 44 115 H 196 C 220 115 236 128 236 150 V 240 Z"
+color = "violet"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]                  # the neighbor's face
+like = "mark-head"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+at = [-80, -10]
+
+[[form.mark.shape]]                  # the neighbor's cap
+like = "mark-head"
+d = "M 79 40 L 81 33 C 82 32 84 32 87 33 C 84 14 98 0 120 0 C 142 0 157 14 153 31 L 153 33 C 156 32 158 32 159 33 L 161 40 C 144 29 96 29 79 40 Z"
+color = "red"
+at = [-80, -10]
+
+[[form.mark.shape]]                  # the relative's face
+like = "mark-head"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+at = [80, -10]
+
+[[form.mark.shape]]                  # the relative's hair
+like = "mark-head"
+d = "M 86 46 C 80 36 80 22 88 14 C 90 2 104 -6 116 -1 C 126 -10 146 -8 150 6 C 160 14 160 34 153 46 L 149 46 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 90 46 Z"
+color = "yellow"
+at = [80, -10]
+
+[[form.mark.shape]]                  # the adult's face
+like = "mark-head"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+at = [0, 14]
+
+[[form.mark.shape]]                  # the adult's hair
+like = "mark-head"
+d = "M 84 57 C 77 22 96 -5 127 -5 L 129 13 L 132 -4 C 148 -1 158 12 153 31 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 89 50 Z"
+color = "amber-dark"
+at = [0, 14]

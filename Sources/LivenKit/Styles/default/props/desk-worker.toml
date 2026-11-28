@@ -1,0 +1,431 @@
+about = "a desk worker in the Default manner: the adult from the chest up, its violet pullover and brown hair, behind a desk's top, a laptop on it with the paper back of its lid toward us and its forearms come in to the keys behind the lid; rigged to type, nod and blink"
+category = "people"
+label = "desk-worker"
+height = 240
+lines = "scale"
+
+# The adult at a desk, seen across it: its head and shoulders, the head drawn from the adult's own paths 1.2 times,
+# so a point the adult writes at (x, y) in its own space stands at (1.2 x, 1.2 y + 38) here: the neck at (0, -5.2),
+# the eyes' row at -47.2. The desk's top runs across the foot of the box. On it a laptop stands with its lid's back
+# toward us, the laptop's paper case, over the steel edge of its base, kept smaller than the face and shoulders.
+# The arms bend at the elbow, out at the sides, and the forearms come in along the desk to the keys behind the lid,
+# where only the edge of each hand shows.
+#
+# Every piece in front of another is parted from it by the even gap of ground: the pullover is cut by the lid and by
+# each forearm and hand grown by the gap, and a forearm and a hand by the lid, so the gaps follow the forearms as
+# they type. Every number but the head's is in the prop's own 240 × 240 box. Its face, neck and hands take `skin`.
+
+[params]
+pullover = "violet"
+skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
+
+[template.cut]             # a piece in the box itself
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.head-cut]        # a piece of the adult's head, at the desk worker's size
+kind = "path"
+shadow = false
+box = [89, 113]
+at = [-3, -49]
+size = [106.8, 135.6]
+
+[template.cut-out]         # a piece as drawn: the piece less the outlines in front of it grown by the gap
+kind = "path"
+op = "subtract"
+shadow = false
+
+[template.gap]             # an outline grown by the gap, hidden: what the pieces behind it are cut by
+kind = "rect"
+shadow = false
+hide = true
+
+# ---- the parts: the arms at the shoulders, the forearms at the elbows, the hands at the keys, the lid at its hinge
+
+[group.arm-left]
+joint = [-58, 14]
+
+[group.forearm-left]       # the elbow
+joint = [-78, 59]
+in = "arm-left"
+
+[group.hand-left]
+joint = [-44, 59]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [58, 14]
+
+[group.forearm-right]
+joint = [78, 59]
+in = "arm-right"
+
+[group.hand-right]
+joint = [44, 59]
+in = "forearm-right"
+
+[group.lid]                # at the hinge, on the base's edge
+joint = [0, 58]
+
+[group.head]
+joint = [0, -5.2]
+tilt = -4
+
+[group.eyes]
+joint = [0, -47.2]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.type]             # the hands struck on the keys, one after the other, twice
+span = 0.6
+forearm-left = { at = 0, dur = 0.3, tilt = -5, count = 2 }
+forearm-right = { at = 0.15, dur = 0.3, tilt = 5, count = 2 }
+
+# ---- the outlines in front grown by the gap, hidden
+
+[[shape]]
+id = "gap-lid"
+in = "lid"
+like = "gap"
+radius = 14
+at = [0, 30]
+size = [96, 70]
+
+[[shape]]
+id = "gap-base"
+like = "gap"
+radius = 9
+at = [0, 67.5]
+size = [88, 19]
+
+[[shape]]
+id = "gap-forearm-left"
+in = "forearm-left"
+like = "gap"
+radius = 16
+at = [-60, 59]
+size = [56, 32]
+
+[[shape]]
+id = "gap-hand-left"
+in = "hand-left"
+kind = "disc"
+shadow = false
+hide = true
+at = [-44, 58]
+size = 32
+
+[[shape]]
+id = "gap-forearm-right"
+in = "forearm-right"
+like = "gap"
+radius = 16
+at = [60, 59]
+size = [56, 32]
+
+[[shape]]
+id = "gap-hand-right"
+in = "hand-right"
+kind = "disc"
+shadow = false
+hide = true
+at = [44, 58]
+size = 32
+
+# ---- the neck, behind the pullover, so a nod takes it down under the crew neck
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "head-cut"
+d = "M 36 85 H 58 V 109 H 36 Z"
+radius = 4
+color = "$skin"
+
+# ---- the upper arms, out at the sides to the elbows, under the pullover's shoulders
+
+[[shape]]
+id = "sleeve-left"
+in = "arm-left"
+kind = "rect"
+shadow = false
+radius = 12
+tilt = 14
+color = "$pullover"
+at = [-70, 40]
+size = [24, 60]
+
+[[shape]]
+id = "sleeve-right"
+in = "arm-right"
+kind = "rect"
+shadow = false
+radius = 12
+tilt = -14
+color = "$pullover"
+at = [70, 40]
+size = [24, 60]
+
+# ---- the pullover, wide at the shoulder with a crew neck, cut by what lies in front of it
+
+[[shape]]
+id = "body-piece"
+like = "cut"
+hide = true
+d = "M 50 180 V 154 C 50 132 66 118 88 118 H 101 C 106 127 134 127 139 118 H 152 C 174 118 190 132 190 154 V 180 Z"
+radius = 4
+
+[[shape]]
+id = "body"
+like = "cut-out"
+of = ["body-piece", "gap-lid", "gap-base", "gap-forearm-left", "gap-hand-left", "gap-forearm-right", "gap-hand-right"]
+color = "$pullover"
+
+# ---- the forearms come in along the desk, and the hands at the keys behind the lid, only their edges showing
+
+[[shape]]
+id = "forearm-left-piece"
+in = "forearm-left"
+kind = "rect"
+shadow = false
+hide = true
+radius = 10
+at = [-60, 59]
+size = [44, 20]
+
+[[shape]]
+id = "forearm-left-sleeve"
+in = "forearm-left"
+like = "cut-out"
+of = ["forearm-left-piece", "gap-lid", "gap-base"]
+color = "$pullover"
+
+[[shape]]
+id = "hand-left-piece"
+in = "hand-left"
+kind = "disc"
+shadow = false
+hide = true
+at = [-44, 58]
+size = 22
+
+[[shape]]
+id = "hand-left-skin"
+in = "hand-left"
+like = "cut-out"
+of = ["hand-left-piece", "gap-lid", "gap-base"]
+color = "$skin"
+
+[[shape]]
+id = "forearm-right-piece"
+in = "forearm-right"
+kind = "rect"
+shadow = false
+hide = true
+radius = 10
+at = [60, 59]
+size = [44, 20]
+
+[[shape]]
+id = "forearm-right-sleeve"
+in = "forearm-right"
+like = "cut-out"
+of = ["forearm-right-piece", "gap-lid", "gap-base"]
+color = "$pullover"
+
+[[shape]]
+id = "hand-right-piece"
+in = "hand-right"
+kind = "disc"
+shadow = false
+hide = true
+at = [44, 58]
+size = 22
+
+[[shape]]
+id = "hand-right-skin"
+in = "hand-right"
+like = "cut-out"
+of = ["hand-right-piece", "gap-lid", "gap-base"]
+color = "$skin"
+
+# ---- the desk's top, and the laptop on it: the steel edge of its base and the paper back of its lid
+
+[[shape]]
+id = "desk"
+like = "cut"
+radius = 4
+d = "M 0 197 H 240 V 240 H 0 Z"
+color = "amber-dark"
+
+[[shape]]
+id = "base"
+like = "cut"
+radius = 3
+d = "M 82 184 H 158 V 191 H 82 Z"
+color = "steel"
+
+[[shape]]
+id = "lid-back"
+in = "lid"
+kind = "rect"
+shadow = false
+radius = 8
+color = "paper"
+at = [0, 30]
+size = [84, 58]
+
+# ---- the head: the shared head and face, with the adult's hair
+
+[[shape]]
+id = "face"
+like = "head-cut"
+in = "head"
+d = "M 19 48 C 23 42 29 38 37 35 C 51 30 67 34 75 46 L 75 63 C 75 75 67 83 55 83 H 39 C 27 83 19 75 19 63 Z"
+color = "$skin"
+
+[[shape]]                  # the hair, parted right of the middle by the gap, to the cheek on the left and short on the right
+id = "hair"
+like = "head-cut"
+in = "head"
+d = "M 11 66 C 4 31 23 4 54 4 L 56 22 L 59 5 C 75 8 85 21 80 40 L 79 41 C 67 28 51 24 37 29 C 27 32 20 36 15 42 L 16 59 Z"
+radius = 2.4
+color = "amber-dark"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= 1.2 * (-11 + i * 22)", -47.2]
+size = 10.8
+
+[[shape]]
+id = "lids"
+like = "head-cut"
+in = "head"
+d = "M 30.5 58 H 41.5 V 53 H 30.5 Z M 52.5 58 H 63.5 V 53 H 52.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+like = "head-cut"
+in = "head"
+d = "M 29 51 L 42 50 L 42 47 L 29 48 Z M 52 47 L 65 44 L 65 41 L 52 44 Z"
+color = "graphite"
+
+[[shape]]
+id = "mouth"
+like = "head-cut"
+in = "head"
+d = "M 37 72 H 53 Q 57 72 59 68 L 61 69 Q 59 75 53 75 H 37 Z"
+color = "graphite"
+
+# ---- the smaller forms: the bust, the desk's line and the lid, parted by the gap, 12 in the small form and 20 in
+# the mark, which keeps the head and the lid over the desk's line and sheds the features and the shoulders
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-body-piece"
+like = "cut"
+hide = true
+d = "M 48 182 V 154 C 48 132 64 115 88 115 H 152 C 176 115 192 132 192 154 V 182 Z"
+
+[[form.small.shape]]
+id = "small-gap-lid"
+kind = "rect"
+shadow = false
+hide = true
+radius = 20
+at = [0, 30]
+size = [116, 90]
+
+[[form.small.shape]]                  # the pullover
+like = "cut-out"
+of = ["small-body-piece", "small-gap-lid"]
+color = "$pullover"
+
+[[form.small.shape]]                  # the desk's top
+like = "cut"
+d = "M 0 194 H 240 V 240 H 0 Z"
+color = "amber-dark"
+
+[[form.small.shape]]                  # the lid
+kind = "rect"
+shadow = false
+radius = 10
+color = "paper"
+at = [0, 30]
+size = [92, 66]
+
+[[form.small.shape]]                  # face
+like = "head-cut"
+d = "M 19 48 C 23 42 29 38 37 35 C 51 30 67 34 75 46 L 75 63 C 75 75 67 83 55 83 H 39 C 27 83 19 75 19 63 Z"
+color = "$skin"
+
+[[form.small.shape]]                  # hair
+like = "head-cut"
+d = "M 11 66 C 4 31 23 4 54 4 L 56 22 L 59 5 C 75 8 85 21 80 40 L 79 41 C 67 28 51 24 37 29 C 27 32 20 36 15 42 L 16 59 Z"
+radius = 2.4
+color = "amber-dark"
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 1.2 * (-11 + i * 22)", -47.2]
+size = 10.8
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "head-cut"
+d = "M 29 51 L 42 50 L 42 47 L 29 48 Z M 52 47 L 65 44 L 65 41 L 52 44 Z"
+color = "graphite"
+
+[[form.small.shape]]                  # mouth
+like = "head-cut"
+d = "M 37 72 H 53 Q 57 72 59 68 L 61 69 Q 59 75 53 75 H 37 Z"
+color = "graphite"
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]                  # the desk's top
+like = "cut"
+d = "M 0 208 H 240 V 240 H 0 Z"
+color = "amber-dark"
+
+[[form.mark.shape]]                  # the lid
+kind = "rect"
+shadow = false
+radius = 14
+color = "paper"
+at = [0, 36]
+size = [116, 64]
+
+[[form.mark.shape]]                  # face
+like = "head-cut"
+d = "M 19 48 C 23 42 29 38 37 35 C 51 30 67 34 75 46 L 75 63 C 75 75 67 83 55 83 H 39 C 27 83 19 75 19 63 Z"
+color = "$skin"
+
+[[form.mark.shape]]                  # hair
+like = "head-cut"
+d = "M 11 66 C 4 31 23 4 54 4 L 56 22 L 59 5 C 75 8 85 21 80 40 L 79 41 C 67 28 51 24 37 29 C 27 32 20 36 15 42 L 16 59 Z"
+radius = 2.4
+color = "amber-dark"

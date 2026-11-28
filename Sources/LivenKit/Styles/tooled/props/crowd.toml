@@ -1,0 +1,562 @@
+about = "a crowd in the Tooled manner: three people from the shoulders up, overlapping as one group, the adult in its cobalt pullover in front, the neighbor in its barn-red cap and leaf overalls behind at the left and the relative with its swept-up waves, walnut coat and barn-red scarf behind at the right, each painted with the line and the light edge; rigged to nod, blink and bob"
+category = "people"
+label = "crowd"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# Three busts, each the person's own head and shoulders at the person's own numbers, as the bust draws the adult:
+# every path is written in a box cut close to what that person draws here, so the crowd drawn alone is framed by
+# itself and not by the room the people's legs took. The adult stands in front,
+# drawn at 0.74 of its bust and set down so its pullover is cut by the foot of the box: a point its bust writes at
+# (x, y) stands at (0.74 x, 0.74 y + 32) here, its neck at (0, 40.9) and its eyes' row at 3.1. The neighbor and the
+# relative stand behind, each a part at (∓58, -30) holding its bust written at full size about that point and
+# scaled to 0.62 there, which keeps its lines at the crowd's width, their heads up beside the adult's and their
+# clothes run down behind it to the foot of the box. All three faces take the `skin` param.
+
+[params]
+skin = "skin"                # the three faces, ears and necks: `skin`, `skin-gray` or `skin-yellow`; a person's skin
+                             # stands for its bare part
+
+[template.front-cut]       # an outline or a part of the adult, at the front person's size
+kind = "path"
+box = [162, 260]
+stroke = "line"
+stroke_width = "line"
+at = [0, 21.64]
+size = [119.88, 192.4]
+
+[template.front-fine]      # the adult's detail and face lines
+kind = "path"
+box = [162, 260]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [0, 21.64]
+size = [119.88, 192.4]
+
+[template.left-cut]        # an outline or a part of the neighbor, at its bust's size about its part's joint
+kind = "path"
+in = "back-left"
+box = [158, 378]
+stroke = "line"
+stroke_width = "line"
+at = [-58, 21]
+size = [158, 378]
+
+[template.left-fine]       # the neighbor's detail and face lines
+kind = "path"
+in = "back-left"
+box = [158, 378]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [-58, 21]
+size = [158, 378]
+
+[template.right-cut]       # an outline or a part of the relative, at its bust's size about its part's joint
+kind = "path"
+in = "back-right"
+box = [158, 382]
+stroke = "line"
+stroke_width = "line"
+at = [58, 19]
+size = [158, 382]
+
+[template.right-fine]      # the relative's detail and face lines
+kind = "path"
+in = "back-right"
+box = [158, 382]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [58, 19]
+size = [158, 382]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+[template.knob]            # an ear or a button, a disc with the line
+kind = "disc"
+stroke = "line"
+stroke_width = 5
+
+# ---- the parts: the two behind, each whole, and the front person's head and eyes
+
+[group.back-left]          # the neighbor
+joint = [-58, -30]
+scale = [0.62, 0.62]
+
+[group.back-right]         # the relative
+joint = [58, -30]
+scale = [0.62, 0.62]
+
+[group.head]               # the adult's neck
+joint = [0, 40.9]
+
+[group.eyes]
+joint = [0, 40.9]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.bob]              # the two behind bob up and back, one after the other, as a crowd shifts on its feet
+span = 1.2
+back-left = { at = 0, dur = 0.6, by = [0, -6], count = 2 }
+back-right = { at = 0.3, dur = 0.6, by = [0, -6], count = 2 }
+
+# ---- the neighbor, behind at the left: the shirt wide at the shoulder, the overalls' bib on its two straps, and
+# its head, short hair at the sides under a cap worn low
+
+[[shape]]
+like = "left-cut"
+id = "neighbor-neck"
+d = "M 65 138 H 93 V 174 H 65 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "left-cut"
+id = "neighbor-shirt"
+d = "M 41 162 H 117 C 143 162 154 182 154 210 V 374 H 4 V 210 C 4 182 15 162 41 162 Z"
+color = "cream"
+edge = true
+
+[[shape]]                  # the shirt's collar
+like = "left-fine"
+d = "M 57 163 Q 79 186 101 163"
+
+[[shape]]                  # the straps, over the shoulders to the bib's corners
+like = "left-cut"
+id = "neighbor-straps"
+d = "M 37 162 H 53 L 65 210 H 49 Z M 121 162 H 105 L 93 210 H 109 Z"
+color = "leaf"
+stroke_width = 5
+
+[[shape]]
+like = "left-cut"
+id = "neighbor-bib"
+d = "M 47 204 H 111 V 374 H 47 Z"
+color = "leaf"
+edge = true
+
+[[shape]]                  # the straps' two buttons
+like = "knob"
+in = "back-left"
+each = 2
+color = "sun"
+stroke_width = 3
+at = ["= -80 + i * 44", 46]
+size = 11
+
+[[shape]]                  # the ears
+like = "knob"
+in = "back-left"
+each = 2
+color = "$skin"
+at = ["= -109 + i * 102", -72]
+size = 24
+
+[[shape]]
+like = "left-cut"
+id = "neighbor-face"
+d = "M 31 58 C 31 18 127 18 127 58 V 102 C 127 132 101 150 79 150 C 57 150 31 132 31 102 Z"
+color = "$skin"
+
+[[shape]]
+like = "left-cut"
+id = "neighbor-hair"
+d = "M 28 54 H 41 V 78 L 30 88 C 26 78 26 66 28 54 Z M 130 54 H 117 V 78 L 128 88 C 132 78 132 66 130 54 Z"
+color = "coal"
+stroke_width = 5
+
+[[shape]]
+like = "left-cut"
+id = "neighbor-cap"
+d = "M 27 62 C 23 4 135 4 131 62 Z"
+color = "barn"
+edge = true
+
+[[shape]]                  # the cap's seam and its button
+like = "left-fine"
+d = "M 79 24 V 54"
+shed_below = 120
+
+[[shape]]
+like = "knob"
+in = "back-left"
+color = "sun"
+stroke_width = 3
+at = [-58, -149]
+size = 11
+
+[[shape]]                  # the brim, across the forehead
+like = "left-cut"
+id = "neighbor-brim"
+d = "M 37 56 H 121 C 125 64 119 74 109 76 C 89 80 69 80 49 76 C 39 74 33 64 37 56 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+kind = "disc"
+each = 2
+in = "back-left"
+color = "line"
+at = ["= -77 + i * 40", -67]
+size = 7
+
+[[shape]]
+like = "left-fine"
+d = "M 49 96 H 70 M 90 96 H 111 M 47 87 L 69 86 M 89 84 L 113 81 M 79 99 L 73 119 H 84 M 63 133 H 85 Q 94 133 98 124"
+
+# ---- the relative, behind at the right: the shirt down the opening of its coat, the coat's two fronts, the scarf
+# with its end hung down, and its head, wavy hair swept up and over
+
+[[shape]]
+like = "right-cut"
+id = "relative-neck"
+d = "M 65 142 H 93 V 178 H 65 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "right-cut"
+id = "relative-shirt"
+d = "M 47 166 H 111 V 378 H 47 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+like = "right-cut"
+id = "relative-coat"
+d = "M 41 166 H 61 L 65 242 L 61 378 H 4 V 214 C 4 186 15 166 41 166 Z M 117 166 H 97 L 93 242 L 97 378 H 154 V 214 C 154 186 143 166 117 166 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the lapels, struck from the collar to the fronts
+like = "right-fine"
+d = "M 39 168 L 47 208 L 64 228 M 119 168 L 111 208 L 94 228"
+
+[[shape]]                  # the scarf: its end hung down the left front, then the turn about the neck
+like = "right-cut"
+id = "relative-scarf-end"
+d = "M 51 178 H 75 V 260 H 51 Z"
+color = "barn"
+stroke_width = 5
+
+[[shape]]
+like = "right-cut"
+id = "relative-scarf"
+d = "M 53 158 H 105 C 111 158 113 164 113 170 C 113 178 109 184 103 184 H 55 C 49 184 45 178 45 170 C 45 164 47 158 53 158 Z"
+color = "barn"
+stroke_width = 5
+
+[[shape]]                  # the ears
+like = "knob"
+in = "back-right"
+each = 2
+color = "$skin"
+at = ["= 7 + i * 102", -72]
+size = 24
+
+[[shape]]
+like = "right-cut"
+id = "relative-face"
+d = "M 31 62 C 31 22 127 22 127 62 V 106 C 127 136 101 154 79 154 C 57 154 31 136 31 106 Z"
+color = "$skin"
+
+[[shape]]
+like = "right-cut"
+id = "relative-hair"
+d = "M 29 86 C 15 72 15 46 31 36 C 33 16 57 6 75 16 C 91 4 119 10 125 30 C 143 40 143 70 129 86 C 129 68 119 58 103 62 C 93 52 75 54 67 64 C 53 56 33 64 29 86 Z"
+color = "sun"
+edge = true
+
+[[shape]]                  # the waves, struck
+like = "right-fine"
+d = "M 47 42 C 53 32 65 32 71 40 M 85 36 C 91 26 105 28 109 38"
+shed_below = 120
+
+[[shape]]
+kind = "disc"
+each = 2
+in = "back-right"
+color = "line"
+at = ["= 39 + i * 40", -69]
+size = 7
+
+[[shape]]
+like = "right-fine"
+d = "M 49 98 H 70 M 90 98 H 111 M 47 88 L 69 86 M 89 82 L 113 78 M 79 100 L 73 122 H 84 M 63 137 H 85 Q 94 137 98 128"
+
+# ---- the adult, in front: neck and pullover, wide at the shoulder and cut flat at the foot of the box, then its
+# head, hair cut to the jaw over the ears, parted at one side
+
+[[shape]]
+like = "front-cut"
+id = "neck"
+d = "M 67 144 H 95 V 180 H 67 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "front-cut"
+id = "body"
+d = "M 43 168 H 119 C 147 168 158 188 158 216 V 256 H 4 V 216 C 4 188 15 168 43 168 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]                  # the sleeves' seams, where each arm leaves the shoulder
+like = "front-fine"
+id = "seams"
+d = "M 29 192 Q 35 224 32 256 M 133 192 Q 127 224 130 256"
+
+[[shape]]                  # the crew neck's band
+like = "front-cut"
+id = "collar"
+d = "M 55 168 H 107 C 103 200 59 200 55 168 Z M 67 168 H 95 C 93 184 69 184 67 168 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # one stripe struck across the chest
+like = "mark"
+each = 7
+color = "cream"
+at = ["= 0.74 * (-39 + i * 13)", "= 92.7 + (rand(i, 3) - 0.5) * 2"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 14"
+size = [3, 7.4]
+
+[[shape]]
+like = "front-cut"
+id = "face"
+in = "head"
+d = "M 33 64 C 33 24 129 24 129 64 V 108 C 129 138 103 156 81 156 C 59 156 33 138 33 108 Z"
+color = "$skin"
+
+[[shape]]
+like = "front-cut"
+id = "hair"
+in = "head"
+d = "M 23 124 C 5 4 157 4 139 124 L 121 118 V 84 C 115 64 91 58 69 70 C 57 62 45 68 41 84 V 118 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the hair's marks, swept from the part
+like = "mark"
+each = 4
+in = "head"
+color = "cream"
+at = ["= 0.74 * (-20 + i * 13)", "= 0.74 * (-102 + (i - 1) * (i - 1) * 2) + 32"]
+tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
+size = [2.2, 11.1]
+
+[[shape]]                  # the eyes, which `blink` closes
+kind = "disc"
+each = 2
+in = "eyes"
+color = "line"
+at = ["= 0.74 * (-19 + i * 40)", 3.1]
+size = 5.2
+
+[[shape]]
+like = "front-fine"
+id = "lids"
+in = "head"
+d = "M 51 100 H 72 M 92 100 H 113"
+
+[[shape]]
+like = "front-fine"
+id = "brows"
+in = "head"
+d = "M 49 90 L 71 88 M 91 84 L 115 80"
+
+[[shape]]
+like = "front-fine"
+id = "nose"
+in = "head"
+d = "M 81 102 L 75 124 H 86"
+
+[[shape]]
+like = "front-fine"
+id = "mouth"
+in = "head"
+d = "M 65 139 H 87 Q 96 139 100 130"
+
+# ---- the smaller forms: three busts, the front one over the two behind, each the hair or the cap over the face over
+# the clothes, the front one keeping its eyes; the mark three heads over one line of shoulders
+
+[template.small-back]      # a person behind in the small form, in its 48 px box at its size, its place given by `at`
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+size = [29.76, 29.76]
+
+[template.small-front]     # the adult in front in the small form
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 6.9]
+size = [35.52, 35.52]
+
+[form.small]               # for a use under 80 px: three busts, the adult over the neighbor and the relative
+height = 51.9
+under = 80
+
+[[form.small.shape]]                  # the neighbor's shirt
+like = "small-back"
+d = "M 17 22 H 31 C 36 22 40 25 40 30 V 76 H 8 V 30 C 8 25 12 22 17 22 Z"
+color = "cream"
+at = [-12.5, -6.5]
+edge = true
+
+[[form.small.shape]]                  # its bib
+like = "small-back"
+d = "M 19 26 H 29 V 76 H 19 Z"
+color = "leaf"
+stroke_width = "detail"
+at = [-12.5, -6.5]
+
+[[form.small.shape]]                  # its face
+like = "small-back"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+at = [-12.5, -6.5]
+edge = true
+
+[[form.small.shape]]                  # its cap
+like = "small-back"
+d = "M 15.5 9 C 14.5 0.5 33.5 0.5 32.5 9 Z"
+color = "barn"
+stroke_width = "detail"
+at = [-12.5, -6.5]
+
+[[form.small.shape]]                  # the relative's coat
+like = "small-back"
+d = "M 17 22 H 31 C 36 22 40 25 40 30 V 76 H 8 V 30 C 8 25 12 22 17 22 Z"
+color = "walnut"
+at = [12.5, -6.5]
+edge = true
+
+[[form.small.shape]]                  # its scarf
+like = "small-back"
+d = "M 19 20.5 H 29 V 24.5 H 23 V 30 H 19.5 V 24.5 H 19 Z"
+color = "barn"
+stroke_width = "detail"
+at = [12.5, -6.5]
+
+[[form.small.shape]]                  # its face
+like = "small-back"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+at = [12.5, -6.5]
+edge = true
+
+[[form.small.shape]]                  # its waves
+like = "small-back"
+d = "M 15.5 10 C 13.5 7.5 13.5 4 16 2.5 C 17 -0.5 21 -1.5 23.5 0.5 C 26 -1.5 31 -0.5 32 2.5 C 34.5 4 34.5 7.5 32.5 10 C 32 7 30 6 28 6.5 C 26 5 23.5 5.5 22 7 C 19.5 6 16.5 7 15.5 10 Z"
+color = "sun"
+stroke_width = "detail"
+at = [12.5, -6.5]
+
+[[form.small.shape]]                  # the adult's pullover
+like = "small-front"
+d = "M 17 22 H 31 C 36 22 40 25 40 30 V 46 H 8 V 30 C 8 25 12 22 17 22 Z"
+color = "cobalt"
+edge = true
+
+[[form.small.shape]]                  # its face
+like = "small-front"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+edge = true
+
+[[form.small.shape]]                  # its hair
+like = "small-front"
+d = "M 14.5 17 C 11.5 -0.5 36.5 -0.5 33.5 17 L 31 16 V 10.5 C 30 7 26 6 22 8 C 20 7 17.5 8 17 10.5 V 16 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.small.shape]]                  # its eyes
+kind = "disc"
+each = 2
+color = "line"
+at = ["= 0.74 * (-3.2 + i * 6.4)", -1.24]
+size = 1.9
+
+[template.mark-head]       # a head in the mark, in its 24 px box at its size, its place given by `at`
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+size = [16.8, 16.8]
+
+[form.mark]                # for a use under 32 px: three heads over one line of shoulders
+height = 25.9
+under = 32
+
+[[form.mark.shape]]                  # the shoulders, in the adult's pullover
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+d = "M 1.5 24 V 19 C 1.5 17.3 3 16 5 16 H 19 C 21 16 22.5 17.3 22.5 19 V 24 Z"
+color = "cobalt"
+at = [0, 0]
+size = [24, 24]
+edge = true
+
+[[form.mark.shape]]                  # the neighbor's face
+like = "mark-head"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "$skin"
+at = [-6.5, -2.5]
+
+[[form.mark.shape]]                  # its cap
+like = "mark-head"
+d = "M 6.5 6.5 C 6 0.5 18 0.5 17.5 6.5 Z"
+color = "barn"
+stroke_width = "detail"
+at = [-6.5, -2.5]
+
+[[form.mark.shape]]                  # the relative's face
+like = "mark-head"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "$skin"
+at = [6.5, -2.5]
+
+[[form.mark.shape]]                  # its waves
+like = "mark-head"
+d = "M 6.5 7 C 5 5.5 5 3 7 2 C 7.5 0 10 -0.5 11.8 0.8 C 13.5 -0.5 17 0 17.5 2 C 19.5 3 19.5 5.5 17.5 7 C 17 5 15.5 4.5 14.5 4.8 C 13 4 11.5 4.2 10.5 5 C 9 4.5 7 5 6.5 7 Z"
+color = "sun"
+stroke_width = "detail"
+at = [6.5, -2.5]
+
+[[form.mark.shape]]                  # the adult's face
+like = "mark-head"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "$skin"
+at = [0, 1]
+size = [18, 18]
+edge = true
+
+[[form.mark.shape]]                  # its hair
+like = "mark-head"
+d = "M 5.5 12 C 4 -0.5 20 -0.5 18.5 12 L 17 11.5 V 7.5 C 16 5 13.5 4.5 11 5.5 C 9.5 5 7.5 5.5 7 7.5 V 11.5 Z"
+color = "walnut"
+stroke_width = "detail"
+at = [0, 1]
+size = [18, 18]

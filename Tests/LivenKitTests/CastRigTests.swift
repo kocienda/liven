@@ -204,6 +204,12 @@ final class CastRigTests: XCTestCase {
         // The pointing hand is a hand from the back with its first finger up, its `mark`, jointed at the fingertip and
         // painted in the skin the people take; `click` dips it there and lets it back.
         Row(name: "pointing-hand", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "click"], params: ["skin"], ownWords: []),
+        // The waving hand is an open palm facing us, five slim fingers spread, its `mark` jointed at the wrist and
+        // tipped as a wave starts, painted in the skin the people take; `wave` swings it about the wrist and back.
+        Row(name: "waving-hand", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "wave"], params: ["skin"], ownWords: []),
+        // The thumbs up is a fist side on with its thumb straight up, its `mark` jointed at the hand's middle and
+        // painted in the skin the people take; `down` turns it half round, a thumbs down.
+        Row(name: "thumbs-up", kind: "Sign", parts: ["mark"], slots: [], poses: ["down"], gestures: ["pulse", "shake"], params: ["skin"], ownWords: []),
         // The file stack is three sheets fanned, the front one the `mark` with its folded corner and `sheet-2` and
         // `sheet-3` behind it, which `fan` spreads a little farther and lets back.
         Row(name: "file-stack", kind: "Sign", parts: ["mark", "sheet-2", "sheet-3"], slots: [], poses: [], gestures: ["pulse", "shake", "fan"], params: [], ownWords: ["sheet-2", "sheet-3"]),
@@ -283,6 +289,16 @@ final class CastRigTests: XCTestCase {
         CastRigTests.human("neighbor-man", "sweater"), CastRigTests.human("neighbor-woman", "blouse"),
         CastRigTests.human("kid", "hoodie"), CastRigTests.human("adult", "pullover"), CastRigTests.human("relative", "coat"),
         CastRigTests.human("elder", "sweater"), CastRigTests.human("neighbor", "overalls"),
+        // The bust is the adult's head and shoulders in its pullover, cut flat at the chest: its `head` nods on the
+        // neck and its `eyes` blink, as the adult's do.
+        Row(name: "bust", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["pullover", "skin"], ownWords: []),
+        // The crowd is three people from the shoulders up: the adult in front, whose `head` nods and `eyes` blink, and
+        // the neighbor and the relative behind it, each a part of its own, `back-left` and `back-right`, which `bob`.
+        Row(name: "crowd", kind: "Person", parts: ["head", "eyes", "back-left", "back-right"], slots: [], poses: [], gestures: ["blink", "nod", "bob"], params: ["skin"], ownWords: ["back-left", "back-right"]),
+        // The desk worker is the adult from the chest up behind a desk's top and a laptop's `lid`: its arms bend at
+        // the elbow so the forearms come in to the keys behind the lid, which `type` strikes; its `head` nods and its
+        // `eyes` blink, as the adult's do.
+        Row(name: "desk-worker", kind: "Person", parts: ["head", "eyes", "arm-left", "forearm-left", "hand-left", "arm-right", "forearm-right", "hand-right", "lid"], slots: [], poses: [], gestures: ["blink", "nod", "type"], params: ["pullover", "skin"], ownWords: ["lid"]),
         Row(name: "robot", kind: "Person", parts: CastRigTests.person + ["antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
         Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
         Row(name: "flamingo", kind: "Animal", parts: CastRigTests.bird.filter { $0 != "tail" }, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
@@ -372,7 +388,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 139)
+        XCTAssertEqual(names.count, 144)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -381,10 +397,10 @@ final class CastRigTests: XCTestCase {
         for name in names { XCTAssertTrue(neomod.contains(name), "`neomod` holds `\(name)`") }
     }
 
-    /// Each of Neomod's members that takes a skin, the fifteen people and the pointing hand, paints its skin with `$skin`
+    /// Each of Neomod's members that takes a skin, the fifteen people and the hands, paints its skin with `$skin`
     /// alone, never a skin role or a color written in, so a use's `with` or a scene's `skin` role changes all of it.
     func testNeomodsPeopleTakeTheirSkinByParam() throws {
-        XCTAssertEqual(Self.skinned.sorted(), ["adult", "boy", "dude", "elder", "gal", "gent", "girl", "grandma", "grandpa", "kid", "lady", "neighbor", "neighbor-man", "neighbor-woman", "pointing-hand", "relative"])
+        XCTAssertEqual(Self.skinned.sorted(), ["adult", "boy", "bust", "crowd", "desk-worker", "dude", "elder", "gal", "gent", "girl", "grandma", "grandpa", "kid", "lady", "neighbor", "neighbor-man", "neighbor-woman", "pointing-hand", "relative", "thumbs-up", "waving-hand"])
         for name in Self.skinned {
             let url = try file(name, in: "neomod")
             let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }

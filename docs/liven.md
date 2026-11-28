@@ -412,11 +412,11 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 139 built-in members, so a scene in a
+that has the name. Both carry the same 144 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 139 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 144 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1505,7 +1505,10 @@ in five pairs of a man and a woman (the kids `boy` and `girl`, the young
 drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
-param, animals (`rooster`, `dog`, `cat`,
+param, three members built from them (`bust`, the adult's head and shoulders,
+`crowd`, the adult, the neighbor and the relative from the shoulders up, and
+`desk-worker`, the adult at a desk behind a laptop) and two hands in the same
+skin (`waving-hand` and `thumbs-up`), animals (`rooster`, `dog`, `cat`,
 `flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
@@ -1970,6 +1973,11 @@ names beside `rest`. Every member's `label` is its file's name.
 | `elder` | Person | as `boy`, the stick in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
 | `neighbor` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `overalls`, `skin` |
 | `robot` | Person | as `boy`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
+| `waving-hand` | Sign | `mark` (the open hand, jointed at the wrist, tipped as a wave starts) | — | — | `pulse`, `shake`, `wave` | `skin` |
+| `thumbs-up` | Sign | `mark` (the fist, jointed at its middle, so it turns half round inside its box) | — | `down` (the whole hand turned half round) | `pulse`, `shake` | `skin` |
+| `bust` | Person | `head` (the adult's, at the neck), `eyes` | — | — | `blink`, `nod` | `pullover`, `skin` |
+| `crowd` | Person | `head`, `eyes` (the adult's, in front), *`back-left`* (the neighbor behind at the left, whole), *`back-right`* (the relative behind at the right, whole) | — | — | `blink`, `nod`, `bob` (the two behind, one after the other) | `skin` |
+| `desk-worker` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right` (the adult's from the chest up, the forearms come in to the keys), `lid` (the laptop's, its back toward us) | — | — | `blink`, `nod`, `type` (the forearms struck, one after the other) | `pullover`, `skin` |
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
 | `flamingo` | Animal | `body`, `head`, `eyes`, `mouth`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `rooster` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |

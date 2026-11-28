@@ -1,0 +1,203 @@
+about = "a thumbs up in the Tooled manner: a closed fist seen from its side, its four curled fingers stacked and parted by struck lines, its thumb standing straight up, painted in its skin with the line and the light edge, no cuff"
+category = "people"
+label = "thumbs-up"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+skin = "skin"              # the hand: `skin`, `skin-gray` or `skin-yellow`, as the people's hands take it
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the hand standing in it
+
+[group.mark]               # the whole hand, about the fist's middle, so it turns half round inside its box
+joint = [0, 10]
+
+[pose.down]                # a thumbs down: the whole hand turned half round
+mark = { tilt = 180 }
+
+[gesture.pulse]            # the hand swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the hand, side on: the fist, four curled fingers stacked at its front with their knuckles out to the right, and
+# the thumb up from its top at the left, each a hidden piece, joined into the one outline that is drawn
+
+[template.bone]            # a hidden piece of the hand, its outline read by the union
+kind = "rect"
+in = "mark"
+hide = true
+
+[[shape]]
+id = "fist"
+like = "bone"
+radius = 26
+at = [-12, 25]
+size = [88, 110]
+
+[template.finger]          # a curled finger seen end on, its knuckle out to the right
+kind = "rect"
+in = "mark"
+hide = true
+radius = 14
+size = [64, 28.5]
+
+[[shape]]
+id = "finger-1"
+like = "finger"
+at = [32, -15.75]
+
+[[shape]]
+id = "finger-2"
+like = "finger"
+at = [36, 11.25]
+
+[[shape]]
+id = "finger-3"
+like = "finger"
+at = [35, 38.25]
+
+[[shape]]
+id = "finger-4"
+like = "finger"
+at = [30, 65.25]
+
+[[shape]]
+id = "thumb"
+like = "bone"
+radius = 20
+at = [-26, -54]
+size = [40, 84]
+
+[[shape]]
+id = "hand"
+in = "mark"
+kind = "path"
+op = "union"
+of = ["fist", "finger-1", "finger-2", "finger-3", "finger-4", "thumb"]
+radius = 4
+color = "$skin"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[shape]]                  # the curled fingers parted, struck at the detail's width
+id = "seams"
+in = "mark"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = "detail"
+d = "M 140 117.5 H 174 M 142 144.5 H 174 M 140 171.5 H 170"
+
+# ---- the smaller forms: the fist and the thumb heavier, the fingers' seams dropped, their knuckles kept in the outline
+
+[template.heavy-bone]      # a hidden piece of the heavier hand
+kind = "rect"
+hide = true
+
+[template.heavy-finger]    # a curled finger of the heavier hand
+kind = "rect"
+hide = true
+radius = 16
+size = [64, 31]
+
+[template.heavy-hand]      # the heavier hand's one outline, the union of its pieces
+kind = "path"
+op = "union"
+radius = 6
+color = "$skin"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[form.small]               # for a use under 80 px: the hand, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-fist"
+like = "heavy-bone"
+radius = 30
+at = [-14, 26]
+size = [96, 120]
+
+[[form.small.shape]]
+id = "small-finger-1"
+like = "heavy-finger"
+at = [32, -18.5]
+
+[[form.small.shape]]
+id = "small-finger-2"
+like = "heavy-finger"
+at = [37, 11]
+
+[[form.small.shape]]
+id = "small-finger-3"
+like = "heavy-finger"
+at = [36, 40.5]
+
+[[form.small.shape]]
+id = "small-finger-4"
+like = "heavy-finger"
+at = [30, 70]
+
+[[form.small.shape]]
+id = "small-thumb"
+like = "heavy-bone"
+radius = 25
+at = [-30, -52]
+size = [50, 84]
+
+[[form.small.shape]]
+like = "heavy-hand"
+of = ["small-fist", "small-finger-1", "small-finger-2", "small-finger-3", "small-finger-4", "small-thumb"]
+
+[form.mark]                # for a use under 32 px: the hand, as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+id = "mark-fist"
+like = "heavy-bone"
+radius = 30
+at = [-14, 26]
+size = [96, 120]
+
+[[form.mark.shape]]
+id = "mark-finger-1"
+like = "heavy-finger"
+at = [32, -18.5]
+
+[[form.mark.shape]]
+id = "mark-finger-2"
+like = "heavy-finger"
+at = [37, 11]
+
+[[form.mark.shape]]
+id = "mark-finger-3"
+like = "heavy-finger"
+at = [36, 40.5]
+
+[[form.mark.shape]]
+id = "mark-finger-4"
+like = "heavy-finger"
+at = [30, 70]
+
+[[form.mark.shape]]
+id = "mark-thumb"
+like = "heavy-bone"
+radius = 25
+at = [-30, -52]
+size = [50, 84]
+
+[[form.mark.shape]]
+like = "heavy-hand"
+of = ["mark-fist", "mark-finger-1", "mark-finger-2", "mark-finger-3", "mark-finger-4", "mark-thumb"]

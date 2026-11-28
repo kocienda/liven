@@ -1,0 +1,237 @@
+about = "a bust in the Tooled manner: the adult's head, hair cut to the jaw and parted at one side, its deadpan face and its shoulders in the crew-neck pullover, cut flat at the chest; rigged to nod and blink"
+category = "people"
+label = "bust"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# The adult's head and shoulders, drawn at the adult's own numbers and raised in the box so the hair's crown is near
+# its top and the chest is cut flat near its foot: a point the adult writes at (x, y) in its own space stands at
+# (x, y + 100) here, the neck at (0, 12), the eyes' row at -39, the pullover's top at 24 and the cut at 116. Every
+# path is written in a box cut close to what the bust draws, not the adult's 300 × 480, so the bust drawn alone is
+# framed by itself and not by the room the adult's legs took.
+
+[params]
+pullover = "cobalt"
+skin = "skin"                # the face and neck: `skin`, `skin-gray` or `skin-yellow`; a person's skin stands for its
+                             # bare part
+
+[template.cut]             # an outline or a part: `color` paints it
+kind = "path"
+box = [162, 264]
+stroke = "line"
+stroke_width = "line"
+at = [0, -12]
+size = [162, 264]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [162, 264]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [0, -12]
+size = [162, 264]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- the parts
+
+[group.head]               # the neck
+joint = [0, 12]
+
+[group.eyes]
+joint = [0, 12]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+# ---- neck and pullover, wide at the shoulder and cut flat across the chest
+
+[[shape]]
+like = "cut"
+id = "neck"
+d = "M 67 144 H 95 V 180 H 67 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "body"
+d = "M 43 168 H 119 C 147 168 158 188 158 216 V 260 H 4 V 216 C 4 188 15 168 43 168 Z"
+color = "$pullover"
+edge = true
+
+[[shape]]                  # the sleeves' seams, where each arm leaves the shoulder
+like = "fine"
+id = "seams"
+d = "M 29 192 Q 35 224 32 260 M 133 192 Q 127 224 130 260"
+
+[[shape]]                  # the crew neck's band
+like = "cut"
+id = "collar"
+d = "M 55 168 H 107 C 103 200 59 200 55 168 Z M 67 168 H 95 C 93 184 69 184 67 168 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # one stripe struck across the chest
+like = "mark"
+each = 7
+color = "cream"
+at = ["= -39 + i * 13", "= 82 + (rand(i, 3) - 0.5) * 3"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 14"
+size = [4, 10]
+
+# ---- head: a jaw, and hair cut to the jaw over the ears, parted at one side
+
+[[shape]]
+like = "cut"
+id = "face"
+in = "head"
+d = "M 33 64 C 33 24 129 24 129 64 V 108 C 129 138 103 156 81 156 C 59 156 33 138 33 108 Z"
+color = "$skin"
+
+[[shape]]
+like = "cut"
+id = "hair"
+in = "head"
+d = "M 23 124 C 5 4 157 4 139 124 L 121 118 V 84 C 115 64 91 58 69 70 C 57 62 45 68 41 84 V 118 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the hair's marks, swept from the part
+like = "mark"
+each = 4
+in = "head"
+color = "cream"
+at = ["= -20 + i * 13", "= -102 + (i - 1) * (i - 1) * 2"]
+tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
+size = [3, 15]
+
+[[shape]]                  # the eyes, which `blink` closes
+kind = "disc"
+each = 2
+in = "eyes"
+color = "line"
+at = ["= -19 + i * 40", -39]
+size = 7
+
+# ---- the face's lines: lidded eyes, one brow up, a mouth turned at one end
+
+[[shape]]
+like = "fine"
+id = "lids"
+in = "head"
+d = "M 51 100 H 72 M 92 100 H 113"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 49 90 L 71 88 M 91 84 L 115 80"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 81 102 L 75 124 H 86"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 65 139 H 87 Q 96 139 100 130"
+
+# ---- the smaller forms: the adult's, the hair over the face over the pullover, cut flat at the chest
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: a large head in its hair cut to the jaw over the pullover, dot eyes and a flat mouth
+height = 51.9
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 22 H 30 C 34 22 37 25 37 30 V 46 H 11 V 30 C 11 25 14 22 18 22 Z"
+color = "$pullover"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14.5 17 C 11.5 -0.5 36.5 -0.5 33.5 17 L 31 16 V 10.5 C 30 7 26 6 22 8 C 20 7 17.5 8 17 10.5 V 16 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.2 + i * 6.4", -11]
+size = 2.6
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 17 H 26.5"
+
+[form.mark]                # for a use under 32 px: the bust cut down, which keeps the hair and the eyes
+height = 25.9
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
+color = "$pullover"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "$skin"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5.5 12 C 4 -0.5 20 -0.5 18.5 12 L 17 11.5 V 7.5 C 16 5 13.5 4.5 11 5.5 C 9.5 5 7.5 5.5 7 7.5 V 11.5 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -2]
+size = 2

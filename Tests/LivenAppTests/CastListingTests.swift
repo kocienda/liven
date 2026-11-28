@@ -50,7 +50,7 @@ final class CastListingTests: XCTestCase {
             }
             let people = CastListing.groups(CastListing.read(members), arrangement: .category).first
             XCTAssertEqual(people?.title, "People")
-            XCTAssertEqual(people?.members.count, 15, style)
+            XCTAssertEqual(people?.members.count, 20, style)
         }
     }
 

@@ -1,0 +1,179 @@
+about = "a bust in the Default manner: the adult's head, brown hair parted off center and cut to the jaw on one side, the shared deadpan face and the shoulders in its violet crew-neck pullover, cut flat at the chest; rigged to nod and blink"
+category = "people"
+label = "bust"
+height = 240
+lines = "scale"
+
+# The adult's head and shoulders, the head drawn from the adult's own paths half as large again, 1.45 times, as its
+# small form draws it, so a point the adult writes at (x, y) in its own space stands at (1.45 x, 1.45 y + 65.13)
+# here: the neck at (0, 12.9), the eyes' row at -37.8. The pullover is the small form's, wide at the shoulder with a
+# crew neck, and cut flat across the foot of the box. Its face and neck take the `skin` param.
+
+[params]
+pullover = "violet"
+skin = "skin"             # the face and neck: `skin`, `skin-gray` or `skin-yellow`
+
+[template.cut]             # a piece in the box itself
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.head-cut]        # a piece of the adult's head, at the bust's size
+kind = "path"
+shadow = false
+box = [89, 101]
+at = [-3.625, -48.695]
+size = [129.05, 146.45]
+
+# ---- the parts
+
+[group.head]
+joint = [0, 12.9]
+tilt = -4
+
+[group.eyes]
+joint = [0, -37.8]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+# ---- the neck, behind the pullover, so a nod takes it down under the crew neck
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "head-cut"
+d = "M 36 85 H 58 V 97 H 36 Z"
+radius = 4
+color = "$skin"
+
+# ---- the pullover, wide at the shoulder with a crew neck, cut flat across the chest
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 43 240 V 178 C 43 149 62 130 88 130 H 97 C 103 141 137 141 143 130 H 152 C 178 130 197 149 197 178 V 240 Z"
+radius = 4
+color = "$pullover"
+
+# ---- the head: the shared head and face, with this person's hair
+
+[[shape]]
+id = "face"
+like = "head-cut"
+in = "head"
+d = "M 19 48 C 23 42 29 38 37 35 C 51 30 67 34 75 46 L 75 63 C 75 75 67 83 55 83 H 39 C 27 83 19 75 19 63 Z"
+color = "$skin"
+
+[[shape]]                  # the hair, parted right of the middle by the gap, to the cheek on the left and short on the right
+id = "hair"
+like = "head-cut"
+in = "head"
+d = "M 11 66 C 4 31 23 4 54 4 L 56 22 L 59 5 C 75 8 85 21 80 40 L 79 41 C 67 28 51 24 37 29 C 27 32 20 36 15 42 L 16 59 Z"
+radius = 2.9
+color = "amber-dark"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= 1.45 * (-11 + i * 22)", -37.8]
+size = 13.05
+
+[[shape]]
+id = "lids"
+like = "head-cut"
+in = "head"
+d = "M 30.5 58 H 41.5 V 53 H 30.5 Z M 52.5 58 H 63.5 V 53 H 52.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+like = "head-cut"
+in = "head"
+d = "M 29 51 L 42 50 L 42 47 L 29 48 Z M 52 47 L 65 44 L 65 41 L 52 44 Z"
+color = "graphite"
+
+[[shape]]
+id = "mouth"
+like = "head-cut"
+in = "head"
+d = "M 37 72 H 53 Q 57 72 59 68 L 61 69 Q 59 75 53 75 H 37 Z"
+color = "graphite"
+
+# ---- the smaller forms: the adult's, the hair over the face over the pullover in its color, parted from it by the
+# gap, 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]                  # the pullover
+like = "cut"
+d = "M 43 240 V 178 C 43 149 62 130 88 130 H 152 C 178 130 197 149 197 178 V 240 Z"
+color = "$pullover"
+
+[[form.small.shape]]                  # face
+like = "head-cut"
+d = "M 19 48 C 23 42 29 38 37 35 C 51 30 67 34 75 46 L 75 63 C 75 75 67 83 55 83 H 39 C 27 83 19 75 19 63 Z"
+color = "$skin"
+
+[[form.small.shape]]                  # hair
+like = "head-cut"
+d = "M 11 66 C 4 31 23 4 54 4 L 56 22 L 59 5 C 75 8 85 21 80 40 L 79 41 C 67 28 51 24 37 29 C 27 32 20 36 15 42 L 16 59 Z"
+radius = 2.9
+color = "amber-dark"
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "head-cut"
+d = "M 30.5 58 H 41.5 V 53 H 30.5 Z M 52.5 58 H 63.5 V 53 H 52.5 Z"
+color = "$skin"
+
+[[form.small.shape]]                  # brows
+like = "head-cut"
+d = "M 29 51 L 42 50 L 42 47 L 29 48 Z M 52 47 L 65 44 L 65 41 L 52 44 Z"
+color = "graphite"
+
+[[form.small.shape]]                  # mouth
+like = "head-cut"
+d = "M 37 72 H 53 Q 57 72 59 68 L 61 69 Q 59 75 53 75 H 37 Z"
+color = "graphite"
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]                  # the pullover
+like = "cut"
+d = "M 43 240 V 186 C 43 157 62 138 88 138 H 152 C 178 138 197 157 197 186 V 240 Z"
+color = "$pullover"
+
+[[form.mark.shape]]                  # face
+like = "head-cut"
+d = "M 19 48 C 23 42 29 38 37 35 C 51 30 67 34 75 46 L 75 63 C 75 75 67 83 55 83 H 39 C 27 83 19 75 19 63 Z"
+color = "$skin"
+
+[[form.mark.shape]]                  # hair
+like = "head-cut"
+d = "M 11 66 C 4 31 23 4 54 4 L 56 22 L 59 5 C 75 8 85 21 80 40 L 79 41 C 67 28 51 24 37 29 C 27 32 20 36 15 42 L 16 59 Z"
+radius = 2.9
+color = "amber-dark"

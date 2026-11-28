@@ -1,0 +1,182 @@
+about = "a waving hand in the Tooled manner: an open palm facing us, its four slim fingers spread and its thumb out, tipped as a wave starts, painted in its skin with the line and the light edge, no cuff"
+category = "people"
+label = "waving-hand"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+skin = "skin"              # the hand: `skin`, `skin-gray` or `skin-yellow`, as the people's hands take it
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the hand standing in it
+
+[group.mark]               # the whole hand, about its wrist, tipped a little as a wave starts
+joint = [0, 92]
+tilt = -8
+
+[gesture.pulse]            # the hand swells and comes back, about its wrist
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.wave]             # the wave: the hand swings side to side about its wrist, twice, and comes back
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 14, wave = "swing", count = 2 }
+
+# ---- the hand, palm toward us, in one outline: the fingers tapered and on gentle curves, the fan opened unevenly,
+# the index reaching out and the little finger relaxed, the thumb arcing out from its mound at the right, and the
+# heel of the hand rounded down to the wrist
+
+[[shape]]
+id = "hand"
+in = "mark"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+d = "M 82 138 C 76 122 68 108 61 92 A 8 8 0 0 1 75 86 C 80 100 90 116 100 130 Q 103 134 106 128 C 100 104 93 74 93.5 54 A 9.5 9.5 0 0 1 112.5 52 C 113 74 118 104 124 124 Q 127 129 130 124 C 128 96 124 62 125 42 A 10 10 0 0 1 145 41 C 147 62 148 96 149 124 Q 152 129 155 125 C 158 104 164 80 169 66 A 9.5 9.5 0 0 1 187 71 C 183 88 176 112 173 134 C 176 146 184 148 192 140 C 198 134 204 124 208 116 A 10 10 0 0 1 225 124 C 220 140 206 162 192 178 C 184 192 172 206 156 214 H 98 C 86 206 80 190 80 170 C 80 156 81 146 82 138 Z"
+radius = 4
+color = "$skin"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[shape]]                  # the crease of the palm round the thumb's root, struck at the detail's width
+id = "crease"
+in = "mark"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = "detail"
+d = "M 176 141 Q 155 156 158 194"
+
+# ---- the smaller forms: the hand heavier, its five fingers broader and spread wider so they part at a small size
+
+[template.heavy-bone]      # a hidden piece of the heavier hand
+kind = "rect"
+hide = true
+
+[template.heavy-hand]      # the heavier hand's one outline, the union of its pieces
+kind = "path"
+op = "union"
+radius = 6
+color = "$skin"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[form.small]               # for a use under 80 px: the hand, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-palm"
+like = "heavy-bone"
+radius = 34
+at = [0, 56]
+size = [110, 104]
+
+[[form.small.shape]]
+id = "small-pinky"
+like = "heavy-bone"
+radius = 15
+tilt = -22
+at = [-53, 2]
+size = [30, 60]
+
+[[form.small.shape]]
+id = "small-ring"
+like = "heavy-bone"
+radius = 15
+tilt = -8
+at = [-21, -22]
+size = [30, 84]
+
+[[form.small.shape]]
+id = "small-middle"
+like = "heavy-bone"
+radius = 15
+tilt = 4
+at = [17, -28]
+size = [30, 92]
+
+[[form.small.shape]]
+id = "small-index"
+like = "heavy-bone"
+radius = 15
+tilt = 18
+at = [54, -12]
+size = [30, 80]
+
+[[form.small.shape]]
+id = "small-thumb"
+like = "heavy-bone"
+radius = 16
+tilt = 52
+at = [70, 51]
+size = [32, 62]
+
+[[form.small.shape]]
+like = "heavy-hand"
+of = ["small-palm", "small-pinky", "small-ring", "small-middle", "small-index", "small-thumb"]
+
+[form.mark]                # for a use under 32 px: the hand, as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+id = "mark-palm"
+like = "heavy-bone"
+radius = 34
+at = [0, 56]
+size = [110, 104]
+
+[[form.mark.shape]]
+id = "mark-pinky"
+like = "heavy-bone"
+radius = 15
+tilt = -22
+at = [-53, 2]
+size = [30, 60]
+
+[[form.mark.shape]]
+id = "mark-ring"
+like = "heavy-bone"
+radius = 15
+tilt = -8
+at = [-21, -22]
+size = [30, 84]
+
+[[form.mark.shape]]
+id = "mark-middle"
+like = "heavy-bone"
+radius = 15
+tilt = 4
+at = [17, -28]
+size = [30, 92]
+
+[[form.mark.shape]]
+id = "mark-index"
+like = "heavy-bone"
+radius = 15
+tilt = 18
+at = [54, -12]
+size = [30, 80]
+
+[[form.mark.shape]]
+id = "mark-thumb"
+like = "heavy-bone"
+radius = 16
+tilt = 52
+at = [70, 51]
+size = [32, 62]
+
+[[form.mark.shape]]
+like = "heavy-hand"
+of = ["mark-palm", "mark-pinky", "mark-ring", "mark-middle", "mark-index", "mark-thumb"]

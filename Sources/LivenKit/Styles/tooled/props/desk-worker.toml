@@ -1,0 +1,400 @@
+about = "a desk worker in the Tooled manner: the adult from the chest up in its cobalt pullover, behind a walnut desk's top, a laptop on it with the bare back of its lid toward us and the compass star on it, its forearms come in to the keys behind the lid; rigged to type, nod and blink"
+category = "people"
+label = "desk-worker"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# The adult at a desk, seen across it: its head and shoulders drawn from the adult's own paths at 0.85 of their
+# size, so a point the adult writes at (x, y) in its own space stands at (0.85 x, 0.85 y + 66.5) here: the neck at
+# (0, -8.3), the eyes' row at -51.65. The desk's walnut top runs across the foot of the box, and on it a laptop
+# stands with the bare back of its lid toward us, the star the laptop folds onto its base set on it, kept smaller
+# than the face and shoulders. The arms bend at the elbow, out at the sides, and the forearms come in along the desk
+# to the keys behind the lid, where the edge of each hand shows. The pieces overlap and the line parts them. Every
+# number but the head's is in the prop's own 240 × 240 box centered on the origin.
+
+[params]
+pullover = "cobalt"
+skin = "skin"                # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
+
+[template.cut]             # an outline or a part in the box itself: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.head-cut]        # an outline of the adult's, at the desk worker's size
+kind = "path"
+box = [160, 204]
+stroke = "line"
+stroke_width = "line"
+at = [0, -54.2]
+size = [136, 173.4]
+
+[template.head-fine]       # the face's lines, at the desk worker's size
+kind = "path"
+box = [160, 204]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [0, -54.2]
+size = [136, 173.4]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+[template.sleeve]          # an arm in its sleeve: a wide cut line with the pullover down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 28
+core_width = 17
+core = "$pullover"
+cap = "round"
+
+# ---- the parts: the arms at the shoulders, the forearms at the elbows, the hands at the keys, the lid at its hinge
+
+[group.arm-left]
+joint = [-52, 18]
+
+[group.forearm-left]       # the elbow
+joint = [-70, 54]
+in = "arm-left"
+
+[group.hand-left]
+joint = [-40, 52]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [52, 18]
+
+[group.forearm-right]
+joint = [70, 54]
+in = "arm-right"
+
+[group.hand-right]
+joint = [40, 52]
+in = "forearm-right"
+
+[group.lid]                # at the hinge, on the base's edge
+joint = [0, 54]
+
+[group.head]               # the neck
+joint = [0, -8.3]
+
+[group.eyes]
+joint = [0, -8.3]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.type]             # the hands struck on the keys, one after the other, twice
+span = 0.6
+forearm-left = { at = 0, dur = 0.3, tilt = -5, count = 2 }
+forearm-right = { at = 0.15, dur = 0.3, tilt = 5, count = 2 }
+
+# ---- the upper arms, out at the sides to the elbows, behind the pullover
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-left"
+in = "arm-left"
+from = [-52, 18]
+to = [-70, 54]
+edge = true
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-right"
+in = "arm-right"
+from = [52, 18]
+to = [70, 54]
+edge = true
+
+# ---- neck and pullover, wide at the shoulder, run down behind the desk
+
+[[shape]]
+like = "head-cut"
+id = "neck"
+d = "M 66 144 H 94 V 180 H 66 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "body"
+d = "M 98 122 H 142 C 166 122 180 139 180 163 V 186 H 60 V 163 C 60 139 74 122 98 122 Z"
+color = "$pullover"
+edge = true
+
+[[shape]]                  # the crew neck's band
+like = "head-cut"
+id = "collar"
+d = "M 54 168 H 106 C 102 200 58 200 54 168 Z M 66 168 H 94 C 92 184 68 184 66 168 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # one stripe struck across the chest, either side of the lid
+like = "mark"
+each = 6
+color = "cream"
+at = ["= -57 + i * 7 + ceil((i - 2.5) / 6) * 79", "= 24 + (rand(i, 3) - 0.5) * 3"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 14"
+size = [4, 9]
+
+# ---- the desk's top, walnut, its grain struck along it
+
+[[shape]]
+like = "cut"
+id = "desk"
+d = "M -2 176 H 242 V 242 H -2 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the desk's grain
+like = "mark"
+each = 6
+color = "cream"
+at = ["= -96 + i * 38 + (rand(i, 6) - 0.5) * 10", "= 92 + (rand(i, 7) - 0.5) * 14"]
+tilt = "= 90 + (rand(i, 8) - 0.5) * 8"
+size = [3, 18]
+
+# ---- the forearms come in along the desk, and the hands at the keys behind the lid, only their edges showing
+
+[[shape]]
+like = "sleeve"
+id = "forearm-left-sleeve"
+in = "forearm-left"
+from = [-70, 54]
+to = [-50, 52]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-left"
+in = "hand-left"
+at = [-40, 52]
+size = 24
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+[[shape]]
+like = "sleeve"
+id = "forearm-right-sleeve"
+in = "forearm-right"
+from = [70, 54]
+to = [50, 52]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [40, 52]
+size = 24
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+# ---- the laptop: the bare edge of its base, and the bare back of its lid with the compass star
+
+[[shape]]
+like = "cut"
+id = "base"
+d = "M 86 170 H 154 V 180 H 86 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "lid-back"
+in = "lid"
+radius = 4
+d = "M 78 114 H 162 V 172 H 78 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the star on the lid's back
+id = "lid-star"
+in = "lid"
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 23]
+size = [24, 24]
+
+# ---- head: a jaw, and hair cut to the jaw over the ears, parted at one side
+
+[[shape]]
+like = "head-cut"
+id = "face"
+in = "head"
+d = "M 32 64 C 32 24 128 24 128 64 V 108 C 128 138 102 156 80 156 C 58 156 32 138 32 108 Z"
+color = "$skin"
+
+[[shape]]
+like = "head-cut"
+id = "hair"
+in = "head"
+d = "M 22 124 C 4 4 156 4 138 124 L 120 118 V 84 C 114 64 90 58 68 70 C 56 62 44 68 40 84 V 118 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the hair's marks, swept from the part
+like = "mark"
+each = 4
+in = "head"
+color = "cream"
+at = ["= 0.85 * (-20 + i * 13)", "= 0.85 * (-102 + (i - 1) * (i - 1) * 2) - 18.5"]
+tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
+size = [2.6, 12.8]
+
+[[shape]]                  # the eyes, which `blink` closes
+kind = "disc"
+each = 2
+in = "eyes"
+color = "line"
+at = ["= 0.85 * (-19 + i * 40)", -51.65]
+size = 6
+
+# ---- the face's lines: lidded eyes, one brow up, a mouth turned at one end
+
+[[shape]]
+like = "head-fine"
+id = "lids"
+in = "head"
+d = "M 50 100 H 71 M 91 100 H 112"
+
+[[shape]]
+like = "head-fine"
+id = "brows"
+in = "head"
+d = "M 48 90 L 70 88 M 90 84 L 114 80"
+
+[[shape]]
+like = "head-fine"
+id = "nose"
+in = "head"
+d = "M 80 102 L 74 124 H 85"
+
+[[shape]]
+like = "head-fine"
+id = "mouth"
+in = "head"
+d = "M 64 139 H 86 Q 95 139 99 130"
+
+# ---- the smaller forms: the bust's, the hair over the face over the pullover, behind the lid on the desk's line
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the bust behind the lid, on the desk's line
+height = 51.9
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 22 H 30 C 34 22 37 25 37 30 V 40 H 11 V 30 C 11 25 14 22 18 22 Z"
+color = "$pullover"
+edge = true
+
+[[form.small.shape]]       # the desk's line
+like = "small-cut"
+d = "M 2 38 H 46 V 46 H 2 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]       # the lid
+like = "small-cut"
+d = "M 16 26 H 32 V 38 H 16 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14.5 17 C 11.5 -0.5 36.5 -0.5 33.5 17 L 31 16 V 10.5 C 30 7 26 6 22 8 C 20 7 17.5 8 17 10.5 V 16 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.2 + i * 6.4", -11]
+size = 2.6
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 17 H 26.5"
+
+[form.mark]                # for a use under 32 px: the head and the lid over the desk's line
+height = 25.9
+under = 32
+
+[[form.mark.shape]]        # the desk's line
+like = "mark-cut"
+d = "M 1 19.5 H 23 V 23 H 1 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]        # the lid
+like = "mark-cut"
+d = "M 6.5 14 H 17.5 V 19.5 H 6.5 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 5 C 7 0.5 17 0.5 17 5 V 8.5 C 17 11.5 14.5 13.5 12 13.5 C 9.5 13.5 7 11.5 7 8.5 Z"
+color = "$skin"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5.5 10.5 C 4 -1.5 20 -1.5 18.5 10.5 L 17 10 V 6.5 C 16 4 13.5 3.5 11 4.5 C 9.5 4 7.5 4.5 7 6.5 V 10 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -3.5]
+size = 2
