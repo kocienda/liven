@@ -332,3 +332,249 @@ map-uk-england	UK nation	England	United Kingdom
 map-uk-northern-ireland	UK nation	Northern Ireland	United Kingdom	
 map-uk-scotland	UK nation	Scotland	United Kingdom	
 map-uk-wales	UK nation	Wales	United Kingdom	
+map-mx-aguascalientes	Mexican state	Aguascalientes	Mexico	
+map-mx-baja-california	Mexican state	Baja California	Mexico	
+map-mx-baja-california-sur	Mexican state	Baja California Sur	Mexico	
+map-mx-campeche	Mexican state	Campeche	Mexico	
+map-mx-chiapas	Mexican state	Chiapas	Mexico	
+map-mx-chihuahua	Mexican state	Chihuahua	Mexico	
+map-mx-coahuila	Mexican state	Coahuila	Mexico	
+map-mx-colima	Mexican state	Colima	Mexico	
+map-mx-durango	Mexican state	Durango	Mexico	
+map-mx-guanajuato	Mexican state	Guanajuato	Mexico	
+map-mx-guerrero	Mexican state	Guerrero	Mexico	
+map-mx-hidalgo	Mexican state	Hidalgo	Mexico	
+map-mx-jalisco	Mexican state	Jalisco	Mexico	
+map-mx-mexico-city	Mexican federal district	Mexico City	Mexico	
+map-mx-michoacan	Mexican state	Michoacán	Mexico	
+map-mx-morelos	Mexican state	Morelos	Mexico	
+map-mx-nayarit	Mexican state	Nayarit	Mexico	
+map-mx-nuevo-leon	Mexican state	Nuevo León	Mexico	
+map-mx-oaxaca	Mexican state	Oaxaca	Mexico	
+map-mx-puebla	Mexican state	Puebla	Mexico	
+map-mx-queretaro	Mexican state	Querétaro	Mexico	
+map-mx-quintana-roo	Mexican state	Quintana Roo	Mexico	
+map-mx-san-luis-potosi	Mexican state	San Luis Potosí	Mexico	
+map-mx-sinaloa	Mexican state	Sinaloa	Mexico	
+map-mx-sonora	Mexican state	Sonora	Mexico	
+map-mx-state-of-mexico	Mexican state	State of Mexico	Mexico	
+map-mx-tabasco	Mexican state	Tabasco	Mexico	
+map-mx-tamaulipas	Mexican state	Tamaulipas	Mexico	
+map-mx-tlaxcala	Mexican state	Tlaxcala	Mexico	
+map-mx-veracruz	Mexican state	Veracruz	Mexico	
+map-mx-yucatan	Mexican state	Yucatán	Mexico	
+map-mx-zacatecas	Mexican state	Zacatecas	Mexico	
+map-br-acre	Brazilian state	Acre	Brazil	
+map-br-alagoas	Brazilian state	Alagoas	Brazil	
+map-br-amapa	Brazilian state	Amapá	Brazil	
+map-br-amazonas	Brazilian state	Amazonas	Brazil	
+map-br-bahia	Brazilian state	Bahia	Brazil	
+map-br-ceara	Brazilian state	Ceará	Brazil	
+map-br-espirito-santo	Brazilian state	Espírito Santo	Brazil	
+map-br-federal	Brazilian federal district	Federal	Brazil	
+map-br-goias	Brazilian state	Goiás	Brazil	
+map-br-maranhao	Brazilian state	Maranhão	Brazil	
+map-br-mato-grosso	Brazilian state	Mato Grosso	Brazil	
+map-br-mato-grosso-do-sul	Brazilian state	Mato Grosso do Sul	Brazil	
+map-br-minas-gerais	Brazilian state	Minas Gerais	Brazil	
+map-br-para	Brazilian state	Pará	Brazil	
+map-br-paraiba	Brazilian state	Paraíba	Brazil	
+map-br-parana	Brazilian state	Paraná	Brazil	
+map-br-pernambuco	Brazilian state	Pernambuco	Brazil	
+map-br-piaui	Brazilian state	Piauí	Brazil	
+map-br-rio-de-janeiro	Brazilian state	Rio de Janeiro	Brazil	
+map-br-rio-grande-do-norte	Brazilian state	Rio Grande do Norte	Brazil	
+map-br-rio-grande-do-sul	Brazilian state	Rio Grande do Sul	Brazil	
+map-br-rondonia	Brazilian state	Rondônia	Brazil	
+map-br-roraima	Brazilian state	Roraima	Brazil	
+map-br-santa-catarina	Brazilian state	Santa Catarina	Brazil	
+map-br-sao-paulo	Brazilian state	São Paulo	Brazil	
+map-br-sergipe	Brazilian state	Sergipe	Brazil	
+map-br-tocantins	Brazilian state	Tocantins	Brazil	
+map-de-baden-wurttemberg	German state	Baden-Württemberg	Germany	
+map-de-bavaria	German state	Bavaria	Germany	
+map-de-berlin	German state	Berlin	Germany	
+map-de-brandenburg	German state	Brandenburg	Germany	
+map-de-free-hanseatic-bremen	German state	Free Hanseatic Bremen	Germany	
+map-de-hamburg	German state	Hamburg	Germany	
+map-de-hesse	German state	Hesse	Germany	
+map-de-lower-saxony	German state	Lower Saxony	Germany	
+map-de-mecklenburg-western-pomerania	German state	Mecklenburg-Western Pomerania	Germany	
+map-de-north-rhine-westphalia	German state	North Rhine-Westphalia	Germany	
+map-de-rhineland-palatinate	German state	Rhineland-Palatinate	Germany	
+map-de-saarland	German state	Saarland	Germany	
+map-de-saxony	German state	Saxony	Germany	
+map-de-saxony-anhalt	German state	Saxony-Anhalt	Germany	
+map-de-schleswig-holstein	German state	Schleswig-Holstein	Germany	
+map-de-thuringia	German state	Thuringia	Germany	
+map-jp-aichi-prefecture	Japanese prefecture	Aichi Prefecture	Japan	
+map-jp-akita-prefecture	Japanese prefecture	Akita Prefecture	Japan	
+map-jp-aomori-prefecture	Japanese prefecture	Aomori Prefecture	Japan	
+map-jp-chiba-prefecture	Japanese prefecture	Chiba Prefecture	Japan	
+map-jp-ehime-prefecture	Japanese prefecture	Ehime Prefecture	Japan	
+map-jp-fukui-prefecture	Japanese prefecture	Fukui Prefecture	Japan	
+map-jp-fukuoka-prefecture	Japanese prefecture	Fukuoka Prefecture	Japan	
+map-jp-fukushima-prefecture	Japanese prefecture	Fukushima Prefecture	Japan	
+map-jp-gifu-prefecture	Japanese prefecture	Gifu Prefecture	Japan	
+map-jp-gunma-prefecture	Japanese prefecture	Gunma Prefecture	Japan	
+map-jp-hiroshima-prefecture	Japanese prefecture	Hiroshima Prefecture	Japan	
+map-jp-hokkaido	Japanese circuit	Hokkaidō	Japan	
+map-jp-hyogo-prefecture	Japanese prefecture	Hyōgo Prefecture	Japan	
+map-jp-ibaraki-prefecture	Japanese prefecture	Ibaraki Prefecture	Japan	
+map-jp-ishikawa-prefecture	Japanese prefecture	Ishikawa Prefecture	Japan	
+map-jp-iwate-prefecture	Japanese prefecture	Iwate Prefecture	Japan	
+map-jp-kagawa-prefecture	Japanese prefecture	Kagawa Prefecture	Japan	
+map-jp-kagoshima-prefecture	Japanese prefecture	Kagoshima Prefecture	Japan	
+map-jp-kanagawa-prefecture	Japanese prefecture	Kanagawa Prefecture	Japan	
+map-jp-kochi-prefecture	Japanese prefecture	Kōchi Prefecture	Japan	
+map-jp-kumamoto-prefecture	Japanese prefecture	Kumamoto Prefecture	Japan	
+map-jp-kyoto-prefecture	Japanese urban prefecture	Kyōto Prefecture	Japan	
+map-jp-mie-prefecture	Japanese prefecture	Mie Prefecture	Japan	
+map-jp-miyagi-prefecture	Japanese prefecture	Miyagi Prefecture	Japan	
+map-jp-miyazaki-prefecture	Japanese prefecture	Miyazaki Prefecture	Japan	
+map-jp-nagano-prefecture	Japanese prefecture	Nagano Prefecture	Japan	
+map-jp-nagasaki-prefecture	Japanese prefecture	Nagasaki Prefecture	Japan	
+map-jp-nara-prefecture	Japanese prefecture	Nara Prefecture	Japan	
+map-jp-niigata-prefecture	Japanese prefecture	Niigata Prefecture	Japan	
+map-jp-oita-prefecture	Japanese prefecture	Ōita Prefecture	Japan	
+map-jp-okayama-prefecture	Japanese prefecture	Okayama Prefecture	Japan	
+map-jp-okinawa-prefecture	Japanese prefecture	Okinawa Prefecture	Japan	
+map-jp-osaka-prefecture	Japanese urban prefecture	Ōsaka Prefecture	Japan	
+map-jp-saga-prefecture	Japanese prefecture	Saga Prefecture	Japan	
+map-jp-saitama-prefecture	Japanese prefecture	Saitama Prefecture	Japan	
+map-jp-shiga-prefecture	Japanese prefecture	Shiga Prefecture	Japan	
+map-jp-shimane-prefecture	Japanese prefecture	Shimane Prefecture	Japan	
+map-jp-shizuoka-prefecture	Japanese prefecture	Shizuoka Prefecture	Japan	
+map-jp-tochigi-prefecture	Japanese prefecture	Tochigi Prefecture	Japan	
+map-jp-tokushima-prefecture	Japanese prefecture	Tokushima Prefecture	Japan	
+map-jp-tokyo	Japanese metropolis	Tokyo	Japan	
+map-jp-tottori-prefecture	Japanese prefecture	Tottori Prefecture	Japan	
+map-jp-toyama-prefecture	Japanese prefecture	Toyama Prefecture	Japan	
+map-jp-wakayama-prefecture	Japanese prefecture	Wakayama Prefecture	Japan	
+map-jp-yamagata-prefecture	Japanese prefecture	Yamagata Prefecture	Japan	
+map-jp-yamaguchi-prefecture	Japanese prefecture	Yamaguchi Prefecture	Japan	
+map-jp-yamanashi-prefecture	Japanese prefecture	Yamanashi Prefecture	Japan	
+map-cn-anhui	Chinese province	Anhui	China	
+map-cn-beijing	Chinese municipality	Beijing	China	
+map-cn-chongqing	Chinese municipality	Chongqing	China	
+map-cn-fujian	Chinese province	Fujian	China	
+map-cn-gansu	Chinese province	Gansu	China	
+map-cn-guangdong	Chinese province	Guangdong	China	
+map-cn-guangxi	Chinese autonomous region	Guangxi	China	
+map-cn-guizhou	Chinese province	Guizhou	China	
+map-cn-hainan	Chinese province	Hainan	China	
+map-cn-hebei	Chinese province	Hebei	China	
+map-cn-heilongjiang	Chinese province	Heilongjiang	China	
+map-cn-henan	Chinese province	Henan	China	
+map-cn-hubei	Chinese province	Hubei	China	
+map-cn-hunan	Chinese province	Hunan	China	
+map-cn-inner-mongolia	Chinese autonomous region	Inner Mongolia	China	
+map-cn-jiangsu	Chinese province	Jiangsu	China	
+map-cn-jiangxi	Chinese province	Jiangxi	China	
+map-cn-jilin	Chinese province	Jilin	China	
+map-cn-liaoning	Chinese province	Liaoning	China	
+map-cn-ningxia	Chinese autonomous region	Ningxia	China	
+map-cn-qinghai	Chinese province	Qinghai	China	
+map-cn-shaanxi	Chinese province	Shaanxi	China	
+map-cn-shandong	Chinese province	Shandong	China	
+map-cn-shanghai	Chinese municipality	Shanghai	China	
+map-cn-shanxi	Chinese province	Shanxi	China	
+map-cn-sichuan	Chinese province	Sichuan	China	
+map-cn-tianjin	Chinese municipality	Tianjin	China	
+map-cn-tibet	Chinese autonomous region	Tibet	China	
+map-cn-xinjiang	Chinese autonomous region	Xinjiang	China	
+map-cn-yunnan	Chinese province	Yunnan	China	
+map-cn-zhejiang	Chinese province	Zhejiang	China	
+map-in-andaman-and-nicobar-islands	Indian union territory	Andaman and Nicobar Islands	India	
+map-in-andhra-pradesh	Indian state	Andhra Pradesh	India	
+map-in-arunachal-pradesh	Indian state	Arunachal Pradesh	India	
+map-in-assam	Indian state	Assam	India	
+map-in-bihar	Indian state	Bihar	India	
+map-in-chandigarh	Indian union territory	Chandigarh	India	
+map-in-chhattisgarh	Indian state	Chhattisgarh	India	
+map-in-dadra-and-nagar-haveli-and-daman-and-diu	Indian union territory	Dadra and Nagar Haveli and Daman and Diu	India	
+map-in-delhi	Indian union territory	Delhi	India	
+map-in-goa	Indian state	Goa	India	
+map-in-gujarat	Indian state	Gujarat	India	
+map-in-haryana	Indian state	Haryana	India	
+map-in-himachal-pradesh	Indian state	Himachal Pradesh	India	
+map-in-jammu-and-kashmir	Indian union territory	Jammu and Kashmir	India	
+map-in-jharkhand	Indian state	Jharkhand	India	
+map-in-karnataka	Indian state	Karnataka	India	
+map-in-kerala	Indian state	Kerala	India	
+map-in-ladakh	Indian union territory	Ladakh	India	
+map-in-lakshadweep	Indian union territory	Lakshadweep	India	
+map-in-madhya-pradesh	Indian state	Madhya Pradesh	India	
+map-in-maharashtra	Indian state	Maharashtra	India	
+map-in-manipur	Indian state	Manipur	India	
+map-in-meghalaya	Indian state	Meghalaya	India	
+map-in-mizoram	Indian state	Mizoram	India	
+map-in-nagaland	Indian state	Nagaland	India	
+map-in-odisha	Indian state	Odisha	India	
+map-in-puducherry	Indian union territory	Puducherry	India	
+map-in-punjab	Indian state	Punjab	India	
+map-in-rajasthan	Indian state	Rajasthan	India	
+map-in-sikkim	Indian state	Sikkim	India	
+map-in-tamil-nadu	Indian state	Tamil Nadu	India	
+map-in-telangana	Indian state	Telangana	India	
+map-in-tripura	Indian state	Tripura	India	
+map-in-uttar-pradesh	Indian state	Uttar Pradesh	India	
+map-in-uttarakhand	Indian state	Uttarakhand	India	
+map-in-west-bengal	Indian state	West Bengal	India	
+map-fr-auvergne-rhone-alpes	French region	Auvergne-Rhône-Alpes	France	
+map-fr-bourgogne-franche-comte	French region	Bourgogne-Franche-Comté	France	
+map-fr-bretagne	French region	Bretagne	France	
+map-fr-centre-val-de-loire	French region	Centre-Val de Loire	France	
+map-fr-corse	French region	Corse	France	
+map-fr-grand-est	French region	Grand Est	France	
+map-fr-guadeloupe	French region	Guadeloupe	France	
+map-fr-guyane-francaise	French region	Guyane française	France	
+map-fr-hauts-de-france	French region	Hauts-de-France	France	
+map-fr-martinique	French region	Martinique	France	
+map-fr-mayotte	French region	Mayotte	France	
+map-fr-normandie	French region	Normandie	France	
+map-fr-nouvelle-aquitaine	French region	Nouvelle-Aquitaine	France	
+map-fr-occitanie	French region	Occitanie	France	
+map-fr-pays-de-la-loire	French region	Pays de la Loire	France	
+map-fr-provence-alpes-cote-dazur	French region	Provence-Alpes-Côte-d'Azur	France	
+map-fr-reunion	French region	Réunion	France	
+map-fr-ile-de-france	French region	Île-de-France	France	
+map-it-abruzzo	Italian region	Abruzzo	Italy	
+map-it-apulia	Italian region	Apulia	Italy	
+map-it-basilicata	Italian region	Basilicata	Italy	
+map-it-calabria	Italian region	Calabria	Italy	
+map-it-campania	Italian region	Campania	Italy	
+map-it-emilia-romagna	Italian region	Emilia-Romagna	Italy	
+map-it-friuli-venezia-giulia	Italian region	Friuli-Venezia Giulia	Italy	
+map-it-lazio	Italian region	Lazio	Italy	
+map-it-liguria	Italian region	Liguria	Italy	
+map-it-lombardia	Italian region	Lombardia	Italy	
+map-it-marche	Italian region	Marche	Italy	
+map-it-molise	Italian region	Molise	Italy	
+map-it-piemonte	Italian region	Piemonte	Italy	
+map-it-sardegna	Italian region	Sardegna	Italy	
+map-it-sicily	Italian region	Sicily	Italy	
+map-it-toscana	Italian region	Toscana	Italy	
+map-it-trentino-alto-adige	Italian region	Trentino-Alto Adige	Italy	
+map-it-umbria	Italian region	Umbria	Italy	
+map-it-valle-daosta	Italian region	Valle d'Aosta	Italy	
+map-it-veneto	Italian region	Veneto	Italy	
+map-es-andalucia	Spanish community or city	Andalucía	Spain	
+map-es-aragon	Spanish community or city	Aragón	Spain	
+map-es-asturias	Spanish community or city	Asturias	Spain	
+map-es-canary-is	Spanish community or city	Canary Is.	Spain	
+map-es-cantabria	Spanish community or city	Cantabria	Spain	
+map-es-castilla-y-leon	Spanish community or city	Castilla y León	Spain	
+map-es-castilla-la-mancha	Spanish community or city	Castilla-La Mancha	Spain	
+map-es-cataluna	Spanish community or city	Cataluña	Spain	
+map-es-ceuta	Spanish community or city	Ceuta	Spain	
+map-es-extremadura	Spanish community or city	Extremadura	Spain	
+map-es-foral-de-navarra	Spanish community or city	Foral de Navarra	Spain	
+map-es-galicia	Spanish community or city	Galicia	Spain	
+map-es-islas-baleares	Spanish community or city	Islas Baleares	Spain	
+map-es-la-rioja	Spanish community or city	La Rioja	Spain	
+map-es-madrid	Spanish community or city	Madrid	Spain	
+map-es-melilla	Spanish community or city	Melilla	Spain	
+map-es-murcia	Spanish community or city	Murcia	Spain	
+map-es-pais-vasco	Spanish community or city	País Vasco	Spain	
+map-es-valenciana	Spanish community or city	Valenciana	Spain	
