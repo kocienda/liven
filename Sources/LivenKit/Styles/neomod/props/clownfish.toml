@@ -80,7 +80,7 @@ in = "tail"
 like = "part"
 shadow = false
 d = "M 16 121 C 16 126 14 134 8 145 C 4 154 7 160 14 160 C 26 160 42 148 58 132 V 121 Z"
-color = "#c4761c"
+color = "orange-shade"
 
 [[shape]]
 id = "dorsal"
@@ -96,7 +96,7 @@ in = "body"
 like = "part"
 d = "M 82 150 C 84 178 98 196 116 196 C 129 196 136 187 136 172 L 108 160 Z"
 radius = 2
-color = "#c4761c"
+color = "orange-shade"
 
 [[shape]]
 id = "pelvic"
@@ -104,7 +104,7 @@ in = "body"
 like = "part"
 d = "M 150 168 C 148 188 156 201 166 201 C 174 199 177 186 173 168 Z"
 radius = 2
-color = "#c4761c"
+color = "orange-shade"
 
 # ---- the body, its stripes cut to it, the shade along its belly, and the face
 

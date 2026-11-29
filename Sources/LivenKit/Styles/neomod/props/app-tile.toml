@@ -99,11 +99,14 @@ size = [52, 52]
 [[shape]]
 id = "badge"
 in = "content"
-kind = "disc"
+kind = "star"
+points = 12
+inner = 0.82
+radius = 3
 opacity = "$stand_in"
 color = "red"
 at = [84, -84]
-size = 62
+size = [74, 74]
 
 [[shape]]
 id = "badge-count"
@@ -154,11 +157,14 @@ at = [32, 44]
 size = [60, 60]
 
 [[form.small.shape]]
-kind = "disc"
+kind = "star"
+points = 12
+inner = 0.82
+radius = 3
 color = "red"
 shadow = false
 at = [88, -88]
-size = 64
+size = [76, 76]
 
 [[form.small.shape]]
 kind = "text"
@@ -189,8 +195,11 @@ at = [-6, 6]
 size = 112
 
 [[form.mark.shape]]
-kind = "disc"
+kind = "star"
+points = 12
+inner = 0.82
+radius = 3
 color = "red"
 shadow = false
 at = [88, -88]
-size = 64
+size = [76, 76]

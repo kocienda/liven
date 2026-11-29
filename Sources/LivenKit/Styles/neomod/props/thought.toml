@@ -84,7 +84,7 @@ size = 16
 id = "cloud"
 in = "board"
 like = "cloud"
-color = "#174a7a"
+color = "blue-shade"
 
 [[shape]]                  # the cloud lit, cut up and back over its shade
 in = "board"

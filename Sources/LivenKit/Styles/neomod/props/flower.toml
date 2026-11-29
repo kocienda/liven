@@ -27,7 +27,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 [template.petal]           # a rounded petal, its tip at the top
 kind = "path"
@@ -184,8 +184,7 @@ kind = "rect"
 shadow = false
 radius = 3
 tilt = -45
-color = "#ffffff"
-opacity = 0.6
+color = "orange-shine"
 at = [-8, -66]
 size = [16, 6]
 

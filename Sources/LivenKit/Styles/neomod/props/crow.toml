@@ -70,7 +70,7 @@ in = "leg-near"
 
 [group.head]
 joint = [30, -16]
-tilt = -10
+tilt = 0
 in = "body"
 
 [group.eyes]
@@ -88,7 +88,7 @@ in = "body"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -20 }
+head = { tilt = -10 }
 tail = { tilt = 10 }
 
 [pose.perch]               # the perch is the crow as written
@@ -97,7 +97,7 @@ body = { tilt = 0 }
 [pose.flight]              # body level and lifted, wings spread back and up, legs tucked under the tail
 order = ["body", "wing", "wing-far", "wing-piece", "wing-mid", "wing-lit", "wing-far-piece"]
 body = { at = [-2, -14], tilt = 24 }
-head = { tilt = -28 }
+head = { tilt = -18 }
 tail = { tilt = 15 }
 wing = { tilt = 30 }
 wing-far = { tilt = 34 }
@@ -245,7 +245,7 @@ id = "beak-lower"
 in = "mouth"
 like = "cut"
 radius = 1
-color = "#c9861c"
+color = "orange-shade"
 d = "M 188 78 L 238 78 L 190 94 Z"
 
 [[shape]]

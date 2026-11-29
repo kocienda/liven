@@ -3,7 +3,7 @@
 # can stand on it, and its neon is two dots: a turquoise lamp at the center under the orange needle, and the red
 # start/stop button at its shoulder lit as a lamp. No tube runs round the rim. It reads apart from `clock` and
 # `watch` by its crown on top with its ring and its one long hand.
-about = "a stopwatch in the Neomod manner: a brass case in a black bezel round a navy face ticked in cream, upright, its crown straight up, one orange needle over a steel hub, its red start/stop button at its shoulder, and a shine across its glass"
+about = "a stopwatch in the Neomod manner: a brass case in a black bezel round a navy face ticked in cream, upright, its crown straight up, one orange needle over a steel hub, its red start/stop button at its shoulder, and a shine round its brass case"
 category = "things"
 label = "stopwatch"
 height = 240
@@ -146,7 +146,7 @@ like = "dot"
 at = [0, 14]
 size = 22
 
-[[shape]]                  # the glass's shine, two bands on the diagonal at its upper left
+[[shape]]                  # the brass case's shine, a long piece and a short one round its upper left
 in = "board"
 kind = "path"
 shadow = false
@@ -154,11 +154,10 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 fill = false
-stroke = "#ffffff"
-stroke_width = 7
+stroke = "brass-shine"
+stroke_width = 6
 cap = "round"
-opacity = 0.4
-d = "M 70 116 C 78 96 92 84 112 76 M 74 140 L 76 134"
+d = "M 36 85.5 A 97 97 0 0 1 64.4 54.5 M 73 48.5 L 73.2 48.4"
 
 # ---- the small and mark forms, larger
 

@@ -1,4 +1,4 @@
-# A push button in the neomod manner: a cap cut on a tilt and lit in turquoise, standing on its own darker side,
+# A push button in the neomod manner: a cap cut on a tilt and lit in turquoise, with a shine of two bands at its upper left, standing on its own darker side,
 # which `press` sinks it onto; its label is the word "OK" in navy, set to the cap's tilt.
 about = "a push button in the Neomod manner: a turquoise cap cut on a tilt and lit, standing on its darker side, labeled OK in navy"
 category = "tech"
@@ -15,6 +15,13 @@ box = [204, 84]
 d = "M 4 6 L 204 0 L 200 78 L 0 84 Z"
 radius = 18
 color = "turquoise"
+
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal, in the turquoise's tint
+kind = "rect"
+shadow = false
+radius = 4
+tilt = -45
+color = "turquoise-shine"
 
 [template.word]            # the label: the word, set to the cap's tilt
 kind = "text"
@@ -56,7 +63,7 @@ board = { at = 0, dur = 0.4, by = [0, 9] }
 [[shape]]                  # the cap's side, darker, which carries the one shadow
 id = "side"
 like = "cap"
-color = "#26a195"
+color = "turquoise-shade"
 at = [0, 6]
 size = [204, 84]
 
@@ -67,6 +74,18 @@ like = "cap"
 shadow = false
 at = [0, -4]
 size = [204, 84]
+
+[[shape]]                  # the cap's shine, a long band and a short one on the diagonal at its upper left
+in = "board"
+like = "band"
+at = [-78, -18]
+size = [32, 8]
+
+[[shape]]
+in = "board"
+like = "band"
+at = [-72, -3]
+size = [17, 8]
 
 [[shape]]
 id = "label"
@@ -84,7 +103,7 @@ under = 80
 [[form.small.shape]]
 like = "cap"
 shadow = false
-color = "#26a195"
+color = "turquoise-shade"
 at = [0, 8]
 size = [232, 100]
 
@@ -93,6 +112,18 @@ like = "cap"
 shadow = false
 at = [0, -6]
 size = [232, 100]
+
+[[form.small.shape]]       # the shine, heavier
+like = "band"
+radius = 5.5
+at = [-88, -22]
+size = [36, 11]
+
+[[form.small.shape]]
+like = "band"
+radius = 5.5
+at = [-81, -4]
+size = [19, 11]
 
 [[form.small.shape]]
 like = "word"

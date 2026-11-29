@@ -1,6 +1,6 @@
-# A clock in the neomod manner: a gauge on a navy plate cut as a sign's board, and a starburst behind its
-# corner, lit. The hands are needles that turn about the hub.
-about = "a clock in the Neomod manner: a gauge on a navy plate cut as a sign's board, its needles turning about the hub and a lit starburst on the plate's corner"
+# A clock in the neomod manner: a gauge on a navy plate cut as a sign's board, and the attention badge on its
+# corner, a red star-pointed round with an amber lamp lit in it, having no count to show. The hands are needles that turn about the hub.
+about = "a clock in the Neomod manner: a gauge on a navy plate cut as a sign's board, its needles turning about the hub and the red attention badge on the plate's corner with an amber lamp lit in it"
 category = "things"
 label = "clock"
 height = 240
@@ -25,21 +25,16 @@ d = "M 10 34 L 290 0 L 270 290 L 30 266 Z"
 radius = 13
 color = "hood"
 
-[template.star]            # the starburst, lit: a hot center in amber
+[template.star]            # the attention badge: a red round with twelve short star points
 kind = "star"
-points = 8
-inner = 0.36
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.45, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33288"], [1, "#f2b33200"]], radial = true }
+points = 12
+inner = 0.82
+radius = 3
+color = "red"
 
 # ---- the rig, in the prop's own space, the dial's center at [0, 14]
 
-[group.board]              # the plate, the starburst and the dial with its hours
+[group.board]              # the plate, the badge and the dial with its hours
 joint = [0, 14]
 
 [group.hour]               # each needle turns at the hub
@@ -69,18 +64,20 @@ like = "plate"
 at = [0, 6]
 size = [232, 224]
 
-[[shape]]                  # the starburst's light, on the plate's corner
-in = "board"
-like = "halo"
-at = [100, -94]
-size = 110
-
 [[shape]]
 id = "star"
 in = "board"
 like = "star"
 at = [100, -94]
-size = [70, 70]
+size = [64, 64]
+
+[[shape]]                  # the badge's lamp, where it has no number to show
+in = "board"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [100, -94]
+size = 24
 
 [[shape]]                  # the bezel
 in = "board"
@@ -138,7 +135,7 @@ color = "brass"
 at = [0, 14]
 size = 20
 
-[form.small]               # the plate, the lit starburst, the dial and two heavier hands; no hours
+[form.small]               # the plate, the badge and its lamp, the dial and two heavier hands; no hours
 height = 240
 under = 80
 
@@ -151,7 +148,14 @@ size = [232, 224]
 [[form.small.shape]]
 like = "star"
 at = [96, -90]
-size = [84, 84]
+size = [76, 76]
+
+[[form.small.shape]]       # the badge's lamp, larger
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [96, -90]
+size = 32
 
 [[form.small.shape]]
 like = "dot"
@@ -191,7 +195,7 @@ color = "black"
 at = [0, 14]
 size = 22
 
-[form.mark]                # the plate, the face, two hands as one stroke, the lit starburst
+[form.mark]                # the plate, the face, two hands as one stroke, the badge and its lamp
 height = 240
 under = 32
 
@@ -204,7 +208,14 @@ size = [232, 224]
 [[form.mark.shape]]
 like = "star"
 at = [88, -82]
-size = [104, 104]
+size = [96, 96]
+
+[[form.mark.shape]]        # the badge's lamp, as large as it goes
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [88, -82]
+size = 42
 
 [[form.mark.shape]]
 like = "dot"

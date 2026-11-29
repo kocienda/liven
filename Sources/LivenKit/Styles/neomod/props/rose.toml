@@ -30,7 +30,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 [template.back]            # the three petals behind, their tips showing
 like = "piece"
@@ -184,7 +184,7 @@ color = "$paint"
 id = "heart-light"
 in = "bloom"
 like = "heart"
-color = "#ffffff"
+color = "cream"
 opacity = 0.3
 
 [[shape]]
@@ -207,7 +207,7 @@ kind = "rect"
 shadow = false
 radius = 4
 tilt = -62
-color = "#ffffff"
+color = "cream"
 opacity = 0.6
 at = [-12, -64]
 size = [28, 7]
@@ -255,7 +255,7 @@ color = "$paint"
 
 [[form.small.shape]]
 like = "heart"
-color = "#ffffff"
+color = "cream"
 opacity = 0.3
 
 [[form.small.shape]]

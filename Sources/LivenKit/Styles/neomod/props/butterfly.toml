@@ -72,7 +72,7 @@ id = "hindwing-far"
 in = "wing-far"
 like = "part"
 d = "M 114 124 C 90 124 58 132 44 150 C 32 168 40 198 60 208 C 82 218 104 200 112 178 C 116 162 115 142 114 124 Z"
-color = "#c4761c"
+color = "orange-shade"
 
 [[shape]]
 id = "forewing-far"
@@ -124,7 +124,7 @@ id = "hindwing"
 in = "wing"
 like = "part"
 d = "M 126 124 C 150 124 182 132 196 150 C 208 168 200 198 180 208 C 158 218 136 200 128 178 C 124 162 125 142 126 124 Z"
-color = "#c4761c"
+color = "orange-shade"
 
 [[shape]]
 id = "forewing"
@@ -236,7 +236,7 @@ under = 80
 [[form.small.shape]]
 like = "part"
 shadow = false
-color = "#c4761c"
+color = "orange-shade"
 d = "M 114 124 C 90 124 58 132 44 150 C 32 168 40 198 60 208 C 82 218 104 200 112 178 C 116 162 115 142 114 124 Z M 126 124 C 150 124 182 132 196 150 C 208 168 200 198 180 208 C 158 218 136 200 128 178 C 124 162 125 142 126 124 Z"
 
 [[form.small.shape]]

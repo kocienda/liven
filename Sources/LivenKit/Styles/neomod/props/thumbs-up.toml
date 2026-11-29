@@ -34,7 +34,7 @@ d = "M 62 104 L 190 96 L 190 214 L 62 214 Z"
 like = "piece"
 color = "$skin"
 radius = 16
-d = "M 62 214 L 62 104 L 84 96 L 70 40 Q 66 14 92 12 Q 114 12 120 36 L 136 100 L 122 120 L 122 214 Z"
+d = "M 62 214 L 62 104 L 80 96 L 80 32 Q 80 6 104 6 Q 128 6 128 32 L 128 100 L 122 120 L 122 214 Z"
 
 [template.sleeve]          # the sleeve, coming in from the left
 like = "piece"
@@ -124,15 +124,17 @@ color = "brass"
 at = [-60, 60]
 size = 12
 
-[[shape]]                  # the thumb's shine
+[[shape]]                  # the thumb's shine, one straight piece down its length
 in = "mark"
 like = "piece"
+shadow = false
 fill = false
-stroke = "#ffffff"
-stroke_width = 7
 cap = "round"
+stroke = "cream"
+stroke_width = 7
 opacity = 0.5
-d = "M 84 36 L 94 78"
+d = "M 93 30 L 93 76"
+
 
 [form.small]               # the sleeve, the shaded fist, the thumb, three heavier finger bars and the cuff
 height = 240
@@ -152,6 +154,16 @@ opacity = 0.2
 
 [[form.small.shape]]
 like = "thumb"
+
+[[form.small.shape]]       # the thumb's shine, one straight piece down its length, heavier
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = 11
+opacity = 0.5
+d = "M 94 32 L 94 74"
 
 [[form.small.shape]]
 like = "finger"

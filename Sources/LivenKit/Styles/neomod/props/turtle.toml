@@ -44,7 +44,7 @@ in = "body"
 
 [group.head]               # the root of the neck, under the front of the shell
 joint = [50, 56]
-tilt = -22
+tilt = 0
 in = "body"
 
 [group.eyes]
@@ -62,7 +62,7 @@ in = "body"
 # ---- poses and gestures
 
 [pose.alert]               # the head raised on its neck, the tail lifted
-head = { tilt = -38 }
+head = { tilt = -16 }
 tail = { tilt = 10 }
 
 [gesture.blink]
@@ -230,7 +230,7 @@ in = "body"
 like = "part"
 shadow = false
 fill = false
-stroke = "#cfe3ff"
+stroke = "blue-shine"
 stroke_width = 7
 cap = "round"
 d = "M 48 140 C 52 122 62 108 76 100"
@@ -240,7 +240,7 @@ id = "shine-dot"
 in = "body"
 kind = "disc"
 shadow = false
-color = "#cfe3ff"
+color = "blue-shine"
 at = [-33, -26]
 size = 7
 
@@ -267,7 +267,7 @@ d = "M 68 176 H 96 V 214 H 68 Z M 144 176 H 172 V 214 H 144 Z M 52 172 L 20 188 
 like = "part"
 radius = 6
 color = "plate"
-tilt = -22
+tilt = 0
 at = [50, 56]
 pivot = [50, 56]
 d = "M 160 168 L 176 150 L 206 140 C 226 136 238 148 236 162 C 234 176 222 182 206 182 L 166 186 Z"

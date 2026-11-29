@@ -58,20 +58,11 @@ clip = "plate"
 in = "mark"
 like = "piece"
 fill = false
-stroke = "#ffffff"
+stroke = "cream"
 stroke_width = 7
 cap = "round"
 opacity = 0.55
 d = "M 110 50 L 98 86"
-
-[[shape]]
-in = "mark"
-kind = "disc"
-shadow = false
-color = "#ffffff"
-opacity = 0.55
-at = [-18, -26]
-size = 8
 
 [form.small]               # the star and its shaded halves, with no shadow or shine
 height = 240

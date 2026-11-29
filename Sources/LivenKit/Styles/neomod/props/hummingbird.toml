@@ -65,6 +65,7 @@ in = "leg-near"
 
 [group.head]               # the neck
 joint = [6, -13.5]
+tilt = 14
 in = "body"
 
 [group.eyes]
@@ -82,7 +83,7 @@ in = "body"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -10 }
+head = { tilt = 4 }
 tail = { tilt = 10 }
 
 [pose.flight]              # the hover, as written: the body upright, both wings raised, the legs tucked
@@ -96,6 +97,7 @@ shin-far = { tilt = 0 }
 
 [pose.perch]               # wings folded down along the back, the body lowered, the legs let down, the toes forward
 body = { at = [0, 14], tilt = -10 }
+head = { tilt = 10 }
 wing = { tilt = -128 }
 wing-far = { tilt = -134 }
 leg-near = { tilt = -40 }
@@ -334,7 +336,7 @@ pivot = [0, 10.9]
 tilt = -14
 size = [261, 261]
 color = "black"
-d = "M 124 110 C 118 78 102 48 78 24 C 70 17 54 24 58 36 C 64 64 80 98 100 120 Z M 149 83 L 206 90 L 149 96 Z"
+d = "M 124 110 C 118 78 102 48 78 24 C 70 17 54 24 58 36 C 64 64 80 98 100 120 Z M 149 83 L 205 104 L 149 96 Z"
 
 [[form.small.shape]]
 like = "cut"
@@ -380,7 +382,7 @@ pivot = [0, 10.9]
 tilt = -14
 size = [261, 261]
 color = "black"
-d = "M 124 110 C 118 78 102 48 78 24 C 70 17 52 24 56 36 C 62 64 78 98 98 122 Z M 149 82 L 208 90 L 149 97 Z"
+d = "M 124 110 C 118 78 102 48 78 24 C 70 17 52 24 56 36 C 62 64 78 98 98 122 Z M 149 82 L 207 105 L 149 97 Z"
 
 [[form.mark.shape]]
 like = "cut"

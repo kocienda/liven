@@ -36,6 +36,13 @@ shadow = false
 at = [0, 0]
 size = [240, 240]
 
+[template.band]            # the horn's shine, a band on the diagonal
+kind = "rect"
+shadow = false
+radius = 4.5
+tilt = -45
+color = "blue-shine"
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the horn, its rim, its grip and its mouthpiece, about the middle of the horn
@@ -82,6 +89,18 @@ like = "cut"
 radius = 10
 d = "M 18 106 L 150 48 V 174 L 18 130 Z"
 color = "blue"
+
+[[shape]]                  # the horn's shine, a long band and a short one on the diagonal at its upper left
+in = "mark"
+like = "band"
+at = [-14, -24]
+size = [36, 9]
+
+[[shape]]
+in = "mark"
+like = "band"
+at = [-6, -5]
+size = [19, 9]
 
 [[shape]]                  # the rim at its mouth
 in = "mark"
@@ -157,6 +176,18 @@ d = "M 192 92 A 34 34 0 0 1 192 138"
 like = "tube"
 stroke_width = 18
 d = "M 212.7 75.36 A 62 62 0 0 1 212.7 154.64"
+
+[[form.small.shape]]       # the shine, heavier
+like = "band"
+radius = 6.5
+at = [-16, -24]
+size = [40, 13]
+
+[[form.small.shape]]
+like = "band"
+radius = 6.5
+at = [-7, -3]
+size = [21, 13]
 
 [form.mark]                # the horn, its rim and one tube, as heavy as it goes
 height = 240

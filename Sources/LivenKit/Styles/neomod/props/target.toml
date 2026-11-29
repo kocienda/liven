@@ -97,10 +97,9 @@ clip = "face"
 in = "board"
 like = "piece"
 fill = false
-stroke = "#fff6e4"
+stroke = "red-shine"
 stroke_width = 9
 cap = "round"
-opacity = 0.85
 d = "M 46 80 A 78 78 0 0 1 80 32"
 
 [[shape]]                  # the dart: its shaft, its flights

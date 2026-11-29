@@ -25,7 +25,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 [template.blade]
 like = "piece"
@@ -91,7 +91,7 @@ color = "#4ea06c"
 id = "blade-shade"
 in = "leaf"
 like = "blade-half"
-color = "#2c6b45"
+color = "green-shade"
 
 [[shape]]
 id = "blade-curled"

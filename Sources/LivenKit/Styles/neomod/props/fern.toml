@@ -29,7 +29,7 @@ d = "M 0 10 C 10 0 30 0 40 10 C 30 20 10 20 0 10 Z"
 [template.rib]
 like = "piece"
 fill = false
-stroke = "#2c6b45"
+stroke = "green-shade"
 stroke_width = 7
 cap = "round"
 d = "M 120 234 C 118 180 122 110 120 30"
@@ -43,7 +43,7 @@ tilt = 20
 
 [template.shade-side]      # and down the right, in the shaded tone
 like = "leaflet"
-color = "#2c6b45"
+color = "green-shade"
 at = "= [0, 64 - i * 22] + polar((42 - i * 4) / 2, -20)"
 size = "= [42 - i * 4, (42 - i * 4) * 0.46]"
 tilt = -20

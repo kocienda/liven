@@ -27,7 +27,7 @@ radius = 8
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 radius = 8
 
 [template.trunk]
@@ -64,7 +64,7 @@ id = "trunk"
 in = "stem"
 like = "trunk"
 shadow = true
-color = "#5a3520"
+color = "bakelite-shade"
 
 [[shape]]
 in = "stem"

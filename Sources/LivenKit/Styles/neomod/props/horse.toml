@@ -1,4 +1,4 @@
-about = "a horse in the Neomod manner: standing in profile on four sturdy legs, a big bakelite block of a body shaded below, a wedge of a neck, a black mane and tail each one swoop, a cream blaze, a navy blanket, and a half-lidded eye; it walks and gallops"
+about = "a horse in the Neomod manner: standing in profile on four sturdy legs, a big bakelite block of a body shaded below, a wedge of a neck, a black mane and tail each one swoop, a navy blanket, and a half-lidded eye; it walks and gallops"
 category = "animals"
 label = "horse"
 height = 240
@@ -6,7 +6,7 @@ lines = "scale"
 
 # The horse in Neomod, built as the dog is: in profile facing right, standing square on four sturdy legs, a big
 # bakelite block of a body with its underside in a darker tone, a wedge of a neck rising from the withers to a block
-# of a head with its muzzle, two small ears at the poll, a cream blaze down the face and a navy blanket on its back.
+# of a head with its muzzle, two small ears at the poll and a navy blanket on its back.
 # The mane is one black swoop along the top of the neck and the tail one swoop from the rump, the horse's line of
 # action. It wears the people's face: an eye under a lid half down and a mouth turned up at one end. The far legs
 # and the far ear are black behind the bakelite near ones, and the hooves are black. Nothing on it is lit.
@@ -354,7 +354,7 @@ id = "belly"
 in = "body"
 like = "part"
 shadow = false
-color = "#5a3520"
+color = "bakelite-shade"
 clip = "body-piece"
 d = "M 0 134 L 240 128 V 240 H 0 Z"
 
@@ -375,7 +375,7 @@ shadow = false
 color = "cream"
 d = "M 89 114 L 137 112 L 137 118 L 89 120 Z"
 
-# ---- the neck and head, the ears, the mane, the blaze and the face
+# ---- the neck and head, the ears, the mane and the face
 
 [[shape]]
 id = "ear-far"
@@ -417,13 +417,6 @@ stroke_width = 14
 cap = "round"
 d = "M 138 104 C 150 72 166 40 194 22"
 
-[[shape]]
-id = "blaze"
-in = "head"
-like = "part"
-shadow = false
-color = "cream"
-d = "M 217 22 L 235 56 L 229 60 L 212 28 Z"
 
 [[shape]]
 id = "eye"

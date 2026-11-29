@@ -63,7 +63,7 @@ size = [7, 7]
 id = "body"
 in = "case"
 like = "body"
-color = "#b3ab95"
+color = "plate-shade"
 at = [-26, -28]
 size = [152, 54]
 

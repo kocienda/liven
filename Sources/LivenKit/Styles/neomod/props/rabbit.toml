@@ -120,7 +120,7 @@ ears = { at = 0.18, dur = 0.3, tilt = 14 }
 id = "tail-piece"
 in = "tail"
 kind = "disc"
-color = "#ffffff"
+color = "cream-shine"
 at = [-86, 74]
 size = 34
 
@@ -138,7 +138,7 @@ id = "shin-far-piece"
 in = "shin-far"
 like = "piece"
 shadow = true
-color = "#bdb59d"
+color = "cream-shade"
 radius = 8
 d = "M 34 214 H 104 V 232 H 34 Z"
 
@@ -147,7 +147,7 @@ id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "piece"
 shadow = true
-color = "#bdb59d"
+color = "cream-shade"
 radius = 8
 d = "M 164 212 H 208 V 230 H 164 Z"
 
@@ -158,7 +158,7 @@ id = "body-piece"
 in = "body"
 like = "body"
 shadow = true
-color = "#bdb59d"
+color = "cream-shade"
 
 [[shape]]
 id = "body-lit"
@@ -172,7 +172,7 @@ at = [-10, -6]
 id = "leg-near-piece"
 in = "leg-near"
 like = "haunch"
-color = "#bdb59d"
+color = "cream-shade"
 
 [[shape]]
 id = "haunch-lit"
@@ -272,7 +272,7 @@ under = 80
 [[form.small.shape]]
 kind = "disc"
 shadow = false
-color = "#ffffff"
+color = "cream-shine"
 at = [-86, 74]
 size = 38
 
@@ -285,7 +285,7 @@ d = "M 126 76 L 102 4 L 128 0 L 152 66 Z"
 [[form.small.shape]]
 id = "small-body"
 like = "body"
-color = "#bdb59d"
+color = "cream-shade"
 
 [[form.small.shape]]
 like = "body"

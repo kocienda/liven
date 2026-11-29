@@ -97,7 +97,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -6]
-tilt = 13
+tilt = 5
 
 [group.eyes]
 joint = [0, -36]
@@ -110,7 +110,7 @@ arm-left = { tilt = 10 }
 forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = 11 }
+head = { tilt = 3 }
 mouth = { d = "M 110 99 Q 120 106 132 95 L 134 96 Q 122 110 110 102 Z" }
 
 [pose.hips]
@@ -118,7 +118,7 @@ arm-left = { tilt = 55 }
 forearm-left = { tilt = -95 }
 arm-right = { tilt = -55 }
 forearm-right = { tilt = 95 }
-head = { tilt = 13 }
+head = { tilt = 5 }
 mouth = { d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z" }
 
 # ---- gestures
@@ -448,7 +448,7 @@ kind = "disc"
 color = "red"
 at = [0, 6]
 pivot = [47.85, 63.4]
-tilt = 13
+tilt = 5
 size = 15.95
 shadow = false
 
@@ -457,7 +457,7 @@ kind = "disc"
 color = "red"
 at = [0, 6]
 pivot = [-47.85, 63.4]
-tilt = 13
+tilt = 5
 size = 15.95
 shadow = false
 
@@ -467,7 +467,7 @@ radius = 40.6
 color = "$skin"
 at = [0, 6]
 pivot = [0, 46]
-tilt = 13
+tilt = 5
 size = [81.2, 92.8]
 shadow = false
 
@@ -478,7 +478,7 @@ d = "M 0 30 Q 0 0 33 0 Q 66 0 66 30 Q 52 16 35 16 L 33 12 L 31 16 Q 14 16 0 30 Z
 color = "bakelite"
 at = [0, 6]
 pivot = [0, 77.9]
-tilt = 13
+tilt = 5
 size = [92.8, 43.5]
 shadow = false
 
@@ -488,7 +488,7 @@ each = 2
 color = "black"
 at = [0, 6]
 pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
-tilt = 13
+tilt = 5
 size = 13.05
 shadow = false
 
@@ -498,7 +498,7 @@ d = "M 102.5 84 H 113.5 V 79 H 102.5 Z M 126.5 84 H 137.5 V 79 H 126.5 Z"
 color = "$skin"
 at = [0, 6]
 pivot = [0, -14.9]
-tilt = 13
+tilt = 5
 size = [348, 348]
 shadow = false
 
@@ -508,7 +508,7 @@ d = "M 101 77 L 115 76 L 115 73 L 101 74 Z M 125 73 L 139 70 L 139 67 L 125 70 Z
 color = "black"
 at = [0, 6]
 pivot = [0, -14.9]
-tilt = 13
+tilt = 5
 size = [348, 348]
 shadow = false
 
@@ -518,7 +518,7 @@ d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z"
 color = "black"
 at = [0, 6]
 pivot = [0, -14.9]
-tilt = 13
+tilt = 5
 size = [348, 348]
 shadow = false
 
@@ -561,7 +561,7 @@ kind = "disc"
 color = "red"
 at = [0, 6]
 pivot = [47.85, 63.4]
-tilt = 13
+tilt = 5
 size = 15.95
 shadow = false
 
@@ -570,7 +570,7 @@ kind = "disc"
 color = "red"
 at = [0, 6]
 pivot = [-47.85, 63.4]
-tilt = 13
+tilt = 5
 size = 15.95
 shadow = false
 
@@ -580,7 +580,7 @@ radius = 40.6
 color = "$skin"
 at = [0, 6]
 pivot = [0, 46]
-tilt = 13
+tilt = 5
 size = [81.2, 92.8]
 shadow = false
 
@@ -591,6 +591,6 @@ d = "M 0 30 Q 0 0 33 0 Q 66 0 66 30 Q 52 16 35 16 L 33 12 L 31 16 Q 14 16 0 30 Z
 color = "bakelite"
 at = [0, 6]
 pivot = [0, 77.9]
-tilt = 13
+tilt = 5
 size = [92.8, 43.5]
 shadow = false

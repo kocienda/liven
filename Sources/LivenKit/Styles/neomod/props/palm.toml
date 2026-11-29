@@ -26,7 +26,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 [template.trunk]
 like = "piece"
@@ -68,7 +68,7 @@ id = "trunk"
 in = "stem"
 like = "trunk"
 shadow = true
-color = "#5a3520"
+color = "bakelite-shade"
 
 [[shape]]
 in = "stem"
@@ -81,7 +81,7 @@ at = [-8, 0]
 in = "stem"
 like = "piece"
 fill = false
-stroke = "#5a3520"
+stroke = "bakelite-shade"
 stroke_width = 4
 cap = "round"
 clip = "trunk"

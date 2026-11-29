@@ -40,6 +40,45 @@ white = "#f7ecd7"          # the shared roles, mapped onto cream, steel and blac
 gray = "#8d8e88"
 ink = "#1d1b18"
 
+# Each body role's shade and shine (`manner.md`, "Drawing a thing", rules 4, 5 and 10): the shade one tone darker,
+# taken from the spelling the cast already used where it had one, and the shine a tint of the role strong enough to
+# read beside the glass's turquoise, the tints of the finish spike's shine sheet where it drew one. A prop names
+# these in place of a hand-written hex. A body painted through a param (a person's skin, a painted sign or bloom)
+# shades with a veil of `black` and shines in `cream` at part opacity instead, since a named tone cannot follow it.
+# The lights (`amber`, `green` as a lamp, `pink`, `turquoise` as a tube) take neither.
+red-shade = "#b01e24"
+red-shine = "#ff9d94"
+orange-shade = "#c4761c"
+orange-shine = "#ffd09a"
+yellow-shade = "#a88e23"
+yellow-shine = "#fff3a6"
+brass-shade = "#a6822f"
+brass-shine = "#f6e3a4"
+cream-shade = "#bdb59d"
+cream-shine = "#fff7dc"
+plate-shade = "#b3ac98"
+plate-shine = "#fbf6e8"
+steel-shade = "#6f706b"
+steel-shine = "#d4d6cf"
+black-shade = "#0f0e0c"
+black-shine = "#6a6862"
+hood-shade = "#1a2530"
+hood-shine = "#3fd0c2"     # navy glass shines in turquoise
+navy-shade = "#1f2d48"
+navy-shine = "#7d9ccf"
+blue-shade = "#174a7a"
+blue-shine = "#7db8f2"
+maroon-shade = "#35122a"
+maroon-shine = "#b5578f"
+bakelite-shade = "#5a3520"
+bakelite-shine = "#d9a27a"
+rose-shade = "#c98393"
+rose-shine = "#ffd6de"
+green-shade = "#2c6b45"    # green as an enamel body: a leaf, a stem, a frog
+green-shine = "#9fe0b4"
+turquoise-shade = "#26a195" # turquoise as an enamel body: a button's cap, a grip
+turquoise-shine = "#c4fff6"
+
 [shadow]                   # one hard cast shadow, straight down 6 px at 240, no blur
 dy = -6
 blur = 0

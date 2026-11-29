@@ -28,7 +28,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -148,7 +148,7 @@ kind = "rect"
 shadow = false
 radius = 4
 tilt = -62
-color = "#ffffff"
+color = "cream"
 opacity = 0.6
 at = [-8, -70]
 size = [34, 8]

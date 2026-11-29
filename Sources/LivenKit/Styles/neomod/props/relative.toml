@@ -96,7 +96,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -46]
-tilt = -13
+tilt = -5
 
 [group.eyes]
 joint = [0, -76]
@@ -109,7 +109,7 @@ arm-left = { tilt = 10 }
 forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = -15 }
+head = { tilt = -7 }
 mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
@@ -117,7 +117,7 @@ arm-left = { tilt = 45 }
 forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
-head = { tilt = -13 }
+head = { tilt = -5 }
 mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
@@ -370,7 +370,7 @@ radius = 40.6
 color = "$skin"
 at = [0, 6]
 pivot = [0, 46]
-tilt = -13
+tilt = -5
 size = [81.2, 92.8]
 shadow = false
 
@@ -380,7 +380,7 @@ d = "M 88 40 Q 82 20 92 10 Q 96 -6 114 -4 Q 126 -10 138 -2 Q 152 2 152 18 Q 158 
 color = "brass"
 at = [0, 6]
 pivot = [0, -72.9]
-tilt = -13
+tilt = -5
 size = [348, 348]
 shadow = false
 
@@ -390,7 +390,7 @@ each = 2
 color = "black"
 at = [0, 6]
 pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
-tilt = -13
+tilt = -5
 size = 13.05
 shadow = false
 
@@ -400,7 +400,7 @@ d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
 color = "$skin"
 at = [0, 6]
 pivot = [0, -72.9]
-tilt = -13
+tilt = -5
 size = [348, 348]
 shadow = false
 
@@ -410,7 +410,7 @@ d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z
 color = "black"
 at = [0, 6]
 pivot = [0, -72.9]
-tilt = -13
+tilt = -5
 size = [348, 348]
 shadow = false
 
@@ -420,7 +420,7 @@ d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 at = [0, 6]
 pivot = [0, -72.9]
-tilt = -13
+tilt = -5
 size = [348, 348]
 shadow = false
 
@@ -444,7 +444,7 @@ radius = 40.6
 color = "$skin"
 at = [0, 6]
 pivot = [0, 46]
-tilt = -13
+tilt = -5
 size = [81.2, 92.8]
 shadow = false
 
@@ -454,6 +454,6 @@ d = "M 88 40 Q 82 20 92 10 Q 96 -6 114 -4 Q 126 -10 138 -2 Q 152 2 152 18 Q 158 
 color = "brass"
 at = [0, 6]
 pivot = [0, -72.9]
-tilt = -13
+tilt = -5
 size = [348, 348]
 shadow = false

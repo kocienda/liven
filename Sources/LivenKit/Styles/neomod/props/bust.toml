@@ -48,7 +48,7 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 [group.head]
 joint = [0, 12.2]
-tilt = -13
+tilt = -5
 
 [group.eyes]
 joint = [0, -31.3]
@@ -170,7 +170,7 @@ radius = 40.6
 color = "$skin"
 at = [0, 6]
 pivot = [0, 46]
-tilt = -13
+tilt = -5
 size = [81.2, 92.8]
 shadow = false
 
@@ -178,7 +178,7 @@ shadow = false
 like = "head-cut"
 at = [0, 6]
 pivot = [0, 36.575]
-tilt = -13
+tilt = -5
 d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
 radius = 4.35
 color = "bakelite"
@@ -189,7 +189,7 @@ each = 2
 color = "black"
 at = [0, 6]
 pivot = ["= 0 - (1.45 * (-12 + i * 24))", 37.3]
-tilt = -13
+tilt = -5
 size = 13.05
 shadow = false
 
@@ -197,7 +197,7 @@ shadow = false
 like = "head-cut"
 at = [0, 6]
 pivot = [0, 36.575]
-tilt = -13
+tilt = -5
 d = "M 23.5 51 H 34.5 V 46 H 23.5 Z M 47.5 51 H 58.5 V 46 H 47.5 Z"
 color = "$skin"
 
@@ -205,7 +205,7 @@ color = "$skin"
 like = "head-cut"
 at = [0, 6]
 pivot = [0, 36.575]
-tilt = -13
+tilt = -5
 d = "M 22 44 L 36 43 L 36 40 L 22 41 Z M 46 40 L 60 37 L 60 34 L 46 37 Z"
 color = "black"
 
@@ -213,7 +213,7 @@ color = "black"
 like = "head-cut"
 at = [0, 6]
 pivot = [0, 36.575]
-tilt = -13
+tilt = -5
 d = "M 31 66 H 47 Q 51 66 53 62 L 55 63 Q 53 69 47 69 H 31 Z"
 color = "black"
 
@@ -237,7 +237,7 @@ radius = 40.6
 color = "$skin"
 at = [0, 6]
 pivot = [0, 46]
-tilt = -13
+tilt = -5
 size = [81.2, 92.8]
 shadow = false
 
@@ -245,7 +245,7 @@ shadow = false
 like = "head-cut"
 at = [0, 6]
 pivot = [0, 36.575]
-tilt = -13
+tilt = -5
 d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
 radius = 4.35
 color = "bakelite"

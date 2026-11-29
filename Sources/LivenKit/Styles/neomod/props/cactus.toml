@@ -70,7 +70,7 @@ id = "arm-left"
 in = "branch-1"
 like = "arm-left"
 shadow = true
-color = "#2c6b45"
+color = "green-shade"
 
 [[shape]]
 in = "branch-1"
@@ -84,7 +84,7 @@ id = "arm-right"
 in = "branch-2"
 like = "arm-right"
 shadow = true
-color = "#2c6b45"
+color = "green-shade"
 
 [[shape]]
 in = "branch-2"
@@ -100,7 +100,7 @@ id = "column"
 in = "stem"
 like = "column"
 shadow = true
-color = "#2c6b45"
+color = "green-shade"
 
 [[shape]]
 in = "stem"
@@ -149,7 +149,7 @@ d = "M 92 234 V 66 C 92 30 148 30 148 66 V 234 Z M 96 166 H 62 C 48 166 38 158 3
 
 [[form.small.shape]]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 d = "M 128 36 C 140 42 148 52 148 66 V 234 H 128 Z"
 
 [[form.small.shape]]

@@ -113,17 +113,15 @@ id = "shine"
 in = "mark"
 like = "leg"
 shadow = false
-stroke = "#ffd9d2"
+stroke = "red-shine"
 stroke_width = 8
-opacity = 0.85
 d = "M 77 150 C 77 128 84 112 96 102"
 
 [[shape]]
 in = "mark"
 like = "round"
 shadow = false
-color = "#ffd9d2"
-opacity = 0.85
+color = "red-shine"
 at = [-12, -25]
 size = 8
 
@@ -160,7 +158,7 @@ d = "M 113 86 C 87 88 69 112 69 146 C 69 182 87 205 113 207 Z"
 [[form.small.shape]]
 like = "piece"
 shadow = false
-color = "#a51b20"
+color = "red-shade"
 d = "M 127 86 C 153 88 171 112 171 146 C 171 182 153 205 127 207 Z"
 
 [[form.small.shape]]

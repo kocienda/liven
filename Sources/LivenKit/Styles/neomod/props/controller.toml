@@ -57,7 +57,7 @@ button-left = { at = 0.8, dur = 0.2, scale = 0.75 }
 id = "body"
 in = "case"
 like = "body"
-color = "#b3ab95"
+color = "plate-shade"
 
 [[shape]]                  # the body lit, cut up and back over its shade
 in = "case"

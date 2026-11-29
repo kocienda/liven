@@ -24,7 +24,8 @@ size = [240, 240]
 [template.shine]
 like = "piece"
 fill = false
-stroke = "#fff6c9"
+stroke = "cream"
+opacity = 0.55
 cap = "round"
 
 # ---- the rig, in the prop's own space, the round's center at the origin
@@ -62,7 +63,8 @@ d = "M 33 97 A 90 90 0 0 1 74 43"
 in = "head"
 kind = "disc"
 shadow = false
-color = "#fff6c9"
+color = "cream"
+opacity = 0.55
 at = [-27, -86]
 size = 10
 

@@ -114,7 +114,7 @@ size = [10, 32]
 in = "button"
 like = "cord"
 shadow = false
-stroke = "#ffffff"
+stroke = "cream-shine"
 stroke_width = 7
 d = "M 77 136 C 78 116 86 100 98 91"
 
@@ -132,7 +132,7 @@ d = "M 120 70 C 120 44 96 40 96 24 C 96 10 124 6 150 6"
 like = "piece"
 shadow = false
 d = "M 120 56 C 166 56 192 92 192 146 V 178 C 192 214 162 236 120 236 C 78 236 48 214 48 178 V 146 C 48 92 74 56 120 56 Z"
-color = "#aaa493"
+color = "plate-shade"
 id = "small-shell"
 
 [[form.small.shape]]

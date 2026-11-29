@@ -1,4 +1,4 @@
-# A light bulb in the neomod manner, on: a round glass, an amber lamp, narrowing to its neck, with a cream glint and a
+# A light bulb in the neomod manner, on: a round glass, an amber lamp, narrowing to its neck, with a shine of two cream bands and a
 # black filament coiled on two stems inside it, over a brass screw base ribbed at its sides with two black grooves and
 # a black tip. Pose `lit` is the bulb at full: its halo and five short amber tubes out round it.
 about = "a light bulb in the Neomod manner: switched on, a round glass, an amber lamp, with a cream glint and a black filament coiled inside it, over a brass screw base ribbed at its sides with a black tip; lit, its halo and five short amber tubes stand out round it"
@@ -14,6 +14,13 @@ kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
+
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal, in cream's tint
+kind = "rect"
+shadow = false
+radius = 4
+tilt = -45
+color = "cream-shine"
 
 [template.rays]            # five short rays, left, up and right of the glass
 like = "piece"
@@ -84,15 +91,17 @@ join = "round"
 shadow = false
 d = "M 110 172 L 104 110 M 130 172 L 136 110 M 104 110 Q 108 92 114 110 Q 120 92 126 110 Q 132 92 136 110"
 
-[[shape]]                  # the glass's glint, at its upper left
+[[shape]]                  # the glass's shine, a long band and a short one on the diagonal at its upper left
 in = "mark"
-like = "piece"
-fill = false
-stroke = "cream"
-stroke_width = 6
-cap = "round"
-shadow = false
-d = "M 76.8 82.3 A 46 46 0 0 1 93.6 60.3"
+like = "band"
+at = [-30, -50]
+size = [34, 8]
+
+[[shape]]
+in = "mark"
+like = "band"
+at = [-23, -35]
+size = [18, 8]
 
 [[shape]]                  # the screw base, ribbed at its sides
 in = "mark"
@@ -135,6 +144,18 @@ cap = "round"
 join = "round"
 shadow = false
 d = "M 108 160 L 104 106 Q 112 86 120 106 Q 128 86 136 106 L 132 160"
+
+[[form.small.shape]]       # the shine, heavier
+like = "band"
+radius = 6
+at = [-34, -56]
+size = [38, 12]
+
+[[form.small.shape]]
+like = "band"
+radius = 6
+at = [-25, -34]
+size = [20, 12]
 
 [[form.small.shape]]
 like = "piece"

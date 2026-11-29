@@ -1,7 +1,7 @@
 # A coin in the neomod manner: a brass disc seen a little from the side over its milled edge, its field inside the
-# raised rim enamelled black and a star struck in it lit amber, its one lit part on its one dark part. `paint` paints
+# raised rim enamelled black and set in under it, the rim's wall a crescent at its upper left, and a star struck in it lit amber, its one lit part on its one dark part. `paint` paints
 # the metal. It reads apart from `target`, `gear` and `button` by its thickness and its milled edge.
-about = "a coin in the Neomod manner: a brass disc seen a little from the side over its milled edge, a black field inside the raised rim and a yellow star struck in it, with a shine; `paint` paints the metal"
+about = "a coin in the Neomod manner: a brass disc seen a little from the side over its milled edge, a black field set in under the raised rim, its wall showing at the upper left, and a yellow star struck in it; `paint` paints the metal"
 category = "things"
 label = "coin"
 height = 240
@@ -85,30 +85,37 @@ size = [200, 170]
 id = "field"
 in = "mark"
 like = "oval"
-color = "black"
+color = "$paint"
 at = [0, -10]
+size = [156, 130]
+
+[[shape]]                  # the wall the rim throws into the field, a crescent at its upper left
+in = "mark"
+like = "oval"
+color = "black"
+opacity = 0.3
+at = [0, -10]
+size = [156, 130]
+
+[[shape]]                  # the field's floor, enamelled black, set down and right so the wall shows at the upper left
+in = "mark"
+like = "oval"
+color = "black"
+clip = "field"
+at = [8, -1]
 size = [156, 130]
 
 [[shape]]                  # the star struck in the middle, lit
 id = "struck"
 in = "mark"
 like = "lit"
-at = [0, -12]
-size = [78, 68]
+at = [3, -10]
+size = [96, 84]
 
-[[shape]]                  # the shine on the rim, at its upper left
-in = "mark"
-like = "piece"
-fill = false
-stroke = "#ffffff"
-stroke_width = 7
-cap = "round"
-opacity = 0.5
-d = "M 30 82 C 38 60 54 46 74 38"
 
 # ---- the small and mark forms, larger: the edge and the face, the thickness kept
 
-[form.small]               # the edge, the face, its field and its lit star
+[form.small]               # the edge, the face, its field set in under the rim and its lit star, larger
 height = 240
 under = 80
 
@@ -132,14 +139,31 @@ size = [224, 188]
 
 [[form.small.shape]]
 like = "oval"
-color = "black"
+id = "small-field"
+color = "$paint"
 at = [0, -10]
+size = [168, 140]
+
+[[form.small.shape]]       # the rim's wall, a crescent at the field's upper left
+like = "oval"
+shadow = false
+color = "black"
+opacity = 0.3
+at = [0, -10]
+size = [168, 140]
+
+[[form.small.shape]]       # the field's floor, black, set down and right
+like = "oval"
+shadow = false
+color = "black"
+clip = "small-field"
+at = [10, 0]
 size = [168, 140]
 
 [[form.small.shape]]
 like = "lit"
-at = [0, -12]
-size = [104, 90]
+at = [4, -10]
+size = [110, 96]
 
 [form.mark]                # the edge and the face with its lit star, as large as they go
 height = 240

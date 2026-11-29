@@ -1,4 +1,4 @@
-# A cup of coffee in the neomod manner: a diner's navy cup seen from a little above, the coffee in its mouth, a little
+# A cup of coffee in the neomod manner: a diner's navy cup seen from a little above, shaded on its right, its inside shown, a dark wall behind the coffee set down in its mouth with a shine on it, a little
 # narrower at its foot, its handle at the right, standing in the well of a cream saucer with a putty rim, both throwing
 # the hard shadow, and two thin cream curls of steam rising over it. Its one way is a light: an amber tube along the
 # band under the rim, the line the cup already wears, on the dark cup, drawn as the cart's tube is so it reads at 64 px.
@@ -40,14 +40,14 @@ d = "M 44 186 A 76 15 0 1 1 196 186 A 76 15 0 1 1 44 186 Z"
 [template.rim-cut]         # the cup's mouth, seen from a little above, so the coffee shows inside it
 like = "piece"
 shadow = false
-color = "hood"
+color = "#42598a"
 d = "M 56 112 A 56 18 0 1 1 168 112 A 56 18 0 1 1 56 112 Z"
 
 [template.brew-cut]        # the coffee inside the mouth
 like = "piece"
 shadow = false
-color = "bakelite"
-d = "M 64 116 A 48 12 0 1 1 160 116 A 48 12 0 1 1 64 116 Z"
+color = "#8a5226"
+d = "M 63 120 A 49 13 0 1 1 161 120 A 49 13 0 1 1 63 120 Z"
 
 [template.band-cut]        # the band under the rim, a tube's line round the front of the cup
 like = "piece"
@@ -117,15 +117,44 @@ id = "cup"
 in = "mark"
 like = "cup-cut"
 
+[[shape]]                  # the cup's shaded side, its edge one gentle curve down the cylinder, straight through the tube
+in = "mark"
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.3
+clip = "cup"
+d = "M 138 100 C 142 140 141 176 134 210 L 190 210 L 190 100 Z"
+
 [[shape]]
 id = "rim"
 in = "mark"
 like = "rim-cut"
 
+[[shape]]                  # the inside wall, dark, which shows as a crescent behind the coffee
+id = "wall"
+in = "mark"
+like = "piece"
+shadow = false
+color = "hood-shade"
+d = "M 62 112 A 50 14 0 1 1 162 112 A 50 14 0 1 1 62 112 Z"
+
 [[shape]]
 id = "brew"
 in = "mark"
 like = "brew-cut"
+clip = "wall"
+
+[[shape]]                  # the coffee's shine, a long piece and a short one
+in = "mark"
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "bakelite-shine"
+stroke_width = 4.5
+clip = "wall"
+d = "M 78 119 A 40 9 0 0 1 104 112 M 112 111 L 114 111"
 
 [[shape]]                  # the tube's light along the band, then the tube
 in = "mark"
@@ -143,7 +172,7 @@ stroke_width = 6
 core = "#fff3cf"
 core_width = 2.2
 
-[form.small]               # the cup, a heavier handle, a heavier tube and the saucer, two broader curls, no shadow
+[form.small]               # the cup and its shade, its inside shown, a heavier handle, tube and saucer, two broader curls, no shadow
 height = 240
 under = 80
 
@@ -167,12 +196,29 @@ d = "M 163 124 C 216 114 218 180 158 178 L 160.5 156 C 188 158 188 140 166 142 Z
 [[form.small.shape]]
 like = "cup-cut"
 shadow = false
+id = "small-cup"
+
+[[form.small.shape]]       # the cup's shaded side
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.3
+clip = "small-cup"
+d = "M 138 100 C 142 140 141 176 134 210 L 190 210 L 190 100 Z"
 
 [[form.small.shape]]
 like = "rim-cut"
 
+[[form.small.shape]]       # the inside wall, a crescent behind the coffee
+id = "small-wall"
+like = "piece"
+shadow = false
+color = "hood-shade"
+d = "M 62 112 A 50 14 0 1 1 162 112 A 50 14 0 1 1 62 112 Z"
+
 [[form.small.shape]]
 like = "brew-cut"
+clip = "small-wall"
 
 [[form.small.shape]]
 like = "band-cut"
@@ -182,7 +228,7 @@ core = "#fff3cf"
 core_width = 2.4
 d = "M 60 136 A 55 18 0 0 0 164 136"
 
-[form.mark]                # the cup, its handle, its tube and one broad curl
+[form.mark]                # the cup and its shade, its handle, its inside, its tube and one broad curl
 height = 240
 under = 32
 
@@ -198,14 +244,31 @@ d = "M 162 122 C 220 110 222 184 156 184 L 159 156 C 186 158 186 142 166 144 Z"
 [[form.mark.shape]]
 like = "cup-cut"
 shadow = false
+id = "mark-cup"
 d = "M 52 112 L 58 180 C 60 200 86 208 112 208 C 138 208 164 200 166 180 L 172 112 Z"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.3
+clip = "mark-cup"
+d = "M 140 100 C 144 140 143 178 136 212 L 190 212 L 190 100 Z"
 
 [[form.mark.shape]]
 like = "rim-cut"
 d = "M 52 112 A 60 20 0 1 1 172 112 A 60 20 0 1 1 52 112 Z"
 
 [[form.mark.shape]]
+id = "mark-wall"
+like = "piece"
+shadow = false
+color = "hood-shade"
+d = "M 58 110 A 54 15 0 1 1 166 110 A 54 15 0 1 1 58 110 Z"
+
+[[form.mark.shape]]
 like = "brew-cut"
+clip = "mark-wall"
 d = "M 61 116 A 51 14 0 1 1 163 116 A 51 14 0 1 1 61 116 Z"
 
 [[form.mark.shape]]

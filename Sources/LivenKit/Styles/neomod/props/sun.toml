@@ -1,5 +1,5 @@
 # A sun in the neomod manner, standing true: a large round of yellow enamel, its shaded side a tone darker on the lower
-# right, cut as paper is, and a shine following its round at the upper left, a band with a dot past its end, and eight
+# right, cut as paper is, and a shine at its upper left, a long band and a short one on the diagonal in a tint of the yellow, and eight
 # separate orange rays around it, evenly spaced, each a short stout enamel bar throwing the hard shadow. Nothing lit:
 # a sun is a round glossy thing, and its two tones and its shine are its way.
 about = "a sun in the Neomod manner: a large round of yellow enamel with a shaded side on its lower right and a shine at its upper left, and eight separate orange rays around it, evenly spaced, each a short stout bar throwing the hard shadow"
@@ -24,15 +24,12 @@ shadow = false
 color = "yellow"
 at = [0, 0]
 
-[template.shine]
-kind = "path"
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal, in the enamel's tint
+kind = "rect"
 shadow = false
-box = [240, 240]
-at = [0, 0]
-size = [240, 240]
-fill = false
-stroke = "#fff6c9"
-cap = "round"
+radius = 4.5
+tilt = -45
+color = "yellow-shine"
 
 # ---- the rig, in the prop's own space, the box's center at the origin. The rays are jointed at the disc's center,
 # so `shine` turns them about it.
@@ -86,19 +83,17 @@ clip = "disc"
 at = [-9, -9]
 size = 136
 
-[[shape]]                  # the shine
+[[shape]]                  # the shine, a long band and a short one on the diagonal at the round's upper left
 in = "mark"
-like = "shine"
-stroke_width = 9
-d = "M 69.8 106.5 A 52 52 0 0 1 90.2 77.4"
+like = "band"
+at = [-30, -32]
+size = [38, 9]
 
 [[shape]]
 in = "mark"
-kind = "disc"
-shadow = false
-color = "#fff6c9"
-at = [-17.8, -48.9]
-size = 9
+like = "band"
+at = [-23, -15]
+size = [20, 9]
 
 [form.small]               # the round in its two tones and the eight rays heavier, no shadow
 height = 240
@@ -115,7 +110,7 @@ at = ["= 94 * sin(i * 45)", "= -94 * cos(i * 45)"]
 [[form.small.shape]]
 id = "small-disc"
 like = "round"
-color = "#a88e23"
+color = "yellow-shade"
 size = 136
 
 [[form.small.shape]]
@@ -123,6 +118,18 @@ like = "round"
 clip = "small-disc"
 at = [-12, -12]
 size = 136
+
+[[form.small.shape]]       # the shine, heavier
+like = "band"
+radius = 6.5
+at = [-32, -34]
+size = [42, 13]
+
+[[form.small.shape]]
+like = "band"
+radius = 6.5
+at = [-23, -12]
+size = [22, 13]
 
 [form.mark]                # the round and eight blunt rays, as heavy as they go
 height = 240

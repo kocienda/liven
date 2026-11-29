@@ -31,9 +31,8 @@ d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 
 like = "piece"
 shadow = false
 fill = false
-stroke = "#ffd9d2"
+stroke = "red-shine"
 cap = "round"
-opacity = 0.85
 
 # ---- the rig, in the prop's own space, the box's center at the origin. The flame stands on its foot; the inner
 # flame is jointed there too, inside the outer, so it leans with it and stretches up from it.
@@ -89,8 +88,7 @@ d = "M 60 168 C 58 146 64 134 74 120"
 in = "mark"
 kind = "disc"
 shadow = false
-color = "#ffd9d2"
-opacity = 0.85
+color = "red-shine"
 at = [-34, -18]
 size = 9
 
@@ -107,7 +105,7 @@ under = 80
 id = "small-outer"
 like = "outer-cut"
 shadow = false
-color = "#a51b20"
+color = "red-shade"
 
 [[form.small.shape]]
 like = "outer-cut"

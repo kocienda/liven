@@ -26,9 +26,9 @@ d = "M 10 44 C 10 138 60 190 152 190 L 152 222 L 232 162 L 152 102 L 152 134 C 1
 [template.shine]
 like = "piece"
 fill = false
-stroke = "#ffd9d2"
+stroke = "cream"
 cap = "round"
-opacity = 0.8
+opacity = 0.55
 
 [template.bezel]           # the black bezel the lamp stands in
 kind = "disc"

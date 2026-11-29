@@ -117,10 +117,13 @@ size = [14.5, 14.5]
 [[shape]]
 id = "badge"
 in = "mark"
-kind = "disc"
+kind = "star"
+points = 12
+inner = 0.8
+radius = 1.5
 color = "red"
 at = [-46, -24]
-size = 26
+size = [34, 34]
 
 [[shape]]
 id = "badge-count"
@@ -185,11 +188,14 @@ at = [-70, 4]
 size = 32
 
 [[form.small.shape]]
-kind = "disc"
+kind = "star"
+points = 12
+inner = 0.8
+radius = 2
 color = "red"
 shadow = false
 at = [-38, -28]
-size = 34
+size = [44, 44]
 
 [[form.small.shape]]
 like = "line"

@@ -61,7 +61,7 @@ tilt = -118
 
 [group.head]
 joint = [30, -10]
-tilt = -16
+tilt = 0
 in = "body"
 
 [group.eyes]
@@ -79,7 +79,7 @@ in = "body"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -24 }
+head = { tilt = -8 }
 wing = { tilt = -4 }
 
 [pose.perch]               # the perch, standing on one leg, is the flamingo as written
@@ -306,7 +306,7 @@ like = "part"
 shadow = false
 at = [30, -10]
 pivot = [30, -10]
-tilt = -16
+tilt = 0
 color = "pink"
 d = "M 136 108 C 154 90 154 74 140 62 C 124 48 128 22 148 14 C 148 8 156 3 166 3 C 178 3 186 12 186 21 C 186 32 178 40 166 40 C 162 40 158 38 156 36 C 152 42 154 48 162 52 C 182 68 182 92 162 112 Z"
 
@@ -315,7 +315,7 @@ like = "part"
 shadow = false
 at = [30, -10]
 pivot = [30, -10]
-tilt = -16
+tilt = 0
 color = "cream"
 d = "M 178 10 L 204 16 C 210 23 208 33 202 38 L 193 42 L 180 32 Z"
 
@@ -324,7 +324,7 @@ like = "part"
 shadow = false
 at = [30, -10]
 pivot = [30, -10]
-tilt = -16
+tilt = 0
 color = "black"
 d = "M 202 38 C 207 33 210 28 210 22 L 215 25 C 216 37 210 46 200 51 L 193 42 Z M 166 13 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"
 
@@ -357,7 +357,7 @@ like = "part"
 shadow = false
 at = [30, -10]
 pivot = [30, -10]
-tilt = -16
+tilt = 0
 color = "pink"
 d = "M 134 108 C 152 90 152 74 138 62 C 122 48 126 22 146 14 C 146 8 156 2 166 2 C 178 2 187 12 187 21 C 187 32 178 41 166 41 C 162 41 159 39 157 37 C 154 42 156 48 164 52 C 184 68 184 92 164 112 Z"
 
@@ -366,7 +366,7 @@ like = "part"
 shadow = false
 at = [30, -10]
 pivot = [30, -10]
-tilt = -16
+tilt = 0
 color = "cream"
 d = "M 178 8 L 206 15 C 212 23 210 35 203 40 L 193 44 L 180 34 Z"
 

@@ -117,10 +117,10 @@ size = 40
 in = "mark"
 like = "piece"
 fill = false
-stroke = "#ffd9d2"
+stroke = "cream"
 stroke_width = 8
 cap = "round"
-opacity = 0.85
+opacity = 0.55
 d = "M 76 66 A 46 46 0 0 1 101 36"
 
 [form.small]               # the tile plain, the pin with its shade and a larger hole

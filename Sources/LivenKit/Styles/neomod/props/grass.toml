@@ -26,7 +26,7 @@ d = "M 108 234 C 104 160 110 90 120 14 C 130 90 136 160 132 234 Z"
 
 [template.blade-half]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 d = "M 120 234 H 132 C 136 160 130 90 120 14 C 123 90 123 160 120 234 Z"
 
 # ---- the rig, in the prop's own space, the box's center at the origin

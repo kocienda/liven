@@ -40,8 +40,7 @@ size = 18
 [template.bladder-shine]
 kind = "disc"
 shadow = false
-color = "#ffffff"
-opacity = 0.6
+color = "brass-shine"
 size = 5
 
 # ---- the rig, in the prop's own space, the box's center at the origin
@@ -86,7 +85,7 @@ color = "#24573a"
 [[shape]]
 in = "stem-2"
 like = "left"
-color = "#3a8a58"
+color = "green"
 clip = "left"
 at = [-7, 0]
 
@@ -100,7 +99,7 @@ color = "#24573a"
 [[shape]]
 in = "stem-3"
 like = "right"
-color = "#3a8a58"
+color = "green"
 clip = "right"
 at = [-7, 0]
 
@@ -111,7 +110,7 @@ id = "middle"
 in = "stem-1"
 like = "middle"
 shadow = true
-color = "#2c6b45"
+color = "green-shade"
 
 [[shape]]
 in = "stem-1"
@@ -157,11 +156,11 @@ under = 80
 
 [[form.small.shape]]
 like = "left"
-color = "#3a8a58"
+color = "green"
 
 [[form.small.shape]]
 like = "right"
-color = "#3a8a58"
+color = "green"
 
 [[form.small.shape]]
 like = "middle"

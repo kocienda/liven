@@ -27,6 +27,13 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 
+[template.band]            # the body's shine, a band on the diagonal
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "hood-shine"
+
 # ---- the rig, in the prop's own space: the shackle's top at -107, the body's foot at 120
 
 [group.shackle]            # the shackle, at the foot of its right leg, which it swings about
@@ -59,6 +66,16 @@ id = "body"
 like = "body"
 at = [0, 52]
 size = [180, 136]
+
+[[shape]]                  # the body's shine, a long band and a short one on the diagonal at its upper left
+like = "band"
+at = [-56, 16]
+size = [40, 10]
+
+[[shape]]
+like = "band"
+at = [-48, 35]
+size = [22, 10]
 
 [[shape]]                  # the keyhole's light
 id = "glow"
@@ -110,6 +127,18 @@ radius = 6
 color = "amber"
 at = [0, 66]
 size = [20, 40]
+
+[[form.small.shape]]       # the shine, heavier
+like = "band"
+radius = 7
+at = [-60, 14]
+size = [42, 13]
+
+[[form.small.shape]]
+like = "band"
+radius = 7
+at = [-50, 36]
+size = [22, 13]
 
 [form.mark]                # the shackle, the body, the keyhole a round lamp
 height = 240

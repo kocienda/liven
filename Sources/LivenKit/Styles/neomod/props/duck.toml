@@ -62,7 +62,7 @@ in = "leg-near"
 
 [group.head]
 joint = [32, -8]
-tilt = -20
+tilt = 0
 in = "body"
 
 [group.eyes]
@@ -80,7 +80,7 @@ in = "body"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -30 }
+head = { tilt = -10 }
 tail = { tilt = 10 }
 
 [pose.perch]               # the perch, standing, is the duck as written
@@ -182,14 +182,14 @@ d = "M 62 146 L 20 112 L 30 102 L 72 128 Z"
 id = "shin-far-piece"
 in = "shin-far"
 like = "cut"
-color = "#c9861c"
+color = "orange-shade"
 d = "M 103 186 A 5 5 0 0 1 113 186 V 192 L 132 197 V 203 H 96 V 197 L 103 192 Z"
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "cut"
-color = "#c9861c"
+color = "orange-shade"
 d = "M 103 156 H 113 V 186 A 5 5 0 0 1 103 186 Z"
 
 [[shape]]
@@ -246,7 +246,7 @@ id = "beak-lower"
 in = "mouth"
 like = "cut"
 radius = 1
-color = "#d9a81c"
+color = "yellow-shade"
 d = "M 190 76 L 234 72 L 192 88 Z"
 
 [[shape]]
@@ -359,7 +359,7 @@ d = "M 146 88 H 200 V 190 H 152 C 162 156 160 120 146 88 Z"
 [[form.small.shape]]
 like = "cut"
 color = "green"
-tilt = -20
+tilt = 0
 at = [32, -8]
 pivot = [32, -8]
 d = "M 142 134 L 150 84 L 168 72 A 28 28 0 1 1 196 72 L 178 138 Z"
@@ -367,7 +367,7 @@ d = "M 142 134 L 150 84 L 168 72 A 28 28 0 1 1 196 72 L 178 138 Z"
 [[form.small.shape]]
 like = "cut"
 color = "yellow"
-tilt = -20
+tilt = 0
 at = [32, -8]
 pivot = [32, -8]
 d = "M 186 56 L 238 70 L 188 90 Z"
@@ -381,9 +381,7 @@ d = "M 140 104 C 116 104 82 120 52 150 C 98 154 136 136 140 104 Z"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [32, -8]
-pivot = [-24, 48]
-tilt = -20
+at = [56, -76]
 size = 20
 
 # ---- the mark: the body, the green head and neck, the bill and the orange legs
@@ -405,7 +403,7 @@ d = "M 36 148 C 44 98 104 82 150 92 C 184 100 190 140 168 162 C 140 184 66 186 3
 [[form.mark.shape]]
 like = "cut"
 color = "green"
-tilt = -20
+tilt = 0
 at = [32, -8]
 pivot = [32, -8]
 d = "M 140 136 L 148 82 L 166 70 A 30 30 0 1 1 198 70 L 180 140 Z"
@@ -413,7 +411,7 @@ d = "M 140 136 L 148 82 L 166 70 A 30 30 0 1 1 198 70 L 180 140 Z"
 [[form.mark.shape]]
 like = "cut"
 color = "yellow"
-tilt = -20
+tilt = 0
 at = [32, -8]
 pivot = [32, -8]
 d = "M 184 52 L 240 70 L 186 94 Z"

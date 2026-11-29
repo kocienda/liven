@@ -76,7 +76,7 @@ scale = [0.62, 0.62]
 
 [group.head]               # the adult's neck
 joint = [0, 36.6]
-tilt = -13
+tilt = -5
 
 [group.eyes]
 joint = [0, 4.4]
@@ -398,7 +398,7 @@ radius = 30
 color = "$skin"
 at = [0, 32]
 pivot = [0, 34]
-tilt = -13
+tilt = -5
 size = [60.1, 68.7]
 
 [[form.small.shape]]                  # its hair
@@ -408,7 +408,7 @@ radius = 3.2
 color = "bakelite"
 at = [0, 32]
 pivot = [0, 27.012]
-tilt = -13
+tilt = -5
 
 [[form.small.shape]]                  # its eyes
 kind = "disc"
@@ -417,7 +417,7 @@ each = 2
 color = "black"
 at = [0, 32]
 pivot = ["= 0 - (1.073 * (-12 + i * 24))", 27.6]
-tilt = -13
+tilt = -5
 size = 9.66
 
 [template.mark-cut]        # a head in the mark, its place given by `at`
@@ -474,7 +474,7 @@ like = "mark-face"
 color = "$skin"
 at = [0, -28]
 pivot = [0, 27.2]
-tilt = -13
+tilt = -5
 
 [[form.mark.shape]]                  # its hair
 like = "mark-cut"
@@ -483,4 +483,4 @@ radius = 3.4
 color = "bakelite"
 at = [0, -28]
 pivot = [0, -42.5]
-tilt = -13
+tilt = -5

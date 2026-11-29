@@ -1,7 +1,8 @@
-# An eye in the neomod manner: one cream enamel almond holding a round iris lit turquoise, a black pupil and a cream
-# glint, throwing the hard shadow. The lit iris is its one lit part. At `closed` a putty lid comes down over it, shown
+# An eye in the neomod manner: one cream enamel almond in two tones holding a round iris lit turquoise, a black pupil and a
+# shine of two pale bands, under a thin putty lid along its upper edge with a lash line and five lashes, and no brow,
+# throwing the hard shadow. The lit iris is its one lit part. At `closed` a putty lid comes down over it, shown
 # only inside the almond, with its lash line in black.
-about = "an eye in the Neomod manner: one cream enamel almond holding a round iris lit turquoise, a black pupil and a cream glint; closed, a putty lid comes down over it with its lash line in black"
+about = "an eye in the Neomod manner: one cream enamel almond in two tones holding a round iris lit turquoise, a black pupil and a shine, under a thin lid with five lashes; closed, a putty lid comes down over it with its lash line in black"
 category = "tech"
 label = "eye"
 height = 240
@@ -17,7 +18,7 @@ size = [240, 240]
 
 [template.almond]          # the eye's outline, wider than it is tall, pointed at its corners
 like = "piece"
-d = "M 20 120 C 60 60 180 60 220 120 C 180 180 60 180 20 120 Z"
+d = "M 8 134 C 52 60 188 60 232 134 C 188 200 52 200 8 134 Z"
 
 [template.lit]             # the turquoise lamp's gradient
 kind = "disc"
@@ -57,29 +58,78 @@ eyelid = { at = 0, dur = 0.3, by = [0, 100] }
 id = "white"
 in = "mark"
 like = "almond"
+color = "cream-shade"
+
+[[shape]]                  # the white lit, cut up and back over its shade
+in = "mark"
+like = "almond"
+shadow = false
 color = "cream"
+clip = "white"
+at = [-5, -8]
 
 [[shape]]                  # the iris, lit
 in = "iris"
 like = "lit"
-at = [0, 0]
-size = 80
+clip = "white"
+at = [0, 14]
+size = 112
 
 [[shape]]                  # the pupil
 in = "iris"
 kind = "disc"
 shadow = false
 color = "black"
-at = [0, 0]
-size = 36
+clip = "white"
+at = [0, 14]
+size = 50
 
-[[shape]]                  # the glint
+[[shape]]                  # the shine, a long piece and a short one
 in = "iris"
-kind = "disc"
+kind = "rect"
+radius = 4
+tilt = -45
 shadow = false
-color = "cream"
-at = [-14, -14]
-size = 16
+color = "#e4fffb"
+at = [-28, -6]
+size = [26, 8]
+
+[[shape]]
+in = "iris"
+kind = "rect"
+radius = 4
+tilt = -45
+shadow = false
+color = "#e4fffb"
+at = [-21, 8]
+size = [13, 8]
+
+[[shape]]                  # a thin lid along the upper edge, its lash line and five lashes
+in = "mark"
+like = "piece"
+shadow = false
+color = "plate"
+d = "M 8 134 C 52 60 188 60 232 134 C 188 86 52 86 8 134 Z"
+
+[[shape]]
+in = "mark"
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 8
+d = "M 10 133 C 53 86 187 86 230 133"
+
+[[shape]]
+in = "mark"
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 8
+d = "M 36 103 L 22 84 M 69 85 L 59 62 M 120 77 L 120 52 M 171 85 L 181 62 M 204 103 L 218 84"
 
 [[shape]]                  # the lid, putty, shown only inside the white
 in = "eyelid"
@@ -97,45 +147,108 @@ color = "black"
 clip = "white"
 d = "M 36 16 C 76 58 164 58 204 16 A 4 4 0 0 1 204 24 C 164 66 76 66 36 24 A 4 4 0 0 1 36 16 Z"
 
-[form.small]               # the almond and the iris lit with its pupil, no shadow
+[form.small]               # the almond in two tones, the iris lit with its pupil and shine, the lid and lashes heavier, no shadow
 height = 240
 under = 80
+
+[[form.small.shape]]
+id = "small-white"
+like = "almond"
+color = "cream-shade"
+shadow = false
 
 [[form.small.shape]]
 like = "almond"
 color = "cream"
 shadow = false
+clip = "small-white"
+at = [-6, -10]
 
 [[form.small.shape]]
 like = "lit"
-at = [0, 0]
-size = 88
+clip = "small-white"
+at = [0, 14]
+size = 120
 
 [[form.small.shape]]
 kind = "disc"
 shadow = false
 color = "black"
-at = [0, 0]
-size = 40
+clip = "small-white"
+at = [0, 14]
+size = 54
 
-[form.mark]                # the almond and the iris lit, heavier
+[[form.small.shape]]       # the shine, two bands
+kind = "rect"
+radius = 6
+tilt = -45
+shadow = false
+color = "#e4fffb"
+at = [-30, -6]
+size = [30, 12]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+tilt = -45
+shadow = false
+color = "#e4fffb"
+at = [-20, 12]
+size = [15, 12]
+
+[[form.small.shape]]       # the lid, its lash line and five lashes, heavier
+like = "piece"
+shadow = false
+color = "plate"
+d = "M 8 134 C 52 60 188 60 232 134 C 188 90 52 90 8 134 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 12
+d = "M 10 133 C 53 90 187 90 230 133"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 12
+d = "M 36 105 L 22 84 M 69 87 L 59 62 M 120 79 L 120 52 M 171 87 L 181 62 M 204 105 L 218 84"
+
+[form.mark]                # the almond, the iris lit with its pupil, the lid's line and three lashes, heavier
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "piece"
+id = "mark-white"
+like = "almond"
 color = "cream"
 shadow = false
-d = "M 12 120 C 56 52 184 52 228 120 C 184 188 56 188 12 120 Z"
 
 [[form.mark.shape]]
 like = "lit"
-at = [0, 0]
-size = 104
+clip = "mark-white"
+at = [0, 16]
+size = 128
 
 [[form.mark.shape]]
 kind = "disc"
 shadow = false
 color = "black"
-at = [0, 0]
-size = 44
+clip = "mark-white"
+at = [0, 16]
+size = 58
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 18
+d = "M 12 132 C 54 88 186 88 228 132 M 64 88 L 52 58 M 120 79 L 120 46 M 176 88 L 188 58"

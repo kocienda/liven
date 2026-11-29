@@ -1,7 +1,7 @@
 # A heart in the neomod manner, standing true: enamel in its paint, its shaded side a tone darker on the lower right,
-# cut as paper is, and a shine following the round of its left lobe, a band with a dot past its end. Nothing lit and
+# cut as paper is, and a shine on its left lobe, a long band and a short one on the diagonal. Nothing lit and
 # nothing turned: a heart is a round glossy thing, and its shade and its shine are its way. `paint` paints the enamel,
-# and the shade is the same enamel under a veil of black, so it follows the paint.
+# and the shade is the same enamel under a veil of black and the shine cream at part opacity, so both follow the paint.
 about = "a heart in the Neomod manner: true enamel in its paint, a shaded side on the lower right and a shine on its left lobe; `paint` paints the enamel"
 category = "signs"
 label = "heart"
@@ -22,12 +22,13 @@ size = [240, 240]
 like = "piece"
 d = "M 120 216 C 60 170 20 132 20 84 C 20 50 46 26 76 26 C 96 26 112 38 120 56 C 128 38 144 26 164 26 C 194 26 220 50 220 84 C 220 132 180 170 120 216 Z"
 
-[template.shine]
-like = "piece"
-fill = false
-stroke = "#ffd9d2"
-cap = "round"
-opacity = 0.85
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal: cream at part opacity,
+kind = "rect"              # a tint of whatever paint lies under it
+shadow = false
+radius = 5
+tilt = -45
+color = "cream"
+opacity = 0.55
 
 # ---- the rig, in the prop's own space, the heart's center at the origin
 
@@ -66,18 +67,15 @@ at = [-8, -7]
 
 [[shape]]                  # the shine
 in = "mark"
-like = "shine"
-stroke_width = 9
-d = "M 40 86 A 38 38 0 0 1 68 46"
+like = "band"
+at = [-58, -52]
+size = [40, 10]
 
 [[shape]]
 in = "mark"
-kind = "disc"
-shadow = false
-color = "#ffd9d2"
-opacity = 0.85
-at = [-36, -78]
-size = 9
+like = "band"
+at = [-50, -33]
+size = [22, 10]
 
 [form.small]               # the same heart, its shade cut deeper and its shine heavier, with no cast shadow
 height = 240
@@ -100,9 +98,16 @@ clip = "small-body"
 at = [-12, -10]
 
 [[form.small.shape]]
-like = "shine"
-stroke_width = 16
-d = "M 42 90 A 38 38 0 0 1 70 48"
+like = "band"
+radius = 7
+at = [-60, -54]
+size = [44, 14]
+
+[[form.small.shape]]
+like = "band"
+radius = 7
+at = [-50, -30]
+size = [24, 14]
 
 [form.mark]                # the heart in its paint with a heavy shine, as large as it goes
 height = 240
@@ -113,6 +118,13 @@ like = "body"
 color = "$paint"
 
 [[form.mark.shape]]
-like = "shine"
-stroke_width = 22
-d = "M 44 92 A 38 38 0 0 1 72 50"
+like = "band"
+radius = 9
+at = [-58, -54]
+size = [48, 18]
+
+[[form.mark.shape]]
+like = "band"
+radius = 9
+at = [-46, -26]
+size = [26, 18]

@@ -138,7 +138,7 @@ id = "body-piece"
 in = "body"
 like = "part"
 d = "M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
-color = "#b3ac98"
+color = "plate-shade"
 
 [[shape]]
 id = "body-lit"
@@ -290,7 +290,7 @@ size = 22
 [[form.small.shape]]
 like = "part"
 shadow = false
-color = "#b3ac98"
+color = "plate-shade"
 d = "M 74 172 C 74 142 102 128 126 138 C 146 148 150 176 140 194 L 136 204 H 188 V 214 H 100 V 200 C 86 194 74 186 74 172 Z"
 
 # ---- the mark: the wallaby as one putty cut, and its eye

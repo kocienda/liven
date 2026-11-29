@@ -24,7 +24,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 [template.pot]
 like = "piece"
@@ -68,7 +68,7 @@ leaf-3 = { at = 0.3, dur = 1.6, scale = 0.05 }
 in = "stem"
 like = "piece"
 fill = false
-stroke = "#2c6b45"
+stroke = "green-shade"
 stroke_width = 7
 cap = "round"
 d = "M 116 156 C 108 140 100 124 92 112 M 120 156 C 120 130 122 112 123 99 M 124 156 C 134 140 142 128 150 118"

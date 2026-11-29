@@ -35,8 +35,7 @@ size = 20
 [template.berry-shine]
 kind = "disc"
 shadow = false
-color = "#ffffff"
-opacity = 0.7
+color = "red-shine"
 size = 6
 
 # ---- the rig, in the prop's own space, the box's center at the origin
@@ -70,7 +69,7 @@ color = "#24573a"
 [[shape]]
 in = "crown"
 like = "back"
-color = "#3a8a58"
+color = "green"
 clip = "back"
 at = [-12, -12]
 
@@ -79,7 +78,7 @@ id = "front"
 in = "crown"
 like = "front"
 shadow = true
-color = "#2c6b45"
+color = "green-shade"
 
 [[shape]]
 in = "crown"
@@ -158,7 +157,7 @@ under = 80
 
 [[form.small.shape]]
 like = "back"
-color = "#3a8a58"
+color = "green"
 
 [[form.small.shape]]
 like = "front"

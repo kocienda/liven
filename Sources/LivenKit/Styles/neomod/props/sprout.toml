@@ -24,7 +24,7 @@ color = "#4ea06c"
 
 [template.shade-leaf]
 like = "piece"
-color = "#2c6b45"
+color = "green-shade"
 
 [template.soil]
 like = "piece"
@@ -95,7 +95,7 @@ shadow = true
 
 [[shape]]
 like = "piece"
-color = "#5a3520"
+color = "bakelite-shade"
 clip = "soil"
 d = "M 128 148 H 240 V 240 H 112 Z"
 

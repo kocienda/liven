@@ -48,6 +48,13 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
+[template.band]            # the top disc's shine, a band on the diagonal
+kind = "rect"
+shadow = false
+radius = 4
+tilt = -45
+color = "blue-shine"
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin: the discs numbered from the top
 
 [group.disc-1]
@@ -150,6 +157,18 @@ like = "lamp"
 at = [60, -48]
 size = 22
 
+[[shape]]                  # the top disc's shine, a long band and a short one on the diagonal at its left
+in = "disc-1"
+like = "band"
+at = [-62, -34]
+size = [30, 8]
+
+[[shape]]
+in = "disc-1"
+like = "band"
+at = [-55, -20]
+size = [16, 8]
+
 [[shape]]                  # the top
 id = "top"
 in = "disc-1"
@@ -216,6 +235,18 @@ size = 34
 like = "cap"
 size = [212, 56]
 at = [0, -106]
+
+[[form.small.shape]]       # the top disc's shine, heavier
+like = "band"
+radius = 5.5
+at = [-70, -58]
+size = [30, 11]
+
+[[form.small.shape]]
+like = "band"
+radius = 5.5
+at = [-60, -45]
+size = [15, 11]
 
 [form.mark]                # two discs, the top and the lamp, as heavy as they go
 height = 240

@@ -131,7 +131,7 @@ size = 12
 in = "mark"
 like = "piece"
 fill = false
-stroke = "#ffffff"
+stroke = "cream"
 stroke_width = 7
 cap = "round"
 opacity = 0.5
@@ -177,6 +177,15 @@ size = [100, 36]
 
 [[form.small.shape]]
 like = "cuff"
+
+[[form.small.shape]]       # the finger's shine, one straight piece down its length, heavier
+like = "piece"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = 11
+opacity = 0.5
+d = "M 83 26 L 81 74"
 
 [form.mark]                # the sleeve, the fist and the first finger, as heavy as they go
 height = 240

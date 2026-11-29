@@ -89,7 +89,7 @@ id = "cap"
 in = "crown"
 like = "cap"
 shadow = true
-color = "#b01e24"
+color = "red-shade"
 
 [[shape]]
 in = "crown"
@@ -132,18 +132,16 @@ size = 20
 in = "crown"
 like = "piece"
 fill = false
-stroke = "#ffffff"
+stroke = "red-shine"
 stroke_width = 8
 cap = "round"
-opacity = 0.55
 d = "M 34 106 C 40 76 60 52 84 42"
 
 [[shape]]
 in = "crown"
 kind = "disc"
 shadow = false
-color = "#ffffff"
-opacity = 0.55
+color = "red-shine"
 at = [-24, -86]
 size = 9
 
@@ -160,7 +158,7 @@ color = "cream"
 [[form.small.shape]]
 id = "small-cap"
 like = "cap"
-color = "#b01e24"
+color = "red-shade"
 
 [[form.small.shape]]
 like = "cap"

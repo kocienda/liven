@@ -1,6 +1,6 @@
 # The shield in Neomod, as enamel: a flat top with square shoulders and sides curving in to a point, standing true,
 # rimmed in cream and halved down its middle into a lit blue half and a navy half, the heart's precedent for a sign
-# that is not a board, with a shine down its lit half. Nothing on it is lit.
+# that is not a board, with a shine on its lit half, a long band and a short one on the diagonal in a tint of the blue. Nothing on it is lit.
 #
 # The rig: `mark` is the whole shield, about its middle.
 about = "a shield in the Neomod manner: a flat top with square shoulders and sides curving in to a point, standing true, rimmed in cream and halved into a lit blue and a navy half, with a shine"
@@ -44,6 +44,13 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.6
 mark = [{ at = 0, dur = 0.6, by = [0, -14] }, { at = 0.25, dur = 0.3, scale = 1.06 }]
 
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal, in the blue's tint
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "blue-shine"
+
 # ---- the rim, the lit face, its shaded half and the shine
 
 [[shape]]
@@ -65,24 +72,17 @@ color = "navy"
 
 [[shape]]
 in = "mark"
-like = "piece"
-fill = false
-stroke = "#ffffff"
-stroke_width = 9
-cap = "round"
-opacity = 0.5
-d = "M 70 76 L 70 104 C 70 136 84 160 102 178"
+like = "band"
+at = [-42, -58]
+size = [44, 10]
 
 [[shape]]
 in = "mark"
-kind = "disc"
-shadow = false
-color = "#ffffff"
-opacity = 0.5
-at = [-50, -66]
-size = 10
+like = "band"
+at = [-36, -39]
+size = [24, 10]
 
-[form.small]               # the rim, the face and its halves, with no shadow or shine
+[form.small]               # the rim, the face and its halves and a heavier shine, with no shadow
 height = 240
 under = 80
 
@@ -97,6 +97,18 @@ color = "blue"
 [[form.small.shape]]
 like = "half"
 color = "navy"
+
+[[form.small.shape]]
+like = "band"
+radius = 7
+at = [-44, -60]
+size = [46, 14]
+
+[[form.small.shape]]
+like = "band"
+radius = 7
+at = [-35, -36]
+size = [26, 14]
 
 [form.mark]                # the shield in its two halves
 height = 240
