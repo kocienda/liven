@@ -17,6 +17,9 @@ final class CastRigTests: XCTestCase {
         let ownWords: [String]
         /// The gaits that carry the member along the ground, each stating its `stride` in every style.
         var strides: [String] = []
+        /// The poses a style's member adds beside the contract's, by style: Neomod's cat and dog rest standing and
+        /// carry their sitting drawing as `sit`, which no scene written for the other styles names.
+        var ownPoses: [String: [String]] = [:]
     }
 
     /// The members rigged so far, in the reference's order.
@@ -304,9 +307,9 @@ final class CastRigTests: XCTestCase {
         Row(name: "flamingo", kind: "Animal", parts: CastRigTests.bird.filter { $0 != "tail" }, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
         Row(name: "rooster", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
         // The dog's `body` holds every other part, so its walk lifts and lowers the whole dog with the stride.
-        Row(name: "dog", kind: "Animal", parts: ["body", "head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: [], strides: ["walk"]),
+        Row(name: "dog", kind: "Animal", parts: ["body", "head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: [], strides: ["walk"], ownPoses: ["neomod": ["sit"]]),
         // The cat stands on four legs to walk, where it sat; its `body` holds every other part, as the dog's does.
-        Row(name: "cat", kind: "Animal", parts: ["body", "head", "eyes", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: [], strides: ["walk"]),
+        Row(name: "cat", kind: "Animal", parts: ["body", "head", "eyes", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: [], strides: ["walk"], ownPoses: ["neomod": ["sit"]]),
         // The clownfish rests afloat with no ground; `fin` is its pectoral fin, which rows as it swims.
         Row(name: "clownfish", kind: "Animal", parts: ["body", "eyes", "tail", "fin"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "swim"], params: [], ownWords: [], strides: ["swim"]),
         // The wallaby stands upright on its hind legs, its tail a prop; `hop` moves both hind legs together.
@@ -457,7 +460,7 @@ final class CastRigTests: XCTestCase {
                 XCTAssertEqual(prop.params.sorted(), row.params.sorted(), here)
                 XCTAssertEqual(prop.parts.sorted(), row.parts.sorted(), here)
                 XCTAssertEqual(prop.slots.map(\.name).sorted(), row.slots.sorted(), here)
-                XCTAssertEqual(prop.poses.sorted(), row.poses.sorted(), here)
+                XCTAssertEqual(prop.poses.sorted(), (row.poses + row.ownPoses[style, default: []]).sorted(), here)
                 XCTAssertEqual(prop.gestures.sorted(), row.gestures.sorted(), here)
                 XCTAssertEqual(prop.strides.keys.sorted(), row.strides.sorted(), "\(here): the gaits that state a stride")
             }

@@ -1,4 +1,11 @@
-about = "a sunflower in the Neomod manner: a big head of twelve yellow enamel petals over twelve orange ones round a lit amber lamp in a black bezel, its one lit part, on a tall green stem with two green leaves, every enamel piece throwing the hard shadow; rigged to sway in the wind and grow, with a closed bud and a wilt"
+# The sunflower in Neomod, drawn bold: a big head filling the top of its box, a ring of orange petals behind a ring of
+# yellow ones, each yellow petal split down its middle into a lit half and a shaded one, round a broad brown center
+# in two tones with a shine, on a tall stem with one swoop in it and two big leaves each split down its rib. Nothing
+# on it is lit by a lamp. The foot of its stem stands on y = 114 as every plant's does.
+#
+# The rig: every part in the `stem`, jointed at the foot, each leaf where it leaves the stem and the `bloom` at its
+# neck. `bud` shows a shut bud in green sepals in place of the head; `wilt` hangs the head over from its neck.
+about = "a sunflower in the Neomod manner: a big head of yellow petals in two tones over a ring of orange ones round a broad brown center with a shine, on a tall swooping stem with two big split leaves; rigged to sway in the wind and grow, with a closed bud and a wilt"
 category = "plants"
 label = "sunflower"
 height = 240
@@ -6,51 +13,31 @@ lines = "scale"
 
 [params]
 
-# The sunflower in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stem at y = 114
-# as every plant's, the head centered at [0, -31.71], in solid enamel with no line, every piece throwing the one hard
-# shadow straight down. The center is its one lit part, a lamp lit amber in a black bezel with no shadow of its own;
-# the petals are yellow over orange, the stem and leaves green. The rig is Tooled's: every part in the `stem`,
-# jointed at the foot, each leaf where it leaves the stem and the `bloom` at the neck.
-
-[template.petal]
+[template.piece]
 kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "#2c6b45"
+
+[template.petal]           # a pointed petal, its tip at the top
+kind = "path"
+shadow = false
 box = [56, 130]
 d = "M 28 0 C 54 44 52 96 28 130 C 4 96 2 44 28 0 Z"
-size = [24, 55.71]
+size = [28, 46]
 
-[template.stem]            # the stem and its leaves, written in a 200 × 300 box
-kind = "path"
-box = [200, 300]
-at = [0, 49.71]
-size = [85.71, 128.57]
-
-[template.head]            # a piece of the bud, written in a 560 box: its own space plus 280
-kind = "path"
-box = [560, 560]
-size = [240.016, 240.016]
-at = [0, 0]
-
-[template.lamp]            # the center, a lamp lit amber
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-at = [0, -31.71]
-
-[template.halo]            # the lamp's small glow, on its bezel
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#ffd76a66"], [1, "#ffd76a00"]], radial = true }
-at = [0, -31.71]
-
-[template.seam]            # a leaf's midrib, a thin seam in the navy, as a hand's crease is
-kind = "path"
-box = [200, 300]
-shadow = false
-at = [0, 49.71]
-size = [85.71, 128.57]
-stroke = "hood"
-stroke_width = 1.6
-cap = "round"
+[template.petal-half]
+like = "petal"
+d = "M 28 0 C 54 44 52 96 28 130 Z"
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -69,15 +56,15 @@ in = "stem"
 joint = [0, -12.86]
 in = "stem"
 
-[pose.bud]                 # the open head gone and the shut bud in its place, bowed a little, the leaves held up
-bloom = { tilt = 14 }
+[pose.bud]                 # the open head gone and the shut bud in its place, the leaves held up
 bud = { opacity = 1 }
 bud-sepals = { opacity = 1 }
 petals-back = { opacity = 0 }
 petals-front = { opacity = 0 }
+petal-shades = { opacity = 0 }
 center = { opacity = 0 }
-lamp = { opacity = 0 }
-halo = { opacity = 0 }
+center-lit = { opacity = 0 }
+shine = { opacity = 0 }
 leaf-1 = { tilt = 8 }
 leaf-2 = { tilt = -8 }
 
@@ -101,165 +88,159 @@ leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
 leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
 bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
 
-# ---- stem and leaves
+# ---- the stem, one swoop, and the two leaves, each lit and then its shaded half
 
 [[shape]]
 in = "stem"
-like = "stem"
-d = "M 91 0 H 109 V 300 H 91 Z"
-color = "green"
+like = "shade-leaf"
+shadow = true
+d = "M 113 100 C 110 150 130 190 113 234 L 127 234 C 144 190 126 150 127 100 Z"
 
 [[shape]]
 in = "leaf-1"
-like = "stem"
-d = "M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z"
-color = "green"
+like = "lit-leaf"
+shadow = true
+d = "M 120 180 C 92 196 44 186 22 146 C 66 130 106 148 120 180 Z"
 
 [[shape]]
 in = "leaf-1"
-like = "seam"
-d = "M 30 90 C 54 116 76 140 94 162"
+like = "shade-leaf"
+d = "M 120 180 C 92 196 44 186 22 146 C 58 162 92 172 120 180 Z"
 
 [[shape]]
 in = "leaf-2"
-like = "stem"
-d = "M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
-color = "green"
+like = "lit-leaf"
+shadow = true
+d = "M 120 200 C 148 216 196 206 218 166 C 174 150 134 168 120 200 Z"
 
 [[shape]]
 in = "leaf-2"
-like = "seam"
-d = "M 170 140 C 146 166 124 190 106 212"
+like = "shade-leaf"
+d = "M 120 200 C 148 216 196 206 218 166 C 182 182 148 192 120 200 Z"
 
 # ---- the bud, clear but at `bud`: a yellow tip shut in green sepals
 
 [[shape]]
 id = "bud"
 in = "bloom"
-like = "head"
-d = "M 280 250 C 246 232 250 168 280 144 C 310 168 314 232 280 250 Z"
+like = "piece"
+shadow = true
 color = "yellow"
 opacity = 0
+d = "M 120 112 C 90 104 88 62 120 32 C 152 62 150 104 120 112 Z"
 
 [[shape]]
 id = "bud-sepals"
 in = "bloom"
-like = "head"
-d = "M 280 250 C 240 240 234 196 250 170 C 260 194 268 204 276 208 C 274 186 278 168 284 156 C 290 174 292 192 290 208 C 298 200 308 190 312 172 C 326 198 320 238 280 250 Z"
-color = "green"
+like = "lit-leaf"
 opacity = 0
+d = "M 120 114 C 86 110 80 80 92 58 C 100 76 110 88 120 90 C 130 88 140 76 148 58 C 160 80 154 110 120 114 Z"
 
-# ---- the head: the back ring orange, the front ring yellow, the center a lamp in its bezel
+# ---- the head: the orange ring behind, the yellow ring with its shaded halves, the brown center and its shine
 
 [[shape]]
 id = "petals-back"
 in = "bloom"
 like = "petal"
-each = 12
+shadow = true
+each = 14
 color = "orange"
-at = "= [0, -31.71] + polar(48, i * 30 + 15)"
-tilt = "= i * 30 + 105"
+at = "= [0, -52] + polar(46, i * 360 / 14 + 360 / 28)"
+tilt = "= i * 360 / 14 + 360 / 28 + 90"
 
 [[shape]]
 id = "petals-front"
 in = "bloom"
 like = "petal"
-each = 12
+each = 14
 color = "yellow"
-at = "= [0, -31.71] + polar(42.86, i * 30)"
-tilt = "= i * 30 + 90"
+at = "= [0, -52] + polar(44, i * 360 / 14)"
+tilt = "= i * 360 / 14 + 90"
+
+[[shape]]
+id = "petal-shades"
+in = "bloom"
+like = "petal-half"
+each = 14
+color = "black"
+opacity = 0.16
+at = "= [0, -52] + polar(44, i * 360 / 14)"
+tilt = "= i * 360 / 14 + 90"
 
 [[shape]]
 id = "center"
 in = "bloom"
 kind = "disc"
-color = "black"
-at = [0, -31.71]
-size = 56.57
+shadow = true
+color = "#4a2c18"
+at = [0, -52]
+size = 62
 
 [[shape]]
-id = "halo"
+id = "center-lit"
 in = "bloom"
-like = "halo"
-size = 56
+kind = "disc"
+shadow = false
+color = "bakelite"
+clip = "center"
+at = [-6, -58]
+size = 58
 
 [[shape]]
-id = "lamp"
+id = "shine"
 in = "bloom"
-like = "lamp"
-size = 46.29
+kind = "rect"
+shadow = false
+radius = 3
+tilt = -45
+color = "#ffffff"
+opacity = 0.5
+at = [-12, -66]
+size = [20, 6]
 
-[form.small]               # for a use under 80 px: eight broader petals a ring round the center, the stem and leaves;
-height = 240               # no shadow and no halo
+# ---- the small form: the stem and leaves in one green, ten broad yellow petals, the center; no shadow
+
+[form.small]
+height = 240
 under = 80
 
 [[form.small.shape]]
-like = "stem"
-shadow = false
-d = "M 89 0 H 111 V 300 H 89 Z"
-color = "green"
-
-[[form.small.shape]]
-like = "stem"
-shadow = false
-d = "M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
-color = "green"
+like = "lit-leaf"
+d = "M 111 100 C 108 150 128 190 111 234 L 129 234 C 146 190 128 150 129 100 Z M 120 180 C 92 196 44 186 22 146 C 66 130 106 148 120 180 Z M 120 200 C 148 216 196 206 218 166 C 174 150 134 168 120 200 Z"
 
 [[form.small.shape]]
 like = "petal"
-shadow = false
-each = 8
-color = "orange"
-size = [30, 60]
-at = "= [0, -31.71] + polar(48, i * 45 + 22.5)"
-tilt = "= i * 45 + 112.5"
-
-[[form.small.shape]]
-like = "petal"
-shadow = false
-each = 8
+each = 10
 color = "yellow"
-size = [30, 60]
-at = "= [0, -31.71] + polar(42.86, i * 45)"
-tilt = "= i * 45 + 90"
+size = [30, 50]
+at = "= [0, -52] + polar(44, i * 36)"
+tilt = "= i * 36 + 90"
 
 [[form.small.shape]]
 kind = "disc"
 shadow = false
-color = "black"
-at = [0, -31.71]
-size = 58.29
+color = "bakelite"
+at = [0, -52]
+size = 64
 
-[[form.small.shape]]
-like = "lamp"
-size = 46.29
-
-[form.mark]                # for a use under 32 px: the head alone of six blunt petals round its center, on a stub
-height = 240               # of stem
+[form.mark]                # the head alone, a yellow ring round its center, on a stub of stem
+height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "stem"
-shadow = false
-d = "M 86 40 H 114 V 300 H 86 Z"
-color = "green"
-
-[[form.mark.shape]]
-like = "petal"
-shadow = false
-each = 6
-color = "yellow"
-size = [47.14, 68.57]
-at = "= [0, -31.71] + polar(47.14, i * 60)"
-tilt = "= i * 60 + 90"
+like = "lit-leaf"
+d = "M 108 100 H 132 V 234 H 108 Z"
 
 [[form.mark.shape]]
 kind = "disc"
 shadow = false
-color = "black"
-at = [0, -31.71]
-size = 68.57
+color = "yellow"
+at = [0, -50]
+size = 136
 
 [[form.mark.shape]]
-like = "lamp"
-size = 51.43
+kind = "disc"
+shadow = false
+color = "bakelite"
+at = [0, -50]
+size = 68

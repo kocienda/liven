@@ -1,8 +1,8 @@
-# A memory stick in the neomod manner: a long slim putty body cut on a tilt with a navy grip panel and a navy round by
+# A memory stick in the neomod manner: a long slim putty body with slanted ends, a navy grip panel and a navy round by
 # its steel connector, which has two black holes, and its navy cap lying level beside it below until it is capped. It
-# has no footing, so its one way is a turn: the stick rests turned 15° about the body's middle, its connector up to the
-# right, and `capped` puts the cap on the turned connector. It carries no light.
-about = "a memory stick in the Neomod manner: a long slim putty body with a navy grip panel and a navy round by its steel connector, turned 15° with its connector up to the right, and its navy cap lying beside it until it is capped"
+# stands true, its body in two tones, the connector to the right, and `capped` puts the cap on the connector. It
+# carries no light.
+about = "a memory stick in the Neomod manner: a long slim putty body with a navy grip panel and a navy round by its steel connector, standing true with its connector to the right, its body in two tones, and its navy cap lying beside it until it is capped"
 category = "tech"
 label = "memory-stick"
 height = 240
@@ -19,7 +19,6 @@ color = "plate"
 
 [group.case]               # the body and its connector, about the body's middle, resting turned
 joint = [-26, -28]
-tilt = -15
 
 [group.lamp]               # the round by the connector, where the lamp was
 joint = [28, -28]
@@ -29,7 +28,7 @@ in = "case"
 joint = [40, 40]
 
 [pose.capped]              # the cap on the turned connector, its open end against the body
-cap = { at = [73.5, -54.7], tilt = -15 }
+cap = { at = [77, -28] }
 
 [gesture.blink]            # the round dims and comes back, twice
 span = 0.8
@@ -64,7 +63,16 @@ size = [7, 7]
 id = "body"
 in = "case"
 like = "body"
+color = "#b3ab95"
 at = [-26, -28]
+size = [152, 54]
+
+[[shape]]                  # the body lit, cut up and back over its shade
+in = "case"
+like = "body"
+shadow = false
+clip = "body"
+at = [-32, -34]
 size = [152, 54]
 
 [[shape]]
@@ -120,7 +128,6 @@ color = "steel"
 shadow = false
 at = [-26, -28]
 pivot = [-100, 2]
-tilt = -15
 size = [52, 38]
 
 [[form.small.shape]]
@@ -128,7 +135,6 @@ like = "body"
 shadow = false
 at = [-26, -28]
 pivot = [0, 2]
-tilt = -15
 size = [152, 66]
 
 [[form.small.shape]]
@@ -150,7 +156,6 @@ color = "steel"
 shadow = false
 at = [-26, -28]
 pivot = [-114, -28]
-tilt = -15
 size = [56, 56]
 
 [[form.mark.shape]]
@@ -158,6 +163,5 @@ like = "body"
 shadow = false
 at = [-26, -28]
 pivot = [4, -28]
-tilt = -15
 size = [180, 92]
 

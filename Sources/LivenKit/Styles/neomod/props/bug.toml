@@ -1,7 +1,9 @@
-# A bug in the neomod manner: a beetle seen from above, two halves of cream enamel shell parted down its back over a
-# black underbody, six thin black legs and two feelers, and a black head with a turquoise lamp lit in it, its one lit
-# part.
-about = "a bug in the Neomod manner: a beetle seen from above, two halves of cream enamel shell parted down its back over a black body, six thin black legs, two feelers, and a black head with a turquoise lamp lit in it"
+# A bug in the neomod manner, standing true: a beetle seen from above and drawn large, a dome of red enamel shell in
+# two halves parted down its back over a black underbody, the shell's shaded side a tone darker on the lower right,
+# cut as paper is, a shine following the round of its left half with a dot past its end, one black spot on each half,
+# six stout black legs, two feelers and a black head. Nothing lit: a beetle's shell is a round glossy thing, and its
+# two tones and its shine are its way.
+about = "a bug in the Neomod manner: a beetle seen from above, a dome of red enamel shell in two halves parted down its back over a black body, shaded on its lower right with a shine on its left half, a black spot on each half, six stout black legs, two feelers and a black head"
 category = "tech"
 label = "bug"
 height = 240
@@ -13,13 +15,13 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-[template.leg]             # a leg or a feeler, a thin black line
+[template.leg]             # a leg or a feeler, a stout black line
 kind = "path"
 fill = false
 cap = "round"
 join = "round"
 stroke = "black"
-stroke_width = 9
+stroke_width = 12
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
@@ -27,10 +29,12 @@ size = [240, 240]
 [template.round]
 kind = "disc"
 
-[template.lamp]
-kind = "disc"
+[template.shade]           # the shell's shaded side, a veil of black over the enamel
+like = "piece"
 shadow = false
-color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+color = "black"
+opacity = 0.26
+d = "M 164 110 C 170 121 173 133 173 146 C 173 184 153 207 125 209 V 197 C 146 195 161 176 161 146 C 161 133 162 121 164 110 Z M 115 209 C 99 208 86 200 77 187 C 88 195 101 198 115 197 Z"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -39,10 +43,10 @@ joint = [0, 0]
 
 [group.feelers]            # the two feelers, about where they leave the head
 in = "mark"
-joint = [0, -58]
+joint = [0, -74]
 
 [gesture.pulse]            # the bug swells and comes back
-mark = { at = 0, dur = 0.5, scale = 1.1 }
+mark = { at = 0, dur = 0.5, scale = 1.06 }
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
@@ -52,143 +56,145 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.5
 feelers = { at = 0, dur = 0.5, tilt = 10, wave = "swing", count = 2 }
 
-# ---- the feelers and the legs, then the body and the two halves of the shell, then the head and its lamp
+# ---- the feelers and the legs, then the body and the two halves of the shell with their shade, spots and shine,
+# then the head
 
 [[shape]]
 id = "feeler-lines"
 in = "feelers"
 like = "leg"
-stroke_width = 7
-d = "M 112 62 L 92 30 M 128 62 L 148 30"
+stroke_width = 8
+d = "M 110 48 L 90 18 M 130 48 L 150 18"
 
 [[shape]]
 id = "legs"
 in = "mark"
 like = "leg"
-d = "M 86 112 L 48 86 M 80 140 L 38 140 M 86 168 L 48 194 M 154 112 L 192 86 M 160 140 L 202 140 M 154 168 L 192 194"
+d = "M 78 112 L 38 86 M 68 146 L 26 146 M 78 180 L 38 208 M 162 112 L 202 86 M 172 146 L 214 146 M 162 180 L 202 208"
 
 [[shape]]
 id = "body"
 in = "mark"
 like = "piece"
 color = "black"
-d = "M 120 84 C 90 84 72 106 72 140 C 72 174 92 198 120 198 C 148 198 168 174 168 140 C 168 106 150 84 120 84 Z"
+d = "M 120 76 C 84 76 60 106 60 146 C 60 190 86 216 120 216 C 154 216 180 190 180 146 C 180 106 156 76 120 76 Z"
 
 [[shape]]
 id = "shell-left"
 in = "mark"
 like = "piece"
-color = "cream"
-d = "M 116 90 C 94 92 78 110 78 140 C 78 170 94 190 116 192 Z"
+shadow = false
+color = "red"
+d = "M 115 84 C 87 86 67 110 67 146 C 67 184 87 207 115 209 Z"
 
 [[shape]]
 id = "shell-right"
 in = "mark"
 like = "piece"
-color = "cream"
-d = "M 124 90 C 146 92 162 110 162 140 C 162 170 146 190 124 192 Z"
+shadow = false
+color = "red"
+d = "M 125 84 C 153 86 173 110 173 146 C 173 184 153 207 125 209 Z"
 
-[[shape]]                  # the head, its light, the lamp
+[[shape]]
+id = "shade"
+in = "mark"
+like = "shade"
+
+[[shape]]
+id = "spots"
+in = "mark"
+like = "piece"
+shadow = false
+color = "black"
+d = "M 92 132 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0 Z M 146 166 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0 Z"
+
+[[shape]]                  # the shine on the left half
+id = "shine"
+in = "mark"
+like = "leg"
+shadow = false
+stroke = "#ffd9d2"
+stroke_width = 8
+opacity = 0.85
+d = "M 77 150 C 77 128 84 112 96 102"
+
+[[shape]]
+in = "mark"
+like = "round"
+shadow = false
+color = "#ffd9d2"
+opacity = 0.85
+at = [-12, -25]
+size = 8
+
+[[shape]]
 id = "head"
 in = "mark"
 like = "round"
 color = "black"
-at = [0, -46]
-size = 44
+at = [0, -56]
+size = 54
 
-[[shape]]
-id = "halo"
-in = "mark"
-like = "round"
-shadow = false
-color = { stops = [[0, "#3fd0c299"], [1, "#3fd0c200"]], radial = true }
-opacity = 0.35
-at = [0, -46]
-size = 72
-
-[[shape]]
-id = "lamp"
-in = "mark"
-like = "lamp"
-at = [0, -46]
-size = 26
-
-[form.small]               # the bug, its legs heavier, the split wider, with a larger lamp and no light or shadow
+[form.small]               # the bug, its legs heavier, the split wider, the shell in its two tones, no shine or shadow
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "leg"
 shadow = false
-stroke_width = 13
-d = "M 112 62 L 92 30 M 128 62 L 148 30 M 86 112 L 48 86 M 80 140 L 38 140 M 86 168 L 48 194 M 154 112 L 192 86 M 160 140 L 202 140 M 154 168 L 192 194"
+stroke_width = 16
+d = "M 110 48 L 92 22 M 130 48 L 148 22 M 78 112 L 40 88 M 68 146 L 28 146 M 78 180 L 40 206 M 162 112 L 200 88 M 172 146 L 212 146 M 162 180 L 200 206"
 
 [[form.small.shape]]
 like = "piece"
 shadow = false
 color = "black"
-d = "M 120 82 C 88 82 70 106 70 140 C 70 176 90 200 120 200 C 150 200 170 176 170 140 C 170 106 152 82 120 82 Z"
+d = "M 120 76 C 84 76 60 106 60 146 C 60 190 86 216 120 216 C 154 216 180 190 180 146 C 180 106 156 76 120 76 Z"
 
 [[form.small.shape]]
 like = "piece"
 shadow = false
-color = "cream"
-d = "M 114 92 C 94 94 80 112 80 140 C 80 168 94 188 114 190 Z"
+color = "red"
+d = "M 113 86 C 87 88 69 112 69 146 C 69 182 87 205 113 207 Z"
 
 [[form.small.shape]]
 like = "piece"
 shadow = false
-color = "cream"
-d = "M 126 92 C 146 94 160 112 160 140 C 160 168 146 188 126 190 Z"
+color = "#a51b20"
+d = "M 127 86 C 153 88 171 112 171 146 C 171 182 153 205 127 207 Z"
 
 [[form.small.shape]]
 like = "round"
 shadow = false
 color = "black"
-at = [0, -46]
-size = 50
+at = [0, -56]
+size = 58
 
-[[form.small.shape]]
-like = "lamp"
-at = [0, -46]
-size = 32
-
-[form.mark]                # the bug as heavy as it goes, and the lamp as large
+[form.mark]                # the bug as heavy as it goes
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "leg"
 shadow = false
-stroke_width = 16
-d = "M 112 62 L 96 34 M 128 62 L 144 34 M 86 112 L 52 90 M 80 140 L 42 140 M 86 168 L 52 190 M 154 112 L 188 90 M 160 140 L 198 140 M 154 168 L 188 190"
+stroke_width = 20
+d = "M 80 112 L 44 90 M 70 146 L 32 146 M 80 180 L 44 204 M 160 112 L 196 90 M 170 146 L 208 146 M 160 180 L 196 204"
 
 [[form.mark.shape]]
 like = "piece"
 shadow = false
 color = "black"
-d = "M 120 82 C 88 82 70 106 70 140 C 70 176 90 200 120 200 C 150 200 170 176 170 140 C 170 106 152 82 120 82 Z"
+d = "M 120 76 C 84 76 60 106 60 146 C 60 190 86 216 120 216 C 154 216 180 190 180 146 C 180 106 156 76 120 76 Z"
 
 [[form.mark.shape]]
 like = "piece"
 shadow = false
-color = "cream"
-d = "M 112 94 C 94 96 82 114 82 140 C 82 166 94 186 112 188 Z"
-
-[[form.mark.shape]]
-like = "piece"
-shadow = false
-color = "cream"
-d = "M 128 94 C 146 96 158 114 158 140 C 158 166 146 186 128 188 Z"
+color = "red"
+d = "M 111 88 C 87 90 71 114 71 146 C 71 180 87 203 111 205 Z M 129 88 C 153 90 169 114 169 146 C 169 180 153 203 129 205 Z"
 
 [[form.mark.shape]]
 like = "round"
 shadow = false
 color = "black"
-at = [0, -46]
-size = 54
-
-[[form.mark.shape]]
-like = "lamp"
-at = [0, -46]
-size = 38
+at = [0, -56]
+size = 62

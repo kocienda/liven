@@ -1,0 +1,69 @@
+# The shield and the star both ways, for the brief's open question: on the left as enamel with a shine, the cast's
+# drawing, and on the right lit, the earlier tube drawing stood true (`shield-neon`, `star-neon` in `props/`), at
+# 200 px and at 64 px.
+
+size = [1280, 760]
+
+[style]
+name = "neomod"
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1100, 15]
+
+[[shape]]
+like = "caption"
+text = "enamel with a shine (landed)"
+at = [80, 40]
+
+[[shape]]
+like = "caption"
+text = "lit, stood true"
+at = [700, 40]
+
+[[shape]]
+prop = "shield"
+at = [200, 230]
+size = 200
+
+[[shape]]
+prop = "star"
+at = [460, 230]
+size = 200
+
+[[shape]]
+prop = "shield-neon"
+at = [820, 230]
+size = 200
+
+[[shape]]
+prop = "star-neon"
+at = [1080, 230]
+size = 200
+
+[[shape]]
+prop = "shield"
+at = [200, 520]
+size = 64
+
+[[shape]]
+prop = "star"
+at = [460, 520]
+size = 64
+
+[[shape]]
+prop = "shield-neon"
+at = [820, 520]
+size = 64
+
+[[shape]]
+prop = "star-neon"
+at = [1080, 520]
+size = 64

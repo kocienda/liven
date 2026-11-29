@@ -1,42 +1,48 @@
-about = "a sprout in the Neomod manner: a short curved green enamel stem rising from a small bakelite mound of soil on the ground, two round green seed leaves opened at its top in a V, each seamed in navy, every piece throwing the hard shadow, the stem leaning 20° from the soil, its one way, with no bud, the whole smaller than its box; rigged to sway in the wind and grow, the member for something beginning"
+# The sprout in Neomod, drawn bold: two big seed leaves, one larger and lower, one smaller and higher, each split down
+# its rib into a lit half and a shaded half, on a stem with a swoop, out of a mound of bakelite soil cut as a wedge
+# with its shaded side. It fills its box, stands true and carries no light: its leaves and its swoop are its way. The
+# foot of the soil stands on y = 114 as every plant's does.
+#
+# The rig: the soil is in no part; the stem is jointed at the foot line under the soil, so `grow` brings it up out of
+# the mound, and each seed leaf at the stem's top.
+about = "a sprout in the Neomod manner: two big split seed leaves on a swooping stem, out of a wedge of soil with its shaded side"
 category = "plants"
 label = "sprout"
 height = 240
 lines = "scale"
 
-[params]
-
-# The sprout in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its mound at
-# y = 114 as every plant's, in solid enamel with no line, every piece throwing the one hard shadow straight down. The
-# soil is bakelite and in no part, the stem and seed leaves green, each leaf with a navy seam, and it carries no
-# light: its one way is the stem's lean of 20° from the soil. The rig is Tooled's: the stem jointed in the soil, hidden in the mound, and each seed leaf at the stem's top.
-
-[template.art]             # a piece written in a 560 box, drawn at 240
+[template.piece]
 kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
-
-[template.seam]            # a seed leaf's rib, a thin seam in the navy
-kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
 shadow = false
-stroke = "hood"
-stroke_width = 1.4
-cap = "round"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "#2c6b45"
+
+[template.soil]
+like = "piece"
+color = "bakelite"
+radius = 8
+d = "M 34 234 L 76 188 L 172 182 L 208 234 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
 
 [group.stem]               # the stem and its leaves, at the foot line under the soil
 joint = [0, 114]
-tilt = 20
 
 [group.leaf-1]             # the left seed leaf, at the stem's top
-joint = [3.86, 53.14]
+joint = [2, -1]
 in = "stem"
 
 [group.leaf-2]             # the right seed leaf, at the stem's top
-joint = [3.86, 53.14]
+joint = [2, -1]
 in = "stem"
 
 [gesture.sway]             # the wind: the stem nods from the soil and the seed leaves a beat behind it and further;
@@ -51,80 +57,74 @@ stem = { at = 0, dur = 1.4, scale = [0.3, 0.02] }
 leaf-1 = { at = 0.4, dur = 1.4, scale = 0.05 }
 leaf-2 = { at = 0.4, dur = 1.4, scale = 0.05 }
 
-# ---- the stem, its foot in the soil
+# ---- the stem and its leaves, each lit and then its shaded half, behind the soil
 
 [[shape]]
 in = "stem"
-like = "art"
-d = "M 272 532 C 268 486 272 440 282 404 L 296 406 C 288 442 284 486 288 532 Z"
-color = "green"
-
-# ---- the seed leaves
+like = "shade-leaf"
+d = "M 112 196 C 104 170 128 150 116 112 L 127 110 C 140 150 116 172 124 196 Z"
 
 [[shape]]
 in = "leaf-1"
-like = "art"
-d = "M 289 404 C 266 372 214 360 190 380 C 184 408 240 422 289 404 Z"
-color = "green"
+like = "lit-leaf"
+shadow = true
+d = "M 122 120 C 92 136 34 118 20 58 C 82 44 122 78 122 120 Z"
 
 [[shape]]
 in = "leaf-1"
-like = "seam"
-d = "M 278 402 Q 244 388 200 384"
+like = "shade-leaf"
+d = "M 122 120 C 92 136 34 118 20 58 C 54 92 92 108 122 120 Z"
 
 [[shape]]
 in = "leaf-2"
-like = "art"
-d = "M 289 404 C 306 366 358 348 384 364 C 394 394 340 416 289 404 Z"
-color = "green"
+like = "lit-leaf"
+shadow = true
+d = "M 122 118 C 122 72 158 28 218 26 C 220 82 180 122 122 118 Z"
 
 [[shape]]
 in = "leaf-2"
-like = "seam"
-d = "M 300 398 Q 336 378 376 370"
+like = "shade-leaf"
+d = "M 122 118 C 156 92 190 58 218 26 C 220 82 180 122 122 118 Z"
 
-
-# ---- the soil, in no part, over the stem's foot
+# ---- the soil and its shaded side
 
 [[shape]]
-like = "art"
-d = "M 196 546 C 204 512 244 498 280 498 C 316 498 356 512 364 546 Z"
-color = "bakelite"
+id = "soil"
+like = "soil"
+shadow = true
 
-[form.small]               # for a use under 80 px: the mound, the stem and the two seed leaves on their lean; no shadow
+[[shape]]
+like = "piece"
+color = "#5a3520"
+clip = "soil"
+d = "M 128 148 H 240 V 240 H 112 Z"
+
+[form.small]               # the soil, a heavier stem and the two leaves in their two tones; no cast shadow
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "art"
-at = [0, 114]
-pivot = [0, 114]
-tilt = 20
-shadow = false
-d = "M 270 532 C 266 486 270 440 280 402 L 298 406 C 290 442 286 486 290 532 Z M 289 404 C 266 368 208 354 184 376 C 176 410 238 426 289 404 Z M 289 404 C 306 362 362 342 390 360 C 402 396 342 420 289 404 Z"
-color = "green"
+like = "shade-leaf"
+d = "M 108 196 C 100 170 124 150 112 112 L 130 108 C 144 150 120 172 128 196 Z"
 
 [[form.small.shape]]
-like = "art"
-shadow = false
-d = "M 192 546 C 200 510 242 494 280 494 C 318 494 360 510 368 546 Z"
-color = "bakelite"
+like = "lit-leaf"
+d = "M 122 120 C 92 136 34 118 20 58 C 82 44 122 78 122 120 Z M 122 118 C 122 72 158 28 218 26 C 220 82 180 122 122 118 Z"
 
-[form.mark]                # for a use under 32 px: the mound, a thick stem and two big seed leaves on their lean
+[[form.small.shape]]
+like = "shade-leaf"
+d = "M 122 120 C 92 136 34 118 20 58 C 54 92 92 108 122 120 Z M 122 118 C 156 92 190 58 218 26 C 220 82 180 122 122 118 Z"
+
+[[form.small.shape]]
+like = "soil"
+
+[form.mark]                # the soil and the two leaves as large as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "art"
-at = [0, 114]
-pivot = [0, 114]
-tilt = 20
-shadow = false
-d = "M 266 532 C 262 486 266 440 276 400 L 302 406 C 294 442 290 486 294 532 Z M 289 404 C 264 362 198 344 170 370 C 160 414 234 432 289 404 Z M 289 404 C 308 356 372 332 404 354 C 418 398 346 426 289 404 Z"
-color = "green"
+like = "lit-leaf"
+d = "M 110 196 L 112 112 L 130 112 L 128 196 Z M 122 124 C 92 140 26 120 12 54 C 82 40 124 76 122 124 Z M 122 120 C 122 72 158 22 226 18 C 228 82 184 126 122 120 Z"
 
 [[form.mark.shape]]
-like = "art"
-shadow = false
-d = "M 186 546 C 194 506 240 490 280 490 C 320 490 366 506 374 546 Z"
-color = "bakelite"
+like = "soil"

@@ -1,16 +1,14 @@
-about = "a turtle in the Neomod manner: in profile on four short legs, a blue shell with a brass rim, a plate head cocked up on its neck, its one way, a black eye, plate legs; it crawls"
+about = "a turtle in the Neomod manner: in profile on four stout legs under a big domed shell in two tones of blue with a shine and a brass rim, its head out on its neck, half-lidded"
 category = "animals"
 label = "turtle"
 height = 240
 lines = "scale"
 
-# The turtle in Neomod: cut in enamel on the Default turtle's lines, in profile facing right, standing on four short
-# legs under a high shell. The shell is a blue dome, its body color, with the seams of its plates painted on in navy,
-# and under it a brass rim, its one accent. The head comes out from under the front of the shell on a long neck, the
-# legs are short plate columns with a foot turned forward, and a little pointed tail shows at the back; the far legs
-# are black, behind the near ones. Its eye is a black disc, no light, so its one way is a turn: the head rests
-# cocked 22° up at the root of the neck, and every pose and gesture plays from it. Every part casts the one hard
-# shadow straight down.
+# The turtle in Neomod, built as the dog is: in profile facing right, a big dome of a shell over four stout plate
+# legs, the shell in two tones of blue, its shaded tone below and the lit dome cut up and back over it, two seams
+# painted on it in navy and the glass's shine at its upper left, its one light, and under it a brass rim. The head
+# comes out on its neck from under the front of the shell, cocked up, and wears the people's face: an eye under a
+# lid half down and a mouth turned up at one end. The far legs are black, behind the near ones.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the turtle. Each leg turns at its top, under the rim, its foot 32 below; the
@@ -120,31 +118,32 @@ leg-back-far = [
 id = "leg-back-far-piece"
 in = "leg-back-far"
 like = "part"
-d = "M 92 180 H 108 L 110 206 C 116 206 120 210 120 214 H 94 C 92 214 90 212 90 210 Z"
-radius = 2
+radius = 3
 color = "black"
+d = "M 92 176 H 114 L 116 204 C 124 204 128 208 128 214 H 94 C 92 214 90 212 90 210 Z"
 
 [[shape]]
 id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "part"
-d = "M 134 180 H 150 L 152 206 C 158 206 162 210 162 214 H 136 C 134 214 132 212 132 210 Z"
-radius = 2
+radius = 3
 color = "black"
+d = "M 134 176 H 156 L 158 204 C 166 204 170 208 170 214 H 136 C 134 214 132 212 132 210 Z"
 
 [[shape]]
 id = "tail-piece"
 in = "tail"
 like = "part"
-d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
 color = "plate"
+d = "M 52 174 L 22 188 L 26 196 L 56 186 Z"
 
 [[shape]]
 id = "head-piece"
 in = "head"
 like = "part"
-d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
+radius = 6
 color = "plate"
+d = "M 160 168 L 176 150 L 206 140 C 226 136 238 148 236 162 C 234 176 222 182 206 182 L 166 186 Z"
 
 [[shape]]
 id = "eye"
@@ -153,211 +152,161 @@ kind = "disc"
 shadow = false
 color = "black"
 at = [94, 40]
-size = 11
+size = 14
+
+[[shape]]                  # the lid, half down, and the mouth, turned up at one end
+id = "lid"
+in = "head"
+like = "part"
+shadow = false
+color = "plate"
+d = "M 205 151 H 223 V 160 H 205 Z"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "part"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 3
+cap = "round"
+d = "M 214 172 H 225 Q 231 172 234 166"
 
 [[shape]]
 id = "leg-back-near-piece"
 in = "leg-back-near"
 like = "part"
-d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
-radius = 2
+radius = 3
 color = "plate"
+d = "M 70 176 H 94 L 96 204 C 104 204 108 208 108 214 H 72 C 70 214 68 212 68 210 Z"
 
 [[shape]]
 id = "leg-front-near-piece"
 in = "leg-front-near"
 like = "part"
-d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
-radius = 2
+radius = 3
 color = "plate"
+d = "M 146 176 H 170 L 172 204 C 180 204 184 208 184 214 H 148 C 146 214 144 212 144 210 Z"
 
-# ---- the shell: the blue dome with its seams painted on, and under it the brass rim
+# ---- the shell: the dome in its shaded tone, then lit, its seams and its shine, and under it the brass rim
 
 [[shape]]
 id = "shell"
 in = "body"
 like = "part"
-d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
+color = "navy"
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
+
+[[shape]]
+id = "shell-lit"
+in = "body"
+like = "part"
+shadow = false
 color = "blue"
+clip = "shell"
+at = [-8, -8]
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
 
 [[shape]]
 id = "seam-back"
 in = "body"
 like = "part"
 shadow = false
-d = "M 88 176 C 86 154 92 136 104 118 L 109 118 C 97 136 91 154 93 176 Z"
 color = "navy"
-clip = "shell"
+d = "M 70 178 C 66 140 76 112 90 90 L 98 92 C 84 114 76 142 80 178 Z"
 
 [[shape]]
 id = "seam-front"
 in = "body"
 like = "part"
 shadow = false
-d = "M 143 176 C 145 154 139 136 127 118 L 132 118 C 144 136 150 154 148 176 Z"
 color = "navy"
-clip = "shell"
+d = "M 138 178 C 142 140 132 112 118 90 L 110 92 C 124 114 132 142 128 178 Z"
+
+[[shape]]                  # the shine, at the dome's upper left
+id = "shine"
+in = "body"
+like = "part"
+shadow = false
+fill = false
+stroke = "#cfe3ff"
+stroke_width = 7
+cap = "round"
+d = "M 48 140 C 52 122 62 108 76 100"
+
+[[shape]]
+id = "shine-dot"
+in = "body"
+kind = "disc"
+shadow = false
+color = "#cfe3ff"
+at = [-33, -26]
+size = 7
 
 [[shape]]
 id = "rim"
 in = "body"
 like = "part"
-d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 54 186 50 184 49 179 C 48 175 50 172 54 172 Z"
 color = "brass"
+d = "M 26 170 H 182 C 188 170 190 174 189 180 C 188 186 182 190 176 190 H 32 C 26 190 22 186 21 180 C 20 174 22 170 26 170 Z"
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its turn. No shadow.
+# ---- the small form: the legs, the head, the shell in its two tones, the rim and the eye; no seams, shine or
+# shadow
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # leg-back-far-piece
-id = "leg-back-far-piece"
+[[form.small.shape]]
 like = "part"
-d = "M 92 180 H 108 L 110 206 C 116 206 120 210 120 214 H 94 C 92 214 90 212 90 210 Z"
-radius = 2
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # leg-front-far-piece
-id = "leg-front-far-piece"
-like = "part"
-d = "M 134 180 H 150 L 152 206 C 158 206 162 210 162 214 H 136 C 134 214 132 212 132 210 Z"
-radius = 2
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # tail-piece
-id = "tail-piece"
-like = "part"
-d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
 color = "plate"
-shadow = false
+d = "M 68 176 H 96 V 214 H 68 Z M 144 176 H 172 V 214 H 144 Z M 52 172 L 20 188 L 26 198 L 56 188 Z"
 
-[[form.small.shape]]                  # head-piece
-id = "head-piece"
+[[form.small.shape]]
 like = "part"
+radius = 6
+color = "plate"
+tilt = -22
 at = [50, 56]
 pivot = [50, 56]
-tilt = -22
-d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
-color = "plate"
-shadow = false
+d = "M 160 168 L 176 150 L 206 140 C 226 136 238 148 236 162 C 234 176 222 182 206 182 L 166 186 Z"
 
-[[form.small.shape]]                  # eye
-id = "eye"
-kind = "disc"
-color = "black"
-at = [50, 56]
-pivot = [-44, 16]
-tilt = -22
-size = 11
-shadow = false
-
-[[form.small.shape]]                  # leg-back-near-piece
-id = "leg-back-near-piece"
+[[form.small.shape]]
+id = "small-shell"
 like = "part"
-d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
-radius = 2
-color = "plate"
-shadow = false
+color = "navy"
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
 
-[[form.small.shape]]                  # leg-front-near-piece
-id = "leg-front-near-piece"
+[[form.small.shape]]
 like = "part"
-d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
-radius = 2
-color = "plate"
-shadow = false
-
-[[form.small.shape]]                  # shell
-id = "shell"
-like = "part"
-d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
 color = "blue"
-shadow = false
+clip = "small-shell"
+at = [-8, -8]
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
 
-[[form.small.shape]]                  # seam-back
-id = "seam-back"
+[[form.small.shape]]
 like = "part"
-d = "M 88 176 C 86 154 92 136 104 118 L 109 118 C 97 136 91 154 93 176 Z"
-color = "navy"
-clip = "shell"
-shadow = false
-
-[[form.small.shape]]                  # seam-front
-id = "seam-front"
-like = "part"
-d = "M 143 176 C 145 154 139 136 127 118 L 132 118 C 144 136 150 154 148 176 Z"
-color = "navy"
-clip = "shell"
-shadow = false
-
-[[form.small.shape]]                  # rim
-id = "rim"
-like = "part"
-d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 54 186 50 184 49 179 C 48 175 50 172 54 172 Z"
 color = "brass"
-shadow = false
+d = "M 22 168 H 186 V 192 H 22 Z"
+
+# ---- the mark: the shell in blue over its rim, the legs and the head
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.mark.shape]]
 like = "part"
-d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
 color = "plate"
-shadow = false
+d = "M 66 176 H 98 V 216 H 66 Z M 142 176 H 174 V 216 H 142 Z M 170 178 L 186 150 L 214 140 C 234 136 240 150 238 164 C 236 178 222 186 206 186 L 172 190 Z"
 
-[[form.mark.shape]]                  # head-piece
-id = "head-piece"
+[[form.mark.shape]]
 like = "part"
-at = [50, 56]
-pivot = [50, 56]
-tilt = -22
-d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
-color = "plate"
-shadow = false
-
-[[form.mark.shape]]                  # eye
-id = "eye"
-kind = "disc"
-color = "black"
-at = [50, 56]
-pivot = [-44, 16]
-tilt = -22
-size = 11
-shadow = false
-
-[[form.mark.shape]]                  # leg-back-near-piece
-id = "leg-back-near-piece"
-like = "part"
-d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
-radius = 2
-color = "plate"
-shadow = false
-
-[[form.mark.shape]]                  # leg-front-near-piece
-id = "leg-front-near-piece"
-like = "part"
-d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
-radius = 2
-color = "plate"
-shadow = false
-
-[[form.mark.shape]]                  # shell
-id = "shell"
-like = "part"
-d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
 color = "blue"
-shadow = false
+d = "M 26 176 C 28 116 64 78 104 78 C 146 78 178 116 180 176 Z"
 
-[[form.mark.shape]]                  # rim
-id = "rim"
+[[form.mark.shape]]
 like = "part"
-d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 54 186 50 184 49 179 C 48 175 50 172 54 172 Z"
 color = "brass"
-shadow = false
+d = "M 20 168 H 188 V 194 H 20 Z"

@@ -1,34 +1,34 @@
-about = "a tulip in the Neomod manner: a tall cup of three smooth pointed enamel petals seen from the side, lit in its paint with a glow about it, its one lit part, the back petal a darker tone, on a straight green stem with two long green blade leaves that sheathe it from the foot, every enamel piece throwing the hard shadow; `paint` paints the cup; rigged to sway in the wind and grow, with a shut bud and a wilt"
+# The tulip in Neomod, drawn bold: a large cup of three pointed petals, the middle one lit in the paint and the two
+# behind it in its shaded tone, a shine on the lit petal, on a stem with one swoop in it, and two blade leaves each
+# split down its rib into a lit half and a shaded half. It fills its box, and nothing on it is lit by a lamp: its size,
+# its two tones and its swoop are its way. The foot of its stem stands on y = 114 as every plant's does. The shaded
+# petals are the paint under a veil of black, so they follow the paint.
+#
+# The rig: every part in the `stem`, jointed at the foot, the blades where they leave it and the `bloom` at the cup's
+# base. `bud` shows a narrow shut cup in place of the open one; `wilt` hangs the cup over with its petals parted.
+about = "a tulip in the Neomod manner: a large cup of three pointed petals in two tones of its paint with a shine, on a swooping stem with two split blade leaves; `paint` paints the cup"
 category = "plants"
 label = "tulip"
 height = 240
 lines = "scale"
 
 [params]
-paint = "pink"             # the cup's paint, and its light
+paint = "pink"             # the cup's enamel
 
-# The tulip in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stem at
-# y = 114 as every plant's, in solid enamel with no line, every piece throwing the one hard shadow straight down. The
-# cup is its one lit part, a lamp-like bud: the paint, a soft glow of it about the cup, the back petal a tone darker
-# so the two in front, and the shadow they cast on it, stand off it. The stem and blades are green with a navy seam.
-# The rig is Tooled's: every part in the `stem`, jointed at the foot, the blades where they leave it and the `bloom`
-# at the cup's base.
-
-[template.art]             # a piece written in a 560 box, drawn at 240
+[template.piece]
 kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
-
-[template.seam]            # a blade's rib, a thin seam in the navy
-kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
 shadow = false
-stroke = "hood"
-stroke_width = 1.4
-cap = "round"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "#2c6b45"
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -36,34 +36,35 @@ cap = "round"
 joint = [0, 114]
 
 [group.leaf-1]             # the left blade, where it leaves the stem at the foot
-joint = [0, 107.14]
+joint = [-4, 112]
 in = "stem"
 
 [group.leaf-2]             # the right blade, beside it
-joint = [0, 107.14]
+joint = [2, 112]
 in = "stem"
 
 [group.bloom]              # the cup, at its base on the stem
-joint = [0, -7.71]
+joint = [0, -6]
 in = "stem"
 
-[pose.bud]                 # the cup gone and a narrow shut bud in its place, unlit, the blades held up
+[pose.bud]                 # the open cup gone and a narrow shut bud in its place, the blades held up
 bud = { opacity = 1 }
-halo = { opacity = 0 }
-petal-back = { opacity = 0 }
-petal-back-shade = { opacity = 0 }
-petal-left = { opacity = 0 }
-petal-right = { opacity = 0 }
+bud-shade = { opacity = 0.25 }
+petals-back = { opacity = 0 }
+petals-back-shade = { opacity = 0 }
+petal-middle = { opacity = 0 }
+shine = { opacity = 0 }
 leaf-1 = { tilt = 4 }
 leaf-2 = { tilt = -4 }
 
-[pose.wilt]                # the cup hung over from its base, its two front petals parted and its glow gone
+[pose.wilt]                # the cup hung over from its base, its petals parted
 bloom = { tilt = 110, scale = 0.9 }
-halo = { opacity = 0 }
-petal-left = { opacity = 0 }
-petal-right = { opacity = 0 }
-parted-left = { opacity = 1 }
-parted-right = { opacity = 1 }
+petals-back = { opacity = 0 }
+petals-back-shade = { opacity = 0 }
+petal-middle = { opacity = 0 }
+shine = { opacity = 0 }
+parted = { opacity = 1 }
+parted-shade = { opacity = 0.25 }
 leaf-1 = { tilt = -14 }
 leaf-2 = { tilt = 14 }
 stem = { tilt = 6 }
@@ -82,132 +83,151 @@ leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
 leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
 bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
 
-# ---- the stem, and the blades that sheathe it from the foot
+# ---- the stem, one swoop, and the blades, each lit and then its shaded half
 
 [[shape]]
 in = "stem"
-like = "art"
-d = "M 274 258 H 286 V 546 H 274 Z"
-color = "green"
+like = "shade-leaf"
+shadow = true
+d = "M 115 100 C 116 150 106 190 113 234 L 125 234 C 120 190 128 150 125 100 Z"
 
 [[shape]]
 in = "leaf-1"
-like = "art"
-d = "M 280 546 C 236 510 200 430 198 320 C 236 380 268 440 290 520 Z"
-color = "green"
+like = "lit-leaf"
+shadow = true
+d = "M 116 234 C 66 214 34 162 40 104 C 84 136 112 180 116 234 Z"
 
 [[shape]]
 in = "leaf-1"
-like = "seam"
-d = "M 206 344 C 224 404 248 464 274 516"
+like = "shade-leaf"
+d = "M 116 234 C 66 214 34 162 40 104 C 62 152 92 196 116 234 Z"
 
 [[shape]]
 in = "leaf-2"
-like = "art"
-d = "M 280 546 C 324 512 360 448 372 360 C 334 404 296 456 270 520 Z"
-color = "green"
+like = "lit-leaf"
+shadow = true
+d = "M 122 234 C 164 220 196 178 194 130 C 156 156 128 192 122 234 Z"
 
 [[shape]]
 in = "leaf-2"
-like = "seam"
-d = "M 364 380 C 346 432 318 480 286 520"
+like = "shade-leaf"
+d = "M 122 234 C 164 220 196 178 194 130 C 176 172 150 208 122 234 Z"
 
-# ---- the bud, clear but at `bud`: one narrow petal shut on itself
+# ---- the cup: the two petals behind in the shaded tone, the middle one lit, its shine; the bud and the parted
+# petals clear but at their poses
+
+[[shape]]
+id = "petals-back"
+in = "bloom"
+like = "piece"
+shadow = true
+color = "$paint"
+radius = 4
+d = "M 120 114 C 86 114 68 94 68 64 L 74 8 L 112 54 Z M 120 114 C 154 114 172 94 172 64 L 166 8 L 128 54 Z"
+
+[[shape]]
+id = "petals-back-shade"
+in = "bloom"
+like = "piece"
+color = "black"
+opacity = 0.25
+radius = 4
+d = "M 120 114 C 86 114 68 94 68 64 L 74 8 L 112 54 Z M 120 114 C 154 114 172 94 172 64 L 166 8 L 128 54 Z"
+
+[[shape]]
+id = "petal-middle"
+in = "bloom"
+like = "piece"
+color = "$paint"
+d = "M 120 114 C 92 104 90 54 120 2 C 150 54 148 104 120 114 Z"
+
+[[shape]]
+id = "shine"
+in = "bloom"
+kind = "rect"
+shadow = false
+radius = 4
+tilt = -62
+color = "#ffffff"
+opacity = 0.6
+at = [-8, -70]
+size = [34, 8]
 
 [[shape]]
 id = "bud"
 in = "bloom"
-like = "art"
-d = "M 280 140 C 304 170 312 220 304 258 C 292 268 268 268 256 258 C 248 220 256 170 280 140 Z"
+like = "piece"
+shadow = true
 color = "$paint"
 opacity = 0
-
-# ---- the cup: its glow, the back petal a tone darker, the two in front in the paint
-
-[[shape]]
-id = "halo"
-in = "bloom"
-kind = "disc"
-color = { stops = [[0, "$paint"], [0.45, "$paint"], [1, "#ffffff00"]], radial = true }
-opacity = 0.45
-shadow = false
-at = [0, -37]
-size = 84
+d = "M 120 30 C 138 52 142 88 134 112 C 128 118 112 118 106 112 C 98 88 102 52 120 30 Z"
 
 [[shape]]
-id = "petal-back"
+id = "bud-shade"
 in = "bloom"
-like = "art"
-d = "M 280 120 C 300 150 318 190 316 230 C 300 256 260 256 244 230 C 242 190 260 150 280 120 Z"
-color = "$paint"
-
-[[shape]]
-id = "petal-back-shade"
-in = "bloom"
-like = "art"
-shadow = false
-d = "M 280 120 C 300 150 318 190 316 230 C 300 256 260 256 244 230 C 242 190 260 150 280 120 Z"
+like = "piece"
 color = "black"
-opacity = 0.3
+opacity = 0
+d = "M 120 30 C 138 52 142 88 134 112 C 130 116 124 117 120 117 C 128 88 128 56 120 30 Z"
 
 [[shape]]
-id = "petal-left"
+id = "parted"
 in = "bloom"
-like = "art"
-d = "M 222 140 C 250 160 282 200 286 262 C 252 268 222 250 218 210 C 216 184 216 160 222 140 Z"
-color = "$paint"
-
-[[shape]]
-id = "petal-right"
-in = "bloom"
-like = "art"
-d = "M 338 140 C 310 160 278 200 274 262 C 308 268 338 250 342 210 C 344 184 344 160 338 140 Z"
-color = "$paint"
-
-[[shape]]                  # the front petals splayed apart, clear but at `wilt`
-id = "parted-left"
-in = "bloom"
-like = "art"
-d = "M 196 168 C 228 178 270 214 284 262 C 248 272 214 258 204 222 C 198 204 194 186 196 168 Z"
+like = "piece"
 color = "$paint"
 opacity = 0
+radius = 4
+d = "M 120 114 C 80 116 56 96 52 66 L 52 14 L 108 58 Z M 120 114 C 160 116 184 96 188 66 L 188 14 L 132 58 Z"
 
 [[shape]]
-id = "parted-right"
+id = "parted-shade"
 in = "bloom"
-like = "art"
-d = "M 364 168 C 332 178 290 214 276 262 C 312 272 346 258 356 222 C 362 204 366 186 364 168 Z"
-color = "$paint"
+like = "piece"
+color = "black"
 opacity = 0
+radius = 4
+d = "M 120 114 C 80 116 56 96 52 66 L 52 14 L 108 58 Z M 120 114 C 160 116 184 96 188 66 L 188 14 L 132 58 Z"
 
-[form.small]               # for a use under 80 px: the stem and blades, and the cup's three petals; no shadow and no
-height = 240               # glow
+[form.small]               # the stem heavier, the two blades, the cup's three petals in two tones; no cast shadow
+height = 240
 under = 80
 
 [[form.small.shape]]
-like = "art"
-shadow = false
-d = "M 272 258 H 288 V 546 H 272 Z M 280 546 C 236 510 200 430 198 320 C 236 380 268 440 290 520 Z M 280 546 C 324 512 360 448 372 360 C 334 404 296 456 270 520 Z"
-color = "green"
+like = "shade-leaf"
+d = "M 113 100 C 114 150 104 190 111 234 L 127 234 C 122 190 130 150 127 100 Z"
 
 [[form.small.shape]]
-like = "art"
-shadow = false
-d = "M 222 140 C 250 160 282 200 286 262 C 252 268 222 250 218 210 C 216 184 216 160 222 140 Z M 338 140 C 310 160 278 200 274 262 C 308 268 338 250 342 210 C 344 184 344 160 338 140 Z M 280 120 C 300 150 318 190 316 230 C 300 256 260 256 244 230 C 242 190 260 150 280 120 Z"
-color = "$paint"
+like = "lit-leaf"
+d = "M 116 234 C 66 214 34 162 40 104 C 84 136 112 180 116 234 Z M 122 234 C 164 220 196 178 194 130 C 156 156 128 192 122 234 Z"
 
-[form.mark]                # for a use under 32 px: the cup alone, wider, with its three tips, on a stub of stem
+[[form.small.shape]]
+like = "piece"
+color = "$paint"
+radius = 4
+d = "M 120 114 C 86 114 68 94 68 64 L 74 8 L 112 54 Z M 120 114 C 154 114 172 94 172 64 L 166 8 L 128 54 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+opacity = 0.25
+radius = 4
+d = "M 120 114 C 86 114 68 94 68 64 L 74 8 L 112 54 Z M 120 114 C 154 114 172 94 172 64 L 166 8 L 128 54 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "$paint"
+d = "M 120 114 C 92 104 90 54 120 2 C 150 54 148 104 120 114 Z"
+
+[form.mark]                # the stem and blades in one green, and the cup as one piece in its paint
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "art"
-shadow = false
-d = "M 264 240 H 296 V 546 H 264 Z"
-color = "green"
+like = "lit-leaf"
+d = "M 108 100 L 132 100 L 130 234 L 110 234 Z M 116 234 C 66 214 34 162 40 104 C 84 136 112 180 116 234 Z M 122 234 C 164 220 196 178 194 130 C 156 156 128 192 122 234 Z"
 
 [[form.mark.shape]]
-like = "art"
-shadow = false
-d = "M 196 110 L 238 160 L 280 96 L 322 160 L 364 110 C 380 170 372 250 340 280 C 312 300 248 300 220 280 C 188 250 180 170 196 110 Z"
+like = "piece"
 color = "$paint"
+radius = 6
+d = "M 120 120 C 78 120 60 96 62 62 L 68 4 L 120 46 L 172 4 L 178 62 C 180 96 162 120 120 120 Z"

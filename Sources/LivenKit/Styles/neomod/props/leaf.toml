@@ -1,4 +1,10 @@
-about = "a leaf in the Neomod manner: one broad green enamel leaf standing on a short stalk from the ground, pointed at its tip and widest below its middle, throwing the hard shadow, its rib and four pairs of veins seamed in navy and running out and up toward the tip, the stalk leaning 18° from its foot, its one way, with no dewdrop; rigged to sway in the wind and grow, and in autumn turned orange with its tip folded down"
+# The leaf in Neomod, drawn bold: one broad leaf filling its box, pointed at its tip and widest below its middle,
+# split down its rib into a lit half and a shaded half, on a short stalk with one swoop in it, standing true. In
+# autumn it turns orange in the same two tones, its tip folded down to show its pale underside. The foot of its stalk
+# stands on y = 114 as every plant's does.
+#
+# The rig: the `stem` is the stalk and the whole leaf, at its foot; the `leaf` is the blade, where it meets the stalk.
+about = "a leaf in the Neomod manner: one broad leaf filling its box, split down its rib into a lit and a shaded half, on a short swooping stalk; rigged to sway in the wind and grow, and in autumn turned orange with its tip folded down"
 category = "plants"
 label = "leaf"
 height = 240
@@ -6,32 +12,41 @@ lines = "scale"
 
 [params]
 
-# The leaf in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stalk at
-# y = 114 as every plant's, in solid enamel with no line, throwing the one hard shadow straight down. Its rib and
-# veins are navy seams, and a leaf has no part that is on and carries no light: its one way is its stalk's lean
-# of 18° from its foot. In `autumn` the blade turns orange and its tip folds down to show its bakelite
-# underside. The rig is Tooled's: the stalk the `stem`, jointed at the foot, and the blade the `leaf`, jointed where it
-# meets the stalk.
-
-[template.art]             # a piece written in a 560 box, drawn at 240
+[template.piece]
 kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
-
-[template.seam]            # the rib and the veins, thin seams in the navy
-kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
 shadow = false
-stroke = "hood"
-stroke_width = 1.4
-cap = "round"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "#2c6b45"
+
+[template.blade]
+like = "piece"
+d = "M 120 204 C 46 186 24 104 120 6 C 216 104 194 186 120 204 Z"
+
+[template.blade-half]
+like = "piece"
+d = "M 120 204 C 194 186 216 104 120 6 C 132 76 132 150 120 204 Z"
+
+[template.curled]          # the blade with its tip folded down
+like = "piece"
+d = "M 120 204 C 46 186 24 104 72 58 L 168 58 C 216 104 194 186 120 204 Z"
+
+[template.curled-half]
+like = "piece"
+d = "M 120 204 C 194 186 216 104 168 58 L 126 58 C 132 110 130 160 120 204 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
 
 [group.stem]               # the stalk and the whole leaf, at its foot
 joint = [0, 114]
-tilt = 18
 
 [group.leaf]               # the blade, where it meets the stalk
 joint = [0, 81.43]
@@ -39,7 +54,9 @@ in = "stem"
 
 [pose.autumn]              # the blade turned orange, its tip folded down to show the underside, bowed a little
 blade = { opacity = 0 }
+blade-shade = { opacity = 0 }
 blade-curled = { opacity = 1 }
+blade-curled-shade = { opacity = 1 }
 curl = { opacity = 1 }
 leaf = { tilt = 6 }
 
@@ -53,77 +70,71 @@ span = 2
 stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
 leaf = { at = 0.3, dur = 1.6, scale = 0.05 }
 
-# ---- the stalk
+# ---- the stalk, one swoop
 
 [[shape]]
 in = "stem"
-like = "art"
-d = "M 272 546 C 274 520 276 494 275 466 L 285 466 C 284 494 286 520 288 546 Z"
-color = "green"
+like = "shade-leaf"
+shadow = true
+d = "M 114 196 C 112 212 126 222 112 236 L 126 236 C 138 222 124 210 126 196 Z"
 
-# ---- the blade, flat at rest and curled in autumn
+# ---- the blade, lit and then its shaded half; and in autumn, orange with its tip folded down
 
 [[shape]]
 id = "blade"
 in = "leaf"
-like = "art"
-d = "M 280 476 C 196 466 146 404 156 330 C 166 258 226 196 280 136 C 334 196 394 258 404 330 C 414 404 364 466 280 476 Z"
-color = "green"
+like = "blade"
+shadow = true
+color = "#4ea06c"
+
+[[shape]]
+id = "blade-shade"
+in = "leaf"
+like = "blade-half"
+color = "#2c6b45"
 
 [[shape]]
 id = "blade-curled"
 in = "leaf"
-like = "art"
-d = "M 280 476 C 196 466 146 404 156 330 C 164 270 204 222 242 182 L 318 182 C 356 222 396 270 404 330 C 414 404 364 466 280 476 Z"
+like = "curled"
+shadow = true
 color = "orange"
 opacity = 0
 
-[[shape]]                  # the rib and four pairs of veins off it, each running out and up toward the tip
+[[shape]]
+id = "blade-curled-shade"
 in = "leaf"
-like = "seam"
-d = "M 280 470 C 282 370 282 270 280 192 M 280 430 Q 244 420 206 394 M 280 430 Q 316 420 354 394 M 280 372 Q 236 360 186 322 M 280 372 Q 324 360 374 322 M 280 312 Q 240 296 200 256 M 280 312 Q 320 296 360 256 M 280 252 Q 252 236 232 206 M 280 252 Q 308 236 328 206"
-
-[[shape]]                  # the folded tip, its underside up, over the blade
-id = "curl"
-in = "leaf"
-like = "art"
-shadow = false
-d = "M 242 182 L 318 182 C 310 214 296 236 284 250 C 272 232 254 210 242 182 Z"
-color = "bakelite"
+like = "curled-half"
+color = "#c9661a"
 opacity = 0
 
+[[shape]]
+id = "curl"
+in = "leaf"
+like = "piece"
+color = "#ffd9a8"
+opacity = 0
+radius = 6
+d = "M 72 58 L 168 58 L 120 116 Z"
 
-[form.small]               # for a use under 80 px: the stalk and the blade on their lean, the rib alone; no shadow
+# ---- the small form: the blade and its stalk in their two tones; no shadow
+
+[form.small]
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "art"
-at = [0, 114]
-pivot = [0, 114]
-tilt = 18
-shadow = false
-d = "M 270 546 C 272 520 274 494 273 466 L 287 466 C 286 494 288 520 290 546 Z M 280 476 C 196 466 146 404 156 330 C 166 258 226 196 280 136 C 334 196 394 258 404 330 C 414 404 364 466 280 476 Z"
-color = "green"
+like = "lit-leaf"
+d = "M 120 204 C 46 186 24 104 120 6 C 216 104 194 186 120 204 Z M 112 196 H 128 V 236 H 112 Z"
 
 [[form.small.shape]]
-like = "seam"
-at = [0, 114]
-pivot = [0, 114]
-tilt = 18
-stroke_width = 2.4
-d = "M 280 470 C 282 370 282 260 280 170"
+like = "shade-leaf"
+d = "M 120 204 C 194 186 216 104 120 6 C 132 76 132 150 120 204 Z"
 
-[form.mark]                # for a use under 32 px: the blade on its stalk, leaning, as heavy as they go
+[form.mark]                # the blade and its stalk in one green
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "art"
-at = [0, 114]
-pivot = [0, 114]
-tilt = 18
-shadow = false
-d = "M 266 546 C 268 520 270 494 270 466 L 290 466 C 290 494 292 520 294 546 Z M 280 480 C 186 470 132 404 144 326 C 156 250 222 186 280 120 C 338 186 404 250 416 326 C 428 404 374 470 280 480 Z"
-color = "green"
-
+like = "lit-leaf"
+d = "M 120 206 C 42 188 18 104 120 2 C 222 104 198 188 120 206 Z M 108 196 H 132 V 236 H 108 Z"

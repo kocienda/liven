@@ -1,4 +1,10 @@
-about = "a seaweed in the Neomod manner: three long wavy enamel ribbons, green and a deeper green parted by the hard shadow, rising from one dark holdfast on the sea floor, the middle one tallest, each with blades of the other green off it and the middle one with three brass bladders along it, the three ribbons leaning 16° from the holdfast, its one way, taller than wide with no head and no crown; rigged to sway in the water and grow"
+# The seaweed in Neomod, drawn bold: three long wavy ribbons filling the height of its box, rising from one dark
+# holdfast on the sea floor, the middle one tallest, each in its shaded tone with its lit tone cut over it so its
+# shaded side is on the right, and two brass bladders with a shine along the middle one. It stands true. The holdfast
+# sits on y = 114 as every plant's foot does.
+#
+# The rig: the `root` is the holdfast and the whole plant; each ribbon bends from its foot at the holdfast.
+about = "a seaweed in the Neomod manner: three long wavy ribbons in two tones rising from a dark holdfast, the middle one tallest with two brass bladders, standing true; rigged to sway in the water and grow"
 category = "plants"
 label = "seaweed"
 height = 240
@@ -6,38 +12,37 @@ lines = "scale"
 
 [params]
 
-# The seaweed in Neomod, solid enamel masses with the one hard shadow straight down and no line (`manner.md`,
-# "Plants"): Default's drawing on the same lines, a low `hood` holdfast standing on y = 114 as every plant's foot, and
-# from it three long ribbons, each a wavy band that narrows to a point, the middle one green and rising nearly to the
-# box's top and the two beside it the deeper green, leaning out and lower, each parted from the next by the shadow it
-# casts. Off each ribbon hang short blades of the other green. A seaweed carries no light: its fruit is
-# its bladders, three brass floats along the middle ribbon, as a kelp has, and its one way is its lean of 16°.
-# Each ribbon is a part jointed at the holdfast, so `sway`, which is the water's and not the wind's, bends each from
-# its foot slowly and in turn, running the whole length, and `grow` rises from the foot, the middle ribbon first.
-
-[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
+[template.piece]
 kind = "path"
-box = [240, 240]
-size = [240, 240]
-at = [0, 0]
-
-[template.blade]           # a blade off a ribbon, pointing up and to the right; `at` sets where it leaves
-kind = "path"
-box = [56, 36]
-size = [56, 36]
-d = "M 28 18 C 32 8 42 2 48 8 C 42 14 34 16 28 18 Z"
-
-[template.blade-l]         # the same blade pointing up and to the left
-kind = "path"
-box = [56, 36]
-size = [56, 36]
-d = "M 28 18 C 24 8 14 2 8 8 C 14 14 22 16 28 18 Z"
-
-[template.bladder]         # a bladder, brass enamel
-kind = "disc"
-color = "brass"
 shadow = false
-size = 10
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.middle]
+like = "piece"
+d = "M 112 232 C 96 190 132 160 112 120 C 94 84 128 50 114 8 C 126 10 132 16 130 24 C 116 54 146 86 128 120 C 146 160 112 192 128 232 Z"
+
+[template.left]
+like = "piece"
+d = "M 104 232 C 86 204 94 170 76 140 C 60 110 86 84 72 54 C 84 56 90 62 88 70 C 100 100 76 116 92 140 C 110 168 104 204 116 232 Z"
+
+[template.right]
+like = "piece"
+d = "M 124 232 C 140 204 140 170 156 140 C 172 110 144 80 160 44 C 172 48 176 54 174 62 C 160 92 188 116 172 140 C 156 168 150 204 136 232 Z"
+
+[template.bladder]
+kind = "disc"
+shadow = true
+color = "brass"
+size = 18
+
+[template.bladder-shine]
+kind = "disc"
+shadow = false
+color = "#ffffff"
+opacity = 0.6
+size = 5
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -46,17 +51,14 @@ joint = [0, 114]
 
 [group.stem-1]             # the middle ribbon, the tallest, at the holdfast
 joint = [0, 108]
-tilt = 16
 in = "root"
 
 [group.stem-2]             # the left ribbon
 joint = [-11, 108]
-tilt = 16
 in = "root"
 
 [group.stem-3]             # the right ribbon
 joint = [11, 108]
-tilt = 16
 in = "root"
 
 [gesture.sway]             # the water: each ribbon bends slowly from its foot, far and in turn, the whole length going
@@ -72,264 +74,109 @@ stem-1 = { at = 0.2, dur = 2.4, scale = [0.3, 0.02] }
 stem-2 = { at = 0.5, dur = 2.4, scale = [0.3, 0.02] }
 stem-3 = { at = 0.6, dur = 2.4, scale = [0.3, 0.02] }
 
-# ---- the holdfast
+# ---- the side ribbons, each in its shade's tone and then lit
+
+[[shape]]
+id = "left"
+in = "stem-2"
+like = "left"
+shadow = true
+color = "#24573a"
+
+[[shape]]
+in = "stem-2"
+like = "left"
+color = "#3a8a58"
+clip = "left"
+at = [-7, 0]
+
+[[shape]]
+id = "right"
+in = "stem-3"
+like = "right"
+shadow = true
+color = "#24573a"
+
+[[shape]]
+in = "stem-3"
+like = "right"
+color = "#3a8a58"
+clip = "right"
+at = [-7, 0]
+
+# ---- the middle ribbon, in its shade's tone and then lit, and its bladders
+
+[[shape]]
+id = "middle"
+in = "stem-1"
+like = "middle"
+shadow = true
+color = "#2c6b45"
+
+[[shape]]
+in = "stem-1"
+like = "middle"
+color = "#4ea06c"
+clip = "middle"
+at = [-8, 0]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [0, 0]
+
+[[shape]]
+in = "stem-1"
+like = "bladder-shine"
+at = [-3, -3]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [0, -66]
+
+[[shape]]
+in = "stem-1"
+like = "bladder-shine"
+at = [-3, -69]
+
+# ---- the holdfast, in front
 
 [[shape]]
 in = "root"
 like = "piece"
-d = "M 96 234 C 98 224 108 220 120 222 C 132 220 142 224 144 234 Z"
-color = "hood"
+shadow = true
+color = "#4a2c18"
+d = "M 88 236 C 88 212 152 212 152 236 Z"
 
-# ---- the left ribbon and its blades
+# ---- the small form: the three ribbons in their greens and the holdfast; no shadow
 
-[[shape]]
-id = "ribbon-2"
-in = "stem-2"
-like = "piece"
-d = "M 103 230 C 84 204 82 170 89 142 C 73 116 61 90 64 60 C 70 86 82 112 97 140 C 95 170 97 204 115 230 Z"
-color = "#2c6b45"
-
-[[shape]]
-in = "stem-2"
-like = "blade-l"
-color = "green"
-at = [-33, 72]
-
-[[shape]]
-in = "stem-2"
-like = "blade"
-color = "green"
-at = [-28, 40]
-
-[[shape]]
-in = "stem-2"
-like = "blade-l"
-color = "green"
-at = [-40, -4]
-
-[[shape]]
-in = "stem-2"
-like = "blade"
-color = "green"
-at = [-48, -30]
-
-# ---- the right ribbon and its blades
-
-[[shape]]
-id = "ribbon-3"
-in = "stem-3"
-like = "piece"
-d = "M 125 230 C 142 200 134 160 148 124 C 160 90 156 60 170 36 C 166 60 170 90 156 126 C 144 160 150 200 137 230 Z"
-color = "#2c6b45"
-
-[[shape]]
-in = "stem-3"
-like = "blade"
-color = "green"
-at = [19, 70]
-
-[[shape]]
-in = "stem-3"
-like = "blade-l"
-color = "green"
-at = [21, 36]
-
-[[shape]]
-in = "stem-3"
-like = "blade"
-color = "green"
-at = [35, 0]
-
-[[shape]]
-in = "stem-3"
-like = "blade-l"
-color = "green"
-at = [40, -36]
-
-[[shape]]
-in = "stem-3"
-like = "blade"
-color = "green"
-at = [46, -62]
-
-# ---- the middle ribbon, in front, its blades and its bladders
-
-[[shape]]
-id = "ribbon-1"
-in = "stem-1"
-like = "piece"
-d = "M 113 230 C 104 200 105 160 115 130 C 125 100 120 80 110 58 C 103 40 111 20 122 12 C 122 20 115 40 119 58 C 130 80 136 100 126 130 C 117 160 117 200 127 230 Z"
-color = "green"
-
-[[shape]]
-in = "stem-1"
-like = "blade-l"
-color = "#2c6b45"
-at = [-12, 84]
-
-[[shape]]
-in = "stem-1"
-like = "blade"
-color = "#2c6b45"
-at = [-10, 60]
-
-[[shape]]
-in = "stem-1"
-like = "blade-l"
-color = "#2c6b45"
-at = [-6, 24]
-
-[[shape]]
-in = "stem-1"
-like = "blade"
-color = "#2c6b45"
-at = [4, -12]
-
-[[shape]]
-in = "stem-1"
-like = "blade-l"
-color = "#2c6b45"
-at = [-6, -48]
-
-[[shape]]
-in = "stem-1"
-like = "blade"
-color = "#2c6b45"
-at = [-3, -80]
-
-[[shape]]
-in = "stem-1"
-like = "bladder"
-at = [-10, 44]
-
-[[shape]]
-in = "stem-1"
-like = "bladder"
-at = [2, -6]
-
-[[shape]]
-in = "stem-1"
-like = "bladder"
-at = [-6, -66]
-
-[form.small]               # for a use under 80 px: the holdfast, three wider ribbons leaning, fewer blades and two bladders; no
-height = 240               # shadow
+[form.small]
+height = 240
 under = 80
 
 [[form.small.shape]]
-like = "piece"
-shadow = false
-d = "M 94 234 C 96 222 108 218 120 220 C 132 218 144 222 146 234 Z"
-color = "hood"
+like = "left"
+color = "#3a8a58"
+
+[[form.small.shape]]
+like = "right"
+color = "#3a8a58"
+
+[[form.small.shape]]
+like = "middle"
+color = "#4ea06c"
 
 [[form.small.shape]]
 like = "piece"
-at = [0, 108]
-pivot = [0, 108]
-tilt = 16
-shadow = false
-d = "M 100 230 C 80 204 78 170 86 142 C 70 116 58 90 64 60 C 72 86 84 112 100 140 C 98 170 100 204 118 230 Z"
-color = "#2c6b45"
+color = "#4a2c18"
+d = "M 88 236 C 88 212 152 212 152 236 Z"
 
-[[form.small.shape]]
-like = "piece"
-at = [0, 108]
-pivot = [0, 108]
-tilt = 16
-shadow = false
-d = "M 122 230 C 140 200 130 160 146 124 C 158 90 154 60 170 36 C 168 60 172 90 158 126 C 146 160 152 200 140 230 Z"
-color = "#2c6b45"
-
-[[form.small.shape]]
-like = "piece"
-at = [0, 108]
-pivot = [0, 108]
-tilt = 16
-shadow = false
-d = "M 110 230 C 100 200 102 160 112 130 C 122 100 117 80 107 58 C 100 40 110 20 122 12 C 124 20 118 40 122 58 C 132 80 140 100 130 130 C 120 160 120 200 130 230 Z"
-color = "green"
-
-[[form.small.shape]]
-like = "blade-l"
-shadow = false
-color = "green"
-d = "M 28 18 C 22 4 8 -4 0 4 C 8 12 20 15 28 18 Z"
-at = [0, 108]
-pivot = [36, 112]
-tilt = 16
-
-[[form.small.shape]]
-like = "blade"
-shadow = false
-color = "green"
-d = "M 28 18 C 34 4 48 -4 56 4 C 48 12 36 15 28 18 Z"
-at = [0, 108]
-pivot = [-34, 112]
-tilt = 16
-
-[[form.small.shape]]
-like = "blade"
-shadow = false
-color = "#2c6b45"
-d = "M 28 18 C 34 4 48 -4 56 4 C 48 12 36 15 28 18 Z"
-at = [0, 108]
-pivot = [-4, 122]
-tilt = 16
-
-[[form.small.shape]]
-like = "bladder"
-size = 16
-at = [0, 108]
-pivot = [12, 64]
-tilt = 16
-
-[[form.small.shape]]
-like = "bladder"
-size = 16
-at = [0, 108]
-pivot = [4, 164]
-tilt = 16
-
-[form.mark]                # for a use under 32 px: the holdfast and three thick ribbons leaning, no blades, one bladder
+[form.mark]                # the three ribbons in one green
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "piece"
-shadow = false
-d = "M 92 234 C 94 220 108 216 120 218 C 132 216 146 220 148 234 Z"
-color = "hood"
-
-[[form.mark.shape]]
-like = "piece"
-at = [0, 108]
-pivot = [0, 108]
-tilt = 16
-shadow = false
-d = "M 96 230 C 74 204 72 170 80 142 C 64 116 52 90 64 60 C 76 86 88 112 104 140 C 102 170 102 204 122 230 Z"
-color = "#2c6b45"
-
-[[form.mark.shape]]
-like = "piece"
-at = [0, 108]
-pivot = [0, 108]
-tilt = 16
-shadow = false
-d = "M 118 230 C 138 200 126 160 142 124 C 154 90 148 60 170 36 C 172 60 176 90 162 126 C 150 160 158 200 144 230 Z"
-color = "#2c6b45"
-
-[[form.mark.shape]]
-like = "piece"
-at = [0, 108]
-pivot = [0, 108]
-tilt = 16
-shadow = false
-d = "M 106 230 C 94 200 98 160 108 130 C 118 100 112 80 102 58 C 94 40 108 20 122 12 C 128 20 122 40 126 58 C 136 80 144 100 134 130 C 124 160 124 200 134 230 Z"
-color = "green"
-
-[[form.mark.shape]]
-like = "bladder"
-size = 24
-at = [0, 108]
-pivot = [8, 118]
-tilt = 16
+color = "#4ea06c"
+d = "M 108 232 C 92 190 128 160 108 120 C 90 84 124 50 110 4 C 130 6 138 14 134 26 C 120 54 150 86 132 120 C 150 160 116 192 132 232 Z M 100 232 C 82 204 90 170 72 140 C 56 110 82 84 66 48 C 82 50 94 58 92 70 C 104 100 80 116 96 140 C 114 168 108 204 120 232 Z M 120 232 C 136 204 136 170 152 140 C 168 110 140 80 156 40 C 172 44 182 50 178 62 C 164 92 192 116 176 140 C 160 168 154 204 140 232 Z"

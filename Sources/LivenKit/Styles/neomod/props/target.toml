@@ -1,32 +1,44 @@
-# A target in the neomod manner: a round enamel board of four rings, red and cream by turns, its center lit amber on the
-# red around it, and a bakelite arrow with orange fletching standing in its center, the board and the arrow each throwing
-# the hard shadow. The lit center is its one lit part.
-about = "a target in the Neomod manner: a round enamel board of four rings, red and cream by turns, its center lit amber, and a bakelite arrow with orange fletching standing in its center, out toward the upper right"
+# A target in the neomod manner, with company: a round target of red and cream rings standing true on splayed hairpin
+# legs, the legs carrying the angle a round thing cannot, a hard shade on the lower right of its face and a shine on
+# the upper left, and a dart landed in the bull. Nothing lit.
+#
+# The board is the rings, jointed at their center, and the arrow is the dart, its point in the bull, so `strike` draws
+# the dart back along its own line and lands it again; the legs stand still under both.
+about = "a target in the Neomod manner: true and round on splayed hairpin legs, red and cream rings with a cut-paper shade and a shine, a dart in the bull"
 category = "tech"
 label = "target"
 height = 240
 lines = "scale"
 
-[params]
-
-[template.piece]           # a part in the prop's own space
+[template.piece]
 kind = "path"
+shadow = false
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-[template.ring]            # a ring of the board, about its center, set in the board, no shadow of its own
+[template.ring]
 kind = "disc"
 shadow = false
-at = [-14, 14]
+at = [0, -22]
+
+[template.shade]           # a crescent of black on the lower right, clipped to the face
+kind = "path"
+shadow = false
+box = [156, 156]
+d = "M 27.9 137.8 A 78 78 0 1 0 128.1 18.2 A 104 104 0 0 1 27.9 137.8 Z"
+color = "black"
+opacity = 0.2
+at = [0, -22]
+size = [188, 188]
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
 [group.board]              # the rings, jointed at their center
-joint = [-14, 14]
+joint = [0, -22]
 
-[group.arrow]              # the arrow, its point in the center
-joint = [-14, 14]
+[group.arrow]              # the dart, its point in the center
+joint = [0, -22]
 
 [gesture.pulse]            # the target swells and comes back
 board = { at = 0, dur = 0.5, scale = 1.08 }
@@ -37,25 +49,32 @@ span = 0.6
 board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 arrow = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-[gesture.strike]           # the arrow drawn back along its own line and landed again, the board giving a little
+[gesture.strike]           # the dart drawn back along its own line and landed again, the board giving a little
 span = 0.7
 arrow = { at = 0, dur = 0.5, by = [22, -22] }
 board = { at = 0.35, dur = 0.3, scale = 0.96 }
 
 # ---- the shapes, back to front
 
-[[shape]]                  # the board, red enamel, throwing the shadow
-in = "board"
-kind = "disc"
-color = "red"
-at = [-14, 14]
-size = 180
+[[shape]]                  # the legs, tapered and splayed, the back one short
+like = "piece"
+shadow = true
+color = "black"
+d = "M 90 150 L 108 150 L 64 234 L 52 234 Z M 132 150 L 150 150 L 188 234 L 176 234 Z M 114 150 L 126 150 L 124 218 L 116 218 Z"
 
-[[shape]]                  # the rings in it
+[[shape]]
+id = "face"
+in = "board"
+like = "ring"
+shadow = true
+color = "red"
+size = 188
+
+[[shape]]
 in = "board"
 like = "ring"
 color = "cream"
-size = 132
+size = 136
 
 [[shape]]
 in = "board"
@@ -63,84 +82,114 @@ like = "ring"
 color = "red"
 size = 84
 
-[[shape]]                  # the center, lit
+[[shape]]
 in = "board"
 like = "ring"
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-size = 36
+color = "cream"
+size = 34
 
-[[shape]]                  # the shaft, bakelite
+[[shape]]
+in = "board"
+like = "shade"
+clip = "face"
+
+[[shape]]                  # the shine
+in = "board"
+like = "piece"
+fill = false
+stroke = "#fff6e4"
+stroke_width = 9
+cap = "round"
+opacity = 0.85
+d = "M 46 80 A 78 78 0 0 1 80 32"
+
+[[shape]]                  # the dart: its shaft, its flights
 in = "arrow"
 like = "piece"
-color = "bakelite"
-d = "M 103.53 131.53 L 173.53 61.53 L 178.47 66.47 L 108.47 136.47 Z"
+fill = false
+stroke = "black"
+stroke_width = 6
+cap = "round"
+d = "M 120 98 L 176 42"
 
-[[shape]]                  # the fletching, orange caps
+[[shape]]
 in = "arrow"
 like = "piece"
 color = "orange"
-d = "M 176 64 L 188 69 L 171.1 85.9 L 156.9 83.1 Z M 176 64 L 171 52 L 154.1 68.9 L 156.9 83.1 Z"
+radius = 3
+d = "M 166 52 L 170 26 L 192 26 L 192 50 Z"
 
-[form.small]               # the four rings and the arrow, heavier, no shadow
+[[shape]]
+in = "arrow"
+like = "piece"
+color = "amber"
+radius = 3
+d = "M 166 52 L 192 50 L 214 30 L 192 26 Z"
+
+[form.small]               # the legs heavier, three rings, the shade, and the dart's flights larger
 height = 240
 under = 80
 
 [[form.small.shape]]
+like = "piece"
+color = "black"
+d = "M 86 150 L 110 150 L 66 234 L 48 234 Z M 130 150 L 154 150 L 192 234 L 174 234 Z"
+
+[[form.small.shape]]
+id = "small-face"
 like = "ring"
 color = "red"
-size = 180
+size = 196
 
 [[form.small.shape]]
 like = "ring"
 color = "cream"
-size = 132
+size = 128
 
 [[form.small.shape]]
 like = "ring"
 color = "red"
-size = 84
+size = 60
 
 [[form.small.shape]]
-like = "ring"
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-size = 36
+like = "shade"
+clip = "small-face"
+size = [196, 196]
 
 [[form.small.shape]]
 like = "piece"
-color = "bakelite"
-shadow = false
-d = "M 101.76 129.76 L 171.76 59.76 L 180.24 68.24 L 110.24 138.24 Z"
+fill = false
+stroke = "black"
+stroke_width = 10
+cap = "round"
+d = "M 120 98 L 172 46"
 
 [[form.small.shape]]
 like = "piece"
 color = "orange"
-shadow = false
-d = "M 176 64 L 190.8 71.8 L 173.9 88.7 L 156.9 83.1 Z M 176 64 L 168.2 49.2 L 151.3 66.1 L 156.9 83.1 Z"
+radius = 4
+d = "M 160 58 L 166 22 L 196 22 L 196 54 Z"
 
-[form.mark]                # the rings and the center lit, larger
+[form.mark]                # the legs and three rings, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
+like = "piece"
+color = "black"
+d = "M 84 150 L 112 150 L 68 236 L 46 236 Z M 128 150 L 156 150 L 194 236 L 172 236 Z"
+
+[[form.mark.shape]]
 like = "ring"
 color = "red"
-at = [0, 0]
-size = 224
+size = 204
 
 [[form.mark.shape]]
 like = "ring"
 color = "cream"
-at = [0, 0]
-size = 160
+size = 120
 
 [[form.mark.shape]]
 like = "ring"
 color = "red"
-at = [0, 0]
-size = 98
-
-[[form.mark.shape]]
-like = "ring"
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-at = [0, 0]
-size = 40
+size = 52

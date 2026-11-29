@@ -1,6 +1,6 @@
-# A bell in the neomod manner: a brass bell hung on a slight tilt from a black crown, a navy band at its lip, and
-# its clapper the one lit part, an amber lamp in a black bezel that swings under the lip.
-about = "a bell in the Neomod manner: a brass bell on a slight tilt with a navy lip, hung from a black crown, its clapper an amber lamp lit in its bezel"
+# A bell in the neomod manner: a brass bell hung true from a black crown, in two tones with a shine, a navy band at
+# its lip, and its clapper a dark brass ball in a black ring that swings under the lip. Nothing on it is lit.
+about = "a bell in the Neomod manner: a brass bell standing true in two tones with a shine and a navy lip, hung from a black crown, its clapper a dark brass ball"
 category = "tech"
 label = "bell"
 height = 240
@@ -15,7 +15,6 @@ d = "M 100 0 C 142 0 156 32 158 70 C 160 104 166 122 190 134 Q 200 140 196 145 H
 color = "brass"
 at = [0, -11.5]
 size = [200, 145]
-tilt = -3
 
 [template.lip]             # the navy band at its lip
 kind = "rect"
@@ -23,7 +22,6 @@ radius = 10
 color = "hood"
 at = [0, 66]
 size = [214, 20]
-tilt = -3
 
 [template.crown]
 kind = "rect"
@@ -39,12 +37,7 @@ color = "black"
 [template.lamp]
 kind = "disc"
 shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+color = "#8a6a26"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -77,11 +70,6 @@ at = [0, 96]
 size = 34
 [[shape]]
 in = "clapper"
-like = "halo"
-at = [0, 96]
-size = 52
-[[shape]]
-in = "clapper"
 like = "lamp"
 at = [0, 96]
 size = 22
@@ -94,6 +82,37 @@ like = "crown"
 id = "body"
 in = "mark"
 like = "body"
+color = "#a6822f"
+
+[[shape]]                  # the bell lit, cut up and back over its shade, and its shine
+in = "mark"
+like = "body"
+shadow = false
+clip = "body"
+at = [-10, -21.5]
+
+[[shape]]
+in = "mark"
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+stroke = "#ffffff"
+stroke_width = 8
+cap = "round"
+opacity = 0.5
+d = "M 92 52 C 80 64 76 82 76 104"
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "#ffffff"
+opacity = 0.5
+at = [-45, 0]
+size = 9
 
 [[shape]]
 in = "mark"

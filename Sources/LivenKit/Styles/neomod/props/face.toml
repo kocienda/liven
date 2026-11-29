@@ -1,8 +1,11 @@
-# A face in the neomod manner: the emoji, a round in its enamel with two plain black eyes, taller than they are wide,
-# and a soft black smile. `paint` paints the round. Nothing on it is lit: the lamps it once had for eyes read as a
-# glare, and the user had them taken out. A round thing with no footing, its one way is a turn: the whole face rests
-# turned 8° about its middle, and a blink closes the eyes.
-about = "a face in the Neomod manner: the emoji, a yellow round resting turned 8°, with two plain black eyes and a soft black smile, nothing lit; `paint` paints the round"
+# A face in the neomod manner: the emoji, a round in its paint standing true, one flat tone with no shade, the glossy
+# round's shine on its upper left, a band that follows the round and a dot past its end, and the people's own face on
+# it: two black eyes half under their lids, one brow raised, and a mouth turned up at one end. Nothing lit, and
+# nothing more: the deadpan and the shine are its way.
+#
+# The eyes are a part of their own, which `blink` puts out; the lids are drawn over them in the round's paint, so a
+# blink leaves the round plain under them.
+about = "a face in the Neomod manner: the emoji, a true round in its paint with a shine and the people's deadpan, half-lidded eyes, a raised brow and a mouth turned up at one end; `paint` paints the round"
 category = "signs"
 label = "face"
 height = 240
@@ -11,30 +14,25 @@ lines = "scale"
 [params]
 paint = "yellow"           # the round's enamel
 
-[template.round]
-kind = "disc"
-
-[template.eye]             # an eye, black enamel, taller than it is wide
-kind = "rect"
-color = "black"
-shadow = false
-
-[template.smile]           # a soft curve with round ends
+[template.piece]
 kind = "path"
-box = [110, 40]
-fill = false
-stroke = "black"
-cap = "round"
 shadow = false
-d = "M 0 2 Q 55 50 110 2"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+[template.shine]
+like = "piece"
+fill = false
+stroke = "#fff6c9"
+cap = "round"
 
-[group.head]               # the whole face, which `nod` dips, resting turned
+# ---- the rig, in the prop's own space, the round's center at the origin
+
+[group.head]               # the whole face, which `nod` dips
 joint = [0, 0]
-tilt = -8
 
-[group.eyes]               # the two eyes, which `blink` closes
+[group.eyes]               # the two eyes, which `blink` puts out
 joint = [0, -20]
 in = "head"
 
@@ -49,79 +47,126 @@ head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
 [[shape]]
 id = "disc"
 in = "head"
-like = "round"
+kind = "disc"
 color = "$paint"
 at = [0, 0]
-size = 234
+size = 224
+
+[[shape]]                  # the shine
+in = "head"
+like = "shine"
+stroke_width = 10
+d = "M 33 97 A 90 90 0 0 1 74 43"
+
+[[shape]]
+in = "head"
+kind = "disc"
+shadow = false
+color = "#fff6c9"
+at = [-27, -86]
+size = 10
 
 [[shape]]                  # the eyes
 in = "eyes"
-like = "eye"
+kind = "disc"
+shadow = false
 each = 2
-radius = 12
-at = ["= -40 + i * 80", -24]
-size = [24, 38]
+color = "black"
+at = ["= -36 + i * 72", -20]
+size = 32
 
-[[shape]]
-id = "mouth"
+[[shape]]                  # the lids, half down, in the round's paint
 in = "head"
-like = "smile"
-stroke_width = 14
-at = [0, 48]
-size = [110, 40]
+kind = "rect"
+shadow = false
+each = 2
+color = "$paint"
+at = ["= -36 + i * 72", -31]
+size = [38, 16]
 
-[form.small]               # the round, larger eyes and a heavier smile, turned
+[[shape]]                  # the brows, the right one raised
+in = "head"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 8
+d = "M 62 76 L 106 74 M 134 68 L 178 56"
+
+[[shape]]                  # the mouth, turned up at one end
+in = "head"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 11
+cap = "round"
+d = "M 84 168 H 138 Q 154 168 160 152"
+
+[form.small]               # the round, its shine, the eyes larger under their lids, the brow and the mouth heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "round"
-shadow = false
+kind = "disc"
 color = "$paint"
 at = [0, 0]
-size = 234
+size = 228
 
 [[form.small.shape]]
-like = "eye"
+like = "shine"
+stroke_width = 16
+d = "M 33 97 A 90 90 0 0 1 74 43"
+
+[[form.small.shape]]
+kind = "disc"
 each = 2
-radius = 15
-tilt = -8
-pivot = [0, 0]
-at = ["= -42 + i * 84", -24]
-size = [30, 46]
+color = "black"
+at = ["= -38 + i * 76", -18]
+size = 42
 
 [[form.small.shape]]
-like = "smile"
-stroke_width = 20
-tilt = -8
-pivot = [0, 0]
-at = [0, 50]
-size = [116, 44]
+kind = "rect"
+each = 2
+color = "$paint"
+at = ["= -38 + i * 76", -33]
+size = [48, 20]
 
-[form.mark]                # the round, its two eyes and its smile, as heavy as they go
+[[form.small.shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 14
+d = "M 58 74 L 104 72 M 134 66 L 182 52"
+
+[[form.small.shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 18
+cap = "round"
+d = "M 82 170 H 138 Q 156 170 162 150"
+
+[form.mark]                # the round, two eyes and the mouth turned up, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "round"
-shadow = false
+kind = "disc"
 color = "$paint"
 at = [0, 0]
-size = 238
+size = 236
 
 [[form.mark.shape]]
-like = "eye"
+kind = "rect"
 each = 2
-radius = 19
-tilt = -8
-pivot = [0, 0]
-at = ["= -46 + i * 92", -22]
-size = [38, 56]
+radius = 8
+color = "black"
+at = ["= -40 + i * 80", -18]
+size = [50, 22]
 
 [[form.mark.shape]]
-like = "smile"
-stroke_width = 26
-tilt = -8
-pivot = [0, 0]
-at = [0, 58]
-size = [120, 40]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 24
+cap = "round"
+d = "M 80 170 H 138 Q 158 170 166 148"

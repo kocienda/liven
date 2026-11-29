@@ -1,0 +1,268 @@
+# The language spike's cat standing: `cat-mod` stood up in profile on four legs, facing right, to try whether a
+# four-legged animal can rest standing in the new language and keep its walk. Built as `cat-mod` is: its wide wedge
+# of a head, ears as its top corners, the right one cocked higher, turned to us; a block of a body; a tail in one
+# hooked swoop; the people's face, green eyes half under their lids and a mouth turned up at one end. Its eyes are
+# its light. The head is drawn large, as `cat-mod`'s is, and the near legs are black and the far legs `steel` behind.
+#
+# Rigged as the cast's cat is, the same parts under the same names: each leg stands at its top inside the body and
+# bends at the knee, the head turns at its neck and the tail at its root, and `walk` is the cast's trot with the
+# stride worked out from these legs (82 from hip to paw, swung 12.6° each way: 36).
+about = "the language spike's cat standing in profile: cat-mod's wedge of a head and hooked tail on a block of a body and four legs"
+category = "animals"
+label = "cat-standing"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.eye]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#eaffd8"], [0.55, "#7fd65a"], [1, "#3a8a58"]], radial = true }
+
+# ---- the parts
+
+[group.body]
+joint = [0, 0]
+
+[group.leg-front-far]
+joint = [27, 30]
+in = "body"
+
+[group.shin-front-far]
+joint = [27, 74]
+in = "leg-front-far"
+
+[group.leg-back-far]
+joint = [-33, 30]
+in = "body"
+
+[group.shin-back-far]
+joint = [-33, 74]
+in = "leg-back-far"
+
+[group.leg-front-near]
+joint = [51, 30]
+in = "body"
+
+[group.shin-front-near]
+joint = [51, 74]
+in = "leg-front-near"
+
+[group.leg-back-near]
+joint = [-59, 30]
+in = "body"
+
+[group.shin-back-near]
+joint = [-59, 74]
+in = "leg-back-near"
+
+[group.tail]
+joint = [-72, 4]
+in = "body"
+
+[group.head]
+joint = [70, -12]
+in = "body"
+
+[group.eyes]
+joint = [48, -57]
+in = "head"
+
+# ---- poses and gestures, the cast cat's
+
+[pose.alert]
+head = { tilt = -6 }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.4, tilt = 14, wave = "swing", count = 3 }
+
+[gesture.walk]
+span = 0.7
+stride = 36
+body = { at = 0, dur = 0.7, by = [0, 1], count = 2 }
+leg-front-near = [{ at = 0, dur = 0.7, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.7, tilt = -1.4, wave = "swing", count = 3 }]
+shin-front-near = [{ at = 0, dur = 0.7, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.7, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.175, dur = 0.35, tilt = 36 }]
+leg-back-far = [{ at = 0, dur = 0.7, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.7, tilt = -1.4, wave = "swing", count = 3 }]
+shin-back-far = [{ at = 0, dur = 0.7, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.7, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.175, dur = 0.35, tilt = 36 }]
+leg-front-far = [{ at = 0.35, dur = 0.7, tilt = 12.6, wave = "swing" }, { at = 0.35, dur = 0.7, tilt = -1.4, wave = "swing", count = 3 }]
+shin-front-far = [{ at = 0.35, dur = 0.7, tilt = -12.6, wave = "swing" }, { at = 0.35, dur = 0.7, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.525, dur = 0.35, tilt = 36 }]
+leg-back-near = [{ at = 0.35, dur = 0.7, tilt = 12.6, wave = "swing" }, { at = 0.35, dur = 0.7, tilt = -1.4, wave = "swing", count = 3 }]
+shin-back-near = [{ at = 0.35, dur = 0.7, tilt = -12.6, wave = "swing" }, { at = 0.35, dur = 0.7, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.525, dur = 0.35, tilt = 36 }]
+
+# ---- the far legs in the shade tone, then the tail and the near legs, all behind the body. Each leg is a bar
+# down to its knee and the shin below it with the paw turned forward, the two ending in the same round there.
+
+[[shape]]
+in = "shin-front-far"
+like = "piece"
+shadow = true
+color = "steel"
+radius = 3
+d = "M 136 194 A 11 11 0 0 1 158 194 V 224 H 162 C 167 224 170 228 170 232 H 136 Z"
+
+[[shape]]
+in = "leg-front-far"
+like = "piece"
+shadow = true
+color = "steel"
+d = "M 136 150 H 158 V 194 A 11 11 0 0 1 136 194 Z"
+
+[[shape]]
+in = "shin-back-far"
+like = "piece"
+shadow = true
+color = "steel"
+radius = 3
+d = "M 76 194 A 11 11 0 0 1 98 194 V 224 H 102 C 107 224 110 228 110 232 H 76 Z"
+
+[[shape]]
+in = "leg-back-far"
+like = "piece"
+shadow = true
+color = "steel"
+d = "M 76 150 H 98 V 194 A 11 11 0 0 1 76 194 Z"
+
+[[shape]]                  # the tail, one hooked swoop up from the rump
+in = "tail"
+like = "piece"
+shadow = true
+fill = false
+stroke = "black"
+stroke_width = 18
+cap = "round"
+d = "M 50 128 C 10 124 6 70 24 44 C 32 32 48 34 50 48"
+
+[[shape]]
+in = "shin-front-near"
+like = "piece"
+shadow = true
+color = "black"
+radius = 3
+d = "M 160 194 A 11 11 0 0 1 182 194 V 224 H 186 C 191 224 194 228 194 232 H 160 Z"
+
+[[shape]]
+in = "leg-front-near"
+like = "piece"
+shadow = true
+color = "black"
+d = "M 160 150 H 182 V 194 A 11 11 0 0 1 160 194 Z"
+
+[[shape]]
+in = "shin-back-near"
+like = "piece"
+shadow = true
+color = "black"
+radius = 3
+d = "M 50 194 A 11 11 0 0 1 72 194 V 224 H 76 C 81 224 84 228 84 232 H 50 Z"
+
+[[shape]]
+in = "leg-back-near"
+like = "piece"
+shadow = true
+color = "black"
+d = "M 50 150 H 72 V 194 A 11 11 0 0 1 50 194 Z"
+
+# ---- the body, a block over the legs' tops and the tail's root, and the bib at its chest
+
+[[shape]]
+in = "body"
+like = "piece"
+shadow = true
+color = "black"
+radius = 16
+d = "M 40 116 L 52 102 L 150 98 L 196 108 L 190 168 L 46 172 Z"
+
+[[shape]]                  # the bib
+in = "body"
+like = "piece"
+color = "cream"
+d = "M 150 102 L 190 106 L 176 146 Z"
+
+# ---- the head, turned to us, its ears its top corners, the right one higher
+
+[[shape]]
+in = "head"
+like = "piece"
+shadow = true
+color = "black"
+radius = 8
+d = "M 108 16 L 139 37 L 194 33.5 L 229 5.5 L 224 84.5 L 208 102 L 129 104 L 113 86 Z"
+
+[[shape]]                  # the ears' insides
+in = "head"
+like = "piece"
+color = "rose"
+d = "M 116.5 30 L 132.5 42.5 L 118.5 47.5 Z M 220.5 21 L 204.5 37 L 218.5 40.5 Z"
+
+[[shape]]                  # the eyes, lit, and their slits
+in = "eyes"
+like = "eye"
+at = [24, -56.5]
+size = 26
+
+[[shape]]
+in = "eyes"
+like = "eye"
+at = [71.5, -58.5]
+size = 26
+
+[[shape]]
+in = "eyes"
+kind = "rect"
+shadow = false
+radius = 1.5
+color = "black"
+at = [24, -56.5]
+size = [4.5, 21]
+
+[[shape]]
+in = "eyes"
+kind = "rect"
+shadow = false
+radius = 1.5
+color = "black"
+at = [71.5, -58.5]
+size = [4.5, 21]
+
+[[shape]]                  # the lids, half down, the right one higher
+in = "head"
+like = "piece"
+color = "black"
+d = "M 127 47.5 H 162.5 V 62.5 H 127 Z M 174.5 44 H 210 V 58 H 174.5 Z"
+
+[[shape]]                  # the nose and the mouth, turned up at one end
+in = "head"
+like = "piece"
+color = "rose"
+d = "M 160.5 79.5 H 174.5 L 167.5 88 Z"
+
+[[shape]]
+in = "head"
+like = "piece"
+fill = false
+stroke = "cream"
+stroke_width = 3.5
+cap = "round"
+d = "M 157 95 H 176.5 Q 183.5 95 187 88"
+
+[[shape]]                  # the whiskers
+in = "head"
+like = "piece"
+fill = false
+stroke = "cream"
+stroke_width = 2
+cap = "round"
+d = "M 116.5 79.5 L 88.5 72 M 116.5 86 L 90 91.5 M 220.5 77.5 L 236 72 M 220.5 84.5 L 236 88"

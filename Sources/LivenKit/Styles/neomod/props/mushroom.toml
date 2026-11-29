@@ -1,4 +1,10 @@
-about = "a mushroom in the Neomod manner: a broad domed cap lit red from within, wider than the stalk is tall, its one lit part, spotted with round cream spots, its straight underside navy where the gills are, on a short thick cream enamel stalk with a putty ring below the cap, every piece throwing the hard shadow; rigged to sway in the wind and grow"
+# The mushroom in Neomod, drawn bold: a broad red dome of a cap filling the top of its box, its shaded tone below
+# and the lit cap cut up and back over it, round cream spots, a shine at its upper left, a navy band of gills under
+# it, on a short thick cream stalk in two tones with a putty ring. Nothing on it is lit by a lamp. The foot of its
+# stalk stands on y = 114 as every plant's does.
+#
+# The rig: the `stem` is the stalk and the whole mushroom, at its foot; the `crown` is the cap, at the stalk's top.
+about = "a mushroom in the Neomod manner: a broad red dome of a cap in two tones with cream spots and a shine, a navy band of gills, on a short thick cream stalk with a putty ring; rigged to sway in the wind and grow"
 category = "plants"
 label = "mushroom"
 height = 240
@@ -6,23 +12,26 @@ lines = "scale"
 
 [params]
 
-# The mushroom in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stalk
-# at y = 114 as every plant's, in solid enamel with no line, every piece throwing the one hard shadow straight down.
-# Its cap is its one lit part, a dome lit red from within like a pilot lamp's glass with a soft halo about it, the
-# cream spots on it unshadowed; under it the underside is navy where the gills are, and the stalk is cream with a
-# putty ring. The rig is Tooled's: the stalk the `stem`, jointed at the foot, and the cap the `crown`, jointed at the
-# stalk's top.
-
-[template.art]             # a piece written in a 560 box, drawn at 240
+[template.piece]
 kind = "path"
-box = [560, 560]
-size = [240, 240]
-at = [0, 0]
-
-[template.spot]            # a round spot on the lit cap
-kind = "disc"
-color = "cream"
 shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.cap]
+like = "piece"
+d = "M 8 150 C 8 74 56 22 120 22 C 184 22 232 74 232 150 C 196 160 44 160 8 150 Z"
+
+[template.stalk]
+like = "piece"
+radius = 10
+d = "M 88 150 H 152 L 158 234 H 82 Z"
+
+[template.spot]
+kind = "disc"
+shadow = false
+color = "cream"
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -43,140 +52,155 @@ span = 2
 stem = { at = 0, dur = 1.4, scale = [0.3, 0.02] }
 crown = { at = 0.4, dur = 1.4, scale = 0.05 }
 
-# ---- the stalk and its ring
+# ---- the stalk, in its shade's tone and then lit, and its ring
+
+[[shape]]
+id = "stalk"
+in = "stem"
+like = "stalk"
+shadow = true
+color = "#d8ccb0"
 
 [[shape]]
 in = "stem"
-like = "art"
-d = "M 240 546 C 236 480 244 420 246 360 L 314 360 C 316 420 324 480 320 546 Z"
+like = "stalk"
 color = "cream"
+clip = "stalk"
+at = [-12, 0]
 
 [[shape]]
 in = "stem"
-like = "art"
-d = "M 232 392 L 328 392 C 334 408 330 420 322 428 C 300 420 260 420 238 428 C 230 420 226 408 232 392 Z"
+like = "piece"
+shadow = true
 color = "plate"
+radius = 6
+d = "M 80 170 H 160 V 184 H 80 Z"
 
-# ---- the cap: its glow, its lit dome, its underside and its spots
+# ---- the cap: the gills, the shaded cap and the lit one over it, the spots and the shine
 
 [[shape]]
-id = "halo"
 in = "crown"
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#e2262c55"], [0.6, "#e2262c22"], [1, "#e2262c00"]], radial = true }
-at = [0, -16]
-size = 200
+like = "piece"
+color = "hood"
+d = "M 20 146 C 60 166 180 166 220 146 L 216 160 C 176 176 64 176 24 160 Z"
 
 [[shape]]
 id = "cap"
 in = "crown"
-like = "art"
-d = "M 100 360 C 100 250 180 170 280 170 C 380 170 460 250 460 360 Z"
-color = { stops = [[0, "#ffb8b2"], [0.5, "#e2262c"], [1, "#9e1b22"]], radial = true }
+like = "cap"
+shadow = true
+color = "#b01e24"
 
-[[shape]]                  # the gills, the navy underside
+[[shape]]
 in = "crown"
-like = "art"
+like = "cap"
+color = "red"
+clip = "cap"
+at = [-12, -12]
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-62, -30]
+size = 28
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-8, -70]
+size = 32
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [50, -44]
+size = 26
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [84, 2]
+size = 18
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [6, -14]
+size = 20
+
+[[shape]]
+in = "crown"
+like = "piece"
+fill = false
+stroke = "#ffffff"
+stroke_width = 8
+cap = "round"
+opacity = 0.55
+d = "M 34 106 C 40 76 60 52 84 42"
+
+[[shape]]
+in = "crown"
+kind = "disc"
 shadow = false
-d = "M 100 356 L 460 356 C 432 384 128 384 100 356 Z"
-color = "hood"
+color = "#ffffff"
+opacity = 0.55
+at = [-24, -86]
+size = 9
 
-[[shape]]
-in = "crown"
-like = "spot"
-at = [-34.29, -8.57]
-size = 22.29
+# ---- the small form: the stalk, the cap in its two tones and three big spots; no shadow
 
-[[shape]]
-in = "crown"
-like = "spot"
-at = [8.57, -28.29]
-size = 18.86
-
-[[shape]]
-in = "crown"
-like = "spot"
-at = [36, 0]
-size = 24.86
-
-[[shape]]
-in = "crown"
-like = "spot"
-at = [-12, 18]
-size = 14.57
-
-[[shape]]
-in = "crown"
-like = "spot"
-at = [-57.43, 19.71]
-size = 12
-
-[[shape]]
-in = "crown"
-like = "spot"
-at = [60, 23.14]
-size = 11.14
-
-[form.small]               # for a use under 80 px: the stalk, the lit cap and its underside, three spots; no shadow
-height = 240               # and no halo
+[form.small]
+height = 240
 under = 80
 
 [[form.small.shape]]
-like = "art"
-shadow = false
-d = "M 236 546 C 232 480 240 420 242 360 L 318 360 C 320 420 328 480 324 546 Z"
+like = "stalk"
 color = "cream"
 
 [[form.small.shape]]
-like = "art"
-shadow = false
-d = "M 96 360 C 96 246 178 164 280 164 C 382 164 464 246 464 360 Z"
-color = { stops = [[0, "#ffb8b2"], [0.5, "#e2262c"], [1, "#9e1b22"]], radial = true }
+id = "small-cap"
+like = "cap"
+color = "#b01e24"
 
 [[form.small.shape]]
-like = "art"
-shadow = false
-d = "M 100 356 L 460 356 C 432 386 128 386 100 356 Z"
-color = "hood"
-
-[[form.small.shape]]
-like = "spot"
-at = [-34.29, -8.57]
-size = 27.43
+like = "cap"
+color = "red"
+clip = "small-cap"
+at = [-12, -12]
 
 [[form.small.shape]]
 like = "spot"
-at = [36, 0]
+at = [-56, -34]
+size = 34
+
+[[form.small.shape]]
+like = "spot"
+at = [6, -66]
+size = 36
+
+[[form.small.shape]]
+like = "spot"
+at = [58, -30]
 size = 30
 
-[[form.small.shape]]
-like = "spot"
-at = [4.29, -30]
-size = 21.43
-
-[form.mark]                # for a use under 32 px: a thick stalk and the lit cap with two big spots
+[form.mark]                # the cap in red with two spots, on its stalk
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "art"
-shadow = false
-d = "M 226 546 C 222 480 230 420 234 360 L 326 360 C 330 420 338 480 334 546 Z"
+like = "stalk"
 color = "cream"
 
 [[form.mark.shape]]
-like = "art"
-shadow = false
-d = "M 88 370 C 88 242 174 156 280 156 C 386 156 472 242 472 370 Z"
+like = "cap"
 color = "red"
 
 [[form.mark.shape]]
 like = "spot"
-at = [-34.29, -4.29]
-size = 36
+at = [-44, -40]
+size = 40
 
 [[form.mark.shape]]
 like = "spot"
-at = [37.71, 2.57]
+at = [40, -44]
 size = 36

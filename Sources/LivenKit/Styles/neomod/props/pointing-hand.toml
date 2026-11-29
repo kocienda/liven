@@ -1,4 +1,10 @@
-about = "a pointing hand in the Neomod manner: a hand seen from the back, leaning in from its wrist, its first finger up, its thumb resting out at the side and its three other fingers curled into knuckles along the fist's top, one piece in its skin with its creases thin seams, in a navy cuff with a turquoise lamp lit"
+# A pointing hand in the neomod manner, built as the people are: a fist that is a block in the skin's shaded tone, its
+# first finger standing straight up as a long bar with a round end, one piece with the back of the hand, three fingers
+# folded beside it as short bars and the thumb laid across, in the people's skin, out of a maroon jacket sleeve with a
+# cream cuff and a brass link. The fist's shade is the skin under a veil of black, so it follows the skin.
+#
+# The part `mark` is the whole hand, jointed at its fingertip, the point that clicks, so `click` dips it there.
+about = "a pointing hand in the Neomod manner: a block of a fist, its first finger a long bar straight up, in the people's skin out of a maroon sleeve and cream cuff"
 category = "tech"
 label = "pointing-hand"
 height = 240
@@ -7,16 +13,46 @@ lines = "scale"
 [params]
 skin = "skin"              # the hand: `skin`, `skin-gray` or `skin-yellow`, as the people's hands take it
 
-[template.piece]           # the hand's outline, written in the 240 px box
+[template.piece]
 kind = "path"
+shadow = false
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the hand standing in it
+[template.finger]
+kind = "rect"
+shadow = false
+radius = 13
+color = "$skin"
+
+[template.fist]
+like = "piece"
+radius = 20
+d = "M 62 108 L 184 100 L 184 196 L 62 196 Z"
+
+[template.first]           # the first finger, one piece with the back of the hand
+like = "piece"
+color = "$skin"
+radius = 15
+d = "M 62 196 L 62 108 L 70 20 Q 72 2 88 2 Q 104 2 104 20 L 104 150 L 62 196 Z"
+
+[template.sleeve]
+like = "piece"
+color = "maroon"
+radius = 8
+d = "M 74 196 L 172 190 L 178 240 L 68 240 Z"
+
+[template.cuff]
+like = "piece"
+color = "cream"
+radius = 5
+d = "M 60 186 L 186 178 L 188 204 L 62 212 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
 
 [group.mark]               # the whole hand, about its fingertip, the point that clicks
-joint = [0, -94]
+joint = [-32, -116]
 
 [gesture.pulse]            # the hand swells and comes back, about its fingertip
 mark = { at = 0, dur = 0.5, scale = 1.1 }
@@ -29,91 +65,129 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.3
 mark = { at = 0, dur = 0.3, by = [0, 5], scale = 0.92 }
 
-# ---- the hand, from the back and leaning in from its wrist about its fingertip, in one outline: the first finger up
-# and tapered, three knuckles stepping down along the fist's top, the thumb resting out at the left
+# ---- the shapes
 
 [[shape]]
-id = "hand"
 in = "mark"
-like = "piece"
-radius = 4
-d = "M 130.8 212.1 L 129.5 202.2 C 114.9 197.9 100.4 175.9 89.8 166.7 L 89.8 166.8 C 80.7 158.9 75.8 149.2 69.6 138.9 C 66.1 133.0 68.0 125.3 73.9 121.8 C 79.8 118.2 87.5 120.1 91.1 126.0 C 97.2 136.3 100.4 136.3 109.5 144.1 C 116.1 150.4 119.0 141.0 115.0 108.2 L 115.0 108.2 C 111.7 81.2 112.0 67.5 108.7 40.5 C 107.8 33.4 112.9 26.9 120.0 26.0 C 127.1 25.1 133.6 30.2 134.5 37.3 C 137.8 64.3 141.4 77.6 144.8 104.6 C 146.6 95.3 162.3 91.3 169.5 100.5 C 173.7 94.0 187.8 94.2 191.0 103.9 C 196.7 101.2 206.6 108.1 207.1 120.1 C 209.3 146.0 210.5 172.1 197.0 193.9 L 198.3 203.8 Z"
+like = "sleeve"
+shadow = true
+
+[[shape]]                  # the fist, in the skin's shaded tone
+in = "mark"
+like = "fist"
+shadow = true
 color = "$skin"
 
-[[shape]]                  # the curled fingers parted at their knuckles: thin dark seams, whatever the skin
-id = "crease"
+[[shape]]
+in = "mark"
+like = "fist"
+color = "black"
+opacity = 0.2
+
+[[shape]]
+in = "mark"
+like = "first"
+shadow = true
+
+[[shape]]                  # the three fingers folded beside it
+in = "mark"
+like = "finger"
+at = [0, -6]
+size = [27, 50]
+
+[[shape]]
+in = "mark"
+like = "finger"
+at = [28, -8]
+size = [27, 50]
+
+[[shape]]
+in = "mark"
+like = "finger"
+at = [54, -6]
+size = [24, 44]
+
+[[shape]]                  # the thumb, laid across
+in = "mark"
+like = "finger"
+tilt = -12
+at = [22, 46]
+size = [96, 30]
+
+[[shape]]                  # the cuff and its link
+in = "mark"
+like = "cuff"
+shadow = true
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [44, 72]
+size = 12
+
+[[shape]]                  # the finger's shine
 in = "mark"
 like = "piece"
 fill = false
-shadow = false
+stroke = "#ffffff"
+stroke_width = 7
 cap = "round"
-stroke = "black"
-stroke_width = 3
-opacity = 0.28
-d = "M 169.5 100.5 C 169.4 108.6 170.4 116.5 172.4 124.4 M 191.0 103.9 C 191.0 112.0 191.7 117.9 193.7 125.8"
+opacity = 0.5
+d = "M 82 24 L 80 78"
 
-[[shape]]                  # the cuff over the wrist, on the hand's own lean
-id = "cuff"
-in = "mark"
-kind = "rect"
-radius = 8
-tilt = -7
-color = "hood"
-at = [44.0, 84.0]
-size = [86, 26]
-
-[[shape]]                  # the lamp on the cuff, lit
-id = "lamp"
-in = "mark"
-kind = "disc"
-color = "turquoise"
-shadow = false
-at = [65.9, 81.3]
-size = 12
-
-# ---- the smaller forms: the same hand, its fingers a little broader, its seams dropped
-
-[form.small]               # for a use under 80 px: the hand in its cuff, its lamp larger
+[form.small]               # the sleeve, the shaded fist, the first finger, two folded fingers, the thumb and the cuff
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "piece"
-radius = 4
-shadow = false
-d = "M 130.8 212.1 L 129.5 202.2 C 114.9 197.9 100.4 175.9 89.8 166.7 L 88.8 167.9 C 79.7 160.0 74.5 150.0 68.3 139.7 C 64.4 133.0 66.5 124.4 73.1 120.5 C 79.8 116.5 88.4 118.6 92.3 125.3 C 98.5 135.5 101.4 135.1 110.4 143.0 C 116.1 150.4 119.0 141.0 115.0 108.2 L 113.5 108.4 C 110.2 81.4 110.5 67.7 107.2 40.7 C 106.2 32.7 111.9 25.5 119.8 24.5 C 127.8 23.5 135.0 29.2 136.0 37.1 C 139.3 64.1 142.9 77.4 146.2 104.4 C 146.6 95.3 162.3 91.3 169.5 100.5 C 173.7 94.0 187.8 94.2 191.0 103.9 C 196.7 101.2 206.6 108.1 207.1 120.1 C 209.3 146.0 210.5 172.1 197.0 193.9 L 198.3 203.8 Z"
+like = "sleeve"
+
+[[form.small.shape]]
+like = "fist"
 color = "$skin"
 
 [[form.small.shape]]
-kind = "rect"
-radius = 8
-tilt = -7
-color = "hood"
-shadow = false
-at = [44.0, 84.0]
-size = [94, 28]
+like = "fist"
+color = "black"
+opacity = 0.2
 
 [[form.small.shape]]
-kind = "disc"
-color = "turquoise"
-shadow = false
-at = [65.9, 81.3]
-size = 16
+like = "first"
 
-[form.mark]                # for a use under 32 px: the hand, as heavy as it goes, its lamp at the wrist
+[[form.small.shape]]
+like = "finger"
+radius = 16
+at = [10, -6]
+size = [36, 52]
+
+[[form.small.shape]]
+like = "finger"
+radius = 16
+at = [46, -6]
+size = [36, 50]
+
+[[form.small.shape]]
+like = "finger"
+radius = 17
+tilt = -12
+at = [22, 46]
+size = [100, 36]
+
+[[form.small.shape]]
+like = "cuff"
+
+[form.mark]                # the sleeve, the fist and the first finger, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "piece"
-radius = 4
-shadow = false
-d = "M 130.8 212.1 L 129.5 202.2 C 114.9 197.9 100.4 175.9 89.8 166.7 L 87.8 169.0 C 78.8 161.2 73.2 150.7 67.1 140.4 C 62.6 133.1 65.0 123.6 72.4 119.2 C 79.7 114.8 89.2 117.1 93.6 124.5 C 99.8 134.8 102.4 134.0 111.4 141.9 C 116.1 150.4 119.0 141.0 115.0 108.2 L 112.0 108.6 C 108.7 81.6 109.0 67.9 105.7 40.9 C 104.6 32.1 110.9 24.1 119.6 23.0 C 128.4 21.9 136.4 28.2 137.5 37.0 C 140.8 64.0 144.4 77.2 147.7 104.2 C 146.6 95.3 162.3 91.3 169.5 100.5 C 173.7 94.0 187.8 94.2 191.0 103.9 C 196.7 101.2 206.6 108.1 207.1 120.1 C 209.3 146.0 210.5 172.1 197.0 193.9 L 198.3 203.8 Z"
+like = "sleeve"
+
+[[form.mark.shape]]
+like = "fist"
 color = "$skin"
 
 [[form.mark.shape]]
-kind = "disc"
-color = "turquoise"
-shadow = false
-at = [42.6, 72.1]
-size = 28
+like = "first"

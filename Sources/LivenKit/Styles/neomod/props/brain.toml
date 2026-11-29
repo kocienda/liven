@@ -1,8 +1,8 @@
 # A brain in the neomod manner, in profile facing left: a rose enamel cerebrum whose bumps part at the notches its maroon
 # folds run in from, a maroon cerebellum tucked under its back and a steel stem under it, each throwing the hard
-# shadow. It has no footing and no light at rest, so its one way is a turn: it rests turned 16° about the box's
-# center, its brow up. Pose `lit` is a mind at work: its folds lit amber tubes.
-about = "a brain in the Neomod manner: in profile facing left and turned 16° with its brow up, a rose enamel cerebrum whose bumps part at the notches its maroon folds run in from, a maroon cerebellum tucked under its back and a steel stem under it; lit, its folds are lit amber"
+# shadow. It stands true, the cerebrum in two tones, its lit rose cut up and back over a shaded rose. Pose `lit` is a
+# mind at work: its folds lit amber tubes.
+about = "a brain in the Neomod manner: in profile facing left and standing true, a rose enamel cerebrum in two tones whose bumps part at the notches its maroon folds run in from, a maroon cerebellum tucked under its back and a steel stem under it; lit, its folds are lit amber"
 category = "tech"
 label = "brain"
 height = 240
@@ -43,7 +43,6 @@ d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 22 104 C 38 1
 
 [group.mark]               # the whole brain, resting turned
 joint = [0, 0]
-tilt = 16
 
 [pose.lit]                 # a mind at work: its folds lit amber
 folds-lit = { opacity = 1 }
@@ -75,9 +74,18 @@ stroke_width = 5
 d = "M 172 166 Q 187 173 202 166 M 180 173 Q 188 176 196 173"
 
 [[shape]]
+id = "cerebrum"
 in = "mark"
 like = "outline"
+color = "#c98393"
+
+[[shape]]                  # the cerebrum lit, cut up and back over its shade
+in = "mark"
+like = "outline"
+shadow = false
 color = "rose"
+clip = "cerebrum"
+at = [-10, -10]
 
 [[shape]]                  # the folds, maroon grooves
 in = "mark"
@@ -103,7 +111,6 @@ under = 80
 like = "stem"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 color = "steel"
 shadow = false
 
@@ -111,7 +118,6 @@ shadow = false
 like = "cerebellum"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 color = "maroon"
 shadow = false
 
@@ -119,7 +125,6 @@ shadow = false
 like = "outline"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 color = "rose"
 shadow = false
 
@@ -127,7 +132,6 @@ shadow = false
 like = "fold"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 stroke = "maroon"
 stroke_width = 14
 d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 110 28 C 98 48 128 58 116 80 C 112 90 118 98 126 100"
@@ -140,7 +144,6 @@ under = 32
 like = "piece"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 color = "steel"
 shadow = false
 d = "M 150 172 L 166 172 L 167 194 Q 158 198 150 194 Z"
@@ -149,7 +152,6 @@ d = "M 150 172 L 166 172 L 167 194 Q 158 198 150 194 Z"
 like = "outline"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 color = "rose"
 shadow = false
 
@@ -157,7 +159,6 @@ shadow = false
 like = "fold"
 at = [0, 0]
 pivot = [0, 0]
-tilt = 16
 stroke = "maroon"
 stroke_width = 22
 d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112"

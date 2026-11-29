@@ -1,4 +1,4 @@
-about = "a rooster in the Neomod manner: in profile, a brass body with an orange hackle and a bakelite wing, a sickle tail of navy and blue feathers, a red comb and wattle, a yellow beak and short yellow legs, a black eye, its head cocked up, its one way; it walks, takes off, flies, lands and crows"
+about = "a rooster in the Neomod manner: in profile, a brass body shaded below with an orange hackle and a bakelite wing, a sickle tail of navy and blue feathers in one swoop, a red comb and wattle, a yellow beak, a cream eye half under its lid; it walks, takes off, flies, lands and crows"
 category = "animals"
 label = "rooster"
 height = 240
@@ -8,8 +8,8 @@ lines = "scale"
 # body cut as a full breast that sweeps up into the neck, an orange hackle over the neck's foot and the shoulders, a
 # round brass head, a bakelite wing folded on the side, and the sickle tail: three long feathers arched up and back
 # over the rump, navy and blue. A red comb and wattle, a yellow beak and short yellow legs on wide toes, a bird's
-# length. Its eye is a black disc under a short black brow, no light, so its one way is a turn: the head rests
-# cocked 20° up at the neck, and every pose and gesture plays from it.
+# length. The body's underside is under a veil of black, its shaded tone. Its eye is cream with a black pupil half
+# under a brass lid, the people's deadpan, and its head rests cocked 20° up at the neck.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default rooster's,
 # and the same rig: `body` holds every other part; the beak is two halves, the lower the part `mouth`, hinged at the
@@ -274,6 +274,16 @@ d = "M 142.3 87.9 C 148.5 80.5 182 80.5 185.7 90.4 C 185.7 102.8 183.2 110.2 185
 color = "orange"
 clip = "body-piece"
 
+[[shape]]                  # the underside, the body's shaded tone
+id = "underside"
+in = "body"
+like = "part"
+shadow = false
+color = "black"
+opacity = 0.2
+clip = "body-piece"
+d = "M 0 166 L 240 150 V 240 H 0 Z"
+
 [[shape]]
 id = "neck"
 in = "head"
@@ -293,16 +303,25 @@ id = "eye-ring"
 in = "eyes"
 kind = "disc"
 shadow = false
-color = "black"
+color = "cream"
 at = [48.4, -49.4]
-size = 11
+size = 16
+
+[[shape]]
+id = "pupil"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [49.6, -48.4]
+size = 8
 
 [[shape]]
 id = "brows"
 in = "head"
 like = "face"
-d = "M 164 64.4 H 173.3 V 67.5 H 164 Z"
-color = "black"
+d = "M 159 60 H 178 V 69.6 H 159 Z"
+color = "brass"
 
 [[shape]]
 id = "wing-piece"

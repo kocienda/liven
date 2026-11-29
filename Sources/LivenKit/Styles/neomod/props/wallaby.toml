@@ -1,16 +1,17 @@
-about = "a wallaby in the Neomod manner: upright in profile on its long hind feet, a putty body, a cream chest, a black eye, its head cocked up, its one way, a long tail behind it; it hops"
+about = "a wallaby in the Neomod manner: upright in profile on its long hind feet and filling its box, a big pear of a putty body in two tones with a cream chest, a wedge of a head with two tall ears, a black eye half under its lid and a mouth turned up at one end, a round haunch and its tail in one swoop behind it; it hops"
 category = "animals"
 label = "wallaby"
 height = 240
 lines = "scale"
 
-# The wallaby in Neomod: cut in enamel on the Default wallaby's lines, in profile facing right, upright on its hind
-# legs with its long tail behind it on the ground as a prop. A plate body cut as a pear leaning forward, heavy at the
-# haunch, a small head on top with two tall ears, a short forearm held at the chest. The near hind leg is plate, its
-# thigh a round haunch over the body and its shin running down and back to the heel, the long foot flat forward along
-# the ground; the far leg and the far ear are steel, behind the body, the darker tone. A cream chest is painted on.
-# Its eye is a black disc, no light, so its one way is a turn: the head rests cocked 18° up at the neck, the ears
-# with it, and every pose and gesture plays from it. Every part casts the one hard shadow straight down.
+# The wallaby in Neomod, built of a few large blocks as the cat is: in profile facing right, upright on its hind legs
+# and filling its box, its long tail behind it on the ground in one swoop. A big pear of a body leaning forward,
+# heavy at the haunch, in two tones, the lit putty cut up and to the left over its shade, with a cream chest painted
+# on; a wedge of a head on top, standing true, with two tall ears, the near one split with a rose inside; a short
+# forearm held at the chest. The near hind leg is lit putty, its thigh a round haunch over the body and its shin
+# running down to the heel, the long foot flat forward along the ground; the far leg and the far ear are steel,
+# behind the body, the darker tone. Its face wears the people's attitude: a black eye half under a putty lid and a
+# mouth turned up at one end. Nothing lit and nothing turned. Every part casts the one hard shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the haunch, so a crouch squashes the wallaby onto its feet without lifting them, and a hop
@@ -33,43 +34,42 @@ size = [240, 240]
 joint = [0, 94]
 
 [group.leg-far]
-joint = [-16, 42]
+joint = [-22, 42]
 in = "body"
 
 [group.shin-far]
-joint = [2, 66]
+joint = [-4, 70]
 in = "leg-far"
 
 [group.tail]
-joint = [-22, 48]
+joint = [-28, 56]
 in = "body"
 
 [group.head]
-joint = [36, -30]
-tilt = -18
+joint = [32, -28]
 in = "body"
 
 [group.ears]
-joint = [36, -58]
+joint = [40, -72]
 in = "head"
 
 [group.eyes]
-joint = [56, -50]
+joint = [64, -56]
 in = "head"
 
 [group.leg-near]
-joint = [-8, 44]
+joint = [-12, 44]
 in = "body"
 
 [group.shin-near]
-joint = [10, 68]
+joint = [6, 72]
 in = "leg-near"
 
 # ---- poses and gestures
 
 [pose.alert]               # upright and listening: the body straightened, the head and ears up
 body = { tilt = -6 }
-head = { tilt = -26 }
+head = { tilt = -12 }
 ears = { tilt = -6 }
 
 [gesture.blink]
@@ -98,13 +98,13 @@ shin-far = [{ at = 0.2, dur = 0.34, tilt = 16 }, { at = 0.36, dur = 0.2, tilt = 
 tail = [{ at = 0.06, dur = 0.2, tilt = -5 }, { at = 0.2, dur = 0.42, tilt = 24 }]
 ears = { at = 0.22, dur = 0.34, tilt = 12 }
 
-# ---- behind the body: the far leg, the tail and the far ear
+# ---- behind the body: the far leg, the tail in one swoop and the far ear
 
 [[shape]]
 id = "shin-far-piece"
 in = "shin-far"
 like = "part"
-d = "M 116 180 C 124 180 130 186 128 192 L 110 202 L 152 202 C 158 202 162 206 162 210 C 162 212 160 213 158 213 H 98 C 92 213 90 206 94 202 Z"
+d = "M 112 184 C 122 184 130 192 126 198 L 112 202 H 166 C 174 202 178 207 178 212 H 94 C 86 212 84 204 90 200 Z"
 radius = 2
 color = "steel"
 
@@ -112,14 +112,14 @@ color = "steel"
 id = "leg-far-piece"
 in = "leg-far"
 like = "part"
-d = "M 84 164 C 84 142 104 132 120 140 C 134 148 136 170 128 184 C 124 192 114 194 108 188 C 94 184 84 176 84 164 Z"
+d = "M 64 170 C 64 140 92 126 116 136 C 136 146 140 174 130 192 C 124 204 110 206 102 198 C 82 194 64 186 64 170 Z"
 color = "steel"
 
 [[shape]]
 id = "tail-piece"
 in = "tail"
 like = "part"
-d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
+d = "M 76 166 C 60 188 36 202 10 204 C 2 205 2 214 10 214 H 40 C 68 212 92 200 106 184 Z"
 radius = 2
 color = "plate"
 
@@ -127,25 +127,35 @@ color = "plate"
 id = "ear-far"
 in = "ears"
 like = "part"
-d = "M 160 66 C 156 50 158 30 166 24 C 172 22 174 40 170 64 Z"
+d = "M 166 50 C 160 32 162 10 172 4 C 180 2 182 22 178 48 Z"
 radius = 2
 color = "steel"
 
-# ---- the body, its cream chest, and the forearm
+# ---- the body in its shade tone, then lit, its cream chest, and the forearm
 
 [[shape]]
 id = "body-piece"
 in = "body"
 like = "part"
-d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
+d = "M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
+color = "#b3ac98"
+
+[[shape]]
+id = "body-lit"
+shadow = false
+in = "body"
+like = "part"
+d = "M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
 color = "plate"
+clip = "body-piece"
+at = [-9, -9]
 
 [[shape]]
 id = "chest"
 shadow = false
 in = "body"
 like = "part"
-d = "M 150 100 C 162 114 158 136 148 152 C 140 166 132 178 124 186 C 128 160 136 130 150 100 Z"
+d = "M 170 90 C 182 110 170 138 158 158 C 148 176 138 194 124 204 C 130 166 146 124 170 90 Z"
 color = "cream"
 clip = "body-piece"
 
@@ -153,25 +163,34 @@ clip = "body-piece"
 id = "forearm"
 in = "body"
 like = "part"
-d = "M 148 118 C 156 128 164 140 166 150 C 168 156 162 158 158 152 C 152 142 146 132 142 124 Z"
+d = "M 152 114 C 164 124 178 138 186 150 C 190 158 182 164 176 158 C 166 146 154 134 144 126 Z"
 radius = 2
 color = "plate"
 
-# ---- the head, its near ear, the eye and the nose
+# ---- the head, a wedge standing true: its near ear with a rose inside, the skull, the eye and its lid, the nose
+# and the mouth
 
 [[shape]]
 id = "ear-near"
 in = "ears"
 like = "part"
-d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
+d = "M 152 52 C 140 34 136 12 144 4 C 152 0 164 18 168 46 Z"
 radius = 2
 color = "plate"
+
+[[shape]]
+id = "ear-inside"
+shadow = false
+in = "ears"
+like = "part"
+d = "M 154 46 C 146 32 143 18 147 11 C 153 12 160 26 163 43 Z"
+color = "rose"
 
 [[shape]]
 id = "skull"
 in = "head"
 like = "part"
-d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
+d = "M 136 90 C 132 64 150 44 176 42 C 196 42 216 54 228 68 C 234 76 230 84 220 86 C 204 92 182 100 160 102 C 146 103 138 98 136 90 Z"
 color = "plate"
 
 [[shape]]
@@ -180,8 +199,16 @@ in = "eyes"
 kind = "disc"
 shadow = false
 color = "black"
-at = [56, -50]
-size = 12
+at = [64, -56]
+size = 17
+
+[[shape]]                  # the lid, half down
+id = "lid"
+in = "head"
+like = "part"
+shadow = false
+color = "plate"
+d = "M 173 53 H 195 V 63 H 173 Z"
 
 [[shape]]
 id = "nose"
@@ -189,197 +216,98 @@ in = "head"
 kind = "disc"
 shadow = false
 color = "black"
-at = [84, -45]
-size = 7
+at = [106, -47]
+size = 12
 
-# ---- the near leg, over the body: the haunch, then the shin with its long foot
+[[shape]]
+id = "mouth"
+in = "head"
+like = "part"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 3.5
+cap = "round"
+d = "M 196 86 H 208 Q 214 85 216 79"
+
+# ---- the near leg, over the body: the round haunch, then the shin with its long foot
 
 [[shape]]
 id = "leg-near-piece"
 in = "leg-near"
 like = "part"
-d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
+d = "M 74 172 C 74 142 102 128 126 138 C 146 148 150 176 140 194 C 134 206 120 208 112 200 C 92 196 74 188 74 172 Z"
 color = "plate"
 
 [[shape]]
 id = "shin-near-piece"
 in = "shin-near"
 like = "part"
-d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
+d = "M 122 186 C 132 186 140 194 136 200 L 122 204 H 176 C 184 204 188 209 188 214 H 104 C 96 214 94 206 100 202 Z"
 radius = 2
 color = "plate"
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its turn. No shadow.
+# ---- the small form: the tail, the far leg, the body with its chest, the head and ears, a larger eye and the near
+# leg. No lid, mouth or shadow.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # shin-far-piece
-id = "shin-far-piece"
+[[form.small.shape]]
 like = "part"
-d = "M 116 180 C 124 180 130 186 128 192 L 110 202 L 152 202 C 158 202 162 206 162 210 C 162 212 160 213 158 213 H 98 C 92 213 90 206 94 202 Z"
-radius = 2
-color = "steel"
 shadow = false
-
-[[form.small.shape]]                  # leg-far-piece
-id = "leg-far-piece"
-like = "part"
-d = "M 84 164 C 84 142 104 132 120 140 C 134 148 136 170 128 184 C 124 192 114 194 108 188 C 94 184 84 176 84 164 Z"
 color = "steel"
-shadow = false
+d = "M 64 170 C 64 140 92 126 116 136 C 136 146 140 174 130 192 L 126 202 H 178 V 212 H 90 V 198 C 76 192 64 184 64 170 Z M 166 50 C 160 32 162 10 172 4 C 180 2 182 22 178 48 Z"
 
-[[form.small.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.small.shape]]
+id = "small-body"
 like = "part"
-d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
-radius = 2
+shadow = false
 color = "plate"
-shadow = false
+d = "M 76 166 C 60 188 36 200 10 202 V 214 H 40 C 68 212 92 200 106 184 Z M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
 
-[[form.small.shape]]                  # ear-far
-id = "ear-far"
+[[form.small.shape]]
 like = "part"
-at = [36, -30]
-pivot = [36, -30]
-tilt = -18
-d = "M 160 66 C 156 50 158 30 166 24 C 172 22 174 40 170 64 Z"
-radius = 2
-color = "steel"
 shadow = false
-
-[[form.small.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
-color = "plate"
-shadow = false
-
-[[form.small.shape]]                  # chest
-id = "chest"
-like = "part"
-d = "M 150 100 C 162 114 158 136 148 152 C 140 166 132 178 124 186 C 128 160 136 130 150 100 Z"
 color = "cream"
-clip = "body-piece"
-shadow = false
+clip = "small-body"
+d = "M 170 90 C 182 110 170 138 158 158 C 148 176 138 194 124 204 C 130 166 146 124 170 90 Z"
 
-[[form.small.shape]]                  # forearm
-id = "forearm"
+[[form.small.shape]]
 like = "part"
-d = "M 148 118 C 156 128 164 140 166 150 C 168 156 162 158 158 152 C 152 142 146 132 142 124 Z"
-radius = 2
-color = "plate"
 shadow = false
-
-[[form.small.shape]]                  # ear-near
-id = "ear-near"
-like = "part"
-at = [36, -30]
-pivot = [36, -30]
-tilt = -18
-d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
-radius = 2
 color = "plate"
-shadow = false
+d = "M 152 52 C 138 34 134 12 144 2 C 154 -2 166 18 170 46 Z M 136 90 C 132 64 150 44 176 42 C 196 42 216 54 228 68 C 234 76 230 84 220 86 C 204 92 182 100 160 102 C 146 103 138 98 136 90 Z"
 
-[[form.small.shape]]                  # skull
-id = "skull"
-like = "part"
-at = [36, -30]
-pivot = [36, -30]
-tilt = -18
-d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
-color = "plate"
-shadow = false
-
-[[form.small.shape]]                  # eye
-id = "eye"
+[[form.small.shape]]
 kind = "disc"
+shadow = false
 color = "black"
-at = [36, -30]
-pivot = [-20, 20]
-tilt = -18
-size = 12
-shadow = false
+at = [64, -55]
+size = 22
 
-[[form.small.shape]]                  # leg-near-piece
-id = "leg-near-piece"
+[[form.small.shape]]
 like = "part"
-d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
-color = "plate"
 shadow = false
+color = "#b3ac98"
+d = "M 74 172 C 74 142 102 128 126 138 C 146 148 150 176 140 194 L 136 204 H 188 V 214 H 100 V 200 C 86 194 74 186 74 172 Z"
 
-[[form.small.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "part"
-d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
-radius = 2
-color = "plate"
-shadow = false
+# ---- the mark: the wallaby as one putty cut, and its eye
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.mark.shape]]
 like = "part"
-d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
-radius = 2
-color = "plate"
 shadow = false
-
-[[form.mark.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
 color = "plate"
-shadow = false
+d = "M 76 166 C 60 188 36 198 10 200 V 214 H 188 V 202 H 136 C 150 190 152 170 158 158 C 170 138 182 118 176 100 L 228 86 C 234 76 228 62 216 54 C 196 42 176 42 170 44 C 166 18 154 -2 144 2 C 134 12 138 34 150 50 C 136 60 132 76 134 88 C 90 104 54 140 60 180 Z"
 
-[[form.mark.shape]]                  # ear-near
-id = "ear-near"
-like = "part"
-at = [36, -30]
-pivot = [36, -30]
-tilt = -18
-d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
-radius = 2
-color = "plate"
-shadow = false
-
-[[form.mark.shape]]                  # skull
-id = "skull"
-like = "part"
-at = [36, -30]
-pivot = [36, -30]
-tilt = -18
-d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
-color = "plate"
-shadow = false
-
-[[form.mark.shape]]                  # eye
-id = "eye"
+[[form.mark.shape]]
 kind = "disc"
+shadow = false
 color = "black"
-at = [36, -30]
-pivot = [-20, 20]
-tilt = -18
-size = 12
-shadow = false
-
-[[form.mark.shape]]                  # leg-near-piece
-id = "leg-near-piece"
-like = "part"
-d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
-color = "plate"
-shadow = false
-
-[[form.mark.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "part"
-d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
-radius = 2
-color = "plate"
-shadow = false
+at = [64, -55]
+size = 26

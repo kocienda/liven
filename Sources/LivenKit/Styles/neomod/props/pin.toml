@@ -1,6 +1,11 @@
-# A pin in the neomod manner: a map pin of red enamel, a round head drawn down to a point, standing straight up and
-# down on its point, and in the head's round hole a black bezel holding the sign's one light, an amber lamp.
-about = "a pin in the Neomod manner: a map pin of red enamel standing straight up and down, a round head drawn down to a point, its round hole a black bezel holding an amber lamp lit; `paint` paints the enamel"
+# A pin in the neomod manner, with company: a map pin in its paint standing straight up and down, a round head drawn
+# down to a point, its shaded side a tone darker on the lower right, a shine on its head and a cream hole in a dark
+# ring, its point on a map tile lying at an angle under it with the pin's shadow on the tile. The pin stays true and
+# round, and the tile, a straight-edged thing, carries the angle. `paint` paints the enamel, and the shade is the same
+# enamel under a veil of black, so it follows the paint.
+#
+# The part `mark` is the pin alone, jointed at its point, so `plant` drives it down onto a tile that stays still.
+about = "a pin in the Neomod manner: a true pin in its paint, shaded and shined, its point on a map tile lying at an angle; `paint` paints the enamel"
 category = "signs"
 label = "pin"
 height = 240
@@ -9,34 +14,27 @@ lines = "scale"
 [params]
 paint = "red"              # the pin's enamel
 
-[template.pin]             # the pin, in every form
+[template.piece]
 kind = "path"
+shadow = false
 box = [240, 240]
-color = "$paint"
-radius = 10
 at = [0, 0]
 size = [240, 240]
-d = "M 120 226 L 58.76 126.9 A 72 72 0 1 1 181.24 126.9 Z"
 
-[template.bezel]           # the hole: a black bezel round the lamp
-kind = "disc"
-color = "black"
-shadow = false
+[template.pin]
+like = "piece"
+d = "M 120 192 C 102 150 62 126 62 78 A 58 58 0 1 1 178 78 C 178 126 138 150 120 192 Z"
 
-[template.lamp]            # the lamp, lit amber
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+[template.tile]
+like = "piece"
+color = "cream"
+radius = 8
+d = "M 24 184 L 150 158 L 222 196 L 92 230 Z"
 
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+# ---- the rig, in the prop's own space, the box's center at the origin
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
-
-[group.mark]               # the whole pin, standing on its point
-joint = [0, 106]
+[group.mark]               # the pin, standing on its point
+joint = [0, 72]
 
 [gesture.pulse]            # the pin swells from its point and comes back
 mark = { at = 0, dur = 0.5, scale = 1.08 }
@@ -49,64 +47,132 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.7
 mark = [{ at = 0, dur = 0.4, by = [0, -14] }, { at = 0.35, dur = 0.3, scale = [1.1, 0.88] }]
 
-# ---- the shapes: the enamel, then the bezel, its light and the lamp
+# ---- the tile, its roads and its water, and the pin's shadow on it
 
 [[shape]]
-id = "plate"
+id = "map"
+like = "tile"
+shadow = true
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "plate"
+stroke_width = 9
+clip = "map"
+d = "M 60 170 L 190 212 M 160 156 L 110 232"
+
+[[shape]]
+like = "piece"
+color = "turquoise"
+opacity = 0.55
+clip = "map"
+d = "M 20 186 L 70 174 L 100 232 L 80 236 Z"
+
+[[shape]]
+like = "piece"
+color = "black"
+opacity = 0.3
+d = "M 100 192 A 22 7 0 1 1 144 192 A 22 7 0 1 1 100 192 Z"
+
+# ---- the pin: the enamel, its shade, the lit enamel a step to the upper left, the hole and the shine
+
+[[shape]]
+id = "pin"
 in = "mark"
 like = "pin"
+color = "$paint"
 
 [[shape]]
 in = "mark"
-like = "bezel"
-at = [0, -31]
-size = 62
+like = "pin"
+color = "black"
+opacity = 0.3
 
 [[shape]]
 in = "mark"
-like = "halo"
-at = [0, -31]
-size = 56
+like = "pin"
+color = "$paint"
+clip = "pin"
+at = [-7, -6]
+
+[[shape]]                  # the hole, a cream round in a dark ring
+in = "mark"
+kind = "disc"
+shadow = false
+color = "black"
+opacity = 0.4
+at = [0, -42]
+size = 46
 
 [[shape]]
-id = "lamp"
 in = "mark"
-like = "lamp"
-at = [0, -31]
-size = 34
+kind = "disc"
+shadow = false
+color = "cream"
+at = [2, -40]
+size = 40
 
-[form.small]               # the enamel, a larger bezel and lamp, with no shadow or light
+[[shape]]                  # the shine
+in = "mark"
+like = "piece"
+fill = false
+stroke = "#ffd9d2"
+stroke_width = 8
+cap = "round"
+opacity = 0.85
+d = "M 76 66 A 46 46 0 0 1 101 36"
+
+[form.small]               # the tile plain, the pin with its shade and a larger hole
 height = 240
 under = 80
 
 [[form.small.shape]]
+like = "tile"
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+opacity = 0.3
+d = "M 100 192 A 22 7 0 1 1 144 192 A 22 7 0 1 1 100 192 Z"
+
+[[form.small.shape]]
+id = "small-pin"
 like = "pin"
+color = "$paint"
+
+[[form.small.shape]]
+like = "pin"
+color = "black"
+opacity = 0.3
+
+[[form.small.shape]]
+like = "pin"
+color = "$paint"
+clip = "small-pin"
+at = [-10, -8]
+
+[[form.small.shape]]
+kind = "disc"
 shadow = false
+color = "cream"
+at = [0, -42]
+size = 50
 
-[[form.small.shape]]
-like = "bezel"
-at = [0, -31]
-size = 70
-
-[[form.small.shape]]
-like = "lamp"
-at = [0, -31]
-size = 42
-
-[form.mark]                # the enamel and the lamp in its bezel, as large as they go
+[form.mark]                # the tile and the pin with its hole, as large as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
+like = "tile"
+
+[[form.mark.shape]]
 like = "pin"
+color = "$paint"
+
+[[form.mark.shape]]
+kind = "disc"
 shadow = false
-
-[[form.mark.shape]]
-like = "bezel"
-at = [0, -31]
-size = 76
-
-[[form.mark.shape]]
-like = "lamp"
-at = [0, -31]
-size = 48
+color = "cream"
+at = [0, -42]
+size = 56

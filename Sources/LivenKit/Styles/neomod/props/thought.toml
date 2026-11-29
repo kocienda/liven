@@ -1,6 +1,6 @@
-# A thought in the neomod manner: a blue enamel cloud set on a slight tilt, a trail of two puffs, and three bulbs,
-# lit, each in a black bezel as a panel's lamps are.
-about = "a thought bubble in the Neomod manner: a blue enamel cloud on a slight tilt with a trail of two puffs, and three amber bulbs lit in black bezels"
+# A thought in the neomod manner: a blue enamel cloud standing true in two tones, a trail of two puffs, and three
+# cream dots, each in a black bezel.
+about = "a thought bubble in the Neomod manner: a blue enamel cloud standing true in two tones with a trail of two puffs, and three cream dots in black bezels"
 category = "tech"
 label = "thought"
 height = 240
@@ -16,7 +16,6 @@ d = "M 60 60 A 31 31 0 0 1 110 34 A 33 33 0 0 1 170 34 A 31 31 0 0 1 214 70 A 30
 color = "blue"
 at = [0, 0]
 size = [240, 240]
-tilt = -4
 
 [template.small-cloud]     # the smaller forms' cloud, of fewer, fuller bumps
 kind = "path"
@@ -26,7 +25,6 @@ color = "blue"
 shadow = false
 at = [0, 0]
 size = [240, 240]
-tilt = -4
 
 [template.puff]
 kind = "disc"
@@ -39,12 +37,7 @@ color = "black"
 [template.lamp]
 kind = "disc"
 shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+color = "cream"
 
 # ---- the rig, in the prop's own space, the cloud's middle at [8, -25]
 
@@ -91,29 +84,30 @@ size = 16
 id = "cloud"
 in = "board"
 like = "cloud"
+color = "#174a7a"
 
-# ---- the bulbs, along the cloud's tilt
+[[shape]]                  # the cloud lit, cut up and back over its shade
+in = "board"
+like = "cloud"
+shadow = false
+clip = "cloud"
+at = [-10, -10]
+
+# ---- the dots, level along the cloud
 
 [[shape]]
 in = "content"
 like = "bezel"
 each = 3
 opacity = "$stand_in"
-at = ["= -42 + i * 50", "= -21 - i * 4"]
+at = ["= -42 + i * 50", -25]
 size = 40
-[[shape]]
-in = "content"
-like = "halo"
-each = 3
-opacity = "$stand_in"
-at = ["= -42 + i * 50", "= -21 - i * 4"]
-size = 56
 [[shape]]
 in = "content"
 like = "lamp"
 each = 3
 opacity = "$stand_in"
-at = ["= -42 + i * 50", "= -21 - i * 4"]
+at = ["= -42 + i * 50", -25]
 size = 24
 
 [form.small]               # the fuller cloud, one puff and three larger bulbs in their bezels

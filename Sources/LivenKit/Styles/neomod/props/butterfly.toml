@@ -1,16 +1,17 @@
-about = "a butterfly in the Neomod manner: seen from above, both pairs of orange wings spread either side of a black body, their outer edges black with cream spots, two feelers and black eyes, the whole turned a little clockwise, its one way; it flies"
+about = "a butterfly in the Neomod manner: seen from above and standing true, filling its box, both pairs of wings spread either side of a stout black body, the forewings lit orange with black tips and cream spots, the hindwings a tone darker with one cream spot each, two feelers and cream eyes; it flies"
 category = "animals"
 label = "butterfly"
 height = 240
 lines = "scale"
 
-# The butterfly in Neomod, seen from above: cut in enamel on the Default butterfly's lines, its head to the top,
-# both pairs of wings spread at rest either side of it. A slender black body down the middle, a round black head
-# and two black feelers reaching up and out, each ending in a knob. Either side the forewing reaches up and out to a
-# rounded tip and the hindwing, a round lobe, hangs below it. They are orange, the forewing's outer edge painted
-# black with three cream spots and the hindwing one cream spot. Its eyes are two small black discs, too small to
-# be lights at 64 px, so its one way is a turn: a thing with no footing, the whole butterfly rests turned 15°
-# clockwise in `body`, and every gesture plays from that turn. Every part casts the one hard shadow straight down.
+# The butterfly in Neomod, seen from above, built of a few large blocks and filling its box: its head to the top,
+# standing true, both pairs of wings spread at rest either side of it. A stout black body down the middle, a round
+# black head and two black feelers reaching up and out, each ending in a knob. Either side the forewing, a broad
+# wedge, reaches up and out to a rounded tip, and the hindwing, a large round lobe, hangs below it: the wings' two
+# tones, the forewings lit orange and the hindwings a shade one step darker, with a hard edge where the forewing
+# lies over the hindwing. The forewing's outer edge is painted black with two cream spots and the hindwing carries
+# one. Its eyes are two cream dots on the black head. Nothing lit and nothing turned. Every part casts the one hard
+# shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
 # of wings turns at its hinge beside the body, `wing` the pair on the right and `wing-far` the pair on the left, and
@@ -29,7 +30,6 @@ size = [240, 240]
 
 [group.body]
 joint = [0, 0]
-tilt = 15
 
 [group.wing-far]           # the left pair's hinge beside the body
 joint = [-4, -6]
@@ -71,14 +71,14 @@ body = { at = 0.04, dur = 0.36, by = [0, -10] }
 id = "hindwing-far"
 in = "wing-far"
 like = "part"
-d = "M 115 126 C 94 126 66 132 54 148 C 44 162 50 186 66 194 C 84 202 102 188 110 170 C 114 158 115 142 115 126 Z"
-color = "orange"
+d = "M 114 124 C 90 124 58 132 44 150 C 32 168 40 198 60 208 C 82 218 104 200 112 178 C 116 162 115 142 114 124 Z"
+color = "#c4761c"
 
 [[shape]]
 id = "forewing-far"
 in = "wing-far"
 like = "part"
-d = "M 115 96 C 90 70 50 48 26 46 C 18 46 16 54 20 62 C 28 86 44 110 68 118 C 84 122 102 120 115 116 Z"
+d = "M 114 98 C 88 66 42 36 14 34 C 5 34 3 44 8 54 C 18 84 40 114 68 122 C 86 126 102 122 114 118 Z"
 color = "orange"
 
 [[shape]]
@@ -86,7 +86,7 @@ id = "tip-far"
 in = "wing-far"
 like = "part"
 shadow = false
-d = "M 80 30 H 0 V 140 H 44 C 42 110 48 80 72 46 Z"
+d = "M 80 20 H 0 V 150 H 44 C 40 114 48 78 74 42 Z"
 color = "black"
 clip = "forewing-far"
 
@@ -96,8 +96,8 @@ in = "wing-far"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [-88, -58]
-size = 5
+at = [-92, -66]
+size = 9
 
 [[shape]]
 id = "spot-low-far"
@@ -105,8 +105,8 @@ in = "wing-far"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [-86, -39]
-size = 5
+at = [-88, -42]
+size = 9
 
 [[shape]]
 id = "spot-back-far"
@@ -114,8 +114,8 @@ in = "wing-far"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [-52, 50]
-size = 7
+at = [-62, 56]
+size = 11
 
 # ---- the right pair, the same turned over
 
@@ -123,14 +123,14 @@ size = 7
 id = "hindwing"
 in = "wing"
 like = "part"
-d = "M 125 126 C 146 126 174 132 186 148 C 196 162 190 186 174 194 C 156 202 138 188 130 170 C 126 158 125 142 125 126 Z"
-color = "orange"
+d = "M 126 124 C 150 124 182 132 196 150 C 208 168 200 198 180 208 C 158 218 136 200 128 178 C 124 162 125 142 126 124 Z"
+color = "#c4761c"
 
 [[shape]]
 id = "forewing"
 in = "wing"
 like = "part"
-d = "M 125 96 C 150 70 190 48 214 46 C 222 46 224 54 220 62 C 212 86 196 110 172 118 C 156 122 138 120 125 116 Z"
+d = "M 126 98 C 152 66 198 36 226 34 C 235 34 237 44 232 54 C 222 84 200 114 172 122 C 154 126 138 122 126 118 Z"
 color = "orange"
 
 [[shape]]
@@ -138,7 +138,7 @@ id = "tip"
 in = "wing"
 like = "part"
 shadow = false
-d = "M 160 30 H 240 V 140 H 196 C 198 110 192 80 168 46 Z"
+d = "M 160 20 H 240 V 150 H 196 C 200 114 192 78 166 42 Z"
 color = "black"
 clip = "forewing"
 
@@ -148,8 +148,8 @@ in = "wing"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [88, -58]
-size = 5
+at = [92, -66]
+size = 9
 
 [[shape]]
 id = "spot-low"
@@ -157,8 +157,8 @@ in = "wing"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [86, -39]
-size = 5
+at = [88, -42]
+size = 9
 
 [[shape]]
 id = "spot-back"
@@ -166,8 +166,8 @@ in = "wing"
 kind = "disc"
 shadow = false
 color = "cream"
-at = [52, 50]
-size = 7
+at = [62, 56]
+size = 11
 
 # ---- the body over the wings, the head with its feelers and its eyes
 
@@ -175,14 +175,14 @@ size = 7
 id = "body-piece"
 in = "body"
 like = "part"
-d = "M 116 92 C 116 86 124 86 124 92 L 123 170 C 123 176 117 176 117 170 Z"
+d = "M 113 90 C 113 82 127 82 127 90 L 125 178 C 125 186 115 186 115 178 Z"
 color = "black"
 
 [[shape]]
 id = "feeler-far"
 in = "head"
 like = "part"
-d = "M 119 76 C 113 64 105 50 98 36 L 95 38 C 102 52 110 66 116 78 Z"
+d = "M 118 76 C 112 62 102 46 94 30 L 89 33 C 97 49 107 65 113 79 Z"
 color = "black"
 
 [[shape]]
@@ -190,14 +190,14 @@ id = "knob-far"
 in = "head"
 kind = "disc"
 color = "black"
-at = [-24, -84]
-size = 6
+at = [-29, -90]
+size = 9
 
 [[shape]]
 id = "feeler"
 in = "head"
 like = "part"
-d = "M 121 76 C 127 64 135 50 142 36 L 145 38 C 138 52 130 66 124 78 Z"
+d = "M 122 76 C 128 62 138 46 146 30 L 151 33 C 143 49 133 65 127 79 Z"
 color = "black"
 
 [[shape]]
@@ -205,8 +205,8 @@ id = "knob"
 in = "head"
 kind = "disc"
 color = "black"
-at = [24, -84]
-size = 6
+at = [29, -90]
+size = 9
 
 [[shape]]
 id = "head-piece"
@@ -214,7 +214,7 @@ in = "head"
 kind = "disc"
 color = "black"
 at = [0, -40]
-size = 16
+size = 22
 
 [[shape]]
 id = "eye"
@@ -222,253 +222,58 @@ in = "eyes"
 kind = "disc"
 shadow = false
 each = 2
-color = "black"
-at = ["= -4 + i * 8", -42]
+color = "cream"
+at = ["= -5 + i * 10", -44]
 size = 6
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its turn. No shadow.
+# ---- the small form: the hindwings, the forewings with their black tips, and the body with its head. No spots,
+# feelers, eyes or shadow.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # hindwing-far
-id = "hindwing-far"
+[[form.small.shape]]
 like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 115 126 C 94 126 66 132 54 148 C 44 162 50 186 66 194 C 84 202 102 188 110 170 C 114 158 115 142 115 126 Z"
+shadow = false
+color = "#c4761c"
+d = "M 114 124 C 90 124 58 132 44 150 C 32 168 40 198 60 208 C 82 218 104 200 112 178 C 116 162 115 142 114 124 Z M 126 124 C 150 124 182 132 196 150 C 208 168 200 198 180 208 C 158 218 136 200 128 178 C 124 162 125 142 126 124 Z"
+
+[[form.small.shape]]
+id = "small-forewings"
+like = "part"
+shadow = false
 color = "orange"
-shadow = false
+d = "M 114 98 C 88 66 42 36 14 34 C 5 34 3 44 8 54 C 18 84 40 114 68 122 C 86 126 102 122 114 118 Z M 126 98 C 152 66 198 36 226 34 C 235 34 237 44 232 54 C 222 84 200 114 172 122 C 154 126 138 122 126 118 Z"
 
-[[form.small.shape]]                  # forewing-far
-id = "forewing-far"
+[[form.small.shape]]
 like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 115 96 C 90 70 50 48 26 46 C 18 46 16 54 20 62 C 28 86 44 110 68 118 C 84 122 102 120 115 116 Z"
-color = "orange"
 shadow = false
-
-[[form.small.shape]]                  # tip-far
-id = "tip-far"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 80 30 H 0 V 140 H 44 C 42 110 48 80 72 46 Z"
 color = "black"
-clip = "forewing-far"
-shadow = false
+clip = "small-forewings"
+d = "M 84 20 H 0 V 150 H 50 C 46 114 54 78 78 42 Z M 156 20 H 240 V 150 H 190 C 194 114 186 78 162 42 Z"
 
-[[form.small.shape]]                  # spot-far
-id = "spot-far"
-kind = "disc"
-color = "cream"
-at = [0, 0]
-pivot = [88, 58]
-tilt = 15
-size = 5
-shadow = false
-
-[[form.small.shape]]                  # hindwing
-id = "hindwing"
+[[form.small.shape]]
 like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 125 126 C 146 126 174 132 186 148 C 196 162 190 186 174 194 C 156 202 138 188 130 170 C 126 158 125 142 125 126 Z"
-color = "orange"
 shadow = false
-
-[[form.small.shape]]                  # forewing
-id = "forewing"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 125 96 C 150 70 190 48 214 46 C 222 46 224 54 220 62 C 212 86 196 110 172 118 C 156 122 138 120 125 116 Z"
-color = "orange"
-shadow = false
-
-[[form.small.shape]]                  # tip
-id = "tip"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 160 30 H 240 V 140 H 196 C 198 110 192 80 168 46 Z"
 color = "black"
-clip = "forewing"
-shadow = false
+d = "M 106 80 C 106 60 134 60 134 80 C 134 90 130 94 128 96 L 126 180 C 126 190 114 190 114 180 L 112 96 C 110 94 106 90 106 80 Z"
 
-[[form.small.shape]]                  # spot
-id = "spot"
-kind = "disc"
-color = "cream"
-at = [0, 0]
-pivot = [-88, 58]
-tilt = 15
-size = 5
-shadow = false
-
-[[form.small.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 116 92 C 116 86 124 86 124 92 L 123 170 C 123 176 117 176 117 170 Z"
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # feeler-far
-id = "feeler-far"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 119 76 C 113 64 105 50 98 36 L 95 38 C 102 52 110 66 116 78 Z"
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # feeler
-id = "feeler"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 121 76 C 127 64 135 50 142 36 L 145 38 C 138 52 130 66 124 78 Z"
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # head-piece
-id = "head-piece"
-kind = "disc"
-color = "black"
-at = [0, 0]
-pivot = [0, 40]
-tilt = 15
-size = 16
-shadow = false
-
-[[form.small.shape]]                  # eye
-id = "eye"
-kind = "disc"
-each = 2
-color = "black"
-at = [0, 0]
-pivot = ["= 0 - (-4 + i * 8)", 42]
-tilt = 15
-size = 6
-shadow = false
+# ---- the mark: the four wings as one orange cut, and the body
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # hindwing-far
-id = "hindwing-far"
+[[form.mark.shape]]
 like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 115 126 C 94 126 66 132 54 148 C 44 162 50 186 66 194 C 84 202 102 188 110 170 C 114 158 115 142 115 126 Z"
+shadow = false
 color = "orange"
-shadow = false
+d = "M 114 98 C 88 66 42 36 14 34 C 5 34 3 44 8 54 C 16 78 32 102 52 116 C 34 132 34 196 60 208 C 82 218 104 200 112 178 L 114 124 Z M 126 98 C 152 66 198 36 226 34 C 235 34 237 44 232 54 C 224 78 208 102 188 116 C 206 132 206 196 180 208 C 158 218 136 200 128 178 L 126 124 Z"
 
-[[form.mark.shape]]                  # forewing-far
-id = "forewing-far"
+[[form.mark.shape]]
 like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 115 96 C 90 70 50 48 26 46 C 18 46 16 54 20 62 C 28 86 44 110 68 118 C 84 122 102 120 115 116 Z"
-color = "orange"
 shadow = false
-
-[[form.mark.shape]]                  # tip-far
-id = "tip-far"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 80 30 H 0 V 140 H 44 C 42 110 48 80 72 46 Z"
 color = "black"
-clip = "forewing-far"
-shadow = false
-
-[[form.mark.shape]]                  # hindwing
-id = "hindwing"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 125 126 C 146 126 174 132 186 148 C 196 162 190 186 174 194 C 156 202 138 188 130 170 C 126 158 125 142 125 126 Z"
-color = "orange"
-shadow = false
-
-[[form.mark.shape]]                  # forewing
-id = "forewing"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 125 96 C 150 70 190 48 214 46 C 222 46 224 54 220 62 C 212 86 196 110 172 118 C 156 122 138 120 125 116 Z"
-color = "orange"
-shadow = false
-
-[[form.mark.shape]]                  # tip
-id = "tip"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 160 30 H 240 V 140 H 196 C 198 110 192 80 168 46 Z"
-color = "black"
-clip = "forewing"
-shadow = false
-
-[[form.mark.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 116 92 C 116 86 124 86 124 92 L 123 170 C 123 176 117 176 117 170 Z"
-color = "black"
-shadow = false
-
-[[form.mark.shape]]                  # feeler-far
-id = "feeler-far"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 119 76 C 113 64 105 50 98 36 L 95 38 C 102 52 110 66 116 78 Z"
-color = "black"
-shadow = false
-
-[[form.mark.shape]]                  # feeler
-id = "feeler"
-like = "part"
-at = [0, 0]
-pivot = [0, 0]
-tilt = 15
-d = "M 121 76 C 127 64 135 50 142 36 L 145 38 C 138 52 130 66 124 78 Z"
-color = "black"
-shadow = false
-
-[[form.mark.shape]]                  # head-piece
-id = "head-piece"
-kind = "disc"
-color = "black"
-at = [0, 0]
-pivot = [0, 40]
-tilt = 15
-size = 16
-shadow = false
+d = "M 104 80 C 104 58 136 58 136 80 C 136 90 132 94 130 96 L 128 182 C 128 194 112 194 112 182 L 110 96 C 108 94 104 90 104 80 Z"
 

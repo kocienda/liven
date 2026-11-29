@@ -1,89 +1,82 @@
-# The dog in Neomod: a dog cut in enamel, in profile facing right, on legs shorter than the horse's. A brass body,
-# the deep chest rounded forward under the neck and the belly tucked up behind it to the haunch, a head of skull and
-# muzzle on a neck, a bakelite ear dropped over the skull, bakelite far legs behind the brass near ones, a tail up,
-# and a black collar that carries its dash, a short pink tube of neon along the collar, the one light, on the dark
-# of something worn, in `head` so it rides the head.
-# Every part casts the one hard shadow; the face is plain but present: a black eye under a short brow, a nose and
-# a mouth, painted on and casting none.
+# The dog in Neomod, built as the cat is: standing in profile facing right on four legs, a brass block of a body
+# with a lighter chest, a tail in one swoop up from the rump, and a block of a head cut on a rise with its muzzle
+# standing out, a hanging wedge of a bakelite ear, and a red collar with a brass tag. It wears the people's face: an
+# eye under a lid half down, a raised brow and a mouth turned up at one end. The near legs are brass with cream paws
+# and the far legs bakelite behind them. Its one way is that deadpan; nothing on it is lit.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as Default's dog:
-# `body` holding every other part, so a gesture can lift the whole dog, each leg at its top inside the body, the
-# tail at the rump, the head at the neck's foot inside the chest, the ear and the eyes on the head. The legs, the
-# tail and the neck are drawn behind the body, so a turn opens no gap.
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# gesture can lift the whole dog. Each leg stands at its top inside the body and bends at the knee, the leg and the
+# shin ending in the same round there. The head turns at its neck, carrying its collar, the ear hangs from its root
+# on the head, the eye is a part of its own, which `blink` closes, and the tail turns at its root on the rump.
 #
-# `walk` is a trot toward the right, the way it faces, the diagonal pairs half a stride apart. A leg sweeps back
-# 14° each way at an even pace while its paw is planted and comes forward with its knee bent: a swing with a
-# third of its own at a ninth the size against it, so the paw does not slide. The shin turns back against the leg,
-# so a planted paw stays flat, and the body sinks 1.4 when the legs are spread, so the paw stays on the ground. A
-# stride carries the dog 35 forward: the paw goes back 17.4 under the hip in half a stride, 2 × 36 × sin 14°.
-about = "a dog in the Neomod manner: in profile, a brass coat over a deep chest and a tucked belly, a dropped bakelite ear, a black collar with a short pink neon tube along it, its one light, tail up, a plain face"
+# `walk` is the trot: each leg sweeps back planted and comes forward with its knee bent, the diagonal pairs half a
+# stride apart, and the body sinks as the legs spread. The legs are 82 from hip to paw and swing 12.6° each way, so
+# a stride carries the dog 36 forward. `sit` is the sitting drawing: the legs put away, the body cut wide at the foot
+# with its two cream paws, the tail swept round on the ground and the head set down on the shoulders.
+about = "a standing dog in the Neomod manner: a brass block of a body, a head cut on a rise with its muzzle, a hanging ear, a red collar, half-lidded; it walks and sits"
 category = "animals"
 label = "dog"
 height = 240
 lines = "scale"
 
-[template.part]            # a solid part, which casts the shadow
-kind = "path"
-box = [240, 240]
-at = [0, 0]
-size = [240, 240]
-
-[template.face]            # a part of the face, painted on
+[template.piece]
 kind = "path"
 shadow = false
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
+# ---- the parts
+
 [group.body]
-joint = [0, 4]
+joint = [0, 0]
 
 [group.leg-front-far]
-joint = [26, 38]
+joint = [27, 30]
 in = "body"
 
 [group.shin-front-far]     # the knees, mid-leg; each shin holds its paw
-joint = [26, 74]
+joint = [27, 74]
 in = "leg-front-far"
 
 [group.leg-back-far]
-joint = [-24, 38]
+joint = [-33, 30]
 in = "body"
 
 [group.shin-back-far]
-joint = [-24, 74]
+joint = [-33, 74]
 in = "leg-back-far"
 
 [group.leg-front-near]
-joint = [40, 38]
+joint = [51, 30]
 in = "body"
 
 [group.shin-front-near]
-joint = [40, 74]
+joint = [51, 74]
 in = "leg-front-near"
 
 [group.leg-back-near]
-joint = [-38, 38]
+joint = [-59, 30]
 in = "body"
 
 [group.shin-back-near]
-joint = [-38, 74]
+joint = [-59, 74]
 in = "leg-back-near"
 
 [group.tail]
-joint = [-54, 10]
+joint = [-70, 4]
 in = "body"
 
-[group.head]
-joint = [56, 2]
+[group.head]               # at the neck, on the shoulders
+joint = [30, -24]
 in = "body"
 
-[group.ears]
-joint = [56, -42]
+[group.ears]               # the ear's root on the head
+joint = [10, -104]
 in = "head"
 
 [group.eyes]
-joint = [76, -40]
+joint = [47.5, -84]
 in = "head"
 
 # ---- poses and gestures
@@ -91,6 +84,18 @@ in = "head"
 [pose.alert]
 head = { tilt = -8 }
 tail = { tilt = 14 }
+
+[pose.sit]                 # sat down: the legs put away, the body cut wide at the foot, its paws, the tail round
+leg-front-far = { opacity = 0 }
+leg-back-far = { opacity = 0 }
+leg-front-near = { opacity = 0 }
+leg-back-near = { opacity = 0 }
+head = { at = [11, 6], tilt = 0 }
+tail = { tilt = 0 }
+body-piece = { d = "M 66 232 L 92 126 L 152 120 L 172 232 Z" }
+chest = { d = "M 128 100 H 240 V 240 H 142 Z" }
+tail-piece = { d = "M 84 216 C 36 220 22 180 44 150" }
+paws = { opacity = 1 }
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -103,7 +108,7 @@ tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
 
 [gesture.walk]             # one stride the way it faces, a trot: each leg sweeps back planted and comes forward
 span = 0.8                 # with its knee bent, the diagonal pairs half a stride apart, and the body sinks as the legs spread
-stride = 35
+stride = 36
 body = { at = 0, dur = 0.8, by = [0, 1.4], count = 2 }
 leg-front-near = [{ at = 0, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
 shin-front-near = [{ at = 0, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = 40 }]
@@ -114,403 +119,276 @@ shin-front-far = [{ at = 0.4, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 
 leg-back-near = [{ at = 0.4, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
 shin-back-near = [{ at = 0.4, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = 32 }]
 
-# ---- the far legs, the tail and the near legs, behind the body
+# ---- the far legs in bakelite, then the tail and the near legs with their cream paws, all behind the body
 
 [[shape]]
-id = "leg-front-far-piece"
-in = "leg-front-far"
-like = "part"
-d = "M 138 152 H 154 V 194 C 154 204.7 138 204.7 138 194 Z"
-radius = 4
-color = "bakelite"
-
-[[shape]]
-id = "shin-front-far-piece"
 in = "shin-front-far"
-like = "part"
-d = "M 138 194 C 138 183.3 154 183.3 154 194 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
-radius = 4
+like = "piece"
+shadow = true
 color = "bakelite"
+radius = 3
+d = "M 136 194 A 11 11 0 0 1 158 194 V 224 H 162 C 167 224 170 228 170 232 H 136 Z"
 
 [[shape]]
-id = "leg-back-far-piece"
-in = "leg-back-far"
-like = "part"
-d = "M 88 152 H 104 V 194 C 104 204.7 88 204.7 88 194 Z"
-radius = 4
+in = "leg-front-far"
+like = "piece"
+shadow = true
 color = "bakelite"
+d = "M 136 150 H 158 V 194 A 11 11 0 0 1 136 194 Z"
 
 [[shape]]
-id = "shin-back-far-piece"
 in = "shin-back-far"
-like = "part"
-d = "M 88 194 C 88 183.3 104 183.3 104 194 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
-radius = 4
+like = "piece"
+shadow = true
 color = "bakelite"
+radius = 3
+d = "M 76 194 A 11 11 0 0 1 98 194 V 224 H 102 C 107 224 110 228 110 232 H 76 Z"
 
 [[shape]]
+in = "leg-back-far"
+like = "piece"
+shadow = true
+color = "bakelite"
+d = "M 76 150 H 98 V 194 A 11 11 0 0 1 76 194 Z"
+
+[[shape]]                  # the tail, one swoop up from the rump
 id = "tail-piece"
 in = "tail"
-like = "part"
-d = "M 72 136 C 58 126 50 108 52 86 C 53 82 58 82 59 86 C 60 104 66 118 78 128 Z"
-radius = 2
-color = "brass"
-
-[[shape]]
-id = "leg-front-near-piece"
-in = "leg-front-near"
-like = "part"
-d = "M 152 152 H 168 V 194 C 168 204.7 152 204.7 152 194 Z"
-radius = 4
-color = "brass"
-
-[[shape]]
-id = "shin-front-near-piece"
-in = "shin-front-near"
-like = "part"
-d = "M 152 194 C 152 183.3 168 183.3 168 194 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
-radius = 4
-color = "brass"
-
-[[shape]]
-id = "leg-back-near-piece"
-in = "leg-back-near"
-like = "part"
-d = "M 74 152 H 90 V 194 C 90 204.7 74 204.7 74 194 Z"
-radius = 4
-color = "brass"
-
-[[shape]]
-id = "shin-back-near-piece"
-in = "shin-back-near"
-like = "part"
-d = "M 74 194 C 74 183.3 90 183.3 90 194 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
-radius = 4
-color = "brass"
-
-# ---- the neck and head, the collar and its lit tube, the ear over the skull
-
-[[shape]]
-id = "neck"
-in = "head"
-like = "part"
-d = "M 158 130 L 168 100 L 192 104 L 178 130 Z"
-color = "brass"
-
-[[shape]]
-id = "collar"
-in = "head"
-like = "part"
-d = "M 160 109 L 194 116 L 192 127 L 158 120 Z"
-radius = 2
-color = "black"
-
-[[shape]]                  # the dash: a short tube of pink neon along the black collar, its light, then the tube
-id = "collar-light"
-in = "head"
-kind = "line"
-from = [41, -5]
-to = [73, 1]
-stroke = "pink"
+like = "piece"
+shadow = true
+fill = false
+stroke = "brass"
 stroke_width = 15
 cap = "round"
-opacity = 0.25
-shadow = false
+d = "M 52 124 C 22 120 12 92 26 62"
 
 [[shape]]
-id = "collar-tube"
-in = "head"
-kind = "line"
-from = [41, -5]
-to = [73, 1]
-stroke = "pink"
-stroke_width = 6
-core = "#fff0f4"
-core_width = 2.2
-cap = "round"
-shadow = false
-
-[[shape]]
-id = "skull"
-in = "head"
-like = "part"
-d = "M 166 88 C 166 72 178 62 194 62 C 206 62 212 68 215 76 L 230 82 C 237 84 238 96 231 99 L 207 106 C 199 112 182 112 174 106 C 168 102 166 96 166 88 Z"
+in = "shin-front-near"
+like = "piece"
+shadow = true
 color = "brass"
+radius = 3
+d = "M 160 194 A 11 11 0 0 1 182 194 V 224 H 186 C 191 224 194 228 194 232 H 160 Z"
 
 [[shape]]
-id = "ear"
-in = "ears"
-like = "part"
-d = "M 178 70 C 169 70 164 78 165 90 C 166 102 172 110 179 109 C 186 108 188 98 186 84 C 185 76 183 70 178 70 Z"
-color = "bakelite"
+in = "shin-front-near"
+like = "piece"
+color = "cream"
+radius = 3
+d = "M 160 220 H 187 C 192 220 195 226 195 232 H 160 Z"
 
 [[shape]]
-id = "eye"
-in = "eyes"
-kind = "disc"
-shadow = false
-color = "black"
-at = [78, -41]
-size = 8
+in = "leg-front-near"
+like = "piece"
+shadow = true
+color = "brass"
+d = "M 160 150 H 182 V 194 A 11 11 0 0 1 160 194 Z"
 
 [[shape]]
-id = "brows"
-in = "head"
-like = "face"
-d = "M 191 72 L 205 70 L 205 73 L 191 75 Z"
-color = "black"
+in = "shin-back-near"
+like = "piece"
+shadow = true
+color = "brass"
+radius = 3
+d = "M 50 194 A 11 11 0 0 1 72 194 V 224 H 76 C 81 224 84 228 84 232 H 50 Z"
 
 [[shape]]
-id = "nose"
-in = "head"
-kind = "disc"
-shadow = false
-color = "black"
-at = [111, -30]
-size = 11
+in = "shin-back-near"
+like = "piece"
+color = "cream"
+radius = 3
+d = "M 50 220 H 77 C 82 220 85 226 85 232 H 50 Z"
 
 [[shape]]
-id = "mouth"
-in = "head"
-like = "face"
-d = "M 208 101 L 224 97 L 225 100 L 209 104 Z"
-color = "black"
+in = "leg-back-near"
+like = "piece"
+shadow = true
+color = "brass"
+d = "M 50 150 H 72 V 194 A 11 11 0 0 1 50 194 Z"
 
-# ---- the body, over the legs' tops, the tail's root and the neck's foot
+# ---- the body, a block over the legs' tops and the tail's root, its lighter chest, and the paws `sit` shows
 
 [[shape]]
 id = "body-piece"
 in = "body"
-like = "part"
-d = "M 62 142 C 62 128 74 121 92 121 L 160 117 C 178 116 190 128 190 146 C 190 166 182 178 166 180 C 150 182 138 170 124 166 C 110 163 98 168 86 170 C 70 170 62 158 62 142 Z"
-radius = 4
+like = "piece"
+shadow = true
 color = "brass"
+radius = 16
+d = "M 40 116 L 52 102 L 150 98 L 196 108 L 190 168 L 46 172 Z"
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+[[shape]]
+id = "chest"
+in = "body"
+like = "piece"
+color = "#e6c98a"
+clip = "body-piece"
+d = "M 150 90 H 240 V 240 H 168 Z"
+
+[[shape]]
+id = "paws"
+in = "body"
+kind = "rect"
+shadow = false
+each = 2
+radius = 7
+color = "cream"
+opacity = 0
+at = ["= -6 + i * 38", 108]
+size = [28, 14]
+
+# ---- the head, cut on a rise with its muzzle standing out, its collar and tag, the ear and the face
+
+[[shape]]
+in = "head"
+like = "piece"
+shadow = true
+color = "brass"
+radius = 10
+d = "M 115 20 L 178 10 L 187 41 L 227 41 L 229 74 L 187 85 L 122 88 Z"
+
+[[shape]]                  # the collar and its tag
+in = "head"
+like = "piece"
+shadow = true
+color = "red"
+radius = 4
+d = "M 118 85 L 176 80 L 178 94 L 120 99 Z"
+
+[[shape]]
+in = "head"
+kind = "disc"
+shadow = false
+color = "amber"
+at = [30, -21]
+size = 12
+
+[[shape]]                  # the ear, a hanging wedge
+in = "ears"
+like = "piece"
+shadow = true
+color = "bakelite"
+radius = 9
+d = "M 111 18 L 146 13 L 145 67 L 118 92 Z"
+
+[[shape]]                  # the nose
+in = "head"
+kind = "disc"
+shadow = false
+color = "black"
+at = [103.5, -73.5]
+size = 18
+
+[[shape]]                  # the eye, under its lid, and the raised brow
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [47.5, -84]
+size = 15
+
+[[shape]]
+in = "head"
+like = "piece"
+color = "brass"
+d = "M 157 25 H 180 V 35 H 157 Z"
+
+[[shape]]
+in = "head"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 4.5
+d = "M 155 24 L 180 17"
+
+[[shape]]                  # the mouth, turned up at one end
+in = "head"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 4
+cap = "round"
+d = "M 188 71 H 211 Q 219 71 222 63"
+
+# ---- the small form: the legs each one bar to its paw, the tail, the body, the head, collar and ear, the nose
+# and the eye; no brow, mouth or chest, and no shadow
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # leg-front-far-piece
-id = "leg-front-far-piece"
-like = "part"
-d = "M 138 152 H 154 V 194 C 154 204.7 138 204.7 138 194 Z"
-radius = 4
+[[form.small.shape]]       # the far legs
+like = "piece"
 color = "bakelite"
-shadow = false
+radius = 3
+d = "M 136 150 H 158 V 224 H 162 C 167 224 170 228 170 232 H 136 Z M 76 150 H 98 V 224 H 102 C 107 224 110 228 110 232 H 76 Z"
 
-[[form.small.shape]]                  # shin-front-far-piece
-id = "shin-front-far-piece"
-like = "part"
-d = "M 138 194 C 138 183.3 154 183.3 154 194 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
-radius = 4
-color = "bakelite"
-shadow = false
-
-[[form.small.shape]]                  # leg-back-far-piece
-id = "leg-back-far-piece"
-like = "part"
-d = "M 88 152 H 104 V 194 C 104 204.7 88 204.7 88 194 Z"
-radius = 4
-color = "bakelite"
-shadow = false
-
-[[form.small.shape]]                  # shin-back-far-piece
-id = "shin-back-far-piece"
-like = "part"
-d = "M 88 194 C 88 183.3 104 183.3 104 194 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
-radius = 4
-color = "bakelite"
-shadow = false
-
-[[form.small.shape]]                  # tail-piece
-id = "tail-piece"
-like = "part"
-d = "M 72 136 C 58 126 50 108 52 86 C 53 82 58 82 59 86 C 60 104 66 118 78 128 Z"
-radius = 2
-color = "brass"
-shadow = false
-
-[[form.small.shape]]                  # leg-front-near-piece
-id = "leg-front-near-piece"
-like = "part"
-d = "M 152 152 H 168 V 194 C 168 204.7 152 204.7 152 194 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.small.shape]]                  # shin-front-near-piece
-id = "shin-front-near-piece"
-like = "part"
-d = "M 152 194 C 152 183.3 168 183.3 168 194 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.small.shape]]                  # leg-back-near-piece
-id = "leg-back-near-piece"
-like = "part"
-d = "M 74 152 H 90 V 194 C 90 204.7 74 204.7 74 194 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.small.shape]]                  # shin-back-near-piece
-id = "shin-back-near-piece"
-like = "part"
-d = "M 74 194 C 74 183.3 90 183.3 90 194 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.small.shape]]                  # neck
-id = "neck"
-like = "part"
-d = "M 158 130 L 168 100 L 192 104 L 178 130 Z"
-color = "brass"
-shadow = false
-
-[[form.small.shape]]                  # collar
-id = "collar"
-like = "part"
-d = "M 158 107 L 196 115 L 194 130 L 156 122 Z"
-radius = 2
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # the dash, heavier, the one light
-id = "collar-tube"
-kind = "line"
-from = [41, -6]
-to = [73, 1]
-stroke = "pink"
-stroke_width = 7
-core = "#fff0f4"
-core_width = 2.4
+[[form.small.shape]]       # the tail, heavier
+like = "piece"
+fill = false
+stroke = "brass"
+stroke_width = 20
 cap = "round"
-shadow = false
+d = "M 52 124 C 22 120 12 92 26 62"
 
-[[form.small.shape]]                  # skull
-id = "skull"
-like = "part"
-d = "M 166 88 C 166 72 178 62 194 62 C 206 62 212 68 215 76 L 230 82 C 237 84 238 96 231 99 L 207 106 C 199 112 182 112 174 106 C 168 102 166 96 166 88 Z"
+[[form.small.shape]]       # the near legs
+like = "piece"
 color = "brass"
-shadow = false
+radius = 3
+d = "M 160 150 H 182 V 224 H 186 C 191 224 194 228 194 232 H 160 Z M 50 150 H 72 V 224 H 76 C 81 224 84 228 84 232 H 50 Z"
 
-[[form.small.shape]]                  # ear
-id = "ear"
-like = "part"
-d = "M 178 70 C 169 70 164 78 165 90 C 166 102 172 110 179 109 C 186 108 188 98 186 84 C 185 76 183 70 178 70 Z"
-color = "bakelite"
-shadow = false
+[[form.small.shape]]
+like = "piece"
+color = "brass"
+radius = 16
+d = "M 40 116 L 52 102 L 150 98 L 196 108 L 190 168 L 46 172 Z"
 
-[[form.small.shape]]                  # eye
-id = "eye"
-kind = "disc"
-color = "black"
-at = [78, -41]
-size = 8
-shadow = false
+[[form.small.shape]]
+like = "piece"
+color = "brass"
+radius = 10
+d = "M 115 20 L 178 10 L 187 41 L 227 41 L 229 74 L 187 85 L 122 88 Z"
 
-[[form.small.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-d = "M 62 142 C 62 128 74 121 92 121 L 160 117 C 178 116 190 128 190 146 C 190 166 182 178 166 180 C 150 182 138 170 124 166 C 110 163 98 168 86 170 C 70 170 62 158 62 142 Z"
+[[form.small.shape]]
+like = "piece"
+color = "red"
 radius = 4
-color = "brass"
+d = "M 118 83 L 176 78 L 178 96 L 120 101 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "bakelite"
+radius = 9
+d = "M 109 16 L 148 11 L 147 69 L 116 96 Z"
+
+[[form.small.shape]]       # the nose and the eye, larger
+kind = "disc"
 shadow = false
+color = "black"
+each = 2
+at = ["= 103.5 - i * 56", "= -73.5 - i * 10.5"]
+size = 22
+
+# ---- the mark: the dog as one brass cut, the ear and the collar
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # tail-piece
-id = "tail-piece"
-like = "part"
-d = "M 72 136 C 58 126 50 108 52 86 C 53 82 58 82 59 86 C 60 104 66 118 78 128 Z"
-radius = 2
+[[form.mark.shape]]
+like = "piece"
 color = "brass"
-shadow = false
+radius = 3
+d = "M 160 150 H 186 V 232 H 160 Z M 46 150 H 72 V 232 H 46 Z M 40 116 L 52 100 L 196 104 L 190 168 L 46 172 Z M 115 20 L 178 10 L 187 41 L 227 41 L 229 74 L 187 85 L 122 88 Z"
 
-[[form.mark.shape]]                  # leg-front-near-piece
-id = "leg-front-near-piece"
-like = "part"
-d = "M 152 152 H 168 V 194 C 168 204.7 152 204.7 152 194 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.mark.shape]]                  # shin-front-near-piece
-id = "shin-front-near-piece"
-like = "part"
-d = "M 152 194 C 152 183.3 168 183.3 168 194 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.mark.shape]]                  # leg-back-near-piece
-id = "leg-back-near-piece"
-like = "part"
-d = "M 74 152 H 90 V 194 C 90 204.7 74 204.7 74 194 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.mark.shape]]                  # shin-back-near-piece
-id = "shin-back-near-piece"
-like = "part"
-d = "M 74 194 C 74 183.3 90 183.3 90 194 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
-radius = 4
-color = "brass"
-shadow = false
-
-[[form.mark.shape]]                  # neck
-id = "neck"
-like = "part"
-d = "M 158 130 L 168 100 L 192 104 L 178 130 Z"
-color = "brass"
-shadow = false
-
-[[form.mark.shape]]                  # collar
-id = "collar"
-like = "part"
-d = "M 156 105 L 198 114 L 196 132 L 154 123 Z"
-radius = 2
-color = "black"
-shadow = false
-
-[[form.mark.shape]]                  # the dash, as heavy as it goes
-id = "collar-tube"
-kind = "line"
-from = [40, -7]
-to = [74, 1]
-stroke = "pink"
-stroke_width = 9
-core = "#fff0f4"
-core_width = 3
-cap = "round"
-shadow = false
-
-[[form.mark.shape]]                  # skull
-id = "skull"
-like = "part"
-d = "M 166 88 C 166 72 178 62 194 62 C 206 62 212 68 215 76 L 230 82 C 237 84 238 96 231 99 L 207 106 C 199 112 182 112 174 106 C 168 102 166 96 166 88 Z"
-color = "brass"
-shadow = false
-
-[[form.mark.shape]]                  # ear
-id = "ear"
-like = "part"
-d = "M 178 70 C 169 70 164 78 165 90 C 166 102 172 110 179 109 C 186 108 188 98 186 84 C 185 76 183 70 178 70 Z"
+[[form.mark.shape]]
+like = "piece"
 color = "bakelite"
-shadow = false
+radius = 9
+d = "M 107 14 L 150 9 L 149 71 L 114 100 Z"
 
-[[form.mark.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-d = "M 62 142 C 62 128 74 121 92 121 L 160 117 C 178 116 190 128 190 146 C 190 166 182 178 166 180 C 150 182 138 170 124 166 C 110 163 98 168 86 170 C 70 170 62 158 62 142 Z"
+[[form.mark.shape]]
+like = "piece"
+color = "red"
 radius = 4
-color = "brass"
-shadow = false
+d = "M 118 82 L 176 77 L 178 98 L 120 103 Z"

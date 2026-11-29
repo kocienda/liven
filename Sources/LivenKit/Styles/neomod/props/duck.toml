@@ -1,17 +1,15 @@
-about = "a duck in the Neomod manner: a mallard in profile, a green head cocked up, its one way, a cream eye, a cream collar, a bakelite breast, a steel body, a flat yellow bill with a round end, orange feet, a black tail turned up; it walks, swims, takes off, flies, lands and quacks"
+about = "a duck in the Neomod manner: a mallard drake built of wedges, a steel lens of a body shaded below, a bakelite breast, a big round green head with a cream collar and a two-tone bill, a fan of a wing with its blue feather, and a half-lidded eye; it walks, swims and flies"
 category = "animals"
 label = "duck"
 height = 240
 lines = "scale"
 
-# The duck in Neomod: a mallard drake cut in enamel, in profile facing right, on the Default duck's lines. A steel
-# body cut as a long boat with its breast bakelite at the front, a black tail turned up behind, a green head on a
-# neck rising from the breast, ringed low by a cream collar with the breast's bakelite below it, a flat yellow bill
-# with a rounded end and orange legs with webbed feet. The near wing is hood, folded along the side, crossed by a
-# blue patch; the far wing is black, drawn behind the body, so it is told from the near wing in the air. Its eye is
-# a cream disc with a black pupil on the green head, enamel, no light, so its one way is a turn: the head rests cocked 20° up at the neck's
-# foot, and every pose and gesture plays from it. Every part casts the one hard shadow straight down, in the air and
-# afloat as on the ground: the shadow is the enamel standing off the panel, not a shadow on the ground or water.
+# The duck in Neomod, built of wedges as the crow is: a mallard drake in profile facing right, a steel body that is
+# one lens, its underside under a veil of black and its breast bakelite, a wedge of a black tail turned up behind,
+# a big round green head on a green neck ringed low by a cream collar, a wedge of a bill in two tones of yellow, and
+# orange legs with webbed feet. The near wing is a fan of hood with one blue feather, the drake's speculum, and the
+# far wing a black fan behind the body. Its eye is cream under a lid half down, the people's deadpan, and its head
+# rests cocked up at the neck.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift or rock the whole bird. A part stands at its joint: the tail at its root at the rump, the legs at
@@ -160,24 +158,23 @@ leg-near = { at = 0, dur = 0.45, tilt = -50 }
 leg-far = { at = 0.03, dur = 0.45, tilt = -46 }
 body = { at = 0.4, dur = 0.2, by = [0, 6] }
 
-# ---- the far wing, behind everything
+# ---- the far wing, a fan behind everything
 
 [[shape]]
 id = "wing-far-piece"
 in = "wing-far"
 like = "cut"
-d = "M 128 103 C 112 104 96 106 82 109 C 68 113 58 120 51 127 C 60 132 68 135 77 136 C 92 136 108 134 119 131 C 132 128 138 106 128 103 Z"
 color = "black"
+d = "M 144 98 C 120 98 86 114 56 144 C 102 148 140 130 144 98 Z"
 
-# ---- the tail: turned up behind the rump
+# ---- the tail: a wedge turned up behind the rump
 
 [[shape]]
 id = "tail-piece"
 in = "tail"
 like = "cut"
-d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
-radius = 3
 color = "black"
+d = "M 62 146 L 20 112 L 30 102 L 72 128 Z"
 
 # ---- the legs, behind the body: the leg down to its joint, and the shank below it with its webbed foot
 
@@ -185,366 +182,238 @@ color = "black"
 id = "shin-far-piece"
 in = "shin-far"
 like = "cut"
-d = "M 105 186 A 3 3 0 0 1 111 186 V 194 L 128 198 V 203 H 98 V 198 L 105 194 Z"
-radius = 1
-color = "orange"
+color = "#c9861c"
+d = "M 103 186 A 5 5 0 0 1 113 186 V 192 L 132 197 V 203 H 96 V 197 L 103 192 Z"
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "cut"
-d = "M 105 158 H 111 V 186 A 3 3 0 0 1 105 186 Z"
-radius = 1
-color = "orange"
+color = "#c9861c"
+d = "M 103 156 H 113 V 186 A 5 5 0 0 1 103 186 Z"
 
 [[shape]]
 id = "shin-near-piece"
 in = "shin-near"
 like = "cut"
-d = "M 119 186 A 3 3 0 0 1 125 186 V 194 L 142 198 V 203 H 112 V 198 L 119 194 Z"
-radius = 1
 color = "orange"
+d = "M 117 186 A 5 5 0 0 1 127 186 V 192 L 146 197 V 203 H 110 V 197 L 117 192 Z"
 
 [[shape]]
 id = "leg-near-piece"
 in = "leg-near"
 like = "cut"
-d = "M 119 158 H 125 V 186 A 3 3 0 0 1 119 186 Z"
-radius = 1
 color = "orange"
+d = "M 117 156 H 127 V 186 A 5 5 0 0 1 117 186 Z"
 
-# ---- the neck and head, with the bill and the eye
+# ---- the neck and head, with the bill in two tones and the eye under its lid
 
 [[shape]]
 id = "neck"
 in = "head"
 like = "cut"
-d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
 color = "green"
+d = "M 142 134 L 150 84 L 190 76 L 178 138 Z"
+
+[[shape]]
+id = "collar"
+in = "head"
+like = "cut"
+shadow = false
+color = "cream"
+clip = "neck"
+d = "M 136 112 L 192 100 L 192 108 L 136 120 Z"
+
+[[shape]]
+id = "neck-low"
+in = "head"
+like = "cut"
+shadow = false
+color = "bakelite"
+clip = "neck"
+d = "M 136 120 L 192 108 V 142 H 136 Z"
 
 [[shape]]
 id = "beak"
 in = "head"
 like = "cut"
-d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
 radius = 1
 color = "yellow"
-
-[[shape]]                  # the eye, cream enamel with a black pupil
-id = "eye"
-in = "eyes"
-kind = "disc"
-shadow = false
-color = "cream"
-at = [54, -54]
-size = 13
-
-[[shape]]
-id = "pupil"
-in = "eyes"
-kind = "disc"
-shadow = false
-color = "black"
-at = [55, -54]
-size = 6.5
+d = "M 188 58 L 236 70 L 190 76 Z"
 
 [[shape]]
 id = "beak-lower"
 in = "mouth"
 like = "cut"
-d = "M 186 80 L 216 81 C 210 85 198 86 186 85 Z"
 radius = 1
-color = "yellow"
+color = "#d9a81c"
+d = "M 190 76 L 234 72 L 192 88 Z"
 
-[[shape]]                  # the cream collar ringing the neck
-id = "collar"
+[[shape]]
+id = "skull"
 in = "head"
-like = "cut"
+kind = "disc"
+color = "green"
+at = [52, -54]
+size = 54
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
 shadow = false
-d = "M 136 112 L 184 100 L 184 106 L 136 118 Z"
 color = "cream"
-clip = "neck"
+at = [56, -56]
+size = 17
 
-[[shape]]                  # the neck below the collar, the breast's bakelite
-id = "neck-low"
+[[shape]]
+id = "pupil"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [58, -54]
+size = 8
+
+[[shape]]                  # the lid, half down
+id = "lid"
 in = "head"
 like = "cut"
 shadow = false
-d = "M 136 118 L 184 106 V 140 H 136 Z"
-color = "bakelite"
-clip = "neck"
+color = "green"
+d = "M 166 55 H 186 V 63 H 166 Z"
 
-# ---- the body, and the near wing on it
+# ---- the body, its shaded underside and its breast, and the near wing on it
 
 [[shape]]
 id = "body-piece"
 in = "body"
 like = "cut"
-d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
 color = "steel"
+d = "M 40 148 C 48 102 104 86 148 96 C 180 104 186 140 166 160 C 140 180 70 182 40 148 Z"
 
-[[shape]]                  # the bakelite breast, the front of the body
+[[shape]]
+id = "underside"
+in = "body"
+like = "cut"
+shadow = false
+color = "black"
+opacity = 0.2
+clip = "body-piece"
+d = "M 0 150 L 240 140 V 240 H 0 Z"
+
+[[shape]]
 id = "breast"
 in = "body"
 like = "cut"
 shadow = false
-d = "M 146 100 H 182 V 174 H 150 C 156 150 156 122 146 100 Z"
 color = "bakelite"
 clip = "body-piece"
+d = "M 146 88 H 200 V 190 H 152 C 162 156 160 120 146 88 Z"
 
 [[shape]]
 id = "wing-piece"
 in = "wing"
 like = "cut"
-d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
 color = "hood"
+d = "M 140 104 C 116 104 82 120 52 150 C 98 154 136 136 140 104 Z"
 
-[[shape]]                  # the blue patch across the folded wing
+[[shape]]
 id = "speculum"
 in = "wing"
 like = "cut"
 shadow = false
-d = "M 98 104 L 112 102 L 114 144 L 100 144 Z"
 color = "blue"
 clip = "wing-piece"
+d = "M 140 104 C 124 114 104 128 88 146 C 118 142 138 128 140 104 Z"
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its turn. No shadow.
+# ---- the small form: the tail, the legs, the body and breast, the head and neck, the bill, the wing and the eye;
+# no shadow
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # wing-far-piece
-id = "wing-far-piece"
+[[form.small.shape]]
 like = "cut"
-d = "M 128 103 C 112 104 96 106 82 109 C 68 113 58 120 51 127 C 60 132 68 135 77 136 C 92 136 108 134 119 131 C 132 128 138 106 128 103 Z"
 color = "black"
-shadow = false
+d = "M 62 146 L 18 110 L 30 98 L 74 128 Z"
 
-[[form.small.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.small.shape]]
 like = "cut"
-d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
-radius = 3
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # shin-far-piece
-id = "shin-far-piece"
-like = "cut"
-d = "M 105 186 A 3 3 0 0 1 111 186 V 194 L 128 198 V 203 H 98 V 198 L 105 194 Z"
-radius = 1
 color = "orange"
-shadow = false
+d = "M 100 156 H 128 V 197 L 148 197 V 205 H 94 V 197 H 100 Z"
 
-[[form.small.shape]]                  # leg-far-piece
-id = "leg-far-piece"
+[[form.small.shape]]
+id = "small-body"
 like = "cut"
-d = "M 105 158 H 111 V 186 A 3 3 0 0 1 105 186 Z"
-radius = 1
-color = "orange"
-shadow = false
-
-[[form.small.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "cut"
-d = "M 119 186 A 3 3 0 0 1 125 186 V 194 L 142 198 V 203 H 112 V 198 L 119 194 Z"
-radius = 1
-color = "orange"
-shadow = false
-
-[[form.small.shape]]                  # leg-near-piece
-id = "leg-near-piece"
-like = "cut"
-d = "M 119 158 H 125 V 186 A 3 3 0 0 1 119 186 Z"
-radius = 1
-color = "orange"
-shadow = false
-
-[[form.small.shape]]                  # neck
-id = "neck"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
-color = "green"
-shadow = false
-
-[[form.small.shape]]                  # beak
-id = "beak"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
-radius = 1
-color = "yellow"
-shadow = false
-
-[[form.small.shape]]                  # collar
-id = "collar"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 136 112 L 184 100 L 184 106 L 136 118 Z"
-color = "cream"
-clip = "neck"
-shadow = false
-
-[[form.small.shape]]                  # neck-low
-id = "neck-low"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 136 118 L 184 106 V 140 H 136 Z"
-color = "bakelite"
-clip = "neck"
-shadow = false
-
-[[form.small.shape]]                  # eye
-id = "eye"
-kind = "disc"
-color = "cream"
-at = [32, -8]
-pivot = [-22, 46]
-tilt = -20
-size = 15
-shadow = false
-
-[[form.small.shape]]                  # pupil
-id = "pupil"
-kind = "disc"
-color = "black"
-at = [32, -8]
-pivot = [-23, 46]
-tilt = -20
-size = 7.5
-shadow = false
-
-[[form.small.shape]]                  # body-piece
-id = "body-piece"
-like = "cut"
-d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
 color = "steel"
-shadow = false
+d = "M 40 148 C 48 102 104 86 148 96 C 180 104 186 140 166 160 C 140 180 70 182 40 148 Z"
 
-[[form.small.shape]]                  # breast
-id = "breast"
+[[form.small.shape]]
 like = "cut"
-d = "M 146 100 H 182 V 174 H 150 C 156 150 156 122 146 100 Z"
 color = "bakelite"
-clip = "body-piece"
-shadow = false
+clip = "small-body"
+d = "M 146 88 H 200 V 190 H 152 C 162 156 160 120 146 88 Z"
 
-[[form.small.shape]]                  # wing-piece
-id = "wing-piece"
+[[form.small.shape]]
 like = "cut"
-d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
+color = "green"
+tilt = -20
+at = [32, -8]
+pivot = [32, -8]
+d = "M 142 134 L 150 84 L 168 72 A 28 28 0 1 1 196 72 L 178 138 Z"
+
+[[form.small.shape]]
+like = "cut"
+color = "yellow"
+tilt = -20
+at = [32, -8]
+pivot = [32, -8]
+d = "M 186 56 L 238 70 L 188 90 Z"
+
+[[form.small.shape]]
+like = "cut"
 color = "hood"
+d = "M 140 104 C 116 104 82 120 52 150 C 98 154 136 136 140 104 Z"
+
+[[form.small.shape]]
+kind = "disc"
 shadow = false
+color = "cream"
+at = [32, -8]
+pivot = [-24, 48]
+tilt = -20
+size = 20
+
+# ---- the mark: the body, the green head and neck, the bill and the orange legs
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.mark.shape]]
 like = "cut"
-d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
-radius = 3
-color = "black"
-shadow = false
-
-[[form.mark.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "cut"
-d = "M 119 186 A 3 3 0 0 1 125 186 V 194 L 142 198 V 203 H 112 V 198 L 119 194 Z"
-radius = 1
 color = "orange"
-shadow = false
+d = "M 98 156 H 130 V 205 H 92 V 196 H 98 Z"
 
-[[form.mark.shape]]                  # leg-near-piece
-id = "leg-near-piece"
+[[form.mark.shape]]
 like = "cut"
-d = "M 119 158 H 125 V 186 A 3 3 0 0 1 119 186 Z"
-radius = 1
-color = "orange"
-shadow = false
-
-[[form.mark.shape]]                  # neck
-id = "neck"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
-color = "green"
-shadow = false
-
-[[form.mark.shape]]                  # beak
-id = "beak"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
-radius = 1
-color = "yellow"
-shadow = false
-
-[[form.mark.shape]]                  # collar
-id = "collar"
-like = "cut"
-at = [32, -8]
-pivot = [32, -8]
-tilt = -20
-d = "M 136 112 L 184 100 L 184 106 L 136 118 Z"
-color = "cream"
-clip = "neck"
-shadow = false
-
-[[form.mark.shape]]                  # eye
-id = "eye"
-kind = "disc"
-color = "cream"
-at = [32, -8]
-pivot = [-22, 46]
-tilt = -20
-size = 19
-shadow = false
-
-[[form.mark.shape]]                  # pupil
-id = "pupil"
-kind = "disc"
-color = "black"
-at = [32, -8]
-pivot = [-23, 46]
-tilt = -20
-size = 9.5
-shadow = false
-
-[[form.mark.shape]]                  # body-piece
-id = "body-piece"
-like = "cut"
-d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
 color = "steel"
-shadow = false
+d = "M 36 148 C 44 98 104 82 150 92 C 184 100 190 140 168 162 C 140 184 66 186 36 148 Z M 64 148 L 16 108 L 32 94 L 78 126 Z"
 
-[[form.mark.shape]]                  # breast
-id = "breast"
+[[form.mark.shape]]
 like = "cut"
-d = "M 146 100 H 182 V 174 H 150 C 156 150 156 122 146 100 Z"
-color = "bakelite"
-clip = "body-piece"
-shadow = false
+color = "green"
+tilt = -20
+at = [32, -8]
+pivot = [32, -8]
+d = "M 140 136 L 148 82 L 166 70 A 30 30 0 1 1 198 70 L 180 140 Z"
 
-[[form.mark.shape]]                  # wing-piece
-id = "wing-piece"
+[[form.mark.shape]]
 like = "cut"
-d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
-color = "hood"
-shadow = false
+color = "yellow"
+tilt = -20
+at = [32, -8]
+pivot = [32, -8]
+d = "M 184 52 L 240 70 L 186 94 Z"

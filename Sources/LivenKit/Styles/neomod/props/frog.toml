@@ -1,16 +1,15 @@
-about = "a frog in the Neomod manner: crouched in profile, a green body, a cream belly, its hind legs folded under it, a big amber eye lit on its bulge, its one light; it leaps"
+about = "a frog in the Neomod manner: crouched in profile, a big green body in two tones with a cream belly, a long thigh folded under it, a bulging amber eye half under its lid, its one light, and a mouth turned up at one end; it leaps"
 category = "animals"
 label = "frog"
 height = 240
 lines = "scale"
 
-# The frog in Neomod: cut in enamel on the Default frog's lines, in profile facing right, crouched low with its
-# front up. A green body cut as a wedge rising from the rump to a broad flat head, an eye bulging on top and a black
-# line of a mouth; a cream belly is painted under it. The near hind leg is green, folded in three along the body:
-# the thigh forward from the hip, the shin back from the knee and the long foot flat forward along the ground; the
-# near front leg is a short prop under the chest. The far legs are black, behind the body. Its one way is its light,
-# its eye: a frog's eye is the big bulge on its head, so the lamp is drawn the cat's size, amber in a black bezel,
-# and reads at 64 px; a frog has no part to turn but its legs. Every part casts the one hard shadow straight down.
+# The frog in Neomod, built as the cat is: crouched in profile facing right, a big green body rising from the rump to
+# a broad flat head, in two tones, its shaded tone below and the lit body cut up and back over it, a cream belly
+# under it, and on top of its head the bulge of its eye. The near hind leg is green, folded in three under the body,
+# a long thigh, the shin and the long flat foot, and the near front leg a short prop under the chest; the far legs
+# are black, behind the body. Its eye is its light: an amber lamp half under a green lid, with a black slit, the
+# people's deadpan, and its mouth is a long line turned up at one end.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the frog, so a crouch squashes it onto its feet without lifting them. Each hind
@@ -111,51 +110,71 @@ leg-front-far = { at = 0.24, dur = 0.38, tilt = -50 }
 id = "shin-far-piece"
 in = "shin-far"
 like = "part"
-d = "M 124 188 C 132 190 134 198 128 202 L 102 206 H 134 C 140 206 144 210 142 214 H 88 C 82 214 82 204 90 202 Z"
-radius = 2
 color = "black"
+d = "M 126 180 C 138 182 142 196 132 202 L 106 206 H 146 C 154 206 158 210 156 214 H 84 C 76 214 76 204 86 202 Z"
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "part"
-d = "M 80 182 C 86 172 110 174 128 184 C 136 188 136 198 128 200 C 110 202 88 198 80 192 Z"
 color = "black"
+d = "M 66 192 C 70 160 114 160 142 180 C 154 190 148 206 134 206 C 110 208 76 208 66 192 Z"
 
 [[shape]]
 id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "part"
-d = "M 148 174 C 154 170 162 174 162 180 L 166 206 H 172 C 176 206 178 210 178 214 H 156 L 152 182 Z"
-radius = 2
 color = "black"
+d = "M 150 170 C 156 166 166 170 166 178 L 170 206 H 178 C 184 206 186 210 186 214 H 156 L 152 180 Z"
 
-# ---- the body, its cream belly, the mouth and the lit eye
+# ---- the body in its shaded tone, then lit, its cream belly, the bulge of the eye, and the mouth
 
 [[shape]]
 id = "body-piece"
 in = "body"
 like = "part"
-d = "M 76 176 C 74 160 88 152 108 146 C 130 140 146 128 168 116 C 180 110 188 120 186 130 C 194 136 200 150 196 164 C 192 180 176 192 156 196 C 134 200 112 194 96 188 C 84 184 76 182 76 176 Z"
+color = "#2c6b45"
+d = "M 40 196 C 38 160 70 132 112 120 C 140 112 160 96 180 92 C 204 88 222 104 222 128 C 222 168 196 200 150 206 C 110 210 60 210 40 196 Z"
+
+[[shape]]
+id = "body-lit"
+in = "body"
+like = "part"
+shadow = false
 color = "green"
+clip = "body-piece"
+at = [-8, -8]
+d = "M 40 196 C 38 160 70 132 112 120 C 140 112 160 96 180 92 C 204 88 222 104 222 128 C 222 168 196 200 150 206 C 110 210 60 210 40 196 Z"
 
 [[shape]]
 id = "belly"
-shadow = false
 in = "body"
 like = "part"
-d = "M 112 202 C 140 196 172 188 196 166 L 204 206 H 104 Z"
+shadow = false
 color = "cream"
 clip = "body-piece"
+d = "M 70 216 C 130 206 190 186 224 140 L 232 222 H 60 Z"
+
+[[shape]]
+id = "bulge"
+in = "body"
+kind = "disc"
+color = "green"
+at = [50, -20]
+size = 46
 
 [[shape]]
 id = "mouth"
-shadow = false
 in = "body"
 like = "part"
-d = "M 166 162 C 178 160 188 156 195 150 L 197 154 C 189 161 179 165 166 166 Z"
-radius = 1
-color = "black"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 4
+cap = "round"
+d = "M 172 150 H 208 Q 216 150 220 142"
+
+# ---- the eye: the amber lamp and its slit, then its green lid half down
 
 [[shape]]
 id = "eye"
@@ -163,22 +182,33 @@ in = "eyes"
 kind = "disc"
 shadow = false
 color = "black"
-at = [48, 4]
-size = 22
-
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [48, 4]
-size = 34
+at = [50, -20]
+size = 30
 
 [[shape]]
 id = "eye-lamp"
 in = "eyes"
 like = "lamp"
-at = [48, 4]
-size = 15
+at = [50, -20]
+size = 22
+
+[[shape]]
+id = "slit"
+in = "eyes"
+kind = "rect"
+shadow = false
+radius = 2
+color = "black"
+at = [50, -17]
+size = [14, 4.5]
+
+[[shape]]
+id = "lid"
+in = "body"
+like = "part"
+shadow = false
+color = "green"
+d = "M 153 82 H 187 V 97 H 153 Z"
 
 # ---- the near legs, over the body: the front leg, the thigh, then the shin with its long foot
 
@@ -186,169 +216,92 @@ size = 15
 id = "leg-front-near-piece"
 in = "leg-front-near"
 like = "part"
-d = "M 158 174 C 164 170 172 174 172 180 L 176 206 H 182 C 186 206 188 210 188 214 H 166 L 162 182 Z"
-radius = 2
 color = "green"
+d = "M 160 170 C 166 166 176 170 176 178 L 180 206 H 188 C 194 206 196 210 196 214 H 166 L 162 180 Z"
 
 [[shape]]
 id = "leg-near-piece"
 in = "leg-near"
 like = "part"
-d = "M 70 182 C 76 172 100 174 118 184 C 126 188 126 198 118 200 C 100 202 78 198 70 192 Z"
+color = "#2c6b45"
+d = "M 56 192 C 60 160 104 160 132 180 C 144 190 138 206 124 206 C 100 208 66 208 56 192 Z"
+
+[[shape]]
+id = "thigh-lit"
+in = "leg-near"
+like = "part"
+shadow = false
 color = "green"
+clip = "leg-near-piece"
+at = [-6, -6]
+d = "M 56 192 C 60 160 104 160 132 180 C 144 190 138 206 124 206 C 100 208 66 208 56 192 Z"
 
 [[shape]]
 id = "shin-near-piece"
 in = "shin-near"
 like = "part"
-d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 214 H 78 C 72 214 72 204 80 202 Z"
-radius = 2
 color = "green"
+d = "M 116 180 C 128 182 132 196 122 202 L 96 206 H 136 C 144 206 148 210 146 214 H 74 C 66 214 66 204 76 202 Z"
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# ---- the small form: the far legs, the body, the belly, the near legs and the lit eye; no mouth, lid or shadow
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # shin-far-piece
-id = "shin-far-piece"
+[[form.small.shape]]
 like = "part"
-d = "M 124 188 C 132 190 134 198 128 202 L 102 206 H 134 C 140 206 144 210 142 214 H 88 C 82 214 82 204 90 202 Z"
-radius = 2
 color = "black"
-shadow = false
+d = "M 66 192 C 70 160 114 160 142 180 C 154 190 148 206 134 206 L 156 206 V 214 H 84 V 202 Z M 150 170 H 168 V 214 H 150 Z"
 
-[[form.small.shape]]                  # leg-far-piece
-id = "leg-far-piece"
+[[form.small.shape]]
+id = "small-body"
 like = "part"
-d = "M 80 182 C 86 172 110 174 128 184 C 136 188 136 198 128 200 C 110 202 88 198 80 192 Z"
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # leg-front-far-piece
-id = "leg-front-far-piece"
-like = "part"
-d = "M 148 174 C 154 170 162 174 162 180 L 166 206 H 172 C 176 206 178 210 178 214 H 156 L 152 182 Z"
-radius = 2
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # body-piece
-id = "body-piece"
-like = "part"
-d = "M 76 176 C 74 160 88 152 108 146 C 130 140 146 128 168 116 C 180 110 188 120 186 130 C 194 136 200 150 196 164 C 192 180 176 192 156 196 C 134 200 112 194 96 188 C 84 184 76 182 76 176 Z"
 color = "green"
-shadow = false
+d = "M 40 196 C 38 160 70 132 112 120 C 140 112 160 96 180 92 C 204 88 222 104 222 128 C 222 168 196 200 150 206 C 110 210 60 210 40 196 Z"
 
-[[form.small.shape]]                  # belly
-id = "belly"
+[[form.small.shape]]
 like = "part"
-d = "M 112 202 C 140 196 172 188 196 166 L 204 206 H 104 Z"
 color = "cream"
-clip = "body-piece"
-shadow = false
+clip = "small-body"
+d = "M 70 216 C 130 206 190 186 224 140 L 232 222 H 60 Z"
 
-[[form.small.shape]]                  # mouth
-id = "mouth"
+[[form.small.shape]]
 like = "part"
-d = "M 166 162 C 178 160 188 156 195 150 L 197 154 C 189 161 179 165 166 166 Z"
-radius = 1
-color = "black"
-shadow = false
+color = "green"
+d = "M 56 192 C 60 160 104 160 132 180 C 144 190 138 206 124 206 L 146 206 V 214 H 74 V 202 Z M 160 170 H 180 V 214 H 160 Z"
 
-[[form.small.shape]]                  # eye
-id = "eye"
+[[form.small.shape]]
 kind = "disc"
-color = "black"
-at = [48, 4]
-size = 25
 shadow = false
+color = "green"
+at = [50, -20]
+size = 52
 
-[[form.small.shape]]                  # eye-lamp
-id = "eye-lamp"
+[[form.small.shape]]
 like = "lamp"
-at = [48, 4]
-size = 18
-shadow = false
+at = [50, -20]
+size = 30
 
-[[form.small.shape]]                  # leg-front-near-piece
-id = "leg-front-near-piece"
-like = "part"
-d = "M 158 174 C 164 170 172 174 172 180 L 176 206 H 182 C 186 206 188 210 188 214 H 166 L 162 182 Z"
-radius = 2
-color = "green"
-shadow = false
-
-[[form.small.shape]]                  # leg-near-piece
-id = "leg-near-piece"
-like = "part"
-d = "M 70 182 C 76 172 100 174 118 184 C 126 188 126 198 118 200 C 100 202 78 198 70 192 Z"
-color = "green"
-shadow = false
-
-[[form.small.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "part"
-d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 214 H 78 C 72 214 72 204 80 202 Z"
-radius = 2
-color = "green"
-shadow = false
+# ---- the mark: the frog as one green cut and its lit eye
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # body-piece
-id = "body-piece"
+[[form.mark.shape]]
 like = "part"
-d = "M 76 176 C 74 160 88 152 108 146 C 130 140 146 128 168 116 C 180 110 188 120 186 130 C 194 136 200 150 196 164 C 192 180 176 192 156 196 C 134 200 112 194 96 188 C 84 184 76 182 76 176 Z"
 color = "green"
-shadow = false
+d = "M 40 196 C 38 160 70 132 112 120 C 140 112 160 96 180 92 C 204 88 222 104 222 128 C 222 168 196 200 150 206 C 110 210 60 210 40 196 Z M 52 190 H 150 V 214 H 52 Z M 158 170 H 182 V 214 H 158 Z"
 
-[[form.mark.shape]]                  # belly
-id = "belly"
-like = "part"
-d = "M 112 202 C 140 196 172 188 196 166 L 204 206 H 104 Z"
-color = "cream"
-clip = "body-piece"
-shadow = false
-
-[[form.mark.shape]]                  # eye
-id = "eye"
+[[form.mark.shape]]
 kind = "disc"
-color = "black"
-at = [48, 4]
-size = 28
 shadow = false
+color = "green"
+at = [50, -22]
+size = 58
 
-[[form.mark.shape]]                  # eye-lamp
-id = "eye-lamp"
+[[form.mark.shape]]
 like = "lamp"
-at = [48, 4]
-size = 22
-shadow = false
-
-[[form.mark.shape]]                  # leg-front-near-piece
-id = "leg-front-near-piece"
-like = "part"
-d = "M 158 174 C 164 170 172 174 172 180 L 176 206 H 182 C 186 206 188 210 188 214 H 166 L 162 182 Z"
-radius = 2
-color = "green"
-shadow = false
-
-[[form.mark.shape]]                  # leg-near-piece
-id = "leg-near-piece"
-like = "part"
-d = "M 70 182 C 76 172 100 174 118 184 C 126 188 126 198 118 200 C 100 202 78 198 70 192 Z"
-color = "green"
-shadow = false
-
-[[form.mark.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "part"
-d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 214 H 78 C 72 214 72 204 80 202 Z"
-radius = 2
-color = "green"
-shadow = false
+at = [50, -22]
+size = 36

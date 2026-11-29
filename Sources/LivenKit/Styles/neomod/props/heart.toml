@@ -1,33 +1,37 @@
-# A heart in the neomod manner: a navy heart cut as a sign's board, tipped a few degrees, and on it a lit tube
-# bent round its outline. `paint` paints the tube.
-about = "a heart in the Neomod manner: a navy heart cut as a sign's board, tipped a few degrees, with a lit pink tube bent round its outline; `paint` paints the tube"
+# A heart in the neomod manner, standing true: enamel in its paint, its shaded side a tone darker on the lower right,
+# cut as paper is, and a shine following the round of its left lobe, a band with a dot past its end. Nothing lit and
+# nothing turned: a heart is a round glossy thing, and its shade and its shine are its way. `paint` paints the enamel,
+# and the shade is the same enamel under a veil of black, so it follows the paint.
+about = "a heart in the Neomod manner: true enamel in its paint, a shaded side on the lower right and a shine on its left lobe; `paint` paints the enamel"
 category = "signs"
 label = "heart"
 height = 240
 lines = "scale"
 
 [params]
-paint = "pink"             # the tube's paint, the sign's one light
+paint = "red"              # the heart's enamel
 
-[template.plate]           # the heart's board, in every form
+[template.piece]
 kind = "path"
-box = [200, 180]
-d = "M 100 178 C 60 140 0 104 0 52 C 0 20 24 0 54 0 C 76 0 92 14 100 32 C 108 14 124 0 146 0 C 176 0 200 20 200 52 C 200 104 140 140 100 178 Z"
-color = "hood"
-tilt = -6
-
-[template.loop]            # the tube: the same outline, as a stroke
-kind = "path"
-box = [200, 180]
-d = "M 100 178 C 60 140 0 104 0 52 C 0 20 24 0 54 0 C 76 0 92 14 100 32 C 108 14 124 0 146 0 C 176 0 200 20 200 52 C 200 104 140 140 100 178 Z"
-stroke = "$paint"
-join = "round"
 shadow = false
-tilt = -6
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 120 216 C 60 170 20 132 20 84 C 20 50 46 26 76 26 C 96 26 112 38 120 56 C 128 38 144 26 164 26 C 194 26 220 50 220 84 C 220 132 180 170 120 216 Z"
+
+[template.shine]
+like = "piece"
+fill = false
+stroke = "#ffd9d2"
+cap = "round"
+opacity = 0.85
 
 # ---- the rig, in the prop's own space, the heart's center at the origin
 
-[group.mark]               # the whole heart, its board and its tube
+[group.mark]               # the whole heart
 joint = [0, 0]
 
 [gesture.pulse]            # the heart swells and comes back, a beat
@@ -37,72 +41,78 @@ mark = { at = 0, dur = 0.5, scale = 1.08 }
 span = 0.6
 mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-# ---- the shapes
+# ---- the shapes: the enamel, its shade, the lit enamel over it shifted up and left so the shade shows only as a
+# crescent on the lower right, and the shine
 
 [[shape]]
-id = "plate"
+id = "body"
 in = "mark"
-like = "plate"
-at = [0, 0]
-size = [236, 212]
-
-[[shape]]                  # the tube's light, twice, then the tube
-in = "mark"
-like = "loop"
-stroke_width = 40
-opacity = 0.16
-at = [2, -4]
-size = [148, 130]
+like = "body"
+shadow = true
+color = "$paint"
 
 [[shape]]
 in = "mark"
-like = "loop"
-stroke_width = 26
+like = "body"
+color = "black"
 opacity = 0.3
-at = [2, -4]
-size = [148, 130]
 
 [[shape]]
-id = "tube"
 in = "mark"
-like = "loop"
-stroke_width = 14
-core = "#fff0f4"
-core_width = 5
-at = [2, -4]
-size = [148, 130]
+like = "body"
+color = "$paint"
+clip = "body"
+at = [-8, -7]
 
-[form.small]               # the board and the tube, heavier, with no light around it
+[[shape]]                  # the shine
+in = "mark"
+like = "shine"
+stroke_width = 9
+d = "M 40 86 A 38 38 0 0 1 68 46"
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "#ffd9d2"
+opacity = 0.85
+at = [-36, -78]
+size = 9
+
+[form.small]               # the same heart, its shade cut deeper and its shine heavier, with no cast shadow
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "plate"
-shadow = false
-at = [0, 0]
-size = [236, 212]
+id = "small-body"
+like = "body"
+color = "$paint"
 
 [[form.small.shape]]
-like = "loop"
-stroke_width = 26
-core = "#fff0f4"
-core_width = 9
-at = [0, -8]
-size = [144, 128]
+like = "body"
+color = "black"
+opacity = 0.3
 
-[form.mark]                # the board and a lit heart on it, as large as it goes
+[[form.small.shape]]
+like = "body"
+color = "$paint"
+clip = "small-body"
+at = [-12, -10]
+
+[[form.small.shape]]
+like = "shine"
+stroke_width = 16
+d = "M 42 90 A 38 38 0 0 1 70 48"
+
+[form.mark]                # the heart in its paint with a heavy shine, as large as it goes
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "plate"
-shadow = false
-at = [0, 0]
-size = [240, 216]
+like = "body"
+color = "$paint"
 
 [[form.mark.shape]]
-like = "plate"
-shadow = false
-color = "$paint"
-at = [2, -6]
-size = [150, 134]
+like = "shine"
+stroke_width = 22
+d = "M 44 92 A 38 38 0 0 1 72 50"

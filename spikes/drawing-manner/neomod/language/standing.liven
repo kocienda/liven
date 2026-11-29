@@ -1,0 +1,44 @@
+# The language spike's standing cat beside the sitting one the user chose, at 160 px and at 64 px, and the cast's
+# cat as it stands for comparison: whether a four-legged animal rests standing in the new language, keeping its
+# walk, or rests sitting.
+
+size = [1200, 560]
+
+[style]
+name = "neomod"
+
+[data]
+cats = ["cat-mod", "cat-standing", "cat"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1100, 15]
+
+[[shape]]
+like = "caption"
+text = "sitting (cat-mod, chosen), standing (cat-standing, new), and the cast's cat as it stands, at 160 px"
+at = [60, 30]
+
+[[shape]]
+each = "cats"
+prop = "$item"
+at = ["= 220 + i * 360", 190]
+size = 160
+
+[[shape]]
+like = "caption"
+text = "the same at 64 px"
+at = [60, 340]
+
+[[shape]]
+each = "cats"
+prop = "$item"
+at = ["= 220 + i * 360", 440]
+size = 64

@@ -1,7 +1,8 @@
 # A flame in the neomod manner: the rocket's fire stood upright and large, a red enamel teardrop with its tip curled to
-# one side, throwing the hard shadow, and a smaller flame inside it rising from the same foot, lit amber as a lamp is,
-# its one lit part.
-about = "a flame in the Neomod manner: a red enamel teardrop with its tip curled to one side, and a smaller flame inside it rising from the same foot, lit amber"
+# one side, throwing the hard shadow, its shaded side a tone darker on the lower right, cut as paper is, and a shine up
+# its left flank, a band with a dot past its end; and a smaller flame inside it rising from the same foot, lit amber as
+# a lamp is, its one lit part, on the red that is darker than it.
+about = "a flame in the Neomod manner: a red enamel teardrop with its tip curled to one side, shaded on its lower right with a shine up its left flank, and a smaller flame inside it rising from the same foot, lit amber"
 category = "signs"
 label = "flame"
 height = 240
@@ -26,6 +27,14 @@ shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 116 80 C 136 94 150 116 154 140 C 158 164 154 184 144 196 C 138 204 130 210 120 210 Z"
 
+[template.shine]
+like = "piece"
+shadow = false
+fill = false
+stroke = "#ffd9d2"
+cap = "round"
+opacity = 0.85
+
 # ---- the rig, in the prop's own space, the box's center at the origin. The flame stands on its foot; the inner
 # flame is jointed there too, inside the outer, so it leans with it and stretches up from it.
 
@@ -48,7 +57,8 @@ span = 0.6
 mark = { at = 0, dur = 0.6, tilt = 5, wave = "swing", count = 2 }
 inner = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
 
-# ---- the shapes: the outer flame, then the inner over it
+# ---- the shapes: the outer flame, its shade, the lit enamel over it shifted up and left so the shade shows only
+# along the lower right, its shine, then the inner flame over it
 
 [[shape]]
 id = "outer-flame"
@@ -56,17 +66,54 @@ in = "mark"
 like = "outer-cut"
 
 [[shape]]
+in = "mark"
+like = "outer-cut"
+shadow = false
+color = "black"
+opacity = 0.3
+
+[[shape]]
+in = "mark"
+like = "outer-cut"
+shadow = false
+clip = "outer-flame"
+at = [-10, -8]
+
+[[shape]]                  # the shine
+in = "mark"
+like = "shine"
+stroke_width = 9
+d = "M 60 168 C 58 146 64 134 74 120"
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "#ffd9d2"
+opacity = 0.85
+at = [-34, -18]
+size = 9
+
+[[shape]]
 id = "inner-flame"
 in = "inner"
 like = "inner-cut"
 
-[form.small]               # the two flames, the inner larger, no shadow
+[form.small]               # the two flames, the outer in its two tones, the inner larger, no shadow
 height = 240
 under = 80
 
 [[form.small.shape]]
+id = "small-outer"
 like = "outer-cut"
 shadow = false
+color = "#a51b20"
+
+[[form.small.shape]]
+like = "outer-cut"
+shadow = false
+clip = "small-outer"
+at = [-13, -10]
 
 [[form.small.shape]]
 like = "inner-cut"

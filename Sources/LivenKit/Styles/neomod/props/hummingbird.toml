@@ -1,20 +1,21 @@
-about = "a hummingbird in the Neomod manner: small, hovering upright in profile, a navy back, a pink throat, a cream belly, a needle black bill longer than its head, a short tail, both wings raised and its legs tucked, the whole leaning forward in its hover, its one way; it hovers, perches, takes off, lands and chips"
+about = "a hummingbird in the Neomod manner: hovering upright in profile and drawn large, an egg of a blue body with a cream belly under a round navy head, a pink throat, a cream eye half under its lid, a needle black bill longer than its head, a short tail, both wings raised as two broad blades and its legs tucked, leaning forward in its hover; it hovers, perches, takes off, lands and chips"
 category = "animals"
 label = "hummingbird"
 height = 240
 lines = "scale"
 
-# The hummingbird in Neomod: cut in enamel on the Default hummingbird's lines, in profile facing right, hovering,
-# and small: the bird stands about half the box's height, since its size is part of what names it. A navy body cut
-# as a short egg held upright and a little tipped back, a cream belly low at its front, a round navy head, a needle
-# black bill longer than the head and held level, and a short navy tail hanging from the rump. Both wings are raised
-# over the back in a V, the near one black and the far one steel behind it. The legs are tucked up under the belly,
-# tiny and black. Its throat is a pink gorget under the chin, enamel, too small to be a light at 64 px, so its one
-# way is a turn: a bird in the air has no footing, and the whole hummingbird rests leaning 14° forward in `body`,
-# the hover of a bird about to dart; `perch` sets it back nearer upright. Every part casts the one hard shadow.
+# The hummingbird in Neomod, built of a few large blocks as the crow is: in profile facing right, hovering, and
+# drawn as large as its box allows, wingtips to tail. Its body is an egg of blue enamel held upright, a cream belly
+# low at its front, under a round navy head, the body's two tones, with a pink gorget under the chin, enamel and
+# unlit, a needle black bill longer than the head and held level, and a short navy tail hanging from the rump. Both
+# wings are raised over the back in a V, each one broad blade, the near one black and the far one steel behind it.
+# The legs are tucked up under the belly, tiny and black. Its eye is cream with a black pupil half under a navy
+# lid, the people's deadpan. It leans 14° forward in `body` because it is in the air, the hover of a bird about to
+# dart, which is a turn with a reason; `perch` sets it back nearer upright. Every part casts the one hard shadow.
 #
-# Every path is written in a 240 box that `cut` draws at 180, so the bird stands small in the prop's own 240 × 240
-# box centered on the origin; the joints and the eye are in the prop's box. `body` holds every other part, so a
+# Every path is written in a 240 box that `cut` draws at 180, and `body` is scaled up about its joint, so the bird
+# fills the prop's own 240 × 240 box centered on the origin; the joints and the eye are in the prop's box as they
+# stand before that scale. `body` holds every other part, so a
 # gesture can lift the whole bird. A part stands at its joint: the wings at the shoulder, the tail at the rump, the
 # legs at the hips, the head at the neck, the eyes on the head, the lower half of the bill (`mouth`) at the gape, so
 # it opens and the upper half stays.
@@ -36,6 +37,7 @@ size = [180, 180]
 [group.body]
 joint = [0, 7.5]
 tilt = -14
+scale = [1.45, 1.45]        # the bird drawn large, to fill its box
 
 [group.wing-far]           # the shoulder
 joint = [0, -12]
@@ -119,7 +121,7 @@ wing = { at = 0, dur = 0.6, tilt = -16, wave = "swing", count = 3 }
 
 [gesture.walk]             # a shuffle toward the right on the perch: each tiny leg sweeps back planted, 14° each way,
 span = 0.5                 # the shin turned against it so the toes stay flat, and comes forward lifted, the far one
-stride = 11.6              # half a step behind. The toes, 12 below the hip, go back 2 × 12 × sin 14° a step, two a span
+stride = 16.8              # half a step behind. The toes, 17.4 below the hip as drawn, go back 2 × 17.4 × sin 14° a step, two a span
 leg-near = { at = 0, dur = 0.5, tilt = 14, wave = "swing" }
 shin-near = [{ at = 0, dur = 0.5, tilt = -14, wave = "swing" }, { at = 0.12, dur = 0.25, tilt = -20 }]
 leg-far = { at = 0.25, dur = 0.5, tilt = 14, wave = "swing" }
@@ -152,7 +154,7 @@ body = { at = 0.35, dur = 0.15, by = [0, 3] }
 id = "wing-far-piece"
 in = "wing-far"
 like = "cut"
-d = "M 121 106 C 120 78 116 50 107 24 C 105 18 98 19 98 25 C 101 54 106 82 113 108 Z"
+d = "M 123 106 C 124 76 120 48 110 20 C 107 12 96 14 96 22 C 97 52 102 82 111 110 Z"
 color = "steel"
 
 # ---- the tail, hanging short from the rump
@@ -161,7 +163,7 @@ color = "steel"
 id = "tail-piece"
 in = "tail"
 like = "cut"
-d = "M 98 158 L 86 190 L 94 188 L 98 195 L 108 162 Z"
+d = "M 98 160 L 82 198 L 93 194 L 98 204 L 110 164 Z"
 radius = 1
 color = "navy"
 
@@ -201,21 +203,21 @@ color = "black"
 id = "body-piece"
 in = "body"
 like = "cut"
-d = "M 118 94 C 134 92 142 110 138 130 C 134 152 120 168 104 169 C 92 169 90 154 94 138 C 98 118 104 96 118 94 Z"
-color = "navy"
+d = "M 118 90 C 138 88 148 110 143 132 C 138 156 122 172 104 173 C 90 173 86 156 91 138 C 96 116 102 92 118 90 Z"
+color = "blue"
 
 [[shape]]
 id = "belly"
 in = "body"
 like = "cut"
-d = "M 138 128 C 134 150 122 166 106 168 C 108 152 120 138 138 128 Z"
+d = "M 143 130 C 138 154 124 170 106 172 C 108 154 122 140 143 130 Z"
 color = "cream"
 
 [[shape]]
 id = "wing-piece"
 in = "wing"
 like = "cut"
-d = "M 120 110 C 112 80 98 52 76 30 C 71 25 63 30 68 37 C 80 60 94 90 108 114 Z"
+d = "M 124 110 C 118 78 102 48 78 24 C 70 17 56 24 60 36 C 66 64 82 98 102 120 Z"
 color = "black"
 
 # ---- the head, with the throat, the bill and the eye
@@ -224,22 +226,22 @@ color = "black"
 id = "head-piece"
 in = "head"
 like = "cut"
-d = "M 118 90 C 118 80 126 74 134 74 C 144 74 150 82 148 92 C 146 100 140 104 132 104 C 124 104 118 98 118 90 Z"
+d = "M 114 90 C 114 77 124 70 134 70 C 146 70 154 80 152 92 C 150 102 142 108 132 108 C 122 108 114 100 114 90 Z"
 color = "navy"
 
-[[shape]]                  # the lit part: the pink gorget under the chin, a light
+[[shape]]                  # the pink gorget under the chin, enamel
 id = "throat"
 in = "head"
 like = "cut"
 shadow = false
-d = "M 124 99 C 132 106 142 103 147 95 C 148 105 143 113 134 114 C 126 114 122 107 124 99 Z"
+d = "M 121 100 C 131 109 144 105 151 95 C 153 108 146 118 134 119 C 124 119 119 110 121 100 Z"
 color = "pink"
 
 [[shape]]
 id = "beak-lower"
 in = "mouth"
 like = "cut"
-d = "M 146 91 L 194 92 L 146 94 Z"
+d = "M 149 90 L 198 92 L 149 96 Z"
 radius = 0.5
 color = "black"
 
@@ -247,9 +249,18 @@ color = "black"
 id = "beak"
 in = "head"
 like = "cut"
-d = "M 146 86 L 199 90 L 146 92 Z"
+d = "M 149 84 L 204 90 L 149 93 Z"
 radius = 0.5
 color = "black"
+
+[[shape]]
+id = "eye-ring"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [13.5, -25.5]
+size = 10
 
 [[shape]]
 id = "eye"
@@ -257,210 +268,137 @@ in = "eyes"
 kind = "disc"
 shadow = false
 color = "black"
-at = [13.5, -25.5]
-size = 5
+at = [14, -25]
+size = 5.5
 
-# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its turn. No shadow.
+[[shape]]                  # the lid, half down
+id = "lid"
+in = "head"
+like = "cut"
+shadow = false
+color = "navy"
+d = "M 129 77 H 147 V 85.5 H 129 Z"
+
+# ---- the small form: the two wings, the tail, the body with its belly, the head, the throat, the bill and a
+# larger eye, each standing as `body` stands it. No legs, lid or shadow.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]                  # wing-far-piece
-id = "wing-far-piece"
+[[form.small.shape]]
 like = "cut"
+shadow = false
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 121 106 C 120 78 116 50 107 24 C 105 18 98 19 98 25 C 101 54 106 82 113 108 Z"
+size = [261, 261]
 color = "steel"
-shadow = false
+d = "M 123 106 C 124 76 120 48 110 20 C 107 12 94 14 94 22 C 95 52 100 82 109 110 Z"
 
-[[form.small.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.small.shape]]
 like = "cut"
+shadow = false
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 98 158 L 86 190 L 94 188 L 98 195 L 108 162 Z"
-radius = 1
+size = [261, 261]
 color = "navy"
-shadow = false
+d = "M 98 160 L 82 198 L 93 194 L 98 204 L 110 164 Z"
 
-[[form.small.shape]]                  # shin-far-piece
-id = "shin-far-piece"
+[[form.small.shape]]
 like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 100 166.5 L 104 169.5 L 96 176 L 92.5 173 Z"
-color = "black"
 shadow = false
-
-[[form.small.shape]]                  # leg-far-piece
-id = "leg-far-piece"
-like = "cut"
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 108.5 156 L 112 158.5 L 104 170 L 100.5 167.5 Z"
-color = "black"
+size = [261, 261]
+color = "blue"
+d = "M 118 90 C 138 88 148 110 143 132 C 138 156 122 172 104 173 C 90 173 86 156 91 138 C 96 116 102 92 118 90 Z"
+
+[[form.small.shape]]
+like = "cut"
 shadow = false
-
-[[form.small.shape]]                  # shin-near-piece
-id = "shin-near-piece"
-like = "cut"
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 106 166.5 L 110 169.5 L 102 176 L 98.5 173 Z"
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # leg-near-piece
-id = "leg-near-piece"
-like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 114.5 156 L 118 158.5 L 110 170 L 106.5 167.5 Z"
-color = "black"
-shadow = false
-
-[[form.small.shape]]                  # body-piece
-id = "body-piece"
-like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 118 94 C 134 92 142 110 138 130 C 134 152 120 168 104 169 C 92 169 90 154 94 138 C 98 118 104 96 118 94 Z"
-color = "navy"
-shadow = false
-
-[[form.small.shape]]                  # belly
-id = "belly"
-like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 138 128 C 134 150 122 166 106 168 C 108 152 120 138 138 128 Z"
+size = [261, 261]
 color = "cream"
-shadow = false
+d = "M 143 130 C 138 154 124 170 106 172 C 108 154 122 140 143 130 Z"
 
-[[form.small.shape]]                  # wing-piece
-id = "wing-piece"
+[[form.small.shape]]
 like = "cut"
+shadow = false
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 120 110 C 112 80 98 52 76 30 C 71 25 63 30 68 37 C 80 60 94 90 108 114 Z"
+size = [261, 261]
 color = "black"
-shadow = false
+d = "M 124 110 C 118 78 102 48 78 24 C 70 17 54 24 58 36 C 64 64 80 98 100 120 Z M 149 83 L 206 90 L 149 96 Z"
 
-[[form.small.shape]]                  # head-piece
-id = "head-piece"
+[[form.small.shape]]
 like = "cut"
+shadow = false
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 118 90 C 118 80 126 74 134 74 C 144 74 150 82 148 92 C 146 100 140 104 132 104 C 124 104 118 98 118 90 Z"
+size = [261, 261]
 color = "navy"
-shadow = false
+d = "M 114 90 C 114 77 124 70 134 70 C 146 70 154 80 152 92 C 150 102 142 108 132 108 C 122 108 114 100 114 90 Z"
 
-[[form.small.shape]]                  # throat
-id = "throat"
+[[form.small.shape]]
 like = "cut"
+shadow = false
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 124 99 C 132 106 142 103 147 95 C 148 105 143 113 134 114 C 126 114 122 107 124 99 Z"
+size = [261, 261]
 color = "pink"
-shadow = false
+d = "M 121 100 C 131 109 144 105 151 95 C 153 108 146 118 134 119 C 124 119 119 110 121 100 Z"
 
-[[form.small.shape]]                  # beak
-id = "beak"
+[[form.small.shape]]
 like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 146 86 L 199 90 L 146 92 Z"
-radius = 0.5
-color = "black"
 shadow = false
+at = [0, 7.5]
+pivot = [0, 10.9]
+tilt = -14
+size = [261, 261]
+color = "cream"
+d = "M 137 80 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0 Z"
 
-[[form.small.shape]]                  # eye
-id = "eye"
-kind = "disc"
-color = "black"
-at = [0, 7.5]
-pivot = [-13.5, 33]
-tilt = -14
-size = 5
-shadow = false
+# ---- the mark: the wings, the body and head as one blue cut with its bill, and the pink throat
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]                  # tail-piece
-id = "tail-piece"
+[[form.mark.shape]]
 like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 98 158 L 86 190 L 94 188 L 98 195 L 108 162 Z"
-radius = 1
-color = "navy"
 shadow = false
-
-[[form.mark.shape]]                  # body-piece
-id = "body-piece"
-like = "cut"
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 118 94 C 134 92 142 110 138 130 C 134 152 120 168 104 169 C 92 169 90 154 94 138 C 98 118 104 96 118 94 Z"
-color = "navy"
-shadow = false
-
-[[form.mark.shape]]                  # wing-piece
-id = "wing-piece"
-like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 120 110 C 112 80 98 52 76 30 C 71 25 63 30 68 37 C 80 60 94 90 108 114 Z"
+size = [261, 261]
 color = "black"
-shadow = false
+d = "M 124 110 C 118 78 102 48 78 24 C 70 17 52 24 56 36 C 62 64 78 98 98 122 Z M 149 82 L 208 90 L 149 97 Z"
 
-[[form.mark.shape]]                  # head-piece
-id = "head-piece"
+[[form.mark.shape]]
 like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 118 90 C 118 80 126 74 134 74 C 144 74 150 82 148 92 C 146 100 140 104 132 104 C 124 104 118 98 118 90 Z"
-color = "navy"
 shadow = false
-
-[[form.mark.shape]]                  # throat
-id = "throat"
-like = "cut"
 at = [0, 7.5]
-pivot = [0, 7.5]
+pivot = [0, 10.9]
 tilt = -14
-d = "M 124 99 C 132 106 142 103 147 95 C 148 105 143 113 134 114 C 126 114 122 107 124 99 Z"
+size = [261, 261]
+color = "blue"
+d = "M 112 90 C 112 76 124 68 134 68 C 148 68 156 80 154 92 C 152 100 148 106 143 110 C 146 118 146 126 143 134 C 138 158 122 174 104 175 L 98 204 L 82 198 L 92 160 C 90 152 90 146 91 138 C 94 122 100 106 112 96 Z"
+
+[[form.mark.shape]]
+like = "cut"
+shadow = false
+at = [0, 7.5]
+pivot = [0, 10.9]
+tilt = -14
+size = [261, 261]
 color = "pink"
-shadow = false
+d = "M 121 100 C 131 109 144 105 151 95 C 153 108 146 118 134 119 C 124 119 119 110 121 100 Z"
 
-[[form.mark.shape]]                  # beak
-id = "beak"
-like = "cut"
-at = [0, 7.5]
-pivot = [0, 7.5]
-tilt = -14
-d = "M 146 86 L 199 90 L 146 92 Z"
-radius = 0.5
-color = "black"
-shadow = false

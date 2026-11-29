@@ -1997,8 +1997,8 @@ names beside `rest`. Every member's `label` is its file's name.
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
 | `flamingo` | Animal | `body`, `head`, `eyes`, `mouth`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `rooster` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `dog` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
-| `cat` | Animal | `body`, `head`, `eyes`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
+| `dog` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` (and `sit` in `neomod`) | `blink`, `nod`, `wag`, `walk` | — |
+| `cat` | Animal | `body`, `head`, `eyes`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` (and `sit` in `neomod`) | `blink`, `nod`, `wag`, `walk` | — |
 | `clownfish` | Animal | `body`, `eyes`, `tail`, `fin` | — | `alert` | `blink`, `nod`, `swim` | — |
 | `wallaby` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `hop` | — |
 | `rabbit` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far`, `leg-front-near`, `leg-front-far` | — | `alert` | `blink`, `nod`, `hop` | — |

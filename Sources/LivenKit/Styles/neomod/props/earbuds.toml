@@ -1,9 +1,10 @@
 # A pair of earbuds in the neomod manner: the two buds alone, large, in profile and both turned the same way, one
-# upright and one leaning across it in a loose X, each a cream head running into a long stem with a black grille
-# slit on its head and a steel cap on its stem's end, and no round on it. Their putty charging case is not seen at
+# upright and one leaning across it in a loose X, as they lie where they are put, each a cream head running into a
+# long stem in two tones, lit cream over a putty shade on its lower right, cut as paper is, with a shine on the round
+# of its head, a black grille slit and a steel cap on its stem's end, and no round on it. Their putty charging case is not seen at
 # rest; pose `closed` puts the buds away and shows the case shut, its lid down on it and a green lamp lit on a navy
 # plate at its front, its one lit part.
-about = "a pair of earbuds in the Neomod manner: two cream buds alone, in profile and turned the same way, one upright and one leaning across it, each a head running into a long stem with a black grille slit and a steel cap on its stem; closed, the buds are away in their shut putty case, a green lamp lit on its front"
+about = "a pair of earbuds in the Neomod manner: two cream buds alone, in profile and turned the same way, one upright and one leaning across it, each a head running into a long stem in two tones with a shine on its head, a black grille slit and a steel cap on its stem; closed, the buds are away in their shut putty case, a green lamp lit on its front"
 category = "tech"
 label = "earbuds"
 height = 240
@@ -37,6 +38,16 @@ kind = "path"
 box = [100, 180]
 d = "M 56 150 H 78 V 162 Q 78 174 67 174 Q 56 174 56 162 Z"
 color = "steel"
+shadow = false
+
+[template.shine]           # the shine on the round of the head, in the bud's own box
+kind = "path"
+box = [100, 180]
+d = "M 27 20 A 24 24 0 0 1 48 15"
+fill = false
+stroke = "#ffffff"
+stroke_width = 6
+cap = "round"
 shadow = false
 
 [template.lamp]
@@ -149,6 +160,23 @@ size = 16
 id = "left-bud"
 in = "bud-left"
 like = "bud"
+color = "#bdb59d"
+tilt = -14
+at = [-34, 0]
+size = [108, 194]
+
+[[shape]]                  # the lit cream, a step to the upper left, so the shade shows on the lower right
+in = "bud-left"
+like = "bud"
+shadow = false
+clip = "left-bud"
+tilt = -14
+at = [-40, -5]
+size = [108, 194]
+
+[[shape]]
+in = "bud-left"
+like = "shine"
 tilt = -14
 at = [-34, 0]
 size = [108, 194]
@@ -171,6 +199,23 @@ size = [108, 194]
 id = "right-bud"
 in = "bud-right"
 like = "bud"
+color = "#bdb59d"
+tilt = 26
+at = [38, 6]
+size = [104, 186]
+
+[[shape]]
+in = "bud-right"
+like = "bud"
+shadow = false
+clip = "right-bud"
+tilt = 26
+at = [32, 1]
+size = [104, 186]
+
+[[shape]]
+in = "bud-right"
+like = "shine"
 tilt = 26
 at = [38, 6]
 size = [104, 186]
@@ -189,21 +234,42 @@ tilt = 26
 at = [38, 6]
 size = [104, 186]
 
-[form.small]               # the two buds, heavier
+[form.small]               # the two buds, heavier, each in its two tones
 height = 240
 under = 80
 
 [[form.small.shape]]
+id = "small-left"
 like = "bud"
 shadow = false
+color = "#bdb59d"
 tilt = -14
 at = [-36, 0]
 size = [116, 208]
 
 [[form.small.shape]]
 like = "bud"
+shadow = false
+clip = "small-left"
+tilt = -14
+at = [-45, -7]
+size = [116, 208]
+
+[[form.small.shape]]
+id = "small-right"
+like = "bud"
+shadow = false
+color = "#bdb59d"
 tilt = 26
 at = [40, 6]
+size = [110, 198]
+
+[[form.small.shape]]
+like = "bud"
+shadow = false
+clip = "small-right"
+tilt = 26
+at = [31, -1]
 size = [110, 198]
 
 [form.mark]                # the two buds, as heavy as they go
