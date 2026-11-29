@@ -1,0 +1,89 @@
+# The language spike's target, hardware and shine: a round target standing true on splayed hairpin legs, the stand
+# carrying the angle a round thing cannot, a hard shade on the lower right of its face and a shine on the upper
+# left, a dart in the bull.
+about = "the language spike's target: true and round on splayed legs, with a cut-paper shade, a shine and a dart"
+category = "tech"
+label = "target-shaded"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the legs, tapered and splayed, the back one short
+like = "piece"
+shadow = true
+color = "black"
+d = "M 90 150 L 108 150 L 64 234 L 52 234 Z M 132 150 L 150 150 L 188 234 L 176 234 Z M 114 150 L 126 150 L 124 218 L 116 218 Z"
+
+[[shape]]
+id = "face"
+kind = "disc"
+color = "red"
+at = [0, -22]
+size = 188
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, -22]
+size = 136
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "red"
+at = [0, -22]
+size = 84
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, -22]
+size = 34
+
+[[shape]]                  # the shade
+kind = "path"
+shadow = false
+box = [156, 156]
+d = "M 27.9 137.8 A 78 78 0 1 0 128.1 18.2 A 104 104 0 0 1 27.9 137.8 Z"
+color = "black"
+opacity = 0.2
+clip = "face"
+at = [0, -22]
+size = [188, 188]
+
+[[shape]]                  # the shine
+like = "piece"
+fill = false
+stroke = "#fff6e4"
+stroke_width = 9
+cap = "round"
+opacity = 0.85
+d = "M 46 80 A 78 78 0 0 1 80 32"
+
+[[shape]]                  # the dart: its shaft, its flights
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 6
+cap = "round"
+d = "M 120 98 L 176 42"
+
+[[shape]]
+like = "piece"
+color = "orange"
+d = "M 166 52 L 170 26 L 192 26 L 192 50 Z"
+radius = 3
+
+[[shape]]
+like = "piece"
+color = "amber"
+d = "M 166 52 L 192 50 L 214 30 L 192 26 Z"
+radius = 3

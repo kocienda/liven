@@ -1,0 +1,110 @@
+# The language spike's dog, built as the cat is: sitting, a block of a body cut wide at the foot with a lighter
+# chest, a block of a head cut on a rise with its muzzle standing out, a hanging wedge of an ear, a tail in one
+# swoop, a red collar with a brass tag, and the people's face: an eye under a lid half down, a raised brow and a
+# mouth turned up at one end.
+about = "the language spike's dog: sitting, a block of a body and a head with its muzzle, a wedge of an ear, a swoop of a tail, half-lidded"
+category = "animals"
+label = "dog-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tail, one swoop
+like = "piece"
+shadow = true
+fill = false
+stroke = "brass"
+stroke_width = 15
+cap = "round"
+d = "M 84 216 C 36 220 22 180 44 150"
+
+[[shape]]                  # the body, and its lighter chest
+id = "body"
+like = "piece"
+shadow = true
+color = "brass"
+radius = 16
+d = "M 66 232 L 92 126 L 152 120 L 172 232 Z"
+
+[[shape]]
+like = "piece"
+color = "#e6c98a"
+clip = "body"
+d = "M 128 100 H 240 V 240 H 142 Z"
+
+[[shape]]                  # the paws
+kind = "rect"
+shadow = false
+each = 2
+radius = 7
+color = "cream"
+at = ["= -6 + i * 38", 108]
+size = [28, 14]
+
+[[shape]]                  # the head, a block cut on a rise, its muzzle standing out
+like = "piece"
+shadow = true
+color = "brass"
+radius = 12
+d = "M 88 46 L 160 34 L 170 70 L 216 70 L 218 108 L 170 120 L 96 124 Z"
+
+[[shape]]                  # the collar and its tag
+like = "piece"
+shadow = true
+color = "red"
+radius = 4
+d = "M 92 120 L 158 114 L 160 130 L 94 136 Z"
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "amber"
+at = [8, 16]
+size = 14
+
+[[shape]]                  # the ear, a hanging wedge
+like = "piece"
+shadow = true
+color = "bakelite"
+radius = 10
+d = "M 84 44 L 124 38 L 122 100 L 92 128 Z"
+
+[[shape]]                  # the nose
+kind = "disc"
+shadow = false
+color = "black"
+at = [92, -44]
+size = 20
+
+[[shape]]                  # the eye under its lid, and the brow
+kind = "disc"
+shadow = false
+color = "black"
+at = [28, -56]
+size = 17
+
+[[shape]]
+like = "piece"
+color = "brass"
+d = "M 136 52 H 162 V 63 H 136 Z"
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 5
+d = "M 134 50 L 162 42"
+
+[[shape]]                  # the mouth, turned up at one end
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 4.5
+cap = "round"
+d = "M 172 104 H 198 Q 207 104 210 95"

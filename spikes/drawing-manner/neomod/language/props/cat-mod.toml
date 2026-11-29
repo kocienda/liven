@@ -1,0 +1,107 @@
+# The language spike's cat, built as the people are: a wide wedge of a head with its ears as its top corners, one
+# cocked higher, a block of a body cut wide at the foot, a tail in one hooked swoop, and the people's face on it:
+# green eyes half under their lids, and a mouth turned up at one end. Its eyes are its light.
+about = "the language spike's cat: a wedge of a head, a block of a body, a hooked tail and the people's half-lidded deadpan"
+category = "animals"
+label = "cat-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.eye]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#eaffd8"], [0.55, "#7fd65a"], [1, "#3a8a58"]], radial = true }
+
+[[shape]]                  # the tail, one hooked swoop
+like = "piece"
+shadow = true
+fill = false
+stroke = "black"
+stroke_width = 16
+cap = "round"
+d = "M 160 218 C 214 220 226 176 204 150 C 194 138 200 122 214 122"
+
+[[shape]]                  # the body, cut wide at the foot
+like = "piece"
+shadow = true
+color = "black"
+radius = 16
+d = "M 74 232 L 92 120 L 150 114 L 172 232 Z"
+
+[[shape]]                  # the bib
+like = "piece"
+color = "cream"
+d = "M 104 130 L 138 128 L 122 176 Z"
+
+[[shape]]                  # the paws
+kind = "rect"
+shadow = false
+each = 2
+radius = 7
+color = "cream"
+at = ["= -18 + i * 36", 106]
+size = [26, 14]
+
+[[shape]]                  # the head, its ears its top corners
+like = "piece"
+shadow = true
+color = "black"
+radius = 10
+d = "M 52 34 L 88 58 L 150 54 L 190 22 L 184 112 L 166 132 L 76 134 L 58 114 Z"
+
+[[shape]]                  # the ears' insides
+like = "piece"
+color = "rose"
+d = "M 62 50 L 80 64 L 64 70 Z M 180 40 L 162 58 L 178 62 Z"
+
+[[shape]]                  # the eyes, lit, and their slits
+like = "eye"
+at = [-27, -32]
+size = 30
+
+[[shape]]
+like = "eye"
+at = [27, -34]
+size = 30
+
+[[shape]]
+kind = "rect"
+shadow = false
+each = 2
+radius = 2
+color = "black"
+at = ["= -27 + i * 54", "= -32 - i * 2"]
+size = [5, 24]
+
+[[shape]]                  # the lids, half down, the right one higher
+like = "piece"
+color = "black"
+d = "M 74 70 H 114 V 87 H 74 Z M 128 66 H 168 V 82 H 128 Z"
+
+[[shape]]                  # the nose and the mouth, turned up at one end
+like = "piece"
+color = "rose"
+d = "M 112 106 H 128 L 120 116 Z"
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "cream"
+stroke_width = 4
+cap = "round"
+d = "M 108 124 H 130 Q 138 124 142 116"
+
+[[shape]]                  # the whiskers
+like = "piece"
+fill = false
+stroke = "cream"
+stroke_width = 2.5
+cap = "round"
+d = "M 62 106 L 30 98 M 62 114 L 32 120 M 180 104 L 212 94 M 180 112 L 210 116"

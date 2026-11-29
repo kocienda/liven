@@ -1,0 +1,119 @@
+# The language spike's target, on a plate: the clock's own treatment. The target stands true and round on a navy
+# plate cut as a sign's board, which carries the angle, with a lit starburst at the plate's corner where the dart
+# struck from; the face has its shade and its shine.
+about = "the language spike's target: true and round on a navy plate cut as a board, a starburst on the plate's corner"
+category = "tech"
+label = "target-plate"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the plate
+kind = "path"
+box = [300, 290]
+d = "M 10 34 L 290 0 L 270 290 L 30 266 Z"
+radius = 13
+color = "hood"
+at = [0, 6]
+size = [232, 224]
+
+[[shape]]                  # the starburst and its light
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33288"], [1, "#f2b33200"]], radial = true }
+at = [100, -94]
+size = 110
+
+[[shape]]
+kind = "star"
+points = 8
+inner = 0.36
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.45, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [100, -94]
+size = [70, 70]
+
+[[shape]]
+id = "face"
+kind = "disc"
+color = "red"
+at = [0, 14]
+size = 172
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, 14]
+size = 124
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "red"
+at = [0, 14]
+size = 76
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, 14]
+size = 30
+
+[[shape]]                  # the shade
+kind = "path"
+shadow = false
+box = [156, 156]
+d = "M 27.9 137.8 A 78 78 0 1 0 128.1 18.2 A 104 104 0 0 1 27.9 137.8 Z"
+color = "black"
+opacity = 0.2
+clip = "face"
+at = [0, 14]
+size = [172, 172]
+
+[[shape]]                  # the shine, the glass's two bands on the diagonal
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#fff6e4"
+opacity = 0.9
+at = [-44, -30]
+size = [50, 10]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#fff6e4"
+opacity = 0.9
+at = [-34, -10]
+size = [26, 10]
+
+[[shape]]                  # the dart
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 6
+cap = "round"
+d = "M 120 134 L 170 84"
+
+[[shape]]
+like = "piece"
+color = "orange"
+radius = 3
+d = "M 160 94 L 164 68 L 186 68 L 186 92 Z"
+
+[[shape]]
+like = "piece"
+color = "amber"
+radius = 3
+d = "M 160 94 L 186 92 L 208 72 L 186 68 Z"

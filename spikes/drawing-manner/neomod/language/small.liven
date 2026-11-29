@@ -1,0 +1,53 @@
+# The language spike at 64 px: each cast member as it stands over its candidates. The spike's props have a full
+# form only, so each is its full form shrunk, which is a harder test than the cast's small forms are given.
+
+size = [1920, 560]
+
+[style]
+name = "neomod"
+
+[data]
+cast = ["cloud", "face", "target", "pin", "arrow", "waving-hand", "thumbs-up", "tree", "tulip", "sprout", "cat", "crow", "rabbit"]
+one = ["cloud-shaded", "face-smirk", "target-shaded", "pin-map", "arrow-swoop", "waving-hand-mitt", "thumbs-up-mitt", "tree-mod", "tulip-mod", "sprout-mod", "cat-mod", "crow-mod", "rabbit-mod"]
+two = ["cloud-bars", "face-shine", "target-plate", "pin-map", "arrow-sign"]
+three = ["cloud-framed", "face-framed"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1700, 15]
+
+[[shape]]
+like = "caption"
+text = "at 64 px: the cast as it stands, then the candidates under each"
+at = [80, 30]
+
+[[shape]]
+each = "cast"
+prop = "$item"
+at = ["= 120 + i * 138", 120]
+size = 64
+
+[[shape]]
+each = "one"
+prop = "$item"
+at = ["= 120 + i * 138", 250]
+size = 64
+
+[[shape]]
+each = "two"
+prop = "$item"
+at = ["= 120 + i * 138", 370]
+size = 64
+
+[[shape]]
+each = "three"
+prop = "$item"
+at = ["= 120 + i * 138", 480]
+size = 64

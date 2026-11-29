@@ -1,0 +1,116 @@
+# The language spike's waving hand, built as the people are: a palm and four fingers as bars with round ends,
+# fanned, and a thumb swung out, in the people's skin, coming out of a maroon jacket sleeve cut wide as the dude's
+# is, with a cream shirt cuff and a brass link. The hand leans in its wave, which is a turn with a reason, and two
+# short turquoise arcs beside it say that it moves.
+about = "the language spike's waving hand: a mitt of bars as the people are built, in a jacket sleeve and cuff, mid-wave"
+category = "people"
+label = "waving-hand-mitt"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.finger]
+kind = "rect"
+radius = 12
+color = "$skin"
+pivot = "bottom"
+
+[group.mark]
+joint = [0, 96]
+tilt = 8
+
+[[shape]]                  # the sleeve
+in = "mark"
+like = "piece"
+shadow = true
+color = "maroon"
+radius = 8
+d = "M 78 180 L 162 176 L 166 238 L 74 238 Z"
+
+[[shape]]                  # the fingers, each its own length
+in = "mark"
+like = "finger"
+tilt = -16
+at = [-34, 2]
+size = [26, 94]
+
+[[shape]]
+in = "mark"
+like = "finger"
+tilt = -5
+at = [-12, -6]
+size = [26, 116]
+
+[[shape]]
+in = "mark"
+like = "finger"
+tilt = 5
+at = [12, -6]
+size = [26, 110]
+
+[[shape]]
+in = "mark"
+like = "finger"
+tilt = 16
+at = [34, 2]
+size = [26, 86]
+
+[[shape]]                  # the thumb
+in = "mark"
+like = "finger"
+radius = 13
+tilt = 66
+at = [30, 50]
+size = [30, 86]
+
+[[shape]]                  # the palm
+id = "palm"
+in = "mark"
+kind = "rect"
+radius = 28
+color = "$skin"
+at = [0, 22]
+size = [96, 92]
+
+[[shape]]                  # the shirt cuff and its link
+in = "mark"
+like = "piece"
+shadow = true
+color = "cream"
+radius = 5
+d = "M 68 166 L 170 158 L 172 184 L 66 190 Z"
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [34, 52]
+size = 12
+
+[[shape]]                  # the arcs of the wave
+like = "piece"
+fill = false
+stroke = "turquoise"
+stroke_width = 14
+cap = "round"
+opacity = 0.25
+d = "M 206 40 A 150 150 0 0 1 236 86 M 18 74 A 150 150 0 0 1 36 36"
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "turquoise"
+stroke_width = 5
+core = "#eafffb"
+cap = "round"
+d = "M 206 40 A 150 150 0 0 1 236 86 M 18 74 A 150 150 0 0 1 36 36"

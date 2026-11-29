@@ -1,0 +1,62 @@
+# The language spike's cloud, framed: the shaded cloud standing on a navy plate of its own shape, with a thin
+# turquoise tube round it on the plate. The light is a frame, and nothing in the drawing is lit.
+about = "the language spike's cloud: the shaded cloud on a navy plate with a neon frame round it"
+category = "tech"
+label = "cloud-framed"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 44 176 A 33 33 0 0 1 58 113 A 47 47 0 0 1 146 90 A 37 37 0 0 1 206 130 A 24 24 0 0 1 198 176 Z"
+
+[[shape]]                  # the plate
+like = "body"
+shadow = true
+color = "hood"
+at = [0, 4]
+size = [290, 300]
+
+[[shape]]                  # the tube's light, then the tube
+like = "body"
+fill = false
+stroke = "turquoise"
+stroke_width = 12
+opacity = 0.3
+at = [0, 2]
+size = [258, 262]
+
+[[shape]]
+like = "body"
+fill = false
+stroke = "turquoise"
+stroke_width = 4.5
+core = "#eafffb"
+at = [0, 2]
+size = [258, 262]
+
+[[shape]]                  # the cloud, its shade's tone
+id = "body"
+like = "body"
+color = "#bdb59d"
+size = [214, 214]
+
+[[shape]]
+like = "body"
+color = "cream"
+clip = "body"
+at = [-8, -7]
+size = [214, 214]
+
+[[shape]]
+like = "piece"
+color = "#9a9482"
+clip = "body"
+d = "M 0 156 L 240 146 V 200 H 0 Z"

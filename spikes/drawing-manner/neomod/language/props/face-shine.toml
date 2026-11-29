@@ -1,0 +1,73 @@
+# The language spike's face, shined: a yellow round standing true, the glass's two-band shine on its upper left
+# as the laptop's screen has, and the people's own
+# face on it: half-lidded eyes, one brow raised and a mouth turned up at one end.
+about = "the language spike's face: true and round, with the glass's shine and the people's deadpan face"
+category = "signs"
+label = "face-shine"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]
+id = "ball"
+kind = "disc"
+color = "yellow"
+at = [0, 0]
+size = 224
+
+[[shape]]                  # the shine, the glass's two bands on the diagonal, a long one and a short one
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#fff6c9"
+clip = "ball"
+at = [-66, -66]
+size = [58, 11]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#fff6c9"
+clip = "ball"
+at = [-56, -44]
+size = [30, 11]
+
+[[shape]]                  # the eyes
+kind = "disc"
+shadow = false
+each = 2
+color = "black"
+at = ["= -36 + i * 72", -20]
+size = 32
+
+[[shape]]                  # the lids, half down
+kind = "rect"
+shadow = false
+each = 2
+color = "yellow"
+at = ["= -36 + i * 72", -31]
+size = [38, 16]
+
+[[shape]]                  # the brows, the right one raised
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 8
+d = "M 62 76 L 106 74 M 134 68 L 178 56"
+
+[[shape]]                  # the mouth, turned up at one end
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 11
+cap = "round"
+d = "M 84 168 H 138 Q 154 168 160 152"

@@ -1,0 +1,82 @@
+# The language spike's pin, with company: a red pin standing straight up and down, shaded and shined, its point on
+# a map tile lying at an angle under it with the pin's shadow on the tile. The pin stays true and round, and the
+# tile, a straight-edged thing, carries the angle.
+about = "the language spike's pin: true and shaded, its point on a map tile lying at an angle"
+category = "signs"
+label = "pin-map"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.pin]
+like = "piece"
+d = "M 120 192 C 102 150 62 126 62 78 A 58 58 0 1 1 178 78 C 178 126 138 150 120 192 Z"
+
+[[shape]]                  # the map tile, lying at an angle
+id = "map"
+like = "piece"
+shadow = true
+color = "cream"
+radius = 8
+d = "M 24 184 L 150 158 L 222 196 L 92 230 Z"
+
+[[shape]]                  # its roads and its water
+like = "piece"
+fill = false
+stroke = "plate"
+stroke_width = 9
+clip = "map"
+d = "M 60 170 L 190 212 M 160 156 L 110 232"
+
+[[shape]]
+like = "piece"
+color = "turquoise"
+opacity = 0.55
+clip = "map"
+d = "M 20 186 L 70 174 L 100 232 L 80 236 Z"
+
+[[shape]]                  # the pin's shadow on the tile
+like = "piece"
+color = "black"
+opacity = 0.3
+d = "M 100 192 A 22 7 0 1 1 144 192 A 22 7 0 1 1 100 192 Z"
+
+[[shape]]                  # the pin, its shade's tone, then its lit red
+id = "pin"
+like = "pin"
+color = "#a3161d"
+
+[[shape]]
+like = "pin"
+color = "red"
+clip = "pin"
+at = [-7, -6]
+
+[[shape]]                  # the hole
+kind = "disc"
+shadow = false
+color = "#8c1218"
+at = [0, -42]
+size = 46
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [2, -40]
+size = 40
+
+[[shape]]                  # the shine
+like = "piece"
+fill = false
+stroke = "#ffd9d2"
+stroke_width = 8
+cap = "round"
+opacity = 0.85
+d = "M 76 66 A 46 46 0 0 1 101 36"

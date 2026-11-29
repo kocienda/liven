@@ -1,0 +1,64 @@
+# The language spike's tulip, drawn bold: a large cup of three pointed petals, the middle one lit and the two
+# behind it shaded, on a stem with one swoop in it, and two blade leaves each split down its rib into a lit half
+# and a shaded half. It fills its box, and nothing on it is lit by a lamp.
+about = "the language spike's tulip: a large cup of three pointed petals in two tones, a swooping stem and two split blade leaves"
+category = "plants"
+label = "tulip-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the stem
+like = "piece"
+shadow = true
+color = "#2c6b45"
+d = "M 115 100 C 116 150 106 190 113 236 L 125 236 C 120 190 128 150 125 100 Z"
+
+[[shape]]                  # the left leaf, lit, then its shaded half
+like = "piece"
+shadow = true
+color = "#4ea06c"
+d = "M 116 234 C 66 214 34 162 40 104 C 84 136 112 180 116 234 Z"
+
+[[shape]]
+like = "piece"
+color = "#2c6b45"
+d = "M 116 234 C 66 214 34 162 40 104 C 62 152 92 196 116 234 Z"
+
+[[shape]]                  # the right leaf
+like = "piece"
+shadow = true
+color = "#4ea06c"
+d = "M 122 234 C 164 220 196 178 194 130 C 156 156 128 192 122 234 Z"
+
+[[shape]]
+like = "piece"
+color = "#2c6b45"
+d = "M 122 234 C 164 220 196 178 194 130 C 176 172 150 208 122 234 Z"
+
+[[shape]]                  # the two petals behind
+like = "piece"
+shadow = true
+color = "#cf3862"
+radius = 4
+d = "M 120 114 C 86 114 68 94 68 64 L 74 8 L 112 54 Z M 120 114 C 154 114 172 94 172 64 L 166 8 L 128 54 Z"
+
+[[shape]]                  # the middle petal, lit
+like = "piece"
+color = "pink"
+d = "M 120 114 C 92 104 90 54 120 2 C 150 54 148 104 120 114 Z"
+
+[[shape]]                  # the shine
+kind = "rect"
+shadow = false
+radius = 4
+tilt = -62
+color = "#ffd3df"
+at = [-8, -70]
+size = [34, 8]

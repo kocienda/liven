@@ -1,0 +1,79 @@
+# The language spike's tree, drawn bold: a round crown, true, split into a lit half and a shaded half as cut paper
+# is, the trunk a tapered wedge that runs up into the crown and forks into angular branches drawn over it, as the
+# period's trees are, and three red apples. The glass's shine is on the crown's lit half.
+about = "the language spike's tree: a round crown in two tones, an angular forked trunk drawn over it, three apples"
+category = "plants"
+label = "tree-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.apple]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd0c4"], [0.5, "#e2262c"], [1, "#b8141b"]], radial = true }
+
+[[shape]]                  # the crown, lit
+id = "crown"
+like = "piece"
+shadow = true
+color = "#4ea06c"
+d = "M 22 92 A 98 84 0 1 1 218 92 A 98 84 0 1 1 22 92 Z"
+
+[[shape]]                  # its shaded half, cut on a lean
+like = "piece"
+color = "#2c6b45"
+clip = "crown"
+d = "M 134 0 H 240 V 240 H 108 Z"
+
+[[shape]]                  # the trunk and its branches, each a tapered wedge
+like = "piece"
+shadow = true
+color = "bakelite"
+d = "M 105 234 L 115 120 L 118 44 L 124 44 L 126 120 L 136 234 Z M 114 150 L 62 92 L 68 86 L 122 132 Z M 124 128 L 172 70 L 178 76 L 128 146 Z M 118 96 L 92 52 L 98 48 L 122 84 Z"
+
+[[shape]]                  # the trunk's shaded side
+like = "piece"
+color = "#5a3520"
+d = "M 121 234 L 121 120 L 126 120 L 136 234 Z"
+
+[[shape]]                  # the apples
+like = "apple"
+at = [-72, -26]
+size = 22
+
+[[shape]]
+like = "apple"
+at = [40, -84]
+size = 22
+
+[[shape]]
+like = "apple"
+at = [66, -8]
+size = 22
+
+[[shape]]                  # the shine
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#bfe8cc"
+clip = "crown"
+at = [-54, -76]
+size = [44, 9]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#bfe8cc"
+clip = "crown"
+at = [-58, -54]
+size = [22, 9]

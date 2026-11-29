@@ -1,0 +1,68 @@
+# The language spike's second round: the drawings the user chose on the first sheets, the ones changed by the
+# user's notes, and the same rules tried on members the first round did not draw.
+
+size = [1920, 1260]
+
+[style]
+name = "neomod"
+
+[data]
+chosen = ["cloud-shaded", "face-shine", "target-shaded", "pin-map", "arrow-swoop", "tree-mod", "tulip-mod"]
+living = ["sprout-mod", "cat-mod", "crow-mod", "rabbit-mod", "dog-mod", "rose-mod"]
+hands = ["waving-hand-mitt", "thumbs-up-mitt", "pointing-hand-mitt", "face-arc", "heart-true", "headphones-true"]
+small = ["cloud-shaded", "face-shine", "target-shaded", "pin-map", "arrow-swoop", "tree-mod", "tulip-mod", "sprout-mod", "cat-mod", "crow-mod", "rabbit-mod", "dog-mod", "rose-mod", "waving-hand-mitt", "thumbs-up-mitt", "pointing-hand-mitt", "face-arc", "heart-true", "headphones-true"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1700, 15]
+
+[[shape]]
+like = "caption"
+text = "chosen in the first round, unchanged"
+at = [80, 30]
+
+[[shape]]
+each = "chosen"
+prop = "$item"
+at = ["= 180 + i * 262", 170]
+size = 200
+
+[[shape]]
+like = "caption"
+text = "chosen: sprout, cat, crow.    new: the rabbit drawn again, a dog, the rose drawn as a flower"
+at = [80, 320]
+
+[[shape]]
+each = "living"
+prop = "$item"
+at = ["= 200 + i * 304", 480]
+size = 220
+
+[[shape]]
+like = "caption"
+text = "the hands by the notes, and a pointing hand.    new: the face with a round shine, a heart, headphones with no stand"
+at = [80, 650]
+
+[[shape]]
+each = "hands"
+prop = "$item"
+at = ["= 200 + i * 304", 820]
+size = 220
+
+[[shape]]
+like = "caption"
+text = "all of them at 64 px"
+at = [80, 1010]
+
+[[shape]]
+each = "small"
+prop = "$item"
+at = ["= 110 + i * 94", 1130]
+size = 64

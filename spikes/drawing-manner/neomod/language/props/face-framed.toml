@@ -1,0 +1,108 @@
+# The language spike's face, framed: the shaded face with the people's deadpan on a navy round, a thin pink tube
+# round it on the navy. The light is a frame, and nothing on the face is lit.
+about = "the language spike's face: the shaded deadpan face on a navy round with a neon frame"
+category = "signs"
+label = "face-framed"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.inner]
+joint = [0, 0]
+scale = 0.78
+
+[[shape]]
+kind = "disc"
+color = "hood"
+at = [0, 0]
+size = 236
+
+[[shape]]                  # the tube's light, then the tube
+kind = "disc"
+shadow = false
+fill = false
+stroke = "pink"
+stroke_width = 12
+opacity = 0.3
+at = [0, 0]
+size = 208
+
+[[shape]]
+kind = "disc"
+shadow = false
+fill = false
+stroke = "pink"
+stroke_width = 4.5
+core = "#ffe9f0"
+at = [0, 0]
+size = 208
+
+[[shape]]
+id = "ball"
+in = "inner"
+kind = "disc"
+shadow = false
+color = "yellow"
+at = [0, 0]
+size = 224
+
+[[shape]]
+in = "inner"
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#fff6c9"
+at = [-66, -66]
+size = [58, 11]
+
+[[shape]]
+in = "inner"
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "#fff6c9"
+at = [-56, -44]
+size = [30, 11]
+
+[[shape]]
+in = "inner"
+kind = "disc"
+shadow = false
+each = 2
+color = "black"
+at = ["= -36 + i * 72", -20]
+size = 32
+
+[[shape]]
+in = "inner"
+kind = "rect"
+shadow = false
+each = 2
+color = "yellow"
+at = ["= -36 + i * 72", -31]
+size = [38, 16]
+
+[[shape]]
+in = "inner"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 8
+d = "M 62 76 L 106 74 M 134 68 L 178 56"
+
+[[shape]]
+in = "inner"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 11
+cap = "round"
+d = "M 84 168 H 138 Q 154 168 160 152"

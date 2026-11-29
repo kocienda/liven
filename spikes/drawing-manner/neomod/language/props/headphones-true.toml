@@ -1,0 +1,57 @@
+# The language spike's headphones, standing true with nothing beside them: the user found the stand no help. The
+# band is black with a shine following its curve, and each cup is putty over a navy cushion with its shaded side.
+about = "the language spike's headphones: true and alone, a shine on the band and a shaded side to each cup"
+category = "tech"
+label = "headphones-true"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the band
+like = "piece"
+shadow = true
+fill = false
+stroke = "black"
+stroke_width = 20
+cap = "round"
+d = "M 40 130 A 80 86 0 0 1 200 130"
+
+[[shape]]                  # the cushions, then the cups with their shaded sides
+kind = "rect"
+shadow = false
+each = 2
+radius = 10
+color = "hood"
+at = ["= -58 + i * 116", 44]
+size = [24, 90]
+
+[[shape]]
+kind = "rect"
+each = 2
+radius = 18
+color = "#b3ab94"
+at = ["= -82 + i * 164", 44]
+size = [44, 116]
+
+[[shape]]
+kind = "rect"
+shadow = false
+each = 2
+radius = 15
+color = "plate"
+at = ["= -85 + i * 164", 42]
+size = [38, 112]
+
+[[shape]]                  # the shine on the band
+like = "piece"
+fill = false
+stroke = "#8d8e88"
+stroke_width = 6
+cap = "round"
+d = "M 54 96 A 72 78 0 0 1 86 56"

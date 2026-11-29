@@ -1,0 +1,90 @@
+# The language spike's pointing hand, built as the people are: a fist that is a block, its first finger standing
+# straight up as a long bar with a round end, one piece with the back of the hand, three fingers folded beside it
+# as short bars and the thumb laid across, in the people's skin, out of a maroon jacket sleeve with a cream cuff and
+# a brass link.
+about = "the language spike's pointing hand: a block of a fist, its first finger a long bar straight up, in a sleeve and cuff"
+category = "people"
+label = "pointing-hand-mitt"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.finger]
+kind = "rect"
+shadow = false
+radius = 13
+color = "$skin"
+
+[[shape]]                  # the sleeve
+like = "piece"
+shadow = true
+color = "maroon"
+radius = 8
+d = "M 74 196 L 172 190 L 178 240 L 68 240 Z"
+
+[[shape]]                  # the fist, in the shade's tone
+like = "piece"
+shadow = true
+color = "#7c8591"
+radius = 20
+d = "M 62 108 L 184 100 L 184 196 L 62 196 Z"
+
+[[shape]]                  # the first finger, one piece with the back of the hand
+like = "piece"
+shadow = true
+color = "$skin"
+radius = 15
+d = "M 62 196 L 62 108 L 70 20 Q 72 2 88 2 Q 104 2 104 20 L 104 150 L 62 196 Z"
+
+[[shape]]                  # the three fingers folded beside it
+like = "finger"
+at = [0, -6]
+size = [27, 50]
+
+[[shape]]
+like = "finger"
+at = [28, -8]
+size = [27, 50]
+
+[[shape]]
+like = "finger"
+at = [54, -6]
+size = [24, 44]
+
+[[shape]]                  # the thumb, laid across
+like = "finger"
+tilt = -12
+at = [22, 46]
+size = [96, 30]
+
+[[shape]]                  # the cuff and its link
+like = "piece"
+shadow = true
+color = "cream"
+radius = 5
+d = "M 60 186 L 186 178 L 188 204 L 62 212 Z"
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [44, 72]
+size = 12
+
+[[shape]]                  # the finger's shine
+like = "piece"
+fill = false
+stroke = "#ffffff"
+stroke_width = 7
+cap = "round"
+opacity = 0.5
+d = "M 82 24 L 80 78"

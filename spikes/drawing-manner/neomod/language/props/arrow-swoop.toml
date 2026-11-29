@@ -1,0 +1,62 @@
+# The language spike's arrow, a swoop: a roadside sign's arrow that comes down in one curve and points right, its
+# tail cut on a slant, a hard shade along its under edge, a shine on its lit edge and one amber lamp in a black
+# bezel in its head.
+about = "the language spike's arrow: one swooping curve pointing right, shaded and shined, a lamp in its head"
+category = "signs"
+label = "arrow-swoop"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+radius = 8
+d = "M 10 44 C 10 138 60 190 152 190 L 152 222 L 232 162 L 152 102 L 152 134 C 100 134 66 106 62 30 Z"
+
+[[shape]]                  # the arrow, its shade's tone
+id = "body"
+like = "body"
+shadow = true
+color = "#a3161d"
+
+[[shape]]                  # the lit red, a step to the upper left
+like = "body"
+color = "red"
+clip = "body"
+at = [-6, -7]
+
+[[shape]]                  # the shine
+like = "piece"
+fill = false
+stroke = "#ffd9d2"
+stroke_width = 8
+cap = "round"
+opacity = 0.8
+d = "M 24 62 C 26 96 38 124 60 144"
+
+[[shape]]                  # the lamp in the head
+kind = "disc"
+shadow = false
+color = "black"
+at = [58, 42]
+size = 44
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [58, 42]
+size = 58
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [58, 42]
+size = 30

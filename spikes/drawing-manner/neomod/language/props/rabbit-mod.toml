@@ -1,0 +1,95 @@
+# The language spike's rabbit, second drawing: the cast's clear side view, a crouched body, a round head with its
+# muzzle and two long ears, drawn large with the spike's liveliness: a shaded side, the near ear bent over at its
+# tip, an eye under a lid half down and a mouth turned up at one end.
+about = "the language spike's rabbit: a clear side view drawn large, a shaded body, one ear bent at its tip, half-lidded"
+category = "animals"
+label = "rabbit-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 36 228 C 20 162 66 112 122 116 C 160 120 176 160 172 228 Z"
+
+[[shape]]                  # the tail
+kind = "disc"
+color = "#ffffff"
+at = [-86, 74]
+size = 34
+
+[[shape]]                  # the far ear, standing, a tone darker
+like = "piece"
+shadow = true
+color = "plate"
+radius = 9
+d = "M 126 74 L 104 4 L 126 0 L 150 66 Z"
+
+[[shape]]                  # the body, in its shade's tone, then lit
+id = "body"
+like = "body"
+shadow = true
+color = "#bdb59d"
+
+[[shape]]
+like = "body"
+color = "cream"
+clip = "body"
+at = [-10, -6]
+
+[[shape]]                  # the hind foot and the forefoot
+like = "piece"
+shadow = true
+color = "cream"
+radius = 9
+d = "M 50 216 H 124 V 236 H 50 Z M 146 216 H 196 V 236 H 146 Z"
+
+[[shape]]                  # the head, round with its muzzle
+like = "piece"
+shadow = true
+color = "cream"
+d = "M 112 98 C 112 66 142 52 170 58 C 198 64 214 84 210 106 C 206 128 180 140 152 136 C 128 132 112 120 112 98 Z"
+
+[[shape]]                  # the near ear, bent over at its tip, and its inside
+like = "piece"
+shadow = true
+color = "cream"
+radius = 9
+d = "M 146 70 L 138 22 L 150 4 L 198 14 L 196 32 L 162 30 L 170 64 Z"
+
+[[shape]]
+like = "piece"
+color = "rose"
+radius = 3
+d = "M 152 62 L 148 30 L 157 30 L 162 60 Z"
+
+[[shape]]                  # the eye under its lid
+kind = "disc"
+shadow = false
+color = "black"
+at = [50, -30]
+size = 17
+
+[[shape]]
+like = "piece"
+color = "cream"
+d = "M 158 78 H 184 V 89 H 158 Z"
+
+[[shape]]                  # the nose and the mouth, turned up at one end
+like = "piece"
+color = "rose"
+d = "M 200 94 L 213 96 L 205 106 Z"
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 4
+cap = "round"
+d = "M 172 120 H 190 Q 198 120 202 112"

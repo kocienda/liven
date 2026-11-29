@@ -1,0 +1,67 @@
+# The language spike's arrow, a sign on its post: a navy board cut on a rise, a cream arrow on it and a thin pink
+# tube round the board as its frame, on a steel post and a black foot. The board carries the angle and the frame
+# carries the light, and the arrow itself is plain enamel.
+about = "the language spike's arrow: a cream arrow on a navy board with a neon frame, on a post"
+category = "signs"
+label = "arrow-sign"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.frame]
+like = "piece"
+fill = false
+stroke = "pink"
+radius = 10
+d = "M 24 52 L 216 30 L 216 144 L 24 144 Z"
+
+[[shape]]                  # the post and its foot
+kind = "rect"
+color = "steel"
+at = [0, 68]
+size = [12, 90]
+
+[[shape]]
+like = "piece"
+shadow = true
+color = "black"
+radius = 4
+d = "M 82 234 L 94 220 L 146 220 L 158 234 Z"
+
+[[shape]]                  # the board
+like = "piece"
+shadow = true
+color = "hood"
+radius = 16
+d = "M 10 40 L 230 14 L 230 158 L 10 158 Z"
+
+[[shape]]                  # the frame's light, then the tube
+like = "frame"
+stroke_width = 12
+opacity = 0.3
+
+[[shape]]
+like = "frame"
+stroke_width = 4.5
+core = "#ffe9f0"
+
+[[shape]]                  # the arrow, its shade then its lit face
+id = "arrow"
+like = "piece"
+color = "#b9b097"
+radius = 4
+d = "M 46 82 L 142 74 L 142 52 L 198 96 L 142 132 L 142 112 L 46 112 Z"
+
+[[shape]]
+like = "piece"
+color = "cream"
+clip = "arrow"
+radius = 4
+at = [-4, -5]
+d = "M 46 82 L 142 74 L 142 52 L 198 96 L 142 132 L 142 112 L 46 112 Z"

@@ -1,0 +1,44 @@
+# The language spike's cloud, built of bars: three slabs with round ends, stacked and stepped, each cut on a slant
+# as a sign's board is, in three tones from the lit top to the shaded foot. A round thing made of the manner's own
+# straight parts.
+about = "the language spike's cloud: three stepped slabs with round ends in three tones"
+category = "tech"
+label = "cloud-bars"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the foot, the shaded slab
+like = "piece"
+shadow = true
+color = "#b3ab94"
+radius = 24
+d = "M 52 150 L 226 144 L 220 196 L 46 196 Z"
+
+[[shape]]                  # the middle slab
+like = "piece"
+shadow = true
+color = "plate"
+radius = 28
+d = "M 14 98 L 200 90 L 194 156 L 8 156 Z"
+
+[[shape]]                  # the top slab, lit
+like = "piece"
+shadow = true
+color = "cream"
+radius = 28
+d = "M 70 44 L 186 38 L 180 104 L 64 104 Z"
+
+[[shape]]                  # the shine
+like = "piece"
+fill = false
+stroke = "#ffffff"
+stroke_width = 8
+cap = "round"
+d = "M 88 62 H 124"

@@ -1,0 +1,68 @@
+# The language spike's round things, signs and hands: the cast's members as they stand on the top row, and under
+# them each candidate treatment, at 200 px.
+
+size = [1920, 1240]
+
+[style]
+name = "neomod"
+
+[data]
+cast = ["cloud", "face", "target", "pin", "arrow", "waving-hand", "thumbs-up"]
+clouds = ["cloud-shaded", "cloud-bars", "cloud-framed", "face-smirk", "face-shine", "face-framed"]
+targets = ["target-shaded", "target-plate", "pin-map", "arrow-swoop", "arrow-sign"]
+hands = ["waving-hand-mitt", "thumbs-up-mitt"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1700, 15]
+
+[[shape]]
+like = "caption"
+text = "the cast as it stands"
+at = [80, 30]
+
+[[shape]]
+each = "cast"
+prop = "$item"
+at = ["= 180 + i * 262", 160]
+size = 190
+
+[[shape]]
+like = "caption"
+text = "cloud: shade and shine, bars, a neon frame.    face: the smirk alone, the glass's shine, a neon frame"
+at = [80, 300]
+
+[[shape]]
+each = "clouds"
+prop = "$item"
+at = ["= 200 + i * 304", 440]
+size = 200
+
+[[shape]]
+like = "caption"
+text = "target: on legs, on a plate.    pin: on a map tile.    arrow: a swoop, a framed sign"
+at = [80, 590]
+
+[[shape]]
+each = "targets"
+prop = "$item"
+at = ["= 200 + i * 304", 740]
+size = 210
+
+[[shape]]
+like = "caption"
+text = "hands: built as the people are, in a sleeve and cuff"
+at = [80, 900]
+
+[[shape]]
+each = "hands"
+prop = "$item"
+at = ["= 200 + i * 304", 1060]
+size = 230

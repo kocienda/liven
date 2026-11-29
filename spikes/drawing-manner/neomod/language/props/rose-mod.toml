@@ -1,0 +1,69 @@
+# The language spike's rose, second drawing, in the tulip's direction: a large bloom of petals that are plainly
+# petals, three behind in the shade tone with their tips showing, one wide petal wrapped across the front, and a
+# lit bud at the heart with the one curl that says rose; green sepals under it, a stem with a swoop and two wedge
+# thorns, and two leaves each split down its rib. It fills its box.
+about = "the language spike's rose: a large bloom of layered petals round a lit bud, sepals, a swooping stem with thorns and two split leaves"
+category = "plants"
+label = "rose-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the stem and its thorns
+like = "piece"
+shadow = true
+color = "#2c6b45"
+d = "M 114 120 C 116 160 106 196 113 236 L 125 236 C 120 196 128 160 126 120 Z M 112 160 L 96 150 L 112 174 Z M 124 190 L 140 180 L 124 204 Z"
+
+[[shape]]                  # the leaves, each lit then shaded
+like = "piece"
+shadow = true
+color = "#4ea06c"
+d = "M 114 210 C 74 212 40 190 28 150 C 74 144 108 170 114 210 Z M 124 184 C 128 148 158 122 202 120 C 202 160 170 186 124 184 Z"
+
+[[shape]]
+like = "piece"
+color = "#2c6b45"
+d = "M 114 210 C 74 212 40 190 28 150 C 60 174 90 194 114 210 Z M 124 184 C 152 164 178 142 202 120 C 202 160 170 186 124 184 Z"
+
+[[shape]]                  # the sepals
+like = "piece"
+color = "#2c6b45"
+d = "M 84 112 L 120 142 L 156 112 L 120 124 Z"
+
+[[shape]]                  # the three petals behind, their tips showing
+like = "piece"
+shadow = true
+color = "#a3161d"
+radius = 5
+d = "M 120 122 C 76 122 50 96 54 58 L 62 20 L 112 58 Z M 120 122 C 164 122 190 96 186 58 L 178 20 L 128 58 Z M 82 44 C 92 6 148 6 158 44 L 120 84 Z"
+
+[[shape]]                  # the bud at the heart, lit, and its curl
+like = "piece"
+color = "#ff6f6f"
+d = "M 120 104 C 94 92 92 52 120 22 C 148 52 146 92 120 104 Z"
+
+[[shape]]
+like = "piece"
+color = "red"
+d = "M 120 28 C 136 48 134 76 116 92 C 126 72 126 50 120 28 Z"
+
+[[shape]]                  # the petal wrapped across the front
+like = "piece"
+color = "red"
+d = "M 60 66 C 84 92 156 92 180 66 C 186 104 156 124 120 124 C 84 124 54 104 60 66 Z"
+
+[[shape]]                  # the shine
+kind = "rect"
+shadow = false
+radius = 4
+tilt = -62
+color = "#ffd3df"
+at = [-12, -64]
+size = [28, 7]

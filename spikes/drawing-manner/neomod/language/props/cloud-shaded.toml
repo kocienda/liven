@@ -1,0 +1,45 @@
+# The language spike's cloud, shade and shine: a cloud standing true in three tones as cut paper is layered, the lit
+# cream on its upper left, a putty shade on the lower right of each lobe, and a darker underside whose edge is cut
+# on a slight rise; a shine on its tallest lobe.
+about = "the language spike's cloud: three tones of cut paper, a slanted underside and a shine"
+category = "tech"
+label = "cloud-shaded"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 44 176 A 33 33 0 0 1 58 113 A 47 47 0 0 1 146 90 A 37 37 0 0 1 206 130 A 24 24 0 0 1 198 176 Z"
+
+[[shape]]                  # the cloud, its shade's tone
+id = "body"
+like = "body"
+shadow = true
+color = "#bdb59d"
+
+[[shape]]                  # the lit cream, the same cloud a step to the upper left
+like = "body"
+color = "cream"
+clip = "body"
+at = [-9, -8]
+
+[[shape]]                  # the underside, cut on a rise
+like = "piece"
+color = "#9a9482"
+clip = "body"
+d = "M 0 158 L 240 146 V 200 H 0 Z"
+
+[[shape]]                  # the shine
+like = "piece"
+fill = false
+stroke = "#ffffff"
+stroke_width = 8
+cap = "round"
+d = "M 72 104 A 36 36 0 0 1 98 76"

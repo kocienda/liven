@@ -1,0 +1,88 @@
+# The language spike's thumbs up, built as the people are: a fist that is a block with four fingers folded across
+# it as bars with round ends, and a thumb that is one piece with the back of the hand, rising out of it as a bold
+# tapered wedge cocked back, in the people's skin, out of a maroon jacket sleeve with a cream cuff and a brass link.
+about = "the language spike's thumbs up: a block of a fist with bar fingers, its thumb one piece with the back of the hand, in a sleeve and cuff"
+category = "people"
+label = "thumbs-up-mitt"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.finger]
+kind = "rect"
+shadow = false
+radius = 11
+color = "$skin"
+
+[[shape]]                  # the sleeve, coming in from the left
+like = "piece"
+shadow = true
+color = "maroon"
+radius = 8
+d = "M 0 112 L 58 104 L 60 200 L 0 212 Z"
+
+[[shape]]                  # the fist, in the shade's tone
+like = "piece"
+shadow = true
+color = "#7c8591"
+radius = 20
+d = "M 62 104 L 190 96 L 190 214 L 62 214 Z"
+
+[[shape]]                  # the back of the hand and the thumb, one piece
+like = "piece"
+shadow = true
+color = "$skin"
+radius = 16
+d = "M 62 214 L 62 104 L 84 96 L 70 40 Q 66 14 92 12 Q 114 12 120 36 L 136 100 L 122 120 L 122 214 Z"
+
+[[shape]]                  # the four fingers folded across
+like = "finger"
+at = [38, -5]
+size = [74, 26]
+
+[[shape]]
+like = "finger"
+at = [42, 22]
+size = [78, 26]
+
+[[shape]]
+like = "finger"
+at = [40, 49]
+size = [74, 26]
+
+[[shape]]
+like = "finger"
+at = [34, 76]
+size = [64, 26]
+
+[[shape]]                  # the cuff and its link
+like = "piece"
+shadow = true
+color = "cream"
+radius = 5
+d = "M 46 98 L 72 94 L 74 216 L 48 220 Z"
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [-60, 60]
+size = 12
+
+[[shape]]                  # the thumb's shine
+like = "piece"
+fill = false
+stroke = "#ffffff"
+stroke_width = 7
+cap = "round"
+opacity = 0.5
+d = "M 84 36 L 94 78"

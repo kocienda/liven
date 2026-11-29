@@ -1,0 +1,47 @@
+# The language spike's heart, standing true: red enamel, its shaded side a tone darker on the lower right and a
+# shine following the round of its left lobe. Nothing lit and nothing turned.
+about = "the language spike's heart: a true red enamel heart with a shaded side and a shine"
+category = "signs"
+label = "heart-true"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 120 216 C 60 170 20 132 20 84 C 20 50 46 26 76 26 C 96 26 112 38 120 56 C 128 38 144 26 164 26 C 194 26 220 50 220 84 C 220 132 180 170 120 216 Z"
+
+[[shape]]
+id = "body"
+like = "body"
+shadow = true
+color = "#a3161d"
+
+[[shape]]
+like = "body"
+color = "red"
+clip = "body"
+at = [-8, -7]
+
+[[shape]]                  # the shine
+like = "piece"
+fill = false
+stroke = "#ffd9d2"
+stroke_width = 9
+cap = "round"
+opacity = 0.85
+d = "M 40 86 A 38 38 0 0 1 68 46"
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#ffd9d2"
+opacity = 0.85
+at = [-36, -78]
+size = 9

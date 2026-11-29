@@ -1,0 +1,56 @@
+# The language spike's sprout, drawn bold: two big leaves, one larger and lower, one smaller and higher, each
+# split down its rib into a lit half and a shaded half, on a stem with a swoop, out of a mound of soil cut as a
+# wedge with its shaded side. It fills its box.
+about = "the language spike's sprout: two big split leaves on a swooping stem out of a wedge of soil"
+category = "plants"
+label = "sprout-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the soil, and its shaded side
+id = "soil"
+like = "piece"
+shadow = true
+color = "bakelite"
+radius = 8
+d = "M 34 236 L 76 190 L 172 184 L 208 236 Z"
+
+[[shape]]
+like = "piece"
+color = "#5a3520"
+clip = "soil"
+d = "M 128 150 H 240 V 240 H 112 Z"
+
+[[shape]]                  # the stem
+like = "piece"
+color = "#2c6b45"
+d = "M 112 196 C 104 170 128 150 116 112 L 127 110 C 140 150 116 172 124 196 Z"
+
+[[shape]]                  # the left leaf, lit, then its shaded half
+like = "piece"
+shadow = true
+color = "#4ea06c"
+d = "M 122 120 C 92 136 34 118 20 58 C 82 44 122 78 122 120 Z"
+
+[[shape]]
+like = "piece"
+color = "#2c6b45"
+d = "M 122 120 C 92 136 34 118 20 58 C 54 92 92 108 122 120 Z"
+
+[[shape]]                  # the right leaf
+like = "piece"
+shadow = true
+color = "#4ea06c"
+d = "M 122 118 C 122 72 158 28 218 26 C 220 82 180 122 122 118 Z"
+
+[[shape]]
+like = "piece"
+color = "#2c6b45"
+d = "M 122 118 C 156 92 190 58 218 26 C 220 82 180 122 122 118 Z"

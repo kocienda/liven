@@ -1,0 +1,92 @@
+# The language spike's crow, built of wedges: a body that is one lens, a wing over it that is a fan of three
+# feathers in navy and blue, a tail of three wedges, a round head with a big wedge of a beak, and thin splayed
+# legs as a period chair's are. Its eye is cream under a lid half down, the people's deadpan.
+about = "the language spike's crow: a lens of a body, a fan of a wing, a wedge of a beak, splayed stick legs and a half-lidded eye"
+category = "animals"
+label = "crow-mod"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the legs and feet
+like = "piece"
+shadow = true
+fill = false
+stroke = "steel"
+stroke_width = 5
+cap = "round"
+d = "M 112 160 L 98 230 M 82 232 H 114 M 132 158 L 146 230 M 132 232 H 164"
+
+[[shape]]                  # the tail, three wedges
+like = "piece"
+shadow = true
+color = "black"
+d = "M 86 138 L 10 176 L 22 190 Z M 90 146 L 26 204 L 44 212 Z"
+
+[[shape]]
+like = "piece"
+color = "navy"
+d = "M 88 142 L 18 190 L 32 204 Z"
+
+[[shape]]                  # the body, one lens from the tail's root to the breast
+like = "piece"
+shadow = true
+color = "black"
+d = "M 70 150 C 78 96 132 66 186 86 C 190 136 136 180 70 150 Z"
+
+[[shape]]                  # the wing, a fan of three feathers
+like = "piece"
+color = "navy"
+d = "M 150 96 C 124 96 84 120 46 168 C 96 168 140 142 150 96 Z"
+
+[[shape]]
+like = "piece"
+color = "blue"
+d = "M 150 96 C 130 104 100 126 74 158 C 112 152 142 132 150 96 Z"
+
+[[shape]]
+like = "piece"
+color = "#4f8fc9"
+d = "M 150 96 C 136 108 118 124 104 144 C 128 136 146 120 150 96 Z"
+
+[[shape]]                  # the beak, a big wedge
+like = "piece"
+shadow = true
+color = "amber"
+d = "M 186 60 L 238 76 L 188 92 Z"
+
+[[shape]]
+like = "piece"
+color = "#c9861c"
+d = "M 186 76 L 238 76 L 188 92 Z"
+
+[[shape]]                  # the head
+kind = "disc"
+color = "black"
+at = [46, -44]
+size = 58
+
+[[shape]]                  # the eye, under its lid
+kind = "disc"
+shadow = false
+color = "cream"
+at = [54, -48]
+size = 20
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [56, -46]
+size = 9
+
+[[shape]]
+like = "piece"
+color = "black"
+d = "M 160 58 L 188 62 L 188 72 L 160 68 Z"

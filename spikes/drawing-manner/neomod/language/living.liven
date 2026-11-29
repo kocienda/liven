@@ -1,0 +1,44 @@
+# The language spike's living things: the cast's plants and animals as they stand on the top row, and under them
+# the same members drawn bold, beside the people whose manner they borrow.
+
+size = [1920, 1000]
+
+[style]
+name = "neomod"
+
+[data]
+cast = ["tree", "tulip", "sprout", "cat", "crow", "rabbit", "dude"]
+bold = ["tree-mod", "tulip-mod", "sprout-mod", "cat-mod", "crow-mod", "rabbit-mod", "gal"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1700, 15]
+
+[[shape]]
+like = "caption"
+text = "the cast as it stands"
+at = [80, 30]
+
+[[shape]]
+each = "cast"
+prop = "$item"
+at = ["= 180 + i * 262", 220]
+size = 230
+
+[[shape]]
+like = "caption"
+text = "drawn bold: wedges and fans, a lit half and a shaded half, the people's half-lidded deadpan"
+at = [80, 480]
+
+[[shape]]
+each = "bold"
+prop = "$item"
+at = ["= 180 + i * 262", 700]
+size = 230
