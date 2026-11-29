@@ -1,6 +1,6 @@
-# A pin in the neomod manner: a map pin of red enamel, a round head drawn down to a point and set a little off true,
-# and in the head's round hole a black bezel holding the sign's one light, an amber lamp.
-about = "a pin in the Neomod manner: a map pin of red enamel set a little off true, a round head drawn down to a point, its round hole a black bezel holding an amber lamp lit; `paint` paints the enamel"
+# A pin in the neomod manner: a map pin of red enamel, a round head drawn down to a point, standing straight up and
+# down on its point, and in the head's round hole a black bezel holding the sign's one light, an amber lamp.
+about = "a pin in the Neomod manner: a map pin of red enamel standing straight up and down, a round head drawn down to a point, its round hole a black bezel holding an amber lamp lit; `paint` paints the enamel"
 category = "signs"
 label = "pin"
 height = 240
@@ -14,7 +14,6 @@ kind = "path"
 box = [240, 240]
 color = "$paint"
 radius = 10
-tilt = -4
 at = [0, 0]
 size = [240, 240]
 d = "M 120 226 L 58.76 126.9 A 72 72 0 1 1 181.24 126.9 Z"
@@ -60,20 +59,20 @@ like = "pin"
 [[shape]]
 in = "mark"
 like = "bezel"
-at = [-2, -31]
+at = [0, -31]
 size = 62
 
 [[shape]]
 in = "mark"
 like = "halo"
-at = [-2, -31]
+at = [0, -31]
 size = 56
 
 [[shape]]
 id = "lamp"
 in = "mark"
 like = "lamp"
-at = [-2, -31]
+at = [0, -31]
 size = 34
 
 [form.small]               # the enamel, a larger bezel and lamp, with no shadow or light
@@ -86,12 +85,12 @@ shadow = false
 
 [[form.small.shape]]
 like = "bezel"
-at = [-2, -31]
+at = [0, -31]
 size = 70
 
 [[form.small.shape]]
 like = "lamp"
-at = [-2, -31]
+at = [0, -31]
 size = 42
 
 [form.mark]                # the enamel and the lamp in its bezel, as large as they go
@@ -104,10 +103,10 @@ shadow = false
 
 [[form.mark.shape]]
 like = "bezel"
-at = [-2, -31]
+at = [0, -31]
 size = 76
 
 [[form.mark.shape]]
 like = "lamp"
-at = [-2, -31]
+at = [0, -31]
 size = 48

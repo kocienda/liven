@@ -143,13 +143,20 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     // The frame fitted to the shapes as they stand in the pose drawn, at rest for none, in the prop's space at the
     // scale the use is drawn at, with the use placed so that box is centered: a lid a pose lifts stays in the frame.
     // A shape in a part of the rig is written from its part's joint, so each corner is carried out through every
-    // group the shape is in, by that group's place, scale and turn in the pose.
+    // group the shape is in, by that group's place, scale and turn in the pose. A shape that has an outline is
+    // measured by it, as it stands in the frame, and not by its box: a part written in the prop's whole box and
+    // turned at its joint would otherwise claim that whole box turned, and the member be drawn small in its frame.
     func stand(_ a: Scene.Actor) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
         if pose != nil, let (p, _) = probe.pose(a, 0) { return (p.x, p.y, p.w, p.h, p.tilt) }
         return (a.x, a.y, a.w, a.h, a.tilt)
     }
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
-    for a in probe.actors {
+    for (n, a) in probe.actors.enumerated() {
+        if let box = probe.frameOutline(n, 0)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty {
+            lo = (min(lo.x, box.minX), min(lo.y, box.minY))
+            hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))
+            continue
+        }
         let at = stand(a)
         for c in SceneLayout.Outline(x: at.x, y: at.y, w: at.w, h: at.h, tilt: at.tilt).corners {
             var p = c

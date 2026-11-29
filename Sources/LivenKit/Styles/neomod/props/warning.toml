@@ -1,20 +1,41 @@
-# A warning in the neomod manner: a roadside caution sign, a yellow enamel triangle on its base, cut a little out of
-# true, with a black exclamation mark whose dot is a red lamp in a black bezel, the sign's one light. The dot is the
-# lamp the sign already has, drawn large enough to read at 64 px, with the bar heavier to match.
-about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark whose dot is a large red lamp in a black bezel"
+# A warning in the neomod manner: a roadside caution sign, a triangle on its base, cut a little out of true. Its
+# rim is a navy band, and round it runs a thin red tube of neon, the sign's one light, on the dark the light needs;
+# inside the band the yellow enamel face holds a black exclamation mark, its bar and its dot both black and unlit.
+about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark, with a thin red neon border lit round it on its navy rim"
 category = "signs"
 label = "warning"
 height = 240
 lines = "scale"
 
-[template.board]           # the triangle, in every form
+[template.board]           # the triangle, in every form: the rim, and scaled about its middle the tube and the face
 kind = "path"
 box = [240, 220]
 d = "M 116 6 L 236 214 L 6 210 Z"
 radius = 18
-color = "yellow"
+color = "hood"
 at = [0, 0]
 size = [240, 220]
+
+[template.tube]            # the neon border: the same triangle as a line, in the rim's middle
+kind = "path"
+box = [240, 220]
+d = "M 116 6 L 236 214 L 6 210 Z"
+radius = 12
+fill = false
+stroke = "red"
+shadow = false
+at = [-0.2, 4.2]
+size = [211, 193.4]
+
+[template.face]            # the yellow face inside the rim
+kind = "path"
+box = [240, 220]
+d = "M 116 6 L 236 214 L 6 210 Z"
+radius = 8
+color = "yellow"
+shadow = false
+at = [-0.5, 8.4]
+size = [182, 166.8]
 
 [template.bar]             # the exclamation's bar, black enamel with round ends
 kind = "path"
@@ -26,27 +47,17 @@ shadow = false
 at = [0, 0]
 size = [240, 220]
 
-[template.bezel]           # the dot: a black bezel round the lamp
+[template.dot]             # the exclamation's dot, black enamel
 kind = "disc"
 color = "black"
 shadow = false
 
-[template.lamp]            # the lamp, lit red
-kind = "disc"
-color = { stops = [[0, "#ffe1d6"], [0.55, "#e2262c"], [1, "#9a1418"]], radial = true }
-shadow = false
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#e2262c66"], [1, "#e2262c00"]], radial = true }
-
 # ---- the rig, in the prop's own space, the triangle's box centered on the origin
 
-[group.board]              # the triangle
+[group.board]              # the triangle: its rim, its neon border and its face
 joint = [0, 0]
 
-[group.mark]               # the bar and the lamp
+[group.mark]               # the bar and the dot
 joint = [0, 0]
 
 [gesture.pulse]            # the whole sign swells and comes back
@@ -65,32 +76,38 @@ id = "plate"
 in = "board"
 like = "board"
 
+[[shape]]                  # the border's light, then the tube
+in = "board"
+like = "tube"
+stroke_width = 11
+opacity = 0.3
+
+[[shape]]
+id = "tube"
+in = "board"
+like = "tube"
+stroke_width = 4.5
+core = "#ffe1d6"
+
+[[shape]]
+id = "face"
+in = "board"
+like = "face"
+
 [[shape]]                  # the bar
 in = "mark"
 like = "bar"
-stroke_width = 30
-d = "M 120 78 L 120 130"
+stroke_width = 24
+d = "M 118 96 L 118 140"
 
-[[shape]]                  # the dot: the bezel, its halo, then its lamp
+[[shape]]                  # the dot
+id = "dot"
 in = "mark"
-like = "bezel"
-at = [0, 74]
-size = 48
+like = "dot"
+at = [-2, 66]
+size = 26
 
-[[shape]]
-in = "mark"
-like = "halo"
-at = [0, 74]
-size = 60
-
-[[shape]]
-id = "lamp"
-in = "mark"
-like = "lamp"
-at = [0, 74]
-size = 34
-
-[form.small]               # the board, a heavier bar and a larger lamp, with no shadow
+[form.small]               # the rim, a heavier border with no light round it, the face and a heavier mark
 height = 240
 under = 80
 
@@ -99,21 +116,24 @@ like = "board"
 shadow = false
 
 [[form.small.shape]]
+like = "tube"
+stroke_width = 8
+core = "#ffe1d6"
+
+[[form.small.shape]]
+like = "face"
+
+[[form.small.shape]]
 like = "bar"
-stroke_width = 36
-d = "M 120 82 L 120 124"
+stroke_width = 28
+d = "M 118 98 L 118 138"
 
 [[form.small.shape]]
-like = "bezel"
-at = [0, 76]
-size = 56
+like = "dot"
+at = [-2, 66]
+size = 30
 
-[[form.small.shape]]
-like = "lamp"
-at = [0, 76]
-size = 42
-
-[form.mark]                # the board, the bar and the lamp as large as they go
+[form.mark]                # the rim, the border and the mark as heavy as they go
 height = 240
 under = 32
 
@@ -122,16 +142,18 @@ like = "board"
 shadow = false
 
 [[form.mark.shape]]
+like = "tube"
+stroke_width = 13
+
+[[form.mark.shape]]
+like = "face"
+
+[[form.mark.shape]]
 like = "bar"
-stroke_width = 40
-d = "M 120 84 L 120 122"
+stroke_width = 32
+d = "M 118 100 L 118 136"
 
 [[form.mark.shape]]
-like = "bezel"
-at = [0, 77]
-size = 58
-
-[[form.mark.shape]]
-like = "lamp"
-at = [0, 77]
-size = 46
+like = "dot"
+at = [-2, 66]
+size = 34

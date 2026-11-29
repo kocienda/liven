@@ -1,26 +1,42 @@
-# A switch in the neomod manner: a toggle. A putty housing holds a navy channel, and in it a smaller cream knob standing
-# on its own steel side rests at the left, off, with a steel ring, the O, marked on the dark half to its right; on, the
-# knob runs to the right over the ring, the channel is lit in turquoise and a navy bar, the I, shows on the lit half it
-# left. Off at rest it has no light, and it has no footing, so its one way is a turn: the whole switch rests turned
-# 12° about its middle, its right end up.
-about = "a switch in the Neomod manner: a toggle resting turned 12°, a putty housing round a navy channel with a cream knob on its steel side at the left and a ring marked on the dark half, off; on, the knob at its right, the channel lit turquoise and a bar marked on the lit half"
+# A switch in the neomod manner: a toggle, standing level. A putty housing, its top cut on a slight tilt over a level
+# foot, holds a navy channel, and in it a smaller cream knob standing on its own steel side rests at the left, off,
+# with a short turquoise tube of neon, the I, lit on the dark half to its right, the switch's one light. On, the knob
+# runs to the right over the tube, the channel is lit in turquoise and a navy bar, the I, shows on the lit half it
+# left.
+about = "a switch in the Neomod manner: a level toggle, a putty housing with its top cut on a slight tilt round a navy channel, a cream knob on its steel side at the left and a turquoise neon bar lit on the dark half, off; on, the knob at its right, the channel lit turquoise and a bar marked on the lit half"
 category = "tech"
 label = "switch"
 height = 240
 lines = "scale"
 
+[template.housing]         # the housing, in every form: level at its foot, its top rising to the right
+kind = "path"
+box = [228, 130]
+d = "M 0 12 L 228 0 L 228 130 L 0 130 Z"
+radius = 56
+color = "plate"
+at = [0, -5]
+size = [228, 130]
+
+[template.one]             # the I on the dark half, a short upright tube of neon
+kind = "line"
+from = [54, -15]
+to = [54, 15]
+stroke = "turquoise"
+cap = "round"
+shadow = false
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
 
-[group.board]              # the track, and the knob on it, resting turned
+[group.board]              # the track, and the knob on it
 joint = [0, 0]
-tilt = -10
 
 [group.knob]               # the knob, about its own center, resting at the track's left: off
-joint = [-54, 1.9]
+joint = [-54, 0]
 in = "board"
 
 [pose.on]                  # the knob at the track's right and the track lit: the side tells it, not the color alone
-knob = { at = [54, -1.9] }
+knob = { at = [54, 0] }
 track = { color = "turquoise" }
 
 [gesture.pulse]            # the switch swells and comes back, about its middle
@@ -35,19 +51,13 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 [[shape]]                  # the housing
 id = "housing"
 in = "board"
-kind = "rect"
-radius = 60
-tilt = -2
-color = "plate"
-at = [0, 0]
-size = [228, 120]
+like = "housing"
 
 [[shape]]                  # the channel the knob runs in, which lights when on
 id = "track"
 in = "board"
 kind = "rect"
 radius = 44
-tilt = -2
 color = "hood"
 shadow = false
 at = [0, 0]
@@ -58,29 +68,30 @@ id = "mark-on"
 in = "board"
 kind = "rect"
 radius = 4
-tilt = -2
 color = "hood"
 shadow = false
-at = [-54, 1.9]
+at = [-54, 0]
 size = [9, 34]
 
-[[shape]]                  # the O, on the dark half: under the knob while on
+[[shape]]                  # the I on the dark half, neon: its light, then the tube; under the knob while on
+in = "board"
+like = "one"
+stroke_width = 20
+opacity = 0.25
+
+[[shape]]
 id = "mark-off"
 in = "board"
-kind = "path"
-box = [34, 34]
-d = "M 17 0 A 17 17 0 1 0 17 34 A 17 17 0 1 0 17 0 Z M 17 8 A 9 9 0 1 1 17 26 A 9 9 0 1 1 17 8 Z"
-color = "steel"
-shadow = false
-at = [54, -1.9]
-size = [34, 34]
+like = "one"
+stroke_width = 8
+core = "#eafffb"
 
 [[shape]]                  # the knob's side, which gives it its depth
 id = "knob-side"
 in = "knob"
 kind = "disc"
 color = "steel"
-at = [-54, 7.9]
+at = [-54, 6]
 size = 62
 
 [[shape]]
@@ -89,81 +100,67 @@ in = "knob"
 kind = "disc"
 color = "cream"
 shadow = false
-at = [-54, 1.9]
+at = [-54, 0]
 size = 62
 
-[form.small]               # the housing, the channel, the ring and the knob on its side, off, heavier
+[form.small]               # the housing, the channel, a heavier tube and the knob on its side, off
 height = 240
 under = 80
 
 [[form.small.shape]]
-kind = "rect"
-radius = 64
-tilt = -12
-color = "plate"
+like = "housing"
 shadow = false
-at = [0, 0]
-pivot = [0, 0]
-size = [236, 128]
 
 [[form.small.shape]]
 kind = "rect"
-radius = 48
-tilt = -12
+radius = 46
 color = "hood"
 shadow = false
 at = [0, 0]
-pivot = [0, 0]
-size = [204, 96]
+size = [200, 92]
 
 [[form.small.shape]]
-kind = "path"
-box = [34, 34]
-d = "M 17 0 A 17 17 0 1 0 17 34 A 17 17 0 1 0 17 0 Z M 17 10 A 7 7 0 1 1 17 24 A 7 7 0 1 1 17 10 Z"
-color = "steel"
-shadow = false
-at = [0, 0]
-pivot = [-54, 1.9]
-tilt = -10
-size = [42, 42]
+like = "one"
+from = [54, -18]
+to = [54, 18]
+stroke_width = 13
+core = "#eafffb"
 
 [[form.small.shape]]
 kind = "disc"
 color = "steel"
 shadow = false
-at = [0, 0]
-pivot = [54, -8.9]
-tilt = -10
+at = [-54, 7]
 size = 68
 
 [[form.small.shape]]
 kind = "disc"
 color = "cream"
 shadow = false
-at = [0, 0]
-pivot = [54, -1.9]
-tilt = -10
+at = [-54, 0]
 size = 68
 
-[form.mark]                # the track and the knob, off, as heavy as they go
+[form.mark]                # the track, the knob and the tube, off, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
 kind = "rect"
 radius = 66
-tilt = -12
 color = "hood"
 shadow = false
 at = [0, 0]
-pivot = [0, 0]
 size = [236, 132]
+
+[[form.mark.shape]]
+like = "one"
+from = [60, -24]
+to = [60, 24]
+stroke_width = 20
 
 [[form.mark.shape]]
 kind = "disc"
 color = "cream"
 shadow = false
-at = [0, 0]
-pivot = [52, -1.8]
-tilt = -10
+at = [-52, 0]
 size = 84

@@ -1,7 +1,7 @@
-# A photo in the neomod manner: a cream print cut on a tilt and leaning a little, with a wide border at its foot and
+# A photo in the neomod manner: a cream print standing level, its top cut on a slight tilt, with a wide border at its foot and
 # a navy window, a night sky its picture fills. The picture is a sun, the one lit part, an amber lamp with its glow on
 # the navy, over a steel hill and a putty one.
-about = "a photo in the Neomod manner: a cream print cut on a tilt and leaning, its window a navy sky with a lit amber sun over a steel hill and a putty one"
+about = "a photo in the Neomod manner: a cream print standing level with its top cut on a slight tilt, its window a navy sky with a lit amber sun over a steel hill and a putty one"
 category = "things"
 label = "photo"
 height = 240
@@ -14,7 +14,7 @@ stand_in = 1               # the sun and the hills in the window; a scene that f
 kind = "path"
 box = [196, 216]
 size = [196, 216]
-d = "M 0 10 L 196 0 L 190 216 L 6 211 Z"
+d = "M 0 12 L 196 0 L 196 216 L 0 216 Z"
 radius = 10
 color = "cream"
 
@@ -22,7 +22,7 @@ color = "cream"
 kind = "path"
 box = [164, 146]
 size = [164, 146]
-d = "M 0 7 L 164 0 L 160 146 L 4 143 Z"
+d = "M 0 10 L 164 0 L 164 146 L 0 146 Z"
 radius = 6
 color = "hood"
 shadow = false
@@ -43,16 +43,16 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The print and its picture lean
-# together, turned about the box's center.
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The print stands level on its
+# foot, and its picture with it.
 
 [group.board]              # the print and the window its picture fills
 joint = [0, 0]
-tilt = -5
+tilt = 0
 
 [group.content]            # the stand-in: the sun and the hills, hidden by `stand_in = 0`
 joint = [0, 0]
-tilt = -5
+tilt = 0
 
 [slot.face]                # what a scene puts in the print: in the window, clipped to it, under the stand-in
 in = "board"
@@ -123,20 +123,20 @@ under = 80
 [[form.small.shape]]
 like = "print"
 shadow = false
-tilt = -5
+tilt = 0
 size = [204, 224]
 at = [0, 0]
 
 [[form.small.shape]]
 id = "window"
 like = "window"
-tilt = -5
+tilt = 0
 size = [172, 150]
-at = [-1.92, -21.9]
+at = [0, -22]
 
 [[form.small.shape]]
 like = "lamp"
-at = [-38.6, -45.7]
+at = [-38, -48]
 size = 52
 
 [[form.small.shape]]
@@ -145,8 +145,8 @@ opacity = 1
 box = [172, 60]
 d = "M 0 60 V 14 C 40 0 90 6 120 26 C 140 38 156 40 172 40 V 60 Z"
 color = "plate"
-tilt = -5
-at = [1.66, 20.9]
+tilt = 0
+at = [0, 21]
 size = [172, 60]
 
 [form.mark]                # the print, its window and the sun as large as it goes
@@ -156,17 +156,17 @@ under = 32
 [[form.mark.shape]]
 like = "print"
 shadow = false
-tilt = -5
+tilt = 0
 size = [208, 228]
 at = [0, 0]
 
 [[form.mark.shape]]
 like = "window"
-tilt = -5
+tilt = 0
 size = [176, 156]
-at = [-2.09, -23.9]
+at = [0, -24]
 
 [[form.mark.shape]]
 like = "lamp"
-at = [-8, -24]
+at = [-6, -22]
 size = 84

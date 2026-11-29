@@ -1,8 +1,8 @@
-# A face in the neomod manner: the emoji, a round in its enamel with two lamps for eyes, each in a black bezel over
-# its dark glass, and a black smile. `paint` paints the round; the eyes are its one lit part, and a blink puts them out.
-# The eyes are drawn smaller than the first drawing's and the smile as a soft rounded stroke, so the face no longer
-# stares, as the user asked on the sheet.
-about = "a face in the Neomod manner: the emoji, a yellow round with two amber lamps for eyes in black bezels and a soft black smile; `paint` paints the round"
+# A face in the neomod manner: the emoji, a round in its enamel with two plain black eyes, taller than they are wide,
+# and a soft black smile. `paint` paints the round. Nothing on it is lit: the lamps it once had for eyes read as a
+# glare, and the user had them taken out. A round thing with no footing, its one way is a turn: the whole face rests
+# turned 8° about its middle, and a blink closes the eyes.
+about = "a face in the Neomod manner: the emoji, a yellow round resting turned 8°, with two plain black eyes and a soft black smile, nothing lit; `paint` paints the round"
 category = "signs"
 label = "face"
 height = 240
@@ -14,15 +14,10 @@ paint = "yellow"           # the round's enamel
 [template.round]
 kind = "disc"
 
-[template.lamp]
-kind = "disc"
+[template.eye]             # an eye, black enamel, taller than it is wide
+kind = "rect"
+color = "black"
 shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 [template.smile]           # a soft curve with round ends
 kind = "path"
@@ -35,10 +30,11 @@ d = "M 0 2 Q 55 50 110 2"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.head]               # the whole face, which `nod` dips
+[group.head]               # the whole face, which `nod` dips, resting turned
 joint = [0, 0]
+tilt = -8
 
-[group.eyes]               # the lamps and their light, which `blink` puts out over the dark glass
+[group.eyes]               # the two eyes, which `blink` closes
 joint = [0, -20]
 in = "head"
 
@@ -58,47 +54,23 @@ color = "$paint"
 at = [0, 0]
 size = 234
 
-[[shape]]                  # each eye's bezel and its dark glass
-in = "head"
-like = "round"
-each = 2
-color = "black"
-at = ["= -44 + i * 88", -20]
-size = 40
-
-[[shape]]
-in = "head"
-like = "round"
-each = 2
-shadow = false
-color = "#6e5220"
-at = ["= -44 + i * 88", -20]
-size = 26
-
-[[shape]]                  # the lamps, each with its light
+[[shape]]                  # the eyes
 in = "eyes"
-like = "halo"
+like = "eye"
 each = 2
-at = ["= -44 + i * 88", -20]
-size = 36
-
-[[shape]]
-id = "lamps"
-in = "eyes"
-like = "lamp"
-each = 2
-at = ["= -44 + i * 88", -20]
-size = 20
+radius = 12
+at = ["= -40 + i * 80", -24]
+size = [24, 38]
 
 [[shape]]
 id = "mouth"
 in = "head"
 like = "smile"
 stroke_width = 14
-at = [0, 50]
+at = [0, 48]
 size = [110, 40]
 
-[form.small]               # the round, larger eyes and a heavier smile
+[form.small]               # the round, larger eyes and a heavier smile, turned
 height = 240
 under = 80
 
@@ -110,26 +82,23 @@ at = [0, 0]
 size = 234
 
 [[form.small.shape]]
-like = "round"
+like = "eye"
 each = 2
-shadow = false
-color = "black"
-at = ["= -46 + i * 92", -22]
-size = 50
-
-[[form.small.shape]]
-like = "lamp"
-each = 2
-at = ["= -46 + i * 92", -22]
-size = 34
+radius = 15
+tilt = -8
+pivot = [0, 0]
+at = ["= -42 + i * 84", -24]
+size = [30, 46]
 
 [[form.small.shape]]
 like = "smile"
 stroke_width = 20
-at = [0, 52]
+tilt = -8
+pivot = [0, 0]
+at = [0, 50]
 size = [116, 44]
 
-[form.mark]                # the round and its two eyes, as large as they go
+[form.mark]                # the round, its two eyes and its smile, as heavy as they go
 height = 240
 under = 32
 
@@ -141,21 +110,18 @@ at = [0, 0]
 size = 238
 
 [[form.mark.shape]]
-like = "round"
+like = "eye"
 each = 2
-shadow = false
-color = "black"
-at = ["= -48 + i * 96", -10]
-size = 66
-
-[[form.mark.shape]]
-like = "lamp"
-each = 2
-at = ["= -48 + i * 96", -10]
-size = 48
+radius = 19
+tilt = -8
+pivot = [0, 0]
+at = ["= -46 + i * 92", -22]
+size = [38, 56]
 
 [[form.mark.shape]]
 like = "smile"
 stroke_width = 26
-at = [0, 62]
+tilt = -8
+pivot = [0, 0]
+at = [0, 58]
 size = [120, 40]
