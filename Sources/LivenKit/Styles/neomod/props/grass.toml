@@ -1,4 +1,4 @@
-about = "a grass in the Neomod manner: a low tuft wider than it is tall, five narrow pointed enamel blades fanned from one point on the ground, the middle one tallest and the outer two bowed out low in a deeper green, each seamed in navy and throwing the hard shadow, with a dewdrop lit turquoise on the middle blade, its one lit part, and no head and no leaflets; rigged to sway in the wind and grow"
+about = "a grass in the Neomod manner: a low tuft wider than it is tall, five narrow pointed enamel blades fanned from one point on the ground, the middle one tallest and the outer two bowed out low in a deeper green, each seamed in navy and throwing the hard shadow, standing true with no dewdrop, no light, no head and no leaflets; rigged to sway in the wind and grow"
 category = "plants"
 label = "grass"
 height = 240
@@ -9,7 +9,8 @@ lines = "scale"
 # The grass in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the one point its blades
 # leave from at y = 114 as every plant's foot, in solid enamel with no line, every blade throwing the one hard shadow
 # straight down. The outer two are veiled a deeper green behind, each blade has a navy seam down it, and a grass has
-# no part that is on, so its lit part is a dewdrop on the middle blade, a lamp lit turquoise in a black bezel. The rig
+# no part that is on and carries no light: its old dewdrop was too small to read at 64 px, and the tuft stands true,
+# as the user chose on the plants sheet. The rig
 # is Tooled's: each blade a leaf, `leaf-1` to `leaf-5` from the left, jointed at the one point.
 
 [template.art]             # a piece written in a 560 box, drawn at 240
@@ -36,20 +37,6 @@ at = [0, 0]
 shadow = false
 color = "black"
 opacity = 0.3
-
-[template.lamp]            # the dewdrop, a lamp lit turquoise
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#e8fffb"], [0.55, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
-at = [1.71, 47.14]
-
-[template.halo]            # the lamp's small glow
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#3fd0c266"], [1, "#3fd0c200"]], radial = true }
-at = [1.71, 47.14]
-
-# ---- the rig, in the prop's own space, the box's center at the origin
 
 [group.leaf-1]             # the left outer blade, bowed out low, at the one point
 joint = [0, 114]
@@ -149,29 +136,7 @@ in = "leaf-3"
 like = "seam"
 d = "M 280 538 C 280 500 281 460 282 420 M 286 366 C 287 350 287 330 288 312"
 
-# ---- the dewdrop on the middle blade, the one lit part
-
-[[shape]]
-id = "bezel"
-in = "leaf-3"
-kind = "disc"
-color = "black"
-at = [1.71, 47.14]
-size = 13
-
-[[shape]]
-id = "halo"
-in = "leaf-3"
-like = "halo"
-size = 16
-
-[[shape]]
-id = "lamp"
-in = "leaf-3"
-like = "lamp"
-size = 9.5
-
-[form.small]               # for a use under 80 px: the five blades broader and the dewdrop; no shadow and no halo
+[form.small]               # for a use under 80 px: the five blades broader; no shadow
 height = 240
 under = 80
 
@@ -193,18 +158,7 @@ shadow = false
 d = "M 262 546 C 260 464 270 376 288 290 C 304 376 304 464 298 546 Z"
 color = "green"
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
-color = "black"
-at = [1.71, 47.14]
-size = 17
-
-[[form.small.shape]]
-like = "lamp"
-size = 12.5
-
-[form.mark]                # for a use under 32 px: the five blades as heavy as they go and the dewdrop
+[form.mark]                # for a use under 32 px: the five blades as heavy as they go
 height = 240
 under = 32
 
@@ -226,13 +180,3 @@ shadow = false
 d = "M 258 546 C 256 462 268 372 288 284 C 308 372 308 462 304 546 Z"
 color = "green"
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
-color = "black"
-at = [1.71, 47.14]
-size = 22
-
-[[form.mark.shape]]
-like = "lamp"
-size = 16

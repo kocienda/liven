@@ -1,5 +1,5 @@
 # A check in the neomod manner: the sign for yes, a lit tube bent into a check on a navy board cut on a tilt, as a
-# console's lit legend is. `paint` paints the tube.
+# console's lit legend is, the tube heavy enough to read at 64 px. `paint` paints the tube.
 about = "a check in the Neomod manner: the sign for yes, a lit green tube bent into a check on a navy board cut on a tilt; `paint` paints the tube"
 category = "signs"
 label = "check"
@@ -54,7 +54,7 @@ size = [224, 212]
 [[shape]]                  # the tube's light, twice, then the tube
 in = "mark"
 like = "tick"
-stroke_width = 46
+stroke_width = 54
 opacity = 0.16
 at = [-2, 4]
 size = [132, 94]
@@ -62,7 +62,7 @@ size = [132, 94]
 [[shape]]
 in = "mark"
 like = "tick"
-stroke_width = 32
+stroke_width = 40
 opacity = 0.3
 at = [-2, 4]
 size = [132, 94]
@@ -71,9 +71,9 @@ size = [132, 94]
 id = "tube"
 in = "mark"
 like = "tick"
-stroke_width = 20
+stroke_width = 27
 core = "#f2fff4"
-core_width = 6
+core_width = 8
 at = [-2, 4]
 size = [132, 94]
 
@@ -89,9 +89,9 @@ size = [224, 212]
 
 [[form.small.shape]]
 like = "tick"
-stroke_width = 32
+stroke_width = 38
 core = "#f2fff4"
-core_width = 10
+core_width = 12
 at = [-2, 4]
 size = [132, 94]
 
@@ -107,6 +107,6 @@ size = [232, 220]
 
 [[form.mark.shape]]
 like = "tick"
-stroke_width = 44
+stroke_width = 50
 at = [-2, 4]
 size = [136, 98]

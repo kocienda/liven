@@ -1,4 +1,4 @@
-about = "a snake in the Neomod manner: seen from above, a maroon body banded in cream lying in a broad S, its head lifted at the right and turned to face right, a red forked tongue and a lit amber eye; it slithers"
+about = "a snake in the Neomod manner: seen from above, a maroon body banded in cream lying in a broad S, its head lifted at the right and turned to face right, a red forked tongue and a black eye, the head cocked further up, its one way; it slithers"
 category = "animals"
 label = "snake"
 height = 240
@@ -8,8 +8,9 @@ lines = "scale"
 # that fills its box, the tail at the left, the neck rising at the right into a head lifted off the ground and
 # turned to face right. The body is twenty maroon lengths laid along the S, the widest behind the head and narrower
 # to the tip of the tail, overlapping so they read as one tube; every fifth carries a cream band, so the body is
-# banded, its one accent. The head is a maroon wedge, rounder at the back, with a red forked tongue. Its lit part is its eye: an
-# amber lamp in a black bezel. The whole tube casts the one hard shadow straight down.
+# banded, its one accent. The head is a maroon wedge, rounder at the back, with a red forked tongue, and its eye a
+# black disc, no light, so its one way is a turn: the head rests cocked 28° further up at the base of the neck, and
+# every pose and gesture plays from it. The whole tube casts the one hard shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
 # is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail, each standing at its own
@@ -26,18 +27,6 @@ kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
-
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-# ---- the parts: the body, its lengths from the tail forward, then the head
 
 [group.body]               # the middle of the S
 joint = [0, 12]
@@ -124,6 +113,7 @@ in = "body"
 
 [group.head]               # the base of the neck
 joint = [58, 12]
+tilt = -28
 in = "body"
 
 [group.eyes]
@@ -133,7 +123,7 @@ in = "head"
 # ---- poses and gestures
 
 [pose.alert]               # the head raised off the ground, nearer the eye
-head = { tilt = -10, scale = [1.16, 1.16] }
+head = { tilt = -38, scale = [1.16, 1.16] }
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -631,7 +621,7 @@ at = [27.7, 68.9]
 size = [14.4, 26.2]
 tilt = 136.7
 
-# ---- the head: the tongue, the neck rising from the body, the wedge turned to face right, and the lamp of an eye
+# ---- the head: the tongue, the neck rising from the body, the wedge turned to face right, and the eye
 
 [[shape]]
 id = "tongue"
@@ -666,22 +656,8 @@ color = "black"
 at = [90, -28]
 size = 9
 
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [90, -28]
-size = 12
-
-[[shape]]
-id = "eye-lamp"
-in = "eyes"
-like = "lamp"
-at = [90, -28]
-size = 5
-
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -1130,6 +1106,9 @@ shadow = false
 [[form.small.shape]]                  # tongue
 id = "tongue"
 like = "part"
+at = [58, 12]
+pivot = [58, 12]
+tilt = -28
 d = "M 226 94 H 232 L 238 89 L 235 94.5 L 238 100 L 232 96 H 226 Z"
 color = "red"
 shadow = false
@@ -1139,14 +1118,18 @@ id = "neck"
 kind = "rect"
 radius = 11
 color = "maroon"
-at = [66, 0]
+at = [58, 12]
+pivot = [-8, 12]
 size = [50, 22]
-tilt = -61
+tilt = -89
 shadow = false
 
 [[form.small.shape]]                  # head-piece
 id = "head-piece"
 like = "part"
+at = [58, 12]
+pivot = [58, 12]
+tilt = -28
 d = "M 188 110 C 184 98 190 86 204 83 C 216 81 226 88 228 96 C 229 103 222 108 212 110 C 204 112 194 116 188 110 Z"
 color = "maroon"
 shadow = false
@@ -1155,15 +1138,10 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [90, -28]
+at = [58, 12]
+pivot = [-32, 40]
+tilt = -28
 size = 9
-shadow = false
-
-[[form.small.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [90, -28]
-size = 5
 shadow = false
 
 [form.mark]
@@ -1573,6 +1551,9 @@ shadow = false
 [[form.mark.shape]]                  # tongue
 id = "tongue"
 like = "part"
+at = [58, 12]
+pivot = [58, 12]
+tilt = -28
 d = "M 226 94 H 232 L 238 89 L 235 94.5 L 238 100 L 232 96 H 226 Z"
 color = "red"
 shadow = false
@@ -1582,14 +1563,18 @@ id = "neck"
 kind = "rect"
 radius = 11
 color = "maroon"
-at = [66, 0]
+at = [58, 12]
+pivot = [-8, 12]
 size = [50, 22]
-tilt = -61
+tilt = -89
 shadow = false
 
 [[form.mark.shape]]                  # head-piece
 id = "head-piece"
 like = "part"
+at = [58, 12]
+pivot = [58, 12]
+tilt = -28
 d = "M 188 110 C 184 98 190 86 204 83 C 216 81 226 88 228 96 C 229 103 222 108 212 110 C 204 112 194 116 188 110 Z"
 color = "maroon"
 shadow = false
@@ -1598,13 +1583,9 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [90, -28]
+at = [58, 12]
+pivot = [-32, 40]
+tilt = -28
 size = 9
 shadow = false
 
-[[form.mark.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [90, -28]
-size = 5
-shadow = false

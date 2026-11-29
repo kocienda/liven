@@ -1,4 +1,4 @@
-about = "a horse in the Neomod manner: standing in profile on four long legs under a long neck, a bakelite body, a full black mane and tail, black hooves, a cream blaze, a lit amber eye; it walks and gallops"
+about = "a horse in the Neomod manner: standing in profile on four long legs under a long neck, a bakelite body, a full black mane and tail, black hooves, a cream blaze, and a navy saddle blanket on its back, its top edge rising, with one short pink tube of neon on it, its one light; it walks and gallops"
 category = "animals"
 label = "horse"
 height = 240
@@ -8,8 +8,10 @@ lines = "scale"
 # long legs, longer than the dog's. A bakelite barrel of a body, its long neck rising steeply from the withers to a
 # long head carried forward and down, two small ears at the poll; a full black mane along the top of the neck and a
 # full black tail hanging from the rump to the hocks. The far legs and the far ear are black, behind the bakelite
-# near ones, and the near hooves are black. A cream blaze is painted down the face. Its lit part is its eye: an
-# amber lamp in a black bezel. Every part casts the one hard shadow straight down.
+# near ones, and the near hooves are black. A cream blaze is painted down the face, and the eye is dark glass in a
+# black bezel. Its one way is a dash of neon: a navy saddle blanket on its back, its top edge rising toward the
+# withers, and along its foot one short pink tube, both in `body` so the dash rides the walk. Every part casts the
+# one hard shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each leg
 # turns at its top inside the body and bends at the knee, 56 below it, the hoof on the shin; the legs are drawn
@@ -404,19 +406,44 @@ color = "black"
 at = [90, -76]
 size = 11
 
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [90, -76]
-size = 14
-
-[[shape]]
+[[shape]]                  # the eye's glass, dark: the tube is the light
 id = "eye-lamp"
 in = "eyes"
-like = "lamp"
+kind = "disc"
+color = "#6e5220"
+shadow = false
 at = [90, -76]
 size = 6
+
+[[shape]]                  # the saddle blanket, its top edge rising toward the withers
+id = "blanket"
+in = "body"
+like = "part"
+d = "M 90 88 L 132 80 L 134 120 L 92 122 Z"
+radius = 4
+color = "hood"
+
+[[shape]]                  # the dash of neon along the blanket's foot: its light, then the tube
+in = "body"
+like = "part"
+d = "M 100 114 L 126 112"
+stroke = "pink"
+stroke_width = 15
+cap = "round"
+opacity = 0.25
+shadow = false
+
+[[shape]]
+id = "tube"
+in = "body"
+like = "part"
+d = "M 100 114 L 126 112"
+stroke = "pink"
+stroke_width = 6
+core = "#fff0f4"
+core_width = 2.2
+cap = "round"
+shadow = false
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
 # fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
@@ -553,11 +580,21 @@ at = [90, -76]
 size = 11
 shadow = false
 
-[[form.small.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [90, -76]
-size = 6
+[[form.small.shape]]                  # the saddle blanket and its dash of neon, heavier, the one light
+like = "part"
+d = "M 88 86 L 134 76 L 136 122 L 90 124 Z"
+radius = 6
+color = "hood"
+shadow = false
+
+[[form.small.shape]]
+like = "part"
+d = "M 100 112 L 124 110"
+stroke = "pink"
+stroke_width = 14
+core = "#fff0f4"
+core_width = 5
+cap = "round"
 shadow = false
 
 [form.mark]
@@ -660,9 +697,19 @@ at = [90, -76]
 size = 11
 shadow = false
 
-[[form.mark.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [90, -76]
-size = 6
+[[form.mark.shape]]                  # the saddle blanket and its dash of neon, as heavy as it goes, the one light
+like = "part"
+d = "M 86 84 L 136 74 L 138 124 L 88 126 Z"
+radius = 6
+color = "hood"
+shadow = false
+
+[[form.mark.shape]]
+like = "part"
+d = "M 98 112 L 126 110"
+stroke = "pink"
+stroke_width = 18
+core = "#fff0f4"
+core_width = 7
+cap = "round"
 shadow = false

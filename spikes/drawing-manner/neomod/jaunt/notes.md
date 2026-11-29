@@ -106,3 +106,48 @@ The count is stricter than the first one where a lamp was counted because it was
 - **`face`:** it can't look so psychotic. Its lit eyes and its smile read as a stare, so the face is softened while its lamps stay its light.
 
 The `hammer`, `archive` and `face` passed the count above, and these notes make them redraws.
+
+## The 58 redrawn, 2026-11-28
+
+Each redraw is in `Sources/LivenKit/Styles/neomod/props/`, with its full, small and mark forms. Each keeps its name and the `rig:` line `liven check` printed before, so `Tests/LivenKitTests/CastRigTests.swift` holds them unedited. Every batch was judged by the user on `liven sheet --style neomod` at 160 px, at 64 px and with `--sizes`.
+
+**The seven the user had chosen (7).** `horse`, `stopwatch`, `cart`, `play`, `check`, `dude` and `gal` take the spike's `horse-dash`, `stopwatch-jaunt`, `cart-jaunt`, `play-jaunt`, `check-jaunt`, `dude-dash` and `gal-dash`, renamed and rigged as their members were. The user passed them on the sheet.
+
+**People and the members built from them (15).**
+- A cocked head: `adult`, `boy`, `girl`, `kid`, `elder`, `grandpa`, `relative` and `neighbor-woman`.
+- A cap tipped back: `neighbor`.
+- A dash on something worn: `gent` (a lit buckle), `lady` (a necklace), `neighbor-man` (a watch band) and `grandma` (a handbag clasp, the bag drawn larger so it reads).
+- The `bust` takes the adult's cocked head. The `crowd` cocks only the head of the adult in front, so it has one way between the three. `desk-worker` passed and keeps its laptop's lamp.
+- The user passed the batch on the sheet.
+
+**Animals (13).**
+- A head cocked at rest: `crow`, `duck`, `flamingo`, `rabbit`, `rooster`, `snake`, `turtle` and `wallaby`.
+- The whole turned, where it has no footing: `butterfly`, `clownfish` and `hummingbird`.
+- A pink tube on its collar: `dog`.
+- Its eye lamp drawn at the cat's size: `frog`.
+- The eye lamps that did not read came off. The user asked for the crow's and the duck's eyes, which vanished on their dark heads, to be cream enamel with a black pupil.
+
+**Plants (8).**
+- Leaning from the foot: `bush`, `fern`, `leaf`, `seaweed` and `sprout`. The `potted-plant` leans above a true pot. Their lamps came off, and their berries, cones and bladders are painted flat.
+- The `pine` and the `grass` were drawn leaning too. On the sheet the user chose them standing true with no way, and they were redrawn so.
+
+**Things (4, beside the seven's two).**
+- Cut on a bold tilt over a level foot: `building` and `trash`.
+- Drawn on the crate's projection: `archive`, an off-angle box, by the user's note.
+- Lit by the band it already has: `coffee`, an amber tube along its rim, with its saucer redrawn with a well.
+- `stopwatch` and `cart` are among the seven.
+
+**Tech (8).**
+- Turned whole: `brain` (16°), `controller` (10°), `headphones` (12°), `memory-stick` (15°) and `switch` (10°).
+- Cut on a tilt: `printer`'s top, with its tray.
+- Its lamp drawn larger in a black bezel: `database`.
+- Scaled 1.15 to the wrench's size: `hammer`, by the user's note.
+
+**Signs (3, beside the seven's two).**
+- `moon`: lit amber over a halo.
+- `warning`: its red lamp larger and its bar heavier.
+- `face`: its eyes smaller and its smile a soft stroke, its lamps kept, by the user's note.
+- `check` and `play` are among the seven.
+- The user passed the things, tech and signs on the sheet. The stopwatch keeps both its lights.
+
+That is 7 + 15 + 13 + 8 + 4 + 8 + 3 = 58. Lamps too small to read at 64 px came off wherever a turn or an angle took their place. `docs/neomod.md` changed only where it named a light that is gone: the rooster's and the flamingo's amber eye, the dog's amber tag, the hummingbird's lit throat, and among the plants the bush's berries, the potted plant's pilot lamp, the dewdrop on the grass and the leaf, the fern's young frond and the sprout's bud.

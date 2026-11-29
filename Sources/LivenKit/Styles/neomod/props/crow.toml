@@ -1,4 +1,4 @@
-about = "a crow in the Neomod manner: in profile, a black enamel body, a navy near wing, a steel far wing, a brass beak, a lit amber eye; it perches, takes off, flies, lands and sings"
+about = "a crow in the Neomod manner: in profile, a black enamel body, a navy near wing, a steel far wing, a brass beak, a cream eye, its head cocked up, its one way; it perches, takes off, flies, lands and sings"
 category = "animals"
 label = "crow"
 height = 240
@@ -7,8 +7,9 @@ lines = "scale"
 # The crow in Neomod: a crow cut in enamel, in profile facing right, on the Default crow's lines. A black body
 # tipped up toward the head, a black head and neck, a long brass beak, a black tail fanned down behind, steel legs
 # with toes, the far leg black, and the near wing in navy, the crow's sheen. The far wing is steel, drawn behind the
-# body, so it is told from the body and from the near wing wherever it is. Its lit part is its eye: an amber lamp
-# on the black head, which is the dark the light needs. Every part casts the one hard shadow straight down, in the
+# body, so it is told from the body and from the near wing wherever it is. Its eye is a cream disc with a black
+# pupil, enamel, no light, so its one way is a turn: the head rests cocked 22° up at the neck, and every pose and gesture
+# plays from that cock. Every part casts the one hard shadow straight down, in the
 # air as on the ground: the shadow is the enamel standing off the panel, not a shadow on the ground beneath.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default crow's.
@@ -34,16 +35,6 @@ at = [0, 0]
 size = [240, 240]
 
 # ---- the parts
-
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 [group.body]
 joint = [-2, 6]
@@ -74,6 +65,7 @@ in = "leg-near"
 
 [group.head]
 joint = [30, -16]
+tilt = -22
 in = "body"
 
 [group.eyes]
@@ -91,7 +83,7 @@ in = "body"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -10 }
+head = { tilt = -32 }
 tail = { tilt = 10 }
 
 [pose.perch]               # the perch is the crow as written
@@ -100,7 +92,7 @@ body = { tilt = 0 }
 [pose.flight]              # body level and lifted, wings spread back and up, legs tucked under the tail
 order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]
 body = { at = [-2, -14], tilt = 24 }
-head = { tilt = -18 }
+head = { tilt = -40 }
 tail = { tilt = 15 }
 wing = { tilt = 30 }
 wing-far = { tilt = 34 }
@@ -212,7 +204,7 @@ d = "M 112 150 H 120 V 192 A 4 4 0 0 1 112 192 Z"
 radius = 2
 color = "steel"
 
-# ---- the neck and head, with the beak and the lit eye
+# ---- the neck and head, with the beak and the eye
 
 [[shape]]
 id = "neck"
@@ -229,6 +221,24 @@ d = "M 192 68 C 204 68 216 73 228 81 L 192 80 Z"
 radius = 1
 color = "brass"
 
+[[shape]]                  # the eye, cream enamel with a black pupil
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [58, -48]
+size = 12
+
+[[shape]]
+id = "pupil"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [59, -48]
+size = 6
+
 [[shape]]
 id = "beak-lower"
 in = "mouth"
@@ -236,20 +246,6 @@ like = "cut"
 d = "M 192 80 L 226 81 C 214 86 204 88 192 88 Z"
 radius = 1
 color = "brass"
-
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [58, -48]
-size = 18
-
-[[shape]]
-id = "eye"
-in = "eyes"
-like = "lamp"
-at = [58, -48]
-size = 9
 
 # ---- the body, and the near wing on it
 
@@ -268,7 +264,7 @@ d = "M 143 101 C 112 112 76 137 55 158 C 55 161 56 163 60 162 C 95 151 128 140 1
 color = "navy"
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -324,6 +320,9 @@ shadow = false
 [[form.small.shape]]                  # neck
 id = "neck"
 like = "cut"
+at = [30, -16]
+pivot = [30, -16]
+tilt = -22
 d = "M 146 110 C 142 86 150 60 172 56 C 190 53 198 66 197 80 C 196 94 186 104 176 114 Z"
 color = "black"
 shadow = false
@@ -331,6 +330,9 @@ shadow = false
 [[form.small.shape]]                  # beak
 id = "beak"
 like = "cut"
+at = [30, -16]
+pivot = [30, -16]
+tilt = -22
 d = "M 192 68 C 204 68 216 73 228 81 L 192 80 Z"
 radius = 1
 color = "brass"
@@ -338,9 +340,22 @@ shadow = false
 
 [[form.small.shape]]                  # eye
 id = "eye"
-like = "lamp"
-at = [58, -48]
-size = 9
+kind = "disc"
+color = "cream"
+at = [30, -16]
+pivot = [-28, 32]
+tilt = -22
+size = 14
+shadow = false
+
+[[form.small.shape]]                  # pupil
+id = "pupil"
+kind = "disc"
+color = "black"
+at = [30, -16]
+pivot = [-29, 32]
+tilt = -22
+size = 7
 shadow = false
 
 [[form.small.shape]]                  # body-piece
@@ -388,6 +403,9 @@ shadow = false
 [[form.mark.shape]]                  # neck
 id = "neck"
 like = "cut"
+at = [30, -16]
+pivot = [30, -16]
+tilt = -22
 d = "M 146 110 C 142 86 150 60 172 56 C 190 53 198 66 197 80 C 196 94 186 104 176 114 Z"
 color = "black"
 shadow = false
@@ -395,6 +413,9 @@ shadow = false
 [[form.mark.shape]]                  # beak
 id = "beak"
 like = "cut"
+at = [30, -16]
+pivot = [30, -16]
+tilt = -22
 d = "M 192 68 C 204 68 216 73 228 81 L 192 80 Z"
 radius = 1
 color = "brass"
@@ -402,8 +423,21 @@ shadow = false
 
 [[form.mark.shape]]                  # eye
 id = "eye"
-like = "lamp"
-at = [58, -48]
+kind = "disc"
+color = "cream"
+at = [30, -16]
+pivot = [-28, 32]
+tilt = -22
+size = 18
+shadow = false
+
+[[form.mark.shape]]                  # pupil
+id = "pupil"
+kind = "disc"
+color = "black"
+at = [30, -16]
+pivot = [-29, 32]
+tilt = -22
 size = 9
 shadow = false
 

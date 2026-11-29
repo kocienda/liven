@@ -1,7 +1,7 @@
 # The neighbor woman in Neomod: the neighbor-man's pair, a red blouse fitted at the waist with a round cream
 # collar, cream buttons down the placket and short sleeves over bare arms, a blue skirt cut on the tilt to below
-# the knee, black shoes, and brass hair set in round curls above the shared face. Her lit part is the blouse's top
-# button, a small amber lamp. She stands as the neighbor-man does, both hands on the hips.
+# the knee, black shoes, and brass hair set in round curls above the shared face. Her one way is a turn, the head
+# cocked, and nothing is lit. She stands as the neighbor-man does, both hands on the hips.
 #
 # The same joints as the neighbor-man: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46). Its rest
@@ -9,7 +9,7 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing woman in the Neomod manner: a red blouse with a round cream collar and a lit top button, a blue skirt, round brass curls, hands on the hips"
+about = "a standing woman in the Neomod manner: a red blouse with a round cream collar, a blue skirt, round brass curls, the head cocked, hands on the hips"
 category = "people"
 label = "neighbor-woman"
 height = 240
@@ -100,7 +100,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -46]
-tilt = 3
+tilt = 13
 
 [group.eyes]
 joint = [0, -76]
@@ -113,7 +113,7 @@ arm-left = { tilt = 10 }
 forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = -6 }
+head = { tilt = 11 }
 mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
@@ -121,7 +121,7 @@ arm-left = { tilt = 45 }
 forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
-head = { tilt = 0 }
+head = { tilt = 13 }
 mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
@@ -271,7 +271,7 @@ color = "$blouse"
 at = [44, -27]
 size = [28, 32]
 
-# ---- the skirt, the blouse over it, its collar, the belt and its lit buckle
+# ---- the skirt, the blouse over it, its collar and the placket's buttons
 
 [[shape]]
 id = "skirt"
@@ -307,20 +307,6 @@ like = "cut"
 shed_below = 160
 d = "M 116.5 110 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0 Z M 116.5 124 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0 Z"
 color = "cream"
-
-[[shape]]                  # the lit part: the blouse's top button, a small thing that shines
-id = "buckle-halo"
-like = "halo"
-shed_below = 160
-at = [0, -24]
-size = 18
-
-[[shape]]
-id = "buckle-lamp"
-like = "lamp"
-shed_below = 160
-at = [0, -24]
-size = 8
 
 # ---- the head: the curls behind, the shared face, the set hair over its brow
 
@@ -398,8 +384,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the blouse cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the blouse cut on its tilt, its turn kept as it is in the
+# full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -415,29 +401,21 @@ color = "$blouse"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [0, 32]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [0, 32]
-size = 12
-
 [[form.small.shape]]                  # curls
 like = "curl"
 each = 5
-at = ["= 0 + 1.45 * (-30 + i * 15)", "= 78.9 + 1.45 * (-106 - 10 * (1 - abs(i - 2) / 2))"]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-30 + i * 15))", "= 6 - (78.9 + 1.45 * (-106 - 10 * (1 - abs(i - 2) / 2)))"]
+tilt = 13
 size = 46.4
 shadow = false
 
 [[form.small.shape]]                  # curls-low
 like = "curl"
 each = 2
-at = ["= 0 + 1.45 * (-33 + i * 66)", -45.8]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-33 + i * 66))", 51.8]
+tilt = 13
 size = 37.7
 shadow = false
 
@@ -445,7 +423,9 @@ shadow = false
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = 13
 size = [81.2, 92.8]
 shadow = false
 
@@ -454,7 +434,9 @@ kind = "path"
 box = [72, 30]
 d = "M 0 30 Q 0 0 36 0 Q 72 0 72 30 Q 66 18 54 20 Q 46 12 36 18 Q 26 12 18 20 Q 6 18 0 30 Z"
 color = "brass"
-at = [0, -71.9]
+at = [0, 6]
+pivot = [0, 77.9]
+tilt = 13
 size = [101.5, 43.5]
 shadow = false
 
@@ -462,7 +444,9 @@ shadow = false
 kind = "disc"
 each = 2
 color = "black"
-at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
+tilt = 13
 size = 13.05
 shadow = false
 
@@ -470,7 +454,9 @@ shadow = false
 like = "cut"
 d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
 color = "$skin"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -478,7 +464,9 @@ shadow = false
 like = "cut"
 d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -486,7 +474,9 @@ shadow = false
 like = "cut"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -504,29 +494,21 @@ color = "$blouse"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [0, 32]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [0, 32]
-size = 12
-
 [[form.mark.shape]]                  # curls
 like = "curl"
 each = 5
-at = ["= 0 + 1.45 * (-30 + i * 15)", "= 78.9 + 1.45 * (-106 - 10 * (1 - abs(i - 2) / 2))"]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-30 + i * 15))", "= 6 - (78.9 + 1.45 * (-106 - 10 * (1 - abs(i - 2) / 2)))"]
+tilt = 13
 size = 46.4
 shadow = false
 
 [[form.mark.shape]]                  # curls-low
 like = "curl"
 each = 2
-at = ["= 0 + 1.45 * (-33 + i * 66)", -45.8]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-33 + i * 66))", 51.8]
+tilt = 13
 size = 37.7
 shadow = false
 
@@ -534,7 +516,9 @@ shadow = false
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = 13
 size = [81.2, 92.8]
 shadow = false
 
@@ -543,6 +527,8 @@ kind = "path"
 box = [72, 30]
 d = "M 0 30 Q 0 0 36 0 Q 72 0 72 30 Q 66 18 54 20 Q 46 12 36 18 Q 26 12 18 20 Q 6 18 0 30 Z"
 color = "brass"
-at = [0, -71.9]
+at = [0, 6]
+pivot = [0, 77.9]
+tilt = 13
 size = [101.5, 43.5]
 shadow = false

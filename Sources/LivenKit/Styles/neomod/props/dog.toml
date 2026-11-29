@@ -1,7 +1,8 @@
 # The dog in Neomod: a dog cut in enamel, in profile facing right, on legs shorter than the horse's. A brass body,
 # the deep chest rounded forward under the neck and the belly tucked up behind it to the haunch, a head of skull and
 # muzzle on a neck, a bakelite ear dropped over the skull, bakelite far legs behind the brass near ones, a tail up,
-# and a black collar whose tag is an amber lamp, the one lit part, on the dark of the collar.
+# and a black collar that carries its dash, a short pink tube of neon along the collar, the one light, on the dark
+# of something worn, in `head` so it rides the head.
 # Every part casts the one hard shadow; the face is plain but present: a black eye under a short brow, a nose and
 # a mouth, painted on and casting none.
 #
@@ -15,7 +16,7 @@
 # third of its own at a ninth the size against it, so the paw does not slide. The shin turns back against the leg,
 # so a planted paw stays flat, and the body sinks 1.4 when the legs are spread, so the paw stays on the ground. A
 # stride carries the dog 35 forward: the paw goes back 17.4 under the hip in half a stride, 2 × 36 × sin 14°.
-about = "a dog in the Neomod manner: in profile, a brass coat over a deep chest and a tucked belly, a dropped bakelite ear, a black collar with a lit amber tag, tail up, a plain face"
+about = "a dog in the Neomod manner: in profile, a brass coat over a deep chest and a tucked belly, a dropped bakelite ear, a black collar with a short pink neon tube along it, its one light, tail up, a plain face"
 category = "animals"
 label = "dog"
 height = 240
@@ -33,18 +34,6 @@ shadow = false
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
-
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-# ---- the parts
 
 [group.body]
 joint = [0, 4]
@@ -199,7 +188,7 @@ d = "M 74 194 C 74 183.3 90 183.3 90 194 V 220 H 94 C 99 220 102 224 102 230 H 7
 radius = 4
 color = "brass"
 
-# ---- the neck and head, the collar and its lit tag, the ear over the skull
+# ---- the neck and head, the collar and its lit tube, the ear over the skull
 
 [[shape]]
 id = "neck"
@@ -212,31 +201,34 @@ color = "brass"
 id = "collar"
 in = "head"
 like = "part"
-d = "M 165 112 L 191 117 L 189 126 L 163 121 Z"
+d = "M 160 109 L 194 116 L 192 127 L 158 120 Z"
 radius = 2
 color = "black"
 
-[[shape]]
-id = "tag"
+[[shape]]                  # the dash: a short tube of pink neon along the black collar, its light, then the tube
+id = "collar-light"
 in = "head"
-kind = "disc"
-color = "black"
-at = [58, -2]
-size = 15
+kind = "line"
+from = [41, -5]
+to = [73, 1]
+stroke = "pink"
+stroke_width = 15
+cap = "round"
+opacity = 0.25
+shadow = false
 
 [[shape]]
-id = "tag-halo"
+id = "collar-tube"
 in = "head"
-like = "halo"
-at = [58, -2]
-size = 24
-
-[[shape]]
-id = "tag-lamp"
-in = "head"
-like = "lamp"
-at = [58, -2]
-size = 9
+kind = "line"
+from = [41, -5]
+to = [73, 1]
+stroke = "pink"
+stroke_width = 6
+core = "#fff0f4"
+core_width = 2.2
+cap = "round"
+shadow = false
 
 [[shape]]
 id = "skull"
@@ -383,24 +375,21 @@ shadow = false
 [[form.small.shape]]                  # collar
 id = "collar"
 like = "part"
-d = "M 165 112 L 191 117 L 189 126 L 163 121 Z"
+d = "M 158 107 L 196 115 L 194 130 L 156 122 Z"
 radius = 2
 color = "black"
 shadow = false
 
-[[form.small.shape]]                  # tag
-id = "tag"
-kind = "disc"
-color = "black"
-at = [58, -2]
-size = 15
-shadow = false
-
-[[form.small.shape]]                  # tag-lamp
-id = "tag-lamp"
-like = "lamp"
-at = [58, -2]
-size = 9
+[[form.small.shape]]                  # the dash, heavier, the one light
+id = "collar-tube"
+kind = "line"
+from = [41, -6]
+to = [73, 1]
+stroke = "pink"
+stroke_width = 7
+core = "#fff0f4"
+core_width = 2.4
+cap = "round"
 shadow = false
 
 [[form.small.shape]]                  # skull
@@ -487,24 +476,21 @@ shadow = false
 [[form.mark.shape]]                  # collar
 id = "collar"
 like = "part"
-d = "M 165 112 L 191 117 L 189 126 L 163 121 Z"
+d = "M 156 105 L 198 114 L 196 132 L 154 123 Z"
 radius = 2
 color = "black"
 shadow = false
 
-[[form.mark.shape]]                  # tag
-id = "tag"
-kind = "disc"
-color = "black"
-at = [58, -2]
-size = 15
-shadow = false
-
-[[form.mark.shape]]                  # tag-lamp
-id = "tag-lamp"
-like = "lamp"
-at = [58, -2]
-size = 9
+[[form.mark.shape]]                  # the dash, as heavy as it goes
+id = "collar-tube"
+kind = "line"
+from = [40, -7]
+to = [74, 1]
+stroke = "pink"
+stroke_width = 9
+core = "#fff0f4"
+core_width = 3
+cap = "round"
 shadow = false
 
 [[form.mark.shape]]                  # skull

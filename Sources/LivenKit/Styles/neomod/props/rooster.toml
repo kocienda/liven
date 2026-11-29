@@ -1,4 +1,4 @@
-about = "a rooster in the Neomod manner: in profile, a brass body with an orange hackle and a bakelite wing, a sickle tail of navy and blue feathers, a red comb and wattle, a yellow beak and short yellow legs, a lit amber eye in a black ring; it walks, takes off, flies, lands and crows"
+about = "a rooster in the Neomod manner: in profile, a brass body with an orange hackle and a bakelite wing, a sickle tail of navy and blue feathers, a red comb and wattle, a yellow beak and short yellow legs, a black eye, its head cocked up, its one way; it walks, takes off, flies, lands and crows"
 category = "animals"
 label = "rooster"
 height = 240
@@ -8,19 +8,18 @@ lines = "scale"
 # body cut as a full breast that sweeps up into the neck, an orange hackle over the neck's foot and the shoulders, a
 # round brass head, a bakelite wing folded on the side, and the sickle tail: three long feathers arched up and back
 # over the rump, navy and blue. A red comb and wattle, a yellow beak and short yellow legs on wide toes, a bird's
-# length. Its lit part is its eye: an amber lamp in a black ring, the ring the dark the light needs, under a short
-# black brow.
+# length. Its eye is a black disc under a short black brow, no light, so its one way is a turn: the head rests
+# cocked 20° up at the neck, and every pose and gesture plays from it.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default rooster's,
 # and the same rig: `body` holds every other part; the beak is two halves, the lower the part `mouth`, hinged at the
 # gape, which `sing` opens in a crow; and a wing is one piece that turns at the shoulder, folded on the side at rest
 # and spread broad and short in `flight`, its outline morphing between the two. The far wing is black, drawn behind
 # the body and hidden by it at rest. The far wing, the tail, the legs, the comb and the beak are drawn behind the
-# body and the head; the eye's ring and lamp are the eyes part, which `blink` closes. In the air each part keeps its
+# body and the head; the eye and its brow are the eyes part, which `blink` closes. In the air each part keeps its
 # own hard shadow straight down. `flight`, `fly`, `take-off` and `land` are the Default rooster's: a heavy bird's
 # short flight, the body lifted and tipped forward, the legs trailed, one hard, fast beat a `fly`. `walk` steps the
 # way it faces, the far leg half a stride behind, 20.5 a stride.
-
 
 [template.part]
 kind = "path"
@@ -34,19 +33,6 @@ shadow = false
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
-
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-
-# ---- the parts
 
 [group.body]
 joint = [0, 16.9]
@@ -81,6 +67,7 @@ in = "body"
 
 [group.head]               # the neck, under the hackle
 joint = [43.4, -23.4]
+tilt = -20
 in = "body"
 
 [group.eyes]
@@ -94,7 +81,7 @@ in = "head"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -10 }
+head = { tilt = -30 }
 tail = { tilt = 10 }
 
 [pose.perch]               # the perch, standing, is the rooster as written
@@ -103,7 +90,7 @@ body = { tilt = 0 }
 [pose.flight]              # the body lifted and tipped forward, the neck stretched, the wings fanned up and back, the
 order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # legs trailed
 body = { at = [0, 10.7], tilt = -8 }
-head = { tilt = 18 }
+head = { tilt = -2 }
 tail = { tilt = -8 }
 wing = { at = [12.4, 10.1], tilt = 44 }      # the shoulders moved back onto the back, so a raised wing clears the neck
 wing-far = { at = [8.7, 6.4], tilt = 50 }
@@ -311,20 +298,6 @@ at = [48.4, -49.4]
 size = 11
 
 [[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [48.4, -49.4]
-size = 17
-
-[[shape]]
-id = "eye"
-in = "eyes"
-like = "lamp"
-at = [48.4, -49.4]
-size = 6.5
-
-[[shape]]
 id = "brows"
 in = "head"
 like = "face"
@@ -339,7 +312,7 @@ d = "M 86.5 143.7 C 105.1 126.4 144.8 130.1 152.2 149.9 C 139.8 172.2 106.4 176 
 color = "bakelite"
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -420,6 +393,9 @@ shadow = false
 [[form.small.shape]]                  # comb
 id = "comb"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 148.5 63.1 C 144.8 47 158.4 44.5 159.7 55.7 C 160.9 40.8 175.8 40.8 173.3 55.7 C 179.5 45.8 189.4 53.2 182 65.6 Z"
 color = "red"
 shadow = false
@@ -427,6 +403,9 @@ shadow = false
 [[form.small.shape]]                  # beak
 id = "beak"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 180.8 66.8 L 206.8 76.8 L 180.8 76.8 Z"
 radius = 1
 color = "yellow"
@@ -442,6 +421,9 @@ shadow = false
 [[form.small.shape]]                  # neck
 id = "neck"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 143.6 78 C 143.6 56.3 182 53.2 184.5 76.8 C 185.7 90.4 180.8 99.1 164.6 100.3 C 151 100.3 143.6 91.6 143.6 78 Z"
 color = "brass"
 shadow = false
@@ -449,6 +431,9 @@ shadow = false
 [[form.small.shape]]                  # wattle
 id = "wattle"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 182 84.2 C 191.9 89.2 190.7 107.8 183.2 107.8 C 175.8 107.8 175.8 90.4 182 84.2 Z"
 color = "red"
 shadow = false
@@ -457,15 +442,10 @@ shadow = false
 id = "eye-ring"
 kind = "disc"
 color = "black"
-at = [48.4, -49.4]
+at = [43.4, -23.4]
+pivot = [-5, 26]
+tilt = -20
 size = 11
-shadow = false
-
-[[form.small.shape]]                  # eye
-id = "eye"
-like = "lamp"
-at = [48.4, -49.4]
-size = 6.5
 shadow = false
 
 [[form.small.shape]]                  # wing-piece
@@ -518,6 +498,9 @@ shadow = false
 [[form.mark.shape]]                  # comb
 id = "comb"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 148.5 63.1 C 144.8 47 158.4 44.5 159.7 55.7 C 160.9 40.8 175.8 40.8 173.3 55.7 C 179.5 45.8 189.4 53.2 182 65.6 Z"
 color = "red"
 shadow = false
@@ -525,6 +508,9 @@ shadow = false
 [[form.mark.shape]]                  # beak
 id = "beak"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 180.8 66.8 L 206.8 76.8 L 180.8 76.8 Z"
 radius = 1
 color = "yellow"
@@ -540,6 +526,9 @@ shadow = false
 [[form.mark.shape]]                  # neck
 id = "neck"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 143.6 78 C 143.6 56.3 182 53.2 184.5 76.8 C 185.7 90.4 180.8 99.1 164.6 100.3 C 151 100.3 143.6 91.6 143.6 78 Z"
 color = "brass"
 shadow = false
@@ -547,6 +536,9 @@ shadow = false
 [[form.mark.shape]]                  # wattle
 id = "wattle"
 like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = -20
 d = "M 182 84.2 C 191.9 89.2 190.7 107.8 183.2 107.8 C 175.8 107.8 175.8 90.4 182 84.2 Z"
 color = "red"
 shadow = false
@@ -555,13 +547,9 @@ shadow = false
 id = "eye-ring"
 kind = "disc"
 color = "black"
-at = [48.4, -49.4]
+at = [43.4, -23.4]
+pivot = [-5, 26]
+tilt = -20
 size = 11
 shadow = false
 
-[[form.mark.shape]]                  # eye
-id = "eye"
-like = "lamp"
-at = [48.4, -49.4]
-size = 6.5
-shadow = false

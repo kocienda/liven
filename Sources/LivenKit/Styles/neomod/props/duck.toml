@@ -1,4 +1,4 @@
-about = "a duck in the Neomod manner: a mallard in profile, a green head with a lit amber eye over a cream collar, a bakelite breast, a steel body, a flat yellow bill with a round end, orange feet, a black tail turned up; it walks, swims, takes off, flies, lands and quacks"
+about = "a duck in the Neomod manner: a mallard in profile, a green head cocked up, its one way, a cream eye, a cream collar, a bakelite breast, a steel body, a flat yellow bill with a round end, orange feet, a black tail turned up; it walks, swims, takes off, flies, lands and quacks"
 category = "animals"
 label = "duck"
 height = 240
@@ -8,8 +8,9 @@ lines = "scale"
 # body cut as a long boat with its breast bakelite at the front, a black tail turned up behind, a green head on a
 # neck rising from the breast, ringed low by a cream collar with the breast's bakelite below it, a flat yellow bill
 # with a rounded end and orange legs with webbed feet. The near wing is hood, folded along the side, crossed by a
-# blue patch; the far wing is black, drawn behind the body, so it is told from the near wing in the air. Its lit part
-# is its eye: an amber lamp on the green head. Every part casts the one hard shadow straight down, in the air and
+# blue patch; the far wing is black, drawn behind the body, so it is told from the near wing in the air. Its eye is
+# a cream disc with a black pupil on the green head, enamel, no light, so its one way is a turn: the head rests cocked 20° up at the neck's
+# foot, and every pose and gesture plays from it. Every part casts the one hard shadow straight down, in the air and
 # afloat as on the ground: the shadow is the enamel standing off the panel, not a shadow on the ground or water.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
@@ -33,18 +34,6 @@ kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
-
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-# ---- the parts
 
 [group.body]
 joint = [-4, 18]
@@ -75,6 +64,7 @@ in = "leg-near"
 
 [group.head]
 joint = [32, -8]
+tilt = -20
 in = "body"
 
 [group.eyes]
@@ -92,7 +82,7 @@ in = "body"
 # ---- poses
 
 [pose.alert]
-head = { tilt = -10 }
+head = { tilt = -30 }
 tail = { tilt = 10 }
 
 [pose.perch]               # the perch, standing, is the duck as written
@@ -101,7 +91,7 @@ body = { tilt = 0 }
 [pose.flight]              # body level and lifted, the neck stretched forward, wings spread back and up, feet trailed
 order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]
 body = { at = [-4, -2], tilt = -4 }
-head = { tilt = 26 }
+head = { tilt = 6 }
 tail = { tilt = -6 }
 wing = { tilt = 46 }
 wing-far = { tilt = 50 }
@@ -240,6 +230,24 @@ d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
 radius = 1
 color = "yellow"
 
+[[shape]]                  # the eye, cream enamel with a black pupil
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [54, -54]
+size = 13
+
+[[shape]]
+id = "pupil"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [55, -54]
+size = 6.5
+
 [[shape]]
 id = "beak-lower"
 in = "mouth"
@@ -247,20 +255,6 @@ like = "cut"
 d = "M 186 80 L 216 81 C 210 85 198 86 186 85 Z"
 radius = 1
 color = "yellow"
-
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [54, -54]
-size = 20
-
-[[shape]]
-id = "eye"
-in = "eyes"
-like = "lamp"
-at = [54, -54]
-size = 10
 
 [[shape]]                  # the cream collar ringing the neck
 id = "collar"
@@ -315,7 +309,7 @@ color = "blue"
 clip = "wing-piece"
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -371,6 +365,9 @@ shadow = false
 [[form.small.shape]]                  # neck
 id = "neck"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
 color = "green"
 shadow = false
@@ -378,21 +375,20 @@ shadow = false
 [[form.small.shape]]                  # beak
 id = "beak"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
 radius = 1
 color = "yellow"
 shadow = false
 
-[[form.small.shape]]                  # eye
-id = "eye"
-like = "lamp"
-at = [54, -54]
-size = 10
-shadow = false
-
 [[form.small.shape]]                  # collar
 id = "collar"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 136 112 L 184 100 L 184 106 L 136 118 Z"
 color = "cream"
 clip = "neck"
@@ -401,9 +397,32 @@ shadow = false
 [[form.small.shape]]                  # neck-low
 id = "neck-low"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 136 118 L 184 106 V 140 H 136 Z"
 color = "bakelite"
 clip = "neck"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "cream"
+at = [32, -8]
+pivot = [-22, 46]
+tilt = -20
+size = 15
+shadow = false
+
+[[form.small.shape]]                  # pupil
+id = "pupil"
+kind = "disc"
+color = "black"
+at = [32, -8]
+pivot = [-23, 46]
+tilt = -20
+size = 7.5
 shadow = false
 
 [[form.small.shape]]                  # body-piece
@@ -459,6 +478,9 @@ shadow = false
 [[form.mark.shape]]                  # neck
 id = "neck"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
 color = "green"
 shadow = false
@@ -466,24 +488,43 @@ shadow = false
 [[form.mark.shape]]                  # beak
 id = "beak"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
 radius = 1
 color = "yellow"
 shadow = false
 
-[[form.mark.shape]]                  # eye
-id = "eye"
-like = "lamp"
-at = [54, -54]
-size = 10
-shadow = false
-
 [[form.mark.shape]]                  # collar
 id = "collar"
 like = "cut"
+at = [32, -8]
+pivot = [32, -8]
+tilt = -20
 d = "M 136 112 L 184 100 L 184 106 L 136 118 Z"
 color = "cream"
 clip = "neck"
+shadow = false
+
+[[form.mark.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "cream"
+at = [32, -8]
+pivot = [-22, 46]
+tilt = -20
+size = 19
+shadow = false
+
+[[form.mark.shape]]                  # pupil
+id = "pupil"
+kind = "disc"
+color = "black"
+at = [32, -8]
+pivot = [-23, 46]
+tilt = -20
+size = 9.5
 shadow = false
 
 [[form.mark.shape]]                  # body-piece

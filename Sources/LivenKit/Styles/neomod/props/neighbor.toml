@@ -1,7 +1,8 @@
 # The neighbor in Neomod: a neighbor who reads as neither a man nor a woman, on the dude's body and head. Green
 # overalls, a bib on two straps with a button at each, over a cream shirt with its cream sleeves, the legs the
-# overalls' own, black shoes, a red cap with its brim over short black hair. Its lit part is the right bib button,
-# a small amber lamp; the left is brass. It stands with both hands on the hips, as the other neighbors do.
+# overalls' own, black shoes, a red cap with its brim over short black hair, the two bib buttons brass. Its one
+# way is a turn: the cap tipped back over one ear, its brim raised. It stands with both hands on the hips, as the
+# other neighbors do.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46). Its
@@ -9,7 +10,7 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing person, a neighbor, in the Neomod manner: green bib overalls with a lit bib button over a cream shirt, a red cap, hands on the hips"
+about = "a standing person, a neighbor, in the Neomod manner: green bib overalls over a cream shirt, a red cap tipped back with its brim raised, hands on the hips"
 category = "people"
 label = "neighbor"
 height = 240
@@ -248,8 +249,7 @@ color = "cream"
 at = [44, -18]
 size = [24, 60]
 
-# ---- the shirt, the overalls over it (the seat, the bib and its two straps as one piece), the buckles and the
-# lamp on the bib
+# ---- the shirt, the overalls over it (the seat, the bib and its two straps as one piece) and the buckles
 
 [[shape]]
 id = "shirt"
@@ -286,17 +286,12 @@ color = "brass"
 at = [-19.5, -9]
 size = 8
 
-[[shape]]                  # the lit part: the right bib button, a small thing that shines
-id = "bib-halo"
-like = "halo"
-shed_below = 160
-at = [20.5, -9]
-size = 18
-
 [[shape]]
-id = "bib-lamp"
-like = "lamp"
+id = "buckle-right"
+kind = "disc"
+shadow = false
 shed_below = 160
+color = "brass"
 at = [20.5, -9]
 size = 8
 
@@ -326,7 +321,7 @@ in = "head"
 d = "M 91 20 H 98 V 46 Q 93 44 91 38 Z M 142 18 H 149 V 38 Q 147 44 142 46 Z"
 color = "black"
 
-[[shape]]
+[[shape]]                  # the cap, tipped back about the middle of its band, its brim raised
 id = "cap"
 in = "head"
 like = "cut"
@@ -334,6 +329,9 @@ shadow = true
 d = "M 90 19 Q 89 -6 120 -6 Q 150 -6 151 16 L 162 15 L 163 24 L 82 28 L 82 19 Z"
 radius = 4
 color = "red"
+at = [0, -98]
+pivot = [0, -98]
+tilt = -14
 
 [[shape]]
 id = "eye"
@@ -366,8 +364,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the overalls cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the overalls cut on its tilt, its turn kept as it is in the
+# full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -382,18 +380,6 @@ radius = 16
 color = "$overalls"
 at = [0, 66]
 size = [200, 112]
-
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [-30, 52]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [-30, 52]
-size = 12
 
 [[form.small.shape]]                  # face
 kind = "rect"
@@ -416,7 +402,9 @@ like = "cut"
 d = "M 90 19 Q 89 -6 120 -6 Q 150 -6 151 16 L 162 15 L 163 24 L 82 28 L 82 19 Z"
 radius = 5.8
 color = "red"
-at = [0, 78.9]
+at = [0, -63.2]
+pivot = [0, -142.1]
+tilt = -14
 size = [348, 348]
 shadow = false
 
@@ -466,18 +454,6 @@ color = "$overalls"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [-30, 52]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [-30, 52]
-size = 12
-
 [[form.mark.shape]]                  # face
 kind = "rect"
 radius = 40.6
@@ -499,6 +475,8 @@ like = "cut"
 d = "M 90 19 Q 89 -6 120 -6 Q 150 -6 151 16 L 162 15 L 163 24 L 82 28 L 82 19 Z"
 radius = 5.8
 color = "red"
-at = [0, 78.9]
+at = [0, -63.2]
+pivot = [0, -142.1]
+tilt = -14
 size = [348, 348]
 shadow = false

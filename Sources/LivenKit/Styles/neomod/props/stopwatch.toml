@@ -1,60 +1,50 @@
-# A stopwatch in the neomod manner: a round brass case in a black bezel, a cream dial with its seconds ticked round in
-# black and one long red needle at the minute place of ten past ten, and its crown on top, a brass ring over a steel
-# stem and the button lit amber, its one lit part, with a red pusher capping its shoulder. It reads apart
-# from `clock` and `watch` by its crown on top with its ring and its one long hand.
-about = "a stopwatch in the Neomod manner: a round brass case in a black bezel, a cream dial ticked round with one long red needle at the minute place of ten past ten, its crown on top with a brass ring and its button lit amber, and a red pusher at its shoulder"
+# A stopwatch in the neomod manner. A round thing stays round and stands upright: the crown and its ring straight
+# up at twelve, true. Its dial is dark, a navy face ticked in cream in a black bezel and a brass case, so a light
+# can stand on it, and its neon is two dots: a turquoise lamp at the center under the orange needle, and the red
+# start/stop button at its shoulder lit as a lamp. No tube runs round the rim. It reads apart from `clock` and
+# `watch` by its crown on top with its ring and its one long hand.
+about = "a stopwatch in the Neomod manner: a brass case in a black bezel round a navy face ticked in cream, upright, its crown straight up, one orange needle over a turquoise neon dot at its center, and its red start/stop button at its shoulder lit"
 category = "things"
 label = "stopwatch"
 height = 240
 lines = "scale"
 
-[template.flat]
-kind = "rect"
-shadow = false
-
-[template.dot]
+[template.dot]             # the center's lamp, turquoise
 kind = "disc"
 shadow = false
+color = { stops = [[0, "#eafffb"], [0.5, "#3fd8c7"], [1, "#1a9a8c"]], radial = true }
 
-[template.tick]            # a mark of the dial
-kind = "rect"
-shadow = false
-color = "black"
-
-[template.needle]          # the needle, tapering from the hub, turned about its foot
-kind = "path"
-box = [12, 88]
-d = "M 4.5 0 H 7.5 L 12 88 H 0 Z"
-color = "red"
-pivot = "bottom"
-shadow = false
-
-[template.lamp]            # the button, lit
-kind = "rect"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
+[template.dot-halo]
 kind = "disc"
 shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+color = { stops = [[0, "#3fd8c766"], [1, "#3fd8c700"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at [0, 24].
-# The needle turns about the dial's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
+[template.button]          # the start/stop button, a red lamp
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd6d0"], [0.5, "#f0473a"], [1, "#a8141a"]], radial = true }
 
-[group.board]              # the pusher, the case, its bezel, the dial and its ticks
+[template.button-halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ff6a5a66"], [1, "#ff6a5a00"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the face's center at [0, 14].
+# The needle turns about the face's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
+
+[group.board]              # the pusher, the case, its bezel, the face, its ticks and the lit button
 joint = [0, 0]
 
-[group.hand]               # the needle and its hub, at the dial's center
-joint = [0, 24]
+[group.hand]               # the needle and the lit dot under it, at the face's center
+joint = [0, 14]
 
-[group.crown]              # the ring, the stem and the lit button
-joint = [0, -68]
+[group.crown]              # the ring and the stem
+joint = [0, -77]
 
 [gesture.pulse]            # the whole stopwatch swells and comes back, each part about the box's center
 board = { at = 0, dur = 0.5, scale = 1.08 }
-hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.92] }
-crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -5.44] }
+hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.12] }
+crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -6.16] }
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
@@ -71,188 +61,187 @@ hand = [
   { at = 0.72, dur = 0.24, tilt = 8 },
 ]
 
-# ---- the shapes, back to front: the crown, the pusher, the case, its bezel and dial, then the needle
+# ---- the shapes, back to front: the crown, the pusher, the case, its bezel and face, the needle, then the lights
 
-[[shape]]                  # the ring over the crown, brass, set on a tilt
+[[shape]]                  # the crown's ring, straight up
 id = "ring"
 in = "crown"
-kind = "path"
-box = [28, 28]
-d = "M 14 0 A 14 14 0 1 1 13.99 0 Z M 14 6 A 8 8 0 1 0 14.01 6 Z"
-color = "brass"
-tilt = -6
-at = [0, -105]
-size = [28, 28]
+kind = "arc"
+angles = [0, 360]
+stroke = "brass"
+stroke_width = 9
+at = [0, -118]
+size = 36
 
-[[shape]]                  # the stem
+[[shape]]                  # the crown's stem
 id = "stem"
 in = "crown"
 kind = "rect"
-radius = 3
+radius = 4
 color = "steel"
-at = [0, -74]
-size = [18, 20]
+at = [0, -92]
+size = [22, 30]
 
-[[shape]]                  # the button's light
-in = "crown"
-like = "halo"
-at = [0, -88]
-size = 70
-
-[[shape]]                  # the button, lit, cut on a tilt
-id = "button"
-in = "crown"
-like = "lamp"
-radius = 7
-tilt = -3
-at = [0, -88]
-size = [50, 16]
-
-[[shape]]                  # the pusher at the shoulder, capped red
+[[shape]]                  # the button's stem at the right shoulder
 id = "pusher"
 in = "board"
 kind = "rect"
 radius = 4
-color = "red"
-tilt = 46
-at = [66, -50]
-size = [18, 24]
+color = "steel"
+tilt = 40
+at = [66, -62]
+size = [16, 24]
 
-[[shape]]                  # the case, brass
+[[shape]]
 id = "case"
 in = "board"
 kind = "disc"
 color = "brass"
-at = [0, 24]
-size = 188
+at = [0, 14]
+size = 204
 
-[[shape]]                  # the bezel
+[[shape]]
 id = "bezel"
 in = "board"
-like = "dot"
+kind = "disc"
 color = "black"
-at = [0, 24]
-size = 164
+shadow = false
+at = [0, 14]
+size = 182
 
-[[shape]]                  # the dial
-id = "dial"
+[[shape]]
+id = "face"
 in = "board"
-like = "dot"
-color = "cream"
-at = [0, 24]
-size = 146
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 14]
+size = 160
 
-[[shape]]                  # the seconds' ticks
+[[shape]]                  # the twelve hours, cream ticks round the face
 id = "ticks"
 in = "board"
-like = "tick"
-each = 60
-at = "= polar(62, i * 6) + [0, 24]"
-tilt = "= i * 6 + 90"
-size = [2, 7]
+kind = "arc"
+angles = [0, 360]
+stroke = "cream"
+stroke_width = 12
+dash = [4, 32.6]
+cap = "butt"
+shadow = false
+at = [0, 14]
+size = 138
 
-[[shape]]                  # the fives, heavier
-id = "fives"
+[[shape]]                  # the start/stop button, lit: its light, then the lamp
 in = "board"
-like = "tick"
-each = 12
-at = "= polar(58, i * 30) + [0, 24]"
-tilt = "= i * 30 + 90"
-size = [4.5, 15]
+like = "button-halo"
+at = [76, -76]
+size = 54
 
-[[shape]]                  # the needle, long, at the minute place of ten past ten
-id = "sweep"
+[[shape]]
+id = "button"
+in = "board"
+like = "button"
+at = [76, -76]
+size = 26
+
+[[shape]]                  # the needle, an enamel hand
+id = "needle"
 in = "hand"
-like = "needle"
-tilt = 60
-at = [0, 24]
-size = [10, 68]
+kind = "line"
+from = [0, 14]
+to = [52, 58]
+stroke = "orange"
+stroke_width = 6
+cap = "round"
+shadow = false
 
-[[shape]]                  # its tail, short, through the hub
-id = "tail"
+[[shape]]                  # the center's neon dot: its light, then the lamp
 in = "hand"
-like = "flat"
-radius = 3
-color = "red"
-tilt = 60
-at = [-8.7, 29]
-size = [7, 20]
+like = "dot-halo"
+at = [0, 14]
+size = 56
 
-[[shape]]                  # the hub
-id = "pin"
+[[shape]]
+id = "dot"
 in = "hand"
 like = "dot"
-color = "black"
-at = [0, 24]
-size = 16
+at = [0, 14]
+size = 22
 
 # ---- the small and mark forms, larger
 
-[form.small]               # the lit button, the case, the dial and the needle
+[form.small]               # the case, the face, the two dots larger and unhaloed, the upright crown
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "halo"
-at = [0, -90]
-size = 90
-
-[[form.small.shape]]
-like = "lamp"
-radius = 10
-tilt = -3
-at = [0, -90]
-size = [64, 24]
+kind = "rect"
+radius = 6
+color = "brass"
+shadow = false
+at = [0, -96]
+size = [36, 44]
 
 [[form.small.shape]]
 kind = "disc"
 color = "brass"
-at = [0, 28]
-size = 196
+shadow = false
+at = [0, 14]
+size = 212
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 14]
+size = 172
+
+[[form.small.shape]]
+kind = "line"
+from = [0, 14]
+to = [48, 54]
+stroke = "orange"
+stroke_width = 14
+cap = "round"
+shadow = false
 
 [[form.small.shape]]
 like = "dot"
-color = "cream"
-at = [0, 28]
-size = 154
+at = [0, 14]
+size = 40
 
 [[form.small.shape]]
-like = "needle"
-tilt = 60
-at = [0, 28]
-size = [18, 72]
+like = "button"
+at = [78, -78]
+size = 36
 
-[[form.small.shape]]
-like = "dot"
-color = "black"
-at = [0, 28]
-size = 24
-
-[form.mark]                # the lit button, the case and the needle, as large as they go
+[form.mark]                # the crown, the case, the face and the center's dot, as large as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "lamp"
-radius = 12
-tilt = -3
-at = [0, -92]
-size = [80, 30]
+kind = "rect"
+radius = 8
+color = "brass"
+shadow = false
+at = [0, -98]
+size = [48, 44]
 
 [[form.mark.shape]]
 kind = "disc"
 color = "brass"
-at = [0, 30]
-size = 204
+shadow = false
+at = [0, 18]
+size = 220
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 18]
+size = 164
 
 [[form.mark.shape]]
 like = "dot"
-color = "cream"
-at = [0, 30]
-size = 150
-
-[[form.mark.shape]]
-like = "needle"
-tilt = 60
-at = [0, 30]
-size = [26, 74]
+at = [0, 18]
+size = 64

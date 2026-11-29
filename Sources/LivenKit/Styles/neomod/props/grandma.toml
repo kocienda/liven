@@ -1,7 +1,7 @@
 # The grandma in Neomod: grandpa's pair, a green cardigan open over a cream blouse with cream buttons down its
 # front, a long bakelite skirt to the ankle and black shoes, cream hair drawn up into a bun, cream brows and black
-# spectacles over the shared face. Her lit part is the catch of her handbag's brass clasp, a small amber lamp on
-# the red bag she carries in her left hand. She stands with both arms hanging, the bag at her side, the head tipped.
+# spectacles over the shared face. Her one way is a dash: a short pink tube on the black clasp across the face of
+# the red handbag she carries in her left hand. She stands with both arms hanging, the bag at her side, the head tipped.
 #
 # The same joints as grandpa: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46). The bag is
@@ -9,7 +9,7 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing older woman in the Neomod manner: a green buttoned cardigan over a cream blouse, a long brown skirt, cream hair in a bun, spectacles, a red handbag with a lit clasp"
+about = "a standing older woman in the Neomod manner: a green buttoned cardigan over a cream blouse, a long brown skirt, cream hair in a bun, spectacles, a red handbag with a clasp of pink neon"
 category = "people"
 label = "grandma"
 height = 240
@@ -218,33 +218,41 @@ like = "flat"
 shadow = true
 radius = 7
 color = "red"
-at = [-56, 72]
-size = [32, 28]
+at = [-58, 78]
+size = [44, 38]
 
-[[shape]]                  # the bag's clasp, brass, at its top
+[[shape]]                  # the bag's clasp, a black band across its face below the handle
 id = "clasp"
 in = "hand-left"
 like = "flat"
 radius = 2
-color = "brass"
-at = [-56, 62]
-size = [14, 6]
+color = "black"
+at = [-58, 75]
+size = [44, 13]
 
-[[shape]]                  # the lit part: the clasp's catch, a small thing that shines
-id = "bag-halo"
+[[shape]]                  # the dash: a tube of neon along the clasp, its light, then the tube
 in = "hand-left"
-like = "halo"
-shed_below = 160
-at = [-56, 63]
-size = 16
+kind = "line"
+from = [-71, 75]
+to = [-45, 75]
+stroke = "pink"
+stroke_width = 13
+cap = "round"
+opacity = 0.25
+shadow = false
 
 [[shape]]
-id = "bag-lamp"
+id = "clasp-tube"
 in = "hand-left"
-like = "lamp"
-shed_below = 160
-at = [-56, 63]
-size = 6
+kind = "line"
+from = [-71, 75]
+to = [-45, 75]
+stroke = "pink"
+stroke_width = 5.5
+core = "#fff0f4"
+core_width = 2
+cap = "round"
+shadow = false
 
 [[shape]]
 id = "hand-left-piece"
@@ -399,8 +407,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the cardigan cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the cardigan cut on its tilt, and the dash drawn heavier
+# than in the full form; the mark keeps the hair, the face and the dash and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
@@ -416,17 +424,24 @@ color = "$cardigan"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.small.shape]]                  # the dash's plate, dark, at the bust's lower edge
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
-at = [-78, 96]
-size = 20
+at = [-72, 96]
+size = [52, 26]
 
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [-78, 96]
-size = 12
+[[form.small.shape]]                  # the dash, heavier, the one light
+kind = "line"
+from = [-88, 96]
+to = [-56, 96]
+stroke = "pink"
+stroke_width = 12
+core = "#fff0f4"
+core_width = 4
+cap = "round"
+shadow = false
 
 [[form.small.shape]]                  # bun
 kind = "disc"
@@ -507,17 +522,24 @@ color = "$cardigan"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.mark.shape]]                  # the dash's plate, dark, at the bust's lower edge
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
-at = [-78, 96]
-size = 20
+at = [-72, 96]
+size = [52, 26]
 
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [-78, 96]
-size = 12
+[[form.mark.shape]]                  # the dash, heavier, the one light
+kind = "line"
+from = [-88, 96]
+to = [-56, 96]
+stroke = "pink"
+stroke_width = 16
+core = "#fff0f4"
+core_width = 6
+cap = "round"
+shadow = false
 
 [[form.mark.shape]]                  # bun
 kind = "disc"

@@ -1,15 +1,15 @@
 # The gent in Neomod: the lady's pair, a grown man in a cream shirt cut on the tilt, its collar points open at the
 # neck, a putty breast pocket and its sleeves rolled to the elbow in putty bands over bare forearms, a black belt
-# with a brass buckle, bakelite trousers and black shoes, short black hair and a full black beard, dark on either
+# whose buckle is a short tube of neon, bakelite trousers and black shoes, short black hair and a full black beard, dark on either
 # skin: sideburns down from the hair, the cheeks and jaw covered, a moustache over a window of skin round the
-# mouth. His lit part is the buckle's face, a small amber lamp. He stands with his arms hanging easy.
+# mouth. His one way is a dash, the lit buckle, turquoise on the black belt. He stands with his arms hanging easy.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing man in the Neomod manner: a cream shirt with rolled sleeves and a pocket, a belt with a lit buckle, brown trousers, short black hair and a full black beard"
+about = "a standing man in the Neomod manner: a cream shirt with rolled sleeves and a pocket, a black belt with a buckle of turquoise neon, brown trousers, short black hair and a full black beard"
 category = "people"
 label = "gent"
 height = 240
@@ -268,7 +268,7 @@ color = "plate"
 at = [44, 1]
 size = [26, 8]
 
-# ---- the shirt, its open neck and collar points, the belt, and the lit pocket
+# ---- the shirt, its open neck and collar points, the belt and its lit buckle, and the pocket
 
 [[shape]]
 id = "body"
@@ -308,27 +308,27 @@ color = "plate"
 at = [-22, -8]
 size = [20, 18]
 
-[[shape]]                  # the belt's buckle, brass
-id = "buckle"
-like = "flat"
-radius = 2
-color = "brass"
-at = [0, 54]
-size = [14, 12]
-
-[[shape]]                  # the lit part: the buckle's face, a small thing that shines
-id = "pocket-halo"
-like = "halo"
-shed_below = 160
-at = [0, 54]
-size = 18
+[[shape]]                  # the dash: the buckle, a short tube of neon on the black belt, its light, then the tube
+kind = "line"
+from = [-12, 54]
+to = [12, 54]
+stroke = "turquoise"
+stroke_width = 11
+cap = "round"
+opacity = 0.25
+shadow = false
 
 [[shape]]
-id = "pocket-lamp"
-like = "lamp"
-shed_below = 160
-at = [0, 54]
-size = 7
+id = "buckle"
+kind = "line"
+from = [-12, 54]
+to = [12, 54]
+stroke = "turquoise"
+stroke_width = 4.5
+core = "#eafffb"
+core_width = 1.6
+cap = "round"
+shadow = false
 
 # ---- the head: the shared face, short hair, the beard over the cheeks and jaw with a window for the mouth (its
 # second subpath, wound the other way), the moustache along the window's top
@@ -405,8 +405,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the shirt cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the shirt cut on its tilt, and the dash drawn heavier
+# than in the full form; the mark keeps the hair, the face and the dash and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
@@ -422,17 +422,24 @@ color = "$shirt"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.small.shape]]                  # the dash's plate, dark, at the bust's lower edge
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
 at = [0, 100]
-size = 20
+size = [52, 26]
 
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [0, 100]
-size = 12
+[[form.small.shape]]                  # the dash, heavier, the one light
+kind = "line"
+from = [-16, 100]
+to = [16, 100]
+stroke = "turquoise"
+stroke_width = 12
+core = "#eafffb"
+core_width = 4
+cap = "round"
+shadow = false
 
 [[form.small.shape]]                  # face
 kind = "rect"
@@ -513,17 +520,24 @@ color = "$shirt"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.mark.shape]]                  # the dash's plate, dark, at the bust's lower edge
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
 at = [0, 100]
-size = 20
+size = [52, 26]
 
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [0, 100]
-size = 12
+[[form.mark.shape]]                  # the dash, heavier, the one light
+kind = "line"
+from = [-16, 100]
+to = [16, 100]
+stroke = "turquoise"
+stroke_width = 16
+core = "#eafffb"
+core_width = 6
+cap = "round"
+shadow = false
 
 [[form.mark.shape]]                  # face
 kind = "rect"

@@ -1,8 +1,9 @@
-# A switch in the neomod manner: a toggle. A putty housing on a slight tilt holds a navy channel, and in it a smaller cream
-# knob standing on its own steel side rests at the left, off, with a steel ring, the O, marked on the dark half to its
-# right; on, the knob runs to the right over the ring, the channel is lit in turquoise and a navy bar, the I, shows
-# on the lit half it left.
-about = "a switch in the Neomod manner: a toggle, a putty housing round a navy channel with a cream knob on its steel side at the left and a ring marked on the dark half, off; on, the knob at its right, the channel lit turquoise and a bar marked on the lit half"
+# A switch in the neomod manner: a toggle. A putty housing holds a navy channel, and in it a smaller cream knob standing
+# on its own steel side rests at the left, off, with a steel ring, the O, marked on the dark half to its right; on, the
+# knob runs to the right over the ring, the channel is lit in turquoise and a navy bar, the I, shows on the lit half it
+# left. Off at rest it has no light, and it has no footing, so its one way is a turn: the whole switch rests turned
+# 12° about its middle, its right end up.
+about = "a switch in the Neomod manner: a toggle resting turned 12°, a putty housing round a navy channel with a cream knob on its steel side at the left and a ring marked on the dark half, off; on, the knob at its right, the channel lit turquoise and a bar marked on the lit half"
 category = "tech"
 label = "switch"
 height = 240
@@ -10,8 +11,9 @@ lines = "scale"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
 
-[group.board]              # the track, and the knob on it
+[group.board]              # the track, and the knob on it, resting turned
 joint = [0, 0]
+tilt = -10
 
 [group.knob]               # the knob, about its own center, resting at the track's left: off
 joint = [-54, 1.9]
@@ -97,19 +99,21 @@ under = 80
 [[form.small.shape]]
 kind = "rect"
 radius = 64
-tilt = -2
+tilt = -12
 color = "plate"
 shadow = false
 at = [0, 0]
+pivot = [0, 0]
 size = [236, 128]
 
 [[form.small.shape]]
 kind = "rect"
 radius = 48
-tilt = -2
+tilt = -12
 color = "hood"
 shadow = false
 at = [0, 0]
+pivot = [0, 0]
 size = [204, 96]
 
 [[form.small.shape]]
@@ -118,21 +122,27 @@ box = [34, 34]
 d = "M 17 0 A 17 17 0 1 0 17 34 A 17 17 0 1 0 17 0 Z M 17 10 A 7 7 0 1 1 17 24 A 7 7 0 1 1 17 10 Z"
 color = "steel"
 shadow = false
-at = [54, -1.9]
+at = [0, 0]
+pivot = [-54, 1.9]
+tilt = -10
 size = [42, 42]
 
 [[form.small.shape]]
 kind = "disc"
 color = "steel"
 shadow = false
-at = [-54, 8.9]
+at = [0, 0]
+pivot = [54, -8.9]
+tilt = -10
 size = 68
 
 [[form.small.shape]]
 kind = "disc"
 color = "cream"
 shadow = false
-at = [-54, 1.9]
+at = [0, 0]
+pivot = [54, -1.9]
+tilt = -10
 size = 68
 
 [form.mark]                # the track and the knob, off, as heavy as they go
@@ -142,15 +152,18 @@ under = 32
 [[form.mark.shape]]
 kind = "rect"
 radius = 66
-tilt = -2
+tilt = -12
 color = "hood"
 shadow = false
 at = [0, 0]
+pivot = [0, 0]
 size = [236, 132]
 
 [[form.mark.shape]]
 kind = "disc"
 color = "cream"
 shadow = false
-at = [-52, 1.8]
+at = [0, 0]
+pivot = [52, -1.8]
+tilt = -10
 size = 84

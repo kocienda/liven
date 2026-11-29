@@ -1,6 +1,7 @@
 # A person in the Neomod manner: a console operator of the period, a maroon jacket cut wide at the shoulder as a
 # sign's board is but no wider than a head and a half, a cream shirt's V and a navy tie, two buttons, navy slacks
-# and black shoes. The one lit part is the top button, a small amber lamp. The head is the one every Neomod
+# and black shoes. Its one way is a dash of neon: a turquoise pocket square, one short tube at the lip of the breast
+# pocket, its one light, the top button left dark. The head is the one every Neomod
 # person shares, with its face:
 # two black eyes under lids of skin, one brow raised, a mouth turned up at one end, each brow, lid and mouth one
 # path so a pose morphs it, the eyes a part of their own so `blink` closes them. Its skin, the face, the neck and
@@ -14,7 +15,7 @@
 # hands' sockets at (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at
 # (0, -46). An arm is written hanging straight down and its rest `tilt`s hang it ten degrees out; the arms stand
 # behind the jacket. `walk` steps toward the right: a leg swings back planted and comes forward with its knee bent.
-about = "a standing person in the Neomod manner: a console operator in a maroon jacket with a lit top button, cream shirt and navy tie, the shared deadpan face"
+about = "a standing person in the Neomod manner: a console operator in a maroon jacket, cream shirt and navy tie, a turquoise pocket square of neon at the lip of his breast pocket, his one light, the shared deadpan face"
 category = "people"
 label = "dude"
 height = 240
@@ -254,7 +255,7 @@ color = "$jacket"
 at = [44, -18]
 size = [24, 60]
 
-# ---- the jacket, the shirt's V and the tie, and the lit badge
+# ---- the jacket, the shirt's V and the tie, the buttons and the pocket square
 
 [[shape]]
 id = "body"
@@ -294,19 +295,44 @@ color = "black"
 at = [0, 34]
 size = 8
 
-[[shape]]                  # the lit part: the jacket's top button, a small brass-bright thing that shines
+[[shape]]                  # the jacket's top button, left dark
 id = "badge-halo"
 like = "halo"
+opacity = 0
 shed_below = 160
 at = [0, 16]
 size = 18
 
 [[shape]]
 id = "badge-lamp"
-like = "lamp"
+kind = "disc"
+color = "#6e5220"
+shadow = false
 shed_below = 160
 at = [0, 16]
 size = 8
+
+[[shape]]                  # the dash: a pocket square of neon at the lip of the breast pocket, its light, then the tube
+kind = "line"
+from = [-38, -8]
+to = [-24, -9]
+stroke = "turquoise"
+stroke_width = 10
+cap = "round"
+opacity = 0.25
+shadow = false
+
+[[shape]]
+id = "tube"
+kind = "line"
+from = [-38, -8]
+to = [-24, -9]
+stroke = "turquoise"
+stroke_width = 4
+core = "#eafffb"
+core_width = 1.5
+cap = "round"
+shadow = false
 
 # ---- the head: the shared head and face, with its one swept piece of hair
 
@@ -368,8 +394,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the jacket cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the jacket cut on its tilt, and the dash drawn heavier
+# than in the full form; the mark keeps the hair, the face and the dash and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
@@ -385,17 +411,24 @@ color = "$jacket"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.small.shape]]                  # the breast pocket, dark
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
-at = [0, 70]
-size = 20
+at = [-56, 54]
+size = [44, 22]
 
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [0, 70]
-size = 12
+[[form.small.shape]]                  # the dash, the pocket square, the one light
+kind = "line"
+from = [-70, 52]
+to = [-42, 50]
+stroke = "turquoise"
+stroke_width = 11
+core = "#eafffb"
+core_width = 4
+cap = "round"
+shadow = false
 
 [[form.small.shape]]                  # face
 kind = "rect"
@@ -460,17 +493,24 @@ color = "$jacket"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.mark.shape]]                  # the breast pocket, dark
+kind = "rect"
+radius = 8
 shadow = false
 color = "hood"
-at = [0, 70]
-size = 20
+at = [-54, 52]
+size = [56, 28]
 
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [0, 70]
-size = 12
+[[form.mark.shape]]                  # the dash, the pocket square, as heavy as it goes
+kind = "line"
+from = [-72, 50]
+to = [-36, 48]
+stroke = "turquoise"
+stroke_width = 16
+core = "#eafffb"
+core_width = 6
+cap = "round"
+shadow = false
 
 [[form.mark.shape]]                  # face
 kind = "rect"

@@ -1,6 +1,7 @@
 # A warning in the neomod manner: a roadside caution sign, a yellow enamel triangle on its base, cut a little out of
-# true, with a black exclamation mark whose dot is a red lamp in a black bezel, the sign's one light.
-about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark whose dot is a red lamp in a black bezel"
+# true, with a black exclamation mark whose dot is a red lamp in a black bezel, the sign's one light. The dot is the
+# lamp the sign already has, drawn large enough to read at 64 px, with the bar heavier to match.
+about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark whose dot is a large red lamp in a black bezel"
 category = "signs"
 label = "warning"
 height = 240
@@ -35,6 +36,11 @@ kind = "disc"
 color = { stops = [[0, "#ffe1d6"], [0.55, "#e2262c"], [1, "#9a1418"]], radial = true }
 shadow = false
 
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e2262c66"], [1, "#e2262c00"]], radial = true }
+
 # ---- the rig, in the prop's own space, the triangle's box centered on the origin
 
 [group.board]              # the triangle
@@ -62,21 +68,27 @@ like = "board"
 [[shape]]                  # the bar
 in = "mark"
 like = "bar"
-stroke_width = 28
-d = "M 120 84 L 120 136"
+stroke_width = 30
+d = "M 120 78 L 120 130"
 
-[[shape]]                  # the dot: the bezel, then its lamp
+[[shape]]                  # the dot: the bezel, its halo, then its lamp
 in = "mark"
 like = "bezel"
-at = [0, 72]
-size = 36
+at = [0, 74]
+size = 48
+
+[[shape]]
+in = "mark"
+like = "halo"
+at = [0, 74]
+size = 60
 
 [[shape]]
 id = "lamp"
 in = "mark"
 like = "lamp"
-at = [0, 72]
-size = 22
+at = [0, 74]
+size = 34
 
 [form.small]               # the board, a heavier bar and a larger lamp, with no shadow
 height = 240
@@ -88,18 +100,18 @@ shadow = false
 
 [[form.small.shape]]
 like = "bar"
-stroke_width = 34
-d = "M 120 86 L 120 126"
+stroke_width = 36
+d = "M 120 82 L 120 124"
 
 [[form.small.shape]]
 like = "bezel"
-at = [0, 75]
-size = 44
+at = [0, 76]
+size = 56
 
 [[form.small.shape]]
 like = "lamp"
-at = [0, 75]
-size = 30
+at = [0, 76]
+size = 42
 
 [form.mark]                # the board, the bar and the lamp as large as they go
 height = 240
@@ -112,14 +124,14 @@ shadow = false
 [[form.mark.shape]]
 like = "bar"
 stroke_width = 40
-d = "M 120 86 L 120 124"
+d = "M 120 84 L 120 122"
 
 [[form.mark.shape]]
 like = "bezel"
-at = [0, 76]
-size = 46
+at = [0, 77]
+size = 58
 
 [[form.mark.shape]]
 like = "lamp"
-at = [0, 76]
-size = 34
+at = [0, 77]
+size = 46

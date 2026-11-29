@@ -1,7 +1,7 @@
 # The boy in Neomod: the shared head and face at the adults' size, stood 40 lower on a smaller body, so the head
 # is large for it, as a child's is. A red tee striped across in cream, with short sleeves over bare arms, blue
-# shorts, bare legs and cream sneakers, brass hair with a cowlick and freckles on the cheeks. Its lit part is a
-# round pin on the chest, a small amber lamp. The arms hang a little out from the sides.
+# shorts, bare legs and cream sneakers, brass hair with a cowlick and freckles on the cheeks. Its one way is a
+# turn, the head cocked, and nothing is lit. The arms hang a little out from the sides.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. The shoulders at (±36, 8), the elbows at
 # (±36, 38), the hands' sockets at (±36, 66), the hips at (±13, 62), the knees at (±13, 94), the ankles at (±13, 110), the neck at (0, -6); the head's shapes are
@@ -9,7 +9,7 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing boy in the Neomod manner: the shared head on a small body, a red tee striped in cream with a lit pin, blue shorts, brass hair with a cowlick, freckles, arms down"
+about = "a standing boy in the Neomod manner: the shared head on a small body, a red tee striped in cream, blue shorts, brass hair with a cowlick, freckles, the head cocked, arms down"
 category = "people"
 label = "boy"
 height = 240
@@ -96,6 +96,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -6]
+tilt = 13
 
 [group.eyes]
 joint = [0, -36]
@@ -108,7 +109,7 @@ arm-left = { tilt = 10 }
 forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = -6 }
+head = { tilt = 11 }
 mouth = { d = "M 110 99 Q 120 106 132 95 L 134 96 Q 122 110 110 102 Z" }
 
 [pose.hips]
@@ -116,7 +117,7 @@ arm-left = { tilt = 55 }
 forearm-left = { tilt = -95 }
 arm-right = { tilt = -55 }
 forearm-right = { tilt = 95 }
-head = { tilt = 0 }
+head = { tilt = 13 }
 mouth = { d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z" }
 
 # ---- gestures
@@ -284,7 +285,7 @@ color = "$shirt"
 at = [36, 16]
 size = [26, 28]
 
-# ---- the tee and its lit toy badge
+# ---- the tee
 
 [[shape]]
 id = "body"
@@ -301,20 +302,6 @@ id = "stripes"
 like = "cut"
 d = "M 83 140 H 157 V 146 H 83 Z M 85 156 H 155 V 162 H 85 Z M 87 172 H 153 V 178 H 87 Z"
 color = "cream"
-
-[[shape]]                  # the lit part: a round pin on the chest that shines
-id = "badge-halo"
-like = "halo"
-shed_below = 160
-at = [-18, 13]
-size = 18
-
-[[shape]]
-id = "badge-lamp"
-like = "lamp"
-shed_below = 160
-at = [-18, 13]
-size = 8
 
 # ---- the head: the shared head and face moved down 40, brass hair with a cowlick
 
@@ -391,8 +378,8 @@ in = "head"
 d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the shirt cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the shirt cut on its tilt, its turn kept as it is in the
+# full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -408,23 +395,13 @@ color = "$shirt"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [-40, 48]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [-40, 48]
-size = 12
-
 [[form.small.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = 13
 size = [81.2, 92.8]
 shadow = false
 
@@ -433,7 +410,9 @@ kind = "path"
 box = [66, 30]
 d = "M 0 30 Q 0 2 30 0 Q 60 -2 66 20 L 66 30 Q 48 14 26 18 Q 8 21 0 30 Z"
 color = "brass"
-at = [0, -71.9]
+at = [0, 6]
+pivot = [0, 77.9]
+tilt = 13
 size = [89.9, 43.5]
 shadow = false
 
@@ -441,7 +420,9 @@ shadow = false
 like = "cut"
 d = "M 112 42 Q 110 30 122 28 Q 118 34 120 42 Z"
 color = "brass"
-at = [0, 20.9]
+at = [0, 6]
+pivot = [0, -14.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -449,7 +430,9 @@ shadow = false
 kind = "disc"
 each = 2
 color = "black"
-at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
+tilt = 13
 size = 13.05
 shadow = false
 
@@ -457,7 +440,9 @@ shadow = false
 like = "cut"
 d = "M 102.5 84 H 113.5 V 79 H 102.5 Z M 126.5 84 H 137.5 V 79 H 126.5 Z"
 color = "$skin"
-at = [0, 20.9]
+at = [0, 6]
+pivot = [0, -14.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -465,7 +450,9 @@ shadow = false
 like = "cut"
 d = "M 101 77 L 115 76 L 115 73 L 101 74 Z M 125 73 L 139 70 L 139 67 L 125 70 Z"
 color = "black"
-at = [0, 20.9]
+at = [0, 6]
+pivot = [0, -14.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -473,7 +460,9 @@ shadow = false
 like = "cut"
 d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z"
 color = "black"
-at = [0, 20.9]
+at = [0, 6]
+pivot = [0, -14.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -491,23 +480,13 @@ color = "$shirt"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [-40, 48]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [-40, 48]
-size = 12
-
 [[form.mark.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = 13
 size = [81.2, 92.8]
 shadow = false
 
@@ -516,7 +495,9 @@ kind = "path"
 box = [66, 30]
 d = "M 0 30 Q 0 2 30 0 Q 60 -2 66 20 L 66 30 Q 48 14 26 18 Q 8 21 0 30 Z"
 color = "brass"
-at = [0, -71.9]
+at = [0, 6]
+pivot = [0, 77.9]
+tilt = 13
 size = [89.9, 43.5]
 shadow = false
 
@@ -524,6 +505,8 @@ shadow = false
 like = "cut"
 d = "M 112 42 Q 110 30 122 28 Q 118 34 120 42 Z"
 color = "brass"
-at = [0, 20.9]
+at = [0, 6]
+pivot = [0, -14.9]
+tilt = 13
 size = [348, 348]
 shadow = false

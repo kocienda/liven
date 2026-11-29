@@ -1,13 +1,14 @@
 # The neighbor man in Neomod: the dude's body and head in a blue V-neck sweater with a cream shirt and its open
 # neck in the V, bakelite slacks, black shoes, bakelite hair in one piece swept the other way, a black watch band
-# at the right wrist whose face is the one lit part, a small amber lamp. He stands with both hands on the hips.
+# at the right wrist with a short tube of turquoise neon along it, his one way, a dash. He stands with both hands
+# on the hips.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46). Its rest is the hips pose.
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing man, a neighbor, in the Neomod manner: a blue V-neck sweater over a cream shirt, brown slacks, brown swept hair, a watch with a lit face, hands on the hips"
+about = "a standing man, a neighbor, in the Neomod manner: a blue V-neck sweater over a cream shirt, brown slacks, brown swept hair, a watch band of turquoise neon, hands on the hips"
 category = "people"
 label = "neighbor-man"
 height = 240
@@ -238,21 +239,29 @@ color = "black"
 at = [44, 38]
 size = [24, 8]
 
-[[shape]]                  # the lit part: the watch's face, a small thing that shines
-id = "yoke-halo"
+[[shape]]                  # the dash: a tube of neon along the watch's black band, its light, then the tube
 in = "forearm-right"
-like = "halo"
-shed_below = 160
-at = [44, 38]
-size = 18
+kind = "line"
+from = [36, 38]
+to = [52, 38]
+stroke = "turquoise"
+stroke_width = 11
+cap = "round"
+opacity = 0.25
+shadow = false
 
 [[shape]]
-id = "yoke-lamp"
+id = "watch-tube"
 in = "forearm-right"
-like = "lamp"
-shed_below = 160
-at = [44, 38]
-size = 8
+kind = "line"
+from = [36, 38]
+to = [52, 38]
+stroke = "turquoise"
+stroke_width = 4.5
+core = "#eafffb"
+core_width = 1.6
+cap = "round"
+shadow = false
 
 [[shape]]
 id = "hand-right-piece"
@@ -362,8 +371,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the sweater cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the sweater cut on its tilt, and the dash drawn heavier
+# than in the full form; the mark keeps the hair, the face and the dash and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
@@ -379,17 +388,24 @@ color = "$sweater"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.small.shape]]                  # the dash's plate, dark, at the bust's lower edge
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
-at = [-78, 96]
-size = 20
+at = [-72, 96]
+size = [52, 26]
 
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [-78, 96]
-size = 12
+[[form.small.shape]]                  # the dash, heavier, the one light
+kind = "line"
+from = [-88, 96]
+to = [-56, 96]
+stroke = "turquoise"
+stroke_width = 12
+core = "#eafffb"
+core_width = 4
+cap = "round"
+shadow = false
 
 [[form.small.shape]]                  # face
 kind = "rect"
@@ -454,17 +470,24 @@ color = "$sweater"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.mark.shape]]                  # the dash's plate, dark, at the bust's lower edge
+kind = "rect"
+radius = 6
 shadow = false
 color = "hood"
-at = [-78, 96]
-size = 20
+at = [-72, 96]
+size = [52, 26]
 
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [-78, 96]
-size = 12
+[[form.mark.shape]]                  # the dash, heavier, the one light
+kind = "line"
+from = [-88, 96]
+to = [-56, 96]
+stroke = "turquoise"
+stroke_width = 16
+core = "#eafffb"
+core_width = 6
+cap = "round"
+shadow = false
 
 [[form.mark.shape]]                  # face
 kind = "rect"

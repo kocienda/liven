@@ -1,7 +1,8 @@
 # A brain in the neomod manner, in profile facing left: a rose enamel cerebrum whose bumps part at the notches its maroon
 # folds run in from, a maroon cerebellum tucked under its back and a steel stem under it, each throwing the hard
-# shadow. Pose `lit` is a mind at work: its folds lit amber tubes.
-about = "a brain in the Neomod manner: in profile facing left, a rose enamel cerebrum whose bumps part at the notches its maroon folds run in from, a maroon cerebellum tucked under its back and a steel stem under it; lit, its folds are lit amber"
+# shadow. It has no footing and no light at rest, so its one way is a turn: it rests turned 16° about the box's
+# center, its brow up. Pose `lit` is a mind at work: its folds lit amber tubes.
+about = "a brain in the Neomod manner: in profile facing left and turned 16° with its brow up, a rose enamel cerebrum whose bumps part at the notches its maroon folds run in from, a maroon cerebellum tucked under its back and a steel stem under it; lit, its folds are lit amber"
 category = "tech"
 label = "brain"
 height = 240
@@ -40,8 +41,9 @@ d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 22 104 C 38 1
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
-[group.mark]               # the whole brain
+[group.mark]               # the whole brain, resting turned
 joint = [0, 0]
+tilt = 16
 
 [pose.lit]                 # a mind at work: its folds lit amber
 folds-lit = { opacity = 1 }
@@ -99,21 +101,33 @@ under = 80
 
 [[form.small.shape]]
 like = "stem"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 color = "steel"
 shadow = false
 
 [[form.small.shape]]
 like = "cerebellum"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 color = "maroon"
 shadow = false
 
 [[form.small.shape]]
 like = "outline"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 color = "rose"
 shadow = false
 
 [[form.small.shape]]
 like = "fold"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 stroke = "maroon"
 stroke_width = 14
 d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 110 28 C 98 48 128 58 116 80 C 112 90 118 98 126 100"
@@ -124,17 +138,26 @@ under = 32
 
 [[form.mark.shape]]
 like = "piece"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 color = "steel"
 shadow = false
 d = "M 150 172 L 166 172 L 167 194 Q 158 198 150 194 Z"
 
 [[form.mark.shape]]
 like = "outline"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 color = "rose"
 shadow = false
 
 [[form.mark.shape]]
 like = "fold"
+at = [0, 0]
+pivot = [0, 0]
+tilt = 16
 stroke = "maroon"
 stroke_width = 22
 d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112"

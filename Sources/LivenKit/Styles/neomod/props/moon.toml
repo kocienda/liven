@@ -1,6 +1,7 @@
-# A moon in the neomod manner: a crescent alone in pale enamel, its horns up and to the right, lit from within as a
-# lamp is, and throwing the hard shadow. The crescent is the thing and its one lit part.
-about = "a moon in the Neomod manner: a crescent alone, its horns up and to the right, in pale enamel lit from within, throwing the hard shadow"
+# A moon in the neomod manner: a crescent alone, its horns up and to the right, painted with a lamp's amber gradient,
+# hot at its inner edge, over a halo of the same crescent drawn wider and nearly clear, and throwing the hard shadow.
+# The crescent is the thing and its one lit part: a sign lit where it is a light, as the bolt is.
+about = "a moon in the Neomod manner: a crescent alone, its horns up and to the right, lit with a lamp's amber gradient over a halo, throwing the hard shadow"
 category = "signs"
 label = "moon"
 height = 240
@@ -15,9 +16,14 @@ at = [0, 0]
 size = [240, 240]
 d = "M 97.77 30.61 A 96 96 0 1 0 213.39 146.23 A 82 82 0 1 1 97.77 30.61 Z"
 
-[template.lit]             # the crescent's enamel, lit from its outer edge
+[template.lit]             # the crescent's enamel, a lamp's gradient from the box's center, hot at the inner edge
 like = "piece"
-color = { stops = [[0, "#fffaea"], [0.6, "#f6e7b8"], [1, "#e7c873"]], radial = true }
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]            # the halo, the same crescent drawn wider about the box's center, nearly clear
+like = "piece"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -35,14 +41,20 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 1.2
 mark = { at = 0, dur = 1.2, tilt = 8, wave = "swing", count = 2 }
 
-# ---- the shape
+# ---- the shapes: the halo, then the lit crescent over it
+
+[[shape]]
+id = "halo"
+in = "mark"
+like = "halo"
+size = [276, 276]
 
 [[shape]]
 id = "crescent"
 in = "mark"
 like = "lit"
 
-[form.small]               # the crescent fuller, no shadow
+[form.small]               # the crescent fuller, lit, with no halo or shadow
 height = 240
 under = 80
 

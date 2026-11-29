@@ -1,14 +1,15 @@
 # The gal in Neomod: the dude's pair, a young woman in a yellow sweater cut on the tilt, its crew neck rimmed in
 # navy and its ribbed hem a band of brass, blue jeans and cream sneakers, black hair swept across the brow and
-# tied back in a ponytail that swings out past her right ear. Her lit part is the bead on the red hair tie, a
-# small amber lamp. She stands with both arms hanging, the head tipped.
+# tied back in a ponytail that swings out past her right ear, the bead on its red hair tie left dark. Her one way
+# is a dash of neon: a pink necklace, one short tube hung under the sweater's navy neck, her one light. She stands
+# with both arms hanging, the head tipped.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing young woman in the Neomod manner: a yellow sweater, blue jeans, cream sneakers, a black ponytail with a lit hair tie, arms down"
+about = "a standing young woman in the Neomod manner: a yellow sweater, blue jeans, cream sneakers, a black ponytail, arms down, and a pink necklace of neon under the sweater's neck, her one light"
 category = "people"
 label = "gal"
 height = 240
@@ -250,7 +251,7 @@ color = "$top"
 at = [44, -18]
 size = [22, 60]
 
-# ---- the sweater, its navy neck and the lit pendant
+# ---- the sweater, its navy neck and its hem
 
 [[shape]]
 id = "body"
@@ -326,6 +327,7 @@ size = 10
 id = "pendant-halo"
 in = "head"
 like = "halo"
+opacity = 0
 shed_below = 160
 at = [30, -100]
 size = 18
@@ -333,10 +335,32 @@ size = 18
 [[shape]]
 id = "pendant-lamp"
 in = "head"
-like = "lamp"
+kind = "disc"
+color = "#6e5220"
+shadow = false
 shed_below = 160
 at = [30, -100]
 size = 7
+
+[[shape]]                  # the dash: a necklace of neon hung under the navy neck, its light, then the tube
+like = "cut"
+d = "M 106 90 Q 120 104 134 90"
+stroke = "pink"
+stroke_width = 11
+cap = "round"
+opacity = 0.25
+shadow = false
+
+[[shape]]
+id = "tube"
+like = "cut"
+d = "M 106 90 Q 120 104 134 90"
+stroke = "pink"
+stroke_width = 4.5
+core = "#fff0f4"
+core_width = 1.6
+cap = "round"
+shadow = false
 
 [[shape]]
 id = "eye"
@@ -369,8 +393,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the top cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the top cut on its tilt, and the dash drawn heavier
+# than in the full form; the mark keeps the hair, the face and the dash and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
@@ -412,6 +436,19 @@ at = [0, -71.9]
 size = [92.8, 43.5]
 shadow = false
 
+[[form.small.shape]]                  # the necklace, heavier, the one light
+kind = "path"
+box = [60, 20]
+d = "M 0 0 Q 30 20 60 0"
+stroke = "pink"
+stroke_width = 11
+core = "#fff0f4"
+core_width = 4
+cap = "round"
+shadow = false
+at = [0, 20]
+size = [60, 20]
+
 [[form.small.shape]]                  # hair-tie
 kind = "disc"
 color = "red"
@@ -419,8 +456,9 @@ at = [43.5, -66.1]
 size = 14.5
 shadow = false
 
-[[form.small.shape]]                  # pendant-lamp
-like = "lamp"
+[[form.small.shape]]                  # pendant-lamp, dark: the dash is the light
+kind = "disc"
+color = "#6e5220"
 at = [43.5, -66.1]
 size = 10.15
 shadow = false
@@ -504,8 +542,22 @@ at = [43.5, -66.1]
 size = 14.5
 shadow = false
 
-[[form.mark.shape]]                  # pendant-lamp
-like = "lamp"
+[[form.mark.shape]]                  # pendant-lamp, dark: the dash is the light
+kind = "disc"
+color = "#6e5220"
 at = [43.5, -66.1]
 size = 10.15
 shadow = false
+
+[[form.mark.shape]]                  # the necklace, as heavy as it goes, the one light
+kind = "path"
+box = [64, 22]
+d = "M 0 0 Q 32 22 64 0"
+stroke = "pink"
+stroke_width = 16
+core = "#fff0f4"
+core_width = 6
+cap = "round"
+shadow = false
+at = [0, 22]
+size = [64, 22]

@@ -1,5 +1,5 @@
 # The lady in Neomod: a green dress with a V neckline, fitted at the waist and cut wide at the hem, short sleeves
-# over bare arms, a fine cream necklace into the V with a pendant, the one lit part, a small amber lamp; bare legs
+# over bare arms, a necklace that is her one way, a dash, a short pink tube hung round the neck; bare legs
 # and black shoes, a black bob behind the shared face with a fringe across its brow. She stands with the left
 # hand on the hip and the head tipped.
 #
@@ -8,7 +8,7 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing person in the Neomod manner: a green V-neck dress, a necklace with a lit pendant, bare arms, a black bob, a hand on the hip"
+about = "a standing person in the Neomod manner: a green V-neck dress, a necklace of pink neon, bare arms, a black bob, a hand on the hip"
 category = "people"
 label = "lady"
 height = 240
@@ -268,7 +268,7 @@ color = "$dress"
 at = [44, -28]
 size = [28, 34]
 
-# ---- the dress, its neckline, the necklace and its lit pendant
+# ---- the dress, its neckline and the lit necklace
 
 [[shape]]
 id = "body"
@@ -290,30 +290,31 @@ color = "$skin"
 at = [0, 0]
 size = [200, 240]
 
-[[shape]]                  # the necklace, a fine cream chain down into the V
-id = "collar"
+[[shape]]                  # the dash: the necklace, a tube of neon hung round the neck, its light, then the tube
 kind = "path"
+box = [32, 12]
+d = "M 0 0 Q 16 14 32 0"
+stroke = "pink"
+stroke_width = 11
+cap = "round"
+opacity = 0.25
 shadow = false
-shed_below = 160
-box = [240, 240]
-d = "M 106 77 L 120 96 L 134 77 L 136 77 L 120 99 L 104 77 Z"
-color = "cream"
-at = [0, 0]
-size = [200, 240]
-
-[[shape]]                  # the lit part: the necklace's pendant, a small thing that shines
-id = "plate-halo"
-like = "halo"
-shed_below = 160
-at = [0, -20]
-size = 18
+at = [0, -40]
+size = [32, 12]
 
 [[shape]]
-id = "plate-lamp"
-like = "lamp"
-shed_below = 160
-at = [0, -20]
-size = 8
+id = "collar"
+kind = "path"
+box = [32, 12]
+d = "M 0 0 Q 16 14 32 0"
+stroke = "pink"
+stroke_width = 4.5
+core = "#fff0f4"
+core_width = 1.6
+cap = "round"
+shadow = false
+at = [0, -40]
+size = [32, 12]
 
 # ---- the head: the bob behind, the shared face, the fringe over it
 
@@ -384,8 +385,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the dress cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the dress cut on its tilt, and the dash drawn heavier
+# than in the full form; the mark keeps the hair, the face and the dash and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
@@ -401,17 +402,18 @@ color = "$dress"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.small.shape]]                  # the necklace, heavier, the one light
+kind = "path"
+box = [60, 20]
+d = "M 0 0 Q 30 20 60 0"
+stroke = "pink"
+stroke_width = 12
+core = "#fff0f4"
+core_width = 4.5
+cap = "round"
 shadow = false
-color = "hood"
-at = [0, 40]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [0, 40]
-size = 12
+at = [0, 22]
+size = [60, 20]
 
 [[form.small.shape]]                  # bob
 kind = "rect"
@@ -484,17 +486,18 @@ color = "$dress"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
+[[form.mark.shape]]                  # the necklace, heavier, the one light
+kind = "path"
+box = [64, 20]
+d = "M 0 0 Q 32 20 64 0"
+stroke = "pink"
+stroke_width = 16
+core = "#fff0f4"
+core_width = 6
+cap = "round"
 shadow = false
-color = "hood"
-at = [0, 40]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [0, 40]
-size = 12
+at = [0, 22]
+size = [64, 20]
 
 [[form.mark.shape]]                  # bob
 kind = "rect"

@@ -1,52 +1,39 @@
-# A shopping cart in profile in the neomod manner: an open steel wire basket wider at its top, a few thin wires across
-# it, its handle rising back to a red grip, on a steel frame over two black wheels on brass hubs, and an amber
-# reflector lit on a black plate at the basket's front foot, its one lit part. It reads apart from `crate` and `trash`
-# by its open wire and its wheels.
-about = "a shopping cart in profile in the Neomod manner: an open steel wire basket wider at its top, its handle rising back to a red grip, on two black wheels with brass hubs, an amber reflector lit at its front; what it holds rides in the basket"
+# A shopping cart in profile in the neomod manner: a solid red tub cut on a tilt, its open top rising toward the
+# front and its front leaning out, its floor level, three ribs pressed into it, and a navy rim band along its top
+# that carries its one light, a pink tube the length of the rim. Its handle rises back to a black grip, and it
+# stands level, a steel chassis on two black wheels side by side on one line, with brass hubs. It reads apart from
+# `crate` and `trash` by its handle and its wheels. Every path is written in the 240 box, at the origin.
+about = "a shopping cart in profile in the Neomod manner: a red tub cut on a tilt, its top rising to the front, a navy rim along its top lit by a pink tube, its handle rising back, on a steel chassis and two black wheels with brass hubs; what it holds rides in the tub"
 category = "things"
 label = "cart"
 height = 240
 lines = "scale"
 
-[template.piece]           # a wire drawn by its outline, in the 240 box
+[template.whole]
 kind = "path"
-shadow = false
-color = "steel"
 box = [240, 240]
-at = [0, 0]
-size = [240, 240]
 
-[template.bar]             # a straight wire
-kind = "rect"
+[template.rim]             # the tube's line along the rim
+kind = "line"
+from = [-52, -42]
+to = [90, -56]
+stroke = "pink"
+cap = "round"
 shadow = false
-radius = 2
-color = "steel"
-
-[template.wheel]           # a wheel, turned about its own middle
-kind = "disc"
-color = "black"
-size = 30
-
-[template.hub]
-kind = "rect"
-shadow = false
-radius = 2
-color = "brass"
-size = [16, 5]
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, facing right
 
-[group.back]               # the basket, its handle and the frame under it
+[group.back]               # the tub, its rim and light, its handle and the chassis under it
 joint = [0, 0]
 
-[group.wheels]             # the two wheels, under the frame
-joint = [0, 84]
+[group.wheels]             # the two wheels, under the chassis
+joint = [0, 78]
 
-[slot.inside]              # what a scene puts in the cart: in the basket, behind its wires
-at = [6, -12]
+[slot.inside]              # what a scene puts in the cart: in the tub, behind its front, showing over the rim
+at = [18, -72]
 size = [120, 60]
 in = "back"
-after = "edge-back"
+after = "chassis"
 
 [gesture.shake]            # a short shake from side to side, the whole cart together
 span = 0.6
@@ -62,180 +49,222 @@ wheel-front = { at = 0, dur = 1, tilt = 110 }
 hub-back = { at = 0, dur = 1, tilt = 110 }
 hub-front = { at = 0, dur = 1, tilt = 110 }
 
-# ---- the shapes, back to front: the basket's back edge, then what fills it, the wires over it, the handle, the frame and the wheels
+# ---- the shapes, back to front: the handle, the grip, the chassis, what fills the tub, the tub, its rim and light,
+# then the wheels
 
-[[shape]]                  # the basket's back edge
-id = "edge-back"
-in = "back"
-like = "piece"
-d = "M 39 70 H 45 L 75 150 H 69 Z"
-
-[[shape]]                  # its front edge
-id = "edge-front"
-in = "back"
-like = "piece"
-d = "M 207 70 H 213 L 193 150 H 187 Z"
-
-[[shape]]                  # the top rail
-id = "rail"
-in = "back"
-like = "bar"
-radius = 4
-at = [6, -50]
-size = [172, 8]
-
-[[shape]]                  # the bottom rail
-id = "floor"
-in = "back"
-like = "bar"
-at = [11, 30]
-size = [124, 6]
-
-[[shape]]                  # the mesh: a few thin wires down
-id = "mesh-down"
-in = "back"
-like = "bar"
-radius = 1.5
-each = 4
-at = ["= -30 + i * 30", -10]
-size = [4, 80]
-
-[[shape]]                  # and two across
-id = "mesh-across"
-in = "back"
-like = "bar"
-radius = 1.5
-each = 2
-at = ["= 7.5 + i * 2", "= -23 + i * 27"]
-size = ["= 151 - i * 16", 4]
-
-[[shape]]                  # the handle, rising back from the rail
+[[shape]]                  # the handle, rising back from the tub
 id = "handle"
 in = "back"
-like = "piece"
-d = "M 39 71 L 45 69 L 29 37 L 23 39 Z"
+like = "whole"
+d = "M 52 88 L 30 44 L 10 42"
+stroke = "steel"
+stroke_width = 11
+cap = "round"
+join = "round"
+at = [0, 0]
+size = [240, 240]
 
-[[shape]]                  # its grip
+[[shape]]                  # the grip
 id = "grip"
 in = "back"
-like = "bar"
+kind = "rect"
 radius = 6
-shadow = true
-color = "red"
-tilt = 22
-at = [-96, -84]
-size = [32, 13]
+color = "black"
+tilt = 6
+at = [-106, -78]
+size = [30, 16]
 
-[[shape]]                  # the frame under the basket, down to the wheels
-id = "frame"
+[[shape]]                  # the chassis under the tub
+id = "chassis"
 in = "back"
-like = "piece"
-d = "M 79 156 H 85 L 87 182 H 81 Z M 177 156 H 183 L 175 182 H 169 Z"
+like = "whole"
+d = "M 60 168 L 216 168 L 216 182 L 60 182 Z"
+radius = 6
+color = "steel"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tub, its top rising toward the front, its front leaning out
+id = "tub"
+in = "back"
+like = "whole"
+d = "M 44 78 L 232 60 L 204 170 L 74 170 Z"
+radius = 14
+color = "red"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # three ribs pressed into the tub, on its lean
+id = "ribs"
+in = "back"
+like = "whole"
+d = "M 106 106 L 110 156 M 146 102 L 148 156 M 186 98 L 182 156"
+stroke = "maroon"
+stroke_width = 9
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the rim band the light sits on
+id = "rim"
+in = "back"
+like = "whole"
+d = "M 42 76 L 234 58 L 228 86 L 48 100 Z"
+radius = 8
+color = "hood"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tube's light, twice, then the tube
+in = "back"
+like = "rim"
+stroke_width = 30
+opacity = 0.16
 
 [[shape]]
-id = "frame-base"
 in = "back"
-like = "bar"
-at = [8, 62]
-size = [98, 6]
+like = "rim"
+stroke_width = 20
+opacity = 0.3
 
-[[shape]]                  # the black plate at the basket's front foot
-id = "plate"
+[[shape]]
+id = "tube"
 in = "back"
-kind = "rect"
-radius = 4
-color = "black"
-tilt = -6
-at = [74, 22]
-size = [26, 18]
+like = "rim"
+stroke_width = 10
+core = "#fff0f4"
+core_width = 4
 
-[[shape]]                  # the reflector's light
-in = "back"
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-at = [74, 22]
-size = 40
-
-[[shape]]                  # the reflector, lit
-id = "reflector"
-in = "back"
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-at = [74, 22]
-size = 12
-
-[[shape]]                  # the back wheel
+[[shape]]
 id = "wheel-back"
 in = "wheels"
-like = "wheel"
-at = [-36, 84]
+kind = "disc"
+color = "black"
+at = [-34, 78]
+size = 36
 
 [[shape]]
 id = "hub-back"
 in = "wheels"
-like = "hub"
-at = [-36, 84]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [-34, 78]
+size = 12
 
-[[shape]]                  # the front wheel
+[[shape]]
 id = "wheel-front"
 in = "wheels"
-like = "wheel"
-at = [52, 84]
+kind = "disc"
+color = "black"
+at = [66, 78]
+size = 36
 
 [[shape]]
 id = "hub-front"
 in = "wheels"
-like = "hub"
-at = [52, 84]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [66, 78]
+size = 12
 
-# ---- the small and mark forms, heavier: the basket as one piece, its handle and grip, and the wheels
-
-[form.small]               # the basket, the handle, the grip and the wheels
+[form.small]               # the tub, its rim and the tube heavier and unhaloed, the handle and two wheels
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "piece"
-d = "M 36 62 H 214 L 192 152 H 68 Z"
+like = "whole"
+d = "M 52 92 L 28 42 L 6 40"
+stroke = "steel"
+stroke_width = 14
+cap = "round"
+join = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
 
 [[form.small.shape]]
-like = "piece"
-d = "M 33 63 L 41 59 L 25 27 L 17 31 Z"
-
-[[form.small.shape]]
-like = "bar"
-radius = 8
+like = "whole"
+d = "M 40 74 L 236 56 L 206 178 L 70 178 Z"
+radius = 16
 color = "red"
-tilt = 22
-at = [-100, -94]
-size = [36, 16]
+shadow = false
+at = [0, 0]
+size = [240, 240]
 
 [[form.small.shape]]
-like = "wheel"
-size = 40
-at = [-38, 84]
+like = "whole"
+d = "M 38 70 L 238 52 L 230 92 L 46 108 Z"
+radius = 10
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [240, 240]
 
 [[form.small.shape]]
-like = "wheel"
-size = 40
-at = [52, 84]
+like = "rim"
+from = [-58, -40]
+to = [94, -54]
+stroke_width = 20
+core = "#fff0f4"
+core_width = 7
 
-[form.mark]                # the basket and the wheels, as large as they go
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-34, 84]
+size = 48
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [66, 84]
+size = 48
+
+[form.mark]                # the tub, its rim and the wheels, as large as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "piece"
-d = "M 26 50 H 224 L 198 158 H 64 Z"
+like = "whole"
+d = "M 26 60 L 238 40 L 208 184 L 66 184 Z"
+radius = 18
+color = "red"
+shadow = false
+at = [0, 0]
+size = [240, 240]
 
 [[form.mark.shape]]
-like = "wheel"
-size = 54
-at = [-40, 82]
+like = "whole"
+d = "M 24 56 L 240 36 L 232 84 L 32 104 Z"
+radius = 12
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]                  # the tube along the rim, as heavy as it goes, the one light
+like = "rim"
+from = [-80, -46]
+to = [104, -64]
+stroke_width = 24
+core = "#fff0f4"
+core_width = 9
 
 [[form.mark.shape]]
-like = "wheel"
-size = 54
-at = [52, 82]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-40, 86]
+size = 56
+
+[[form.mark.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [68, 86]
+size = 56

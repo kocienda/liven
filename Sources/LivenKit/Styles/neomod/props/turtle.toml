@@ -1,4 +1,4 @@
-about = "a turtle in the Neomod manner: in profile on four short legs, a blue shell with a brass rim, a plate head and legs, a lit amber eye; it crawls"
+about = "a turtle in the Neomod manner: in profile on four short legs, a blue shell with a brass rim, a plate head cocked up on its neck, its one way, a black eye, plate legs; it crawls"
 category = "animals"
 label = "turtle"
 height = 240
@@ -8,8 +8,9 @@ lines = "scale"
 # legs under a high shell. The shell is a blue dome, its body color, with the seams of its plates painted on in navy,
 # and under it a brass rim, its one accent. The head comes out from under the front of the shell on a long neck, the
 # legs are short plate columns with a foot turned forward, and a little pointed tail shows at the back; the far legs
-# are black, behind the near ones. Its lit part is its eye: an amber lamp in a black bezel. Every part casts the one
-# hard shadow straight down.
+# are black, behind the near ones. Its eye is a black disc, no light, so its one way is a turn: the head rests
+# cocked 22° up at the root of the neck, and every pose and gesture plays from it. Every part casts the one hard
+# shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the turtle. Each leg turns at its top, under the rim, its foot 32 below; the
@@ -28,18 +29,6 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-# ---- the parts
-
 [group.body]               # stands on the ground under the middle of the turtle
 joint = [0, 94]
 
@@ -57,6 +46,7 @@ in = "body"
 
 [group.head]               # the root of the neck, under the front of the shell
 joint = [50, 56]
+tilt = -22
 in = "body"
 
 [group.eyes]
@@ -74,7 +64,7 @@ in = "body"
 # ---- poses and gestures
 
 [pose.alert]               # the head raised on its neck, the tail lifted
-head = { tilt = -16 }
+head = { tilt = -38 }
 tail = { tilt = 10 }
 
 [gesture.blink]
@@ -166,20 +156,6 @@ at = [94, 40]
 size = 11
 
 [[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [94, 40]
-size = 14
-
-[[shape]]
-id = "eye-lamp"
-in = "eyes"
-like = "lamp"
-at = [94, 40]
-size = 6
-
-[[shape]]
 id = "leg-back-near-piece"
 in = "leg-back-near"
 like = "part"
@@ -230,7 +206,7 @@ d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 5
 color = "brass"
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -262,6 +238,9 @@ shadow = false
 [[form.small.shape]]                  # head-piece
 id = "head-piece"
 like = "part"
+at = [50, 56]
+pivot = [50, 56]
+tilt = -22
 d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
 color = "plate"
 shadow = false
@@ -270,15 +249,10 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [94, 40]
+at = [50, 56]
+pivot = [-44, 16]
+tilt = -22
 size = 11
-shadow = false
-
-[[form.small.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [94, 40]
-size = 6
 shadow = false
 
 [[form.small.shape]]                  # leg-back-near-piece
@@ -341,6 +315,9 @@ shadow = false
 [[form.mark.shape]]                  # head-piece
 id = "head-piece"
 like = "part"
+at = [50, 56]
+pivot = [50, 56]
+tilt = -22
 d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
 color = "plate"
 shadow = false
@@ -349,15 +326,10 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [94, 40]
+at = [50, 56]
+pivot = [-44, 16]
+tilt = -22
 size = 11
-shadow = false
-
-[[form.mark.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [94, 40]
-size = 6
 shadow = false
 
 [[form.mark.shape]]                  # leg-back-near-piece

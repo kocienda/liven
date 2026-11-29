@@ -1,7 +1,8 @@
 # A database in the neomod manner: three blue enamel discs stacked as one cylinder under a putty top, each disc's rim
-# navy round its foot, a black pilot on the side of the lower two and an amber lamp lit on the top one, the one lit
-# part. Only the cylinder's foot casts the hard shadow, so the discs read as one thing.
-about = "a database in the Neomod manner: three blue discs stacked as one cylinder under a putty top, each with a navy rim, an amber lamp lit on the top disc"
+# navy round its foot, a black pilot on the side of the lower two and an amber lamp lit in a black bezel on the top
+# one, the one lit part, drawn large enough to read at 64 px. A cylinder stays round, so its one way is the lamp it
+# already has. Only the cylinder's foot casts the hard shadow, so the discs read as one thing.
+about = "a database in the Neomod manner: three blue discs stacked as one cylinder under a putty top, each with a navy rim, an amber lamp lit in a black bezel on the top disc"
 category = "tech"
 label = "database"
 height = 240
@@ -35,7 +36,7 @@ size = [184, 44]
 kind = "disc"
 shadow = false
 color = "black"
-size = 12
+size = 16
 
 [template.lamp]
 kind = "disc"
@@ -97,7 +98,7 @@ at = [0, 69]
 [[shape]]
 in = "disc-3"
 like = "pilot"
-at = [62, 64]
+at = [60, 64]
 
 [[shape]]
 in = "disc-2"
@@ -118,7 +119,7 @@ at = [0, 13]
 [[shape]]
 in = "disc-2"
 like = "pilot"
-at = [62, 8]
+at = [60, 8]
 
 [[shape]]
 id = "disc-1-rim"
@@ -134,14 +135,20 @@ at = [0, -43]
 [[shape]]
 in = "disc-1"
 like = "halo"
-at = [62, -48]
+at = [60, -48]
+size = 48
+
+[[shape]]                  # the lamp's bezel, then the lamp
+in = "disc-1"
+like = "pilot"
+at = [60, -48]
 size = 30
 
 [[shape]]
 in = "disc-1"
 like = "lamp"
-at = [62, -48]
-size = 14
+at = [60, -48]
+size = 22
 
 [[shape]]                  # the top
 id = "top"
@@ -196,9 +203,14 @@ d = "M 0 0 H 212 V 52 A 106 28 0 0 1 0 52 Z"
 at = [0, -66]
 
 [[form.small.shape]]
+like = "pilot"
+at = [64, -70]
+size = 44
+
+[[form.small.shape]]
 like = "lamp"
-at = [66, -70]
-size = 26
+at = [64, -70]
+size = 34
 
 [[form.small.shape]]
 like = "cap"
@@ -238,9 +250,14 @@ d = "M 0 0 H 220 V 76 A 110 32 0 0 1 0 76 Z"
 at = [0, -48]
 
 [[form.mark.shape]]
+like = "pilot"
+at = [62, -48]
+size = 60
+
+[[form.mark.shape]]
 like = "lamp"
-at = [64, -48]
-size = 40
+at = [62, -48]
+size = 48
 
 [[form.mark.shape]]
 like = "cap"

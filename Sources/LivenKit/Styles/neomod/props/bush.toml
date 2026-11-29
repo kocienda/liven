@@ -1,4 +1,4 @@
-about = "a bush in the Neomod manner: a low mound wider than it is tall, five enamel clumps of leaves, green in front of a deeper green, each edged all round with small pointed leaf tips and parted by the hard shadow, on a fan of short bakelite stems that meet at the ground with no trunk, with seven berries lit red on it, its one lit part; rigged to sway in the wind and grow"
+about = "a bush in the Neomod manner: a low mound wider than it is tall, five enamel clumps of leaves, green in front of a deeper green, each edged all round with small pointed leaf tips and parted by the hard shadow, on a fan of short bakelite stems that meet at the ground with no trunk, with seven red berries on it, the mound leaning 8° from the ground, its one way; rigged to sway in the wind and grow"
 category = "plants"
 label = "bush"
 height = 240
@@ -12,8 +12,8 @@ lines = "scale"
 # small pointed leaf tips, two of the deeper green behind, one higher than the other so the top is uneven, and three
 # green ones in front of them, low, each parted from the next by the shadow it casts; and under them a fan of five
 # short bakelite stems that meet at one point on the ground, with no trunk, showing between the clumps at the foot. A
-# bush has no part that is on, so its lit part is its fruit: seven berries, each a lamp lit red with a small halo
-# (rules 4 and 5). The whole bush is one part jointed at its base and the berries another, so `sway` leans it from
+# bush carries no light: its fruit is seven red berries, enamel, too small to be lights at 64 px, and its one way is
+# its lean of 8° from the ground. The whole bush is one part jointed at its base and the berries another, so `sway` leans it from
 # the ground and the berries with it a beat behind, and `grow` rises from the foot.
 
 [template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
@@ -22,22 +22,17 @@ box = [240, 240]
 size = [240, 240]
 at = [0, 0]
 
-[template.berry]           # a berry, a lamp lit red
+[template.berry]           # a berry, red enamel
 kind = "disc"
-color = { stops = [[0, "#ffd4d2"], [0.55, "#e2262c"], [1, "#9e1b22"]], radial = true }
+color = "red"
 shadow = false
 size = 9
-
-[template.halo]            # a lamp's small glow
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#e2262c66"], [1, "#e2262c00"]], radial = true }
-size = 18
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
 [group.crown]              # the mound, and the whole bush, at its base on the ground
 joint = [0, 114]
+tilt = 8
 
 [group.fruit]              # the berries, on the front of the mound
 joint = [0, 70]
@@ -99,42 +94,7 @@ like = "piece"
 d = "M 114.1 183 C 113.7 180 119.2 179.1 122 177.7 C 124.8 179.1 130.3 180 129.9 183 C 132.1 180.4 137.3 181.9 140.7 182 C 141.8 184.2 145.5 187.3 142.6 189.5 C 146.6 188.3 149.5 191.7 152.2 193.1 C 151.3 195.4 151.7 199.3 147.5 200 C 151.7 200.7 151.3 204.6 152.2 206.9 C 149.5 208.3 146.6 211.7 142.6 210.5 C 145.5 212.7 141.8 215.8 140.7 218 C 137.3 218.1 132.1 219.6 129.9 217 C 130.3 220 124.8 220.9 122 222.3 C 119.2 220.9 113.7 220 114.1 217 C 111.9 219.6 106.7 218.1 103.3 218 C 102.2 215.8 98.5 212.7 101.4 210.5 C 97.4 211.7 94.5 208.3 91.8 206.9 C 92.7 204.6 92.3 200.7 96.5 200 C 92.3 199.3 92.7 195.4 91.8 193.1 C 94.5 191.7 97.4 188.3 101.4 189.5 C 98.5 187.3 102.2 184.2 103.3 182 C 106.7 181.9 111.9 180.4 114.1 183 Z"
 color = "green"
 
-# ---- the lit part: seven berries, each a lamp in its halo
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [-76, 76]
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [-46, 88]
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [50, 78]
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [76, 90]
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [2, 78]
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [-30, 30]
-
-[[shape]]
-in = "fruit"
-like = "halo"
-at = [38, 42]
+# ---- the fruit: seven berries, red enamel
 
 [[shape]]
 in = "fruit"
@@ -172,29 +132,41 @@ like = "berry"
 at = [38, 42]
 
 [form.small]               # for a use under 80 px: three stems, one clump behind and two in front, their leaf tips
-height = 240               # fewer and larger, and three lamps larger; no shadow and no halo
+height = 240               # fewer and larger, and three berries larger; no shadow
 under = 80
 
 [[form.small.shape]]
 like = "piece"
+at = [0, 114]
+pivot = [0, 114]
+tilt = 8
 shadow = false
 d = "M 116.9 234 Q 99.8 219 88.4 212 L 91.6 208 Q 104.2 219 123.1 234 Z M 115 234 Q 116.5 216 117.5 204 L 122.5 204 Q 123.5 216 125 234 Z M 116.9 234 Q 135.8 219 148.4 208 L 151.6 212 Q 140.2 219 123.1 234 Z"
 color = "bakelite"
 
 [[form.small.shape]]
 like = "piece"
+at = [0, 114]
+pivot = [0, 114]
+tilt = 8
 shadow = false
 d = "M 98.7 133.7 C 97.4 126.7 112.3 124.3 120 121.2 C 127.7 124.3 142.6 126.7 141.3 133.7 C 147.4 127.8 161.4 131.9 170.4 132.6 C 173.2 138 182.1 145.9 173.8 150.7 C 184.7 148.6 191.1 157.3 197.2 161.5 C 193.8 166.8 192.5 176.3 181.2 176.7 C 191.7 179.5 187.6 188.7 187.9 194.4 C 179.9 197 169 203.8 160 199.6 C 165.1 205.9 152.4 211.3 146.8 215.8 C 137.9 214.6 122.6 215.5 120 208.6 C 117.4 215.5 102.1 214.6 93.2 215.8 C 87.6 211.3 74.9 205.9 80 199.6 C 71 203.8 60.1 197 52.1 194.4 C 52.4 188.7 48.3 179.5 58.8 176.7 C 47.5 176.3 46.2 166.8 42.8 161.5 C 48.9 157.3 55.3 148.6 66.2 150.7 C 57.9 145.9 66.8 138 69.6 132.6 C 78.6 131.9 92.6 127.8 98.7 133.7 Z"
 color = "#2c6b45"
 
 [[form.small.shape]]
 like = "piece"
+at = [0, 114]
+pivot = [0, 114]
+tilt = 8
 shadow = false
 d = "M 46 182.8 C 44.9 178.5 56.1 176.3 62 174.3 C 67.9 176.3 79.1 178.5 78 182.8 C 82.6 179.6 92.4 183.8 98.5 185.5 C 99.8 189.6 104 196.6 98 198.8 C 104.9 199.1 105.8 206.5 107.5 210.6 C 103.2 213.8 97.2 220.3 90.9 218.7 C 94.8 222.2 86.2 227.4 82.2 230.7 C 75.6 230.6 64 231.7 62 227.5 C 60 231.7 48.4 230.6 41.8 230.7 C 37.8 227.4 29.2 222.2 33.1 218.7 C 26.8 220.3 20.8 213.8 16.5 210.6 C 18.2 206.5 19.1 199.1 26 198.8 C 20 196.6 24.2 189.6 25.5 185.5 C 31.6 183.8 41.4 179.6 46 182.8 Z"
 color = "green"
 
 [[form.small.shape]]
 like = "piece"
+at = [0, 114]
+pivot = [0, 114]
+tilt = 8
 shadow = false
 d = "M 173.4 184.5 C 174.1 180.5 185.3 180.2 191.5 179.4 C 196.2 182 205.7 185.8 203 189.4 C 208.5 187.3 215.9 192.5 220.8 195 C 220.4 198.9 221.6 205.8 215.3 206.8 C 221.4 208.1 219.4 215 219.4 218.9 C 214.2 221.1 206.2 226 200.9 223.6 C 203.2 227.4 193.3 230.7 188.3 233.1 C 182.2 232 171.1 231.1 170.9 227.1 C 167.4 230.5 157.1 227.8 151 226.9 C 148.6 223.3 142.7 217.3 147.7 214.7 C 141.2 215.2 138.2 208.5 135.5 205 C 138.6 201.5 142.4 195 148.8 195.8 C 144.1 193 150.7 187.3 153.6 183.8 C 159.8 183.2 170.4 180.9 173.4 184.5 Z"
 color = "green"
@@ -202,24 +174,33 @@ color = "green"
 [[form.small.shape]]
 like = "berry"
 size = 16
-at = [-60, 82]
+at = [0, 114]
+pivot = [60, 32]
+tilt = 8
 
 [[form.small.shape]]
 like = "berry"
 size = 16
-at = [4, 38]
+at = [0, 114]
+pivot = [-4, 76]
+tilt = 8
 
 [[form.small.shape]]
 like = "berry"
 size = 16
-at = [62, 84]
+at = [0, 114]
+pivot = [-62, 30]
+tilt = 8
 
-[form.mark]                # for a use under 32 px: one clump with nine leaf tips and one lamp
+[form.mark]                # for a use under 32 px: one clump with nine leaf tips and one berry, leaning
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "piece"
+at = [0, 114]
+pivot = [0, 114]
+tilt = 8
 shadow = false
 d = "M 92.4 130.7 C 91.2 123.3 110.2 120.3 120 117.2 C 129.8 120.3 148.8 123.3 147.6 130.7 C 154.9 124.6 172.6 129.6 183.4 131 C 187.6 137.1 198.9 146.6 190 151.9 C 202.2 150 210.4 160.6 217.2 165.8 C 213.8 172.1 212.2 183.7 199.6 184.4 C 211 187.5 205.9 198.8 205.5 205.4 C 196 208.9 182.3 217.2 172 212.9 C 177.3 219.7 161.2 226.3 153.8 231.3 C 142.7 230.3 123.2 231.4 120 224.2 C 116.8 231.4 97.3 230.3 86.2 231.3 C 78.8 226.3 62.7 219.7 68 212.9 C 57.7 217.2 44 208.9 34.5 205.4 C 34.1 198.8 29 187.5 40.4 184.4 C 27.8 183.7 26.2 172.1 22.8 165.8 C 29.6 160.6 37.8 150 50 151.9 C 41.1 146.6 52.4 137.1 56.6 131 C 67.4 129.6 85.1 124.6 92.4 130.7 Z"
 color = "green"
@@ -227,4 +208,6 @@ color = "green"
 [[form.mark.shape]]
 like = "berry"
 size = 26
-at = [-20, 54]
+at = [0, 114]
+pivot = [20, 60]
+tilt = 8

@@ -1,15 +1,15 @@
 # The relative in Neomod: a middle-aged person at the aunt's and uncle's level who reads as neither a man nor a
 # woman, on the dude's body and head. A bakelite overcoat long to the knee, open down the front over a cream shirt,
 # navy trousers, a red scarf round the neck with one end hanging, black shoes and brass hair swept up in waves.
-# Its lit part is a pin where the scarf crosses, a small amber lamp. It stands with the right hand on the hip,
-# the left arm hanging.
+# Its one way is a turn, the head cocked, and nothing is lit. It stands with the right hand on the hip, the left
+# arm hanging.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing middle-aged person in the Neomod manner: an open brown overcoat over a cream shirt, a red scarf with a lit pin, wavy yellow hair swept up, one hand on the hip"
+about = "a standing middle-aged person in the Neomod manner: an open brown overcoat over a cream shirt, a red scarf, wavy yellow hair swept up, the head cocked, one hand on the hip"
 category = "people"
 label = "relative"
 height = 240
@@ -96,6 +96,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -46]
+tilt = -13
 
 [group.eyes]
 joint = [0, -76]
@@ -108,7 +109,7 @@ arm-left = { tilt = 10 }
 forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = -6 }
+head = { tilt = -15 }
 mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
@@ -116,7 +117,7 @@ arm-left = { tilt = 45 }
 forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
-head = { tilt = 0 }
+head = { tilt = -13 }
 mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
@@ -250,7 +251,7 @@ color = "$coat"
 at = [44, -18]
 size = [24, 60]
 
-# ---- the overcoat, long to the knee, the dark shirt where it falls open, the lit pin and the scarf
+# ---- the overcoat, long to the knee, the dark shirt where it falls open and the scarf
 
 [[shape]]
 id = "body"
@@ -287,20 +288,6 @@ radius = 7
 color = "red"
 at = [0, 0]
 size = [240, 240]
-
-[[shape]]                  # the lit part: a pin where the scarf crosses, a small thing that shines
-id = "pin-halo"
-like = "halo"
-shed_below = 160
-at = [-12, -32]
-size = 18
-
-[[shape]]
-id = "pin-lamp"
-like = "lamp"
-shed_below = 160
-at = [-12, -32]
-size = 8
 
 # ---- the head: the shared head and face, black hair swept back in waves
 
@@ -360,8 +347,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the coat cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the coat cut on its tilt, its turn kept as it is in the
+# full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -377,23 +364,13 @@ color = "$coat"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [-20, 30]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [-20, 30]
-size = 12
-
 [[form.small.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = -13
 size = [81.2, 92.8]
 shadow = false
 
@@ -401,7 +378,9 @@ shadow = false
 like = "cut"
 d = "M 88 40 Q 82 20 92 10 Q 96 -6 114 -4 Q 126 -10 138 -2 Q 152 2 152 18 Q 158 30 152 42 Q 147 44 145 38 L 145 26 Q 136 16 126 22 Q 116 12 106 20 Q 98 18 95 28 L 95 38 Q 92 44 88 40 Z"
 color = "brass"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -409,7 +388,9 @@ shadow = false
 kind = "disc"
 each = 2
 color = "black"
-at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
+tilt = -13
 size = 13.05
 shadow = false
 
@@ -417,7 +398,9 @@ shadow = false
 like = "cut"
 d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
 color = "$skin"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -425,7 +408,9 @@ shadow = false
 like = "cut"
 d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -433,7 +418,9 @@ shadow = false
 like = "cut"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -451,23 +438,13 @@ color = "$coat"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [-20, 30]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [-20, 30]
-size = 12
-
 [[form.mark.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = -13
 size = [81.2, 92.8]
 shadow = false
 
@@ -475,6 +452,8 @@ shadow = false
 like = "cut"
 d = "M 88 40 Q 82 20 92 10 Q 96 -6 114 -4 Q 126 -10 138 -2 Q 152 2 152 18 Q 158 30 152 42 Q 147 44 145 38 L 145 26 Q 136 16 126 22 Q 116 12 106 20 Q 98 18 95 28 L 95 38 Q 92 44 88 40 Z"
 color = "brass"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false

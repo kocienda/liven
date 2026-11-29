@@ -1,4 +1,4 @@
-about = "a clownfish in the Neomod manner: in profile, afloat, an orange body with three cream stripes, a black fin, a lit amber eye; it swims"
+about = "a clownfish in the Neomod manner: in profile, afloat, an orange body with three cream stripes, a black fin, a black eye, afloat with its nose tipped up, its one way; it swims"
 category = "animals"
 label = "clownfish"
 height = 240
@@ -8,8 +8,9 @@ lines = "scale"
 # level in the water with no ground under it. An orange body cut as a short round loaf tapering to the root of the
 # tail, its dorsal, anal, pelvic and tail fins orange and drawn behind it. Its three cream stripes, painted on behind
 # the head, at the middle and at the root of the tail, are its one accent; its near pectoral fin is black, laid on
-# the side, casting its shadow on the orange. Its lit part is its eye: an amber lamp in a black bezel, which is the
-# dark the light needs. Every part casts the one hard shadow straight down, afloat as on the ground: the shadow is
+# the side, casting its shadow on the orange. Its eye is a black disc, too small to be a light at 64 px, so its one
+# way is a turn: a thing with no footing, the whole fish rests tipped 12° nose up in `body`, and `alert` tips it
+# further. Every part casts the one hard shadow straight down, afloat as on the ground: the shadow is
 # the enamel standing off the panel, not a shadow on the water.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
@@ -27,20 +28,9 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-# ---- the parts
-
 [group.body]
 joint = [0, 0]
+tilt = -12
 
 [group.tail]               # the root of the tail fin
 joint = [-68, 0]
@@ -57,7 +47,7 @@ in = "body"
 # ---- poses and gestures
 
 [pose.alert]               # a turn of the body: the head up, the tail flicked, the fin spread
-body = { tilt = -8 }
+body = { tilt = -20 }
 tail = { tilt = 16 }
 fin = { tilt = -26 }
 
@@ -145,20 +135,6 @@ color = "black"
 at = [52, -10]
 size = 17
 
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [52, -10]
-size = 20
-
-[[shape]]
-id = "eye-lamp"
-in = "eyes"
-like = "lamp"
-at = [52, -10]
-size = 10
-
 # ---- the pectoral fin, laid on the side
 
 [[shape]]
@@ -170,7 +146,7 @@ radius = 2
 color = "black"
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -179,6 +155,9 @@ under = 80
 [[form.small.shape]]                  # tail-fin
 id = "tail-fin"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 58 114 C 46 104 34 94 24 92 C 17 91 14 96 16 101 C 20 110 22 116 22 120 C 22 124 20 130 16 139 C 14 144 17 149 24 148 C 34 146 46 136 58 126 Z"
 radius = 2
 color = "orange"
@@ -187,6 +166,9 @@ shadow = false
 [[form.small.shape]]                  # dorsal
 id = "dorsal"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 76 106 C 82 82 102 68 124 68 C 142 68 152 78 154 92 L 100 98 Z"
 radius = 2
 color = "orange"
@@ -195,6 +177,9 @@ shadow = false
 [[form.small.shape]]                  # anal
 id = "anal"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 84 138 C 86 154 96 166 108 166 C 117 166 122 160 122 150 L 104 144 Z"
 radius = 2
 color = "orange"
@@ -203,6 +188,9 @@ shadow = false
 [[form.small.shape]]                  # pelvic
 id = "pelvic"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 140 148 C 139 160 144 170 151 171 C 157 170 158 160 156 148 Z"
 radius = 2
 color = "orange"
@@ -211,6 +199,9 @@ shadow = false
 [[form.small.shape]]                  # body-piece
 id = "body-piece"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 188 118 C 188 98 166 86 132 86 C 100 86 80 98 64 110 L 52 112 V 128 L 64 130 C 80 142 100 154 132 154 C 166 154 188 142 188 118 Z"
 radius = 2
 color = "orange"
@@ -219,6 +210,9 @@ shadow = false
 [[form.small.shape]]                  # stripes
 id = "stripes"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 155 80 C 166 100 168 140 155 160 H 169 C 180 140 178 100 167 80 Z M 111 80 C 121 104 121 136 111 160 H 127 C 137 136 137 104 127 80 Z M 62 100 C 68 112 68 128 62 140 H 72 C 78 128 78 112 72 100 Z"
 color = "cream"
 clip = "body-piece"
@@ -227,6 +221,9 @@ shadow = false
 [[form.small.shape]]                  # mouth
 id = "mouth"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 178 127 L 188 124 L 189 127 L 179 130 Z"
 radius = 1
 color = "black"
@@ -236,20 +233,18 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [52, -10]
+at = [0, 0]
+pivot = [-52, 10]
+tilt = -12
 size = 17
-shadow = false
-
-[[form.small.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [52, -10]
-size = 10
 shadow = false
 
 [[form.small.shape]]                  # fin-piece
 id = "fin-piece"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 154 118 C 142 114 128 120 123 130 C 120 138 127 143 136 139 C 147 133 154 127 155 122 Z"
 radius = 2
 color = "black"
@@ -262,6 +257,9 @@ under = 32
 [[form.mark.shape]]                  # tail-fin
 id = "tail-fin"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 58 114 C 46 104 34 94 24 92 C 17 91 14 96 16 101 C 20 110 22 116 22 120 C 22 124 20 130 16 139 C 14 144 17 149 24 148 C 34 146 46 136 58 126 Z"
 radius = 2
 color = "orange"
@@ -270,6 +268,9 @@ shadow = false
 [[form.mark.shape]]                  # dorsal
 id = "dorsal"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 76 106 C 82 82 102 68 124 68 C 142 68 152 78 154 92 L 100 98 Z"
 radius = 2
 color = "orange"
@@ -278,6 +279,9 @@ shadow = false
 [[form.mark.shape]]                  # anal
 id = "anal"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 84 138 C 86 154 96 166 108 166 C 117 166 122 160 122 150 L 104 144 Z"
 radius = 2
 color = "orange"
@@ -286,6 +290,9 @@ shadow = false
 [[form.mark.shape]]                  # body-piece
 id = "body-piece"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 188 118 C 188 98 166 86 132 86 C 100 86 80 98 64 110 L 52 112 V 128 L 64 130 C 80 142 100 154 132 154 C 166 154 188 142 188 118 Z"
 radius = 2
 color = "orange"
@@ -294,6 +301,9 @@ shadow = false
 [[form.mark.shape]]                  # stripes
 id = "stripes"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 155 80 C 166 100 168 140 155 160 H 169 C 180 140 178 100 167 80 Z M 111 80 C 121 104 121 136 111 160 H 127 C 137 136 137 104 127 80 Z M 62 100 C 68 112 68 128 62 140 H 72 C 78 128 78 112 72 100 Z"
 color = "cream"
 clip = "body-piece"
@@ -303,20 +313,18 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [52, -10]
+at = [0, 0]
+pivot = [-52, 10]
+tilt = -12
 size = 17
-shadow = false
-
-[[form.mark.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [52, -10]
-size = 10
 shadow = false
 
 [[form.mark.shape]]                  # fin-piece
 id = "fin-piece"
 like = "part"
+at = [0, 0]
+pivot = [0, 0]
+tilt = -12
 d = "M 154 118 C 142 114 128 120 123 130 C 120 138 127 143 136 139 C 147 133 154 127 155 122 Z"
 radius = 2
 color = "black"

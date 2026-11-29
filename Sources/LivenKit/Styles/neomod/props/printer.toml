@@ -1,7 +1,8 @@
-# A printer in the neomod manner: a wide putty body cut on a tilt with a black slot along its foot, a cream sheet
-# standing in its navy tray behind, and a cream sheet half out of the slot with two navy lines and an orange last line;
-# its green lamp on a navy round is its one lit part.
-about = "a printer in the Neomod manner: a wide putty body with a black slot along its foot and a green lamp lit on a navy round, a cream sheet in its navy tray behind, and a cream sheet half out of the slot with its lines"
+# A printer in the neomod manner: a wide putty body whose top is cut on a bold tilt, rising to the right over a level
+# foot, with a black slot along the foot, a cream sheet standing in its navy tray behind on the same tilt, a cream sheet
+# half out of the slot with two navy lines and an orange last line, and a navy round on the body. The angle in its top
+# is its one way; the round's green lamp did not read at 64 px and is gone, and the round stays as a button.
+about = "a printer in the Neomod manner: a wide putty body whose top is cut on a bold tilt over a level foot, a black slot along the foot and a navy round, a cream sheet in its navy tray behind, and a cream sheet half out of the slot with its lines"
 category = "tech"
 label = "printer"
 height = 240
@@ -9,10 +10,10 @@ lines = "scale"
 
 [params]
 
-[template.body]            # the body, in every form
+[template.body]            # the body, in every form: its top rising 30 over 210, its foot level
 kind = "path"
-box = [210, 86]
-d = "M 4 4 L 210 0 L 206 86 L 0 82 Z"
+box = [210, 100]
+d = "M 0 30 L 210 0 L 206 100 L 4 100 Z"
 radius = 14
 color = "plate"
 
@@ -30,11 +31,6 @@ radius = 3
 color = "hood"
 shadow = false
 
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
-
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The sheet out of the slot is drawn
 # behind the body, so the body hides its top however far `print` feeds it.
 
@@ -48,26 +44,26 @@ joint = [0, 40]
 span = 1.0
 paper = { at = 0, dur = 1.0, by = [0, 14] }
 
-# ---- the sheet in the tray, and the tray
+# ---- the sheet in the tray, and the tray, on the body's tilt, their feet behind the body
 
 [[shape]]
 id = "stack"
 in = "case"
 like = "sheet"
-at = [0, -62]
+tilt = -8
+at = [0, -66]
 size = [100, 56]
 
 [[shape]]
 id = "tray"
 in = "case"
-kind = "path"
-box = [144, 24]
-d = "M 6 0 H 138 L 144 24 H 0 Z"
+kind = "rect"
 radius = 6
 color = "hood"
 shadow = false
-at = [0, -46]
-size = [144, 24]
+tilt = -8
+at = [0, -44]
+size = [144, 40]
 
 # ---- the sheet out of the slot, behind the body, and its lines
 
@@ -97,14 +93,14 @@ color = "orange"
 at = [-22, 78]
 size = [56, 6]
 
-# ---- the body, its slot along its foot, and its lamp lit on a navy round
+# ---- the body, its slot along its foot, and its round
 
 [[shape]]
 id = "body"
 in = "case"
 like = "body"
-at = [0, 0]
-size = [210, 86]
+at = [0, 7]
+size = [210, 100]
 
 [[shape]]
 id = "slot"
@@ -125,20 +121,14 @@ shadow = false
 at = [78, -14]
 size = 28
 
-[[shape]]
-id = "lamp"
-in = "case"
-like = "lamp"
-at = [78, -14]
-size = 15
-
-[form.small]               # the tray and its sheet, the sheet out, the body, its slot and the lit lamp, heavier
+[form.small]               # the tray and its sheet, the sheet out, the body, its slot and its round, heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "sheet"
-at = [0, -66]
+tilt = -8
+at = [0, -70]
 size = [120, 60]
 
 [[form.small.shape]]
@@ -146,8 +136,9 @@ kind = "rect"
 radius = 6
 color = "hood"
 shadow = false
-at = [0, -48]
-size = [168, 28]
+tilt = -8
+at = [0, -46]
+size = [168, 44]
 
 [[form.small.shape]]
 like = "sheet"
@@ -157,8 +148,8 @@ size = [140, 100]
 [[form.small.shape]]
 like = "body"
 shadow = false
-at = [0, 0]
-size = [228, 96]
+at = [0, 8]
+size = [228, 108]
 
 [[form.small.shape]]
 kind = "rect"
@@ -175,12 +166,7 @@ shadow = false
 at = [84, -16]
 size = 38
 
-[[form.small.shape]]
-like = "lamp"
-at = [84, -16]
-size = 24
-
-[form.mark]                # the body and the sheet out of it with its orange line, and the lit lamp, as heavy as they go
+[form.mark]                # the body and the sheet out of it with its orange line, as heavy as they go
 height = 240
 under = 32
 
@@ -200,10 +186,5 @@ size = [96, 20]
 [[form.mark.shape]]
 like = "body"
 shadow = false
-at = [0, -24]
-size = [236, 104]
-
-[[form.mark.shape]]
-like = "lamp"
-at = [72, -30]
-size = 40
+at = [0, -20]
+size = [236, 112]

@@ -1,4 +1,4 @@
-about = "a rabbit in the Neomod manner: crouched in profile, a cream body, long ears up, a putty tail, a lit amber eye; it hops"
+about = "a rabbit in the Neomod manner: crouched in profile, a cream body, long ears up, a putty tail, a black eye, its head cocked up, its one way; it hops"
 category = "animals"
 label = "rabbit"
 height = 240
@@ -8,8 +8,9 @@ lines = "scale"
 # four feet. A cream body cut as a loaf higher at the haunch than at the shoulder, a round head at the front with two
 # long ears standing up and a little back, a short front leg under the chest. The near hind leg is cream, its thigh a
 # round haunch over the body and its long foot flat along the ground beneath it; the far hind leg, the far front leg
-# and the far ear are steel, behind the body, the darker tone. A plate tail puffs at the rump. Its lit part is its
-# eye: an amber lamp in a black bezel. Every part casts the one hard shadow straight down.
+# and the far ear are steel, behind the body, the darker tone. A plate tail puffs at the rump. Its eye is a black
+# disc, no light, so its one way is a turn: the head rests cocked 16° up at the neck, the ears with it, and every
+# pose and gesture plays from it. Every part casts the one hard shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the rabbit, so a crouch squashes it onto its feet without lifting them. Each
@@ -27,18 +28,6 @@ kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
-
-[template.lamp]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
-
-[template.halo]
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-
-# ---- the parts
 
 [group.body]               # stands on the ground under the middle of the rabbit
 joint = [0, 94]
@@ -61,6 +50,7 @@ in = "body"
 
 [group.head]
 joint = [34, 36]
+tilt = -16
 in = "body"
 
 [group.ears]
@@ -87,7 +77,7 @@ in = "leg-near"
 
 [pose.alert]               # sat up and listening: the body raised at the front, the head and ears up
 body = { tilt = -8 }
-head = { tilt = -4 }
+head = { tilt = -20 }
 ears = { tilt = -8 }
 
 [gesture.blink]
@@ -195,20 +185,6 @@ at = [58, 14]
 size = 12
 
 [[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [58, 14]
-size = 15
-
-[[shape]]
-id = "eye-lamp"
-in = "eyes"
-like = "lamp"
-at = [58, 14]
-size = 7
-
-[[shape]]
 id = "nose"
 in = "head"
 kind = "disc"
@@ -243,7 +219,7 @@ radius = 2
 color = "cream"
 
 # ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
-# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
+# fewer again, keeping the feature that names it and its turn. No shadow.
 
 [form.small]
 height = 240
@@ -275,6 +251,9 @@ shadow = false
 [[form.small.shape]]                  # ear-far
 id = "ear-far"
 like = "part"
+at = [34, 36]
+pivot = [34, 36]
+tilt = -16
 d = "M 170 124 C 164 104 162 82 166 66 C 168 60 175 60 177 68 C 181 84 181 106 178 124 Z"
 radius = 2
 color = "steel"
@@ -298,6 +277,9 @@ shadow = false
 [[form.small.shape]]                  # ear-near
 id = "ear-near"
 like = "part"
+at = [34, 36]
+pivot = [34, 36]
+tilt = -16
 d = "M 158 126 C 148 106 144 84 146 68 C 148 60 156 60 159 68 C 165 84 169 106 169 124 Z"
 radius = 2
 color = "cream"
@@ -306,6 +288,9 @@ shadow = false
 [[form.small.shape]]                  # skull
 id = "skull"
 like = "part"
+at = [34, 36]
+pivot = [34, 36]
+tilt = -16
 d = "M 144 150 C 140 132 152 118 170 118 C 184 118 196 128 199 140 C 201 150 196 158 186 160 C 172 162 150 162 144 150 Z"
 color = "cream"
 shadow = false
@@ -314,15 +299,10 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [58, 14]
+at = [34, 36]
+pivot = [-24, 22]
+tilt = -16
 size = 12
-shadow = false
-
-[[form.small.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [58, 14]
-size = 7
 shadow = false
 
 [[form.small.shape]]                  # leg-front-near-piece
@@ -370,6 +350,9 @@ shadow = false
 [[form.mark.shape]]                  # ear-near
 id = "ear-near"
 like = "part"
+at = [34, 36]
+pivot = [34, 36]
+tilt = -16
 d = "M 158 126 C 148 106 144 84 146 68 C 148 60 156 60 159 68 C 165 84 169 106 169 124 Z"
 radius = 2
 color = "cream"
@@ -378,6 +361,9 @@ shadow = false
 [[form.mark.shape]]                  # skull
 id = "skull"
 like = "part"
+at = [34, 36]
+pivot = [34, 36]
+tilt = -16
 d = "M 144 150 C 140 132 152 118 170 118 C 184 118 196 128 199 140 C 201 150 196 158 186 160 C 172 162 150 162 144 150 Z"
 color = "cream"
 shadow = false
@@ -386,15 +372,10 @@ shadow = false
 id = "eye"
 kind = "disc"
 color = "black"
-at = [58, 14]
+at = [34, 36]
+pivot = [-24, 22]
+tilt = -16
 size = 12
-shadow = false
-
-[[form.mark.shape]]                  # eye-lamp
-id = "eye-lamp"
-like = "lamp"
-at = [58, 14]
-size = 7
 shadow = false
 
 [[form.mark.shape]]                  # leg-front-near-piece

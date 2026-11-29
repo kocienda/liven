@@ -1,7 +1,7 @@
 # The grandpa in Neomod: a bakelite vest over a cream shirt and its cream sleeves, a red bow tie, navy trousers
 # and black shoes, bald, cream hair lying at the temples, cream brows, a full cream moustache and square black
-# spectacles, light on either skin, over the shared face. His lit part is a glint on the right lens, a small
-# amber lamp. He stands with the right arm hanging, a bakelite cane in the left hand, the head tipped.
+# spectacles, light on either skin, over the shared face. His one way is a turn, the head cocked, and nothing
+# is lit. He stands with the right arm hanging, a bakelite cane in the left hand.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46). The cane is in the left hand's part, so it goes where
@@ -9,7 +9,7 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing older man in the Neomod manner: bald with cream hair at the sides, a brown vest over a cream shirt, a red bow tie, a cream moustache, spectacles with a lit lens, a cane, arms down"
+about = "a standing older man in the Neomod manner: bald with cream hair at the sides, a brown vest over a cream shirt, a red bow tie, a cream moustache, spectacles, the head cocked, a cane, arms down"
 category = "people"
 label = "grandpa"
 height = 240
@@ -97,7 +97,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -46]
-tilt = 5
+tilt = 13
 
 [group.eyes]
 joint = [0, -76]
@@ -110,7 +110,7 @@ arm-left = { tilt = 14 }
 forearm-left = { tilt = -30 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = -6 }
+head = { tilt = 11 }
 mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
@@ -118,7 +118,7 @@ arm-left = { tilt = 45 }
 forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
-head = { tilt = 0 }
+head = { tilt = 13 }
 mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
@@ -356,22 +356,6 @@ rule = "evenodd"
 d = "M 97 35 H 118 V 53 H 97 Z M 99.5 37.5 H 115.5 V 50.5 H 99.5 Z M 122 35 H 143 V 53 H 122 Z M 124.5 37.5 H 140.5 V 50.5 H 124.5 Z M 118 41 H 122 V 43.5 H 118 Z"
 color = "black"
 
-[[shape]]                  # the lit part: a glint on the right lens, a small thing that shines
-id = "watch-halo"
-in = "head"
-like = "halo"
-shed_below = 160
-at = [17, -80]
-size = 14
-
-[[shape]]
-id = "watch-lamp"
-in = "head"
-like = "lamp"
-shed_below = 160
-at = [17, -80]
-size = 6
-
 [[shape]]
 id = "mouth"
 like = "cut"
@@ -379,8 +363,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the vest cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the vest cut on its tilt, its turn kept as it is in the
+# full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -400,7 +384,9 @@ size = [200, 112]
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = 13
 size = [81.2, 92.8]
 shadow = false
 
@@ -408,7 +394,9 @@ shadow = false
 like = "cut"
 d = "M 92 24 Q 93 19 98 17 V 46 Q 94 44 92 40 Z M 148 24 Q 147 19 142 17 V 46 Q 146 44 148 40 Z"
 color = "cream"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -416,7 +404,9 @@ shadow = false
 kind = "disc"
 each = 2
 color = "black"
-at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
+tilt = 13
 size = 13.05
 shadow = false
 
@@ -424,7 +414,9 @@ shadow = false
 like = "cut"
 d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
 color = "$skin"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -432,7 +424,9 @@ shadow = false
 like = "cut"
 d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
 color = "cream"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -440,7 +434,9 @@ shadow = false
 like = "cut"
 d = "M 120 51 Q 128 47 135 52 Q 139 55 138 61 Q 130 55 120 57 Q 110 55 102 61 Q 101 55 105 52 Q 112 47 120 51 Z"
 color = "cream"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -449,21 +445,19 @@ like = "cut"
 rule = "evenodd"
 d = "M 97 35 H 118 V 53 H 97 Z M 99.5 37.5 H 115.5 V 50.5 H 99.5 Z M 122 35 H 143 V 53 H 122 Z M 124.5 37.5 H 140.5 V 50.5 H 124.5 Z M 118 41 H 122 V 43.5 H 118 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
-shadow = false
-
-[[form.small.shape]]                  # watch-lamp
-like = "lamp"
-at = [24.65, -37.1]
-size = 8.7
 shadow = false
 
 [[form.small.shape]]                  # mouth
 like = "cut"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -485,7 +479,9 @@ size = [200, 112]
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = 13
 size = [81.2, 92.8]
 shadow = false
 
@@ -493,7 +489,9 @@ shadow = false
 like = "cut"
 d = "M 92 24 Q 93 19 98 17 V 46 Q 94 44 92 40 Z M 148 24 Q 147 19 142 17 V 46 Q 146 44 148 40 Z"
 color = "cream"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -501,7 +499,9 @@ shadow = false
 like = "cut"
 d = "M 120 51 Q 128 47 135 52 Q 139 55 138 61 Q 130 55 120 57 Q 110 55 102 61 Q 101 55 105 52 Q 112 47 120 51 Z"
 color = "cream"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
@@ -510,12 +510,9 @@ like = "cut"
 rule = "evenodd"
 d = "M 97 35 H 118 V 53 H 97 Z M 99.5 37.5 H 115.5 V 50.5 H 99.5 Z M 122 35 H 143 V 53 H 122 Z M 124.5 37.5 H 140.5 V 50.5 H 124.5 Z M 118 41 H 122 V 43.5 H 118 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = 13
 size = [348, 348]
 shadow = false
 
-[[form.mark.shape]]                  # watch-lamp
-like = "lamp"
-at = [24.65, -37.1]
-size = 8.7
-shadow = false

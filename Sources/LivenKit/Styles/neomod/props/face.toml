@@ -1,6 +1,8 @@
 # A face in the neomod manner: the emoji, a round in its enamel with two lamps for eyes, each in a black bezel over
 # its dark glass, and a black smile. `paint` paints the round; the eyes are its one lit part, and a blink puts them out.
-about = "a face in the Neomod manner: the emoji, a yellow round with two amber lamps for eyes in black bezels and a black smile; `paint` paints the round"
+# The eyes are drawn smaller than the first drawing's and the smile as a soft rounded stroke, so the face no longer
+# stares, as the user asked on the sheet.
+about = "a face in the Neomod manner: the emoji, a yellow round with two amber lamps for eyes in black bezels and a soft black smile; `paint` paints the round"
 category = "signs"
 label = "face"
 height = 240
@@ -22,11 +24,14 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-[template.smile]
+[template.smile]           # a soft curve with round ends
 kind = "path"
 box = [110, 40]
-d = "M 0 0 C 22 40 88 40 110 0 C 84 20 26 20 0 0 Z"
-color = "black"
+fill = false
+stroke = "black"
+cap = "round"
+shadow = false
+d = "M 0 2 Q 55 50 110 2"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -58,8 +63,8 @@ in = "head"
 like = "round"
 each = 2
 color = "black"
-at = ["= -46 + i * 92", -20]
-size = 54
+at = ["= -44 + i * 88", -20]
+size = 40
 
 [[shape]]
 in = "head"
@@ -67,29 +72,30 @@ like = "round"
 each = 2
 shadow = false
 color = "#6e5220"
-at = ["= -46 + i * 92", -20]
-size = 34
+at = ["= -44 + i * 88", -20]
+size = 26
 
 [[shape]]                  # the lamps, each with its light
 in = "eyes"
 like = "halo"
 each = 2
-at = ["= -46 + i * 92", -20]
-size = 48
+at = ["= -44 + i * 88", -20]
+size = 36
 
 [[shape]]
 id = "lamps"
 in = "eyes"
 like = "lamp"
 each = 2
-at = ["= -46 + i * 92", -20]
-size = 30
+at = ["= -44 + i * 88", -20]
+size = 20
 
 [[shape]]
 id = "mouth"
 in = "head"
 like = "smile"
-at = [0, 54]
+stroke_width = 14
+at = [0, 50]
 size = [110, 40]
 
 [form.small]               # the round, larger eyes and a heavier smile
@@ -108,21 +114,20 @@ like = "round"
 each = 2
 shadow = false
 color = "black"
-at = ["= -48 + i * 96", -22]
-size = 68
+at = ["= -46 + i * 92", -22]
+size = 50
 
 [[form.small.shape]]
 like = "lamp"
 each = 2
-at = ["= -48 + i * 96", -22]
-size = 56
+at = ["= -46 + i * 92", -22]
+size = 34
 
 [[form.small.shape]]
 like = "smile"
-shadow = false
-d = "M 0 0 C 22 44 88 44 110 0 C 84 14 26 14 0 0 Z"
-at = [0, 56]
-size = [120, 46]
+stroke_width = 20
+at = [0, 52]
+size = [116, 44]
 
 [form.mark]                # the round and its two eyes, as large as they go
 height = 240
@@ -140,11 +145,17 @@ like = "round"
 each = 2
 shadow = false
 color = "black"
-at = ["= -50 + i * 100", -6]
-size = 86
+at = ["= -48 + i * 96", -10]
+size = 66
 
 [[form.mark.shape]]
 like = "lamp"
 each = 2
-at = ["= -50 + i * 100", -6]
-size = 72
+at = ["= -48 + i * 96", -10]
+size = 48
+
+[[form.mark.shape]]
+like = "smile"
+stroke_width = 26
+at = [0, 62]
+size = [120, 40]

@@ -1,4 +1,4 @@
-about = "a frog in the Neomod manner: crouched in profile, a green body, a cream belly, its hind legs folded under it, a lit amber eye; it leaps"
+about = "a frog in the Neomod manner: crouched in profile, a green body, a cream belly, its hind legs folded under it, a big amber eye lit on its bulge, its one light; it leaps"
 category = "animals"
 label = "frog"
 height = 240
@@ -8,8 +8,9 @@ lines = "scale"
 # front up. A green body cut as a wedge rising from the rump to a broad flat head, an eye bulging on top and a black
 # line of a mouth; a cream belly is painted under it. The near hind leg is green, folded in three along the body:
 # the thigh forward from the hip, the shin back from the knee and the long foot flat forward along the ground; the
-# near front leg is a short prop under the chest. The far legs are black, behind the body. Its lit part is its eye:
-# an amber lamp in a black bezel on the bulge. Every part casts the one hard shadow straight down.
+# near front leg is a short prop under the chest. The far legs are black, behind the body. Its one way is its light,
+# its eye: a frog's eye is the big bulge on its head, so the lamp is drawn the cat's size, amber in a black bezel,
+# and reads at 64 px; a frog has no part to turn but its legs. Every part casts the one hard shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the frog, so a crouch squashes it onto its feet without lifting them. Each hind
@@ -163,21 +164,21 @@ kind = "disc"
 shadow = false
 color = "black"
 at = [48, 4]
-size = 13
+size = 22
 
 [[shape]]
 id = "eye-halo"
 in = "eyes"
 like = "halo"
 at = [48, 4]
-size = 16
+size = 34
 
 [[shape]]
 id = "eye-lamp"
 in = "eyes"
 like = "lamp"
 at = [48, 4]
-size = 7
+size = 15
 
 # ---- the near legs, over the body: the front leg, the thigh, then the shin with its long foot
 
@@ -262,14 +263,14 @@ id = "eye"
 kind = "disc"
 color = "black"
 at = [48, 4]
-size = 13
+size = 25
 shadow = false
 
 [[form.small.shape]]                  # eye-lamp
 id = "eye-lamp"
 like = "lamp"
 at = [48, 4]
-size = 7
+size = 18
 shadow = false
 
 [[form.small.shape]]                  # leg-front-near-piece
@@ -319,14 +320,14 @@ id = "eye"
 kind = "disc"
 color = "black"
 at = [48, 4]
-size = 13
+size = 28
 shadow = false
 
 [[form.mark.shape]]                  # eye-lamp
 id = "eye-lamp"
 like = "lamp"
 at = [48, 4]
-size = 7
+size = 22
 shadow = false
 
 [[form.mark.shape]]                  # leg-front-near-piece

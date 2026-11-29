@@ -1,12 +1,12 @@
 # The bust in Neomod: the adult's head and shoulders, the head drawn from the adult's own numbers half as large
 # again, 1.45 times, as its small form draws it, so a point the adult writes at (x, y) in its own space stands at
 # (1.45 x, 1.45 y + 78.9) here: the neck at (0, 12.2), the eyes' row at -31.3. Its blue crew-neck pullover is cut on
-# the tilt and flat across the chest, a cream tee's edge at its neck, and its lit part is the adult's amber pin at the
-# neckline. The bakelite hair is in one piece, parted at the side and cut to the jaw, and the head tips a little.
+# the tilt and flat across the chest, a cream tee's edge at its neck. The bakelite hair is in one piece, parted at
+# the side and cut to the jaw. Its one way is the adult's: the head cocked, and nothing is lit.
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a bust in the Neomod manner: the adult's head, brown hair cut to the jaw, and its shoulders in the blue crew-neck pullover with a lit pin at the neckline, cut flat at the chest; rigged to nod and blink"
+about = "a bust in the Neomod manner: the adult's head, brown hair cut to the jaw, and its shoulders in the blue crew-neck pullover, cut flat at the chest, the head cocked; rigged to nod and blink"
 category = "people"
 label = "bust"
 height = 240
@@ -48,7 +48,7 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 [group.head]
 joint = [0, 12.2]
-tilt = -4
+tilt = -13
 
 [group.eyes]
 joint = [0, -31.3]
@@ -72,7 +72,7 @@ color = "$skin"
 at = [0, 9.3]
 size = [29, 14.5]
 
-# ---- the pullover cut on its tilt and flat across the chest, its crew neck over a cream tee's edge, and the lit pin
+# ---- the pullover cut on its tilt and flat across the chest, its crew neck over a cream tee's edge
 
 [[shape]]
 id = "body"
@@ -95,20 +95,6 @@ id = "collar"
 like = "head-cut"
 d = "M 29 83 H 53 Q 53 94 41 94 Q 29 94 29 83 Z"
 color = "$skin"
-
-[[shape]]
-id = "badge-halo"
-like = "halo"
-shed_below = 160
-at = [18.9, 41.2]
-size = 26
-
-[[shape]]
-id = "badge-lamp"
-like = "lamp"
-shed_below = 160
-at = [18.9, 41.2]
-size = 10
 
 # ---- the head: the shared head and face, bakelite hair parted at the side and cut at the ears
 
@@ -161,8 +147,8 @@ in = "head"
 d = "M 31 66 H 47 Q 51 66 53 62 L 55 63 Q 53 69 47 69 H 31 Z"
 color = "black"
 
-# ---- the smaller forms: the adult's, the hair over the face over the pullover cut on its tilt, and the lit part no
-# larger than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: the adult's, the hair over the face over the pullover cut on its tilt, its turn kept as in
+# the full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -178,28 +164,21 @@ color = "$pullover"
 at = [0, 66]
 size = [154, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [0, 28]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [0, 28]
-size = 12
-
 [[form.small.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = -13
 size = [81.2, 92.8]
 shadow = false
 
 [[form.small.shape]]                  # hair
 like = "head-cut"
+at = [0, 6]
+pivot = [0, 36.575]
+tilt = -13
 d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
 radius = 4.35
 color = "bakelite"
@@ -208,22 +187,33 @@ color = "bakelite"
 kind = "disc"
 each = 2
 color = "black"
-at = ["= 1.45 * (-12 + i * 24)", -31.3]
+at = [0, 6]
+pivot = ["= 0 - (1.45 * (-12 + i * 24))", 37.3]
+tilt = -13
 size = 13.05
 shadow = false
 
 [[form.small.shape]]                  # lids
 like = "head-cut"
+at = [0, 6]
+pivot = [0, 36.575]
+tilt = -13
 d = "M 23.5 51 H 34.5 V 46 H 23.5 Z M 47.5 51 H 58.5 V 46 H 47.5 Z"
 color = "$skin"
 
 [[form.small.shape]]                  # brows
 like = "head-cut"
+at = [0, 6]
+pivot = [0, 36.575]
+tilt = -13
 d = "M 22 44 L 36 43 L 36 40 L 22 41 Z M 46 40 L 60 37 L 60 34 L 46 37 Z"
 color = "black"
 
 [[form.small.shape]]                  # mouth
 like = "head-cut"
+at = [0, 6]
+pivot = [0, 36.575]
+tilt = -13
 d = "M 31 66 H 47 Q 51 66 53 62 L 55 63 Q 53 69 47 69 H 31 Z"
 color = "black"
 
@@ -241,28 +231,21 @@ color = "$pullover"
 at = [0, 66]
 size = [154, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [0, 28]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [0, 28]
-size = 12
-
 [[form.mark.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = -13
 size = [81.2, 92.8]
 shadow = false
 
 [[form.mark.shape]]                  # hair
 like = "head-cut"
+at = [0, 6]
+pivot = [0, 36.575]
+tilt = -13
 d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
 radius = 4.35
 color = "bakelite"

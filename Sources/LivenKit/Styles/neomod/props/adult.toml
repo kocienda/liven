@@ -1,14 +1,14 @@
 # The adult in Neomod: a young-to-middle adult who reads as neither a man nor a woman, on the dude's body and head.
 # A blue crew-neck pullover, a cream tee's edge at its neck, cream trousers and black shoes, bakelite hair in one
-# piece, parted at the side and cut to the jaw. Its lit part is a small amber pin at the neckline. It stands easy,
-# both arms hanging, the head tipped a little.
+# piece, parted at the side and cut to the jaw. Its one way is a turn, the head cocked, and nothing is lit. It
+# stands easy, both arms hanging.
 #
 # The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
 # (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing person in the Neomod manner: a blue crew-neck pullover with a lit pin at the neckline, cream trousers, brown hair cut to the jaw, arms down"
+about = "a standing person in the Neomod manner: a blue crew-neck pullover, cream trousers, brown hair cut to the jaw, the head cocked, arms down"
 category = "people"
 label = "adult"
 height = 240
@@ -95,7 +95,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -46]
-tilt = -4
+tilt = -13
 
 [group.eyes]
 joint = [0, -76]
@@ -108,7 +108,7 @@ arm-left = { tilt = 8 }
 forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
-head = { tilt = -6 }
+head = { tilt = -15 }
 mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
@@ -116,7 +116,7 @@ arm-left = { tilt = 45 }
 forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
-head = { tilt = 0 }
+head = { tilt = -13 }
 mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
@@ -251,7 +251,7 @@ color = "$pullover"
 at = [44, -18]
 size = [24, 60]
 
-# ---- the pullover, its crew neck over a cream tee's edge, and the lit badge
+# ---- the pullover, its crew neck over a cream tee's edge
 
 [[shape]]
 id = "body"
@@ -275,20 +275,6 @@ like = "cut"
 d = "M 108 76 H 132 Q 132 87 120 87 Q 108 87 108 76 Z"
 color = "$skin"
 
-
-[[shape]]
-id = "badge-halo"
-like = "halo"
-shed_below = 160
-at = [13, -26]
-size = 18
-
-[[shape]]
-id = "badge-lamp"
-like = "lamp"
-shed_below = 160
-at = [13, -26]
-size = 7
 
 # ---- the head: the shared head and face, bakelite hair parted at the side and cut at the ears
 
@@ -349,8 +335,8 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: a bust, the hair over the face over the pullover cut on its tilt, and the lit part no larger
-# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the pullover cut on its tilt, its turn kept as it is in the
+# full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.
 
 [form.small]
 height = 240
@@ -366,23 +352,13 @@ color = "$pullover"
 at = [0, 66]
 size = [200, 112]
 
-[[form.small.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [0, 28]
-size = 20
-
-[[form.small.shape]]                  # the lit part
-like = "lamp"
-at = [0, 28]
-size = 12
-
 [[form.small.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = -13
 size = [81.2, 92.8]
 shadow = false
 
@@ -391,7 +367,9 @@ like = "cut"
 d = "M 87 50 Q 83 -3 120 -3 Q 157 -3 153 50 Q 149 53 145 50 L 145 26 Q 126 26 110 14 Q 104 22 95 25 L 95 50 Q 91 53 87 50 Z"
 radius = 4.35
 color = "bakelite"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -399,7 +377,9 @@ shadow = false
 kind = "disc"
 each = 2
 color = "black"
-at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+at = [0, 6]
+pivot = ["= 0 - (0 + 1.45 * (-12 + i * 24))", 37.3]
+tilt = -13
 size = 13.05
 shadow = false
 
@@ -407,7 +387,9 @@ shadow = false
 like = "cut"
 d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
 color = "$skin"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -415,7 +397,9 @@ shadow = false
 like = "cut"
 d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -423,7 +407,9 @@ shadow = false
 like = "cut"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
 
@@ -441,23 +427,13 @@ color = "$pullover"
 at = [0, 66]
 size = [200, 112]
 
-[[form.mark.shape]]                  # the lit part's plate
-kind = "disc"
-shadow = false
-color = "hood"
-at = [0, 28]
-size = 20
-
-[[form.mark.shape]]                  # the lit part
-like = "lamp"
-at = [0, 28]
-size = 12
-
 [[form.mark.shape]]                  # face
 kind = "rect"
 radius = 40.6
 color = "$skin"
-at = [0, -40]
+at = [0, 6]
+pivot = [0, 46]
+tilt = -13
 size = [81.2, 92.8]
 shadow = false
 
@@ -466,6 +442,8 @@ like = "cut"
 d = "M 87 50 Q 83 -3 120 -3 Q 157 -3 153 50 Q 149 53 145 50 L 145 26 Q 126 26 110 14 Q 104 22 95 25 L 95 50 Q 91 53 87 50 Z"
 radius = 4.35
 color = "bakelite"
-at = [0, 78.9]
+at = [0, 6]
+pivot = [0, -72.9]
+tilt = -13
 size = [348, 348]
 shadow = false
