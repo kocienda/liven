@@ -64,6 +64,7 @@ A few enamels for bodies, and color in small parts.
 | `orange` | `#f89a2b` | a cap: a nose, a last line, a needle |
 | `red` | `#e2262c` | a cap: a needle, an antenna's tip; for a person, and only for a person, also a whole garment |
 | `yellow` | `#e9c531` | a cap |
+| `gold` | `#ffd21f` | a bright sun yellow, the enamel of the `sun`, the `moon`, the `star`, the `face`, the `coin` and the `sunflower`'s petals |
 | `amber` | `#f2b332` | light: a lamp, a bulb |
 | `green` | `#3a8a58` | light: a lit button, a lamp |
 | `pink` | `#ff5d86` | light: a tube |
@@ -85,6 +86,7 @@ Each role that paints a body has a shade and a shine of its own, `<role>-shade` 
 | `red` | `#b01e24` | `#ff9d94` |
 | `orange` | `#c4761c` | `#ffd09a` |
 | `yellow` | `#a88e23` | `#fff3a6` |
+| `gold` | `#d9a414` | `#fff6b8` |
 | `brass` | `#a6822f` | `#f6e3a4` |
 | `cream` | `#bdb59d` | `#fff7dc` |
 | `plate` | `#b3ac98` | `#fbf6e8` |

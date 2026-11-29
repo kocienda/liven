@@ -1,8 +1,8 @@
-# A sun in the neomod manner, standing true: a large round of yellow enamel, its shaded side a tone darker on the lower
-# right, cut as paper is, and a shine at its upper left, a long band and a short one on the diagonal in a tint of the yellow, and eight
+# A sun in the neomod manner, standing true: a large round of gold enamel, its shaded side a tone darker on the lower
+# right, cut as paper is, and a shine at its upper left, a long band and a short one on the diagonal in a tint of the gold, and eight
 # separate orange rays around it, evenly spaced, each a short stout enamel bar throwing the hard shadow. Nothing lit:
 # a sun is a round glossy thing, and its two tones and its shine are its way.
-about = "a sun in the Neomod manner: a large round of yellow enamel with a shaded side on its lower right and a shine at its upper left, and eight separate orange rays around it, evenly spaced, each a short stout bar throwing the hard shadow"
+about = "a sun in the Neomod manner: a large round of gold enamel with a shaded side on its lower right and a shine at its upper left, and eight separate orange rays around it, evenly spaced, each a short stout bar throwing the hard shadow"
 category = "signs"
 label = "sun"
 height = 240
@@ -21,7 +21,7 @@ tilt = "= i * 45"
 [template.round]           # the sun's enamel
 kind = "disc"
 shadow = false
-color = "yellow"
+color = "gold"
 at = [0, 0]
 
 [template.band]            # the shine's bands, each a bar with round ends on the diagonal, in the enamel's tint
@@ -29,7 +29,7 @@ kind = "rect"
 shadow = false
 radius = 4.5
 tilt = -45
-color = "yellow-shine"
+color = "gold-shine"
 
 # ---- the rig, in the prop's own space, the box's center at the origin. The rays are jointed at the disc's center,
 # so `shine` turns them about it.
@@ -110,7 +110,7 @@ at = ["= 94 * sin(i * 45)", "= -94 * cos(i * 45)"]
 [[form.small.shape]]
 id = "small-disc"
 like = "round"
-color = "yellow-shade"
+color = "gold-shade"
 size = 136
 
 [[form.small.shape]]

@@ -1,14 +1,14 @@
-# A coin in the neomod manner: a brass disc seen a little from the side over its milled edge, its field inside the
+# A coin in the neomod manner: a gold disc seen a little from the side over its milled edge, its field inside the
 # raised rim enamelled black and set in under it, the rim's wall a crescent at its upper left, and a star struck in it lit amber, its one lit part on its one dark part. `paint` paints
 # the metal. It reads apart from `target`, `gear` and `button` by its thickness and its milled edge.
-about = "a coin in the Neomod manner: a brass disc seen a little from the side over its milled edge, a black field set in under the raised rim, its wall showing at the upper left, and a yellow star struck in it; `paint` paints the metal"
+about = "a coin in the Neomod manner: a gold disc seen a little from the side over its milled edge, a black field set in under the raised rim, its wall showing at the upper left, and a gold star struck in it; `paint` paints the metal"
 category = "things"
 label = "coin"
 height = 240
 lines = "scale"
 
 [params]
-paint = "brass"            # the coin's metal
+paint = "gold"             # the coin's metal
 
 [template.piece]           # a part drawn by its outline, in the 240 box
 kind = "path"
@@ -25,7 +25,7 @@ kind = "star"
 points = 5
 inner = 0.45
 shadow = false
-color = "yellow"
+color = "gold"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 

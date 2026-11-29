@@ -6,6 +6,14 @@
 
 ## Changes
 
+I want to do more complicated multiphase projects in AI coding tools. For me, it's not enough to say /plan for one line of work, and then do another/plan after that. So, I’ve been trying to add richer tools to Tug.
+
+Here's how. A sketch is an idea. From a sketch, you can make a brief and then an arc, which represents one block of work. Multiple sketches, briefs, and arcs on the same topic join up to make a cycle, which these interfaces allow me to see and explore. 
+
+Right now, creating these assets are still driven by slash commands. But... Yeah. Sure. Once I can properly display these complicated interrelations, I'll work on building controls into the user interface to initiate these elements and the lines of work they represent.
+
+
+
 OK. I want dig in yet once more on the neomod style. I don't think we have a sufficiently complete desigbn language here yet, and some of the cast members are suffering as we try to comply with the (too limited) jauntiness rules we have now. Here's my assessment of the good and the bad. 
 
 ## The good:

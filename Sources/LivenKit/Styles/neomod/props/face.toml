@@ -12,7 +12,7 @@ height = 240
 lines = "scale"
 
 [params]
-paint = "yellow"           # the round's enamel
+paint = "gold"             # the round's enamel
 
 [template.piece]
 kind = "path"

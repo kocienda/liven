@@ -10,7 +10,7 @@ height = 240
 lines = "scale"
 
 [params]
-paint = "yellow"           # the star's enamel
+paint = "gold"             # the star's enamel
 
 [template.piece]
 kind = "path"

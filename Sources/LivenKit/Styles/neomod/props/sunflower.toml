@@ -1,11 +1,11 @@
 # The sunflower in Neomod, drawn bold: a big head filling the top of its box, a ring of orange petals behind a ring of
-# yellow ones, each yellow petal split down its middle into a lit half and a shaded one, round a broad brown center
+# gold ones, each gold petal split down its middle into a lit half and a shaded one, round a broad brown center
 # in two tones with a shine, on a tall stem with one swoop in it and two big leaves each split down its rib. Nothing
 # on it is lit by a lamp. The foot of its stem stands on y = 114 as every plant's does.
 #
 # The rig: every part in the `stem`, jointed at the foot, each leaf where it leaves the stem and the `bloom` at its
 # neck. `bud` shows a shut bud in green sepals in place of the head; `wilt` hangs the head over from its neck.
-about = "a sunflower in the Neomod manner: a big head of yellow petals in two tones over a ring of orange ones round a broad brown center with a shine, on a tall swooping stem with two big split leaves; rigged to sway in the wind and grow, with a closed bud and a wilt"
+about = "a sunflower in the Neomod manner: a big head of gold petals in two tones over a ring of orange ones round a broad brown center with a shine, on a tall swooping stem with two big split leaves; rigged to sway in the wind and grow, with a closed bud and a wilt"
 category = "plants"
 label = "sunflower"
 height = 240
@@ -118,14 +118,14 @@ in = "leaf-2"
 like = "shade-leaf"
 d = "M 120 200 C 148 216 196 206 218 166 C 182 182 148 192 120 200 Z"
 
-# ---- the bud, clear but at `bud`: a yellow tip shut in green sepals
+# ---- the bud, clear but at `bud`: a gold tip shut in green sepals
 
 [[shape]]
 id = "bud"
 in = "bloom"
 like = "piece"
 shadow = true
-color = "yellow"
+color = "gold"
 opacity = 0
 d = "M 120 112 C 90 104 88 62 120 32 C 152 62 150 104 120 112 Z"
 
@@ -136,7 +136,7 @@ like = "lit-leaf"
 opacity = 0
 d = "M 120 114 C 86 110 80 80 92 58 C 100 76 110 88 120 90 C 130 88 140 76 148 58 C 160 80 154 110 120 114 Z"
 
-# ---- the head: the orange ring behind, the yellow ring with its shaded halves, the brown center and its shine
+# ---- the head: the orange ring behind, the gold ring with its shaded halves, the brown center and its shine
 
 [[shape]]
 id = "petals-back"
@@ -153,7 +153,7 @@ id = "petals-front"
 in = "bloom"
 like = "petal"
 each = 14
-color = "yellow"
+color = "gold"
 at = "= [0, -52] + polar(44, i * 360 / 14)"
 tilt = "= i * 360 / 14 + 90"
 
@@ -197,7 +197,7 @@ color = "bakelite-shine"
 at = [-12, -66]
 size = [20, 6]
 
-# ---- the small form: the stem and leaves in one green, ten broad yellow petals, the center; no shadow
+# ---- the small form: the stem and leaves in one green, ten broad gold petals, the center; no shadow
 
 [form.small]
 height = 240
@@ -210,7 +210,7 @@ d = "M 111 100 C 108 150 128 190 111 234 L 129 234 C 146 190 128 150 129 100 Z M
 [[form.small.shape]]
 like = "petal"
 each = 10
-color = "yellow"
+color = "gold"
 size = [30, 50]
 at = "= [0, -52] + polar(44, i * 36)"
 tilt = "= i * 36 + 90"
@@ -222,7 +222,7 @@ color = "bakelite"
 at = [0, -52]
 size = 64
 
-[form.mark]                # the head alone, a yellow ring round its center, on a stub of stem
+[form.mark]                # the head alone, a gold ring round its center, on a stub of stem
 height = 240
 under = 32
 
@@ -233,7 +233,7 @@ d = "M 108 100 H 132 V 234 H 108 Z"
 [[form.mark.shape]]
 kind = "disc"
 shadow = false
-color = "yellow"
+color = "gold"
 at = [0, -50]
 size = 136
 
