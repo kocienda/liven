@@ -25,13 +25,15 @@ final class StyleUnderlayTests: XCTestCase {
     }
 
     /// A person names its skin `skin`, `skin-gray` or `skin-yellow`. Default and Tooled each carry the three, gray
-    /// and yellow, never a flesh color, with Default's person gray and Tooled's yellow unless a use says otherwise;
+    /// and yellow, never a flesh color, each style's person yellow unless a use says otherwise (Default's was gray
+    /// until the user chose yellow on the darker ground, 2026-11-28);
     /// a style with none of them takes Tooled's from under it, and a style's own wins.
     func testTheSkinRolesAreEachStylesOwnAndLaidUnderEveryStyle() throws {
         let tooled = try carried("tooled").palette(of: "tooled")
         let defaults = try carried("default").palette(of: "default")
         XCTAssertEqual(defaults["skin-gray"], defaults["steel"])
-        XCTAssertEqual(defaults["skin"], defaults["skin-gray"])
+        XCTAssertEqual(defaults["skin"], defaults["skin-yellow"])
+        XCTAssertNotEqual(defaults["skin-yellow"], defaults["yellow"], "the skin's yellow is its own, so a yellow garment reads against a face")
         XCTAssertEqual(tooled["skin-gray"], "#9ca5b1")
         XCTAssertEqual(tooled["skin"], tooled["skin-yellow"])
         XCTAssertNotEqual(tooled["skin-yellow"], tooled["sun"], "the yellow is its own, so a sun cowlick reads on a face")

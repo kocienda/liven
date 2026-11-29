@@ -1,4 +1,4 @@
-about = "a padlock in the Default manner: a steel shackle running down into a graphite body, and a green keyhole"
+about = "a padlock in the Default manner: a round steel shackle running down into a rounded amber body, and a graphite keyhole"
 category = "things"
 label = "lock"
 height = 240
@@ -8,23 +8,23 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [template.tile]
 kind = "rect"
-radius = 12
+radius = 26
 shadow = false
 
 [template.shackle]
 kind = "path"
-box = [120, 100]
-d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 86 V 60 A 26 26 0 0 0 34 60 V 100 Z"
+box = [112, 110]
+d = "M 0 110 V 56 A 56 56 0 0 1 112 56 V 110 H 92 V 56 A 36 36 0 0 0 20 56 V 110 Z"
 color = "steel"
 shadow = false
 
-# ---- the rig, in the prop's own space: the shackle's top at -117, the body's foot at 120
+# ---- the rig, in the prop's own space: the shackle's top at -110, the body's foot at 110
 
 [group.shackle]            # the shackle, at the foot of its right leg, which it swings about
-joint = [43, -10]
+joint = [46, -6]
 
 [pose.open]                # the shackle raised on its right leg and its left leg swung clear
-shackle = { at = [43, -22], tilt = 20 }
+shackle = { at = [46, -24], tilt = 20 }
 
 [gesture.shake]            # a short shake from side to side, the whole lock together
 span = 0.6
@@ -39,54 +39,57 @@ slot = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
 id = "shackle-bar"
 in = "shackle"
 like = "shackle"
-at = [0, -60]
-size = [120, 100]
+at = [0, -55]
+size = [112, 110]
 
-[[shape]]
+[[shape]]                  # the body, brass: the lock's one signal color
 id = "body"
 like = "tile"
-color = "graphite"
-at = [0, 53]
-size = [174, 134]
+color = "amber"
+at = [0, 48]
+size = [170, 124]
 
-[[shape]]                  # the keyhole: the lock's one signal color
+[[shape]]                  # the keyhole, a round over a slot that widens down
 id = "keyhole"
 kind = "disc"
 shadow = false
-color = "green"
-at = [0, 40]
-size = 40
+color = "graphite"
+at = [0, 36]
+size = 30
 
 [[shape]]
 id = "slot"
-like = "tile"
-radius = 5
-color = "green"
-at = [0, 68]
-size = [16, 44]
+kind = "path"
+shadow = false
+box = [22, 38]
+d = "M 6 0 H 16 L 22 34 Q 22 38 18 38 H 4 Q 0 38 0 34 Z"
+color = "graphite"
+at = [0, 58]
+size = [22, 38]
 
-[form.small]               # the keyhole one round, the shackle into the body
+[form.small]               # a heavier shackle into the body, the keyhole one round
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "shackle"
+d = "M 0 110 V 60 A 60 60 0 0 1 120 60 V 110 H 92 V 60 A 32 32 0 0 0 28 60 V 110 Z"
 at = [0, -49]
-size = [120, 100]
+size = [120, 110]
 
 [[form.small.shape]]
 like = "tile"
-radius = 16
-color = "graphite"
-at = [0, 59]
-size = [174, 122]
+radius = 30
+color = "amber"
+at = [0, 52]
+size = [184, 128]
 
 [[form.small.shape]]
 kind = "disc"
 shadow = false
-color = "green"
-at = [0, 56]
-size = 48
+color = "graphite"
+at = [0, 50]
+size = 44
 
 [form.mark]                # shackle and body; the keyhole goes
 height = 240
@@ -94,13 +97,13 @@ under = 32
 
 [[form.mark.shape]]
 like = "shackle"
-d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 92 V 60 A 32 32 0 0 0 28 60 V 100 Z"
+d = "M 0 110 V 60 A 60 60 0 0 1 120 60 V 110 H 92 V 60 A 32 32 0 0 0 28 60 V 110 Z"
 at = [0, -48]
-size = [120, 100]
+size = [120, 110]
 
 [[form.mark.shape]]
 like = "tile"
-radius = 20
-color = "graphite"
-at = [0, 62]
-size = [190, 128]
+radius = 32
+color = "amber"
+at = [0, 56]
+size = [196, 128]

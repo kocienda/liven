@@ -157,8 +157,10 @@ final class StyleFolderTests: XCTestCase {
         let manner = try TOML.parse(try self.text(folder.appendingPathComponent("manner.toml")))
         XCTAssertEqual(Set(manner.keys), ["name", "rules", "shape"])
         XCTAssertEqual(manner["name"] as? String, "Default")
-        XCTAssertEqual(manner["rules"] as? String, "with every thing built of a few flat pieces on a 60 px grid, an even 6 px gap of ground between pieces at 240 px and never under 2 px on screen, no line, no light edge and no shadow, mostly `paper`, `steel` and `graphite` with one signal color to a thing, pieces true moving and at rest, and each moving part a piece of its own")
-        XCTAssertEqual(manner["shape"] as? String, "a cast member with `height = 240` and `lines = \"scale\"`, its pieces from `rect` with a `radius`, `disc`, `path` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 and a `[form.mark]` under 32 where it is used small, each drawn in the full form's 240 units with its gaps widened")
+        XCTAssertEqual(manner["rules"] as? String, "with every thing a true silhouette of flat color at its real proportions, one body whose parts touch and are told apart by tone, an even gap of ground only between separate things (6 px at 240 px and never under 2 px on screen), no line, no light edge, no shadow and no gradient, a neutral body in `paper`, `steel` and `graphite` with one signal color to a thing and a living thing in its own colors, features few and plain, pieces true moving and at rest, and each moving part a piece of its own")
+        XCTAssertEqual(manner["shape"] as? String, "a cast member with `height = 240` and `lines = \"scale\"`, its body from `path`, `rect` with a `radius`, `disc` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 where its full form fails shrunk to 48 px, drawn in the full form's 240 units as the same silhouette cut down with its gaps widened")
+        // The manner is one text: nothing in it still describes the tile-and-grid manner it replaced.
+        for old in ["60 px grid", "quarter round", "whole cells"] { XCTAssertFalse(text.contains(old), "manner.md still says `\(old)`") }
         let carried = try XCTUnwrap(StyleFolder.carried.first { $0.name == "default" })
         XCTAssertNotNil(Manner(folder: carried))
         XCTAssertTrue(text.contains("\n## Known gaps in the engine\n"), "the assistant's copy is cut at this heading")

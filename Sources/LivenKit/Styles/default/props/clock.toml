@@ -1,4 +1,4 @@
-about = "a clock in the Default manner: four quarter rounds, the hour gone by in red, and two paper hands"
+about = "a clock in the Default manner: a round steel case, a paper dial ticked round in graphite, two graphite hands at ten past ten and one thin red seconds hand"
 category = "things"
 label = "clock"
 height = 240
@@ -8,23 +8,28 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [template.tile]
 kind = "rect"
-radius = 7
+radius = 6
 shadow = false
 
-[template.quarter]
-kind = "path"
-box = [114, 114]
+[template.round]
+kind = "disc"
 shadow = false
 
-# ---- the rig, in the prop's own space, the dial's center at the origin
+[template.tick]            # a mark of the dial
+kind = "rect"
+shadow = false
+color = "graphite"
 
-[group.board]              # the four quarters
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at the origin.
+# Each hand turns about the dial's center.
+
+[group.board]              # the case, the dial, its ticks and the seconds hand
 joint = [0, 0]
 
-[group.hour]               # each hand turns at the dial's center
+[group.hour]
 joint = [0, 0]
 
-[group.minute]
+[group.minute]             # the minute hand and the pin over all three
 joint = [0, 0]
 
 [gesture.pulse]            # the whole clock swells and comes back
@@ -38,114 +43,173 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 hour = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 minute = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-# ---- the shapes
+# ---- the shapes, back to front: the case and its dial, the hands, then the pin
 
-[[shape]]
+[[shape]]                  # the case
+id = "case"
 in = "board"
-like = "quarter"
-d = "M 114 0 A 114 114 0 0 0 0 114 H 114 Z"
-color = "graphite"
-at = [-60, -60]
-size = [114, 114]
+like = "round"
+color = "steel"
+at = [0, 0]
+size = 220
 
-[[shape]]                  # the hour gone by: the clock's one signal color
+[[shape]]                  # the dial
+id = "dial"
 in = "board"
-like = "quarter"
-d = "M 0 0 A 114 114 0 0 1 114 114 H 0 Z"
-color = "red"
-at = [60, -60]
-size = [114, 114]
-
-[[shape]]
-in = "board"
-like = "quarter"
-d = "M 0 0 H 114 V 114 A 114 114 0 0 1 0 0 Z"
-color = "graphite"
-at = [-60, 60]
-size = [114, 114]
-
-[[shape]]
-in = "board"
-like = "quarter"
-d = "M 0 0 H 114 A 114 114 0 0 1 0 114 Z"
-color = "graphite"
-at = [60, 60]
-size = [114, 114]
-
-[[shape]]                  # the minute hand, up
-in = "minute"
-like = "tile"
+like = "round"
 color = "paper"
-at = [0, -42]
-size = [14, 98]
+at = [0, 0]
+size = 188
 
-[[shape]]                  # the hour hand, right
+[[shape]]                  # the minutes' ticks
+id = "ticks"
+in = "board"
+like = "tick"
+radius = 1
+each = 60
+at = "= polar(80, i * 6)"
+tilt = "= i * 6 + 90"
+size = [3, 8]
+
+[[shape]]                  # the hours, heavier
+id = "hours"
+in = "board"
+like = "tick"
+radius = 2
+each = 12
+at = "= polar(75, i * 30)"
+tilt = "= i * 30 + 90"
+size = [7, 18]
+
+[[shape]]                  # the hour hand, short and broad, at ten past ten
+id = "hour-hand"
 in = "hour"
 like = "tile"
-color = "paper"
-at = [32, 0]
-size = [78, 14]
+color = "graphite"
+pivot = "bottom"
+tilt = -55
+at = [0, 0]
+size = [12, 50]
 
-[form.small]               # the quarters parted by 12, no hands
+[[shape]]                  # the minute hand, long, at ten past ten
+id = "minute-hand"
+in = "minute"
+like = "tile"
+color = "graphite"
+pivot = "bottom"
+tilt = 60
+at = [0, 0]
+size = [9, 72]
+
+[[shape]]                  # the seconds hand, thin, the clock's one signal color
+id = "seconds"
+in = "board"
+like = "tile"
+radius = 2
+color = "red"
+pivot = "bottom"
+tilt = 200
+at = [0, 0]
+size = [4, 78]
+
+[[shape]]                  # its tail, short, through the pin
+id = "seconds-tail"
+in = "board"
+like = "tile"
+radius = 2
+color = "red"
+tilt = 200
+at = [3.4, -9.4]
+size = [4, 20]
+
+[[shape]]                  # the pin
+id = "pin"
+in = "minute"
+like = "round"
+color = "red"
+at = [0, 0]
+size = 16
+
+# ---- the small and mark forms, heavier
+
+[form.small]               # the case, the dial, the four quarter hours and the two hands
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "quarter"
-d = "M 114 0 A 114 114 0 0 0 0 114 H 114 Z"
-color = "graphite"
-at = [-60, -60]
-size = [108, 108]
+like = "round"
+color = "steel"
+at = [0, 0]
+size = 232
 
 [[form.small.shape]]
-like = "quarter"
-d = "M 0 0 A 114 114 0 0 1 114 114 H 0 Z"
+like = "round"
+color = "paper"
+at = [0, 0]
+size = 188
+
+[[form.small.shape]]
+like = "tick"
+radius = 4
+each = 4
+at = "= polar(72, i * 90)"
+tilt = "= i * 90 + 90"
+size = [14, 26]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "graphite"
+pivot = "bottom"
+tilt = -55
+at = [0, 0]
+size = [20, 52]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "graphite"
+pivot = "bottom"
+tilt = 60
+at = [0, 0]
+size = [16, 74]
+
+[[form.small.shape]]
+like = "round"
 color = "red"
-at = [60, -60]
-size = [108, 108]
+at = [0, 0]
+size = 28
 
-[[form.small.shape]]
-like = "quarter"
-d = "M 0 0 H 114 V 114 A 114 114 0 0 1 0 0 Z"
-color = "graphite"
-at = [-60, 60]
-size = [108, 108]
-
-[[form.small.shape]]
-like = "quarter"
-d = "M 0 0 H 114 A 114 114 0 0 1 0 114 Z"
-color = "graphite"
-at = [60, 60]
-size = [108, 108]
-
-[form.mark]                # the quarters parted by 20, the gaps are the hands
+[form.mark]                # the case, the dial and the two hands, as large as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "quarter"
-d = "M 114 0 A 114 114 0 0 0 0 114 H 114 Z"
-color = "graphite"
-at = [-63, -63]
-size = [106, 106]
+like = "round"
+color = "steel"
+at = [0, 0]
+size = 236
 
 [[form.mark.shape]]
-like = "quarter"
-d = "M 0 0 A 114 114 0 0 1 114 114 H 0 Z"
-color = "red"
-at = [63, -63]
-size = [106, 106]
+like = "round"
+color = "paper"
+at = [0, 0]
+size = 180
 
 [[form.mark.shape]]
-like = "quarter"
-d = "M 0 0 H 114 V 114 A 114 114 0 0 1 0 0 Z"
+like = "tile"
+radius = 12
 color = "graphite"
-at = [-63, 63]
-size = [106, 106]
+pivot = "bottom"
+tilt = -55
+at = [0, 0]
+size = [28, 56]
 
 [[form.mark.shape]]
-like = "quarter"
-d = "M 0 0 H 114 A 114 114 0 0 1 0 114 Z"
+like = "tile"
+radius = 12
 color = "graphite"
-at = [63, 63]
-size = [106, 106]
+pivot = "bottom"
+tilt = 60
+at = [0, 0]
+size = [24, 76]

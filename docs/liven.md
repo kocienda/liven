@@ -183,12 +183,13 @@ the package, which is the `tug` look.
 
 Five looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `default` is the app's
-own and the look New writes: a plain warm taupe ground, `#857d75`, one
+own and the look New writes: a plain warm taupe ground, `#66524E`, one
 flat color with no rule, a palette of three neutrals (`paper`,
 `steel`, `graphite`) and the signal colors, with the common role names
 mapped onto the neutrals, no shadow, IBM Plex Sans Bold (`font =
 "IBMPlexSans-Bold"`), the same face as `tug`'s, and no `twin`. Its manner is
-Default (`docs/default.md`): flat pieces parted by an even gap of ground. A
+Default (`docs/default.md`): a true silhouette of flat color, one body whose
+parts touch and are told apart by tone, with no line, shadow or gradient. A
 scene gets it by naming it, `[style] name = "default"`, and a `default.toml`
 in the styles folder is read in its place.
 
@@ -245,7 +246,7 @@ twin       the name of the style's other half, which the app switches to (option
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 [drawing]  height, line, detail, fine, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line, a fine line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
-[label]    case, tracking, color, least, [[label.size]]: how a member's name is drawn under a sprite that asks for it ("Style folders")
+[label]    case, tracking, color, second, least, [[label.size]]: how a member's name is drawn under a sprite that asks for it ("Style folders")
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
@@ -440,6 +441,8 @@ by, which Tooled's look files write out:
 case = "upper"        # upper | lower | title | none
 tracking = 180
 color = "letter"      # a role or a hex
+# second = "paper"    # left out by default: the color on the style's second
+                      # ground, where one color cannot read on both
 least = 96            # no label below this drawn height
 
 [[label.size]]        # the type's height by the use's drawn height, read
@@ -2031,9 +2034,9 @@ member plays the same in all three styles.
 A person's `skin` param names the role its face, ears, neck, hands and any bare
 limb are painted, `skin` by default. Every style offers two tones and no other,
 `skin-gray` and `skin-yellow`, its own values or Tooled's beneath it, and `skin` is the
-one a person takes unless a sprite says otherwise: the gray in `default` and
-`neomod`, the yellow in `tooled`. A sprite asks for the other with
-`with = { skin = "skin-yellow" }`, and a scene changes all its people at once by
+one a person takes unless a sprite says otherwise: the gray in `neomod`, the
+yellow in `default` and `tooled`. A sprite asks for the other by name, as
+`with = { skin = "skin-gray" }`, and a scene changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
 
 A gesture moves a part and brings it back, so a gear

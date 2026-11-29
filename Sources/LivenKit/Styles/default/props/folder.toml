@@ -1,4 +1,4 @@
-about = "a folder in the Default manner: a steel tab and back as one piece, and an amber front that folds down at its foot"
+about = "a folder in the Default manner: a steel back with its tab on top at the left, one piece, and an amber front over it, lower than the back, that folds down at its foot"
 category = "things"
 label = "folder"
 height = 240
@@ -15,77 +15,63 @@ shadow = false
 kind = "path"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin: the tab's top at -96, the
+# back's top at -72 and the front's at -44, both feet at 90
 
 [group.flap]               # the front, at its foot, which it folds down about
-joint = [0, 87]
+joint = [0, 90]
 
 [slot.inside]              # what a scene puts in the folder: drawn on the back, under the front
-at = [0, 30]
-size = [210, 100]
+at = [0, 20]
+size = [204, 120]
 after = "back"
 
 [pose.open]                # the front folded down toward us, the back and the inside showing
 flap = { scale = [1, 0.4] }
 
 [gesture.take]             # a bump as it takes something in
-tab = { at = 0, dur = 0.4, by = [0, -10] }
-tab-cut = { at = 0, dur = 0.4, by = [0, -10] }
 back = { at = 0, dur = 0.4, by = [0, -10] }
 flap = { at = 0, dur = 0.4, by = [0, -10] }
 
 # ---- the shapes
 
-[[shape]]                  # the tab
-id = "tab"
-like = "tile"
-color = "steel"
-at = [-57, -55]
-size = [120, 60]
-
-[[shape]]                  # its corner, cut on the diagonal
-id = "tab-cut"
-like = "cut"
-box = [54, 54]
-d = "M 0 0 L 54 54 H 0 Z"
-color = "steel"
-at = [24, -55]
-size = [54, 60]
-
-[[shape]]                  # the back, hidden behind the front at rest
+[[shape]]                  # the back and its tab, one piece; the tab's right side runs down on a slant
 id = "back"
-like = "tile"
+like = "cut"
+box = [234, 186]
+d = "M 12 0 H 76 Q 84 0 89 6 L 104 24 H 222 Q 234 24 234 36 V 174 Q 234 186 222 186 H 12 Q 0 186 0 174 V 12 Q 0 0 12 0 Z"
 color = "steel"
-at = [0, 30]
-size = [234, 114]
+at = [0, -3]
+size = [234, 186]
 
 [[shape]]                  # the front: the folder's one signal color
 id = "front"
 in = "flap"
 like = "tile"
 color = "amber"
-at = [0, 30]
-size = [234, 114]
+at = [0, 23]
+size = [234, 134]
 
-[form.small]               # the tab one piece with the back
+[form.small]               # the back and tab and the front, the back's top band a little deeper
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 16
+like = "cut"
+box = [234, 190]
+d = "M 16 0 H 80 Q 90 0 96 8 L 108 28 H 218 Q 234 28 234 44 V 174 Q 234 190 218 190 H 16 Q 0 190 0 174 V 16 Q 0 0 16 0 Z"
 color = "steel"
-at = [-63, -55]
-size = [108, 64]
+at = [0, -5]
+size = [234, 190]
 
 [[form.small.shape]]
 like = "tile"
 radius = 16
 color = "amber"
-at = [0, 45]
-size = [234, 144]
+at = [0, 26]
+size = [234, 128]
 
-[form.mark]                # the tab and the front, touching
+[form.mark]                # the tab and the front, the back's band gone
 height = 240
 under = 32
 
@@ -93,12 +79,12 @@ under = 32
 like = "tile"
 radius = 20
 color = "steel"
-at = [-67, -78]
+at = [-67, -74]
 size = [100, 64]
 
 [[form.mark.shape]]
 like = "tile"
 radius = 24
 color = "amber"
-at = [0, 30]
+at = [0, 22]
 size = [234, 160]

@@ -196,8 +196,9 @@ public struct Style {
     }
 
     /// A use's label, `[label]`: how the prop's `label` word is set (`case`), its tracking, the role or hex it is
-    /// painted in, the least drawn height a label is drawn at, and the type's height in the frame by the use's drawn
-    /// height, its rows read linearly between and held past the ends, as `[drawing]`'s are.
+    /// painted in and the one it is painted in on the style's second ground, the least drawn height a label is drawn
+    /// at, and the type's height in the frame by the use's drawn height, its rows read linearly between and held past
+    /// the ends, as `[drawing]`'s are.
     public struct Label: Equatable {
         /// How the word is set: in capitals, small letters, title case, or as written.
         public enum Case: String, Equatable, CaseIterable { case upper, lower, title, none }
@@ -205,6 +206,11 @@ public struct Style {
         public var wordCase = Case.upper
         public var tracking = 180.0
         public var color = "letter"
+        /// The role or hex the label is painted in on the style's second ground, where it names one; `color` there
+        /// when nil. A ground light and a ground dark hold no one color that reads on both.
+        public var second: String?
+        /// The label's color as written, whichever of the two `color` now is, as the ground's `first` is its own.
+        public var first = "letter"
         public var least = 96.0
         /// The type's height by the drawn height, `(height, type)`.
         public var sizes: [(height: Double, type: Double)] = [(240, 19), (96, 10)]
@@ -212,7 +218,7 @@ public struct Style {
         public init() {}
 
         public static func == (a: Label, b: Label) -> Bool {
-            a.wordCase == b.wordCase && a.tracking == b.tracking && a.color == b.color && a.least == b.least
+            a.wordCase == b.wordCase && a.tracking == b.tracking && a.color == b.color && a.second == b.second && a.least == b.least
                 && a.sizes.map(\.height) == b.sizes.map(\.height) && a.sizes.map(\.type) == b.sizes.map(\.type)
         }
 
@@ -241,7 +247,7 @@ public struct Style {
         /// This label with `t`, a `[label]` table, written over it.
         init(_ t: Table, over base: Label) throws {
             self = base
-            try t.only(["case", "tracking", "color", "least", "size"])
+            try t.only(["case", "tracking", "color", "second", "least", "size"])
             if let c = try t.string("case") {
                 guard let read = Case(rawValue: c) else {
                     throw LivenError("\(t.here("case")) is how the label's word is set: one of upper, lower, title and none, not `\(c)`")
@@ -250,6 +256,8 @@ public struct Style {
             }
             tracking = try t.number("tracking") ?? tracking
             color = try t.string("color") ?? color
+            first = color
+            second = try t.string("second") ?? second
             if let l = try t.number("least") {
                 guard l >= 0 else { throw LivenError("\(t.here("least")) is the least drawn height a label is drawn at, in pixels, not below 0") }
                 least = l
@@ -274,9 +282,12 @@ public struct Style {
             }
         }
 
-        /// The table as a style file writes it: `[label]` and each `[[label.size]]` row, each number by `number`.
+        /// The table as a style file writes it: `[label]` and each `[[label.size]]` row, each number by `number`, its
+        /// `color` the one written, so a style read on its second ground writes the file it was read from.
         public func lines(_ number: (Double) -> String) -> [String] {
-            var out = ["[label]", "case = \"\(wordCase.rawValue)\"", "tracking = \(number(tracking))", "color = \"\(color)\"", "least = \(number(least))"]
+            var out = ["[label]", "case = \"\(wordCase.rawValue)\"", "tracking = \(number(tracking))", "color = \"\(first)\""]
+            if let second { out.append("second = \"\(second)\"") }
+            out.append("least = \(number(least))")
             for row in sizes { out += ["", "[[label.size]]", "height = \(number(row.height))", "type = \(number(row.type))"] }
             return out
         }
@@ -427,6 +438,10 @@ public struct Style {
         }
         if let l = try t.table("label") {
             label = try Label(l, over: label)
+        }
+        // On the second ground the label is painted in its second color, as the ground takes its second.
+        if ground.use == "second", ground.second != nil, let second = label.second {
+            label.color = second
         }
         if let g = try t.table("gradient") {
             for name in g.values.keys.sorted() {

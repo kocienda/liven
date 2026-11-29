@@ -47,6 +47,28 @@ final class LabelRuleTests: XCTestCase {
         XCTAssertEqual(scene.actors.compactMap { ($0.shape as? Word)?.text }, ["boy"])
     }
 
+    /// A style of two grounds names the label's color on each: `second` paints it on the second ground, and a style
+    /// with one ground keeps `color` whichever ground a scene asks for.
+    func testTheSecondGroundTakesTheSecondColor() throws {
+        let styles = scratch.appendingPathComponent("styles", isDirectory: true)
+        try FileManager.default.createDirectory(at: styles, withIntermediateDirectories: true)
+        try "[ground]\ncolor = \"#222222\"\nsecond = \"#eeeeee\"\n\n[label]\ncolor = \"#ffffff\"\nsecond = \"#000000\"\n"
+            .write(to: styles.appendingPathComponent("two.toml"), atomically: true, encoding: .utf8)
+        try "[label]\ncolor = \"#ffffff\"\nsecond = \"#000000\"\n"
+            .write(to: styles.appendingPathComponent("one.toml"), atomically: true, encoding: .utf8)
+        let first = try Style.load(name: "two", dir: styles, overrides: [:])
+        XCTAssertEqual(Props.label("boy", drawn: 240, scale: 1, below: [], style: first, group: "g")["color"] as? String, "#ffffff")
+        let second = try Style.load(name: "two", dir: styles, overrides: ["ground": ["use": "second"]])
+        XCTAssertEqual(Props.label("boy", drawn: 240, scale: 1, below: [], style: second, group: "g")["color"] as? String, "#000000")
+        XCTAssertEqual(try Style.load(name: "one", dir: styles, overrides: ["ground": ["use": "second"]]).label.color, "#ffffff")
+        XCTAssertTrue(first.label.lines { String($0) }.contains("second = \"#000000\""))
+        // Read on its second ground, the style still writes the color of its first, and reads back the same.
+        XCTAssertTrue(second.label.lines { String($0) }.contains("color = \"#ffffff\""))
+        let again = try Style(Table(TOML.parse(second.toml), path: "style"))
+        XCTAssertEqual(again.label.color, "#000000")
+        XCTAssertEqual(again.label.first, "#ffffff")
+    }
+
     func testRefusals() {
         func refusal(_ table: String) -> String {
             do { _ = try Style(Table(TOML.parse(table), path: "style")); return "" } catch { return "\(error)" }

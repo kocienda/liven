@@ -41,6 +41,8 @@ final class DefaultStyleTests: XCTestCase {
             "blue": "#2f6bd8", "blue-dark": "#2252a8", "teal": "#1a9e9a", "green": "#2a9a5c", "amber": "#f0a531",
             "amber-dark": "#b97a17", "yellow": "#f2c530", "orange": "#e8722c", "red": "#dd4338", "pink": "#de5682",
             "violet": "#7457d8", "white": "#fbfcfd", "gray": "#9ca5b1", "ink": "#363d48",
+            // A person's skin is the yellow unless a sprite says otherwise, the user's choice on the darker ground.
+            "skin-gray": "#9ca5b1", "skin-yellow": "#f7c23e", "skin": "#f7c23e",
         ]
         for (role, hex) in palette { XCTAssertEqual(style.palette[role], hex, role) }
         XCTAssertNil(style.twin)
@@ -51,7 +53,13 @@ final class DefaultStyleTests: XCTestCase {
         XCTAssertEqual(style.drawing.height, 240)
         XCTAssertEqual(style.label.wordCase, .upper)
         XCTAssertEqual(style.label.tracking, 160)
-        XCTAssertEqual(style.label.color, "letter")
+        // The names read on each ground: `paper` on the taupe, `letter` on the light second ground.
+        XCTAssertEqual(style.label.color, "paper")
+        XCTAssertEqual(style.label.second, "letter")
+        XCTAssertEqual(try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]]).label.color, "letter")
+        for (ground, role) in [(style.ground.color, style.label.color), (try XCTUnwrap(style.ground.second), "letter")] {
+            XCTAssertGreaterThan(abs(Style.lightness(ground) - Style.lightness(try style.hex(role))), 0.4, "the label in `\(role)` reads on \(ground)")
+        }
         XCTAssertEqual(style.label.least, 96)
         XCTAssertEqual(style.label.type(at: 240), 19)
         XCTAssertEqual(style.label.type(at: 96), 10)
