@@ -60,6 +60,8 @@ Chosen: `cloud-shaded`, `face-shine`, `target-shaded` (on its legs), `pin-map`, 
 
 **The user's reading of the second round, 2026-11-29.** The dog, the rabbit, the hands and the face are good, and the tulip is the direction: "Tulip is amazing. So let's go more in that direction." Two changes were asked. On the headphones: "we don't actually need the additional accessory, like the stand isn't helping", so `headphones-stand` became `headphones-true`, standing true and alone, and rule 6 below says when company is used. On the rose: "I don't like the way that rose no longer looks like a flower", so `rose-mod` was drawn again as the tulip is, a bloom of layered petals round a lit bud, where it had been a round of nested triangles; rule 3 below says a thing built of blocks must still look like the thing.
 
+**The user's two last choices, 2026-11-29.** The face takes the round shine: `face-arc`, not `face-shine`, so every round body has the same shine and the two diagonal bands are left to flat glass. The heart has no neon: `heart-true`, red enamel standing true, shaded and shined.
+
 These are the rules the two rounds point to, written to be applied to any member. They add to "one way, done well"; they do not replace the cut top of a straight-edged thing, which the liked members already have.
 
 1. **Stand true.** Nothing is turned without a reason the eye can see. A wave, a flight or a thing that lies where it is put (a key, a wrench, a paper plane) is a reason. "It had no other way" is not one.

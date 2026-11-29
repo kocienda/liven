@@ -6,7 +6,31 @@
 
 ## Changes
 
+OK. I want dig in yet once more on the neomod style. I don't think we have a sufficiently complete desigbn language here yet, and some of the cast members are suffering as we try to comply with the (too limited) jauntiness rules we have now. Here's my assessment of the good and the bad. 
 
+## The good:
+- Many rectilinear cast members are *awesome*. I love the way they look: 
+browser, building, clapperboard, clipboard, clock, file stack, laptop, notification.
+- Some round shapes are good: globe, magnifier. The *shine* on these is just great.
+- People: the general shape, proportions, and the smirk are good.
+
+## The bad:
+- Round and roundish shapes are very weak: cloud, face, target. In these example, we *try* to use the conventions we have available: neon, rotation, lamp. And it doesn't work.
+- Unjustifiable rotation: face, headphones, heart, shield. Why rotated?
+- Sign shapes: arrow, pin. These just don't work.
+- Hand shapes: very weak. No life. Awkward. No jauntiness at all.
+- Organic shapes: srpout, rose, tree, tulip, basically all the animals. None of these capture the *jauntiness*, and the be honest, the *quirkiness* we have achieved with people. We need to do better.
+
+So OK. I think we simply need to go back and try some more. As we do so, we need *more rules and conventions* we can apply to make these cast members would individually, and to arrive at a set of rules that family well together sufficiently so that the cast style as a whole looks better.
+
+How can we achieve this? I'm open to ideas. What do you think? Maybe:
+- swoopy lines on round shapes?
+- levels of shading to give depth to round shapes like cloud
+- neon frames around shapes rather than neon in the drawing itself
+- more angular swoopy parts to organic shapes to make them bolder designs, like we have done to people?
+- *anything else you can suggest*
+
+Let's dig in. Make a spike. Give me some things to look at and consider.
 
 
 I'll read what the repo says is unfinished before answering: the notes, the briefs, and how symbols, props and Bingo stand today.
