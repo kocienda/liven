@@ -1,30 +1,10 @@
 ## Cast notes
 
-- hammer needs to be sized to match wrench
-- archive needs the same tratment as crate, an off-angle representaion
-- coffee cup saucer could be improved
-
 
 ## Bugs
 
 
-
-
 ## Changes
-
-- We need to rename the `carved` atyle to `tooled`, since carves is a bit of a misnomer.
-- How does the `tooled` style exist in the app now? Ideally, it would be *external* to the core of the app, such that we could author a whole new style and distribute it as *assets* rather than as some combination of assets and code.
-- We need a better default/built-in style that matches `tooled` in its completness and complexity, which we should call `default`, not `liven`
-- The cast *must match* the style. I thought that was part of what the style provided to us, eh?
-- Can we create cast members and shapes such that they will be *easy to animate*? What would that be like How would we go about that? What engine support would we need? How would we need to design and implement cast members differently?
-- We need a more complete inventory of cast members that we can add to the `tooled` and `default` styles
-    - more complete *tech* assets, like file, folders
-    - chat bubbles
-    - general computing devices
-    - gadgets, hardware, and software for the Mac ecosystem
-    - survey SF symbols and lucide icons.... what would great to have? give me a top 100 that we can redraw in *our styles* looking for ideas about what to draw, not how to draw it.
-    
-
 
 
 
