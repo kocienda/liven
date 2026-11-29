@@ -1,0 +1,56 @@
+# The finish spike's second sheet: the attention badge, the opening that shows its inside, the two redraws and the
+# level heads. Each pair is the cast's member and then the spike's (`props/<name>-fin.toml`).
+
+size = [1920, 900]
+
+[style]
+name = "neomod"
+
+[data]
+badge = ["app-tile", "app-tile-fin", "notification", "notification-fin", "clock", "clock-fin"]
+redraw = ["coffee", "coffee-fin", "eye", "eye-fin", "coin", "coin-fin", "stopwatch", "stopwatch-fin"]
+bearing = ["rooster", "rooster-fin", "duck", "duck-fin", "hummingbird", "hummingbird-fin", "horse", "horse-fin", "thumbs-up", "thumbs-up-fin"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1700, 15]
+
+[[shape]]
+like = "caption"
+text = "each pair: the cast, then the spike.    one attention badge, a red round with short star points; with no number to show it carries a lamp, as on the clock"
+at = [60, 30]
+
+[[shape]]
+each = "badge"
+prop = "$item"
+at = ["= 170 + i * 250 + floor(i / 2) * 80", 170]
+size = 200
+
+[[shape]]
+like = "caption"
+text = "the coffee's cup shows its inside.    the eye and the coin drawn again.    the stopwatch's shine on its brass case"
+at = [60, 310]
+
+[[shape]]
+each = "redraw"
+prop = "$item"
+at = ["= 140 + i * 215 + floor(i / 2) * 40", 450]
+size = 190
+
+[[shape]]
+like = "caption"
+text = "a head is level.    the horse without its blaze.    the thumb straight up, its shine one straight piece"
+at = [60, 600]
+
+[[shape]]
+each = "bearing"
+prop = "$item"
+at = ["= 110 + i * 172 + floor(i / 2) * 32", 750]
+size = 170

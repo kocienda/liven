@@ -1,0 +1,127 @@
+# A sun in the neomod manner, standing true: a large round of yellow enamel, its shaded side a tone darker on the lower
+# right, cut as paper is, and a shine following its round at the upper left, a band with a dot past its end, and eight
+# separate orange rays around it, evenly spaced, each a short stout enamel bar throwing the hard shadow. Nothing lit:
+# a sun is a round glossy thing, and its two tones and its shine are its way.
+about = "a sun in the Neomod manner: a large round of yellow enamel with a shaded side on its lower right and a shine at its upper left, and eight separate orange rays around it, evenly spaced, each a short stout bar throwing the hard shadow"
+category = "signs"
+label = "sun"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.ray]             # one ray, a short stout orange bar standing out from the disc's center
+kind = "rect"
+color = "orange"
+size = [28, 36]
+radius = 10
+at = ["= 97 * sin(i * 45)", "= -97 * cos(i * 45)"]
+tilt = "= i * 45"
+
+[template.round]           # the sun's enamel
+kind = "disc"
+shadow = false
+color = "yellow"
+at = [0, 0]
+
+[template.shine]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+stroke = "#fff6c9"
+cap = "round"
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The rays are jointed at the disc's center,
+# so `shine` turns them about it.
+
+[group.mark]               # the round, its shade and its shine
+joint = [0, 0]
+
+[group.rays]               # the eight rays
+joint = [0, 0]
+
+[gesture.pulse]            # the sun swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+rays = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+rays = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.shine]            # the rays turn a sixteenth of a turn and back, reaching out a little as they go
+span = 1
+rays = { at = 0, dur = 1, tilt = 22.5, scale = 1.08 }
+
+# ---- the shapes: the rays, then the round, its shade, the lit enamel over it shifted up and left so the shade shows
+# only as a crescent on the lower right, and the shine
+
+[[shape]]
+id = "ray"
+in = "rays"
+like = "ray"
+each = 8
+
+[[shape]]
+id = "disc"
+in = "mark"
+like = "round"
+shadow = true
+size = 136
+
+[[shape]]
+in = "mark"
+like = "round"
+color = "black"
+opacity = 0.28
+size = 136
+
+[[shape]]
+in = "mark"
+like = "round"
+clip = "disc"
+at = [-9, -9]
+size = 136
+
+[form.small]               # the round in its two tones and the eight rays heavier, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "ray"
+each = 8
+shadow = false
+size = [30, 36]
+radius = 10
+at = ["= 94 * sin(i * 45)", "= -94 * cos(i * 45)"]
+
+[[form.small.shape]]
+id = "small-disc"
+like = "round"
+color = "#a88e23"
+size = 136
+
+[[form.small.shape]]
+like = "round"
+clip = "small-disc"
+at = [-12, -12]
+size = 136
+
+[form.mark]                # the round and eight blunt rays, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "ray"
+each = 8
+shadow = false
+size = [38, 38]
+radius = 12
+at = ["= 96 * sin(i * 45)", "= -96 * cos(i * 45)"]
+
+[[form.mark.shape]]
+like = "round"
+size = 136

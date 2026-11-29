@@ -1,0 +1,103 @@
+# A heart in the neomod manner, standing true: enamel in its paint, its shaded side a tone darker on the lower right,
+# cut as paper is, and a shine following the round of its left lobe, a band with a dot past its end. Nothing lit and
+# nothing turned: a heart is a round glossy thing, and its shade and its shine are its way. `paint` paints the enamel,
+# and the shade is the same enamel under a veil of black, so it follows the paint.
+about = "a heart in the Neomod manner: true enamel in its paint, a shaded side on the lower right and a shine on its left lobe; `paint` paints the enamel"
+category = "signs"
+label = "heart"
+height = 240
+lines = "scale"
+
+[params]
+paint = "red"              # the heart's enamel
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 120 216 C 60 170 20 132 20 84 C 20 50 46 26 76 26 C 96 26 112 38 120 56 C 128 38 144 26 164 26 C 194 26 220 50 220 84 C 220 132 180 170 120 216 Z"
+
+[template.shine]
+like = "piece"
+fill = false
+stroke = "#ffd9d2"
+cap = "round"
+opacity = 0.85
+
+# ---- the rig, in the prop's own space, the heart's center at the origin
+
+[group.mark]               # the whole heart
+joint = [0, 0]
+
+[gesture.pulse]            # the heart swells and comes back, a beat
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes: the enamel, its shade, the lit enamel over it shifted up and left so the shade shows only as a
+# crescent on the lower right, and the shine
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "body"
+shadow = true
+color = "$paint"
+
+[[shape]]
+in = "mark"
+like = "body"
+color = "black"
+opacity = 0.3
+
+[[shape]]
+in = "mark"
+like = "body"
+color = "$paint"
+clip = "body"
+at = [-8, -7]
+
+[form.small]               # the same heart, its shade cut deeper and its shine heavier, with no cast shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-body"
+like = "body"
+color = "$paint"
+
+[[form.small.shape]]
+like = "body"
+color = "black"
+opacity = 0.3
+
+[[form.small.shape]]
+like = "body"
+color = "$paint"
+clip = "small-body"
+at = [-12, -10]
+
+[[form.small.shape]]
+like = "shine"
+stroke_width = 16
+d = "M 42 90 A 38 38 0 0 1 70 48"
+
+[form.mark]                # the heart in its paint with a heavy shine, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+color = "$paint"
+
+[[form.mark.shape]]
+like = "shine"
+stroke_width = 22
+d = "M 44 92 A 38 38 0 0 1 72 50"

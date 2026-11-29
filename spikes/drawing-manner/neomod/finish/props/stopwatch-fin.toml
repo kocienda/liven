@@ -1,0 +1,238 @@
+# A stopwatch in the neomod manner. A round thing stays round and stands upright: the crown and its ring straight
+# up at twelve, true. Its dial is dark, a navy face ticked in cream in a black bezel and a brass case, so a light
+# can stand on it, and its neon is two dots: a turquoise lamp at the center under the orange needle, and the red
+# start/stop button at its shoulder lit as a lamp. No tube runs round the rim. It reads apart from `clock` and
+# `watch` by its crown on top with its ring and its one long hand.
+about = "a stopwatch in the Neomod manner: a brass case in a black bezel round a navy face ticked in cream, upright, its crown straight up, one orange needle over a steel hub, its red start/stop button at its shoulder, and a shine across its glass"
+category = "things"
+label = "stopwatch"
+height = 240
+lines = "scale"
+
+[template.dot]             # the center's lamp, turquoise
+kind = "disc"
+shadow = false
+color = "steel"
+
+[template.button]          # the start/stop button, a red lamp
+kind = "disc"
+shadow = false
+color = "red"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the face's center at [0, 14].
+# The needle turns about the face's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
+
+[group.board]              # the pusher, the case, its bezel, the face, its ticks and the lit button
+joint = [0, 0]
+
+[group.hand]               # the needle and the lit dot under it, at the face's center
+joint = [0, 14]
+
+[group.crown]              # the ring and the stem
+joint = [0, -77]
+
+[gesture.pulse]            # the whole stopwatch swells and comes back, each part about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.12] }
+crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -6.16] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+hand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+crown = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.tick]             # the crown pressed down once, and the needle ticked on by small turns, three times
+span = 1
+crown = { at = 0, dur = 0.24, by = [0, 6] }
+hand = [
+  { at = 0.12, dur = 0.24, tilt = 8 },
+  { at = 0.42, dur = 0.24, tilt = 8 },
+  { at = 0.72, dur = 0.24, tilt = 8 },
+]
+
+# ---- the shapes, back to front: the crown, the pusher, the case, its bezel and face, the needle, then the lights
+
+[[shape]]                  # the crown's ring, straight up
+id = "ring"
+in = "crown"
+kind = "arc"
+angles = [0, 360]
+stroke = "brass"
+stroke_width = 9
+at = [0, -118]
+size = 36
+
+[[shape]]                  # the crown's stem
+id = "stem"
+in = "crown"
+kind = "rect"
+radius = 4
+color = "steel"
+at = [0, -92]
+size = [22, 30]
+
+[[shape]]                  # the button's stem at the right shoulder
+id = "pusher"
+in = "board"
+kind = "rect"
+radius = 4
+color = "steel"
+tilt = 40
+at = [66, -62]
+size = [16, 24]
+
+[[shape]]
+id = "case"
+in = "board"
+kind = "disc"
+color = "brass"
+at = [0, 14]
+size = 204
+
+[[shape]]
+id = "bezel"
+in = "board"
+kind = "disc"
+color = "black"
+shadow = false
+at = [0, 14]
+size = 182
+
+[[shape]]
+id = "face"
+in = "board"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 14]
+size = 160
+
+[[shape]]                  # the twelve hours, cream ticks round the face
+id = "ticks"
+in = "board"
+kind = "arc"
+angles = [0, 360]
+stroke = "cream"
+stroke_width = 12
+dash = [4, 32.6]
+cap = "butt"
+shadow = false
+at = [0, 14]
+size = 138
+
+[[shape]]
+id = "button"
+in = "board"
+like = "button"
+at = [76, -76]
+size = 26
+
+[[shape]]                  # the needle, an enamel hand
+id = "needle"
+in = "hand"
+kind = "line"
+from = [0, 14]
+to = [52, 58]
+stroke = "orange"
+stroke_width = 6
+cap = "round"
+shadow = false
+
+[[shape]]
+id = "dot"
+in = "hand"
+like = "dot"
+at = [0, 14]
+size = 22
+
+[[shape]]                  # the brass case's shine, a long piece and a short one round its upper left
+in = "board"
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+stroke = "#f9ebb8"
+stroke_width = 6
+cap = "round"
+d = "M 36 85.5 A 97 97 0 0 1 64.4 54.5 M 73 48.5 L 73.2 48.4"
+
+# ---- the small and mark forms, larger
+
+[form.small]               # the case, the face, the two dots larger and unhaloed, the upright crown
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "brass"
+shadow = false
+at = [0, -96]
+size = [36, 44]
+
+[[form.small.shape]]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [0, 14]
+size = 212
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 14]
+size = 172
+
+[[form.small.shape]]
+kind = "line"
+from = [0, 14]
+to = [48, 54]
+stroke = "orange"
+stroke_width = 14
+cap = "round"
+shadow = false
+
+[[form.small.shape]]
+like = "dot"
+at = [0, 14]
+size = 40
+
+[[form.small.shape]]
+like = "button"
+at = [78, -78]
+size = 36
+
+[form.mark]                # the crown, the case, the face and the center's dot, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 8
+color = "brass"
+shadow = false
+at = [0, -98]
+size = [48, 44]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [0, 18]
+size = 220
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 18]
+size = 164
+
+[[form.mark.shape]]
+like = "dot"
+at = [0, 18]
+size = 64

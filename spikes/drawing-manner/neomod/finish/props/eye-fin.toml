@@ -1,0 +1,190 @@
+# An eye in the neomod manner: one cream enamel almond holding a round iris lit turquoise, a black pupil and a cream
+# glint, throwing the hard shadow. The lit iris is its one lit part. At `closed` a putty lid comes down over it, shown
+# only inside the almond, with its lash line in black.
+about = "an eye in the Neomod manner: one cream enamel almond holding a round iris lit turquoise, a black pupil and a cream glint; closed, a putty lid comes down over it with its lash line in black"
+category = "tech"
+label = "eye"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part in the prop's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.almond]          # the eye's outline, wider than it is tall, pointed at its corners
+like = "piece"
+d = "M 8 134 C 52 60 188 60 232 134 C 188 200 52 200 8 134 Z"
+
+[template.lit]             # the turquoise lamp's gradient
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#d8fff9"], [0.55, "#3fd0c2"], [1, "#1f9a8e"]], radial = true }
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the almond and its white
+joint = [0, 0]
+
+[group.iris]               # the iris with its pupil and glint, jointed at its center
+in = "mark"
+joint = [0, 0]
+
+[group.eyelid]             # the lid, raised out of sight above the almond and shown only inside it
+in = "mark"
+joint = [0, -100]
+
+[pose.closed]              # the lid down over the eye
+eyelid = { at = [0, 0] }
+
+[gesture.pulse]            # the eye swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.blink]            # the lid comes down and goes back up
+span = 0.4
+eyelid = { at = 0, dur = 0.3, by = [0, 100] }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the white, cream enamel
+id = "white"
+in = "mark"
+like = "almond"
+color = "#bdb59d"
+
+[[shape]]                  # the white lit, cut up and back over its shade
+in = "mark"
+like = "almond"
+shadow = false
+color = "cream"
+clip = "white"
+at = [-5, -8]
+
+[[shape]]                  # the iris, lit
+in = "iris"
+like = "lit"
+clip = "white"
+at = [0, 14]
+size = 112
+
+[[shape]]                  # the pupil
+in = "iris"
+kind = "disc"
+shadow = false
+color = "black"
+clip = "white"
+at = [0, 14]
+size = 50
+
+[[shape]]                  # the shine, a long piece and a short one
+in = "iris"
+kind = "rect"
+radius = 4
+tilt = -45
+shadow = false
+color = "#e4fffb"
+at = [-28, -6]
+size = [26, 8]
+
+[[shape]]
+in = "iris"
+kind = "rect"
+radius = 4
+tilt = -45
+shadow = false
+color = "#e4fffb"
+at = [-21, 8]
+size = [13, 8]
+
+[[shape]]                  # a thin lid along the upper edge, its lash line and five lashes
+in = "mark"
+like = "piece"
+shadow = false
+color = "plate"
+d = "M 8 134 C 52 60 188 60 232 134 C 188 86 52 86 8 134 Z"
+
+[[shape]]
+in = "mark"
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 8
+d = "M 10 133 C 53 86 187 86 230 133"
+
+[[shape]]
+in = "mark"
+like = "piece"
+shadow = false
+fill = false
+cap = "round"
+stroke = "black"
+stroke_width = 8
+d = "M 36 103 L 22 84 M 69 85 L 59 62 M 120 77 L 120 52 M 171 85 L 181 62 M 204 103 L 218 84"
+
+[[shape]]                  # the lid, putty, shown only inside the white
+in = "eyelid"
+like = "piece"
+shadow = false
+color = "plate"
+clip = "white"
+d = "M 4 20 C 56 90 184 90 236 20 L 236 -75 L 4 -75 Z"
+
+[[shape]]                  # the lash line the lid shuts on, a band with round ends
+in = "eyelid"
+like = "piece"
+shadow = false
+color = "black"
+clip = "white"
+d = "M 36 16 C 76 58 164 58 204 16 A 4 4 0 0 1 204 24 C 164 66 76 66 36 24 A 4 4 0 0 1 36 16 Z"
+
+[form.small]               # the almond and the iris lit with its pupil, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "almond"
+color = "cream"
+shadow = false
+
+[[form.small.shape]]
+like = "lit"
+at = [0, 0]
+size = 88
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [0, 0]
+size = 40
+
+[form.mark]                # the almond and the iris lit, heavier
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "cream"
+shadow = false
+d = "M 12 120 C 56 52 184 52 228 120 C 184 188 56 188 12 120 Z"
+
+[[form.mark.shape]]
+like = "lit"
+at = [0, 0]
+size = 104
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [0, 0]
+size = 44

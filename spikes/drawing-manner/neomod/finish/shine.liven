@@ -1,0 +1,388 @@
+# The finish spike's shine sheet: eight members across enamel, metal, a lamp's glass and a screen's glass, each with
+# the shine the cast draws today, then with the two candidates for one shine mark, each a tint of the surface it sits
+# on. Rows two and three draw the member with its shine taken off (`props/<name>-bare.toml`) and the shine over it
+# here, in the member's own 240 px space.
+
+size = [1920, 880]
+
+[style]
+name = "neomod"
+
+[data]
+today = ["heart", "sun", "moon", "shield", "button", "bell", "bulb", "laptop"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [1700, 15]
+
+[template.arc]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+stroke_width = 10
+
+[template.dot]
+kind = "disc"
+shadow = false
+size = 10
+
+[template.band]
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+
+# ---- the cast today
+
+[[shape]]
+like = "caption"
+text = "the cast today"
+at = [60, 30]
+
+[[shape]]
+each = "today"
+prop = "$item"
+at = ["= 150 + i * 232", 170]
+size = 190
+
+# ---- candidate one: an arc and a dot on a round body, a band and a dot on a flat one
+
+[[shape]]
+like = "caption"
+text = "one: a long piece and a dot past its end, following the body.    a tint of the surface"
+at = [60, 300]
+
+[group.a0]
+at = [150, 440]
+scale = 0.79
+[group.a1]
+at = [382, 440]
+scale = 0.79
+[group.a2]
+at = [614, 440]
+scale = 0.79
+[group.a3]
+at = [846, 440]
+scale = 0.79
+[group.a4]
+at = [1078, 440]
+scale = 0.79
+[group.a5]
+at = [1310, 440]
+scale = 0.79
+[group.a6]
+at = [1542, 440]
+scale = 0.79
+[group.a7]
+at = [1774, 440]
+scale = 0.79
+
+[[shape]]                  # heart
+in = "a0"
+prop = "heart-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a0"
+like = "arc"
+stroke = "#ff9d94"
+d = "M 40 86 A 38 38 0 0 1 68 46"
+[[shape]]
+in = "a0"
+like = "dot"
+color = "#ff9d94"
+at = [-36, -78]
+
+[[shape]]                  # sun
+in = "a1"
+prop = "sun-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a1"
+like = "arc"
+stroke = "#fff3a6"
+d = "M 69.8 106.5 A 52 52 0 0 1 90.2 77.4"
+[[shape]]
+in = "a1"
+like = "dot"
+color = "#fff3a6"
+at = [-17.8, -48.9]
+
+[[shape]]                  # moon
+in = "a2"
+prop = "moon-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a2"
+like = "arc"
+stroke = "#fff3a6"
+d = "M 40.8 102.8 A 82 82 0 0 1 69.5 59.4"
+[[shape]]
+in = "a2"
+like = "dot"
+color = "#fff3a6"
+at = [-39.4, -70.2]
+
+[[shape]]                  # shield
+in = "a3"
+prop = "shield-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a3"
+like = "arc"
+stroke = "#7db8f2"
+d = "M 70 66 L 70 122"
+[[shape]]
+in = "a3"
+like = "dot"
+color = "#7db8f2"
+at = [-50, 22]
+
+[[shape]]                  # button
+in = "a4"
+prop = "button"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a4"
+like = "arc"
+stroke = "#c4fff6"
+stroke_width = 8
+d = "M 40 88 L 82 88"
+[[shape]]
+in = "a4"
+like = "dot"
+color = "#c4fff6"
+size = 8
+at = [-20, -32]
+
+[[shape]]                  # bell
+in = "a5"
+prop = "bell-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a5"
+like = "arc"
+stroke = "#f6e3a4"
+d = "M 92 52 C 80 64 76 82 76 104"
+[[shape]]
+in = "a5"
+like = "dot"
+color = "#f6e3a4"
+at = [-45, 4]
+
+[[shape]]                  # bulb
+in = "a6"
+prop = "bulb-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a6"
+like = "arc"
+stroke = "#fff7dc"
+stroke_width = 8
+d = "M 76.8 82.3 A 46 46 0 0 1 93.6 60.3"
+[[shape]]
+in = "a6"
+like = "dot"
+color = "#fff7dc"
+size = 8
+at = [-13, -68]
+
+[[shape]]                  # laptop
+in = "a7"
+prop = "laptop"
+with = { stand_in = 0 }
+at = [0, 0]
+size = 240
+[[shape]]
+in = "a7"
+like = "band"
+color = "turquoise"
+at = [-52, -48]
+size = [46, 9]
+[[shape]]
+in = "a7"
+like = "dot"
+color = "turquoise"
+size = 9
+at = [-27, -73]
+
+# ---- candidate two: the glass's two bands on everything
+
+[[shape]]
+like = "caption"
+text = "two: the glass's pair of diagonal bands, a long one and a short one, on everything.    a tint of the surface"
+at = [60, 570]
+
+[group.b0]
+at = [150, 710]
+scale = 0.79
+[group.b1]
+at = [382, 710]
+scale = 0.79
+[group.b2]
+at = [614, 710]
+scale = 0.79
+[group.b3]
+at = [846, 710]
+scale = 0.79
+[group.b4]
+at = [1078, 710]
+scale = 0.79
+[group.b5]
+at = [1310, 710]
+scale = 0.79
+[group.b6]
+at = [1542, 710]
+scale = 0.79
+[group.b7]
+at = [1774, 710]
+scale = 0.79
+
+[[shape]]                  # heart
+in = "b0"
+prop = "heart-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b0"
+like = "band"
+color = "#ff9d94"
+at = [-58, -52]
+size = [40, 10]
+[[shape]]
+in = "b0"
+like = "band"
+color = "#ff9d94"
+at = [-50, -33]
+size = [22, 10]
+
+[[shape]]                  # sun
+in = "b1"
+prop = "sun-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b1"
+like = "band"
+color = "#fff3a6"
+at = [-30, -32]
+size = [38, 9]
+[[shape]]
+in = "b1"
+like = "band"
+color = "#fff3a6"
+at = [-23, -15]
+size = [20, 9]
+
+[[shape]]                  # moon
+in = "b2"
+prop = "moon-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b2"
+like = "band"
+color = "#fff3a6"
+at = [-70, -18]
+size = [34, 9]
+[[shape]]
+in = "b2"
+like = "band"
+color = "#fff3a6"
+at = [-63, -1]
+size = [18, 9]
+
+[[shape]]                  # shield
+in = "b3"
+prop = "shield-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b3"
+like = "band"
+color = "#7db8f2"
+at = [-42, -58]
+size = [44, 10]
+[[shape]]
+in = "b3"
+like = "band"
+color = "#7db8f2"
+at = [-36, -39]
+size = [24, 10]
+
+[[shape]]                  # button
+in = "b4"
+prop = "button"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b4"
+like = "band"
+color = "#c4fff6"
+at = [-78, -18]
+size = [32, 8]
+[[shape]]
+in = "b4"
+like = "band"
+color = "#c4fff6"
+at = [-72, -3]
+size = [17, 8]
+
+[[shape]]                  # bell
+in = "b5"
+prop = "bell-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b5"
+like = "band"
+color = "#f6e3a4"
+at = [-32, -48]
+size = [36, 9]
+[[shape]]
+in = "b5"
+like = "band"
+color = "#f6e3a4"
+at = [-26, -31]
+size = [19, 9]
+
+[[shape]]                  # bulb
+in = "b6"
+prop = "bulb-bare"
+at = [0, 0]
+size = 240
+[[shape]]
+in = "b6"
+like = "band"
+color = "#fff7dc"
+at = [-30, -50]
+size = [34, 8]
+[[shape]]
+in = "b6"
+like = "band"
+color = "#fff7dc"
+at = [-23, -35]
+size = [18, 8]
+
+[[shape]]                  # laptop, as the cast draws it
+in = "b7"
+prop = "laptop"
+at = [0, 0]
+size = 240

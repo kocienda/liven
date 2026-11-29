@@ -1,0 +1,528 @@
+about = "a horse in the Neomod manner: standing in profile on four sturdy legs, a big bakelite block of a body shaded below, a wedge of a neck, a black mane and tail each one swoop, a cream blaze, a navy blanket, and a half-lidded eye; it walks and gallops"
+category = "animals"
+label = "horse"
+height = 240
+lines = "scale"
+
+# The horse in Neomod, built as the dog is: in profile facing right, standing square on four sturdy legs, a big
+# bakelite block of a body with its underside in a darker tone, a wedge of a neck rising from the withers to a block
+# of a head with its muzzle, two small ears at the poll, a cream blaze down the face and a navy blanket on its back.
+# The mane is one black swoop along the top of the neck and the tail one swoop from the rump, the horse's line of
+# action. It wears the people's face: an eye under a lid half down and a mouth turned up at one end. The far legs
+# and the far ear are black behind the bakelite near ones, and the hooves are black. Nothing on it is lit.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each leg
+# turns at its top inside the body and bends at the knee, 56 below it, the hoof on the shin; the legs are drawn
+# behind the body. `head` is the neck and the head together, turning at the withers, so a nod moves the whole neck;
+# the ears turn on the head, the tail at the rump.
+#
+# Both gaits move each planted hoof back at the scene's even carry: a leg's tilt is a triangle, rising evenly while
+# its hoof is down and falling back quicker while it swings forward, written as its first six harmonics, and the
+# shin turns against the leg so the hoof stays upright, folding back as the leg comes through. `walk` is the
+# four-beat walk, each hoof down six tenths of the stride; `gallop` strikes the hind legs and then the fore legs in
+# turn, each hoof down three tenths of the stride, then holds all four in the air, gathered under the rising body.
+# A stride carries the horse 56 forward at a walk and 128.3 at a gallop.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the parts
+
+[group.body]
+joint = [0, 0]
+
+[group.leg-front-far]
+joint = [18, -8]
+in = "body"
+
+[group.shin-front-far]     # the knee
+joint = [18, 48]
+in = "leg-front-far"
+
+[group.leg-back-far]
+joint = [-24, -8]
+in = "body"
+
+[group.shin-back-far]
+joint = [-24, 48]
+in = "leg-back-far"
+
+[group.leg-front-near]
+joint = [32, -8]
+in = "body"
+
+[group.shin-front-near]
+joint = [32, 48]
+in = "leg-front-near"
+
+[group.leg-back-near]
+joint = [-38, -8]
+in = "body"
+
+[group.shin-back-near]
+joint = [-38, 48]
+in = "leg-back-near"
+
+[group.tail]
+joint = [-58, -20]
+in = "body"
+
+[group.head]               # the neck and the head, at the withers
+joint = [26, -24]
+in = "body"
+
+[group.ears]
+joint = [76, -88]
+in = "head"
+
+[group.eyes]
+joint = [90, -76]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head up, the ears pricked, the tail lifted
+head = { tilt = -10 }
+ears = { tilt = -6 }
+tail = { tilt = 12 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.walk]             # the four-beat walk: each hoof down six tenths of the stride, sweeping back evenly, the
+span = 1                   # near hind, the near fore, the far hind and the far fore a quarter apart; the head nods twice
+stride = 56
+head = { at = 0, dur = 1, tilt = 4, wave = "swing", count = 2 }
+tail = { at = 0, dur = 1, tilt = 4, wave = "swing" }
+leg-back-near = [
+  { at = 0, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-back-near = [
+  { at = 0, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 0.3, dur = 0.4, tilt = 34 },
+]
+leg-front-near = [
+  { at = 0.25, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0.25, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0.25, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0.25, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0.25, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-front-near = [
+  { at = 0.25, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0.25, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0.25, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0.25, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0.25, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 0.55, dur = 0.4, tilt = 40 },
+]
+leg-back-far = [
+  { at = 0.5, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0.5, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0.5, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0.5, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0.5, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-back-far = [
+  { at = 0.5, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0.5, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0.5, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0.5, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0.5, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 0.8, dur = 0.4, tilt = 34 },
+]
+leg-front-far = [
+  { at = 0.75, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0.75, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0.75, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0.75, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0.75, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-front-far = [
+  { at = 0.75, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0.75, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0.75, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0.75, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0.75, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 1.05, dur = 0.4, tilt = 40 },
+]
+
+[gesture.gallop]           # the gallop: far hind, near hind, far fore and near fore strike in turn, each down three
+span = 0.6                 # tenths of the stride, then all four hooves are in the air, gathered under the rising body;
+stride = 128.3             # the head swings down and up once with the stride
+body = { at = 0.41, dur = 0.15, by = [0, -12] }
+head = { at = 0, dur = 0.6, tilt = -6, wave = "swing" }
+tail = { at = 0, dur = 0.6, tilt = 10, wave = "swing" }
+ears = { at = 0.4, dur = 0.2, tilt = 10 }
+leg-back-far = [
+  { at = 0.06, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.06, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.06, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.06, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.06, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.06, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.39, dur = 0.18, tilt = -16 },
+]
+shin-back-far = [
+  { at = 0.06, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.06, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.06, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.06, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.06, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.06, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.15, dur = 0.42, tilt = 60 },
+]
+leg-back-near = [
+  { at = 0.132, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.132, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.132, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.132, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.132, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.132, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.462, dur = 0.18, tilt = -16 },
+]
+shin-back-near = [
+  { at = 0.132, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.132, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.132, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.132, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.132, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.132, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.222, dur = 0.42, tilt = 60 },
+]
+leg-front-far = [
+  { at = 0.24, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.24, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.24, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.24, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.24, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.24, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.57, dur = 0.18, tilt = -16 },
+]
+shin-front-far = [
+  { at = 0.24, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.24, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.24, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.24, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.24, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.24, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.33, dur = 0.42, tilt = 80 },
+]
+leg-front-near = [
+  { at = 0.312, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.312, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.312, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.312, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.312, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.312, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.642, dur = 0.18, tilt = -16 },
+]
+shin-front-near = [
+  { at = 0.312, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.312, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.312, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.312, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.312, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.312, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.402, dur = 0.42, tilt = 80 },
+]
+
+# ---- the far legs, then the tail and the near legs, behind the body; a hoof at the foot of each shin
+
+[[shape]]
+id = "shin-front-far-piece"
+in = "shin-front-far"
+like = "part"
+radius = 3
+color = "black"
+d = "M 128 168 A 10 10 0 0 1 148 168 V 222 L 150 230 H 126 L 128 222 Z"
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "part"
+color = "black"
+d = "M 127 110 H 149 L 148 168 A 10 10 0 0 1 128 168 Z"
+
+[[shape]]
+id = "shin-back-far-piece"
+in = "shin-back-far"
+like = "part"
+radius = 3
+color = "black"
+d = "M 86 168 A 10 10 0 0 1 106 168 V 222 L 108 230 H 84 L 86 222 Z"
+
+[[shape]]
+id = "leg-back-far-piece"
+in = "leg-back-far"
+like = "part"
+color = "black"
+d = "M 82 108 C 82 98 110 98 110 108 L 106 168 A 10 10 0 0 1 86 168 Z"
+
+[[shape]]                  # the tail, one swoop from the rump
+id = "tail-piece"
+in = "tail"
+like = "part"
+fill = false
+stroke = "black"
+stroke_width = 18
+cap = "round"
+d = "M 62 104 C 32 110 22 150 36 192"
+
+[[shape]]
+id = "shin-front-near-piece"
+in = "shin-front-near"
+like = "part"
+radius = 3
+color = "bakelite"
+d = "M 142 168 A 10 10 0 0 1 162 168 V 222 L 164 230 H 140 L 142 222 Z"
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "part"
+color = "bakelite"
+d = "M 141 110 H 163 L 162 168 A 10 10 0 0 1 142 168 Z"
+
+[[shape]]
+id = "shin-back-near-piece"
+in = "shin-back-near"
+like = "part"
+radius = 3
+color = "bakelite"
+d = "M 72 168 A 10 10 0 0 1 92 168 V 222 L 94 230 H 70 L 72 222 Z"
+
+[[shape]]
+id = "leg-back-near-piece"
+in = "leg-back-near"
+like = "part"
+color = "bakelite"
+d = "M 68 108 C 68 98 96 98 96 108 L 92 168 A 10 10 0 0 1 72 168 Z"
+
+[[shape]]
+id = "hoof-front-near"
+in = "shin-front-near"
+like = "part"
+shadow = false
+color = "black"
+d = "M 141.5 218 H 162.5 L 164 230 H 140 Z"
+
+[[shape]]
+id = "hoof-back-near"
+in = "shin-back-near"
+like = "part"
+shadow = false
+color = "black"
+d = "M 71.5 218 H 92.5 L 94 230 H 70 Z"
+
+# ---- the body, a block over the legs' tops, its underside in the darker tone, and the blanket
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "part"
+radius = 16
+color = "bakelite"
+d = "M 50 120 L 62 90 L 160 84 L 188 100 L 184 148 L 58 152 Z"
+
+[[shape]]
+id = "belly"
+in = "body"
+like = "part"
+shadow = false
+color = "#5a3520"
+clip = "body-piece"
+d = "M 0 134 L 240 128 V 240 H 0 Z"
+
+[[shape]]
+id = "blanket"
+in = "body"
+like = "part"
+shadow = false
+radius = 6
+color = "navy"
+d = "M 88 86 L 136 82 L 138 124 L 90 126 Z"
+
+[[shape]]
+id = "blanket-band"
+in = "body"
+like = "part"
+shadow = false
+color = "cream"
+d = "M 89 114 L 137 112 L 137 118 L 89 120 Z"
+
+# ---- the neck and head, the ears, the mane, the blaze and the face
+
+[[shape]]
+id = "ear-far"
+in = "ears"
+like = "part"
+color = "black"
+d = "M 198 30 L 204 6 L 212 28 Z"
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "part"
+radius = 10
+color = "bakelite"
+d = "M 132 104 L 180 32 L 212 26 L 202 70 L 180 126 L 146 128 Z"
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "part"
+radius = 8
+color = "bakelite"
+d = "M 188 22 L 216 14 L 238 56 L 232 72 L 212 74 L 194 56 Z"
+
+[[shape]]
+id = "ear-near"
+in = "ears"
+like = "part"
+color = "bakelite"
+d = "M 188 30 L 194 6 L 202 28 Z"
+
+[[shape]]                  # the mane, one swoop along the top of the neck
+id = "mane"
+in = "head"
+like = "part"
+fill = false
+stroke = "black"
+stroke_width = 14
+cap = "round"
+d = "M 138 104 C 150 72 166 40 194 22"
+
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [90, -76]
+size = 13
+
+[[shape]]                  # the lid, half down
+id = "lid"
+in = "head"
+like = "part"
+shadow = false
+color = "bakelite"
+d = "M 202 35 H 218 V 44 H 202 Z"
+
+[[shape]]                  # the nostril and the mouth, turned up at one end
+id = "nostril"
+in = "head"
+kind = "disc"
+shadow = false
+color = "black"
+at = [110, -60]
+size = 6
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "part"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 3
+cap = "round"
+d = "M 216 68 H 226 Q 232 68 234 62"
+
+# ---- the small form: the legs each one bar, the tail and mane, the body, the neck and head, the blanket and the
+# eye; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+color = "black"
+d = "M 126 110 H 150 V 230 H 126 Z M 84 108 H 110 V 230 H 84 Z"
+
+[[form.small.shape]]
+like = "part"
+fill = false
+stroke = "black"
+stroke_width = 22
+cap = "round"
+d = "M 62 104 C 32 110 22 150 36 192"
+
+[[form.small.shape]]
+like = "part"
+color = "bakelite"
+d = "M 140 110 H 164 V 230 H 140 Z M 68 108 H 96 V 230 H 68 Z"
+
+[[form.small.shape]]
+like = "part"
+radius = 16
+color = "bakelite"
+d = "M 50 120 L 62 90 L 160 84 L 188 100 L 184 148 L 58 152 Z M 132 104 L 180 32 L 212 26 L 202 70 L 180 126 L 146 128 Z M 188 22 L 216 14 L 238 56 L 232 72 L 212 74 L 194 56 Z"
+
+[[form.small.shape]]
+like = "part"
+fill = false
+stroke = "black"
+stroke_width = 18
+cap = "round"
+d = "M 138 104 C 150 72 166 40 194 22"
+
+[[form.small.shape]]
+like = "part"
+radius = 6
+color = "navy"
+d = "M 88 86 L 136 82 L 138 124 L 90 126 Z"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [90, -74]
+size = 16
+
+# ---- the mark: the horse as one bakelite cut, the mane and tail in black
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+radius = 8
+color = "bakelite"
+d = "M 140 110 H 166 V 230 H 140 Z M 66 108 H 96 V 230 H 66 Z M 50 120 L 62 90 L 160 84 L 188 100 L 184 148 L 58 152 Z M 132 104 L 180 32 L 212 26 L 202 70 L 180 126 L 146 128 Z M 186 20 L 216 12 L 240 56 L 234 74 L 212 76 L 192 56 Z"
+
+[[form.mark.shape]]
+like = "part"
+fill = false
+stroke = "black"
+stroke_width = 24
+cap = "round"
+d = "M 62 104 C 32 110 22 150 36 192 M 138 104 C 150 72 166 40 194 22"
