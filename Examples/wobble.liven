@@ -19,28 +19,28 @@ size = [520, 64]
 # ---- the cast
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 id = "rooster"
 size = 240
 at = [330, 360]
 fly = { land = 1.4, from = [-700, -120], flight = 1.2 }
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 id = "dog"
 size = 200
 at = [780, 360]
 accent = { move = "wiggle", at = 1.0, dur = 1.2, amount = 10, count = 4 }
 
 [[shape]]
-prop = "arrow"
+cast-member = "arrow"
 id = "arrow"
 size = 160
 at = [1180, 360]
 move = { at = 1.2, dur = 1.6, tilt = 360 }
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 id = "cat"
 size = 200
 at = [1580, 360]

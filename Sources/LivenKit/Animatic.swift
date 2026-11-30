@@ -17,7 +17,7 @@ import AppKit
 /// With no take, or words that are an estimate, the animatic is silent, and `silence` says why.
 public struct Animatic {
     /// How a scene's text is made a drawing: the breakdown's, with the cards on, and each slate's, with them off. A
-    /// caller hands in its own to load both with its styles, props, fonts and library.
+    /// caller hands in its own to load both with its styles, cast members, fonts and library.
     public typealias Loader = (_ text: String, _ url: URL, _ cards: Bool) throws -> Drawing
     public static let plainLoader: Loader = { try loadDrawing(text: $0, at: $1, cards: $2) }
 
@@ -138,7 +138,7 @@ public struct Animatic {
             "fps": fps,
             "end": Double(frames) / fps,
             "shape": [[
-                "prop": "clapperboard",
+                "cast-member": "clapperboard",
                 "id": "clapperboard",
                 "at": [width / 2, height / 2 - m * 0.16],
                 "size": m * 0.4,

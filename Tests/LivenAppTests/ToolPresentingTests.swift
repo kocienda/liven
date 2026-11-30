@@ -39,28 +39,28 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertNil(failed?.result)
     }
 
-    /// In a prop opened as a document, the file the calls change is the prop and is named so, and a still of it is
-    /// the prop drawn rather than a frame at a moment.
-    func testAPropDocumentsCallsNameTheProp() {
-        let prop = URL(fileURLWithPath: "/work/Scenes/props/lamp.toml")
-        let place = ToolPresenting.Place(scene: prop, checker: checker, pictures: URL(fileURLWithPath: "/tmp/p"), prop: true)
+    /// In a cast member opened as a document, the file the calls change is the cast member and is named so, and a still of it is
+    /// the cast member drawn rather than a frame at a moment.
+    func testACastMemberDocumentsCallsNameTheCastMember() {
+        let castMember = URL(fileURLWithPath: "/work/Scenes/props/lamp.toml")
+        let place = ToolPresenting.Place(scene: castMember, checker: checker, pictures: URL(fileURLWithPath: "/tmp/p"), castMember: true)
         func present(_ name: String, _ input: [String: Any]) -> ToolPresentation? {
             ToolPresenting.present(ToolPresenting.Call(name: name, input: input, result: nil, failed: false, before: "a\n", after: "b\n"),
                                    place: place)
         }
-        XCTAssertEqual(present("Read", ["file_path": prop.path])?.title, "Read cast member")
-        XCTAssertEqual(present("Edit", ["file_path": prop.path])?.title, "Edit cast member")
-        XCTAssertEqual(present("Write", ["file_path": prop.path, "content": "b\n"])?.title, "Write cast member")
-        let still = present("Bash", ["command": "\(checker.path) still \(prop.path) --style tooled --size 240 --out /tmp/p/lamp.png"])
+        XCTAssertEqual(present("Read", ["file_path": castMember.path])?.title, "Read cast member")
+        XCTAssertEqual(present("Edit", ["file_path": castMember.path])?.title, "Edit cast member")
+        XCTAssertEqual(present("Write", ["file_path": castMember.path, "content": "b\n"])?.title, "Write cast member")
+        let still = present("Bash", ["command": "\(checker.path) still \(castMember.path) --style tooled --size 240 --out /tmp/p/lamp.png"])
         XCTAssertEqual(still?.title, "Draw cast member")
         XCTAssertEqual(still?.body, .image(path: "/tmp/p/lamp.png"))
-        // In a scene's conversation a still of a member beside it is the prop drawn too, and names the member; a
+        // In a scene's conversation a still of a member beside it is the cast member drawn too, and names the member; a
         // still of the scene is a frame as it was.
         let beside = ToolPresenting.Place(scene: URL(fileURLWithPath: "/work/Scenes/card.liven"), checker: checker, pictures: URL(fileURLWithPath: "/tmp/p"))
         func drawn(_ command: String) -> ToolPresentation? {
             ToolPresenting.present(ToolPresenting.Call(name: "Bash", input: ["command": command], result: nil, failed: false), place: beside)
         }
-        let member = drawn("\(checker.path) still \(prop.path) --style tooled --size 240 --out /tmp/p/lamp-day.png")
+        let member = drawn("\(checker.path) still \(castMember.path) --style tooled --size 240 --out /tmp/p/lamp-day.png")
         XCTAssertEqual(member?.title, "Draw cast member")
         XCTAssertEqual(member?.target, "lamp")
         XCTAssertEqual(member?.body, .image(path: "/tmp/p/lamp-day.png"))
@@ -109,7 +109,7 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(ran?.title, "Take from External Cast")
         XCTAssertEqual(ran?.target, "logo")
         XCTAssertEqual(ran?.body, .text("Took the picture `logo` from Shared"))
-        let called = present("take_member", ["name": "lamp"], result: "Took the prop `lamp` from Shared")
+        let called = present("take_member", ["name": "lamp"], result: "Took the cast member `lamp` from Shared")
         XCTAssertEqual(called?.title, "Take from External Cast")
         XCTAssertEqual(called?.target, "lamp")
     }

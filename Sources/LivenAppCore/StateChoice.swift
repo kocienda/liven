@@ -2,7 +2,7 @@
 // playhead, or one state by name, `[state.<name>]`, drawn as `liven still --state` draws it whatever the playhead
 // says. Rest is the scene in time, and Play returns to it. The State control at the canvas's head lists Rest and then
 // each state in the order the file writes them; a double-click on a go's marker chooses the state it goes to. A state
-// taken out of the file, or renamed there, while it is chosen leaves the canvas on Rest. A prop has no states.
+// taken out of the file, or renamed there, while it is chosen leaves the canvas on Rest. A cast member has no states.
 
 import Foundation
 import LivenKit
@@ -40,7 +40,7 @@ public enum StateChoice {
     }
 
     /// What a double-click on the `k`th go's marker chooses: the state it goes to, nil for a go to `rest`, a go to
-    /// a use's pose, which is the prop's and no state of the scene, or one the file does not write.
+    /// a use's pose, which is the cast member's and no state of the scene, or one the file does not write.
     public static func chosen(byGo k: Int, in file: SceneFile) -> String? {
         if let at = Goes.address(k, in: file), file.value(at: at + "use") != nil { return nil }
         return resolved(Goes.state(of: k, in: file), in: file)
@@ -51,8 +51,8 @@ public enum StateChoice {
         "State \u{201C}\(state)\u{201D}: what you change here is kept in [state.\(state)]. Play or Rest returns to the scene in time."
     }
 
-    /// Whether a window shows the State control: a scene with a file to write states into, not a prop.
-    public static func offered(file: SceneFile?, isProp: Bool, isPile: Bool) -> Bool {
-        file != nil && !isProp && !isPile
+    /// Whether a window shows the State control: a scene with a file to write states into, not a cast member.
+    public static func offered(file: SceneFile?, isCastMember: Bool, isPile: Bool) -> Bool {
+        file != nil && !isCastMember && !isPile
     }
 }

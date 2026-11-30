@@ -69,22 +69,22 @@ final class DefaultStyleTests: XCTestCase {
         XCTAssertFalse(style.toml.contains("twin = "))
     }
 
-    /// A prop drawn in default's own roles, `paper`, `steel`, `graphite` and `signal`, loads in any look, each role
+    /// A cast member drawn in default's own roles, `paper`, `steel`, `graphite` and `signal`, loads in any look, each role
     /// at default's one value whatever the ground (the brief's B04; there is no dark-ground pair), and a style's own
     /// role of the name still wins.
-    func testAPropInDefaultsRolesLoadsInAnyLook() throws {
+    func testACastMemberInDefaultsRolesLoadsInAnyLook() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("default-roles-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let roles = ["paper": "#fbfcfd", "steel": "#9ca5b1", "graphite": "#363d48", "signal": "#2f6bd8"]
-        var prop = "[params]\n"
+        var castMember = "[params]\n"
         for (i, role) in roles.keys.sorted().enumerated() {
-            prop += "[[shape]]\nkind = \"disc\"\ncolor = \"\(role)\"\nat = [\(i * 50), 0]\nsize = 40\n"
+            castMember += "[[shape]]\nkind = \"disc\"\ncolor = \"\(role)\"\nat = [\(i * 50), 0]\nsize = 40\n"
         }
-        try prop.write(to: dir.appendingPathComponent("props/pieces.toml"), atomically: true, encoding: .utf8)
+        try castMember.write(to: dir.appendingPathComponent("props/pieces.toml"), atomically: true, encoding: .utf8)
         func scene(_ style: String, more: String = "") -> String {
-            "size = [400, 200]\nend = 1\n[style]\nname = \"\(style)\"\n\(more)[[shape]]\nprop = \"pieces\"\nat = [100, 100]\n"
+            "size = [400, 200]\nend = 1\n[style]\nname = \"\(style)\"\n\(more)[[shape]]\ncast-member = \"pieces\"\nat = [100, 100]\n"
         }
         let at = dir.appendingPathComponent("scene.liven")
         for (style, styles) in [("tug", nil), ("tooled", nil), ("liven", nil), ("paper", root.appendingPathComponent("Presets/tug/styles"))] as [(String, URL?)] {
@@ -126,7 +126,7 @@ final class DefaultStyleTests: XCTestCase {
 
     private func castFolder() throws -> StyleFolder { try XCTUnwrap(StyleFolder.carried.first { $0.name == "default" }) }
 
-    /// `default`'s members, each prop file of its `props/`.
+    /// `default`'s members, each cast member file of its `props/`.
     private func members() throws -> [URL] {
         let props = try XCTUnwrap(try castFolder().props, "default has a cast")
         let files = try FileManager.default.contentsOfDirectory(at: props, includingPropertiesForKeys: nil).filter { $0.pathExtension == "toml" }
@@ -142,10 +142,10 @@ final class DefaultStyleTests: XCTestCase {
         for url in try members() {
             let name = url.lastPathComponent
             let text = try String(contentsOf: url, encoding: .utf8)
-            let prop = try PropFile(contentsOf: url)
-            XCTAssertTrue(prop.about?.contains(" in the Default manner: ") == true, name)
-            XCTAssertEqual(Dictionary(uniqueKeysWithValues: prop.forms.map { ($0.name, $0.under) }), ["small": 80, "mark": 32], name)
-            XCTAssertEqual(prop.forms.map(\.height), [240, 240], name)
+            let castMember = try CastMemberFile(contentsOf: url)
+            XCTAssertTrue(castMember.about?.contains(" in the Default manner: ") == true, name)
+            XCTAssertEqual(Dictionary(uniqueKeysWithValues: castMember.forms.map { ($0.name, $0.under) }), ["small": 80, "mark": 32], name)
+            XCTAssertEqual(castMember.forms.map(\.height), [240, 240], name)
             XCTAssertTrue(text.contains("\nheight = 240\nlines = \"scale\""), name)
             XCTAssertFalse(text.contains("edge = true"), name)
             XCTAssertFalse(text.contains("stroke ="), name)
@@ -193,7 +193,7 @@ final class DefaultStyleTests: XCTestCase {
                 return n
             }
             for (size, shapes) in [(240.0, count("[[shape]]")), (96, count("[[shape]]")), (48, count("[[form.small.shape]]")), (24, count("[[form.mark.shape]]"))] {
-                let text = "size = [960, 540]\nend = 1\n[style]\nname = \"default\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
+                let text = "size = [960, 540]\nend = 1\n[style]\nname = \"default\"\n[[shape]]\ncast-member = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
                 let at = FileManager.default.temporaryDirectory.appendingPathComponent("default-cast-\(UUID().uuidString)/scene.liven")
                 let s = try XCTUnwrap(try loadDrawing(text: text, at: at) as? Scene, "\(name) at \(size)")
                 let drawn = s.actors.compactMap(\.shape)

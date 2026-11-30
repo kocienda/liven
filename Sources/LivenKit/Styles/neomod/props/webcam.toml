@@ -33,7 +33,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The neck and foot stand at the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The neck and foot stand at the
 # root; `pulse` swells the housing alone.
 
 [group.case]               # the housing, about its middle

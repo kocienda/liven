@@ -15,7 +15,7 @@ paint = "orange"           # the upholstery's enamel
 kind = "rect"
 radius = 4
 
-[template.piece]           # a part cut as a path, in the prop's own space
+[template.piece]           # a part cut as a path, in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -51,7 +51,7 @@ color = "bakelite"
 radius = 2
 d = "M 38 202 H 62 L 56 230 H 44 Z"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole sofa, about the box's center
 joint = [0, 0]

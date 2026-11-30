@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # an outline or a part in the prop's 240 × 240 space: `color` paints it
+[template.cut]             # an outline or a part in the cast member's 240 × 240 space: `color` paints it
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -28,7 +28,7 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
 # `pulse` and `shake` carry it with the head.
 
 [group.mark]               # the head and its prongs, about the head's middle

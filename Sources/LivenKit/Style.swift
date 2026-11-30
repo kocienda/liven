@@ -195,7 +195,7 @@ public struct Style {
         }
     }
 
-    /// A use's label, `[label]`: how the prop's `label` word is set (`case`), its tracking, the role or hex it is
+    /// A use's label, `[label]`: how the cast member's `label` word is set (`case`), its tracking, the role or hex it is
     /// painted in and the one it is painted in on the style's second ground, the least drawn height a label is drawn
     /// at, and the type's height in the frame by the use's drawn height, its rows read linearly between and held past
     /// the ends, as `[drawing]`'s are.
@@ -316,7 +316,7 @@ public struct Style {
     /// the `underlay` (the folders of `StyleCast.underlayOrder` in turn: `tooled`'s whole palette, then `default`'s
     /// own roles, `paper`, `steel`, `graphite` and `signal`), but for the pair a light ground takes (`lightPair`). A
     /// role is looked up in `palette` first and here
-    /// after it, so a thing drawn in those colors, a member of the fallback cast or a prop of the user's own, loads
+    /// after it, so a thing drawn in those colors, a member of the fallback cast or a cast member of the user's own, loads
     /// and looks right in any look, and a style's own color wins.
     public var borrowed: [String: String] {
         var out: [String: String] = [:]

@@ -75,16 +75,16 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue((AnthropicAPI.system(reference: nil, manner: manner).first?["text"] as? String)?.contains("Tooled") == false)
     }
 
-    /// A prop's request is told the part of the reference a prop is drawn from, Tooled, the kinds of shape and three
+    /// A cast member's request is told the part of the reference a cast member is drawn from, Tooled, the kinds of shape and three
     /// members whole, then that its job is to draw the member and nothing else, by the loop of drawing alone on both
     /// grounds with its own tools; nothing of motion, the cast or taking. The scene's request is unchanged by it.
-    func testThePropSystemSaysToDrawTheMemberAndNothingElse() throws {
+    func testTheCastMemberSystemSaysToDrawTheMemberAndNothingElse() throws {
         let manner = try tooled("# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n")
-        let reference = "# Liven\n\n### Names\n\nids\n\n### Props\n\nprops\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
-        let system = AnthropicAPI.propSystem(reference: reference, manner: manner, withheld: ["pill"])
+        let reference = "# Liven\n\n### Names\n\nids\n\n### Cast members\n\nmembers\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
+        let system = AnthropicAPI.castMemberSystem(reference: reference, manner: manner, withheld: ["pill"])
         XCTAssertEqual(system.count, 3)
         let first = try XCTUnwrap(system[0]["text"] as? String)
-        XCTAssertTrue(first.contains(Reference.prop(reference)))
+        XCTAssertTrue(first.contains(Reference.castMember(reference)))
         XCTAssertFalse(first.contains("clocks") || first.contains("pen\n"))
         XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
         let second = try XCTUnwrap(system[1]["text"] as? String)
@@ -93,16 +93,16 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertNotNil(system[2]["cache_control"])
         XCTAssertTrue(told.contains("The user is looking at a cast member in the app: a member of the cast"))
         XCTAssertTrue(told.contains("gives the member's file's path"))
-        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(manner), ClaudeCode.stillLettering, ClaudeCode.stillScripting,
-                     ClaudeCode.propGuiding("give draw_prop `guides: true`"), try XCTUnwrap(ClaudeCode.withholding(["pill"]))] {
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.castMemberNaming, ClaudeCode.castMemberDrawing(manner), ClaudeCode.stillLettering, ClaudeCode.stillScripting,
+                     ClaudeCode.castMemberGuiding("give draw_cast_member `guides: true`"), try XCTUnwrap(ClaudeCode.withholding(["pill"]))] {
             XCTAssertTrue(told.contains(part), part)
         }
-        XCTAssertTrue(told.contains("replace_in_prop") && told.contains("write_prop"))
+        XCTAssertTrue(told.contains("replace_in_cast_member") && told.contains("write_cast_member"))
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
-        // Tooled has one look, so the loop draws the prop on its one ground.
-        XCTAssertTrue(told.contains("draw the cast member standing alone on its ground, call draw_prop with `ground` `day`, and look at it before you report"))
+        // Tooled has one look, so the loop draws the cast member on its one ground.
+        XCTAssertTrue(told.contains("draw the cast member standing alone on its ground, call draw_cast_member with `ground` `day`, and look at it before you report"))
         XCTAssertFalse(told.contains("call it again with `ground` `night`"))
-        XCTAssertTrue(told.contains("call draw_prop with `form` `small` or `mark`"))
+        XCTAssertTrue(told.contains("call draw_cast_member with `form` `small` or `mark`"))
         for word in ["scene file", "replace_in_scene", "write_scene", "draw_frame", "narration", "[beats]", "behave", "behavior", "named move", "`enter",
                      "curve", "Bingo", "pacing", "Each message lists the cast", "take_member", "Shared", "External Cast", "marker", "Score", "write-on", "handwrite", "evaluate_formula", "trace_values"] {
             XCTAssertFalse(told.contains(word), word)
@@ -113,11 +113,11 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(scene.contains(ClaudeCode.lettering) && scene.contains(ClaudeCode.drawing(nil, own: true)) && scene.contains(ClaudeCode.scripting))
     }
 
-    /// A prop beside a scene in a `props/` folder, with a small form, for the prop's tools.
-    func propFile() throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-prop-\(UUID().uuidString)/props")
+    /// A cast member beside a scene in a `props/` folder, with a small form, for the cast member's tools.
+    func castMemberFile() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-cast-member-\(UUID().uuidString)/props")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let prop = folder.appendingPathComponent("box.toml")
+        let castMember = folder.appendingPathComponent("box.toml")
         try Data("""
             about = "a box"
             height = 100
@@ -140,67 +140,67 @@ final class AnthropicAPITests: XCTestCase {
             at = [0, 0]
             size = [24, 24]
 
-            """.utf8).write(to: prop)
+            """.utf8).write(to: castMember)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
-        return prop
+        return castMember
     }
 
-    /// A prop's request is sent with the prop's tools alone, and its turn names the prop file as a prop.
-    func testAPropsRequestCarriesThePropsToolsAndNamesItAProp() async throws {
-        let prop = try propFile()
-        var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions(), prop: true)
-        XCTAssertEqual(tools.offered.map { $0["name"] as? String }, ["replace_in_prop", "write_prop", "draw_prop", "list_fonts"])
+    /// A cast member's request is sent with the cast member's tools alone, and its turn names the cast member file as a cast member.
+    func testACastMembersRequestCarriesTheCastMembersToolsAndNamesItACastMember() async throws {
+        let castMember = try castMemberFile()
+        var tools = SceneTools(file: try SceneFile(contentsOf: castMember), options: OpenOptions(), castMember: true)
+        XCTAssertEqual(tools.offered.map { $0["name"] as? String }, ["replace_in_cast_member", "write_cast_member", "draw_cast_member", "list_fonts"])
         let recorded = Recorded([try stream("done")])
-        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.propSystem(reference: nil))
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.castMemberSystem(reference: nil))
         var turn = turn()
-        try await loop.run("draw a box", scene: prop, tools: &tools, over: recorded) { turn.apply($0) }
+        try await loop.run("draw a box", scene: castMember, tools: &tools, over: recorded) { turn.apply($0) }
         let body = try XCTUnwrap(recorded.bodies.first)
-        XCTAssertEqual((body["tools"] as? [[String: Any]])?.map { $0["name"] as? String }, ["replace_in_prop", "write_prop", "draw_prop", "list_fonts"])
+        XCTAssertEqual((body["tools"] as? [[String: Any]])?.map { $0["name"] as? String }, ["replace_in_cast_member", "write_cast_member", "draw_cast_member", "list_fonts"])
         let messages = try XCTUnwrap(body["messages"] as? [[String: Any]])
         let asked = try XCTUnwrap((messages[0]["content"] as? [[String: Any]])?.first?["text"] as? String)
-        XCTAssertTrue(asked.hasPrefix("The member's file is `\(prop.path)`."))
+        XCTAssertTrue(asked.hasPrefix("The member's file is `\(castMember.path)`."))
         XCTAssertTrue(((body["system"] as? [[String: Any]])?.last?["text"] as? String)?.contains(ClaudeCode.stillness) == true)
         // A scene's request is as it was.
         XCTAssertTrue((AnthropicAPI.userTurn(prompt: "p", scene: scene, text: "") ["content"] as? [[String: Any]])?.last?["text"] as? String == "The scene file is `\(scene.path)`. It holds:\n\n(The file is empty.)\n\nNothing is selected on the Stage.\n\np")
     }
 
-    /// The prop's tools draw it alone on its manner's ground and in each form, write it and check it, and refuse the
+    /// The cast member's tools draw it alone on its manner's ground and in each form, write it and check it, and refuse the
     /// scene's. Tooled has one look, so a night asked for is its one ground.
-    func testThePropsToolsDrawWriteAndRefuseTheScenes() throws {
-        let prop = try propFile()
-        var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions(), prop: true)
-        let day = tools.run("draw_prop", [:])
+    func testTheCastMembersToolsDrawWriteAndRefuseTheScenes() throws {
+        let castMember = try castMemberFile()
+        var tools = SceneTools(file: try SceneFile(contentsOf: castMember), options: OpenOptions(), castMember: true)
+        let day = tools.run("draw_cast_member", [:])
         XCTAssertFalse(day.isError, day.answer)
         XCTAssertEqual(day.answer, "The cast member on its manner's one ground, at its own height:")
-        let night = tools.run("draw_prop", ["ground": "night"])
+        let night = tools.run("draw_cast_member", ["ground": "night"])
         XCTAssertFalse(night.isError, night.answer)
         XCTAssertNotNil(day.picture)
         XCTAssertEqual(day.picture, night.picture)
-        let small = tools.run("draw_prop", ["form": "small"])
+        let small = tools.run("draw_cast_member", ["form": "small"])
         XCTAssertEqual(small.answer, "The cast member on its manner's one ground, in its `small` form, 30 px tall:")
         XCTAssertNotEqual(small.picture, day.picture)
-        XCTAssertEqual(tools.run("draw_prop", ["form": "full"]).answer, "The cast member on its manner's one ground, in its full form, 100 px tall:")
-        XCTAssertEqual(tools.run("draw_prop", ["form": "mark"]).answer, "The cast member has no form `mark`; its forms are `full`, `small`.")
-        XCTAssertTrue(tools.run("draw_prop", ["form": "small", "size": 40]).isError)
-        XCTAssertTrue(tools.run("draw_prop", ["ground": "dusk"]).isError)
-        XCTAssertEqual(tools.run("draw_prop", ["size": 60]).answer, "The cast member on its manner's one ground, 60 px tall:")
-        // A scene's tools are not the prop's.
+        XCTAssertEqual(tools.run("draw_cast_member", ["form": "full"]).answer, "The cast member on its manner's one ground, in its full form, 100 px tall:")
+        XCTAssertEqual(tools.run("draw_cast_member", ["form": "mark"]).answer, "The cast member has no form `mark`; its forms are `full`, `small`.")
+        XCTAssertTrue(tools.run("draw_cast_member", ["form": "small", "size": 40]).isError)
+        XCTAssertTrue(tools.run("draw_cast_member", ["ground": "dusk"]).isError)
+        XCTAssertEqual(tools.run("draw_cast_member", ["size": 60]).answer, "The cast member on its manner's one ground, 60 px tall:")
+        // A scene's tools are not the cast member's.
         for name in ["replace_in_scene", "write_scene", "draw_frame", "take_member", "read_narration", "write_member"] {
             XCTAssertEqual(tools.run(name, [:]).answer, "There is no tool `\(name)`.", name)
         }
-        // A change is checked as the prop drawn alone and saved; one the engine refuses is not.
-        let changed = tools.run("replace_in_prop", ["old": "size = [80, 80]", "new": "size = [90, 80]"])
+        // A change is checked as the cast member drawn alone and saved; one the engine refuses is not.
+        let changed = tools.run("replace_in_cast_member", ["old": "size = [80, 80]", "new": "size = [90, 80]"])
         XCTAssertFalse(changed.isError, changed.answer)
         XCTAssertTrue(changed.answer.hasPrefix("Saved. The checker reads it as:"))
-        XCTAssertTrue(try String(contentsOf: prop, encoding: .utf8).contains("size = [90, 80]"))
-        let refused = tools.run("write_prop", ["text": "height = -1\n"])
+        XCTAssertTrue(try String(contentsOf: castMember, encoding: .utf8).contains("size = [90, 80]"))
+        let refused = tools.run("write_cast_member", ["text": "height = -1\n"])
         XCTAssertTrue(refused.isError)
         XCTAssertTrue(refused.answer.hasPrefix("Not saved"), refused.answer)
-        XCTAssertTrue(try String(contentsOf: prop, encoding: .utf8).contains("size = [90, 80]"))
+        XCTAssertTrue(try String(contentsOf: castMember, encoding: .utf8).contains("size = [90, 80]"))
     }
 
-    /// A scene's assistant makes a missing member as a prop beside the scene: write_member writes `props/<name>.toml`
-    /// once it reads alone and refuses any name that would reach outside that folder, and draw_prop draws it alone.
+    /// A scene's assistant makes a missing member as a cast member beside the scene: write_member writes `props/<name>.toml`
+    /// once it reads alone and refuses any name that would reach outside that folder, and draw_cast_member draws it alone.
     func testASceneWritesAMemberBesideItAndDrawsItAlone() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-member-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -212,7 +212,7 @@ final class AnthropicAPITests: XCTestCase {
         // Tooled's folder, a member whose small form is drawn 48 px tall.
         let member = try String(contentsOf: try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }?.member("folder")), encoding: .utf8)
 
-        XCTAssertTrue(tools.run("draw_prop", ["name": "crate"]).answer.hasPrefix("Not drawn: there is no cast member `crate` beside the scene"))
+        XCTAssertTrue(tools.run("draw_cast_member", ["name": "crate"]).answer.hasPrefix("Not drawn: there is no cast member `crate` beside the scene"))
         let written = tools.run("write_member", ["name": "crate", "text": member])
         XCTAssertFalse(written.isError, written.answer)
         XCTAssertTrue(written.answer.hasPrefix("Saved `props/crate.toml` beside the scene. The checker reads it as:"), written.answer)
@@ -220,9 +220,9 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), member)
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText, "the scene file is not changed")
 
-        let day = tools.run("draw_prop", ["name": "crate"])
+        let day = tools.run("draw_cast_member", ["name": "crate"])
         XCTAssertEqual(day.answer, "The cast member `crate` on its manner's one ground, at its own height:")
-        let night = tools.run("draw_prop", ["name": "crate", "ground": "night", "form": "small"])
+        let night = tools.run("draw_cast_member", ["name": "crate", "ground": "night", "form": "small"])
         XCTAssertEqual(night.answer, "The cast member `crate` on its manner's one ground, in its `small` form, 72 px tall:")
         XCTAssertNotNil(day.picture)
         XCTAssertNotEqual(day.picture, night.picture)
@@ -250,7 +250,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_prop", "write_treatment", "write_script"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_cast_member", "write_treatment", "write_script"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.
@@ -386,22 +386,22 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(tools.file.text, original)
     }
 
-    func testTheToolsSaveAPropFile() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-prop-tools-\(UUID().uuidString)/props")
+    func testTheToolsSaveACastMemberFile() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-cast-member-tools-\(UUID().uuidString)/props")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
-        let prop = folder.appendingPathComponent("phone.toml")
+        let castMember = folder.appendingPathComponent("phone.toml")
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props/phone.toml"), to: prop)
-        var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions())
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props/phone.toml"), to: castMember)
+        var tools = SceneTools(file: try SceneFile(contentsOf: castMember), options: OpenOptions())
         let saved = tools.run("replace_in_scene", ["old": "water = \"blue\"", "new": "water = \"teal\""])
         XCTAssertFalse(saved.isError, saved.answer)
         XCTAssertTrue(saved.answer.hasPrefix("Saved. The checker reads it as:"), saved.answer)
-        XCTAssertTrue(try String(contentsOf: prop, encoding: .utf8).contains("water = \"teal\""))
+        XCTAssertTrue(try String(contentsOf: castMember, encoding: .utf8).contains("water = \"teal\""))
         let broken = tools.run("replace_in_scene", ["old": "[params]", "new": "wobble = 3\n\n[params]"])
         XCTAssertTrue(broken.isError)
         XCTAssertTrue(broken.answer.hasPrefix("Not saved: the engine refuses it"), broken.answer)
-        XCTAssertFalse(try String(contentsOf: prop, encoding: .utf8).contains("wobble"))
+        XCTAssertFalse(try String(contentsOf: castMember, encoding: .utf8).contains("wobble"))
     }
 
     /// A frame is drawn from the scene as the loop holds it, at a time in seconds or a beat's name, and changes nothing.
@@ -735,7 +735,7 @@ final class AnthropicAPITests: XCTestCase {
         var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions(), library: library)
         let taken = tools.run("take_member", ["name": "chip"])
         XCTAssertFalse(taken.isError)
-        XCTAssertEqual(taken.answer, "Took the cast member `chip` from the External Cast: `props/chip.toml` beside the scene. Use it with a `[[shape]]` entry whose `prop` is `chip`.")
+        XCTAssertEqual(taken.answer, "Took the cast member `chip` from the External Cast: `props/chip.toml` beside the scene. Use it with a `[[shape]]` entry whose `cast-member` is `chip`.")
         XCTAssertNil(taken.picture)
         XCTAssertTrue(FileManager.default.fileExists(atPath: besides.appendingPathComponent("chip.toml").path))
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)

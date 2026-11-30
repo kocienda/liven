@@ -18,10 +18,10 @@ final class ArrangingTests: XCTestCase {
         return file.text
     }
 
-    /// The kinds of the scene file's entries in order: a shape's `kind`, or `prop` for a prop's use.
+    /// The kinds of the scene file's entries in order: a shape's `kind`, or `cast-member` for a cast member's use.
     func kinds(_ text: String) throws -> [String] {
         let shapes = try XCTUnwrap(try SceneFile(text: text).value(at: "shape") as? [[String: Any]])
-        return shapes.map { ($0["kind"] as? String) ?? ($0["prop"] != nil ? "prop" : ($0["like"] as? String) ?? "?") }
+        return shapes.map { ($0["kind"] as? String) ?? ($0["cast-member"] != nil ? "cast member" : ($0["like"] as? String) ?? "?") }
     }
 
     // MARK: delete
@@ -56,7 +56,7 @@ final class ArrangingTests: XCTestCase {
         XCTAssertEqual(copies, ["shape[14]", "shape[15]"])
         let text = try made(edit, on: original)
         XCTAssertTrue(text.hasPrefix(original))
-        XCTAssertEqual(try kinds(text).suffix(2), ["laptop", "prop"])
+        XCTAssertEqual(try kinds(text).suffix(2), ["laptop", "cast member"])
         let copy = try SceneFile(text: text)
         XCTAssertNil(copy.value(at: "shape[14].id"))
         XCTAssertNil(copy.value(at: "shape[15].id"))
@@ -64,7 +64,7 @@ final class ArrangingTests: XCTestCase {
         // The copies are drawn: two MacBooks and two phones, the copies over everything.
         let layout = try scene(text).layout(at: 3)
         XCTAssertEqual(layout.items.filter { $0.kind == .shape("laptop") }.count, 2)
-        XCTAssertEqual(layout.items.filter { if case .prop = $0.kind { return true } else { return false } }.count, 2)
+        XCTAssertEqual(layout.items.filter { if case .castMember = $0.kind { return true } else { return false } }.count, 2)
     }
 
     // MARK: arrange
@@ -137,7 +137,7 @@ final class ArrangingTests: XCTestCase {
         // Dragging the cable, nothing inside it is snapped to: not its six pieces.
         let cable = try XCTUnwrap(layout.index(of: "group.cable"))
         XCTAssertEqual(Snapping.lines(in: layout, except: [cable]).ys.count, 3 + 3 * (drawn.count - 7))
-        // Nor, dragging the phone, the prop's own shapes.
+        // Nor, dragging the phone, the cast member's own shapes.
         let phone = try XCTUnwrap(layout.index(of: "shape[13]"))
         let inPhone = layout.items.indices.filter { layout.items[$0].use == phone && layout.items[$0].drawn }
         XCTAssertFalse(inPhone.isEmpty)

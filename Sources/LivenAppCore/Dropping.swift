@@ -1,5 +1,5 @@
-// What a drop writes. A prop dropped on the canvas is one use of it: a `[[shape]]` entry with `prop` and `at`, the
-// drop point in the frame, appended last so it draws over everything. The prop is the scene's own copy by then
+// What a drop writes. A cast member dropped on the canvas is one use of it: a `[[shape]]` entry with `cast-member` and `at`, the
+// drop point in the frame, appended last so it draws over everything. The cast member is the scene's own copy by then
 // (`Library.take`). An image dropped on the canvas is a picture: copied into `pictures/` beside the scene unless it
 // is in the scene's folder already, and used by one `picture` shape where it fell, last and so on top. A style
 // dropped on the window is the edit the Style pop-up makes: `style.name`, with the scene's own `[style]` overrides
@@ -10,7 +10,7 @@
 // a `text` shape's `font` may then name its faces. An SVG drawing is converted once into paths
 // (`SVGImport`): dropped on the canvas, or taken by File ▸ Import SVG…, it lands in the scene as one group of its
 // shapes where it fell, as one undo step; dropped on a part of the Cast panel, it is written into that part's
-// `props/` as a prop. Either way the import ends with its report of what it could not carry.
+// `props/` as a cast member. Either way the import ends with its report of what it could not carry.
 
 import Foundation
 import LivenKit
@@ -18,7 +18,7 @@ import LivenKit
 public enum Dropping {
     /// What a dropped file is.
     public enum Dropped: Equatable {
-        case prop(URL)
+        case castMember(URL)
         case style(URL)
         /// An SVG drawing, converted into paths.
         case drawing(URL)
@@ -31,13 +31,13 @@ public enum Dropping {
     }
 
     /// What the file at `file` is to a scene it is dropped on. An image file is a picture and a font file a font. A file in the library's
-    /// `templates/` is a template. Otherwise a file with `[params]`, or one in a folder named `props`, is a prop; a
-    /// file holding only a style's tables is a style; a file of bare `[[shape]]` entries is a prop; and any other
-    /// scene is refused. A member of a style's cast, Built In (`Cast.builtInName(of:)`), is a prop.
+    /// `templates/` is a template. Otherwise a file with `[params]`, or one in a folder named `props`, is a cast member; a
+    /// file holding only a style's tables is a style; a file of bare `[[shape]]` entries is a cast member; and any other
+    /// scene is refused. A member of a style's cast, Built In (`Cast.builtInName(of:)`), is a cast member.
     public static func read(_ file: URL, library: Library?) -> Dropped {
         let name = file.lastPathComponent
-        // A Built In member dragged from the Cast is its file in its style's cast: a prop, used by name.
-        if Cast.builtInName(of: file) != nil { return .prop(file) }
+        // A Built In member dragged from the Cast is its file in its style's cast: a cast member, used by name.
+        if Cast.builtInName(of: file) != nil { return .castMember(file) }
         if isDrawing(file) { return .drawing(file) }
         if Cast.isImage(file) { return .picture(file) }
         if Cast.isFont(file) { return .font(file) }
@@ -49,41 +49,41 @@ public enum Dropping {
             return .refused("A template starts a new scene and is not added to one: File ▸ New from Template….")
         }
         guard let values = (try? SceneFile(contentsOf: file))?.values else { return .refused("\(name) does not read as a cast member or a style.") }
-        func prop() -> Dropped {
+        func castMember() -> Dropped {
             do {
-                _ = try PropFile(contentsOf: file)
-                return .prop(file)
+                _ = try CastMemberFile(contentsOf: file)
+                return .castMember(file)
             } catch {
                 return .refused("\(error)")
             }
         }
-        if values["params"] != nil || file.deletingLastPathComponent().lastPathComponent == "props" { return prop() }
+        if values["params"] != nil || file.deletingLastPathComponent().lastPathComponent == "props" { return castMember() }
         let tables = Set(StyleSection.allCases.map(\.rawValue))
         if !tables.isDisjoint(with: values.keys), (try? Style.load(name: file.path, dir: nil, overrides: [:])) != nil { return .style(file) }
-        if (try? PropFile(contentsOf: file)) != nil { return .prop(file) }
+        if (try? CastMemberFile(contentsOf: file)) != nil { return .castMember(file) }
         if FolderExport.notAScene(file) == nil {
             return .refused("\(name) is a scene, and a scene is not added to another. A template starts a new one: File ▸ New from Template….")
         }
         return .refused("\(name) is not a cast member or a style.")
     }
 
-    /// How long the prop at `prop` moves, drawn alone in `scene`: nil where nothing in it moves, and otherwise
-    /// until its last act is over and half a second more. It throws where the prop does not draw there.
-    public static func motion(of prop: URL, in scene: URL, styles: URL?, behaviors: URL? = nil, bingo: URL? = nil) throws -> Double? {
-        let alone = try loadDrawing(prop: prop, scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
+    /// How long the cast member at `cast-member` moves, drawn alone in `scene`: nil where nothing in it moves, and otherwise
+    /// until its last act is over and half a second more. It throws where the cast member does not draw there.
+    public static func motion(of castMember: URL, in scene: URL, styles: URL?, behaviors: URL? = nil, bingo: URL? = nil) throws -> Double? {
+        let alone = try loadDrawing(castMember: castMember, scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
         return alone.isStill ? nil : alone.until
     }
 
-    /// The edit that adds a use of the prop named `name` at a point of the frame, named "Insert Prop", and where
+    /// The edit that adds a use of the cast member named `name` at a point of the frame, named "Insert Cast Member", and where
     /// the use will be written. `until`, `frames` and `still` are the scene as it is drawn now, as Insert takes
-    /// them, and `motion` is what `motion(of:in:styles:)` says of the prop. `end` is written by Insert's rule where
-    /// the file has none: nothing into a still the prop leaves one, the scene's length into a scene that moves, and
-    /// into a still the prop sets moving, 4 seconds or the prop's own length where that is longer. The use goes into
+    /// them, and `motion` is what `motion(of:in:styles:)` says of the cast member. `end` is written by Insert's rule where
+    /// the file has none: nothing into a still the cast member leaves one, the scene's length into a scene that moves, and
+    /// into a still the cast member sets moving, 4 seconds or the cast member's own length where that is longer. The use goes into
     /// `list`, the scene's own or a shot's, where `point` is in the shot's space and no `end` is written.
     public static func use(of name: String, at point: (x: Double, y: Double), in file: SceneFile, until: Double, frames: Int,
                            still: Bool, motion: Double?, list: ShapeList = .root) -> (Edit, SceneFile.Address) {
         let count = list.count(in: file)
-        let keys: [(String, Any)] = [("prop", name), ("at", [Int(point.x.rounded()), Int(point.y.rounded())])]
+        let keys: [(String, Any)] = [("cast-member", name), ("at", [Int(point.x.rounded()), Int(point.y.rounded())])]
         let end = still ? Inserting.end(until: max(4, motion ?? 0), frames: 2) : Inserting.end(until: until, frames: frames)
         let stays = list.shot != nil || (still && motion == nil)
         let edit = Edit("Insert Cast Member") { file in
@@ -173,21 +173,21 @@ public enum Dropping {
 
     /// What an SVG drawing dropped on a part of the Cast panel writes.
     public enum PanelDrawing: Equatable {
-        /// The prop's text, the file it is written to in the part's `props/`, and the line to show.
-        case prop(text: String, file: URL, report: String)
+        /// The cast member's text, the file it is written to in the part's `props/`, and the line to show.
+        case castMember(text: String, file: URL, report: String)
         /// Nothing, with the line to show: the drawing could not be read.
         case nothing(String)
     }
 
-    /// The drawing at `drawing` dropped on a part whose `props/` is `folder`: a prop named after the file, beside
-    /// the part's props without replacing one.
+    /// The drawing at `drawing` dropped on a part whose `props/` is `folder`: a cast member named after the file, beside
+    /// the part's cast members without replacing one.
     public static func onPanel(drawing: URL, intoProps folder: URL, part: String) -> PanelDrawing {
         do {
             let imported = try SVGImport(contentsOf: drawing)
             let have = Set(((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
                 .filter { $0.pathExtension == "toml" }.map { $0.deletingPathExtension().lastPathComponent })
             let name = name(forDrawing: drawing, taken: have)
-            return .prop(text: imported.text, file: folder.appendingPathComponent("\(name).toml"),
+            return .castMember(text: imported.text, file: folder.appendingPathComponent("\(name).toml"),
                          report: report(of: imported, from: drawing, as: "the cast member `\(name)` in the \(part)"))
         } catch {
             return .nothing("\(error)")

@@ -66,28 +66,28 @@ at = ["= 1110 + i * 220", 150]
 
 [[shape]]
 each = "tones"
-prop = "kid-default"
+cast-member = "kid-default"
 at = ["= 150 + i * 220", 360]
 size = 300
 with = { skin = "$hex" }
 
 [[shape]]
 each = "tones"
-prop = "kid-default"
+cast-member = "kid-default"
 at = ["= 1110 + i * 220", 360]
 size = 300
 with = { skin = "$hex" }
 
 [[shape]]
 each = "tones"
-prop = "kid-tooled"
+cast-member = "kid-tooled"
 at = ["= 150 + i * 220", 800]
 size = 400
 with = { skin = "$hex" }
 
 [[shape]]
 each = "tones"
-prop = "kid-tooled"
+cast-member = "kid-tooled"
 at = ["= 1110 + i * 220", 800]
 size = 400
 with = { skin = "$hex" }

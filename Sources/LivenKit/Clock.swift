@@ -1,6 +1,6 @@
 import Foundation
 
-/// A group's or a prop use's `clock`: the time everything inside it runs on, worked out from the time the group
+/// A group's or a cast member use's `clock`: the time everything inside it runs on, worked out from the time the group
 /// stands in. A table of `start`, `span`, `mode`, `count` and `speed`, or a formula of `t` that gives the local
 /// time outright. The group's own acts run on the time outside it; its clock is its children's, at every depth.
 struct Clock {
@@ -25,7 +25,7 @@ struct Clock {
     /// Whether this clock is the formula form, whose times do not map back.
     var isFormula: Bool { formula != nil }
 
-    /// The `clock` of `t`, a group's or a prop use's table; nil where it writes none. `time` reads `start` as an
+    /// The `clock` of `t`, a group's or a cast member use's table; nil where it writes none. `time` reads `start` as an
     /// act's time is read, so a beat and an offset work.
     static func read(_ t: Table, path: String, time: (Table, String) throws -> Double?) throws -> Clock? {
         guard let raw = t.values["clock"] else { return nil }
@@ -93,7 +93,7 @@ struct Clock {
     /// Whether pass `leg` is odd, the return leg of a ping-pong.
     static func odd(_ leg: Double) -> Bool { leg.truncatingRemainder(dividingBy: 2) == 1 }
 
-    /// The local time at outer time `outer`, for the keyed form. `once` is unbounded on both sides, so a prop written
+    /// The local time at outer time `outer`, for the keyed form. `once` is unbounded on both sides, so a cast member written
     /// from 0 plays its run-up before `start`; `hold` stays on the last moment; a `loop` or `ping-pong` plays its
     /// run-up as `once` does, then repeats, each ping-pong leg a pass, and after `count` passes holds the last
     /// pass's final moment. A forward clock of speed 1 gives `outer - start` exactly.
@@ -214,7 +214,7 @@ struct Clock {
         var out = "clock \(mode.rawValue) from \(s(start)) s"
         if let span { out += ", span \(s(span)) s" }
         if let count { out += ", \(count) passes" }
-        if speed != 1 { out += ", speed \(Props.written(speed))" }
+        if speed != 1 { out += ", speed \(CastMembers.written(speed))" }
         return out
     }
 
@@ -301,7 +301,7 @@ struct Clock {
                     steps += 1
                 }
                 if a.pace != 1, !(a.physics?.step.isEmpty ?? true), let g = nearest(a.parent) {
-                    throw LivenError("`\(label)`'s `physics.step` works in the scene's seconds, so it cannot run under `\(groups[g].clock!.path)`'s clock at speed \(Props.written(a.pace))")
+                    throw LivenError("`\(label)`'s `physics.step` works in the scene's seconds, so it cannot run under `\(groups[g].clock!.path)`'s clock at speed \(CastMembers.written(a.pace))")
                 }
             }
         }

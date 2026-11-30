@@ -9,7 +9,7 @@ lines = "scale"
 # tucked in at the waist, a blue skirt to the knee, bare shins and graphite shoes touching them, standing as the neighbor-man
 # stands, with both hands on the hips and the feet apart. Her face, neck, shins and hands take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
 # at (0, -36). A sleeve grows out of the blouse's shoulder, the same color, and a forearm is drawn behind the
 # body, so a hand set on the hip tucks under its edge. The legs swing from the hips under the skirt, which stands

@@ -1,8 +1,8 @@
 import XCTest
 @testable import LivenKit
 
-/// Bingo in a scene and a prop: `=` values worked out when the file is read, with the beats, the frame and the
-/// file's own `bingo` block as names, a prop's formulas in the prop's own scope, the `==` escape, located errors,
+/// Bingo in a scene and a cast member: `=` values worked out when the file is read, with the beats, the frame and the
+/// file's own `bingo` block as names, a cast member's formulas in the cast member's own scope, the `==` escape, located errors,
 /// multi-line strings in the reader, and a file that uses none of it read exactly as before.
 final class EachTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -26,8 +26,8 @@ final class EachTests: XCTestCase {
 
     /// `text` written as `<name>.liven` in the scratch folder, beside `props/` holding `props`, and drawn.
     func scene(_ text: String, props: [String: String], name: String = "s") throws -> (Scene, URL) {
-        for (prop, body) in props {
-            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(prop).toml"))
+        for (castMember, body) in props {
+            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(castMember).toml"))
         }
         let at = scratch.appendingPathComponent("\(name).liven")
         try Data(text.utf8).write(to: at)
@@ -51,7 +51,7 @@ final class EachTests: XCTestCase {
         s.layout(at: t).items.filter { $0.kind == .shape(kind) }.compactMap { $0.outline.map { [$0.x, $0.y] } }
     }
 
-    /// When the first shape of `kind` appears: a prop's shape has no row in the scene's schedule, so it is read off
+    /// When the first shape of `kind` appears: a cast member's shape has no row in the scene's schedule, so it is read off
     /// the shape itself.
     func appears(_ s: Scene, _ kind: String) -> Double? {
         guard let a = s.actors.first(where: { $0.kind == kind }), case .appear(let appear) = a.enter else { return nil }
@@ -79,7 +79,9 @@ final class EachTests: XCTestCase {
                 out += "\(t) \(String(describing: item.address)) \(item.kind) \(o) \(item.drawn)\n"
             }
         }
-        return out
+        // The fingerprints below were recorded when a cast member's kind was written `prop(group:cast member:)`; the kind is
+        // put back in those words here, so the numbers recorded still say what they said.
+        return out.replacingOccurrences(of: "castMember(group: ", with: "prop(group: ").replacingOccurrences(of: ", castMember: ", with: ", prop: ")
     }
 
     func testAFileThatUsesNoBingoReadsAsItDidBefore() throws {
@@ -183,7 +185,7 @@ final class EachTests: XCTestCase {
         XCTAssertTrue(block.contains("`bingo` is text"), block)
     }
 
-    // MARK: - Values in a prop
+    // MARK: - Values in a cast member
 
     let dots = """
     bingo = \"\"\"
@@ -213,28 +215,28 @@ final class EachTests: XCTestCase {
     at = ["= gap * 2", 0]
     """
 
-    func testAPropsFormulasAreWorkedOutInItsOwnScope() throws {
+    func testACastMembersFormulasAreWorkedOutInItsOwnScope() throws {
         let (s, _) = try scene(head + """
 
         [[shape]]
-        prop = "dots"
+        cast-member = "dots"
         at = [0, 0]
         with = { burst = "= 0.9 + 0.7" }
         """, props: ["dots": dots])
         let at = centers(s, "disc")
         XCTAssertEqual(at.count, 3)
-        XCTAssertEqual(at[0][0], 1.6, accuracy: 1e-12, "the use's `with` reaches the prop as a number")
+        XCTAssertEqual(at[0][0], 1.6, accuracy: 1e-12, "the use's `with` reaches the cast member as a number")
         XCTAssertEqual(Array(at.dropFirst()), [[11, 21], [60, 0]])
-        // The scene's `let`s do not reach into the prop.
+        // The scene's `let`s do not reach into the cast member.
         let leak = refusal {
-            try self.scene(self.head + "bingo = \"let reach = 5\"\n\n[beats]\nsnap = 1\n\n[[shape]]\nprop = \"leaky\"\nat = [0, 0]\n",
+            try self.scene(self.head + "bingo = \"let reach = 5\"\n\n[beats]\nsnap = 1\n\n[[shape]]\ncast-member = \"leaky\"\nat = [0, 0]\n",
                            props: ["leaky": "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"= reach\", 0]\n"], name: "leak")
         }
         XCTAssertTrue(leak.contains("`reach` is not a name here (there are: frame_h, frame_w, pi, snap)"), leak)
     }
 
-    func testAPropsFormulasWorkInASceneThatUsesNoBingo() throws {
-        let prop = """
+    func testACastMembersFormulasWorkInASceneThatUsesNoBingo() throws {
+        let castMember = """
         bingo = \"\"\"
         let half = frame_w / 2
         \"\"\"
@@ -246,18 +248,18 @@ final class EachTests: XCTestCase {
         at = "= [half, 0]"
         appear = { at = "= intro + 0.1" }
         """
-        let text = head + "[beats]\nintro = 1\n\n[[shape]]\nprop = \"half\"\nat = [0, 0]\n"
+        let text = head + "[beats]\nintro = 1\n\n[[shape]]\ncast-member = \"half\"\nat = [0, 0]\n"
         XCTAssertFalse(BingoValues.uses(try TOML.parse(text)))
-        let (s, at) = try scene(text, props: ["half": prop])
+        let (s, at) = try scene(text, props: ["half": castMember])
         XCTAssertEqual(centers(s, "disc"), [[200, 0]])
         XCTAssertEqual(try XCTUnwrap(appears(s, "disc")), 1.1, accuracy: 1e-12, "it appears at `intro + 0.1`")
-        // Drawn alone in that scene, the prop has the scene's frame and beats.
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/half.toml"), scene: at)
+        // Drawn alone in that scene, the cast member has the scene's frame and beats.
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/half.toml"), scene: at)
         XCTAssertEqual(try XCTUnwrap(alone.schedule.item(at: "shape[0]")?.acts.first?.start), 1.1, accuracy: 1e-12)
         XCTAssertEqual(alone.env.missingBeats, [])
     }
 
-    func testAPropDrawnAloneReadsABeatItsHostDoesNotSupplyAsZero() throws {
+    func testACastMemberDrawnAloneReadsABeatItsHostDoesNotSupplyAsZero() throws {
         try Data("""
         [[shape]]
         kind = "disc"
@@ -266,13 +268,13 @@ final class EachTests: XCTestCase {
         at = [0, 0]
         appear = { at = "= burst + 0.5" }
         """.utf8).write(to: scratch.appendingPathComponent("props/pop.toml"))
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/pop.toml"))
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/pop.toml"))
         XCTAssertEqual(try XCTUnwrap(alone.schedule.item(at: "shape[0]")?.acts.first?.start), 0.5, accuracy: 1e-12)
         XCTAssertEqual(alone.env.missingBeats, ["burst"])
     }
 
-    func testAPropDrawnAloneInAHostThatUsesBingoHasItsTimesAndEnd() throws {
-        let prop = "[params]\nwhen = 0\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\nappear = { at = \"$when\" }\n"
+    func testACastMemberDrawnAloneInAHostThatUsesBingoHasItsTimesAndEnd() throws {
+        let castMember = "[params]\nwhen = 0\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\nappear = { at = \"$when\" }\n"
         let host = """
         size = [400, 400]
         end = "= 6 + 1"
@@ -284,14 +286,14 @@ final class EachTests: XCTestCase {
         intro = "= 0.5 + 0.4"
 
         [[shape]]
-        prop = "late"
+        cast-member = "late"
         at = [200, 200]
         with = { when = "= later" }
         """
-        let (s, at) = try scene(host, props: ["late": prop])
+        let (s, at) = try scene(host, props: ["late": castMember])
         XCTAssertEqual(try XCTUnwrap(appears(s, "disc")), 1.9, accuracy: 1e-12, "it appears at the host's `later`, `intro + 1`")
         XCTAssertEqual(s.schedule.length, 7, accuracy: 1e-12)
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/late.toml"), scene: at)
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/late.toml"), scene: at)
         XCTAssertEqual(try XCTUnwrap(alone.schedule.item(at: "shape[0]")?.acts.first?.start), 1.9, accuracy: 1e-12)
         XCTAssertEqual(alone.schedule.length, 7, accuracy: 1e-12)
     }
@@ -361,29 +363,29 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(s.namingNotes, ["shape[0], a disc with acts, has no `id`"], "noted once for the shape the file writes")
     }
 
-    func testAPropsUseRepeatsWithItsWithPerCopy() throws {
-        let prop = "[params]\nx = 0\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"$x\", 0]\n"
+    func testACastMembersUseRepeatsWithItsWithPerCopy() throws {
+        let castMember = "[params]\nx = 0\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"$x\", 0]\n"
         let (s, _) = try scene(head + """
         [[shape]]
-        prop = "dot"
+        cast-member = "dot"
         id = "burst"
         each = 3
         at = [200, 200]
         with = { x = "= 10 * i" }
-        """, props: ["dot": prop])
+        """, props: ["dot": castMember])
         XCTAssertEqual(s.groups.map(\.name), ["burst-1", "burst-2", "burst-3"])
         XCTAssertEqual(s.groups.map(\.copy), (0..<3).map { SceneLayout.Copy(index: $0, count: 3) })
         XCTAssertEqual(Set(s.groups.map(\.address)), ["shape[0]"])
         XCTAssertEqual(centers(s, "disc"), [[200, 200], [210, 200], [220, 200]])
-        XCTAssertEqual(s.actors.map(\.parent), [0, 1, 2], "each copy's group holds the prop's shapes")
+        XCTAssertEqual(s.actors.map(\.parent), [0, 1, 2], "each copy's group holds the cast member's shapes")
 
-        // With no `id`, the copies are named for the prop and their count.
-        let (unnamed, _) = try scene(head + "[[shape]]\nprop = \"dot\"\neach = 2\nat = [200, 200]\n", props: ["dot": prop], name: "u")
+        // With no `id`, the copies are named for the cast member and their count.
+        let (unnamed, _) = try scene(head + "[[shape]]\ncast-member = \"dot\"\neach = 2\nat = [200, 200]\n", props: ["dot": castMember], name: "u")
         XCTAssertEqual(unnamed.groups.map(\.name), ["dot#1", "dot#2"])
     }
 
-    func testAPropsShapeRepeatsInASceneAndDrawnAlone() throws {
-        let prop = """
+    func testACastMembersShapeRepeatsInASceneAndDrawnAlone() throws {
+        let castMember = """
         [[shape]]
         kind = "rect"
         color = "ink"
@@ -399,25 +401,25 @@ final class EachTests: XCTestCase {
         each = 4
         at = "= [20 * (i + 1), 0]"
         """
-        let (s, _) = try scene(head + "[[shape]]\nprop = \"sparks\"\nid = \"one\"\nat = [100, 100]\n", props: ["sparks": prop])
+        let (s, _) = try scene(head + "[[shape]]\ncast-member = \"sparks\"\nid = \"one\"\nat = [100, 100]\n", props: ["sparks": castMember])
         XCTAssertEqual(centers(s, "disc"), [[120, 100], [140, 100], [160, 100], [180, 100]])
         XCTAssertEqual(s.actors.map(\.copy), [nil] + (0..<4).map { SceneLayout.Copy(index: $0, count: 4) })
-        // The prop's own ids are its copies' ids, scoped to the use as any of its ids is.
+        // The cast member's own ids are its copies' ids, scoped to the use as any of its ids is.
         XCTAssertEqual(s.actors[0].clip, 2)
 
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/sparks.toml"))
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/sparks.toml"))
         let discs = alone.layout(at: 0).items.filter { $0.kind == .shape("disc") }
         XCTAssertEqual(discs.count, 4)
-        XCTAssertEqual(Set(discs.map(\.address)), ["shape[1]"], "every copy has the written entry's address in the prop file")
+        XCTAssertEqual(Set(discs.map(\.address)), ["shape[1]"], "every copy has the written entry's address in the cast member file")
         XCTAssertEqual(alone.layout(at: 0).items.first { $0.kind == .shape("rect") }?.address, "shape[0]")
     }
 
-    func testAPropDrawnAloneInAHostThatRepeatsItsUseIsTheFirstCopy() throws {
-        let prop = "[params]\nburst = 0\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\nappear = { at = \"$burst\" }\n"
-        let host = head + "[[shape]]\nprop = \"pop\"\nid = \"burst\"\neach = 3\nat = [200, 200]\nwith = { burst = \"= 1 + i\" }\n"
-        let (s, at) = try scene(host, props: ["pop": prop])
+    func testACastMemberDrawnAloneInAHostThatRepeatsItsUseIsTheFirstCopy() throws {
+        let castMember = "[params]\nburst = 0\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\nappear = { at = \"$burst\" }\n"
+        let host = head + "[[shape]]\ncast-member = \"pop\"\nid = \"burst\"\neach = 3\nat = [200, 200]\nwith = { burst = \"= 1 + i\" }\n"
+        let (s, at) = try scene(host, props: ["pop": castMember])
         XCTAssertEqual(s.actors.compactMap { a -> Double? in if case .appear(let p) = a.enter { return p.at } else { return nil } }, [1, 2, 3])
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/pop.toml"), scene: at)
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/pop.toml"), scene: at)
         XCTAssertEqual(alone.actors.count, 1)
         XCTAssertEqual(appears(alone, "disc"), 1, "copy 0, at `burst` 1")
     }

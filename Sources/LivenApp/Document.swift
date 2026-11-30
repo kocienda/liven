@@ -49,18 +49,18 @@ final class Document: NSDocument {
     private var watcher: PathWatcher?
     /// What the scene was last opened with.
     private(set) var options = OpenOptions()
-    /// Set for a prop file, which is drawn standing alone and edited as a scene is (`PropDocument`): the scene it
+    /// Set for a cast member file, which is drawn standing alone and edited as a scene is (`CastMemberDocument`): the scene it
     /// was opened from and which use of it there, or nothing round it. Nil for a scene.
-    private(set) var prop: PropDocument.Setting?
-    var isProp: Bool { prop != nil }
-    /// How a prop's canvas looks at it, its ground and its form, which writes nothing to the prop file and is kept
-    /// for as long as the document is open (`PropDocument.Look`).
-    private(set) var look = PropDocument.Look()
-    /// Whether the file has been taken for a prop or a scene, which is decided once, as it first opens.
+    private(set) var castMember: CastMemberDocument.Setting?
+    var isCastMember: Bool { castMember != nil }
+    /// How a cast member's canvas looks at it, its ground and its form, which writes nothing to the cast member file and is kept
+    /// for as long as the document is open (`CastMemberDocument.Look`).
+    private(set) var look = CastMemberDocument.Look()
+    /// Whether the file has been taken for a cast member or a scene, which is decided once, as it first opens.
     private var kindDecided = false
-    /// What the props about to be opened by Edit Prop or from the library panel are to be drawn in, by path: each
+    /// What the cast members about to be opened by Edit Cast Member or from the library panel are to be drawn in, by path: each
     /// is taken by its document as it first reads.
-    static var opening: [String: PropDocument.Setting] = [:]
+    static var opening: [String: CastMemberDocument.Setting] = [:]
     /// Why the last change was not saved, for the window's bar; nil once a change saves or the file is read again.
     private(set) var notice: String?
     /// One step per saved change. It is the document's own, not NSDocument's, so a change never marks the document
@@ -78,7 +78,16 @@ final class Document: NSDocument {
     /// The scene's own AI settings and allow rules, kept with the transcript; the Claude Code connection runs with them.
     private var sceneAI = SceneAI()
     /// The request under way, which Stop cancels.
-    private var prompting: Task<Void, Never>?
+    private var prompting: Task<Void, Never>? {
+        // An upgrade read while the assistant was writing the file is offered once it has finished.
+        didSet { if prompting == nil, oldValue != nil { DispatchQueue.main.async { [weak self] in self?.offerUpgrade() } } }
+    }
+    /// The upgrade the file in hand waits on: it was read in names Liven no longer writes, and is held in today's
+    /// (`Upgrading`). Set by every load, and until Save, Save As… or Close answers the sheet nothing edits the file,
+    /// since the first edit would write the new names over it unasked.
+    private(set) var pendingUpgrade: Upgrading.Pending?
+    /// The sheet that offers the pending upgrade, while it is up.
+    private var upgradeSheet: NSAlert?
     /// What the request under way tells the window when the transcript changes.
     private var promptUpdate: (() -> Void)?
     /// Claude Code's requests to run a call that wait on the user's answer, by the tool call each is about.
@@ -138,34 +147,36 @@ final class Document: NSDocument {
         if !kindDecided {
             kindDecided = true
             if let asked = Document.opening.removeValue(forKey: url.standardizedFileURL.path) {
-                prop = asked
-            } else if PropDocument.isProp(url) {
-                prop = PropDocument.Setting()
+                castMember = asked
+            } else if CastMemberDocument.isCastMember(url) {
+                castMember = CastMemberDocument.Setting()
             }
         }
-        prop?.styles = options.styles
-        prop?.behaviors = options.behaviors
-        prop?.bingo = options.bingo
-        switch prop.map({ PropDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later, cards: true) {
+        castMember?.styles = options.styles
+        castMember?.behaviors = options.behaviors
+        castMember?.bingo = options.bingo
+        switch castMember.map({ CastMemberDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later, cards: true) {
         case .success(let loaded):
-            // A form the prop no longer has is not shown: it was drawn full, and is edited so.
-            if isProp, let file = loaded.file, !PropDocument.forms(in: file).contains(look.form) { look.form = PropDocument.full }
+            // A form the cast member no longer has is not shown: it was drawn full, and is edited so.
+            if isCastMember, let file = loaded.file, !CastMemberDocument.forms(in: file).contains(look.form) { look.form = CastMemberDocument.full }
+            pendingUpgrade = Upgrading.pending(loaded)
             adopt(loaded)
         case .failure(let refused):
+            pendingUpgrade = nil
             failure = refused.description
         }
     }
 
-    /// The file in hand drawn, as a prop or as a scene, read and checked whole but its simulation not yet worked
+    /// The file in hand drawn, as a cast member or as a scene, read and checked whole but its simulation not yet worked
     /// out: an edit is saved on these checks, and the bake comes after, off the main thread.
     private func draw(_ file: SceneFile) throws -> LoadedScene {
-        if let prop { return try PropDocument.draw(file, in: prop, look: look, bake: .later).get() }
+        if let castMember { return try CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get() }
         return try SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
     }
 
-    /// A prop's canvas switched to another ground or form: the prop drawn again, its file untouched.
-    func show(_ next: PropDocument.Look) {
-        guard isProp, next != look else { return }
+    /// A cast member's canvas switched to another ground or form: the cast member drawn again, its file untouched.
+    func show(_ next: CastMemberDocument.Look) {
+        guard isCastMember, next != look else { return }
         look = next
         reload()
     }
@@ -173,7 +184,7 @@ final class Document: NSDocument {
     /// The canvas shows `name`'s picture, or the scene in time for nil: a name the file does not write is Rest. The
     /// window that asked shows the outcome; the drawing in time is unchanged.
     func choose(state name: String?) {
-        let next = isProp ? nil : StateChoice.resolved(name, in: scene?.file)
+        let next = isCastMember ? nil : StateChoice.resolved(name, in: scene?.file)
         guard next != state else { return }
         state = next
         drawPicture()
@@ -182,7 +193,7 @@ final class Document: NSDocument {
     /// The chosen state's picture drawn from the scene in hand; a state gone from the file, or one whose picture
     /// does not draw, leaves the canvas on Rest.
     private func drawPicture() {
-        state = isProp ? nil : StateChoice.resolved(state, in: scene?.file)
+        state = isCastMember ? nil : StateChoice.resolved(state, in: scene?.file)
         let applied = state.flatMap { s in scene?.file.map { StateEditing.shown($0, in: s, places: places) } }
         guard let state, let file = scene?.file, let applied,
               let drawn = try? SceneLoad.draw(file, with: options, picture: state).get(),
@@ -207,15 +218,15 @@ final class Document: NSDocument {
         return StateEditing.places(of: drawn, in: file)
     }
 
-    /// Why an edit is refused while a prop's smaller form is shown, whose shapes are its own and read-only here.
+    /// Why an edit is refused while a cast member's smaller form is shown, whose shapes are its own and read-only here.
     var formReadOnly: String? {
         look.editable ? nil : "The \(look.form) form is shown to look at: choose Full in the Property Inspector's Form to edit the cast member."
     }
 
-    /// Edit Prop on a file that is already open: it is drawn in the scene it is now opened from.
-    func show(in setting: PropDocument.Setting) {
+    /// Edit Cast Member on a file that is already open: it is drawn in the scene it is now opened from.
+    func show(in setting: CastMemberDocument.Setting) {
         kindDecided = true
-        prop = setting
+        castMember = setting
         reload()
     }
 
@@ -288,7 +299,7 @@ final class Document: NSDocument {
     /// which a scene that has not opened may be waiting on.
     private var watched: [URL] {
         guard let url = fileURL else { return [] }
-        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (prop?.watched ?? []) + (isProp ? [] : Referring.named(by: url)))
+        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (castMember?.watched ?? []) + (isCastMember ? [] : Referring.named(by: url)))
     }
 
     private var watchedOthers: [URL] {
@@ -302,15 +313,20 @@ final class Document: NSDocument {
         DispatchQueue.main.async { [weak self] in
             controller.focusPromptIfBlank()
             self?.offerRememberedBindings()
+            self?.offerUpgrade()
         }
     }
 
-    /// One of the watched files changed. The app's own save changes nothing; a style, prop or picture draws the
+    /// One of the watched files changed. The app's own save changes nothing; a style, cast member or picture draws the
     /// scene again; the scene file changed by anybody else is read again and voids the undo steps.
     private func filesChanged() {
         guard let url = fileURL else { return }
         let disk = try? String(contentsOf: url, encoding: .utf8)
-        let seen = Editing.seen(sceneOnDisk: disk, held: failure == nil ? scene?.file : nil, othersChanged: ChangeDetector.read(watchedOthers) != others)
+        let othersChanged = ChangeDetector.read(watchedOthers) != others
+        // With an upgrade pending the document holds new names the disk does not: the disk is compared with the
+        // text as read, so the file standing as it was is not somebody else's change.
+        let seen = pendingUpgrade.map { Upgrading.seen(sceneOnDisk: disk, pending: $0, othersChanged: othersChanged) }
+            ?? Editing.seen(sceneOnDisk: disk, held: failure == nil ? scene?.file : nil, othersChanged: othersChanged)
         switch seen {
         case .nothing:
             watcher?.watch(watched)
@@ -330,7 +346,7 @@ final class Document: NSDocument {
     /// own changes are. A words file heard from a take is never touched; a script named and not there is left to the
     /// scene's own refusal.
     private func estimateWords(at url: URL) {
-        guard !isProp, let write = try? Narrating.estimate(scene: url) else { return }
+        guard !isCastMember, let write = try? Narrating.estimate(scene: url) else { return }
         try? write.apply()
     }
 
@@ -347,6 +363,7 @@ final class Document: NSDocument {
         for case let controller as DocumentWindowController in windowControllers {
             controller.documentReloaded()
         }
+        offerUpgrade()
     }
 
     // MARK: changing the file
@@ -356,7 +373,7 @@ final class Document: NSDocument {
     /// `atRest` makes the edit as it is written even with a state chosen: the state's own commands, which write
     /// `[state.<name>]` themselves.
     func perform(_ edit: Edit, atRest: Bool = false) {
-        guard failure == nil, let held = scene?.file else { return }
+        guard failure == nil, pendingUpgrade == nil, let held = scene?.file else { return }
         if let formReadOnly {
             notice = formReadOnly
             return changed()
@@ -369,6 +386,7 @@ final class Document: NSDocument {
     /// An edit that uses a library's move, made with the move's copy beside the scene as one undo step: the copy is
     /// made first, so the edit draws, and taken away again where the edit is not saved.
     func perform(_ edit: Edit, copying copy: MoveCopy) {
+        guard pendingUpgrade == nil else { return }
         do {
             try copy.perform()
         } catch {
@@ -397,7 +415,7 @@ final class Document: NSDocument {
     }
 
     private func undo(_ step: UndoStep) {
-        guard let held = scene?.file else { return }
+        guard pendingUpgrade == nil, let held = scene?.file else { return }
         var drawn: LoadedScene?
         finish(Editing.undo(step, on: held) { drawn = try self.draw($0) }, drawn: drawn)
     }
@@ -453,10 +471,10 @@ final class Document: NSDocument {
 
     // MARK: a change across files
 
-    /// Rename… on a param of this prop: the new name asked for, then the files it reaches listed, and on Rename the
-    /// prop and every use that sets the param rewritten, as one undo step here.
+    /// Rename… on a param of this cast member: the new name asked for, then the files it reaches listed, and on Rename the
+    /// cast member and every use that sets the param rewritten, as one undo step here.
     func renameParam(_ old: String) {
-        guard isProp, failure == nil, let url = fileURL else { return }
+        guard isCastMember, failure == nil, let url = fileURL else { return }
         let window = windowControllers.first?.window
         let field = NSTextField(string: old)
         field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
@@ -470,7 +488,7 @@ final class Document: NSDocument {
         let named = { [weak self] (response: NSApplication.ModalResponse) in
             guard response == .alertFirstButtonReturn, let self else { return }
             let rename: ParamRename
-            do { rename = try PropDocument.rename(old, to: field.stringValue, in: url, library: Settings().libraryFolder.map(Library.init)) }
+            do { rename = try CastMemberDocument.rename(old, to: field.stringValue, in: url, library: Settings().libraryFolder.map(Library.init)) }
             catch {
                 self.notice = "\(error)"
                 self.changed()
@@ -505,7 +523,7 @@ final class Document: NSDocument {
     private func move(_ rename: PictureRename, forward: Bool) -> Bool {
         let change = forward ? rename.scene : rename.scene?.reversed
         do {
-            if let change, failure != nil || scene?.file?.text != change.before {
+            if let change, failure != nil || pendingUpgrade != nil || scene?.file?.text != change.before {
                 throw LivenError("\(change.file.lastPathComponent) changed since it was read; nothing was changed")
             }
             try forward ? rename.moveFiles() : rename.moveBack()
@@ -555,7 +573,7 @@ final class Document: NSDocument {
         do {
             for change in changes {
                 if let doc = Document.open(change.file) {
-                    guard doc.failure == nil, doc.scene?.file?.text == change.before else {
+                    guard doc.failure == nil, doc.pendingUpgrade == nil, doc.scene?.file?.text == change.before else {
                         throw LivenError("\(change.file.lastPathComponent) changed since it was read; nothing was changed")
                     }
                 } else {
@@ -571,7 +589,7 @@ final class Document: NSDocument {
                     try change.write()
                 }
             }
-            // Each drawn again now that every file says the new name: a scene and its prop agree only once both do.
+            // Each drawn again now that every file says the new name: a scene and its cast member agree only once both do.
             touched.forEach { $0.reload() }
             notice = nil
             changed()
@@ -586,7 +604,7 @@ final class Document: NSDocument {
     /// One file's part of a change across files, saved through this document's edit path without drawing it first,
     /// since the other files it agrees with may not be written yet.
     private func take(_ change: FileChange, as name: String, recording: Bool) throws {
-        guard let held = scene?.file, let drawing = scene?.drawing else { throw LivenError("\(change.file.lastPathComponent) does not read") }
+        guard pendingUpgrade == nil, let held = scene?.file, let drawing = scene?.drawing else { throw LivenError("\(change.file.lastPathComponent) does not read") }
         switch Editing.perform(Edit(name) { try $0.setText(change.after) }, on: held, reapply: false) {
         case .saved(let file, let step):
             scene = LoadedScene(file: file, drawing: drawing)
@@ -729,13 +747,13 @@ final class Document: NSDocument {
         }
         // Each tool call is named and given its body in Liven's words as it is reported.
         let presenter = ToolPresenter(place: ToolPresenter.Place(scene: url, checker: Carried.checker(),
-                                                                 pictures: connection.picturesFolder, prop: isProp))
-        // A prop's request is told only to draw it, with the prop's tools.
-        let prop = isProp, setting = self.prop?.scene
+                                                                 pictures: connection.picturesFolder, castMember: isCastMember))
+        // A cast member's request is told only to draw it, with the cast member's tools.
+        let castMember = isCastMember, setting = self.castMember?.scene
         prompting = Task { [weak self] in
             let outcome: Outcome
             do {
-                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context, prop: prop, setting: setting)) { event in
+                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context, castMember: castMember, setting: setting)) { event in
                     DispatchQueue.main.async {
                         for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()
@@ -858,9 +876,9 @@ final class Document: NSDocument {
     }
 
     /// What a narration block shows now: the words file beside the scene and the beats of the scene file that land on
-    /// its words, both read as they stand. Nil for a prop.
+    /// its words, both read as they stand. Nil for a cast member.
     var narrationBlock: NarrationBlock? {
-        guard let url = fileURL, !isProp else { return nil }
+        guard let url = fileURL, !isCastMember else { return nil }
         return NarrationBlock.read(scene: url, sceneText: try? String(contentsOf: url, encoding: .utf8))
     }
 
@@ -1074,7 +1092,7 @@ final class Document: NSDocument {
     /// An older Liven remembered this scene's bindings in its defaults; offered once to copy them beside the scene,
     /// where they are found now. The memory is gone whatever is answered.
     private func offerRememberedBindings() {
-        guard prop == nil, let url = fileURL, let old = Settings().takeRememberedBindings(for: url) else { return }
+        guard castMember == nil, let url = fileURL, let old = Settings().takeRememberedBindings(for: url) else { return }
         let beside = SceneBindings.file(for: url).lastPathComponent
         confirm("Copy this scene's bindings beside it?",
                 "This scene was opened with “\(old.lastPathComponent)” before. A scene's bindings are now the file “\(beside)” beside it, which Export Folder… and liven export read too. This is asked only once.",
@@ -1092,11 +1110,107 @@ final class Document: NSDocument {
         if let window { alert.beginSheetModal(for: window, completionHandler: done) } else { done(alert.runModal()) }
     }
 
+    // MARK: an old file's upgrade
+
+    /// Offers the pending upgrade as a sheet: what was renamed, and Save, Save As… or Close. Nothing is offered
+    /// while a prompt runs, the assistant still writing the file, or while the sheet is up already; a load that
+    /// leaves nothing pending takes a sheet that is up down.
+    private func offerUpgrade() {
+        guard let pending = pendingUpgrade else {
+            if let up = upgradeSheet, let parent = up.window.sheetParent { parent.endSheet(up.window, returnCode: .abort) }
+            return
+        }
+        guard upgradeSheet == nil, prompting == nil, let url = fileURL, let window = windowControllers.first?.window else { return }
+        // A cast member has no Save As… in the app, and an untitled scene is given its place by Save.
+        let buttons = Upgrading.buttons(saveAs: !isCastMember && !isDraft)
+        let alert = NSAlert()
+        alert.messageText = Upgrading.title(url.lastPathComponent)
+        alert.informativeText = Upgrading.text(pending.report)
+        buttons.forEach { alert.addButton(withTitle: $0) }
+        upgradeSheet = alert
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self else { return }
+            self.upgradeSheet = nil
+            let pressed = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            guard buttons.indices.contains(pressed) else {
+                // Taken down by a reload; one that read old names again offers them again.
+                return DispatchQueue.main.async { self.offerUpgrade() }
+            }
+            // The sheet is closing as this runs, and Save As…'s panel is a sheet of its own.
+            DispatchQueue.main.async {
+                switch buttons[pressed] {
+                case Upgrading.save: self.saveUpgrade()
+                case Upgrading.saveAs: self.saveUpgradeAs()
+                default: self.close()
+                }
+            }
+        }
+    }
+
+    /// Save: the new names written over the file, which is then the document's as any saved edit is. A file that
+    /// changed on disk while the sheet was up is read again instead, and offered again where it still needs it.
+    private func saveUpgrade() {
+        guard pendingUpgrade != nil, let loaded = scene, let file = loaded.file else { return }
+        do {
+            let saved = try Upgrading.save(file)
+            pendingUpgrade = nil
+            scene = LoadedScene(file: saved, drawing: loaded.drawing)
+            notice = nil
+            changed()
+        } catch {
+            reload()
+            notice = "The new names were not saved: \(error)"
+            changed()
+        }
+    }
+
+    /// Save As…: the scene copied where the panel says, as File ▸ Save As… copies it, the copy written in the new
+    /// names and shown in this window's place. The old file is untouched. Canceling the panel offers the sheet again.
+    private func saveUpgradeAs() {
+        guard pendingUpgrade != nil, let url = fileURL else { return }
+        let offered = TemplateCopy.saveAsExtensions(of: url)
+        let panel = NSSavePanel()
+        panel.title = "Save As"
+        panel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "." + offered[0]
+        panel.directoryURL = url.deletingLastPathComponent()
+        panel.allowedContentTypes = offered.map(UTType.scene)
+        let finish = { [weak self] (response: NSApplication.ModalResponse) in
+            guard let self else { return }
+            guard response == .OK, let named = panel.url else { return self.offerUpgrade() }
+            let to = TemplateCopy.saveAsTarget(named, from: url)
+            guard to.standardizedFileURL != url.standardizedFileURL else { return self.saveUpgrade() }
+            do {
+                // The save panel has already asked about the scene file it named.
+                let made = try Upgrading.saveAs(url, to: to, styles: self.options.styles) { differing in
+                    Asking.replace("Replace what is beside the new scene?", differing.filter { $0.standardizedFileURL != named.standardizedFileURL })
+                }
+                guard let made else { return self.offerUpgrade() }
+                self.keepTranscript()
+                try? self.transcripts.copy(from: url, to: to)
+                if !made.left.isEmpty {
+                    Asking.say("The scene was saved without some of what it uses.", made.left.joined(separator: "\n"))
+                }
+            } catch {
+                self.presentError(error)
+                return self.offerUpgrade()
+            }
+            NSDocumentController.shared.openDocument(withContentsOf: to, display: true) { [weak self] opened, _, error in
+                if let error { NSAlert(error: error).runModal() }
+                if opened != nil, opened !== self { self?.close() }
+            }
+        }
+        if let window = windowControllers.first?.window {
+            panel.beginSheetModal(for: window) { response in DispatchQueue.main.async { finish(response) } }
+        } else {
+            finish(panel.runModal())
+        }
+    }
+
     /// File ▸ Save As…: the scene copied to a name and place the panel says, `.liven` unless `.toml` is typed (a
-    /// `.json` scene stays `.json`), with its props, pictures and bindings beside the copy, which then opens in this
+    /// `.json` scene stays `.json`), with its cast members, pictures and bindings beside the copy, which then opens in this
     /// window's place. The scene file it was is left as it is: a `.toml` is never renamed behind the user's back.
     @objc func saveSceneAs(_ sender: Any?) {
-        guard let url = fileURL, !isProp, failure == nil else { return }
+        guard let url = fileURL, !isCastMember, failure == nil, pendingUpgrade == nil else { return }
         // An untitled scene is saved where the panel says and stays in this window, as Save does.
         if isDraft { return save(sender) }
         let offered = TemplateCopy.saveAsExtensions(of: url)
@@ -1168,11 +1282,11 @@ final class Document: NSDocument {
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         // Save is for an untitled scene alone: every other is saved as it is edited.
         if item.action == #selector(save(_:)) { return isDraft && failure == nil && prompting == nil }
-        // A prop has no bindings and no size of its own: both are the scene's it is drawn in.
-        if isProp, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
+        // A cast member has no bindings and no size of its own: both are the scene's it is drawn in.
+        if isCastMember, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
         // Not while a prompt runs: the copy would catch the scene part way through its edit, and the run would go on
         // changing the file this window is about to leave.
-        if item.action == #selector(saveSceneAs(_:)) { return failure == nil && prompting == nil }
+        if item.action == #selector(saveSceneAs(_:)) { return failure == nil && prompting == nil && pendingUpgrade == nil }
         if item.action == #selector(removeBindings(_:)) { return fileURL.map(SceneBindings.present(for:)) ?? false }
         // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
         if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }

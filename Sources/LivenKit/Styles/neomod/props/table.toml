@@ -22,7 +22,7 @@ radius = 1.5
 color = "steel"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the grid standing in it on a tilt
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the grid standing in it on a tilt
 
 [group.board]              # the grid, its header, its rows and the pick
 joint = [0, 0]

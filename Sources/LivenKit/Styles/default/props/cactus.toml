@@ -14,7 +14,7 @@ lines = "scale"
 # part jointed where it leaves the column and the bloom a part on the crown, so `sway` leans the stiff column a little
 # and the arms and bloom with it a beat behind, and `grow` rises from the foot with the arms coming out after it.
 
-[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
+[template.piece]           # a piece, written in the 240 box: the cast member's own space plus 120
 kind = "path"
 box = [240, 240]
 size = [240, 240]
@@ -29,7 +29,7 @@ d = "M 2 0.5 L 3.8 4 L 2 7.5 L 0.2 4 Z"
 color = "paper"
 shadow = false
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the column, and the whole cactus, at its foot
 joint = [0, 114]

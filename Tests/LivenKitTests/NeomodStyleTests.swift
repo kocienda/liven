@@ -85,13 +85,13 @@ final class NeomodStyleTests: XCTestCase {
         XCTAssertNotNil(resolved.manner.starter)
     }
 
-    /// The starter is a prop New Prop… can write: with its name put in, it checks, and drawn on the look's ground it
+    /// The starter is a cast member New Cast Member… can write: with its name put in, it checks, and drawn on the look's ground it
     /// takes its full form at 240, its small form at 48 and its mark at 24, each with fewer parts.
     func testTheStarterDrawsInItsThreeForms() throws {
         let starter = try text(try folder().url.appendingPathComponent("starter.toml"))
         XCTAssertTrue(starter.contains("label = \"{{name}}\""))
         let filled = starter.replacingOccurrences(of: "{{name}}", with: "plate")
-        XCTAssertEqual(try PropFile(name: "plate", text: filled).label, "plate")
+        XCTAssertEqual(try CastMemberFile(name: "plate", text: filled).label, "plate")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("neomod-starter-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -99,7 +99,7 @@ final class NeomodStyleTests: XCTestCase {
         try filled.write(to: file, atomically: true, encoding: .utf8)
         var counts: [Int] = []
         for size in [240.0, 48, 24] {
-            let drawing = try loadDrawing(prop: file, style: "neomod", size: size)
+            let drawing = try loadDrawing(castMember: file, style: "neomod", size: size)
             XCTAssertEqual(drawing.env.style.name, "neomod")
             XCTAssertNotNil(try drawing.image(at: 0, panels: []), "\(size)")
             counts.append(drawing.layout(at: 0).items.count)
@@ -119,9 +119,9 @@ final class NeomodStyleTests: XCTestCase {
             XCTAssertEqual(run.value(at: 0)?.description, "0", id)
             XCTAssertEqual(run.value(at: 1.5)?.description, "1", id)
         }
-        // Each member it uses is Neomod's own: a prop of the name beside the example would be drawn in its place.
+        // Each member it uses is Neomod's own: a cast member of the name beside the example would be drawn in its place.
         let scene = try text(root.appendingPathComponent("Examples/neomod.liven"))
-        let used = Set(scene.split(separator: "\n").filter { $0.hasPrefix("prop = \"") }.map { String($0.dropFirst(8).dropLast()) })
+        let used = Set(scene.split(separator: "\n").filter { $0.hasPrefix("cast-member = \"") }.map { String($0.dropFirst(15).dropLast()) })
         XCTAssertEqual(used, ["lock", "clock", "robot", "lady", "dog"])
         for name in used {
             XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Examples/props/\(name).toml").path), "\(name) is shadowed beside the example")
@@ -130,29 +130,29 @@ final class NeomodStyleTests: XCTestCase {
     }
 
     /// The built-in cast, which Neomod holds whole.
-    static var cast: [String] { BuiltInProps.names.sorted() }
+    static var cast: [String] { BuiltInCastMembers.names.sorted() }
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
-        let text = "size = [960, 540]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
+        let text = "size = [960, 540]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\ncast-member = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
         let at = FileManager.default.temporaryDirectory.appendingPathComponent("neomod-\(UUID().uuidString)/scene.liven")
         return try XCTUnwrap(try loadDrawing(text: text, at: at) as? Scene, "\(name) in \(style)")
     }
 
-    /// The style's cast is the members its folder holds, each a prop with its label, a note, `height = 240`,
+    /// The style's cast is the members its folder holds, each a cast member with its label, a note, `height = 240`,
     /// `lines = "scale"` and its small and mark forms, under 80 and 32.
     func testTheCastIsItsFoldersMembers() throws {
         let folder = try folder()
         XCTAssertEqual(folder.members.sorted(), Self.cast)
         for name in Self.cast {
             let file = try XCTUnwrap(folder.member(name))
-            let prop = try PropFile(name: name, text: try text(file))
-            XCTAssertEqual(prop.label, name)
-            let about = try XCTUnwrap(prop.about, name)
+            let castMember = try CastMemberFile(name: name, text: try text(file))
+            XCTAssertEqual(castMember.label, name)
+            let about = try XCTUnwrap(castMember.about, name)
             XCTAssertTrue(about.hasPrefix("a ") || about.hasPrefix("an "), name)
-            XCTAssertTrue(try XCTUnwrap(prop.about, name).contains(" in the Neomod manner: "), name)
-            XCTAssertEqual(Dictionary(uniqueKeysWithValues: prop.forms.map { ($0.name, $0.under) }), ["small": 80, "mark": 32], name)
-            XCTAssertEqual(prop.forms.map(\.height), [240, 240], name)
+            XCTAssertTrue(try XCTUnwrap(castMember.about, name).contains(" in the Neomod manner: "), name)
+            XCTAssertEqual(Dictionary(uniqueKeysWithValues: castMember.forms.map { ($0.name, $0.under) }), ["small": 80, "mark": 32], name)
+            XCTAssertEqual(castMember.forms.map(\.height), [240, 240], name)
             XCTAssertTrue(try text(file).contains("\nheight = 240\nlines = \"scale\"\n"), name)
         }
     }
@@ -210,7 +210,7 @@ final class NeomodStyleTests: XCTestCase {
         func chainHolder(_ name: String) -> String? { StyleCast.fallback.folders.first { $0.member(name) != nil }?.name }
         // Neomod holds every name of the fallback cast, so a Neomod scene draws none of the built-in names from the
         // chain: each is Neomod's own and draws.
-        for name in BuiltInProps.names {
+        for name in BuiltInCastMembers.names {
             XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "neomod", name)
             XCTAssertFalse(try use(name, in: "neomod").actors.compactMap(\.shape).isEmpty, name)
         }

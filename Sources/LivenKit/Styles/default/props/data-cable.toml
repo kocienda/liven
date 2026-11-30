@@ -6,7 +6,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [params]
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -18,7 +18,7 @@ kind = "rect"
 radius = 4
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cable is one body: the cord
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The cable is one body: the cord
 # touches each plug under its collar. Each plug is a part about its body's middle, and `seat` pushes each home along
 # its tongue.
 

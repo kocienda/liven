@@ -1,7 +1,7 @@
 import Foundation
 
 /// The `let` and `fn` lines a scene's folder and a library share with every file under them: each `<name>.bingo` of a
-/// `bingo/` folder, read as a `bingo` block is. A scene, a prop and a behavior file each get these names below their
+/// `bingo/` folder, read as a `bingo` block is. A scene, a cast member and a behavior file each get these names below their
 /// own, so a file's own `let` or `fn` of a name wins over the shared one, and a scene's beat keeps its meaning.
 ///
 /// `folders` are looked in first to last, `bingo/` beside the scene before the library's: a name defined in an

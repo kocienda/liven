@@ -41,12 +41,12 @@ public final class Env {
     public var bindings: Bindings
     /// Where the scene file is: a `picture` shape's path is relative to it.
     public let folder: URL
-    /// Where props are, when the caller says; else `props/` beside the scene file.
+    /// Where cast members are, when the caller says; else `props/` beside the scene file.
     public let props: URL?
     /// The library's moves folder, when the caller says: moves are looked for in `moves/` beside the scene first,
     /// then here, then among the built-ins.
     public let moves: URL?
-    /// The folder whose `moves/` and `fonts/` are beside the scene: the scene's own, and for a prop drawn alone, the
+    /// The folder whose `moves/` and `fonts/` are beside the scene: the scene's own, and for a cast member drawn alone, the
     /// scene it is in.
     var movesBeside: URL?
     /// The moves this scene may name, each folder's read as it is first asked for.
@@ -85,7 +85,7 @@ public final class Env {
     public let lenient: Bool
     public var needs: Set<String> = []
     /// The files the drawing was made from, in the order they were read: the scene file, the style file it resolved
-    /// (none for the built-in look), then each prop file and picture. A viewer watches these to redraw on a change.
+    /// (none for the built-in look), then each cast member file and picture. A viewer watches these to redraw on a change.
     public internal(set) var sources: [URL] = []
     /// Where the scene's shared values came from, when it names other scene files with `refer`; nil when it names none.
     public internal(set) var referral: Referral?
@@ -108,11 +108,11 @@ public final class Env {
     /// Whether a breakdown's camera shots are drawn as placeholder cards, its number, name, first words and length,
     /// where the camera's picture will go: on where the video is watched, off where a shot's movie is written.
     public internal(set) var cards = false
-    /// Set for a prop drawn alone (`loadDrawing(prop:)`): the prop's name, and its text, which is read in the
-    /// place of the file of that name. Its shapes then take the prop file's own addresses, and a time that names
+    /// Set for a cast member drawn alone (`loadDrawing(castMember:)`): the cast member's name, and its text, which is read in the
+    /// place of the file of that name. Its shapes then take the cast member file's own addresses, and a time that names
     /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.
     var alone: (name: String, text: String)?
-    /// For a prop drawn alone, the beats its times name that nothing supplied, each read as 0.
+    /// For a cast member drawn alone, the beats its times name that nothing supplied, each read as 0.
     public var missingBeats: Set<String> {
         lock.lock()
         defer { lock.unlock() }
@@ -124,7 +124,7 @@ public final class Env {
     /// several threads at once.
     private let lock = NSLock()
 
-    /// Notes a beat a prop drawn alone names that nothing supplied.
+    /// Notes a beat a cast member drawn alone names that nothing supplied.
     func miss(_ name: String) {
         lock.lock()
         missed.insert(name)

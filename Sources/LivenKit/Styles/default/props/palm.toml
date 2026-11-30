@@ -14,7 +14,7 @@ lines = "scale"            # no line to follow, but a path's box follows the sca
 # `sway` leans the trunk from its foot and the crown a beat behind and further, the thin trunk swaying more than a
 # tree's, and `grow` rises from the foot, the crown opening at the top.
 
-[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
+[template.piece]           # a piece, written in the 240 box: the cast member's own space plus 120
 kind = "path"
 box = [240, 240]
 size = [240, 240]
@@ -34,7 +34,7 @@ color = "amber-dark"
 shadow = false
 size = 13
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the trunk, and the whole tree, at its foot
 joint = [0, 114]

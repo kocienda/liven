@@ -60,19 +60,19 @@ at = [110, 831]
 
 [[shape]]
 each = "things"
-prop = "$item"
+cast-member = "$item"
 label = true
 at = ["= 520 + i * 180", 330]
 size = 96
 
 [[shape]]
 each = "things"
-prop = "$item"
+cast-member = "$item"
 at = ["= 520 + i * 180", 630]
 size = 48
 
 [[shape]]
 each = "things"
-prop = "$item"
+cast-member = "$item"
 at = ["= 520 + i * 180", 840]
 size = 24

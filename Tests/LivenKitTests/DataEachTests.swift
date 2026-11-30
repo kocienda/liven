@@ -221,12 +221,12 @@ final class DataEachTests: XCTestCase {
         XCTAssertEqual(texts(s), ["Ann: $40, in $USD", "Raj: $12, in $USD", "Lee: $27, in $USD"])
     }
 
-    /// A use's `with` reaches its prop as written: a text it escapes with `==` stays escaped through the param.
-    func testAWordAPropIsGivenIsDrawnAsWritten() throws {
+    /// A use's `with` reaches its cast member as written: a text it escapes with `==` stays escaped through the param.
+    func testAWordACastMemberIsGivenIsDrawnAsWritten() throws {
         try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
         try Data("[params]\nlabel = \"x\"\n\n[[shape]]\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"$label\"\n".utf8)
             .write(to: scratch.appendingPathComponent("props/tag.toml"))
-        let s = try drawn("[[shape]]\nprop = \"tag\"\nat = [10, 10]\nwith = { label = \"==1+1\" }\n")
+        let s = try drawn("[[shape]]\ncast-member = \"tag\"\nat = [10, 10]\nwith = { label = \"==1+1\" }\n")
         XCTAssertEqual(texts(s), ["=1+1"])
     }
 
@@ -274,7 +274,7 @@ final class DataEachTests: XCTestCase {
     }
 
     /// A word a formula gives is never read again as a formula, whatever it starts with: on a text, and handed to a
-    /// prop through `with`, where the prop works out formulas of its own; a param's word colors the copy.
+    /// cast member through `with`, where the cast member works out formulas of its own; a param's word colors the copy.
     func testAWordAFormulaGivesIsNeverReadAgain() throws {
         let alone = try drawn("[[shape]]\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"= '=1+1'\"\n")
         XCTAssertEqual(texts(alone), ["=1+1"])
@@ -283,7 +283,7 @@ final class DataEachTests: XCTestCase {
             .write(to: scratch.appendingPathComponent("props/tag.toml"))
         let s = try drawn("""
         [[shape]]
-        prop = "tag"
+        cast-member = "tag"
         each = 2
         at = [10, 10]
         with = { label = "= if i == 0 then '=1+1' else join('n', i)", color = "= if i == 0 then 'blue' else 'ink'" }
@@ -500,9 +500,9 @@ final class DataEachTests: XCTestCase {
         XCTAssertEqual(run.value(at: 2)?.description, "[40, 50]")
     }
 
-    // MARK: A prop's list params
+    // MARK: A cast member's list params
 
-    /// The prop `board` beside the scene: a list param `rows` whose sample is one row, a param `tag`, and a text
+    /// The cast member `board` beside the scene: a list param `rows` whose sample is one row, a param `tag`, and a text
     /// per row.
     let board = """
     [params]
@@ -525,24 +525,24 @@ final class DataEachTests: XCTestCase {
 
     """
 
-    func prop(_ name: String, _ text: String) throws {
+    func castMember(_ name: String, _ text: String) throws {
         let folder = scratch.appendingPathComponent("props", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data(text.utf8).write(to: folder.appendingPathComponent("\(name).toml"))
     }
 
     func use(_ with: String) -> String {
-        "[[shape]]\nprop = \"board\"\nat = [32, 24]\n" + (with.isEmpty ? "" : "with = { \(with) }\n")
+        "[[shape]]\ncast-member = \"board\"\nat = [32, 24]\n" + (with.isEmpty ? "" : "with = { \(with) }\n")
     }
 
-    func testAPropTakesTheScenesDataThroughAListParam() throws {
-        try prop("board", board)
+    func testACastMemberTakesTheScenesDataThroughAListParam() throws {
+        try castMember("board", board)
         let s = try drawn(use("rows = \"team\""))
         XCTAssertEqual(texts(s), ["No. Ann", "No. Raj", "No. Lee"])
-        // A formula of the prop reads the list by the param's name.
+        // A formula of the cast member reads the list by the param's name.
         XCTAssertTrue(sizes(s).contains([30, 4]), "\(sizes(s))")
         XCTAssertEqual(s.actors.prefix(3).map { $0.copy?.label }, ["Ann", "Raj", "Lee"])
-        // With no `with`, the prop draws its sample.
+        // With no `with`, the cast member draws its sample.
         let alone = try drawn(use(""))
         XCTAssertEqual(texts(alone), ["No. Sample"])
         XCTAssertTrue(sizes(alone).contains([10, 4]), "\(sizes(alone))")
@@ -551,8 +551,8 @@ final class DataEachTests: XCTestCase {
         XCTAssertEqual(texts(inPlace), ["No. Kim", "No. Bo"])
     }
 
-    func testAPropsCopiesOverAListParamKeepItsFieldsWrittenOrder() throws {
-        try prop("board", board)
+    func testACastMembersCopiesOverAListParamKeepItsFieldsWrittenOrder() throws {
+        try castMember("board", board)
         try Data("score,name\n7,Kim\n3,Bo\n".utf8).write(to: scratch.appendingPathComponent("ranks.csv"))
         let url = scratch.appendingPathComponent("ranked.liven")
         try Data(("size = [64, 48]\n\n[data]\nranks = { file = \"ranks.csv\" }\n\n" + use("rows = \"ranks\"")).utf8).write(to: url)
@@ -562,24 +562,24 @@ final class DataEachTests: XCTestCase {
         XCTAssertEqual(s.actors.prefix(2).map { $0.copy?.label }, ["7", "3"])
     }
 
-    func testWhatAPropsListParamRefuses() throws {
-        try prop("board", board)
+    func testWhatACastMembersListParamRefuses() throws {
+        try castMember("board", board)
         XCTAssertEqual(refusal { try self.drawn(self.use("rows = \"teams\"")) },
                        "`shape[0].with.rows` is `teams`, which is no data of the scene (it has: names, none, scores, spots, team)")
         XCTAssertEqual(refusal { try self.drawn(self.use("rows = \"scores\"")) },
-                       "`shape[0].with.rows` names `scores`, a list of numbers: the prop's `rows` takes rows")
+                       "`shape[0].with.rows` names `scores`, a list of numbers: the cast member's `rows` takes rows")
         XCTAssertEqual(refusal { try self.drawn(self.use("rows = [\"Kim\"]")) },
-                       "`shape[0].with.rows` is a list of words: the prop's `rows` takes rows")
-        // A list param is read by its name, so the prop's own names may not take it.
-        try prop("board", "bingo = \"let rows = 2\"\n" + board)
-        XCTAssertTrue(refusal { try self.drawn(self.use("")) }.contains("its param `rows` is a list, read by its name, and `rows` is a `let` the prop reads"))
+                       "`shape[0].with.rows` is a list of words: the cast member's `rows` takes rows")
+        // A list param is read by its name, so the cast member's own names may not take it.
+        try castMember("board", "bingo = \"let rows = 2\"\n" + board)
+        XCTAssertTrue(refusal { try self.drawn(self.use("")) }.contains("its param `rows` is a list, read by its name, and `rows` is a `let` the cast member reads"))
     }
 
     func testARowsFieldWinsOverAParamOfTheSameName() throws {
-        try prop("board", board.replacingOccurrences(of: "tag = \"No.\"", with: "tag = \"No.\"\nname = \"Param\""))
+        try castMember("board", board.replacingOccurrences(of: "tag = \"No.\"", with: "tag = \"No.\"\nname = \"Param\""))
         XCTAssertEqual(texts(try drawn(use("rows = \"team\""))), ["No. Ann", "No. Raj", "No. Lee"])
         // Outside a copy the param holds.
-        try prop("board", """
+        try castMember("board", """
         [params]
         rows = [{ name = "Sample", score = 1 }]
         name = "Param"
@@ -601,7 +601,7 @@ final class DataEachTests: XCTestCase {
         XCTAssertNil(DataList.sample([] as [Any]))
         XCTAssertEqual(DataList.sample([[1, 2], [3, 4]])?.kind, .points)
         XCTAssertEqual(DataList.sample(["a"])?.kind, .words)
-        try prop("box", """
+        try castMember("box", """
         [params]
         spot = [0, 0]
         box = [24, 48]
@@ -619,7 +619,7 @@ final class DataEachTests: XCTestCase {
         size = ["= 2 * 3", 4]
 
         """)
-        let s = try drawn("[[shape]]\nprop = \"box\"\nat = [32, 24]\nwith = { box = [10, 20] }\n")
+        let s = try drawn("[[shape]]\ncast-member = \"box\"\nat = [32, 24]\nwith = { box = [10, 20] }\n")
         XCTAssertEqual(sizes(s), [[10, 20], [6, 4]])
     }
 

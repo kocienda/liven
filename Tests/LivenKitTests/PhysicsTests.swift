@@ -3,7 +3,7 @@ import XCTest
 
 /// Physics: the scene's `[physics]` and a thing's `physics`, read and refused when the scene is read; the step
 /// formulas kept for the simulation in each copy's scope; and the names a spring reads, carried through copies and
-/// props.
+/// cast members.
 final class PhysicsTests: XCTestCase {
     var scratch: URL!
 
@@ -18,8 +18,8 @@ final class PhysicsTests: XCTestCase {
 
     /// `text` written as `s.liven` in the scratch folder, beside `props/` holding `props`, and read.
     func scene(_ text: String, props: [String: String] = [:]) throws -> Scene {
-        for (prop, body) in props {
-            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(prop).toml"))
+        for (castMember, body) in props {
+            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(castMember).toml"))
         }
         let at = scratch.appendingPathComponent("s.liven")
         try Data(text.utf8).write(to: at)
@@ -245,8 +245,8 @@ final class PhysicsTests: XCTestCase {
         let lone = try scene(head + disc("physics = { step = { velocity = \"= pose\" } }"))
         XCTAssertEqual(lone.actors[0].physics?.step["velocity"]?.text, "= pose")
 
-        // In a prop, a step formula reads the names of its own use.
-        let prop = """
+        // In a cast member, a step formula reads the names of its own use.
+        let castMember = """
         [[shape]]
         kind = "disc"
         id = "spark"
@@ -255,13 +255,13 @@ final class PhysicsTests: XCTestCase {
         size = 6
         physics = { step = { velocity = "= pose * 0.9" } }
         """
-        let p = try scene(head + "\n[[shape]]\nprop = \"pop\"\nid = \"fw\"\nat = [500, 500]\n", props: ["pop": prop])
+        let p = try scene(head + "\n[[shape]]\ncast-member = \"pop\"\nid = \"fw\"\nat = [500, 500]\n", props: ["pop": castMember])
         let kept = try XCTUnwrap(p.actors[0].physics?.step["velocity"])
         XCTAssertEqual(kept.namespace, "fw")
-        XCTAssertEqual(kept.path, "prop pop: shape[0].physics.step.velocity", "a prop's formula is placed in the prop file")
+        XCTAssertEqual(kept.path, "cast member pop: shape[0].physics.step.velocity", "a cast member's formula is placed in the cast member file")
     }
 
-    func testSpringNamesFollowCopiesAndProps() throws {
+    func testSpringNamesFollowCopiesAndCastMembers() throws {
         // A spring naming a shape copied with its group names that copy's.
         let s = try scene(head + """
         [group.cell]
@@ -297,8 +297,8 @@ final class PhysicsTests: XCTestCase {
             XCTAssertTrue(names[n]?.hasPrefix("anchor-") == true, "\(names[n] ?? "nil")")
         }
 
-        // In a prop, a spring naming the prop's own id names it as `<use>/<id>`; a list of springs too.
-        let prop = """
+        // In a cast member, a spring naming the cast member's own id names it as `<use>/<id>`; a list of springs too.
+        let castMember = """
         [[shape]]
         kind = "rect"
         id = "core"
@@ -313,14 +313,14 @@ final class PhysicsTests: XCTestCase {
         size = 10
         physics = { spring = [{ to = "core" }, { to = "wall" }] }
         """
-        let p = try scene(head + "\n[[shape]]\nkind = \"rect\"\nid = \"wall\"\ncolor = \"gray\"\nat = [900, 500]\nsize = [10, 10]\n\n[[shape]]\nprop = \"bob\"\nid = \"one\"\nat = [500, 500]\n\n[[shape]]\nprop = \"bob\"\nid = \"two\"\nat = [200, 500]\n", props: ["bob": prop])
+        let p = try scene(head + "\n[[shape]]\nkind = \"rect\"\nid = \"wall\"\ncolor = \"gray\"\nat = [900, 500]\nsize = [10, 10]\n\n[[shape]]\ncast-member = \"bob\"\nid = \"one\"\nat = [500, 500]\n\n[[shape]]\ncast-member = \"bob\"\nid = \"two\"\nat = [200, 500]\n", props: ["bob": castMember])
         let bobs = p.actors.indices.filter { p.actors[$0].physics != nil }
         XCTAssertEqual(bobs.count, 2)
         for (b, use) in zip(bobs, ["one", "two"]) {
             let springs = try XCTUnwrap(p.actors[b].physics?.springs)
             XCTAssertEqual(springs[0].to, .name("\(use)/core"))
             XCTAssertEqual(springs[0].target, p.named["\(use)/core"])
-            XCTAssertEqual(springs[1].to, .name("wall"), "a name not the prop's own is the scene's")
+            XCTAssertEqual(springs[1].to, .name("wall"), "a name not the cast member's own is the scene's")
             XCTAssertEqual(springs[1].target, p.named["wall"])
         }
     }
@@ -919,7 +919,7 @@ final class PhysicsTests: XCTestCase {
 
     /// A ball dropped onto a floor that holds it, let go at 2.5 s, once it lies still, with `acts` beside.
     func settled(_ acts: String, end: Double = 5) -> String {
-        "size = [1000, 1000]\nfps = 30\nend = \(Props.written(end))\n\n[physics]\ngravity = [0, 1000]\n"
+        "size = [1000, 1000]\nfps = 30\nend = \(CastMembers.written(end))\n\n[physics]\ngravity = [0, 1000]\n"
             + disc("id = \"ball\"\nphysics = { from = 0, until = 2.5, collide = { bounce = 0 } }\n\(acts)")
             + "\n[[shape]]\nkind = \"rect\"\nid = \"floor\"\ncolor = \"white\"\nat = [500, 900]\nsize = [1000, 40]\nphysics = { pushed = false, collide = { bounce = 0 } }\n"
             + "\n[[shape]]\nkind = \"disc\"\nid = \"marker\"\ncolor = \"red\"\nat = [900, 100]\nsize = 10\nframe = { opacity = \"= overlaps('ball', 'floor')\" }\n"
@@ -999,13 +999,13 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(try place(s, 0, 0.1).x, 100, accuracy: 1e-9)
     }
 
-    func testAPropStandingAloneTakesItsHostsPhysics() throws {
-        let prop = "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [0, 0]\nsize = 20\nphysics = { from = 0 }\n"
-        try Data(prop.utf8).write(to: scratch.appendingPathComponent("props/ball.toml"))
+    func testACastMemberStandingAloneTakesItsHostsPhysics() throws {
+        let castMember = "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [0, 0]\nsize = 20\nphysics = { from = 0 }\n"
+        try Data(castMember.utf8).write(to: scratch.appendingPathComponent("props/ball.toml"))
         let host = scratch.appendingPathComponent("host.liven")
-        try Data("size = [1000, 1000]\nfps = 30\nend = 2\n\n[physics]\ngravity = [0, 400]\n\n[[shape]]\nprop = \"ball\"\nid = \"b\"\nat = [500, 100]\n".utf8).write(to: host)
+        try Data("size = [1000, 1000]\nfps = 30\nend = 2\n\n[physics]\ngravity = [0, 400]\n\n[[shape]]\ncast-member = \"ball\"\nid = \"b\"\nat = [500, 100]\n".utf8).write(to: host)
         let inScene = try XCTUnwrap(try loadDrawing(scene: host) as? Scene)
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/ball.toml"), scene: host, use: SceneFile.Address([.key("shape"), .index(0)]))
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/ball.toml"), scene: host, use: SceneFile.Address([.key("shape"), .index(0)]))
         XCTAssertEqual(alone.physics, inScene.physics)
         // Drawn alone it stands at its own frame's center, so its fall is compared, not its place.
         let a = try XCTUnwrap(alone.store), b = try XCTUnwrap(inScene.store)

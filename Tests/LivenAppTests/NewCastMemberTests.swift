@@ -2,16 +2,16 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// New Prop…: where it writes, the name it refuses, and the starter it writes, which draws on both of Tooled's
+/// New Cast Member…: where it writes, the name it refuses, and the starter it writes, which draws on both of Tooled's
 /// grounds.
-final class NewPropTests: XCTestCase {
+final class NewCastMemberTests: XCTestCase {
     var scratch: URL!
     /// Tooled's starter, `starter.toml` of its style folder, the starter these tests hold to its oracle; named by its
     /// style, since the fallback manner is Default's.
     var starter: String { Manner.of(style: "tooled", styles: nil)?.starter ?? "" }
 
     override func setUpWithError() throws {
-        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("NewPropTests-\(UUID().uuidString)", isDirectory: true)
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("NewCastMemberTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
     }
 
@@ -19,58 +19,58 @@ final class NewPropTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    /// In a scene drawn in `neomod`, New Prop… writes Neomod's starter, not the fallback's.
+    /// In a scene drawn in `neomod`, New Cast Member… writes Neomod's starter, not the fallback's.
     func testANeomodSceneWritesNeomodsStarter() throws {
         let scene = scratch.appendingPathComponent("panel.liven")
         try Data("size = [960, 540]\n[style]\nname = \"neomod\"\n".utf8).write(to: scene)
         let carried = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" })
         let neomods = try String(contentsOf: carried.url.appendingPathComponent("starter.toml"), encoding: .utf8)
-        XCTAssertEqual(NewProp.starter(scene: scene, styles: nil), neomods)
+        XCTAssertEqual(NewCastMember.starter(scene: scene, styles: nil), neomods)
         XCTAssertNotEqual(neomods, starter)
-        let file = try NewProp.write(named: "lamp", in: Library.propsFolder(of: scene), starter: neomods)
+        let file = try NewCastMember.write(named: "lamp", in: Library.propsFolder(of: scene), starter: neomods)
         XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).contains("label = \"lamp\""))
-        XCTAssertNotNil(try loadDrawing(prop: file, style: "neomod").image(at: 0, panels: []))
+        XCTAssertNotNil(try loadDrawing(castMember: file, style: "neomod").image(at: 0, panels: []))
     }
 
     /// From the File menu it writes beside a saved scene, else into Shared, and nowhere with neither.
     func testTheFileMenuWritesBesideTheSceneElseIntoShared() {
         let scene = scratch.appendingPathComponent("show.liven")
         let library = Library(scratch.appendingPathComponent("library", isDirectory: true))
-        XCTAssertEqual(NewProp.folder(scene: scene, library: library), Library.propsFolder(of: scene))
-        XCTAssertEqual(NewProp.folder(scene: scene, library: nil), Library.propsFolder(of: scene))
-        XCTAssertEqual(NewProp.folder(scene: nil, library: library), library.folder(.props))
-        XCTAssertNil(NewProp.folder(scene: nil, library: nil))
+        XCTAssertEqual(NewCastMember.folder(scene: scene, library: library), Library.propsFolder(of: scene))
+        XCTAssertEqual(NewCastMember.folder(scene: scene, library: nil), Library.propsFolder(of: scene))
+        XCTAssertEqual(NewCastMember.folder(scene: nil, library: library), library.folder(.props))
+        XCTAssertNil(NewCastMember.folder(scene: nil, library: nil))
     }
 
-    /// A name that is no file's name, and one a prop there already has, are refused, and nothing is written.
+    /// A name that is no file's name, and one a cast member there already has, are refused, and nothing is written.
     func testItRefusesANameThatIsNoFileNameOrIsTaken() throws {
         let props = scratch.appendingPathComponent("props", isDirectory: true)
         for typed in ["", "  ", "lamp.toml", "a/b"] {
-            XCTAssertThrowsError(try NewProp.write(named: typed, in: props, starter: starter), "`\(typed)`")
+            XCTAssertThrowsError(try NewCastMember.write(named: typed, in: props, starter: starter), "`\(typed)`")
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: props.path))
 
-        let lamp = try NewProp.write(named: " lamp ", in: props, starter: starter)
+        let lamp = try NewCastMember.write(named: " lamp ", in: props, starter: starter)
         XCTAssertEqual(lamp, props.appendingPathComponent("lamp.toml"))
         try Data("label = \"mine\"\n".utf8).write(to: lamp)
-        XCTAssertThrowsError(try NewProp.write(named: "lamp", in: props, starter: starter)) { error in
+        XCTAssertThrowsError(try NewCastMember.write(named: "lamp", in: props, starter: starter)) { error in
             XCTAssertEqual("\(error)", "There is a cast member named `lamp` there already. Choose another name, or open that one with Edit Cast Member.")
         }
         XCTAssertEqual(try String(contentsOf: lamp, encoding: .utf8), "label = \"mine\"\n", "the one there is left as it was")
     }
 
-    /// The starter the fallback manner's `starter.toml` writes is, byte for byte, the one New Prop… wrote before it
+    /// The starter the fallback manner's `starter.toml` writes is, byte for byte, the one New Cast Member… wrote before it
     /// was a file, for a plain name and for one that needs escaping.
     func testTheStarterFileWritesTodaysStarter() throws {
         XCTAssertFalse(starter.isEmpty, "the fallback manner has a starter")
         for name in ["lamp", "say \"hi\"", "back\\slash"] {
-            XCTAssertEqual(NewProp.starter(named: name, from: starter), todaysStarter(named: name), name)
+            XCTAssertEqual(NewCastMember.starter(named: name, from: starter), todaysStarter(named: name), name)
         }
     }
 
-    /// The starter is a prop: its label is the name, and it carries every way the manner draws.
-    func testTheStarterIsAPropInTheMannersShape() throws {
-        let text = NewProp.starter(named: "lamp", from: starter)
+    /// The starter is a cast member: its label is the name, and it carries every way the manner draws.
+    func testTheStarterIsACastMemberInTheMannersShape() throws {
+        let text = NewCastMember.starter(named: "lamp", from: starter)
         let file = try SceneFile(text: text)
         XCTAssertEqual(file.values["label"] as? String, "lamp")
         XCTAssertEqual(file.values["height"] as? Double ?? (file.values["height"] as? Int).map(Double.init), 240)
@@ -79,23 +79,23 @@ final class NewPropTests: XCTestCase {
         for way in ["edge = true", "color = \"hide\"", "color = \"cobalt\"", "fill = false", "core = ", "shed_below = ", "each = "] {
             XCTAssertTrue(text.contains(way), way)
         }
-        XCTAssertEqual(try SceneFile(text: NewProp.starter(named: "say \"hi\"", from: starter)).values["label"] as? String, "say \"hi\"")
+        XCTAssertEqual(try SceneFile(text: NewCastMember.starter(named: "say \"hi\"", from: starter)).values["label"] as? String, "say \"hi\"")
     }
 
-    /// Read through `loadDrawing(prop:)`, it draws on Tooled's ground, and in `tug`'s, and at 100 px its marks are
+    /// Read through `loadDrawing(castMember:)`, it draws on Tooled's ground, and in `tug`'s, and at 100 px its marks are
     /// shed.
     func testTheStarterDrawsAndShedsItsMarksSmall() throws {
-        let file = try NewProp.write(named: "lamp", in: scratch.appendingPathComponent("props", isDirectory: true), starter: starter)
+        let file = try NewCastMember.write(named: "lamp", in: scratch.appendingPathComponent("props", isDirectory: true), starter: starter)
         for style in ["tooled", "tug"] {
-            let s = try loadDrawing(prop: file, style: style)
+            let s = try loadDrawing(castMember: file, style: style)
             XCTAssertNotNil(try s.image(at: 0, panels: []), style)
             let full = s.layout(at: 0).items.count
-            let small = try loadDrawing(prop: file, style: style, size: 100).layout(at: 0).items.count
+            let small = try loadDrawing(castMember: file, style: style, size: 100).layout(at: 0).items.count
             XCTAssertEqual(full - small, 7, "\(style): the seven marks are left out at 100 px")
         }
     }
 
-    /// Today's starter, as `NewProp.starter(named:)` wrote it in Swift before the starter was a file of its style's
+    /// Today's starter, as `NewCastMember.starter(named:)` wrote it in Swift before the starter was a file of its style's
     /// folder: the oracle the file is held to.
     private func todaysStarter(named name: String) -> String {
         let label = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")

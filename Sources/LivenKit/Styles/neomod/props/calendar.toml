@@ -35,7 +35,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The page hangs from the foot of the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The page hangs from the foot of the
 # band, where the rings bind it, so `flip` lifts it up into the band and lets it fall again.
 
 [group.board]              # the sheet beneath, showing at the page's foot

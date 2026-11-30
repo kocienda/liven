@@ -222,10 +222,10 @@ final class ReferTests: XCTestCase {
         XCTAssertTrue(why.contains(scratch.appendingPathComponent("show.liven").path), why)
     }
 
-    func testAPropIsNotAScene() throws {
+    func testACastMemberIsNotAScene() throws {
         try write("[params]\ncolor = \"red\"\n[[shape]]\nkind = \"disc\"\ncolor = \"$color\"\nsize = 10\n", "badge.toml")
         try write("refer = \"badge.toml\"\n" + disc, "a.liven")
-        XCTAssertEqual(refused("a.liven"), "`refer` names `badge.toml`, a prop, not a scene")
+        XCTAssertEqual(refused("a.liven"), "`refer` names `badge.toml`, a cast member, not a scene")
         try write("x", "notes.txt")
         try write("refer = \"notes.txt\"\n" + disc, "b.liven")
         XCTAssertTrue(refused("b.liven").contains("which is not a scene file"))
@@ -283,7 +283,7 @@ final class ReferTests: XCTestCase {
     }
 
     func testProvenanceNamesTheFileEachValueCameFrom() throws {
-        try write(show + "[template.maya]\nprop = \"neighbor-woman\"\nsize = 480\nwith = { skin = \"skin-gray\" }\n", "show.liven")
+        try write(show + "[template.maya]\ncast-member = \"neighbor-woman\"\nsize = 480\nwith = { skin = \"skin-gray\" }\n", "show.liven")
         try write("refer = \"show.liven\"\nfps = 30\n" + disc, "a.liven")
         let s = try load("a.liven")
         let referral = try XCTUnwrap(s.env.referral)
@@ -293,7 +293,7 @@ final class ReferTests: XCTestCase {
         XCTAssertEqual(referral.given["style.name"], file)
         XCTAssertEqual(referral.direct.map(\.written), ["show.liven"])
         XCTAssertEqual(referral.castings.map(\.name), ["maya"])
-        XCTAssertEqual(referral.castings.first?.prop, "neighbor-woman")
+        XCTAssertEqual(referral.castings.first?.castMember, "neighbor-woman")
         XCTAssertEqual(referral.castings.first?.size, 480)
         XCTAssertEqual(referral.castings.first?.file, file)
         XCTAssertEqual(referral.resolved[file]?["size"] as? [Int] ?? (referral.resolved[file]?["size"] as? [Double])?.map { Int($0) }, [640, 360])
@@ -330,11 +330,11 @@ final class ReferTests: XCTestCase {
         XCTAssertTrue(export.failed.isEmpty, "\(export.failed.map(\.why))")
     }
 
-    func testAPropDrawnBesideAReferringSceneTakesItsFrameAndLook() throws {
+    func testACastMemberDrawnBesideAReferringSceneTakesItsFrameAndLook() throws {
         try write("[params]\ncolor = \"red\"\n[[shape]]\nkind = \"disc\"\ncolor = \"$color\"\nsize = 40\nat = [0, 0]\n", "props/badge.toml")
         try write(show, "show.liven")
-        try write("refer = \"show.liven\"\n[[shape]]\nprop = \"badge\"\nat = [100, 100]\n", "a.liven")
-        let drawn = try loadDrawing(prop: scratch.appendingPathComponent("props/badge.toml"), scene: scratch.appendingPathComponent("a.liven"))
+        try write("refer = \"show.liven\"\n[[shape]]\ncast-member = \"badge\"\nat = [100, 100]\n", "a.liven")
+        let drawn = try loadDrawing(castMember: scratch.appendingPathComponent("props/badge.toml"), scene: scratch.appendingPathComponent("a.liven"))
         XCTAssertEqual(drawn.env.fps, 24)
         XCTAssertEqual(drawn.env.style.name, "default")
         XCTAssertNotNil(drawn.env.referral)
@@ -366,9 +366,9 @@ final class ReferTests: XCTestCase {
             XCTAssertEqual(s.env.fps, 30, name)
             XCTAssertEqual(s.env.style.name, "default", name)
             let maya = try XCTUnwrap(s.env.referral?.castings.first { $0.name == "maya" }, name)
-            XCTAssertEqual(maya.prop, "neighbor-woman")
+            XCTAssertEqual(maya.castMember, "neighbor-woman")
             XCTAssertEqual(maya.with["skin"] as? String, "skin-gray")
-            XCTAssertEqual(s.groups.first { $0.name == "maya" }?.prop, "neighbor-woman", "\(name) places Maya by her casting")
+            XCTAssertEqual(s.groups.first { $0.name == "maya" }?.castMember, "neighbor-woman", "\(name) places Maya by her casting")
         }
         let closing = try scene(shots.appendingPathComponent("closing.liven"))
         let title = try XCTUnwrap(closing.groups.firstIndex { $0.name == "title" }, "closing takes the series' title")

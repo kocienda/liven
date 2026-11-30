@@ -2,7 +2,7 @@
 # first, then a fish with two stripes.
 #
 #     [[shape]]
-#     prop = "phone"
+#     cast-member = "phone"
 #     at = [1400, 500]
 #     with = { lit = "chirp" }
 

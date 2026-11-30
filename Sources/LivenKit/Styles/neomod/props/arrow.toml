@@ -45,7 +45,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole arrow, its body and the lamp in its head
 joint = [0, 0]

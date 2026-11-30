@@ -19,7 +19,7 @@ final class LabelRuleTests: XCTestCase {
     func testTheDefaultIsTodaysRule() {
         let rule = Style().label
         XCTAssertEqual([300, 240, 168, 96, 50].map(rule.type(at:)), [19, 19, 14.5, 10, 10])
-        // Bit for bit the rule `Props.label` drew by before the table: the same operations in the same order.
+        // Bit for bit the rule `CastMembers.label` drew by before the table: the same operations in the same order.
         for h in stride(from: 90.0, through: 250, by: 0.37) {
             XCTAssertEqual(rule.type(at: h), h >= 240 ? 19 : h <= 96 ? 10 : 10 + 9 * (h - 96) / 144, "\(h)")
         }
@@ -37,12 +37,12 @@ final class LabelRuleTests: XCTestCase {
         try "[label]\ncase = \"none\"\ncolor = \"#ff0000\"\n\n[[label.size]]\nheight = 96\ntype = 30\n"
             .write(to: styles.appendingPathComponent("plain.toml"), atomically: true, encoding: .utf8)
         let style = try Style.load(name: "plain", dir: styles, overrides: [:])
-        let label = Props.label("boy", drawn: 240, scale: 1, below: [], style: style, group: "g")
+        let label = CastMembers.label("boy", drawn: 240, scale: 1, below: [], style: style, group: "g")
         XCTAssertEqual(label["text"] as? String, "boy")
         XCTAssertEqual(label["color"] as? String, "#ff0000")
         XCTAssertEqual((label["size"] as? [Double])?.last, 30)
 
-        let text = "size = [400, 400]\nend = 1\n[style]\nname = \"plain\"\n[[shape]]\nprop = \"boy\"\nat = [200, 200]\nlabel = true\n"
+        let text = "size = [400, 400]\nend = 1\n[style]\nname = \"plain\"\n[[shape]]\ncast-member = \"boy\"\nat = [200, 200]\nlabel = true\n"
         let scene = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven"), styles: styles) as? Scene)
         XCTAssertEqual(scene.actors.compactMap { ($0.shape as? Word)?.text }, ["boy"])
     }
@@ -57,9 +57,9 @@ final class LabelRuleTests: XCTestCase {
         try "[label]\ncolor = \"#ffffff\"\nsecond = \"#000000\"\n"
             .write(to: styles.appendingPathComponent("one.toml"), atomically: true, encoding: .utf8)
         let first = try Style.load(name: "two", dir: styles, overrides: [:])
-        XCTAssertEqual(Props.label("boy", drawn: 240, scale: 1, below: [], style: first, group: "g")["color"] as? String, "#ffffff")
+        XCTAssertEqual(CastMembers.label("boy", drawn: 240, scale: 1, below: [], style: first, group: "g")["color"] as? String, "#ffffff")
         let second = try Style.load(name: "two", dir: styles, overrides: ["ground": ["use": "second"]])
-        XCTAssertEqual(Props.label("boy", drawn: 240, scale: 1, below: [], style: second, group: "g")["color"] as? String, "#000000")
+        XCTAssertEqual(CastMembers.label("boy", drawn: 240, scale: 1, below: [], style: second, group: "g")["color"] as? String, "#000000")
         XCTAssertEqual(try Style.load(name: "one", dir: styles, overrides: ["ground": ["use": "second"]]).label.color, "#ffffff")
         XCTAssertTrue(first.label.lines { String($0) }.contains("second = \"#000000\""))
         // Read on its second ground, the style still writes the color of its first, and reads back the same.

@@ -14,7 +14,7 @@ people = ["neighbor", "baker", "uncle", "kid", "dude"]
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 id = "$item-gray"
 at = ["= 220 + i * 370", 300]
 size = 220
@@ -28,7 +28,7 @@ play = [
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 id = "$item-yellow"
 at = ["= 220 + i * 370", 780]
 size = 220

@@ -43,7 +43,7 @@ d = "M 120 204 C 46 186 24 104 72 58 L 168 58 C 216 104 194 186 120 204 Z"
 like = "piece"
 d = "M 120 204 C 194 186 216 104 168 58 L 126 58 C 132 110 130 160 120 204 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the stalk and the whole leaf, at its foot
 joint = [0, 114]

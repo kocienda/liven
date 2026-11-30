@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// An SVG drawing converted once into a prop file of `path` shapes, which is then ordinary scene text: edited point
+/// An SVG drawing converted once into a cast member file of `path` shapes, which is then ordinary scene text: edited point
 /// by point, restyled, drawn on and morphed. It is a conversion, not a picture format, so the engine keeps one
 /// renderer.
 ///
@@ -11,7 +11,7 @@ import Foundation
 /// `stroke-linejoin`, `stroke-dasharray`, `fill-rule` and `opacity` (with `fill-opacity`, `stroke-opacity` and
 /// `color`), as attributes or in an inline `style`, inherited as SVG inherits them.
 ///
-/// The viewBox is the prop's space, one unit to a pixel, its center the prop's origin. Each element drawn is one
+/// The viewBox is the cast member's space, one unit to a pixel, its center the cast member's origin. Each element drawn is one
 /// `path` whose `box` and `size` are its own bounds, so its `d` is written one unit to a pixel, a gradient spans the
 /// element as SVG's default `objectBoundingBox` does, and the canvas selects it at its own outline. Colors come in as
 /// hex literals, `#rrggbbaa` where an opacity is below 1; a gradient as an inline gradient, at the angle its ends
@@ -22,13 +22,13 @@ import Foundation
 /// symbols, stylesheets, animation and anything else, each counted once where it stands in the file. Elements of
 /// other namespaces (an editor's own) and `title`, `desc` and `metadata` draw nothing and are passed over.
 public struct SVGImport {
-    /// The prop file's text.
+    /// The cast member file's text.
     public let text: String
-    /// Each shape's keys, in order, as the prop writes them: what a scene's group of the drawing is made from.
+    /// Each shape's keys, in order, as the cast member writes them: what a scene's group of the drawing is made from.
     public let entries: [[(String, Any)]]
     /// How many shapes it holds, the clipping outlines among them.
     public let shapes: Int
-    /// The viewBox's size: the prop's size, in pixels.
+    /// The viewBox's size: the cast member's size, in pixels.
     public let size: CGSize
     /// What could not be carried, by element (or by what of it), with how many, in order of name.
     public let skipped: [(what: String, count: Int)]
@@ -44,7 +44,7 @@ public struct SVGImport {
         try self.init(data: try Data(contentsOf: url), named: url.lastPathComponent)
     }
 
-    /// `name` is the drawing's file name, which the prop's note gives.
+    /// `name` is the drawing's file name, which the cast member's note gives.
     public init(data: Data, named name: String) throws {
         let tree = SVGTree()
         let parser = XMLParser(data: data)
@@ -70,7 +70,7 @@ public struct SVGImport {
         shapes = reader.pending.count
     }
 
-    /// A number as the prop writes it: to two places, a whole one as an integer.
+    /// A number as the cast member writes it: to two places, a whole one as an integer.
     static func number(_ x: Double) -> String {
         let r = (x * 100).rounded() / 100
         if r == 0 { return "0" }
@@ -192,7 +192,7 @@ struct Reader {
     mutating func read() {
         var c = SVGContext()
         c.paint = inheritedPaint(of: root, into: [:])
-        if let o = number(props(root)["opacity"]) { c.opacity = min(max(o, 0), 1) }
+        if let o = number(properties(root)["opacity"]) { c.opacity = min(max(o, 0), 1) }
         for child in root.children { walk(child, c) }
         // What the reader does not take, wherever it stands: defs hold filters and masks a drawing names.
         countUntaken(root)
@@ -214,7 +214,7 @@ struct Reader {
     }
 
     /// The element's presentation values: its attributes, then its inline `style`, which wins.
-    func props(_ n: SVGNode) -> [String: String] {
+    func properties(_ n: SVGNode) -> [String: String] {
         var out: [String: String] = [:]
         for (k, v) in n.attrs where Reader.presentation.contains(k) { out[k] = v.trimmingCharacters(in: .whitespaces) }
         if let style = n.attrs["style"] {
@@ -229,7 +229,7 @@ struct Reader {
 
     func inheritedPaint(of n: SVGNode, into paint: [String: String]) -> [String: String] {
         var p = paint
-        for (k, v) in props(n) where Reader.inherited.contains(k) && v != "inherit" { p[k] = v }
+        for (k, v) in properties(n) where Reader.inherited.contains(k) && v != "inherit" { p[k] = v }
         return p
     }
 
@@ -239,7 +239,7 @@ struct Reader {
         guard outer.depth < 64 else { return }
         var c = outer
         c.depth += 1
-        let own = props(n)
+        let own = properties(n)
         c.paint = inheritedPaint(of: n, into: outer.paint)
         if let o = number(own["opacity"]) { c.opacity *= min(max(o, 0), 1) }
         if let t = n.attrs["transform"] { c.ctm = Reader.transform(t).concatenating(c.ctm) }
@@ -375,7 +375,7 @@ struct Reader {
                 gather(target, t, depth + 1, &reader)
             } else if Reader.drawn.contains(n.name), let d = reader.geometry(n) {
                 subpaths += d.applying(t).subpaths
-                if reader.props(n)["clip-rule"] == "evenodd" { evenOdd = true }
+                if reader.properties(n)["clip-rule"] == "evenodd" { evenOdd = true }
             }
         }
         for child in node.children { gather(child, base, 0, &self) }
@@ -386,7 +386,7 @@ struct Reader {
         return name
     }
 
-    /// A paint as the prop writes it: a hex color, or an inline gradient's keys; nil for none.
+    /// A paint as the cast member writes it: a hex color, or an inline gradient's keys; nil for none.
     mutating func paint(_ value: String, opacity: Double, current: String?, bounds: CGRect, ctm: CGAffineTransform) -> Any? {
         let v = value.trimmingCharacters(in: .whitespaces)
         if v.hasPrefix("url(") {
@@ -437,7 +437,7 @@ struct Reader {
         var stops: [(Double, String)] = []
         var last = 0.0
         for s in stopNodes {
-            let sp = props(s)
+            let sp = properties(s)
             var at = Reader.fraction(s.attrs["offset"] ?? sp["offset"]) ?? 0
             at = max(min(max(at, 0), 1), last)
             last = at

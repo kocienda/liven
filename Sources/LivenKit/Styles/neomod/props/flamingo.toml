@@ -6,7 +6,7 @@
 # hanging straight, the same length, so `walk` plants the folded leg straight and folds it again. Its face wears the
 # people's attitude: a black eye half under a pink lid, under a short black brow. Nothing lit.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the same joints as the Default
 # flamingo's, and the same rig: `body` holds every other part; the beak is two halves, the lower with its black
 # tip the part `mouth`, hinged at the gape, which `sing` opens in a honk; and a wing is one piece that turns at the
 # shoulder, laid over the back in `rest` and spread long in `flight`, its outline morphing between the two. The far

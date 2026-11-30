@@ -209,7 +209,7 @@ final class TreatmentTests: XCTestCase {
     /// member the cast has, one made with its note, and `cast only`.
     func testAnAnnotatedScriptFromATreatmentIsReadBack() throws {
         let script = "Meet Pip. <!-- cast: pip as man-1 -->\nHe drives the van. <!-- cast: delivery-van = the van Pip drives his round in -->\nHe delivers.\n<!-- cast only -->\n"
-        let cast = CastList([.init(name: "man-1", kind: .prop, part: .builtIn)])
+        let cast = CastList([.init(name: "man-1", kind: .castMember, part: .builtIn)])
         let read = try CastForScript.annotations(in: script, cast: cast)
         XCTAssertEqual(read.members, [
             .init(name: "pip", uses: "man-1", part: .builtIn, line: 1),

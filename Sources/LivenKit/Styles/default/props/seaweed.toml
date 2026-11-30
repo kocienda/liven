@@ -14,7 +14,7 @@ lines = "scale"
 # part jointed at the holdfast, so `sway`, which is the water's and not the wind's, bends each from its foot slowly
 # and in turn, running the whole length, and `grow` rises from the foot, the middle ribbon first.
 
-[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
+[template.piece]           # a piece, written in the 240 box: the cast member's own space plus 120
 kind = "path"
 box = [240, 240]
 size = [240, 240]
@@ -43,7 +43,7 @@ color = "amber"
 shadow = false
 size = 10
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.root]               # the holdfast, and the whole plant, on the sea floor
 joint = [0, 114]

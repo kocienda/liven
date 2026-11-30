@@ -1,12 +1,12 @@
 import Foundation
 
-/// A template that carries a cast use: `[template.<name>]` holding `prop`, up its `like` chain or itself, which a
+/// A template that carries a cast use: `[template.<name>]` holding `cast-member`, up its `like` chain or itself, which a
 /// scene puts on the Stage with `[[shape]] like = "<name>"`.
 public struct Casting {
     /// The template's name.
     public let name: String
     /// The cast member it uses.
-    public let prop: String
+    public let castMember: String
     /// The params it sets.
     public let with: [String: Any]
     /// The height it is drawn at, where it says.
@@ -20,8 +20,8 @@ public struct Casting {
         var castings: [Casting] = []
         for name in templates.keys.sorted() {
             guard let t = try? Templates.resolve(name, in: Table(templates, path: "template"), missing: { LivenError("") }),
-                  let prop = t["prop"] as? String else { continue }
-            castings.append(Casting(name: name, prop: prop, with: t["with"] as? [String: Any] ?? [:], size: Table.double(t["size"]), file: given["template.\(name)"]))
+                  let castMember = t["cast-member"] as? String else { continue }
+            castings.append(Casting(name: name, castMember: castMember, with: t["with"] as? [String: Any] ?? [:], size: Table.double(t["size"]), file: given["template.\(name)"]))
         }
         return castings
     }
@@ -135,7 +135,7 @@ enum Refer {
             guard SceneFiles.isScene(u) else {
                 throw LivenError("\(where_(owner))`refer` names `\(s)`, which is not a scene file (a scene is .\(SceneFiles.extensions.joined(separator: ", .")))")
             }
-            if PropFile.isProp(u) { throw LivenError("\(where_(owner))`refer` names `\(s)`, a prop, not a scene") }
+            if CastMemberFile.isCastMember(u) { throw LivenError("\(where_(owner))`refer` names `\(s)`, a cast member, not a scene") }
             let text: String
             var own: [String: Any]
             do {

@@ -28,7 +28,7 @@ at = [80, 30]
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 262", 220]
 size = 230
 
@@ -39,6 +39,6 @@ at = [80, 480]
 
 [[shape]]
 each = "bold"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 262", 700]
 size = 230

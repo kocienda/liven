@@ -144,7 +144,7 @@ public enum StateEditing {
 
     /// A name for a shape that has none, which no thing in the scene answers to: its kind and a number.
     static func freeName(for address: SceneFile.Address, in file: SceneFile) -> String {
-        let kind = (file.value(at: address + "kind") as? String) ?? (file.value(at: address + "prop") as? String) ?? "shape"
+        let kind = (file.value(at: address + "kind") as? String) ?? (file.value(at: address + "cast-member") as? String) ?? "shape"
         let taken = Renaming.names(in: file)
         var n = 1
         while taken.contains("\(kind)-\(n)") { n += 1 }

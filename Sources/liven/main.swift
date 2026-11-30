@@ -15,11 +15,11 @@
 //                                             several moments of a stretch in one
 //                                             picture, each over its time; from and to are seconds or stills' names
 //     liven check  <scene>                    read it, say what is in it and what it needs
-//     liven check|still|render <prop.toml>|<built-in prop> [--size <px>] [--with <name>=<value>]…
-//                                             a prop file drawn standing alone, one use of it on a frame fitted to
+//     liven check|still|render <member.toml>|<built-in cast member> [--size <px>] [--with <name>=<value>]…
+//                                             a cast member file drawn standing alone, one use of it on a frame fitted to
 //                                             it, in the built-in look or `--style`; `--size` is the use's height
 //                                             and `--with` gives a param, read as a number, true or false, or a word;
-//                                             a built-in prop's name with no file of that name draws the member
+//                                             a built-in cast member's name with no file of that name draws the member
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
 //                          --height …] [--no-ground])
 //                                             every scene of a folder: a movie, the frames, or the stills of each
@@ -30,7 +30,7 @@
 //                                             and a slate before every shot; then what it wrote and left out
 //     liven shapes                            the vocabulary
 //     liven curves                            the curves an act's `ease` can name
-//     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or prop
+//     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or cast member
 //                                             is worked out with when it is read
 //     liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <name>] [--key <frame key>]
 //                                             one formula worked out, its value printed: with a scene, its block,
@@ -42,7 +42,7 @@
 //                                             velocity and states, or the one `--key`; then each thing it touched
 //     liven moves [<scene>]                   the named moves a shape or group can enter, leave or accent with:
 //                                             the built-ins, the library's (`--moves`, `--library`) and the scene's
-//     liven behaviors [<scene>]               the behaviors a shape, prop or group can `behave` by: the built-ins,
+//     liven behaviors [<scene>]               the behaviors a shape, cast member or group can `behave` by: the built-ins,
 //                                             the library's (`--behaviors`, `--library`) and the scene's
 //     liven fonts [<scene>]                   the fonts a text shape's `font` can name: those in `fonts/` beside the
 //                                             scene, the library's (`--fonts`, `--library`) and the Mac's
@@ -55,7 +55,7 @@
 //     liven style [<name> | <file>]           a style's values as TOML: a built-in or library style by name, a style
 //                                             file, or the style a scene file is drawn in; with none, `tug`
 //     liven take <scene> <name> --library <dir>
-//                                             copy the library's prop, picture or font `<name>` beside the scene, with the
+//                                             copy the library's cast member, picture or font `<name>` beside the scene, with the
 //                                             files it carries; where the scene already has a `<name>`, that is the
 //                                             one used and nothing is copied
 //
@@ -85,7 +85,7 @@
 //                            if there is one; with none, only the built-in `tug` look)
 //     --library <dir>        a library folder: its styles are `<dir>/styles`, as `--styles <dir>/styles` says;
 //                            `--styles` wins where both are given
-//     --props <dir>          where `<name>.toml` props are (else `props/` beside the scene file)
+//     --props <dir>          where `<name>.toml` cast members are (else `props/` beside the scene file)
 //     --moves <dir>          where `<name>.toml` moves are, after `moves/` beside the scene file and before the
 //                            built-ins; `--library <dir>` gives `<dir>/moves`, and `--moves` wins where both are given
 //     --fonts <dir>          where font files are, after `fonts/` beside the scene file and before the Mac's
@@ -163,6 +163,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven shots <movie | image> --out <dir>
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
+       liven upgrade <file | folder>… [--dry-run]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
@@ -184,6 +185,17 @@ if command == "curves" {
 if command == "bingo" && args.isEmpty {
     for line in Bingo.listing { print(line) }
     exit(0)
+}
+
+// `upgrade` draws nothing and loads no scene: it rewrites the files given in today's names.
+if command == "upgrade" {
+    let dryRun = args.contains("--dry-run")
+    let paths = args.filter { $0 != "--dry-run" }
+    guard !paths.isEmpty, !paths.contains(where: { $0.hasPrefix("--") }) else { fail(usage, code: 2) }
+    let run = Upgrade.run(paths, dryRun: dryRun)
+    for line in run.lines { print(line) }
+    print(run.summary)
+    exit(run.status)
 }
 
 var options: [String: [String]] = [:]
@@ -226,7 +238,7 @@ if command == "take" {
         fail("\(error)")
     }
 }
-// `import` converts an SVG drawing once into a prop of `path` shapes, and says what it could not carry.
+// `import` converts an SVG drawing once into a cast member of `path` shapes, and says what it could not carry.
 if command == "import" {
     guard positional.count == 1, let out = options["--out"], out.count == 1 else { fail(usage, code: 2) }
     if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for import: it converts a drawing and draws nothing", code: 2) }
@@ -628,29 +640,29 @@ if command == "export-shots" {
 }
 let sceneURL = URL(fileURLWithPath: positional[0])
 // A member of a style's cast is named by its name where no file has that name: the member of the cast of the look
-// `--style` names (`tug` with none), else of the fallback's, drawn as its prop file is.
-let builtInProp = FileManager.default.fileExists(atPath: sceneURL.path) || positional[0].contains("/") || positional[0].contains(".") ? nil
+// `--style` names (`tug` with none), else of the fallback's, drawn as its cast member file is.
+let builtInCastMember = FileManager.default.fileExists(atPath: sceneURL.path) || positional[0].contains("/") || positional[0].contains(".") ? nil
     : StyleCast.of(look: options["--style"]?.last ?? "tug", styles: styles).file(named: positional[0])
-// A prop file is drawn standing alone: one use of it, its params given by `--with`, at the height `--size` says.
-let isProp = builtInProp != nil || PropFile.isProp(sceneURL)
-if isProp {
+// A cast member file is drawn standing alone: one use of it, its params given by `--with`, at the height `--size` says.
+let isCastMember = builtInCastMember != nil || CastMemberFile.isCastMember(sceneURL)
+if isCastMember {
     for flag in ["--bind", "--data", "--words", "--props"] where options[flag] != nil {
         fail("`\(flag)` is for a scene: a cast member takes its values by `--with`, and its members' folder is its own", code: 2)
     }
-    // A prop's `--state` is one of its poses, which it is drawn standing in; it keeps no stills.
+    // A cast member's `--state` is one of its poses, which it is drawn standing in; it keeps no stills.
     if options["--still"] != nil { fail("a cast member has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
 } else if options["--size"] != nil || options["--with"] != nil {
     fail("--size and --with are for a cast member's file", code: 2)
 }
 /// The use's height `--size` gives.
-func propSize() -> Double? {
+func castMemberSize() -> Double? {
     guard let text = options["--size"]?.last else { return nil }
     guard let px = Double(text), px > 0, px.isFinite else { fail("--size is the height in pixels the cast member is drawn at, a number above 0, not `\(text)`", code: 2) }
     return px
 }
 /// The params `--with` gives, each `name=value`: a number where it reads as one, `true` or `false` as a flag, and
 /// anything else as a word.
-func propWith() -> [String: Any] {
+func castMemberWith() -> [String: Any] {
     var with: [String: Any] = [:]
     for pair in options["--with"] ?? [] {
         guard let eq = pair.firstIndex(of: "="), eq != pair.startIndex else { fail("--with is <name>=<value>, not `\(pair)`", code: 2) }
@@ -666,21 +678,21 @@ do {
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
     let state = options["--state"]?.last
     if state != nil {
-        if command != "still", !isProp { fail("--state is for still: it draws the scene as it stands in one state", code: 2) }
+        if command != "still", !isCastMember { fail("--state is for still: it draws the scene as it stands in one state", code: 2) }
         if let one = ["--at", "--still", "--strip", "--panel"].first(where: { options[$0] != nil }) {
             fail("\(one) is not for --state: a state is a picture with no timing", code: 2)
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
     // `--cards` draws a breakdown's camera shots as placeholder cards; a member drawn alone has no shots.
-    if isProp, options["--cards"] != nil { fail("--cards is for a scene written as a breakdown: a cast member has no shots", code: 2) }
-    let drawing: Drawing = isProp
-        ? try loadDrawing(prop: builtInProp ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), pose: state, bake: command == "still" ? .later : .whole)
+    if isCastMember, options["--cards"] != nil { fail("--cards is for a scene written as a breakdown: a cast member has no shots", code: 2) }
+    let drawing: Drawing = isCastMember
+        ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
-        if isProp, let rig = try? PropFile(contentsOf: builtInProp ?? sceneURL).rigLine { complain(rig) }
+        if isCastMember, let rig = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).rigLine { complain(rig) }
         print(drawing.report)
     case "render":
         if let dir = options["--frames"]?.last {

@@ -17,6 +17,6 @@ final class ShapeKindsTests: XCTestCase {
         XCTAssertFalse(listing.localizedCaseInsensitiveContains("tug"), listing)
         XCTAssertFalse(listing.contains("a PNG"))
         for kind in ShapeKinds.all { XCTAssertTrue(listing.contains("\(kind.name.padding(toLength: 8, withPad: " ", startingAt: 0)) \(kind.summary)"), kind.name) }
-        XCTAssertTrue(listing.hasSuffix("a prop's use takes them too, with prop, id, with and size"))
+        XCTAssertTrue(listing.hasSuffix("a cast member's use takes them too, with cast-member, id, with and size"))
     }
 }

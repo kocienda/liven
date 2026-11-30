@@ -29,19 +29,19 @@ public enum ToolPresenting {
         }
     }
 
-    /// Where a call stands: the scene or prop it is about, the `liven` the app carries, and the folder its pictures are in.
+    /// Where a call stands: the scene or cast member it is about, the `liven` the app carries, and the folder its pictures are in.
     public struct Place {
         public var scene: URL
         public var checker: URL?
         public var pictures: URL?
-        /// Whether `scene` is a prop opened as a document, which the calls name as the prop.
-        public var prop: Bool
+        /// Whether `scene` is a cast member opened as a document, which the calls name as the cast member.
+        public var castMember: Bool
 
-        public init(scene: URL, checker: URL? = nil, pictures: URL? = nil, prop: Bool = false) {
+        public init(scene: URL, checker: URL? = nil, pictures: URL? = nil, castMember: Bool = false) {
             self.scene = scene
             self.checker = checker
             self.pictures = pictures
-            self.prop = prop
+            self.castMember = castMember
         }
     }
 
@@ -49,10 +49,10 @@ public enum ToolPresenting {
     static func changedFile(_ name: String, _ input: [String: Any], place: Place) -> URL? {
         switch name {
         case "Edit", "Write", "MultiEdit": return (input["file_path"] as? String).map { URL(fileURLWithPath: $0) }
-        case "replace_in_scene", "write_scene", "replace_in_prop", "write_prop": return place.scene
+        case "replace_in_scene", "write_scene", "replace_in_cast_member", "write_cast_member": return place.scene
         case "write_member":
-            // The member's prop file beside the scene, as the tool writes it; none for a name it refuses.
-            guard let name = try? PropSaving.name(input["name"] as? String ?? "") else { return nil }
+            // The member's cast member file beside the scene, as the tool writes it; none for a name it refuses.
+            guard let name = try? CastMemberSaving.name(input["name"] as? String ?? "") else { return nil }
             return Library.propsFolder(of: place.scene).appendingPathComponent(name).appendingPathExtension("toml")
         case "write_treatment": return Treatment.file(for: place.scene)
         case "write_script": return Narrating.scriptFile(for: place.scene)
@@ -66,7 +66,7 @@ public enum ToolPresenting {
         if call.failed, let refusal = Refusal(call.result) { return refused(call, refusal, place: place) }
         let input = call.input
         switch call.name {
-        case "Edit", "MultiEdit", "replace_in_scene", "replace_in_prop":
+        case "Edit", "MultiEdit", "replace_in_scene", "replace_in_cast_member":
             let file = changedFile(call.name, input, place: place) ?? place.scene
             var shown = named("Edit", file, place: place)
             if call.failed { shown.body = .text(call.result ?? ""); return shown }
@@ -78,7 +78,7 @@ public enum ToolPresenting {
                 shown.result = changes(old: old, new: new)
             }
             return shown
-        case "Write", "write_scene", "write_prop", "write_member", "write_treatment", "write_script":
+        case "Write", "write_scene", "write_cast_member", "write_member", "write_treatment", "write_script":
             let file = changedFile(call.name, input, place: place) ?? place.scene
             var shown = named("Write", file, place: place)
             if call.failed { shown.body = .text(call.result ?? ""); return shown }
@@ -111,10 +111,10 @@ public enum ToolPresenting {
                 return ToolPresentation(title: "Check", target: target, result: call.failed ? problems(output) : "passed",
                                         body: .text(output))
             case .still(let at, let out, let file):
-                // A still of a prop is the prop drawn, not a frame at a moment: the prop a document is about, or in
+                // A still of a cast member is the cast member drawn, not a frame at a moment: the cast member a document is about, or in
                 // a scene's conversation a member beside it, which is named.
                 let member = file.flatMap { !same($0, place.scene) && $0.deletingLastPathComponent().lastPathComponent == "props" ? $0.deletingPathExtension().lastPathComponent : nil }
-                let title = place.prop || member != nil ? "Draw cast member" : at.map { "Draw frame at \($0)" } ?? "Draw frame"
+                let title = place.castMember || member != nil ? "Draw cast member" : at.map { "Draw frame at \($0)" } ?? "Draw frame"
                 guard !call.failed, let out else { return ToolPresentation(title: title, target: member ?? "", body: .text(output)) }
                 return ToolPresentation(title: title, target: member ?? "", result: "", body: .image(path: out))
             case .take(let name):
@@ -140,12 +140,12 @@ public enum ToolPresenting {
             let title = at.isEmpty ? "Draw frame" : "Draw frame at \(at)"
             // The picture is the API connection's, kept by the call's id; the presenter puts it in.
             return ToolPresentation(title: title, target: "", body: .text(call.result ?? ""))
-        case "draw_prop":
+        case "draw_cast_member":
             let ground = input["ground"] as? String ?? "day"
             let form = (input["form"] as? String).map { $0 == "full" ? "" : ", \($0)" } ?? ""
             let size = (input["size"] as? NSNumber).map { ", \(PromptContext.seconds($0.doubleValue)) px" } ?? ""
             // The picture is the API connection's, kept by the call's id; the presenter puts it in.
-            // A scene's call names the member it draws beside the scene; a prop's draws the prop itself.
+            // A scene's call names the member it draws beside the scene; a cast member's draws the cast member itself.
             let member = (input["name"] as? String).map { "\($0), " } ?? ""
             return ToolPresentation(title: "Draw cast member", target: "\(member)\(ground == "night" ? "night" : "day")\(form)\(size)", body: .text(call.result ?? ""))
         case "take_member":
@@ -206,10 +206,10 @@ public enum ToolPresenting {
         return shown
     }
 
-    /// A call that changes a file, named for it: "Edit scene" for the scene itself, "Edit cast member" for a prop opened as
+    /// A call that changes a file, named for it: "Edit scene" for the scene itself, "Edit cast member" for a cast member opened as
     /// a document, else the tool and the file's name.
     static func named(_ verb: String, _ file: URL, place: Place) -> ToolPresentation {
-        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.prop ? "cast member" : "scene")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
+        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.castMember ? "cast member" : "scene")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
     }
 
     static func same(_ a: URL, _ b: URL) -> Bool {
@@ -371,7 +371,7 @@ public final class ToolPresenter {
                 }
             }
             guard var shown = ToolPresenting.present(call, place: place) else { return [event] }
-            if name == "draw_frame" || name == "draw_prop", !failed, let folder = place.pictures {
+            if name == "draw_frame" || name == "draw_cast_member", !failed, let folder = place.pictures {
                 let picture = AnthropicAPI.picture(callID: id, in: folder)
                 if FileManager.default.fileExists(atPath: picture.path) {
                     shown.body = .image(path: picture.path)

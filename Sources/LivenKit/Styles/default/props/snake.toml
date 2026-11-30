@@ -10,7 +10,7 @@ lines = "scale"
 # read as one tube; every fifth carries a graphite band, so the body is banded, the one thing besides its green. The head is a
 # green wedge, rounder at the back, with a graphite eye and a red forked tongue.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
 # is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail, each standing at its own
 # place on the S, so a wave can run down them one after another; the head turns at the base of the neck, so `alert`
 # raises it, nearer the eye and so larger.

@@ -4,7 +4,7 @@ label = "progress"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the track across its middle
 
 [group.board]              # the track, and the fill in it
 joint = [0, 0]

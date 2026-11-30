@@ -11,7 +11,7 @@ lines = "scale"
 # wing is paper, drawn behind the body, so it is told from the near wing in the air. The face is plain but present:
 # a graphite eye.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift or rock the whole bird. A part stands at its joint: the tail at its root at the rump, the legs at
 # the hips, both wings at the shoulder, the head at the neck's foot, the eyes on the head, the lower half of the
 # bill (`mouth`) at the gape, so it opens and the upper half stays. The far wing, the tail and the legs are drawn

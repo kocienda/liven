@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part, in the prop's own space
+[template.piece]           # a part, in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -61,7 +61,7 @@ like = "piece"
 shadow = false
 color = "cream"
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The cup, its handle and the saucer are the
+# ---- the rig, in the cast member's own space, the box's center at the origin. The cup, its handle and the saucer are the
 # mark; the steam is a part of its own, jointed where it rises from the cup.
 
 [group.mark]               # the cup, its tube and handle, and the saucer

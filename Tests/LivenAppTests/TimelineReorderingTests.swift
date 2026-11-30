@@ -57,11 +57,11 @@ final class TimelineReorderingTests: XCTestCase {
         XCTAssertEqual(rows.last?.name, "phone")
     }
 
-    func testAPropsUseMovesAsOneEntry() throws {
+    func testACastMembersUseMovesAsOneEntry() throws {
         let file = try SceneFile(contentsOf: chirpURL)
         let (after, moved) = try drop("shape[13]", .before("group.cable"), in: file)
         XCTAssertEqual(moved, "shape[0]")
-        XCTAssertEqual(after.value(at: "shape[0].prop") as? String, "phone")
+        XCTAssertEqual(after.value(at: "shape[0].cast-member") as? String, "phone")
         XCTAssertEqual(try rows(after).first?.name, "phone")
         // The draw order changed and nothing else did: the same entries, the same text in each.
         XCTAssertEqual(after.text.count, file.text.count)

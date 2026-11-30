@@ -35,38 +35,38 @@ size = [1600, 28]
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 230 + i * 360", 400]
 size = 240
 label = true
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 380 + i * 360", 400]
 size = 48
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 440 + i * 360", 400]
 size = 24
 
 [[shape]]
 each = "animals"
-prop = "$item"
+cast-member = "$item"
 at = ["= 230 + i * 360", 800]
 size = 240
 label = true
 
 [[shape]]
 each = "animals"
-prop = "$item"
+cast-member = "$item"
 at = ["= 380 + i * 360", 800]
 size = 48
 
 [[shape]]
 each = "animals"
-prop = "$item"
+cast-member = "$item"
 at = ["= 440 + i * 360", 800]
 size = 24

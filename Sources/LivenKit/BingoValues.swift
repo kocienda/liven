@@ -7,7 +7,7 @@ import Foundation
 /// A file that holds no `bingo` block, no `each` and no string starting with `=` never enters the pass: its values
 /// reach the readers exactly as the reader gave them.
 enum BingoValues {
-    /// Whether `values` (a scene's or a prop's top level) uses Bingo at all: a `bingo` block, an `each` on a shape or a
+    /// Whether `values` (a scene's or a cast member's top level) uses Bingo at all: a `bingo` block, an `each` on a shape or a
     /// group, or a string anywhere whose first characters past its spaces are `=` (the `==` escape among them).
     static func uses(_ values: [String: Any]) -> Bool {
         if values["bingo"] != nil { return true }
@@ -23,7 +23,7 @@ enum BingoValues {
         }
         if repeats(values["shape"]) { return true }
         if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["each"] != nil }) { return true }
-        // A behavior is expanded in the pass, so a shape, prop use or group that uses one enters it.
+        // A behavior is expanded in the pass, so a shape, cast member use or group that uses one enters it.
         func behaves(_ any: Any?) -> Bool {
             if let d = any as? [String: Any] { return d["behave"] != nil || d.values.contains { ($0 as? [String: Any])?["behave"] != nil } }
             if let a = any as? [Any] { return a.contains { ($0 as? [String: Any])?["behave"] != nil } }
@@ -44,15 +44,15 @@ enum BingoValues {
     /// `a point ([1, 2])`; anything else as `shown` writes it.
     static func given(_ any: Any) -> String {
         if let s = any as? String { return "a word ('\(s)')" }
-        if let d = Table.double(any) { return "a number (\(Props.written(d)))" }
+        if let d = Table.double(any) { return "a number (\(CastMembers.written(d)))" }
         if let a = any as? [Any], a.count == 2, let x = Table.double(a[0]), let y = Table.double(a[1]) {
-            return "a point ([\(Props.written(x)), \(Props.written(y))])"
+            return "a point ([\(CastMembers.written(x)), \(CastMembers.written(y))])"
         }
         return shown(any)
     }
 
     /// Refuses a formula on a key of `values` that names a thing, each written as it stands: `id`, `in`, `on`,
-    /// `clip`, `trace` and `prop`, each entry of `of`, a move's `along` and a `behave` use's name. The load reads
+    /// `clip`, `trace` and `cast-member`, each entry of `of`, a move's `along` and a `behave` use's name. The load reads
     /// them before any value is worked out, and the app renames what they name, which it could not do through a
     /// formula. `each` takes a formula that gives a count, so its refusal is `count`'s, of one that gives a word.
     static func literal(_ values: [String: Any], at path: String) throws {
@@ -60,7 +60,7 @@ enum BingoValues {
             guard let s = v as? String, isExpression(s) else { return }
             throw LivenError("`\(at)` is `\(s)`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
         }
-        for key in ["id", "in", "on", "clip", "trace", "prop", "take"] { try refuse(values[key], "\(path).\(key)", key) }
+        for key in ["id", "in", "on", "clip", "trace", "cast-member", "take"] { try refuse(values[key], "\(path).\(key)", key) }
         if let of = values["of"] as? [Any] {
             for (i, v) in of.enumerated() { try refuse(v, "\(path).of[\(i)]", "of") }
         } else {
@@ -89,8 +89,8 @@ enum BingoValues {
     static func shown(_ any: Any) -> String {
         if let s = any as? String { return "`\(s)`" }
         if let a = any as? [Any] { return "[" + a.map { a in (a as? String).map { "\"\($0)\"" } ?? shown(a) }.joined(separator: ", ") + "]" }
-        if let d = Table.double(any) { return Props.written(d) }
-        return Props.written(any)
+        if let d = Table.double(any) { return CastMembers.written(d) }
+        return CastMembers.written(any)
     }
 
     /// `value` with every expression in it worked out in `scope`, and what was written where it held one: for a
@@ -176,7 +176,7 @@ enum BingoValues {
         values["frame"] = kept
     }
 
-    /// A shape's, prop use's or group's `behave`, taken out of `values` and put on the thing: each use (a name, a table
+    /// A shape's, cast member use's or group's `behave`, taken out of `values` and put on the thing: each use (a name, a table
     /// with `use`, or a list of them, applied in order) expanded by the scene's catalog in the thing's `scope`. Under
     /// `frame`, each key becomes the uses' formulas in order with the thing's own last; `physics` is merged table by
     /// table, later uses over earlier and the thing's own over all, so `collide`, `flock`, `state` and `step` keep the
@@ -254,7 +254,7 @@ enum BingoValues {
         if values["echo"] == nil, let echo { values["echo"] = echo }
     }
 
-    /// A group's or prop use's `clock` written as a formula, kept as a `Bingo.Kept` as `keepFrame` keeps `frame`:
+    /// A group's or cast member use's `clock` written as a formula, kept as a `Bingo.Kept` as `keepFrame` keeps `frame`:
     /// worked out in each frame, not here. A table `clock` is left for the ordinary pass, so its `start` may be a
     /// formula worked out once per copy.
     static func keepClock(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
@@ -320,7 +320,7 @@ enum BingoValues {
     struct Read {
         /// The top level. Its `shape` and `group` are as written: `shapes` and `groups` are what the scene reads.
         var table: Table
-        /// The shapes and prop uses in draw order, each copy at its written entry's place and with its path.
+        /// The shapes and cast member uses in draw order, each copy at its written entry's place and with its path.
         var shapes: [Table] = []
         /// Beside each of `shapes`, which copy it is of its own `each`; nil for one with none.
         var copies: [SceneLayout.Copy?] = []
@@ -361,7 +361,7 @@ enum BingoValues {
             throw LivenError("`\(path)` is \(shown(worked)): it is a whole number from 1 up")
         }
         guard d <= Double(copiesCap) else {
-            throw LivenError("`\(path)` is \(Props.written(d)): one `each` makes at most 1,000 copies")
+            throw LivenError("`\(path)` is \(CastMembers.written(d)): one `each` makes at most 1,000 copies")
         }
         return Int(d)
     }
@@ -391,7 +391,7 @@ enum BingoValues {
     }
 
     /// What an `each` makes, worked out in `scope`: a string that is no formula names a list in the scope's
-    /// `lists`, one copy an item, none for an empty list; a list (what a prop's `$rows` gives) is read as one;
+    /// `lists`, one copy an item, none for an empty list; a list (what a cast member's `$rows` gives) is read as one;
     /// anything else is a count, as `count(_:at:in:)` reads it.
     static func repeats(_ value: Any, at path: String, in scope: Bingo.Scope) throws -> Repeat {
         if let name = value as? String, !isExpression(name) {
@@ -442,9 +442,9 @@ enum BingoValues {
     /// A field's value as it reads inside other text: a whole number without `.0`, a point as `[x, y]`.
     static func writtenField(_ value: Any) -> String {
         if let a = value as? [Any], a.count == 2, let x = Table.double(a[0]), let y = Table.double(a[1]) {
-            return "[\(Props.written(x)), \(Props.written(y))]"
+            return "[\(CastMembers.written(x)), \(CastMembers.written(y))]"
         }
-        return Props.written(value)
+        return CastMembers.written(value)
     }
 
     /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name an id copied with a group,
@@ -468,7 +468,7 @@ enum BingoValues {
     }
 
     /// A scene's top-level table with every value [P05] covers worked out: `[beats]` with no beats in scope, then
-    /// `end`, `clear`, `[stills]`, every `[state.*]` and `go`, every `[[shape]]` (a prop's use and its `with` among them, a shape with `like`
+    /// `end`, `clear`, `[stills]`, every `[state.*]` and `go`, every `[[shape]]` (a cast member's use and its `with` among them, a shape with `like`
     /// merged with its template first) and every `[group.*]`, with the beats, the frame and the scene's block as
     /// names. `size`, `fps`, `style`, `cells`, `choreography` and `[template.*]` are left as written.
     ///
@@ -520,7 +520,7 @@ enum BingoValues {
             for name in table.values.keys { writtenGroups[name] = try table.require(name, try table.table(name)).values }
         }
         // The shapes as written, a shape's template merged in first, since what it writes is worked out for it: a
-        // prop's use as well, so a template that carries a cast use (a casting) is laid under the use.
+        // cast member's use as well, so a template that carries a cast use (a casting) is laid under the use.
         let templates = values["template"] as? [String: Any]
         let entries = try top.tables("shape").enumerated().map { index, entry -> Table in
             // A shape a breakdown's shot lifted is read, and refused, at its place in the file.
@@ -531,7 +531,7 @@ enum BingoValues {
                 // A shape's template that is not there is refused where the shape is read. A use is read by its keys,
                 // which `like` is not one of, so its template is refused here, in the words a shape's is.
                 var base: [String: Any]?
-                if d["prop"] != nil {
+                if d["cast-member"] != nil {
                     base = try Templates.resolve(like, in: named) { LivenError("\(raw.here("like")) names the template `\(like)`, which `[template]` does not have") }
                 } else {
                     base = try? Templates.resolve(like, in: named, missing: { LivenError("") })
@@ -636,7 +636,7 @@ enum BingoValues {
                     try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepClock(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepStep(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
-                    if let ns = inner.namespace { Props.namespacing(&d, group: ns) }
+                    if let ns = inner.namespace { CastMembers.namespacing(&d, group: ns) }
                     read.groups[known] = try table(d, at: path, in: inner.scope)
                     read.groupWritten[known] = name
                     if let copy { read.groupCopies[known] = copy }
@@ -675,14 +675,14 @@ enum BingoValues {
                     // A copy over a list has its row filled in before anything else reads it.
                     if !fields.isEmpty { d = try fill(d, fields: fields, from: from, at: e.path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
-                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: scope.beats, group: d["prop"] != nil || d["take"] != nil)
+                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: scope.beats, group: d["cast-member"] != nil || d["take"] != nil)
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()
                     try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
                     try keepClock(&d, at: e.path, in: scope, renames: c.renames)
                     try keepStep(&d, at: e.path, in: scope, renames: c.renames)
-                    if let ns = c.namespace { Props.namespacing(&d, group: ns) }
+                    if let ns = c.namespace { CastMembers.namespacing(&d, group: ns) }
                     read.shapes.append(try table(d, at: e.path, in: scope))
                     read.copies.append(copy)
                 }

@@ -7,11 +7,11 @@ lines = "scale"
 # The frog in Neomod, built as the cat is: crouched in profile facing right, a big green body rising from the rump to
 # a broad flat head, in two tones, its shaded tone below and the lit body cut up and back over it, a cream belly
 # under it, and on top of its head the bulge of its eye. The near hind leg is green, folded in three under the body,
-# a long thigh, the shin and the long flat foot, and the near front leg a short prop under the chest; the far legs
+# a long thigh, the shin and the long flat foot, and the near front leg a short strut under the chest; the far legs
 # are black, behind the body. Its eye is its light: an amber lamp half under a green lid, with a black slit, the
 # people's deadpan, and its mouth is a long line turned up at one end.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the frog, so a crouch squashes it onto its feet without lifting them. Each hind
 # leg turns at the hip and its shin at the knee, the foot on the shin, as the wallaby's do; each front leg turns at
 # the shoulder. The eyes are a part of their own.

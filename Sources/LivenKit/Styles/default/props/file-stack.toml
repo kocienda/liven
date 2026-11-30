@@ -13,7 +13,7 @@ shadow = false
 kind = "path"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A sheet behind shows only its
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. A sheet behind shows only its
 # top and its right side, an L of paper the gap parts from the sheet before it.
 
 [group.sheet-3]            # the last sheet, at the back, at its foot's left corner

@@ -8,14 +8,14 @@ name = "tooled"
 # Two rigged laptops typing a line on their screens, which shut and open again one after the other.
 
 [[shape]]
-prop = "laptop"
+cast-member = "laptop"
 id = "lap-a"
 at = [340, 400]
 scale = 1.7
 play = { gesture = "type", at = 0.8, count = 2 }
 
 [[shape]]
-prop = "laptop"
+cast-member = "laptop"
 id = "lap-b"
 at = [940, 400]
 scale = 1.7

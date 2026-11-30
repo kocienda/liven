@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # a part in the prop's own space: `color` paints it, "hide" leaves it bare
+[template.cut]             # a part in the cast member's own space: `color` paints it, "hide" leaves it bare
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -36,7 +36,7 @@ stroke = "cream"
 stroke_width = 9
 d = "M 60.29 83 A 38 38 0 0 1 83 60.29"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole magnifier
 joint = [0, 0]

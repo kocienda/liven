@@ -1,37 +1,37 @@
 import Foundation
 
-/// A prop file drawn standing alone: one use of it, so an editor can show a prop and change it as it changes a scene.
+/// A cast member file drawn standing alone: one use of it, so an editor can show a cast member and change it as it changes a scene.
 ///
 /// The drawing is a `Scene` made the way a scene holding the one use is made, so it draws what that scene draws.
-/// What differs is whose file it is: every shape has its address in the prop file (`shape[0]` onward, as
+/// What differs is whose file it is: every shape has its address in the cast member file (`shape[0]` onward, as
 /// `SceneFile` reads that file), in `layout(at:)` and in `schedule`; the use itself, which no file writes, is not
-/// listed; and the layout's `origin` says where the prop's origin stands in the frame, since a prop's shapes are
-/// written in the prop's own space.
+/// listed; and the layout's `origin` says where the cast member's origin stands in the frame, since a cast member's shapes are
+/// written in the cast member's own space.
 ///
-/// What stands round the prop is one of two things:
+/// What stands round the cast member is one of two things:
 ///
 /// - **A scene it is used in** (`scene`): that scene's style, size, frame rate and beats, the `with` of one of its
-///   uses of the prop (`use`, an address such as `shape[12]`; with none, its first use of this prop), and its
+///   uses of the cast member (`use`, an address such as `shape[12]`; with none, its first use of this cast member), and its
 ///   `end`. The use is placed at the center of the frame with its `clock`, and with none of the use's own acts.
 /// - **Nothing** (`scene` nil): the params' defaults, in the built-in look or the style named, on a frame fitted
-///   to the prop's shapes as they stand at rest with room for a shadow round them.
+///   to the cast member's shapes as they stand at rest with room for a shadow round them.
 ///
-/// Beside a scene the prop plays on its use's clock; alone, on the frame's. Either way a prop may name a beat nothing
+/// Beside a scene the cast member plays on its use's clock; alone, on the frame's. Either way a cast member may name a beat nothing
 /// here supplies. Such a time reads as 0 seconds, where a scene would refuse it, and the beat is listed in
 /// `env.missingBeats`. Where no `end` is given
-/// the drawing lasts until its last act is over and half a second more; a prop in which nothing moves is one frame.
+/// the drawing lasts until its last act is over and half a second more; a cast member in which nothing moves is one frame.
 ///
 /// `size`, when given, is the use's `size`: the height it is drawn at, which chooses its form and sets its scale.
 /// `given` is a `with` laid over the one the host's use writes, or the use's only one when there is no host; a name
-/// the prop does not declare is refused as a scene's use refuses it.
+/// the cast member does not declare is refused as a scene's use refuses it.
 ///
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
-/// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
+/// text: an editor draws an edit this way before it is saved. The cast member's name is the file's, so its pictures are
 /// still found beside `url`.
 ///
-/// `pose`, when given, is one of the prop's `[pose.<name>]` or `rest`: the member is drawn standing in it, one
-/// frame with no acts, as a scene is drawn in a state. A name the prop has no pose of is refused, its poses listed.
-public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, bake: BakeExtent = .whole) throws -> Scene {
+/// `pose`, when given, is one of the cast member's `[pose.<name>]` or `rest`: the member is drawn standing in it, one
+/// frame with no acts, as a scene is drawn in a state. A name the cast member has no pose of is refused, its poses listed.
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -39,10 +39,10 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var size: [Double]?
     var fps = 30.0
     var beats: [String: Any] = [:]
-    // The host's `[physics]`, so a prop simulates under the gravity, rate and walls it does in the scene.
+    // The host's `[physics]`, so a cast member simulates under the gravity, rate and walls it does in the scene.
     var physics: Any?
     var with: [String: Any] = [:]
-    // The use's `clock`, so the prop plays on the time it plays on in the scene.
+    // The use's `clock`, so the cast member plays on the time it plays on in the scene.
     var clock: Any?
     // The host's `end`: a number, or for a host that uses Bingo, a formula the scene built here works out.
     var end: Any?
@@ -50,7 +50,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var sources = [url]
     // The host's data, which a use's `with` may name for a list param.
     var data = SceneData()
-    // What the host refers to, so the prop stands in the frame, look and names the scene has.
+    // What the host refers to, so the cast member stands in the frame, look and names the scene has.
     var referral: Referral?
     if let scene {
         let hostText = try String(contentsOf: scene, encoding: .utf8)
@@ -72,22 +72,22 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             block = host.values["bingo"]
             if let written = host.values["end"] as? String, BingoValues.isExpression(written) { end = written }
         }
-        // A use may be cast by a template, so its `prop` is read with its template laid under it.
+        // A use may be cast by a template, so its `cast-member` is read with its template laid under it.
         let entries = try Templates.castings(host.tables("shape"), templates: host.table("template"))
         let entry: Table?
         if let use {
-            guard use.steps.count == 2, case .key("shape") = use.steps[0], case .index(let n) = use.steps[1], entries.indices.contains(n), try entries[n].string("prop") == name else {
-                throw LivenError("`\(use)` of \(scene.lastPathComponent) is not a use of the prop `\(name)`")
+            guard use.steps.count == 2, case .key("shape") = use.steps[0], case .index(let n) = use.steps[1], entries.indices.contains(n), try entries[n].string("cast-member") == name else {
+                throw LivenError("`\(use)` of \(scene.lastPathComponent) is not a use of the cast member `\(name)`")
             }
             entry = entries[n]
         } else {
-            entry = try entries.first { try $0.string("prop") == name }
+            entry = try entries.first { try $0.string("cast-member") == name }
         }
         with = try entry?.table("with")?.values ?? [:]
         clock = entry?.values["clock"]
         data = try SceneData.read(host.values["data"], order: dataOrder(host.values, text: hostText, at: scene).merging(referred.dataOrder) { own, _ in own }, folder: scene.deletingLastPathComponent(), beside: FolderExport.dataFile(for: scene), sources: &sources)
         // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`, and
-        // over a list, filled with the first row's fields. An empty list has no first copy, so the prop is drawn
+        // over a list, filled with the first row's fields. An empty list has no first copy, so the cast member is drawn
         // with its own defaults.
         if let entry, let each = entry.values["each"] {
             let frame = (w: size![0], h: size![1])
@@ -120,7 +120,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     with.merge(given) { $1 }
 
     func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent) throws -> Scene {
-        var placed: [String: Any] = ["prop": name, "at": at]
+        var placed: [String: Any] = ["cast-member": name, "at": at]
         if let useSize { placed["size"] = useSize }
         if !with.isEmpty { placed["with"] = with }
         if let clock { placed["clock"] = clock }
@@ -139,8 +139,8 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         return try Scene(Table(values, path: ""), env, picture: pose, bake: extent)
     }
 
-    // Once to see what the prop holds: where its shapes rest, and when its last act is over. A written `end` keeps
-    // a prop whose shapes never leave from being refused for it, and 0 is as good as any here.
+    // Once to see what the cast member holds: where its shapes rest, and when its last act is over. A written `end` keeps
+    // a cast member whose shapes never leave from being refused for it, and 0 is as good as any here.
     let probe = try build(size: size ?? [2, 2], at: size.map { [$0[0] / 2, $0[1] / 2] } ?? [0, 0], end: end ?? 0, bake: .later)
     if end == nil, !probe.isStill {
         let over = probe.schedule.items.flatMap(\.acts).map(\.end).filter(\.isFinite).max() ?? 0
@@ -148,11 +148,11 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     }
     if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
-    // The frame fitted to the shapes as they stand in the pose drawn, at rest for none, in the prop's space at the
+    // The frame fitted to the shapes as they stand in the pose drawn, at rest for none, in the cast member's space at the
     // scale the use is drawn at, with the use placed so that box is centered: a lid a pose lifts stays in the frame.
     // A shape in a part of the rig is written from its part's joint, so each corner is carried out through every
     // group the shape is in, by that group's place, scale and turn in the pose. A shape that has an outline is
-    // measured by it, as it stands in the frame, and not by its box: a part written in the prop's whole box and
+    // measured by it, as it stands in the frame, and not by its box: a part written in the cast member's whole box and
     // turned at its joint would otherwise claim that whole box turned, and the member be drawn small in its frame.
     func stand(_ a: Scene.Actor) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
         if pose != nil, let (p, _) = probe.pose(a, 0) { return (p.x, p.y, p.w, p.h, p.tilt) }
@@ -190,9 +190,15 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
 
 /// A scene file's text as values: TOML, or JSON for a file named `.json`.
 func sceneValues(_ text: String, at url: URL) throws -> [String: Any] {
-    guard url.pathExtension == "json" else { return try TOML.parse(text) }
+    guard url.pathExtension == "json" else { return try upgraded(try TOML.parse(text), at: url) }
     guard let d = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { throw LivenError("\(url.path) is not a JSON object") }
-    return d
+    return try upgraded(d, at: url)
+}
+
+/// A scene's parsed values in today's names (`Upgrade`), a table that mixes an old key and its new name refused
+/// with the file's path.
+private func upgraded(_ values: [String: Any], at url: URL) throws -> [String: Any] {
+    do { return try Upgrade.values(values) } catch { throw LivenError("\(url.path): \(error)") }
 }
 
 /// The style a scene is drawn in: the one the caller names, else the scene's `style.name`, else `tug`, under the

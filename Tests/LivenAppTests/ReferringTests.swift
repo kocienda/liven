@@ -26,7 +26,7 @@ final class ReferringTests: XCTestCase {
         size = [400, 400]
 
         [template.base]
-        prop = "badge"
+        cast-member = "badge"
 
         [template.hero]
         like = "base"
@@ -221,7 +221,7 @@ final class ReferringTests: XCTestCase {
     func testACastingsParamsAreReadAndCaptioned() throws {
         let (scene, file, drawing) = try series()
         let use = SceneFile.Address([.key("shape"), .index(0)])
-        XCTAssertEqual(Params.prop(of: use, in: file, drawing: drawing), "badge")
+        XCTAssertEqual(Params.castMember(of: use, in: file, drawing: drawing), "badge")
         XCTAssertEqual(Params.cast("color", of: use, in: file, drawing: drawing), "green")
         XCTAssertNil(Params.cast("size", of: use, in: file, drawing: drawing), "the casting gives no size")
         XCTAssertEqual(Params.taken("color", of: use, in: file, drawing: drawing, scene: scene), "From maya in ../show.liven")

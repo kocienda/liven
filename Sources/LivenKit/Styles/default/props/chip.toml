@@ -11,7 +11,7 @@ kind = "rect"
 radius = 12
 shadow = false
 
-# ---- the rig, in the prop's own space, the package's center at the origin
+# ---- the rig, in the cast member's own space, the package's center at the origin
 
 [group.board]              # the pins and the package
 joint = [0, 0]

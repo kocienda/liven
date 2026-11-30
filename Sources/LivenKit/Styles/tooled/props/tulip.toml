@@ -11,7 +11,7 @@ paint = "pink"             # the cup's paint
 # The tulip, held to Tooled's sunflower: a cup seen from the side, three petals with pointed tips and a closed
 # rounded base, the middle one behind and the two in front parted from it by the cut line, on a straight stem, with
 # two long blades that leave the stem at its foot. No center shows. Its lines are written in a 560 box, its own space
-# plus 280, the foot of the stem at y = 546 there, 266 in the prop, the plants' one ground line (114 in the 240 box).
+# plus 280, the foot of the stem at y = 546 there, 266 in the cast member, the plants' one ground line (114 in the 240 box).
 # Every part is in the `stem`, jointed at the foot; the blades are jointed where they leave it, low, and the `bloom`
 # at the cup's base, so `sway` runs up the plant.
 
@@ -23,7 +23,7 @@ at = [0, 0]
 stroke = "line"
 stroke_width = "detail"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the whole plant, at its foot
 joint = [0, 266]

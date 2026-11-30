@@ -17,7 +17,7 @@ color = { stops = [[0, "#bff0cf"], [0.6, "#5fc184"], [1, "#3a8a58"]], radial = t
 at = [0, -18]
 size = [156, 156]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The ball's center is
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The ball's center is
 # [0, -18], its axis tipped 23 degrees with its top to the right, and the half ring round its right side.
 
 [group.mark]               # the whole globe, about the box's center

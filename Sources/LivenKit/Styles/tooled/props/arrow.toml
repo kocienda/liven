@@ -38,7 +38,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-# ---- the rig, in the prop's own space, its 200 box centered on the origin
+# ---- the rig, in the cast member's own space, its 200 box centered on the origin
 
 [group.mark]               # the whole arrow, so a pulse swells it all
 joint = [0, 0]

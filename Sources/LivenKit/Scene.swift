@@ -50,7 +50,7 @@ public final class Scene: Drawing {
         var outline: (from: PathData, to: PathData)? = nil
         /// The path it travels along in place of `to`, and whether it turns with the path's direction.
         var along: Along? = nil, orient = false
-        /// Where the file writes it (`shape[3].move[1]`); nil for a move a prop file holds.
+        /// Where the file writes it (`shape[3].move[1]`); nil for a move a cast member file holds.
         var address: SceneFile.Address? = nil
         /// A `d`'s outline, parsed; `pairOutlines` pairs it with the outline before it once every move is in place.
         var dTarget: PathData? = nil
@@ -86,7 +86,7 @@ public final class Scene: Drawing {
         var stretch: [Double]? = nil
         /// A color flashed at its peak, for a shape.
         var color: Tint? = nil
-        /// Where the file writes it (`shape[3].accent[1]`); nil for an accent a prop file holds.
+        /// Where the file writes it (`shape[3].accent[1]`); nil for an accent a cast member file holds.
         var address: SceneFile.Address? = nil
         /// The named move it is from, where it is from one; its `address` is then the use's.
         var named: MoveUse? = nil
@@ -104,7 +104,7 @@ public final class Scene: Drawing {
         /// For a text, `pen = "hand"`: its letters written as a hand would, each along the pen path worked out from
         /// the glyph (`Handwriting`), in place of round their contours.
         var hand = false
-        /// Where the file writes it (`shape[3].draw[1]`, or the `enter` or `leave` it is from); nil for one a prop
+        /// Where the file writes it (`shape[3].draw[1]`, or the `enter` or `leave` it is from); nil for one a cast member
         /// file holds.
         var address: SceneFile.Address? = nil
         var named: MoveUse? = nil
@@ -135,11 +135,11 @@ public final class Scene: Drawing {
         var operands: [Int] = []
         var blink: Blink?
         var type: TypeOn?
-        /// For a group a prop's use made: the prop's name.
-        var prop: String?
+        /// For a group a cast member's use made: the cast member's name.
+        var castMember: String?
         /// The entry of the scene file it was built from: `shape[7]`, `group.cable`, or `shape[12]` for the group a
-        /// prop's use made. Nil for a shape a prop file holds, which the scene file does not write. For a prop drawn
-        /// alone it is the other way about: each shape has its address in the prop file, and the use has none.
+        /// cast member's use made. Nil for a shape a cast member file holds, which the scene file does not write. For a cast member drawn
+        /// alone it is the other way about: each shape has its address in the cast member file, and the use has none.
         var address: SceneFile.Address? = nil
         /// A shape's kind, by name; empty for a group.
         var kind = ""
@@ -176,14 +176,14 @@ public final class Scene: Drawing {
         var underClock = false
         /// The product of the `speed`s of the keyed clocks above it; a formula clock counts 1.
         var pace = 1.0
-        /// For a group a prop's use made, how the prop's lines are drawn: whether they follow the use's scale and
-        /// the height the prop is drawn at. Nil for every other thing, and for a prop that says neither.
-        var lines: PropFile.Lines? = nil
-        /// For a group a use's rig made, a part of its prop: whose use it is and which part. Nil for every other thing.
-        var rig: Props.Rig? = nil
-        /// For a shape, whether the prop file wrote it: one of a use's shapes or its label, never the scene's own,
+        /// For a group a cast member's use made, how the cast member's lines are drawn: whether they follow the use's scale and
+        /// the height the cast member is drawn at. Nil for every other thing, and for a cast member that says neither.
+        var lines: CastMemberFile.Lines? = nil
+        /// For a group a use's rig made, a part of its cast member: whose use it is and which part. Nil for every other thing.
+        var rig: CastMembers.Rig? = nil
+        /// For a shape, whether the cast member file wrote it: one of a use's shapes or its label, never the scene's own,
         /// even where the scene holds it in one of the use's parts.
-        var ofProp = false
+        var ofCastMember = false
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -240,7 +240,7 @@ public final class Scene: Drawing {
     /// the type set in it is drawn in the built-in Plex Sans Bold. A note, never a refusal; a `text` shape's own
     /// `font` is refused instead.
     let fontNote: String?
-    /// True for a scene in which nothing moves: no shape or group it draws, a prop's included, flies, appears,
+    /// True for a scene in which nothing moves: no shape or group it draws, a cast member's included, flies, appears,
     /// moves, tucks, exits, blinks or types, none is a shape that moves while it stands (`Shape.moves`), and the
     /// ground does not clear. `end` does not enter into it: a still with `end = 4` holds for four seconds as a
     /// movie, and one with no `end` is one frame.
@@ -252,7 +252,7 @@ public final class Scene: Drawing {
     let allIn: Double?
     /// A shape or a group, as a `frame` formula's reader finds it.
     enum Target: Hashable { case shape(Int), group(Int) }
-    /// Every shape `id` (a prop's as `<use>/<id>`) and every group's name, for a `frame` formula's readers.
+    /// Every shape `id` (a cast member's as `<use>/<id>`) and every group's name, for a `frame` formula's readers.
     let named: [String: Target]
     /// When every shape and group the scene file writes arrives, acts and leaves: made once, from these actors.
     public private(set) lazy var schedule: SceneSchedule = makeSchedule()
@@ -273,16 +273,16 @@ public final class Scene: Drawing {
     /// before the first shape under it, in draw order, that is not hidden.
     private(set) var echoStarts: [Int: [Int]] = [:]
     /// Per shape, the shapes whose light edge is drawn just before it, in draw order: each edged shape's edge goes
-    /// before the first shape, not hidden, of the group or prop use it is directly in, or before itself when it is in
+    /// before the first shape, not hidden, of the group or cast member use it is directly in, or before itself when it is in
     /// none, so no edge lies over a neighboring part.
     private(set) var edgeStarts: [Int: [Int]] = [:]
-    /// Per shape, the thing a hand redraws it with while it moves: the outermost prop use above it, else the group
+    /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]
     /// Per thing a hand redraws, every shape under it, hidden or not, whose motion sets how far its outlines stray.
     private(set) var wobbleMembers: [Target: [Int]] = [:]
     /// Per shape, the number its hand is seeded by, which stays the same while the file is edited round it: its
-    /// `id` where it has one, else the name of the group or prop use it is in and its place among that group's
+    /// `id` where it has one, else the name of the group or cast member use it is in and its place among that group's
     /// shapes, else its place in the file.
     private(set) var wobbleSeed: [Int: Double] = [:]
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
@@ -307,7 +307,7 @@ public final class Scene: Drawing {
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
-    /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
+    /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
@@ -352,11 +352,11 @@ public final class Scene: Drawing {
     }
 
     /// A time written as text: a beat's name with an optional `+` or `-` offset in seconds, or digits that are
-    /// seconds. `here` is where it is written, as a refusal names it. In a prop drawn alone, a beat nothing handed it
+    /// seconds. `here` is where it is written, as a refusal names it. In a cast member drawn alone, a beat nothing handed it
     /// reads as 0 and is noted. An act's time and a behavior's `time` param are both read by this one rule.
     static func seconds(_ s: String, beats: [String: Double], env: Env, at here: String) throws -> Double {
         try seconds(s, beats: beats, at: here) { name in
-            // A prop drawn alone has only the beats it was handed: one it was not reads as 0, and is said.
+            // A cast member drawn alone has only the beats it was handed: one it was not reads as 0, and is said.
             guard env.alone != nil else { return nil }
             env.miss(name)
             return 0
@@ -372,7 +372,7 @@ public final class Scene: Drawing {
             guard let o = Double(s[cut...].replacingOccurrences(of: " ", with: "")) else { throw LivenError("\(here): `\(s)` is not a beat and an offset") }
             offset = o
         }
-        // Where no beat has the name, digits written out are seconds (a prop's time param leaves `"0+0.15"`).
+        // Where no beat has the name, digits written out are seconds (a cast member's time param leaves `"0+0.15"`).
         // Only digits: `Double` would also read `inf`, `nan` and `0x10`, which are misspelled beats, not times.
         let digits = name.hasPrefix("-") ? name.dropFirst() : Substring(name)
         let seconds = !digits.isEmpty && digits.allSatisfy({ $0 == "." || ($0.isASCII && $0.isNumber) }) ? Double(name) : nil
@@ -442,7 +442,7 @@ public final class Scene: Drawing {
         }
         self.beats = beats
         // The shot the thing whose acts are being read stands in, by its outermost group: a cast member's shapes and
-        // parts are written at the prop file's places, not under `shot.`, and read their markers in the shot's time.
+        // parts are written at the cast member file's places, not under `shot.`, and read their markers in the shot's time.
         var timeShot: Int?
         func time(_ table: Table, _ key: String) throws -> Double? {
             guard let v = table.values[key] else { return nil }
@@ -547,7 +547,7 @@ public final class Scene: Drawing {
             return tint
         }
         /// `aspect` is the shape's, for a `size` of one number; a group has no size, shape or place in a stagger.
-        /// `base` is the address of what the moves are on; nil for a shape a prop file holds. `path` is the shape where
+        /// `base` is the address of what the moves are on; nil for a shape a cast member file holds. `path` is the shape where
         /// it is a `path`, whose moves may give `d`: each morphs from the outline the one before it left. `track`
         /// gives the named `path` shape an `along` names, and nil for a value that is no shape's `id`. `shape` and `kind`
         /// are the shape's, whose paint a move may change.
@@ -771,19 +771,19 @@ public final class Scene: Drawing {
             return On(id: String(v[..<dot]), part: String(v[v.index(after: dot)...]), key: s.here("on"))
         }
 
-        // A prop's use becomes a group and the prop's shapes, where the use stood.
+        // A cast member's use becomes a group and the cast member's shapes, where the use stood.
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
         let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.breakdown?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
-        let expanded = try Props.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats)
+        let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats)
 
-        // The groups, in name order (those written under `[group]` and those the props' uses made), and then
+        // The groups, in name order (those written under `[group]` and those the cast members' uses made), and then
         // which is in which.
         var groupRest: [Rest] = []
         var groupNames: [String] = []
-        var groupProps: [String?] = []
-        var groupRigs: [Props.Rig?] = []
-        var groupLines: [PropFile.Lines?] = []
+        var groupCastMembers: [String?] = []
+        var groupRigs: [CastMembers.Rig?] = []
+        var groupLines: [CastMemberFile.Lines?] = []
         do {
             var tables = expanded.groups
             if let read {
@@ -824,8 +824,8 @@ public final class Scene: Drawing {
                 let skew = try Scene.skew(g) ?? [0, 0]
                 // A copy of a group has the address of the group the file writes.
                 let writtenName = read?.groupWritten[name] ?? name
-                // A prop drawn alone is the file on show: the use that places it is written nowhere.
-                // A part of a prop is the prop file's: written nowhere in the scene, and drawn alone, its own table.
+                // A cast member drawn alone is the file on show: the use that places it is written nowhere.
+                // A part of a cast member is the cast member file's: written nowhere in the scene, and drawn alone, its own table.
                 let rig = expanded.rigs[name]
                 let address: SceneFile.Address?
                 if expanded.takes[name] != nil {
@@ -837,21 +837,21 @@ public final class Scene: Drawing {
                     address = env.alone == nil ? nil : SceneFile.Address([.key("group"), .key(rig.name)])
                 } else {
                     let lifted = try env.breakdown?.path(ofGroup: writtenName).map { try SceneFile.Address(parsing: $0) }
-                    address = expanded.props[name] == nil ? lifted ?? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
+                    address = expanded.castMembers[name] == nil ? lifted ?? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 }
                 let fromTake = expanded.takes[name] != nil || expanded.taken.contains(name)
-                let label = expanded.props[name] == nil && rig == nil && !fromTake ? env.breakdown?.path(ofGroup: writtenName) ?? "group.\(writtenName)" : g.path
+                let label = expanded.castMembers[name] == nil && rig == nil && !fromTake ? env.breakdown?.path(ofGroup: writtenName) ?? "group.\(writtenName)" : g.path
                 groupRest.append(Rest(table: g, label: label, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1], copy: read?.groupCopies[name] ?? expanded.groupCopies[name]))
                 groupNames.append(name)
-                groupProps.append(expanded.props[name])
+                groupCastMembers.append(expanded.castMembers[name])
                 groupRigs.append(rig)
                 groupLines.append(expanded.lines[name])
             }
         }
-        /// Whether the shape `n` is the prop file's: one of a use's shapes, or its label. A scene's own shape is the
+        /// Whether the shape `n` is the cast member file's: one of a use's shapes, or its label. A scene's own shape is the
         /// scene's wherever it is held, in a part or in a slot of a use.
-        func ofProp(_ n: Int, parent: Int?) -> Bool {
-            expanded.indices[n] != nil || parent.flatMap({ groupProps[$0] }) != nil
+        func ofCastMember(_ n: Int, parent: Int?) -> Bool {
+            expanded.indices[n] != nil || parent.flatMap({ groupCastMembers[$0] }) != nil
                 || parent.map { expanded.takes[groupNames[$0]] != nil || expanded.taken.contains(groupNames[$0]) } == true
         }
         func group(_ table: Table) throws -> Int? {
@@ -943,11 +943,11 @@ public final class Scene: Drawing {
                 names.insert(id)
                 ids[id] = n
             }
-            // A prop's shapes are the children of its use's group: the scene file writes the use, not them. Drawn
-            // alone, the prop file is the file, and each has its own entry's address there: in its form's table,
-            // for a shape of one of the prop's smaller forms.
+            // A cast member's shapes are the children of its use's group: the scene file writes the use, not them. Drawn
+            // alone, the cast member file is the file, and each has its own entry's address there: in its form's table,
+            // for a shape of one of the cast member's smaller forms.
             let address: SceneFile.Address?
-            if !ofProp(n, parent: parent) {
+            if !ofCastMember(n, parent: parent) {
                 address = try SceneFile.Address(parsing: raw.path)
             } else {
                 let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
@@ -1143,18 +1143,18 @@ public final class Scene: Drawing {
             }
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
-                enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
+                enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), castMember: groupCastMembers[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
             groups[groups.count - 1].rig = groupRigs[i]
-            // A part is the prop file's to name.
+            // A part is the cast member file's to name.
             if groupRigs[i] != nil { continue }
-            // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
+            // A cast member's use with no `id` is named for its cast member and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
             guard first(r) else { continue }
             let name = read?.groupWritten[groupNames[i]] ?? groupNames[i]
-            if let prop = groupProps[i], name.hasPrefix(prop + "#"), name.dropFirst(prop.count + 1).allSatisfy(\.isNumber) {
-                if Scene.acts(groups[i]) { namingNotes.append("\(r.label), a use of the prop `\(prop)` with acts, has no `id`") }
+            if let castMember = groupCastMembers[i], name.hasPrefix(castMember + "#"), name.dropFirst(castMember.count + 1).allSatisfy(\.isNumber) {
+                if Scene.acts(groups[i]) { namingNotes.append("\(r.label), a use of the cast member `\(castMember)` with acts, has no `id`") }
             } else if short(name) {
                 namingNotes.append("`\(name)` (\(r.label)) is too short to say what it is")
             }
@@ -1189,9 +1189,9 @@ public final class Scene: Drawing {
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
                 hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
             try Scene.checkFramedText(actors[actors.count - 1], s)
-            actors[actors.count - 1].ofProp = ofProp(n, parent: r.parent)
-            // A prop's shapes are the prop file's to name, and take no `id` in the scene.
-            if r.address != nil, !actors[actors.count - 1].ofProp, first(r) {
+            actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
+            // A cast member's shapes are the cast member file's to name, and take no `id` in the scene.
+            if r.address != nil, !actors[actors.count - 1].ofCastMember, first(r) {
                 if let id = try s.string("id") {
                     if short(id) { namingNotes.append("`\(id)` (\(r.label)) is too short to say what it is") }
                 } else if Scene.acts(actors[actors.count - 1]) {
@@ -1256,7 +1256,7 @@ public final class Scene: Drawing {
         // A picture: the scene as it stands in one state, drawn by a go to it that has finished by 0, every act
         // the file writes cleared, so the made moves reach their targets exactly.
         if let picture {
-            // A prop drawn alone is drawn in one of its poses, gone to by its one use; a scene, in one of its states.
+            // A cast member drawn alone is drawn in one of its poses, gone to by its one use; a scene, in one of its states.
             let alone = env.alone == nil ? nil : expanded.poses.first
             if env.alone != nil {
                 guard picture == "rest" || alone?.poses[picture] != nil else {
@@ -1376,7 +1376,7 @@ public final class Scene: Drawing {
             edgeStarts[start, default: []].append(e)
         }
         if env.style.drawing.wobble > 0 {
-            // A shape's thing is the innermost part of a rig it is in, else the outermost prop use, else its own
+            // A shape's thing is the innermost part of a rig it is in, else the outermost cast member use, else its own
             // group. A slot stops the walk up: what a scene draws in a slot moves by its own motion, not the
             // member's.
             for n in actors.indices {
@@ -1386,7 +1386,7 @@ public final class Scene: Drawing {
                 while let g = up {
                     if groups[g].rig?.isSlot == true { break }
                     if part == nil, groups[g].rig != nil { part = g }
-                    if groups[g].prop != nil { thing = .group(g) }
+                    if groups[g].castMember != nil { thing = .group(g) }
                     up = groups[g].parent
                 }
                 wobbleThing[n] = part.map(Target.group) ?? thing
@@ -2090,12 +2090,12 @@ public final class Scene: Drawing {
     /// drawn again there.
     func inLaterCopy(_ a: Actor) -> Bool { above(a).contains { (groups[$0].copy?.index ?? 0) > 0 } }
 
-    /// The groups an actor is in, nearest first. A prop drawn alone is the file on show, so the use that places it,
+    /// The groups an actor is in, nearest first. A cast member drawn alone is the file on show, so the use that places it,
     /// hidden or locked in the scene or not, is not among them.
     private func above(_ a: Actor) -> [Int] {
         var out: [Int] = [], up = a.parent
         while let i = up, out.count <= groups.count {
-            if env.alone == nil || groups[i].prop == nil { out.append(i) }
+            if env.alone == nil || groups[i].castMember == nil { out.append(i) }
             up = groups[i].parent
         }
         return out
@@ -2244,7 +2244,7 @@ public final class Scene: Drawing {
 
     /// The hand shape `n` is redrawn by at `t`: how far its outline strays, which shape it is and which redraw the
     /// frame is in. Nil in a style whose `wobble` is 0, for a shape that is not outlined, and for one that says
-    /// `wobble = false` or is in a group or prop use that does. The amplitude is the
+    /// `wobble = false` or is in a group or cast member use that does. The amplitude is the
     /// style's value times how much its thing is moving, from 0 at rest to 1 at a brisk motion, times the factor its
     /// lines are drawn at in its own space, where the bend is made.
     func wobble(_ n: Int, at t: Double, memo: WobbleMemo?) -> Wobble? {
@@ -2330,12 +2330,12 @@ public final class Scene: Drawing {
         return sqrt(abs(Double(m.a * m.d - m.b * m.c)))
     }
 
-    /// How wide a shape's lines and edge are drawn at `t`. Outside a prop, or in one whose lines are in the frame's
-    /// pixels, its lines are as written and its edge the style's at the prop's height, or at the style's own. In a
-    /// prop whose lines follow its scale `s`, they are `s` times as wide; a prop that states the height `Hd` it is
+    /// How wide a shape's lines and edge are drawn at `t`. Outside a cast member, or in one whose lines are in the frame's
+    /// pixels, its lines are as written and its edge the style's at the cast member's height, or at the style's own. In a
+    /// cast member whose lines follow its scale `s`, they are `s` times as wide; a cast member that states the height `Hd` it is
     /// drawn at holds each to the style's at the height it is drawn at, `Hd·s`, as a floor: the edge's width and
     /// offset each by its own, and the line by one factor that keeps the detail in proportion, `max(s, L(Hd·s) /
-    /// L(Hd))`. A prop taller than the style's `[drawing]` height `R` reads the line's floor as a thing of height `R`
+    /// L(Hd))`. A cast member taller than the style's `[drawing]` height `R` reads the line's floor as a thing of height `R`
     /// drawn at its scale would, in the proportion its own lines keep to its height: `max(s, L(R·s) / L(R) · R / Hd)`.
     /// A tall thing's parts are small for its height, and its lines are already fine for it: a person 416 px tall
     /// drawn at 96 has a head 30 px across, which the lines of a thing 96 px tall would block up.
@@ -2629,7 +2629,7 @@ public final class Scene: Drawing {
             return acts.joined(separator: ", ")
         }
         for g in groups {
-            let notes = [g.prop.map { "sprite of \($0)" }, g.rig.map { "\($0.isSlot ? "slot" : "part") \($0.name) of \($0.prop)" }, g.parent.map { "in \(groups[$0].name)" }, g.clock?.summary, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
+            let notes = [g.castMember.map { "sprite of \($0)" }, g.rig.map { "\($0.isSlot ? "slot" : "part") \($0.name) of \($0.castMember)" }, g.parent.map { "in \(groups[$0].name)" }, g.clock?.summary, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
             out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
         }
         for a in actors {

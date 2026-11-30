@@ -39,7 +39,7 @@ cap = "round"
 stroke = "cream"
 stroke_width = "line"
 
-# ---- the rig, in the prop's own space, its 260 × 260 box centered on the origin. Seen from the front, a lid
+# ---- the rig, in the cast member's own space, its 260 × 260 box centered on the origin. Seen from the front, a lid
 # shutting is the lid foreshortened about its hinge, through edge-on, until its back lies on the base.
 
 [group.keys]

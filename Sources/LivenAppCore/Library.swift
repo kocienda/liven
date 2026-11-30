@@ -3,10 +3,10 @@
 // with it that needs no window. What each section lists is what the folders hold; nothing is made until something
 // is saved into it. A style is named from the library, so one change restyles every scene: a flat
 // `styles/<name>.toml`, or a style folder kept whole, `styles/<name>/` with its `style.toml`, its `style-night.toml`
-// and its cast in `props/`, which a scene in that style draws its Built In from. A prop is content: a
-// scene that takes one gets its own copy in `props/` beside it, with the pictures the prop names, so the scene
+// and its cast in `props/`, which a scene in that style draws its Built In from. A cast member is content: a
+// scene that takes one gets its own copy in `props/` beside it, with the pictures the cast member names, so the scene
 // draws anywhere and a later change to the library's original does not move it. The two copies change only when
-// asked: Add to Shared copies a scene's prop out, Update from Shared copies the library's in, and either says
+// asked: Add to Shared copies a scene's cast member out, Update from Shared copies the library's in, and either says
 // first which files it would replace that differ.
 
 import Foundation
@@ -61,8 +61,8 @@ public struct Library: Equatable {
         return url
     }
 
-    /// The library's props: every `<name>.toml` of `props/` that reads as a prop, by name.
-    public var props: [Item] { Library.props(in: folder(.props)) }
+    /// The library's cast members: every `<name>.toml` of `props/` that reads as a cast member, by name.
+    public var castMembers: [Item] { Library.castMembers(in: folder(.props)) }
 
     /// The library's styles, as the Style pop-up lists them: every `<name>.toml` of `styles/` that reads as a style,
     /// each look of a style folder there, and each look built into the engine where neither has its name.
@@ -81,7 +81,7 @@ public struct Library: Equatable {
         Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Library.movesFolder(of: $0), Cast.fontsFolder(of: $0), Library.behaviorsFolder(of: $0), Library.bingoFolder(of: $0)] } ?? [])
     }
 
-    /// `props/` beside a scene, where the engine looks for the props it uses.
+    /// `props/` beside a scene, where the engine looks for the cast members it uses.
     public static func propsFolder(of scene: URL) -> URL {
         scene.deletingLastPathComponent().appendingPathComponent("props", isDirectory: true)
     }
@@ -101,13 +101,13 @@ public struct Library: Equatable {
         scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true)
     }
 
-    /// A scene's own props, the panel's "This Scene": every prop of `props/` beside it, by name.
-    public static func props(of scene: URL) -> [Item] { props(in: propsFolder(of: scene)) }
+    /// A scene's own cast members, the panel's "This Scene": every cast member of `props/` beside it, by name.
+    public static func castMembers(of scene: URL) -> [Item] { castMembers(in: propsFolder(of: scene)) }
 
-    /// The props of a folder; none for a folder that is not there.
-    public static func props(in folder: URL) -> [Item] {
+    /// The cast members of a folder; none for a folder that is not there.
+    public static func castMembers(in folder: URL) -> [Item] {
         files(in: folder, extensions: ["toml"]).compactMap { file in
-            (try? PropFile(contentsOf: file)).map { Item(name: $0.name, file: file) }
+            (try? CastMemberFile(contentsOf: file)).map { Item(name: $0.name, file: file) }
         }
     }
 
@@ -127,9 +127,9 @@ public struct Library: Equatable {
     }
 }
 
-/// A prop copied from one `props` folder to another, with the pictures it names, each to the same place beside it.
+/// A cast member copied from one `props` folder to another, with the pictures it names, each to the same place beside it.
 /// Making one reads and writes nothing but what it needs to say what it would do; `perform` does it.
-public struct PropCopy: Equatable {
+public struct CastMemberCopy: Equatable {
     /// One file of the copy.
     public struct File: Equatable {
         public let from: URL
@@ -137,15 +137,15 @@ public struct PropCopy: Equatable {
     }
 
     public let name: String
-    /// The prop file first, then each picture it names that is there to copy.
+    /// The cast member file first, then each picture it names that is there to copy.
     public let files: [File]
     /// The files it would replace whose bytes differ from what would be written: what a caller asks about first.
     public let differing: [URL]
-    /// The pictures the prop names that are not carried, each with why: an absolute path, which is the same file
-    /// wherever the prop is; a path that leaves the prop's folder; a file that is not there.
+    /// The pictures the cast member names that are not carried, each with why: an absolute path, which is the same file
+    /// wherever the cast member is; a path that leaves the cast member's folder; a file that is not there.
     public let left: [String]
 
-    /// Where the prop file is written.
+    /// Where the cast member file is written.
     public var destination: URL { files[0].to }
 
     /// True when every file is already there with the same bytes, so there is nothing to do.
@@ -153,15 +153,15 @@ public struct PropCopy: Equatable {
         files.allSatisfy { FileManager.default.contentsEqual(atPath: $0.from.path, andPath: $0.to.path) }
     }
 
-    /// The copy of the prop at `prop` into `folder`. It throws where `prop` does not read as one.
-    public init(of prop: URL, into folder: URL) throws {
-        let read = try PropFile(contentsOf: prop)
-        let carried = PropCopy.carry(read.pictures, from: prop.deletingLastPathComponent(), to: folder, whose: "the cast member's")
-        let files = [File(from: prop, to: folder.appendingPathComponent(prop.lastPathComponent))] + carried.files
+    /// The copy of the cast member at `cast-member` into `folder`. It throws where `cast-member` does not read as one.
+    public init(of castMember: URL, into folder: URL) throws {
+        let read = try CastMemberFile(contentsOf: castMember)
+        let carried = CastMemberCopy.carry(read.pictures, from: castMember.deletingLastPathComponent(), to: folder, whose: "the cast member's")
+        let files = [File(from: castMember, to: folder.appendingPathComponent(castMember.lastPathComponent))] + carried.files
         self.name = read.name
         self.files = files
         self.left = carried.left
-        self.differing = PropCopy.differing(files)
+        self.differing = CastMemberCopy.differing(files)
     }
 
     /// The pictures at `paths`, as a file writes them, carried from one folder to the same place under another:
@@ -198,11 +198,11 @@ public struct PropCopy: Equatable {
     }
 
     /// Copies every file, replacing what is there, and makes the folders it needs.
-    public func perform() throws { try PropCopy.write(files) }
+    public func perform() throws { try CastMemberCopy.write(files) }
 }
 
 /// A library's move a scene is about to use, copied into `moves/` beside the scene, so the scene draws the same
-/// wherever it goes, as a prop is copied into `props/`. Undone with the edit that uses it: the copy taken away again
+/// wherever it goes, as a cast member is copied into `props/`. Undone with the edit that uses it: the copy taken away again
 /// while it still holds what was copied.
 public struct MoveCopy: Equatable {
     public let from: URL
@@ -241,60 +241,60 @@ public struct MoveCopy: Equatable {
 }
 
 public extension Library {
-    /// How a scene comes by a prop it is about to use.
+    /// How a scene comes by a cast member it is about to use.
     enum Taking: Equatable {
-        /// The scene's folder already has a prop of that name: it is the one used, and `notice` says so.
-        case own(prop: URL, notice: String)
-        /// The prop is to be copied beside the scene. Its prop file replaces nothing; a picture it carries may.
-        case copy(PropCopy)
-        /// A prop Liven carries, used by name with nothing copied.
+        /// The scene's folder already has a cast member of that name: it is the one used, and `notice` says so.
+        case own(castMember: URL, notice: String)
+        /// The cast member is to be copied beside the scene. Its cast member file replaces nothing; a picture it carries may.
+        case copy(CastMemberCopy)
+        /// A cast member Liven carries, used by name with nothing copied.
         case builtIn(String)
 
-        /// The prop's name, which the use writes.
+        /// The cast member's name, which the use writes.
         public var name: String {
             switch self {
-            case .own(let prop, _): return prop.deletingPathExtension().lastPathComponent
+            case .own(let castMember, _): return castMember.deletingPathExtension().lastPathComponent
             case .copy(let copy): return copy.name
             case .builtIn(let name): return name
             }
         }
     }
 
-    /// What using the prop at `prop` in `scene` takes: nothing where it is already the scene's own file, the
+    /// What using the cast member at `cast-member` in `scene` takes: nothing where it is already the scene's own file, the
     /// scene's own where it has one of that name, and otherwise a copy into `props/` beside the scene, or for a
     /// member of a style's cast, Built In, nothing: the use names it.
-    static func take(_ prop: URL, into scene: URL) throws -> Taking {
-        if let name = Cast.builtInName(of: prop) {
-            let own = propsFolder(of: scene).appendingPathComponent(prop.lastPathComponent)
+    static func take(_ castMember: URL, into scene: URL) throws -> Taking {
+        if let name = Cast.builtInName(of: castMember) {
+            let own = propsFolder(of: scene).appendingPathComponent(castMember.lastPathComponent)
             guard FileManager.default.fileExists(atPath: own.path) else { return .builtIn(name) }
-            return .own(prop: own, notice: "The scene has its own `\(name)`, which is the one used in place of the built-in one.")
+            return .own(castMember: own, notice: "The scene has its own `\(name)`, which is the one used in place of the built-in one.")
         }
-        let read = try PropFile(contentsOf: prop)
-        let own = propsFolder(of: scene).appendingPathComponent(prop.lastPathComponent)
-        if own.standardizedFileURL == prop.standardizedFileURL { return .own(prop: own, notice: "") }
+        let read = try CastMemberFile(contentsOf: castMember)
+        let own = propsFolder(of: scene).appendingPathComponent(castMember.lastPathComponent)
+        if own.standardizedFileURL == castMember.standardizedFileURL { return .own(castMember: own, notice: "") }
         if FileManager.default.fileExists(atPath: own.path) {
-            let same = FileManager.default.contentsEqual(atPath: prop.path, andPath: own.path)
-            return .own(prop: own, notice: same ? "" : "The scene has its own `\(read.name)`, which is the one used. Update from Shared replaces it.")
+            let same = FileManager.default.contentsEqual(atPath: castMember.path, andPath: own.path)
+            return .own(castMember: own, notice: same ? "" : "The scene has its own `\(read.name)`, which is the one used. Update from Shared replaces it.")
         }
-        return .copy(try PropCopy(of: prop, into: propsFolder(of: scene)))
+        return .copy(try CastMemberCopy(of: castMember, into: propsFolder(of: scene)))
     }
 
-    /// Add to Shared: the scene's prop at `prop` copied into the library's `props/`.
-    func add(_ prop: URL) throws -> PropCopy {
-        try PropCopy(of: prop, into: folder(.props))
+    /// Add to Shared: the scene's cast member at `cast-member` copied into the library's `props/`.
+    func add(_ castMember: URL) throws -> CastMemberCopy {
+        try CastMemberCopy(of: castMember, into: folder(.props))
     }
 
-    /// The library's prop named `name`, where it has one.
-    func prop(named name: String) -> URL? {
+    /// The library's cast member named `name`, where it has one.
+    func castMember(named name: String) -> URL? {
         let file = folder(.props).appendingPathComponent("\(name).toml")
         return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 
-    /// Update from Shared: the library's prop of the same name as the scene's at `prop`, copied over it. Nil
+    /// Update from Shared: the library's cast member of the same name as the scene's at `cast-member`, copied over it. Nil
     /// where the library has none of that name, or where the two are already the same, so there is nothing to offer.
-    func update(_ prop: URL) throws -> PropCopy? {
-        guard let original = self.prop(named: prop.deletingPathExtension().lastPathComponent) else { return nil }
-        let copy = try PropCopy(of: original, into: prop.deletingLastPathComponent())
+    func update(_ castMember: URL) throws -> CastMemberCopy? {
+        guard let original = self.castMember(named: castMember.deletingPathExtension().lastPathComponent) else { return nil }
+        let copy = try CastMemberCopy(of: original, into: castMember.deletingLastPathComponent())
         return copy.isCurrent ? nil : copy
     }
 }

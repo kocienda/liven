@@ -34,7 +34,7 @@ radius = 8
 like = "piece"
 d = "M 106 170 H 134 V 234 H 106 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the trunk, and the whole tree, at its foot
 joint = [0, 114]

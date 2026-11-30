@@ -117,7 +117,7 @@ final class ExtentTests: XCTestCase {
             move = { at = 0, dur = 1, to = [380, 160] }
 
             [[shape]]
-            prop = "rooster"
+            cast-member = "rooster"
             size = 96
             at = [60, 80]
             move = { at = 0.2, dur = 1.2, to = [420, 80], tilt = 30 }

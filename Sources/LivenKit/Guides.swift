@@ -18,7 +18,7 @@ public struct Guides: Equatable {
         }
     }
 
-    /// A `path` written with `d`, by where the scene file writes it (nil for one a prop file holds), with its points
+    /// A `path` written with `d`, by where the scene file writes it (nil for one a cast member file holds), with its points
     /// subpath by subpath. A closed subpath whose last point comes back to its first lists that point once.
     public struct Path: Equatable {
         public var address: SceneFile.Address?

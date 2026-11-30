@@ -8,7 +8,7 @@ struct TOMLError: Error, CustomStringConvertible {
 
 /// The part of TOML a scene or a style is written in: tables, arrays of tables, dotted keys, basic and literal
 /// strings, multi-line basic (`"""…"""`) and literal (`'''…'''`) strings, integers, floats, booleans, arrays (over
-/// several lines if need be) and inline tables. No dates. The package's own reader, for a scene, a style and a prop; it is internal, so a program that has
+/// several lines if need be) and inline tables. No dates. The package's own reader, for a scene, a style and a cast member; it is internal, so a program that has
 /// a TOML reader of its own can import this package beside it, and the public face of it is `SceneFile`.
 ///
 /// It reads a file without losing anything: the characters it was read from, every statement with the span it was

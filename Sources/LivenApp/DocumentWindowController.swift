@@ -303,7 +303,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.onHeight = { [weak self] h, ended in self?.dragTimeline(to: h, ended: ended) }
         sidebar.onTab = { [weak self] tab in self?.choose(tab) }
         sidebar.onWidth = { [weak self] w, ended in self?.dragSidebar(to: w, ended: ended) }
-        sidebar.prop = doc.isProp
+        sidebar.castMember = doc.isCastMember
         breakdownPanel.onSelect = { [weak self] names in self?.select(shots: names) }
         breakdownPanel.onPlayShotOnly = { [weak self] in self?.togglePlayShotOnly(nil) }
         breakdownPanel.onEdit = { [weak self] shot, change in self?.edit(shot: shot, change) }
@@ -358,14 +358,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspector.onEditCopying = { [weak self] edit, copy in self?.perform(edit, copying: copy) }
         inspector.onRename = { [weak self] address, name in self?.rename(address, to: name) }
         libraryPanel.onNotice = { [weak self] text in self?.tell(text) }
-        libraryPanel.onInsert = { [weak self] prop in self?.insertProp(prop, at: nil) }
+        libraryPanel.onInsert = { [weak self] castMember in self?.insertCastMember(castMember, at: nil) }
         libraryPanel.onInsertPicture = { [weak self] image in self?.insertPicture(image, at: nil) }
         libraryPanel.onInsertFont = { [weak self] font in self?.insertFont(font, at: nil, insert: true) }
         libraryPanel.onRename = { [weak self] rename in self?.doc.rename(picture: rename) }
-        libraryPanel.onEdit = { [weak self] prop, own in
-            // The scene's own prop is drawn in this scene, with its first use of it; Shared's stands alone.
+        libraryPanel.onEdit = { [weak self] castMember, own in
+            // The scene's own cast member is drawn in this scene, with its first use of it; Shared's stands alone.
             let scene = own ? self?.doc.fileURL : nil
-            (NSApp.delegate as? AppDelegate)?.openProp(prop, in: PropDocument.Setting(scene: scene))
+            (NSApp.delegate as? AppDelegate)?.openCastMember(castMember, in: CastMemberDocument.Setting(scene: scene))
         }
         inspector.onPreview = { [weak self] edit in self?.preview(edit) }
         inspector.onSegment = { [weak self] in self?.window?.toolbar?.validateVisibleItems() }
@@ -459,7 +459,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // A window with nothing to show while its first drawing bakes has not shown that drawing yet.
         if installed != nil || doc.scene == nil { shown = doc.version }
         showTimelineParts(of: drawing, file: doc.scene?.file)
-        timelineView.endMarker = doc.isProp ? false : doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
+        timelineView.endMarker = doc.isCastMember ? false : doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
         timelineView.note = drawing.flatMap { _ in TimelineParts.note(writable: doc.scene?.file != nil) }
         timelineView.grayed = doc.failure != nil
         showStillness()
@@ -562,16 +562,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Whether the scene on screen is a still: nothing in it has an act.
     private var isStill: Bool { drawing?.isStill ?? false }
 
-    /// The library panel is told whose `props/` are "This Scene" and which style its props are pictured in.
+    /// The library panel is told whose `props/` are "This Scene" and which style its cast members are pictured in.
     private func tellLibrary() {
-        // A prop's window has no scene of its own: the panel lists the library alone.
-        libraryPanel.show(scene: doc.isProp ? nil : doc.fileURL, style: doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) })
+        // A cast member's window has no scene of its own: the panel lists the library alone.
+        libraryPanel.show(scene: doc.isCastMember ? nil : doc.fileURL, style: doc.isCastMember ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) })
     }
 
     /// The Breakdown tab is given the scene's shots as the drawing has them, with the selection resolved against
     /// them. A file that does not read keeps the last rows, grayed, as the Score keeps its rows.
     private func showBreakdown() {
-        guard !doc.isProp else { return }
+        guard !doc.isCastMember else { return }
         let breakdown = drawing?.breakdown
         shots.resolve(in: breakdown)
         currentShot = breakdown.map { $0.shot(at: timeline.time(of: playhead)) }
@@ -728,10 +728,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             errorBar.message = nil
             say(doc.failure ?? bake ?? "The scene did not open.")
         } else {
-            // A prop drawn where nothing supplies a beat it names says so: the time reads as 0.
+            // A cast member drawn where nothing supplies a beat it names says so: the time reads as 0.
             // A scene whose style is found nowhere is drawn in the fallback look, and the bar says which.
             let standIn = drawing.flatMap { $0.env.style.missingNote }
-            errorBar.message = doc.failure ?? bake ?? hint ?? doc.notice ?? (doc.isProp ? drawing.flatMap { PropDocument.missingBeats($0) } : standIn)
+            errorBar.message = doc.failure ?? bake ?? hint ?? doc.notice ?? (doc.isCastMember ? drawing.flatMap { CastMemberDocument.missingBeats($0) } : standIn)
             errorBar.quiet = doc.failure == nil && (bake != nil || (hint == nil && doc.notice == nil && errorBar.message == standIn))
         }
     }
@@ -847,10 +847,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// View ▸ Switch to Night or Switch to Day, and the toolbar's Day and Night: the scene's style switched to the
     /// twin it names, `style.name` alone written and the scene's overrides kept, as one undo step.
     @objc func switchDayNight(_ sender: Any?) {
-        // A prop's canvas switches the ground it is drawn on, and writes nothing to the prop.
-        if doc.isProp, let setting = doc.prop {
-            guard PropDocument.grounds(in: setting) != nil else { return NSSound.beep() }
-            return doc.show(PropDocument.switched(doc.look, in: setting))
+        // A cast member's canvas switches the ground it is drawn on, and writes nothing to the cast member.
+        if doc.isCastMember, let setting = doc.castMember {
+            guard CastMemberDocument.grounds(in: setting) != nil else { return NSSound.beep() }
+            return doc.show(CastMemberDocument.switched(doc.look, in: setting))
         }
         guard let file = doc.scene?.file, let edit = Styling.switchToTwin(in: file, styles: Settings().stylesFolder) else {
             NSSound.beep()
@@ -948,7 +948,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The State control and the canvas's border as the document's chosen state has them.
     private func showState() {
-        let offered = StateChoice.offered(file: doc.scene?.file, isProp: doc.isProp, isPile: pile != nil) && drawing != nil
+        let offered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil) && drawing != nil
         stateBarHeight.constant = offered ? StateBar.height : 0
         stateBar.isHidden = !offered
         stateBar.show(StateChoice.items(in: doc.scene?.file), chosen: doc.state)
@@ -1125,7 +1125,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // In a shot the path is written in the shot's space, which starts at its half's corner for a split.
         let origin = target.list.shot == nil ? layout.origin : SceneLayout.Origin(x: target.origin.x, y: target.origin.y, scale: 1, tilt: 0)
         guard let (edit, address) = drawn.edit(in: file, origin: origin, until: drawing.until, frames: drawing.frames,
-                                               still: drawing.isStill, writesEnd: !doc.isProp, list: target.list) else { return showSelection() }
+                                               still: drawing.isStill, writesEnd: !doc.isCastMember, list: target.list) else { return showSelection() }
         if performSelecting(edit, address) { enterEditing() }
     }
 
@@ -1135,7 +1135,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func insertTarget(at point: (x: Double, y: Double)?) -> (list: ShapeList, origin: (x: Double, y: Double), at: (x: Double, y: Double))? {
         guard let file = doc.scene?.file, let drawing else { return nil }
         let width = drawing.env.width, height = drawing.env.height
-        guard !doc.isProp else { return (.root, (0, 0), point ?? (width / 2, height / 2)) }
+        guard !doc.isCastMember else { return (.root, (0, 0), point ?? (width / 2, height / 2)) }
         switch ShapeList.target(in: file, breakdown: drawing.breakdown, at: timeline.time(of: playhead)) {
         case .failure(let refusal):
             tell(refusal.message)
@@ -1717,7 +1717,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A beat added at `t`, named `beat` (or `beat2`, …), selected, and its name opened for typing.
     private func addBeat(at t: Double) {
-        guard drawing is Scene, !doc.isProp, let file = doc.scene?.file else { return }
+        guard drawing is Scene, !doc.isCastMember, let file = doc.scene?.file else { return }
         pause()
         tell(nil)
         let name = TimelineBeats.freshName(in: file)
@@ -1763,7 +1763,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func startRenaming(_ address: SceneFile.Address) {
         guard let file = doc.scene?.file else { return }
         if pile != nil { return tell("A pile's windows are its own and take no names") }
-        if doc.isProp { return tell("A cast member's shapes take no names: name its sprite in the scene that places it") }
+        if doc.isCastMember { return tell("A cast member's shapes take no names: name its sprite in the scene that places it") }
         if ShotSelection.isShot(address) { return tell("A shot is named in the Breakdown") }
         timelineView.editName(ofRow: address, as: Renaming.name(of: address, in: file) ?? "")
     }
@@ -1882,7 +1882,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Edit ▸ Convert to Paths: the selected text written as a group of paths, one a glyph, as one undo step, and
     /// the group selected. A font whose file restricts it is refused, and the bar says which font and why.
     @objc func convertToPaths(_ sender: Any?) {
-        guard !doc.isProp, let file = doc.scene?.file, let drawing, let text = Outlining.text(selection.addresses, in: file) else { return }
+        guard !doc.isCastMember, let file = doc.scene?.file, let drawing, let text = Outlining.text(selection.addresses, in: file) else { return }
         if refusedInState(.convert) { return }
         pause()
         do {
@@ -1897,7 +1897,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// as one undo step, with the text kept selected so its pen path shows. A font whose file restricts it is
     /// refused, and the bar says which font and why.
     @objc func convertToPenPath(_ sender: Any?) {
-        guard !doc.isProp, let file = doc.scene?.file, let drawing, let text = Outlining.handText(selection.addresses, in: file, drawing: drawing) else { return }
+        guard !doc.isCastMember, let file = doc.scene?.file, let drawing, let text = Outlining.handText(selection.addresses, in: file, drawing: drawing) else { return }
         if refusedInState(.convert) { return }
         pause()
         do {
@@ -1972,9 +1972,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func insert(_ kind: String, _ given: Inserting.Given) {
         guard let file = doc.scene?.file, let drawing else { return }
-        // In a prop the shape is written in the prop's own space, and with no `end`, which is the scene's.
-        if doc.isProp {
-            if let (edit, address) = layout.flatMap({ PropDocument.insert(kind, in: file, layout: $0, given: given) }) { performSelecting(edit, address) }
+        // In a cast member the shape is written in the cast member's own space, and with no `end`, which is the scene's.
+        if doc.isCastMember {
+            if let (edit, address) = layout.flatMap({ CastMemberDocument.insert(kind, in: file, layout: $0, given: given) }) { performSelecting(edit, address) }
             return
         }
         // In a breakdown it goes into the shot the playhead is in, at the middle of that shot's space.
@@ -2002,22 +2002,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     // MARK: the cast
 
-    /// Whether the scene can take a prop, a picture or a style now: it reads, it is a file of shapes, and nothing is
+    /// Whether the scene can take a cast member, a picture or a style now: it reads, it is a file of shapes, and nothing is
     /// exporting.
     private var takesDrops: Bool {
-        doc.failure == nil && doc.scene?.file != nil && drawing is Scene && exporting == nil && !doc.isProp && doc.state == nil
+        doc.failure == nil && doc.scene?.file != nil && drawing is Scene && exporting == nil && !doc.isCastMember && doc.state == nil
     }
 
     /// The command an action gives that a state refuses (`StateFields`), or nil for one it allows.
     private func stateCommand(_ action: Selector?) -> StateFields.Command? {
         switch action {
-        case #selector(insertShape(_:)), #selector(insertProp(_:) as (Any?) -> Void), #selector(importSVG(_:)): return .insert
+        case #selector(insertShape(_:)), #selector(insertCastMember(_:) as (Any?) -> Void), #selector(importSVG(_:)): return .insert
         case #selector(deleteSelection(_:)): return .delete
         case #selector(duplicateSelection(_:)): return .duplicate
         case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)): return .order
         case #selector(paste(_:)), #selector(cut(_:)): return .paste
         case #selector(convertToPaths(_:)), #selector(convertToPenPath(_:)): return .convert
-        case #selector(saveSelectionAsProp(_:)): return .saveAsProp
+        case #selector(saveSelectionAsCastMember(_:)): return .saveAsCastMember
         default: return nil
         }
     }
@@ -2029,7 +2029,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return true
     }
 
-    /// A drop on the window: a file from the Cast or the Finder, which is a prop, a picture, a style, or something a
+    /// A drop on the window: a file from the Cast or the Finder, which is a cast member, a picture, a style, or something a
     /// scene does not take.
     private func dropped(_ pasteboard: NSPasteboard, at point: NSPoint) -> Bool {
         guard takesDrops else { return false }
@@ -2037,18 +2037,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window?.makeKeyAndOrderFront(nil)
         guard let file = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return false }
-        // A prop or a picture goes where it is dropped on the frame, and to the frame's center from anywhere else.
+        // A cast member or a picture goes where it is dropped on the frame, and to the frame's center from anywhere else.
         let p = canvas.convert(point, from: nil)
         take(file, at: canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil)
         return true
     }
 
-    /// A file dropped: a prop or a picture is used, a style is named, and anything else is refused in the bar with
+    /// A file dropped: a cast member or a picture is used, a style is named, and anything else is refused in the bar with
     /// its line.
     private func take(_ file: URL, at point: CGPoint?) {
         switch Dropping.read(file, library: Settings().library) {
-        case .prop(let prop):
-            insertProp(prop, at: point)
+        case .castMember(let castMember):
+            insertCastMember(castMember, at: point)
         case .picture(let image):
             insertPicture(image, at: point)
         case .font(let font):
@@ -2065,38 +2065,38 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Insert ▸ Prop: a use of the prop the item names, at the center of the frame.
-    @objc func insertProp(_ sender: Any?) {
+    /// Insert ▸ Cast Member: a use of the cast member the item names, at the center of the frame.
+    @objc func insertCastMember(_ sender: Any?) {
         if refusedInState(.insert) { return }
-        if let prop = (sender as? NSMenuItem)?.representedObject as? URL { insertProp(prop, at: nil) }
+        if let castMember = (sender as? NSMenuItem)?.representedObject as? URL { insertCastMember(castMember, at: nil) }
     }
 
-    /// Insert ▸ Prop itself, which only opens its submenu: an action so that this window can hide it.
-    @objc func propsMenu(_ sender: Any?) {}
+    /// Insert ▸ Cast Member itself, which only opens its submenu: an action so that this window can hide it.
+    @objc func castMembersMenu(_ sender: Any?) {}
 
-    /// The prop file a lone selected use is of, and the use: what Edit Prop opens. None for a use of a built-in,
+    /// The cast member file a lone selected use is of, and the use: what Edit Cast Member opens. None for a use of a built-in,
     /// which has no file to edit.
-    private var propOfSelection: (file: URL, use: SceneFile.Address)? {
-        guard !doc.isProp, selection.addresses.count == 1, let scene = doc.fileURL, let file = doc.scene?.file,
-              let name = Params.prop(of: selection.addresses[0], in: file, drawing: drawing) else { return nil }
+    private var castMemberOfSelection: (file: URL, use: SceneFile.Address)? {
+        guard !doc.isCastMember, selection.addresses.count == 1, let scene = doc.fileURL, let file = doc.scene?.file,
+              let name = Params.castMember(of: selection.addresses[0], in: file, drawing: drawing) else { return nil }
         let source = Params.source(of: name, sceneAt: scene, props: drawing?.env.props, styles: Settings().stylesFolder)
         return Cast.builtInName(of: source) == nil ? (source, selection.addresses[0]) : nil
     }
 
-    /// Edit ▸ Edit Prop, and the button of a use's inspector: the prop of the selected use opened in a window of
+    /// Edit ▸ Edit Cast Member, and the button of a use's inspector: the cast member of the selected use opened in a window of
     /// its own, drawn in this scene with that use's `with`.
-    @objc func editProp(_ sender: Any?) {
-        guard let scene = doc.fileURL, let prop = propOfSelection else { return }
-        (NSApp.delegate as? AppDelegate)?.openProp(prop.file, in: PropDocument.Setting(scene: scene, use: prop.use))
+    @objc func editCastMember(_ sender: Any?) {
+        guard let scene = doc.fileURL, let castMember = castMemberOfSelection else { return }
+        (NSApp.delegate as? AppDelegate)?.openCastMember(castMember.file, in: CastMemberDocument.Setting(scene: scene, use: castMember.use))
     }
 
-    /// A prop's window says in its subtitle that it is one, and how many scenes of its folder use it.
+    /// A cast member's window says in its subtitle that it is one, and how many scenes of its folder use it.
     private func showSubtitle() {
         guard let window else { return }
-        let subtitle = doc.isProp ? (doc.fileURL.map { PropDocument.subtitle(for: $0) } ?? "Cast Member") : ""
+        let subtitle = doc.isCastMember ? (doc.fileURL.map { CastMemberDocument.subtitle(for: $0) } ?? "Cast Member") : ""
         guard subtitle != window.subtitle else { return }
         // A subtitle makes the title bar taller and the window with it; what it adds is measured, so the size kept
-        // for the next window is the one a window without it would have, and prop windows do not grow one by one.
+        // for the next window is the one a window without it would have, and cast member windows do not grow one by one.
         let chrome = window.frame.height - window.contentLayoutRect.height
         window.subtitle = subtitle
         window.layoutIfNeeded()
@@ -2114,7 +2114,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The cast annotations in the script are read against the cast first, and a script with a wrong one is sent
     /// nowhere: its problems are said, each with its line.
     @objc func makeCastForScript(_ sender: Any?) {
-        guard !doc.isProp, let scene = doc.fileURL, let window else { return }
+        guard !doc.isCastMember, let scene = doc.fileURL, let window else { return }
         let cast = CastList.read(scene: scene, library: Settings().library, styles: Settings().stylesFolder)
         func send(_ script: CastForScript.Script) throws {
             sendPrompt(CastForScript.prompt(script, annotations: try CastForScript.annotations(in: script.text, cast: cast),
@@ -2142,7 +2142,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// proposes again for their stretch alone. Nothing is sent while a request runs, since a prompt that waits
     /// drops its script.
     @objc func makeBreakdownForScript(_ sender: Any?) {
-        guard !doc.isProp, let scene = doc.fileURL, let file = doc.scene?.file, let window else { return }
+        guard !doc.isCastMember, let scene = doc.fileURL, let file = doc.scene?.file, let window else { return }
         guard !doc.isPrompting else { return say(BreakdownForScript.waiting) }
         if let refusal = BreakdownForScript.refusal(for: file) { return say(refusal) }
         do {
@@ -2200,7 +2200,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// reading shown in the turn, and the prepared prompt sent in this scene's own conversation with the strips. The
     /// assistant writes `<scene>.treatment.md` and stops; nothing is drawn until the user confirms it.
     @objc func makeTreatmentFromReference(_ sender: Any?) {
-        guard !doc.isProp, doc.fileURL != nil, !doc.isPrompting, let window else { return }
+        guard !doc.isCastMember, doc.fileURL != nil, !doc.isPrompting, let window else { return }
         let panel = NSOpenPanel()
         panel.message = "Choose the image or movie to make a treatment from. Its story is read; its pictures and sound never reach the scene."
         panel.allowedContentTypes = [.image, .movie]
@@ -2212,15 +2212,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// One use of the prop at `prop`, at a point of the frame or its center, selected. The scene's own copy is
+    /// One use of the cast member at `cast-member`, at a point of the frame or its center, selected. The scene's own copy is
     /// made first where it has none; where it has one of that name, that is the one used, and the bar says so. A
     /// built-in is used by name, with nothing copied.
-    private func insertProp(_ prop: URL, at point: CGPoint?) {
+    private func insertCastMember(_ castMember: URL, at point: CGPoint?) {
         guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
         do {
             var notice: String?
             let own: URL
-            let taking = try Library.take(prop, into: scene)
+            let taking = try Library.take(castMember, into: scene)
             switch taking {
             case .own(let url, let said):
                 own = url
@@ -2231,7 +2231,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 own = copy.destination
                 if !copy.left.isEmpty { notice = "`\(copy.name)` was copied without: " + copy.left.joined(separator: "; ") + "." }
             case .builtIn:
-                own = prop
+                own = castMember
             }
             let settings = Settings()
             let motion = try Dropping.motion(of: own, in: scene, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
@@ -2336,7 +2336,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// File ▸ Save as Template…: the scene copied into the library's `templates/` under a name, with its props
+    /// File ▸ Save as Template…: the scene copied into the library's `templates/` under a name, with its cast members
     /// and its style, asking before replacing what the library has that differs.
     @objc func saveAsTemplate(_ sender: Any?) {
         guard let scene = doc.fileURL else { return }
@@ -2355,18 +2355,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Arrange ▸ Save Selection as Prop…: what is selected written as a prop beside the scene under a name, and
-    /// one use of it left where the selection stood, as one edit. With Add to Shared the prop is copied to the library too.
-    @objc func saveSelectionAsProp(_ sender: Any?) {
+    /// Arrange ▸ Save Selection as Cast Member…: what is selected written as a cast member beside the scene under a name, and
+    /// one use of it left where the selection stood, as one edit. With Add to Shared the cast member is copied to the library too.
+    @objc func saveSelectionAsCastMember(_ sender: Any?) {
         guard let file = doc.scene?.file, let scene = drawing as? Scene, !selection.isEmpty else { return }
-        if refusedInState(.saveAsProp) { return }
+        if refusedInState(.saveAsCastMember) { return }
         do {
-            // A selection that cannot be a prop is refused before a name is asked for.
-            _ = try PropSaving(named: "prop", of: selection.addresses, in: file, drawn: scene)
+            // A selection that cannot be a cast member is refused before a name is asked for.
+            _ = try CastMemberSaving(named: "member", of: selection.addresses, in: file, drawn: scene)
             let library = Settings().library
             guard let typed = Asking.name("Save Selection as Cast Member", detail: "The selection becomes a cast member in `props` beside the scene, and one sprite of it takes its place.",
                                           start: "", button: "Save", option: ("Add to External Cast", library != nil)) else { return }
-            let saving = try PropSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
+            let saving = try CastMemberSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
             if saving.replaces, !Asking.replace("Replace the cast member `\(saving.name)`?", [saving.file]) { return }
             try saving.write()
             guard performSelecting(saving.edit, saving.use) else { return }
@@ -2556,7 +2556,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let tab = (item.representedObject as? Int).flatMap(SidebarTab.init(rawValue:))
             item.state = !sidebar.isHidden && tab == sidebar.tab ? .on : .off
             // A cast member has no shots, so its window has no Breakdown.
-            item.isHidden = tab == .breakdown && doc.isProp
+            item.isHidden = tab == .breakdown && doc.isCastMember
             return !item.isHidden
         }
         if item.action == #selector(toggleInspector(_:)) {
@@ -2573,8 +2573,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             switch (item.representedObject as? Int).flatMap(WindowPart.init(rawValue:)) {
             case .score, .controlPanel: return !isStill
             case .breakdown:
-                item.isHidden = doc.isProp
-                return !doc.isProp
+                item.isHidden = doc.isCastMember
+                return !doc.isCastMember
             default: return true
             }
         }
@@ -2584,13 +2584,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         if item.action == #selector(switchDayNight(_:)) {
             // Titled by the way it would switch; with no twin to switch to it stays as it was and is disabled.
-            if doc.isProp, let setting = doc.prop {
-                guard PropDocument.grounds(in: setting) != nil else { return false }
-                item.title = PropDocument.isNight(doc.look, in: setting) ? "Switch to Day" : "Switch to Night"
+            if doc.isCastMember, let setting = doc.castMember {
+                guard CastMemberDocument.grounds(in: setting) != nil else { return false }
+                item.title = CastMemberDocument.isNight(doc.look, in: setting) ? "Switch to Day" : "Switch to Night"
                 return exporting == nil
             }
             let writable = DocumentFields.unwritable(file: doc.scene?.file, drawing: doc.scene?.drawing, failure: doc.failure) == nil
-            guard !doc.isProp, writable, let file = doc.scene?.file,
+            guard !doc.isCastMember, writable, let file = doc.scene?.file,
                   let pair = Styling.twins(in: file, styles: Settings().stylesFolder) else { return false }
             item.title = pair.currentIsDay ? "Switch to Night" : "Switch to Day"
             return exporting == nil
@@ -2618,8 +2618,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if window?.firstResponder is NSText { return false }
         case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
             // Both are markers of the ruler, which a still's window does not have.
-            // A prop file holds no beats and no stills: they are the scene's.
-            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill && !doc.isProp
+            // A cast member file holds no beats and no stills: they are the scene's.
+            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill && !doc.isCastMember
         case #selector(exportMovie(_:)), #selector(exportFrames(_:)):
             // One frame makes no movie and no folder of frames; Export Frame is its export.
             return drawing.map(Exporting.moves) ?? false
@@ -2633,20 +2633,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let why = Inserting.refusal(kind, bindings: drawing.env.bindings)
             item.toolTip = why ?? ShapeKinds.all.first { $0.name == kind }?.summary
             return why == nil
-        case #selector(insertProp(_:) as (Any?) -> Void):
+        case #selector(insertCastMember(_:) as (Any?) -> Void):
             return takesDrops
-        case #selector(propsMenu(_:)):
-            item.isHidden = doc.isProp
+        case #selector(castMembersMenu(_:)):
+            item.isHidden = doc.isCastMember
             return takesDrops
         case #selector(makeCastForScript(_:)), #selector(makeTreatmentFromReference(_:)), #selector(makeBreakdownForScript(_:)):
-            item.isHidden = doc.isProp
-            return !doc.isProp && doc.fileURL != nil && doc.failure == nil && !doc.isPrompting
-        case #selector(editProp(_:)):
-            return propOfSelection != nil
-        case #selector(saveSelectionAsProp(_:)):
+            item.isHidden = doc.isCastMember
+            return !doc.isCastMember && doc.fileURL != nil && doc.failure == nil && !doc.isPrompting
+        case #selector(editCastMember(_:)):
+            return castMemberOfSelection != nil
+        case #selector(saveSelectionAsCastMember(_:)):
             return takesDrops && !selection.isEmpty
         case #selector(saveAsTemplate(_:)):
-            return doc.fileURL != nil && doc.failure == nil && !doc.isProp
+            return doc.fileURL != nil && doc.failure == nil && !doc.isCastMember
         case #selector(importSVG(_:)):
             return takesDrops
         case #selector(clearTranscript(_:)):
@@ -2660,10 +2660,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return doc.failure == nil && doc.scene?.file != nil && pasteRow != nil
                 && (types.contains(.string) || types.contains(NSPasteboard.PasteboardType(TimelineClipping.pasteboardType)))
         case #selector(convertToPaths(_:)):
-            guard doc.failure == nil, !doc.isProp, let file = doc.scene?.file else { return false }
+            guard doc.failure == nil, !doc.isCastMember, let file = doc.scene?.file else { return false }
             return Outlining.text(selection.addresses, in: file) != nil
         case #selector(convertToPenPath(_:)):
-            guard doc.failure == nil, !doc.isProp, let file = doc.scene?.file else { return false }
+            guard doc.failure == nil, !doc.isCastMember, let file = doc.scene?.file else { return false }
             return Outlining.handText(selection.addresses, in: file, drawing: drawing) != nil
         case #selector(resetToRest(_:)):
             return doc.failure == nil && doc.state != nil && !overridden.isDisjoint(with: selection.addresses)
@@ -2975,8 +2975,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         prompt.sent()
         var context = promptContext(for: text)
-        // A prop's assistant only draws, so the motion a sentence names is not told it.
-        if !doc.isProp, let completion = motionCompletion {
+        // A cast member's assistant only draws, so the motion a sentence names is not told it.
+        if !doc.isCastMember, let completion = motionCompletion {
             let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
             context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
         }
@@ -2990,7 +2990,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showMotionCompletion() {
         let library = Settings().library?.folder(.moves)
         let behaviorsFolder = Settings().library?.folder(.behaviors), bingo = Settings().library?.folder(.bingo)
-        let scene = doc.isProp ? nil : doc.fileURL
+        let scene = doc.isCastMember ? nil : doc.fileURL
         let catalog = drawing?.env.catalog
             ?? MotionCatalog(folders: (scene.map { [Library.movesFolder(of: $0)] } ?? []) + (library.map { [$0] } ?? []))
         let behaviors = drawing?.env.behaviorCatalog
@@ -3017,19 +3017,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
     /// (the frame the cache holds is that image), with the cast as its folders hold it now, and each member `text`
     /// names with `@` with its picture as the Cast panel draws it, and the narration as its words file holds it now,
-    /// with the words selected in it. A prop's goes with the cast as members to imitate, Built In among them, and no
+    /// with the words selected in it. A cast member's goes with the cast as members to imitate, Built In among them, and no
     /// narration. In a state the frame is the state's picture and the state is named.
     private func promptContext(for text: String) -> PromptContext {
-        let cast = doc.isProp ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.fileURL, library: Settings().library, styles: Settings().stylesFolder)
+        let cast = doc.isCastMember ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.fileURL, library: Settings().library, styles: Settings().stylesFolder)
         let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
-        let narration = NarrationList.read(scene: doc.isProp ? nil : doc.fileURL)
+        let narration = NarrationList.read(scene: doc.isCastMember ? nil : doc.fileURL)
         guard let drawing else {
             return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named, narration: narration, wordsSelected: words.range, state: doc.state)
         }
         // The files the scene refers to, read only, and the castings they give.
-        let referred = doc.isProp ? nil : doc.fileURL.flatMap { ReferredList.read(drawing: drawing, scene: $0) }
+        let referred = doc.isCastMember ? nil : doc.fileURL.flatMap { ReferredList.read(drawing: drawing, scene: $0) }
         // The shots of a breakdown, with the one chosen as the shot being worked in.
-        let shotList = doc.isProp ? nil : drawing.breakdown.map { ShotList($0, chosen: shots.chosen, narration: narration?.words) }
+        let shotList = doc.isCastMember ? nil : drawing.breakdown.map { ShotList($0, chosen: shots.chosen, narration: narration?.words) }
         // In a state the frame is the state's picture, as the canvas shows it.
         if let state = doc.state {
             return PromptContext(time: 0, selection: selection.addresses.map(\.description), frame: stateImage.flatMap { PromptFrame.png($0) },
@@ -3041,16 +3041,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                              cast: cast, named: named, narration: narration, wordsSelected: words.range, referred: referred, shots: shotList)
     }
 
-    /// A named member's picture as the Cast panel draws it: a prop in the scene's style, or in a prop's prompt in
+    /// A named member's picture as the Cast panel draws it: a cast member in the scene's style, or in a cast member's prompt in
     /// the day look of the fallback manner; a picture as its image reads, as a PNG.
     private func memberPicture(_ entry: CastList.Entry) -> Data? {
         guard let file = entry.file else { return nil }
         let image: CGImage?
         switch entry.kind {
-        case .prop:
-            let style = doc.isProp ? Manner.fallback?.day : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) }
+        case .castMember:
+            let style = doc.isCastMember ? Manner.fallback?.day : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) }
             let settings = Settings()
-            image = LibraryPictures.prop(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
+            image = LibraryPictures.castMember(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
         case .picture:
             image = LibraryPictures.picture(file)
         case .font:
@@ -3163,7 +3163,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func choose(_ tab: SidebarTab) {
-        guard SidebarTab.shown(prop: doc.isProp).contains(tab) else { return }
+        guard SidebarTab.shown(castMember: doc.isCastMember).contains(tab) else { return }
         let settings = Settings()
         settings.sidebarTab = tab
         settings.sidebarShown = true
@@ -3183,7 +3183,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// canvas takes or gives the width, as it does for the inspector.
     private func showSidebar(_ settings: Settings) {
         let shown = settings.sidebarShown
-        let tab = settings.sidebarTab.shown(prop: doc.isProp)
+        let tab = settings.sidebarTab.shown(castMember: doc.isCastMember)
         if sidebar.tab != tab { sidebar.show(tab: tab) }
         if sidebar.isHidden == shown { sidebar.shown(shown) }
         sidebarWidth.constant = shown ? sidebarKept : 0

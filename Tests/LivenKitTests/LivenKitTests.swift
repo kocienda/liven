@@ -651,9 +651,9 @@ final class LivenKitTests: XCTestCase {
         XCTAssertTrue(message { _ = try self.drawing("end = 2\n[group.g]\nat = [0, 0]\ntype = { at = 1 }\n" + shape.dropFirst(8)) }.contains("`group.g.type` is not a key here"))
     }
 
-    // MARK: props
+    // MARK: cast members
 
-    /// A scene in a fresh folder with its props beside it in `props/` (or in `elsewhere/`, handed to the loader).
+    /// A scene in a fresh folder with its cast members beside it in `props/` (or in `elsewhere/`, handed to the loader).
     func staged(_ toml: String, props: [String: String], elsewhere: [String: String] = [:]) throws -> Scene {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("liven-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -700,28 +700,28 @@ final class LivenKitTests: XCTestCase {
     appear = { at = "$lit+0.15", dur = 0.2 }
     """
 
-    func testAPropsUseBecomesAGroupOfItsShapes() throws {
+    func testACastMembersUseBecomesAGroupOfItsShapes() throws {
         let d = try staged("""
         size = [640, 360]
         end = 3
         [[shape]]
-        prop = "lamp"
+        cast-member = "lamp"
         at = [300, 150]
         """, props: ["lamp": lamp])
         XCTAssertEqual(d.groups.map(\.name), ["lamp#1"])
-        XCTAssertEqual(d.groups[0].prop, "lamp")
+        XCTAssertEqual(d.groups[0].castMember, "lamp")
         XCTAssertEqual(d.actors.count, 3)
         XCTAssertTrue(d.actors.allSatisfy { $0.parent == 0 })
         let post = try XCTUnwrap(d.framePose(d.actors[0], 2.5)?.0), bulb = try XCTUnwrap(d.framePose(d.actors[1], 2.5)?.0)
         XCTAssertEqual([post.x, post.y, post.w, post.h], [300, 190, 20, 80])
         XCTAssertEqual([bulb.x, bulb.y], [300, 130])
-        XCTAssertEqual(d.actors[0].shadow, false, "the prop's own template reached its shape")
+        XCTAssertEqual(d.actors[0].shadow, false, "the cast member's own template reached its shape")
         XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#1 (sprite of lamp): ") })
     }
 
-    func testAPropsParamsAreItsDefaultsOrWhatTheUseGives() throws {
+    func testACastMembersParamsAreItsDefaultsOrWhatTheUseGives() throws {
         func appears(_ a: Scene.Actor) -> Double? { if case .appear(let e) = a.enter { return e.at } else { return nil } }
-        let plain = try staged("end = 5\n[[shape]]\nprop = \"lamp\"\nat = [0, 0]\n", props: ["lamp": lamp])
+        let plain = try staged("end = 5\n[[shape]]\ncast-member = \"lamp\"\nat = [0, 0]\n", props: ["lamp": lamp])
         XCTAssertEqual(appears(plain.actors[1]), 1)
         XCTAssertEqual(try XCTUnwrap(appears(plain.actors[2])), 1.15, accuracy: 1e-12)
 
@@ -730,11 +730,11 @@ final class LivenKitTests: XCTestCase {
         [beats]
         chirp = 2.5
         [[shape]]
-        prop = "lamp"
+        cast-member = "lamp"
         at = [0, 0]
         with = { lit = "chirp", glass = "orange" }
         [[shape]]
-        prop = "lamp"
+        cast-member = "lamp"
         at = [0, 0]
         with = { lit = 3 }
         """, props: ["lamp": lamp])
@@ -752,7 +752,7 @@ final class LivenKitTests: XCTestCase {
 
         // The two ways a `$name` is answered.
         let params: [String: Any] = ["lit": 2, "water": "blue", "half": 0.5]
-        func sub(_ s: String) throws -> Any { try Props.substitute(s, params) { LivenError("no \($0)") } }
+        func sub(_ s: String) throws -> Any { try CastMembers.substitute(s, params) { LivenError("no \($0)") } }
         XCTAssertEqual(try sub("$lit") as? Int, 2)
         XCTAssertEqual(try sub("$water") as? String, "blue")
         XCTAssertEqual(try sub("$lit+0.15") as? String, "2+0.15")
@@ -762,19 +762,19 @@ final class LivenKitTests: XCTestCase {
         XCTAssertThrowsError(try sub("$nope"))
     }
 
-    func testTwoUsesOfAPropStandApartAndAUseCanBeNamed() throws {
+    func testTwoUsesOfACastMemberStandApartAndAUseCanBeNamed() throws {
         let d = try staged("""
         end = 5
         [[shape]]
-        prop = "lamp"
+        cast-member = "lamp"
         at = [100, 100]
         [[shape]]
-        prop = "lamp"
+        cast-member = "lamp"
         id = "desk"
         at = [400, 100]
         scale = 2
         [[shape]]
-        prop = "lamp"
+        cast-member = "lamp"
         at = [700, 100]
         with = { glass = "orange" }
         [[shape]]
@@ -795,43 +795,43 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual([guest.x, guest.y, guest.w], [420, 100, 8])
     }
 
-    func testAPropsShapesAreDrawnWhereItsUseStands() throws {
+    func testACastMembersShapesAreDrawnWhereItsUseStands() throws {
         let dot = "[[shape]]\nkind = \"disc\"\nat = [5, 5]\nsize = [4, 4]\n"
-        let d = try staged("end = 5\n" + dot + "[[shape]]\nprop = \"lamp\"\nat = [0, 0]\n" + dot.replacingOccurrences(of: "disc", with: "page"), props: ["lamp": lamp])
+        let d = try staged("end = 5\n" + dot + "[[shape]]\ncast-member = \"lamp\"\nat = [0, 0]\n" + dot.replacingOccurrences(of: "disc", with: "page"), props: ["lamp": lamp])
         XCTAssertEqual(d.actors.map(\.name), ["disc 1", "rect 2", "disc 3", "text 4", "page 5"])
         XCTAssertEqual(d.actors.map(\.index), [0, 1, 2, 3, 4])
     }
 
-    func testThePropsFolderGivenWinsOverTheOneBesideTheScene() throws {
-        let scene = "end = 5\n[[shape]]\nprop = \"lamp\"\nat = [0, 0]\n"
+    func testTheCastMembersFolderGivenWinsOverTheOneBesideTheScene() throws {
+        let scene = "end = 5\n[[shape]]\ncast-member = \"lamp\"\nat = [0, 0]\n"
         let one = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [1, 1]\n"
         XCTAssertEqual(try staged(scene, props: ["lamp": lamp]).actors.count, 3)
         XCTAssertEqual(try staged(scene, props: ["lamp": lamp], elsewhere: ["lamp": one]).actors.count, 1)
     }
 
-    func testAMistakeInAPropIsNamed() {
-        let use = "end = 5\n[[shape]]\nprop = \"lamp\"\nat = [0, 0]\n"
+    func testAMistakeInACastMemberIsNamed() {
+        let use = "end = 5\n[[shape]]\ncast-member = \"lamp\"\nat = [0, 0]\n"
         let shape = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [1, 1]\n"
-        // `my-lamp` is a name no member of the built-in cast can take: a `my-` name is kept for the tests' own props.
+        // `my-lamp` is a name no member of the built-in cast can take: a `my-` name is kept for the tests' own cast members.
         let missing = use.replacingOccurrences(of: "\"lamp\"", with: "\"my-lamp\"")
         let none = message { _ = try self.staged(missing, props: ["other": self.lamp]) }
-        XCTAssertTrue(none.contains("`shape[0].prop`: no prop `my-lamp` (looked for /"), none)
+        XCTAssertTrue(none.contains("`shape[0].cast-member`: no cast member `my-lamp` (looked for /"), none)
         XCTAssertTrue(none.contains("/props/my-lamp.toml, and in the cast of style `tug` and its fallbacks: "), none)
         XCTAssertTrue(message { _ = try self.staged(use + "with = { lid = 2 }\n", props: ["lamp": self.lamp]) }
-            .contains("`shape[0].with.lid` is not a param of the prop `lamp` (it has: glass, lit)"))
+            .contains("`shape[0].with.lid` is not a param of the cast member `lamp` (it has: glass, lit)"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "[params]\nlit = 1\n" + shape + "color = \"$tint\"\n"]) }
-            .contains("`prop lamp: shape[0].color` asks for `$tint`, which is not a param of the prop `lamp` (it has: lit)"))
-        // A prop's shape may name itself, its `id` its own in each use; where it stands belongs to the scene, but
+            .contains("`cast member lamp: shape[0].color` asks for `$tint`, which is not a param of the cast member `lamp` (it has: lit)"))
+        // A cast member's shape may name itself, its `id` its own in each use; where it stands belongs to the scene, but
         // for the part of its own rig it is `in`.
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "on = \"x\"\n"]) }
-            .contains("`prop lamp: shape[0].on` is not a key here: a prop's shape cannot have `on`, `prop` or `tuck`"))
+            .contains("`cast member lamp: shape[0].on` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "in = \"x\"\n"]) }
-            .contains("`prop lamp: shape[0].in` names `x`, which is no part of the prop `lamp` (it has none)"))
+            .contains("`cast member lamp: shape[0].in` names `x`, which is no part of the cast member `lamp` (it has none)"))
         XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
-            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, category, drawn, form, gesture, group, height, label, lines, params, pose, shape, slot, template)"))
+            .contains("cast member `lamp`: `end` is not a key here (known: about, bingo, category, drawn, form, gesture, group, height, label, lines, params, pose, shape, slot, template)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))
-        XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`prop lamp: shape[0].radius`"))
+        XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`cast member lamp: shape[0].radius`"))
         XCTAssertTrue(message { _ = try self.staged(use + "id = \"g\"\n[group.g]\nat = [0, 0]\n", props: ["lamp": shape]) }
             .contains("`shape[0].id`: `g` is already a group's name or another shape's `id`"))
         // A time is a beat or a number before an offset, and still says so when it is neither.
@@ -845,7 +845,7 @@ final class LivenKitTests: XCTestCase {
 
     // MARK: chirp, restated
 
-    /// `Examples/chirp.toml` is the original `chirp` (the fixture, never edited) written on groups, a prop, an
+    /// `Examples/chirp.toml` is the original `chirp` (the fixture, never edited) written on groups, a cast member, an
     /// anchor, blink and type-on. It must draw the original's picture: every frame before the first terminal line
     /// and the last frame byte for byte, and in between differ only inside the terminal's page, where typed lines
     /// and a blinking cursor are meant to look unlike three fades and four rects.

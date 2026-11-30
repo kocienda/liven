@@ -22,13 +22,13 @@ size = [1200, 64]
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 label = true
 size = 560
 at = "= [300 + i * 440, 560]"
 
 [[shape]]
-prop = "face"
+cast-member = "face"
 label = true
 size = 360
 at = [2040, 560]

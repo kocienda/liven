@@ -93,14 +93,14 @@ final class StyleFolderLibraryTests: XCTestCase {
         let document = try XCTUnwrap(members.first { $0.name == "document" })
         XCTAssertEqual(document.file.path, styles.appendingPathComponent("ink/props/document.toml").path)
         let cat = try XCTUnwrap(members.first { $0.name == "cat" })
-        XCTAssertEqual(cat.file, BuiltInProps.file(named: "cat"))
+        XCTAssertEqual(cat.file, BuiltInCastMembers.file(named: "cat"))
         XCTAssertEqual(Cast.builtInName(of: document.file), "document")
         XCTAssertEqual(Cast.builtInName(of: cat.file), "cat")
         XCTAssertFalse(members.contains { $0.name == "x" })
         XCTAssertNil(Cast.builtInName(of: project.appendingPathComponent("props/x.toml")))
-        // The library's styles folder is read where none is given, and Insert ▸ Prop and the cast list agree.
+        // The library's styles folder is read where none is given, and Insert ▸ Cast Member and the cast list agree.
         XCTAssertEqual(CastList.read(scene: scene, library: library).entries.first { $0.name == "document" }?.file?.path, document.file.path)
-        XCTAssertEqual(Inserting.props(scene: scene, library: library).last?.first { $0.name == "document" }?.file.path, document.file.path)
+        XCTAssertEqual(Inserting.castMembers(scene: scene, library: library).last?.first { $0.name == "document" }?.file.path, document.file.path)
         // A use of `document` reads its params from ink's member.
         XCTAssertEqual(Params.source(of: "document", sceneAt: scene, styles: styles).path, document.file.path)
         // In `tooled` the same name is tooled's own member, not the fallback's.

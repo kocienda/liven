@@ -68,12 +68,12 @@ final class WobbleSceneTests: XCTestCase {
         XCTAssertEqual(brisk, 3, accuracy: 1e-12)
     }
 
-    /// The shapes of a prop's use are redrawn as one thing, each part of its rig as a thing of its own, each shape by the
+    /// The shapes of a cast member's use are redrawn as one thing, each part of its rig as a thing of its own, each shape by the
     /// style's value at the scale its lines are drawn.
-    func testAPropsPartsStrayByTheirLines() throws {
+    func testACastMembersPartsStrayByTheirLines() throws {
         let s = try scene("""
             [[shape]]
-            prop = "rooster"
+            cast-member = "rooster"
             size = 96
             at = [60, 160]
             move = { at = 0, dur = 1, to = [420, 160], ease = "linear" }
@@ -275,7 +275,7 @@ final class WobbleSceneTests: XCTestCase {
         XCTAssertNotEqual(try pixels(try scene(flying), 0.5), try pixels(try scene(flying, wobble: 0), 0.5), "without the key it bends")
     }
 
-    func testAGroupOrAPropUseThatSaysWobbleFalseKeepsAllInItTrue() throws {
+    func testAGroupOrACastMemberUseThatSaysWobbleFalseKeepsAllInItTrue() throws {
         try assertTrueThroughout("""
             [group.g]
             at = [0, 0]
@@ -298,11 +298,11 @@ final class WobbleSceneTests: XCTestCase {
             """, "a group kept true")
         try assertTrueThroughout("""
             [[shape]]
-            prop = "rooster"
+            cast-member = "rooster"
             wobble = false
             at = [60, 160]
             move = { at = 0, dur = 1, to = [420, 160], ease = "linear" }
-            """, "a prop's use kept true")
+            """, "a cast member's use kept true")
     }
 
     /// A part kept true in a moving thing is drawn true while the part beside it bends.

@@ -14,7 +14,7 @@ shadow = false
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the hand standing in it
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the hand standing in it
 
 [group.mark]               # the whole hand, about its wrist
 joint = [-2.0, 88.0]

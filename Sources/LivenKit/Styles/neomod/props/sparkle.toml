@@ -19,7 +19,7 @@ like = "star"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the large star with its halo
 joint = [-22, 18]

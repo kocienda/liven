@@ -36,7 +36,7 @@ final class ShapeListTests: XCTestCase {
     }
 
     private func ids(_ shot: String, in file: SceneFile) -> [String] {
-        ShapeList(shot: shot).shapes(in: file).map { ($0["id"] as? String) ?? ($0["kind"] as? String) ?? ($0["prop"] as? String) ?? "" }
+        ShapeList(shot: shot).shapes(in: file).map { ($0["id"] as? String) ?? ($0["kind"] as? String) ?? ($0["cast-member"] as? String) ?? "" }
     }
 
     private func message<T>(_ result: Result<T, Placing.Refusal>) -> String? {
@@ -132,7 +132,7 @@ final class ShapeListTests: XCTestCase {
         let (use, used) = Dropping.use(of: "arrow", at: (200, 400), in: try file, until: after.until, frames: after.frames, still: false, motion: nil, list: numbers)
         XCTAssertEqual(used.description, "shot.numbers.shape[4]")
         (changed, after) = try made(use)
-        XCTAssertEqual(changed.value(at: "shot.numbers.shape[4].prop") as? String, "arrow")
+        XCTAssertEqual(changed.value(at: "shot.numbers.shape[4].cast-member") as? String, "arrow")
         XCTAssertNil(changed.value(at: "end"))
 
         // The pen's path, written in the shot's space.

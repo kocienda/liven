@@ -34,7 +34,7 @@ size = [1600, 28]
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 390 + i * 300", 570]
 size = 240
 label = true

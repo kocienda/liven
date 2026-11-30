@@ -32,7 +32,7 @@ color = "green-shade"
 like = "piece"
 d = "M 106 234 C 108 180 114 120 144 58 L 162 62 C 134 124 130 180 134 234 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the trunk, and the whole tree, at its foot
 joint = [0, 114]

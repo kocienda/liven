@@ -16,6 +16,9 @@ final class EditingTests: XCTestCase {
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props"), to: folder.appendingPathComponent("props"))
         url = folder.appendingPathComponent("chirp.toml")
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/chirp.toml"), to: url)
+        // The app edits a file only in today's names: one in older names is saved upgraded, or closed, first.
+        var (current, _) = try SceneFile.upgraded(contentsOf: url)
+        try current.save()
         original = try String(contentsOf: url, encoding: .utf8)
     }
 
@@ -59,8 +62,8 @@ final class EditingTests: XCTestCase {
         let layout = try XCTUnwrap(drawn.drawing as? Scene).layout(at: 3)
         let mac = try XCTUnwrap(layout.index(of: "shape[6]"))
         XCTAssertEqual(layout.items[mac].outline?.x, 600)
-        // The phone's prop is found beside the file the text is drawn as.
-        XCTAssertEqual(layout.items[layout.index(of: "shape[13]")!].kind, .prop(group: "phone", prop: "phone"))
+        // The phone's cast member is found beside the file the text is drawn as.
+        XCTAssertEqual(layout.items[layout.index(of: "shape[13]")!].kind, .castMember(group: "phone", castMember: "phone"))
     }
 
     func testAChangeThatSetsWhatIsThereOrDoesNotDrawSavesNothing() throws {

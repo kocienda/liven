@@ -204,11 +204,11 @@ final class PointEditingTests: XCTestCase {
         XCTAssertEqual(PointEditing.refusal(wave, in: s, layout: s.layout(at: 1), file: f, at: 1)?.message,
                        "`shape[0]` stands at the end of a move that changes its `d`: edit that move's `d`, or its points where it has not moved")
         XCTAssertNil(PointEditing.refusal(wave, in: s, layout: l, file: f, at: 0))
-        // A prop's `$` param.
-        let prop = "[params]\nroad = \"M 0 0 L 9 9\"\n\n[[shape]]\nkind = \"path\"\nd = \"$road\"\nat = [50, 50]\nsize = [100, 100]\n"
-        let propURL = package.appendingPathComponent("Examples/props/road.toml")
-        let drawn = try loadDrawing(prop: propURL, text: prop)
-        XCTAssertEqual(PointEditing.refusal(wave, in: drawn, layout: drawn.layout(at: 0), file: try SceneFile(text: prop), at: 0)?.message,
+        // A cast member's `$` param.
+        let castMember = "[params]\nroad = \"M 0 0 L 9 9\"\n\n[[shape]]\nkind = \"path\"\nd = \"$road\"\nat = [50, 50]\nsize = [100, 100]\n"
+        let castMemberURL = package.appendingPathComponent("Examples/props/road.toml")
+        let drawn = try loadDrawing(castMember: castMemberURL, text: castMember)
+        XCTAssertEqual(PointEditing.refusal(wave, in: drawn, layout: drawn.layout(at: 0), file: try SceneFile(text: castMember), at: 0)?.message,
                        "`shape[0]`'s `d` is held by the param `$road`: change the param, or release the field to a plain value")
     }
 }

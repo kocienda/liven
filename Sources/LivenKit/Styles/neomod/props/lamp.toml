@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part in the prop's own space
+[template.piece]           # a part in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -36,7 +36,7 @@ like = "piece"
 color = "black"
 d = "M 10 230 C 10 204 36 198 58 198 C 80 198 106 204 106 230 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The glow is in the mark, so the lamp
+# ---- the rig, in the cast member's own space, the box's center at the origin. The glow is in the mark, so the lamp
 # moves as one: its halo and its thrown light are written before the lamp and stand behind it, and its lit shade
 # after, over the cloth one.
 

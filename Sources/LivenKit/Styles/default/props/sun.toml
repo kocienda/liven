@@ -22,7 +22,7 @@ shadow = false
 at = [0, 0]
 size = 120
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The rays are jointed at the disc's center,
+# ---- the rig, in the cast member's own space, the box's center at the origin. The rays are jointed at the disc's center,
 # so `shine` turns them about it.
 
 [group.mark]               # the disc

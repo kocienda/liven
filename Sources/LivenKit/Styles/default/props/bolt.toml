@@ -7,7 +7,7 @@ lines = "scale"            # no line to follow, but a radius follows the scale o
 [params]
 paint = "yellow"           # the bolt's paint, its one signal color
 
-[template.piece]           # the bolt, in the prop's own space
+[template.piece]           # the bolt, in the cast member's own space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -16,7 +16,7 @@ radius = 4
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole bolt, jointed at the box's center
 joint = [0, 0]

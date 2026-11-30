@@ -9,46 +9,46 @@ end = 1
 name = "tooled"
 
 [[shape]]
-prop = "bush"
+cast-member = "bush"
 at = [150, 150]
 size = 240
 
 [[shape]]
-prop = "cactus"
+cast-member = "cactus"
 at = [420, 150]
 size = 240
 
 [[shape]]
-prop = "seaweed"
+cast-member = "seaweed"
 at = [690, 150]
 size = 240
 
 [[shape]]
-prop = "bush"
+cast-member = "bush"
 at = [840, 60]
 size = 48
 
 [[shape]]
-prop = "cactus"
+cast-member = "cactus"
 at = [900, 60]
 size = 48
 
 [[shape]]
-prop = "seaweed"
+cast-member = "seaweed"
 at = [960, 60]
 size = 48
 
 [[shape]]
-prop = "bush"
+cast-member = "bush"
 at = [840, 200]
 size = 24
 
 [[shape]]
-prop = "cactus"
+cast-member = "cactus"
 at = [900, 200]
 size = 24
 
 [[shape]]
-prop = "seaweed"
+cast-member = "seaweed"
 at = [960, 200]
 size = 24

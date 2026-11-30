@@ -9,7 +9,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part in the prop's own space
+[template.piece]           # a part in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -32,7 +32,7 @@ shadow = false
 color = "cream"
 d = "M 55.59 81.29 A 43 43 0 0 1 81.29 55.59 A 5 5 0 0 1 84.71 64.99 A 33 33 0 0 0 64.99 84.71 A 5 5 0 0 1 55.59 81.29 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole magnifier
 joint = [0, 0]

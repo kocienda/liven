@@ -20,7 +20,7 @@ kind = "rect"
 shadow = false
 color = "graphite"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at the origin.
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the dial's center at the origin.
 # Each hand turns about the dial's center.
 
 [group.board]              # the case, the dial, its ticks and the seconds hand

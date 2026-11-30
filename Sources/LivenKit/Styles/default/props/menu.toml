@@ -14,14 +14,14 @@ kind = "rect"
 radius = 6
 shadow = false
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 box = [240, 240]
 shadow = false
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin: the bar across the top, the panel
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin: the bar across the top, the panel
 # dropped from its open title
 
 [group.board]              # the bar, the title, the panel, its rows and the pick

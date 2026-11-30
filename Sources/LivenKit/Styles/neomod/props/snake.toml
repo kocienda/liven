@@ -15,7 +15,7 @@ lines = "scale"
 # lifted because a snake lifts it to look, carried 12° back at the base of the neck. The whole tube casts the one
 # hard shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
 # is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail, each standing at its own
 # place on the line, so a wave can run down them one after another; the head turns at the base of the neck, so `alert`
 # raises it, nearer the eye and so larger.

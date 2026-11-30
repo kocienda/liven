@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one filler of a `$name`, for a prop's params, a behavior's params and a row's fields alike: each value
+/// The one filler of a `$name`, for a cast member's params, a behavior's params and a row's fields alike: each value
 /// filled by its kind.
 ///
 /// - A whole string that is one `$name` gives the value itself, typed.
@@ -26,8 +26,8 @@ enum Filler {
         /// Where it came from, for a refusal: `the field `score` of row 3 of `team` (from team.csv)`.
         var origin: String? = nil
 
-        /// A value read as it is written, in a text and a formula alike: a prop's param, a move's, a picture path's.
-        static func given(_ v: Any, write: (Any) -> String = Props.written) -> Value {
+        /// A value read as it is written, in a text and a formula alike: a cast member's param, a move's, a picture path's.
+        static func given(_ v: Any, write: (Any) -> String = CastMembers.written) -> Value {
             let s = write(v)
             return Value(plain: v, text: s, formula: s)
         }

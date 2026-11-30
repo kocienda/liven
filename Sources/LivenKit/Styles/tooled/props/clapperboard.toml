@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # an outline or a part, in the prop's own space: `color` paints it
+[template.cut]             # an outline or a part, in the cast member's own space: `color` paints it
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -32,7 +32,7 @@ cap = "round"
 stroke = "cream"
 stroke_width = "detail"
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The stick is jointed at its hinge, the
+# ---- the rig, in the cast member's own space, the box's center at the origin. The stick is jointed at its hinge, the
 # slate's top left, and rests lifted open; `closed` lays it down on the band.
 
 [group.board]              # the slate, its band and its rows

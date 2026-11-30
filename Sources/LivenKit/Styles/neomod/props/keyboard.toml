@@ -37,7 +37,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A key's row `r` stands at
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. A key's row `r` stands at
 # y = -24 + r × 16.5 and its column `c` at x = (c − 5) × (14.05 + r × 0.72), the base wider toward us.
 
 [group.base]               # the putty base and its lamp

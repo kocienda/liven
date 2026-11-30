@@ -39,7 +39,7 @@ kind = "disc"
 shadow = false
 color = "#8a6a26"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the bell, hung from the top of its crown
 joint = [0, -110]

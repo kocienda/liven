@@ -9,7 +9,7 @@ public enum InspectorSegment: Int, CaseIterable, Sendable {
     case format
     /// The acts of what is selected.
     case acts
-    /// The document: its fields and stills, and its style (a prop's window: its params).
+    /// The document: its fields and stills, and its style (a cast member's window: its params).
     case document
 
     public var title: String {

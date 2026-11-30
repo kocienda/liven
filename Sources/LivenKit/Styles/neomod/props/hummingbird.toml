@@ -14,7 +14,7 @@ lines = "scale"
 # dart, which is a turn with a reason; `perch` sets it back nearer upright. Every part casts the one hard shadow.
 #
 # Every path is written in a 240 box that `cut` draws at 180, and `body` is scaled up about its joint, so the bird
-# fills the prop's own 240 × 240 box centered on the origin; the joints and the eye are in the prop's box as they
+# fills the cast member's own 240 × 240 box centered on the origin; the joints and the eye are in the cast member's box as they
 # stand before that scale. `body` holds every other part, so a
 # gesture can lift the whole bird. A part stands at its joint: the wings at the shoulder, the tail at the rump, the
 # legs at the hips, the head at the neck, the eyes on the head, the lower half of the bill (`mouth`) at the gape, so

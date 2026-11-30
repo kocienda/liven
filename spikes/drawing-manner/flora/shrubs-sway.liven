@@ -9,19 +9,19 @@ end = 10
 name = "tooled"
 
 [[shape]]
-prop = "bush"
+cast-member = "bush"
 at = [140, 140]
 size = 240
 play = { gesture = "sway", at = 0, count = 2 }
 
 [[shape]]
-prop = "cactus"
+cast-member = "cactus"
 at = [420, 140]
 size = 240
 play = { gesture = "sway", at = 0, count = 2 }
 
 [[shape]]
-prop = "seaweed"
+cast-member = "seaweed"
 at = [700, 140]
 size = 240
 play = { gesture = "sway", at = 0, count = 2 }

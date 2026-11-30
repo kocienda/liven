@@ -188,25 +188,25 @@ public enum Inserting {
     }
 }
 
-// MARK: Insert ▸ Prop
+// MARK: Insert ▸ Cast Member
 
 public extension Inserting {
-    /// A prop Insert ▸ Prop offers: its name and the file a use of it is taken from, a member's file in its style's
+    /// A cast member Insert ▸ Cast Member offers: its name and the file a use of it is taken from, a member's file in its style's
     /// cast for one of Built In.
-    struct PropChoice: Equatable {
+    struct CastMemberChoice: Equatable {
         public let name: String
         public let file: URL
     }
 
-    /// Insert ▸ Prop's props in its three parts, each in its own run and none empty: the scene's own, then Shared's
+    /// Insert ▸ Cast Member's cast members in its three parts, each in its own run and none empty: the scene's own, then Shared's
     /// the scene has none of by name, then the cast of the scene's style, read with `styles` (the library's `styles/`
     /// where none is given), the scene has none of by name, as the Cast lists them.
-    static func props(scene: URL?, library: Library?, styles: URL? = nil) -> [[PropChoice]] {
-        let own = scene.map { Library.props(of: $0) } ?? []
-        let shared = (library?.props ?? []).filter { prop in !own.contains { $0.name == prop.name } }
-        let parts = [own.map { PropChoice(name: $0.name, file: $0.file) },
-                     shared.map { PropChoice(name: $0.name, file: $0.file) },
-                     Cast.builtIns(besides: scene, styles: styles ?? library?.folder(.styles)).map { PropChoice(name: $0.name, file: $0.file) }]
+    static func castMembers(scene: URL?, library: Library?, styles: URL? = nil) -> [[CastMemberChoice]] {
+        let own = scene.map { Library.castMembers(of: $0) } ?? []
+        let shared = (library?.castMembers ?? []).filter { castMember in !own.contains { $0.name == castMember.name } }
+        let parts = [own.map { CastMemberChoice(name: $0.name, file: $0.file) },
+                     shared.map { CastMemberChoice(name: $0.name, file: $0.file) },
+                     Cast.builtIns(besides: scene, styles: styles ?? library?.folder(.styles)).map { CastMemberChoice(name: $0.name, file: $0.file) }]
         return parts.filter { !$0.isEmpty }
     }
 }

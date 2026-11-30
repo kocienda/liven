@@ -25,7 +25,7 @@ cap = "round"
 join = "round"
 shadow = false
 
-# ---- the rig, in the prop's own space, the board's center at the origin
+# ---- the rig, in the cast member's own space, the board's center at the origin
 
 [group.board]              # the board
 joint = [0, 0]

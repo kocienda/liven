@@ -3,13 +3,13 @@ label = "kid"
 height = 436
 lines = "scale"
 
-# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# Every number is written in the cast member's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it.
 
 [params]
 shirt = "barn"
 
-[template.cut]                 # an outline in the prop's box
+[template.cut]                 # an outline in the cast member's box
 kind = "path"
 box = [300, 480]
 stroke = "line"

@@ -35,7 +35,7 @@ kind = "disc"
 color = "blue"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cloud's middle at [8, -25]
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the cloud's middle at [8, -25]
 
 [group.board]              # the cloud
 joint = [8, -25]

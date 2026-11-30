@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # a part in the prop's own space: `color` paints it, "hide" leaves it bare
+[template.cut]             # a part in the cast member's own space: `color` paints it, "hide" leaves it bare
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -27,7 +27,7 @@ like = "cut"
 color = "cobalt"
 d = "M 176 64 L 188 69 L 171.1 85.9 L 156.9 83.1 Z M 176 64 L 171 52 L 154.1 68.9 L 156.9 83.1 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.board]              # the rings, jointed at their center
 joint = [-14, 14]

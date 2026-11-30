@@ -42,7 +42,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.arm-left]           # the shoulders, at each arm's top
 joint = [-72, 10]

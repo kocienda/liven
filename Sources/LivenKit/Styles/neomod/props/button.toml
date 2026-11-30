@@ -30,7 +30,7 @@ tracking = 60
 tilt = -1.7
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the button across its middle
 
 [group.board]              # the cap and its label, which `press` sinks onto the side
 joint = [0, -4]

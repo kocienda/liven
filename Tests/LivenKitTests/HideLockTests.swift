@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// `hide` and `lock`, which a shape, a group and a prop's use may say: a hidden thing draws nothing, nor does anything
+/// `hide` and `lock`, which a shape, a group and a cast member's use may say: a hidden thing draws nothing, nor does anything
 /// in a hidden group, and keeps its place in the schedule and the layout; a locked thing draws as if the key were not
 /// there, and says so to the app.
 final class HideLockTests: XCTestCase {
@@ -67,10 +67,10 @@ final class HideLockTests: XCTestCase {
         try assertSameFrames(try scene("end = 2\n" + groups + rest), try scene("end = 2\n" + rest), "a hidden group")
     }
 
-    func testAHiddenPropsUseDrawsNothingOfTheProp() throws {
+    func testAHiddenCastMembersUseDrawsNothingOfTheCastMember() throws {
         let chirp = try String(contentsOf: chirpURL, encoding: .utf8)
         var hidden = try SceneFile(text: chirp)
-        XCTAssertEqual(hidden.value(at: "shape[13].prop") as? String, "phone")
+        XCTAssertEqual(hidden.value(at: "shape[13].cast-member") as? String, "phone")
         try hidden.set(true, at: "shape[13].hide")
         var without = try SceneFile(text: chirp)
         try without.delete(at: "shape[13]")

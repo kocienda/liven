@@ -67,13 +67,13 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(numeral.leaves, 2.4, accuracy: 1e-9)
     }
 
-    func testChirpsGroupsPropAndGatesAreScheduled() throws {
+    func testChirpsGroupsCastMemberAndGatesAreScheduled() throws {
         let schedule = try example("chirp.toml").schedule
         XCTAssertEqual(schedule.length, 6.9)
         XCTAssertEqual(schedule.beats.map(\.name), ["plug", "chirp", "telnet"])
-        // The groups, then the file's own shapes; the prop's shapes are its use's, which is one item.
+        // The groups, then the file's own shapes; the cast member's shapes are its use's, which is one item.
         XCTAssertEqual(schedule.items.map(\.address.description), ["group.cable", "shape[13]", "group.terminal"] + (0..<13).map { "shape[\($0)]" })
-        XCTAssertEqual(schedule.items[1].kind, .prop(group: "phone", prop: "phone"))
+        XCTAssertEqual(schedule.items[1].kind, .castMember(group: "phone", castMember: "phone"))
 
         let cable = try XCTUnwrap(schedule.item(at: "group.cable"))
         assertAct(cable.acts.first, "fly", 0.7, 1.2)

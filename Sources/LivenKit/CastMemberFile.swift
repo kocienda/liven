@@ -1,20 +1,20 @@
 import Foundation
 
-/// A prop file read for what a library needs to know of it without drawing it: that it is one, the params it
+/// A cast member file read for what a library needs to know of it without drawing it: that it is one, the params it
 /// declares, the pictures it names, which are copied with it, and its note.
-public struct PropFile {
-    /// The prop's name: the file's, without `.toml`.
+public struct CastMemberFile {
+    /// The cast member's name: the file's, without `.toml`.
     public let name: String
     /// The params it declares, by name.
     public let params: [String]
-    /// The files its `picture` shapes name, as written: relative to the prop's folder, or absolute. A path that
+    /// The files its `picture` shapes name, as written: relative to the cast member's folder, or absolute. A path that
     /// uses a param is given with the param's default.
     public let pictures: [String]
-    /// The prop's note, its top-level `about`: one line saying what it is. Nil where it has none.
+    /// The cast member's note, its top-level `about`: one line saying what it is. Nil where it has none.
     public let about: String?
-    /// The word a use with `label = true` draws under the prop, its top-level `label`. Nil where it has none.
+    /// The word a use with `label = true` draws under the cast member, its top-level `label`. Nil where it has none.
     public let label: String?
-    /// The category a list of props groups it under, its top-level `category`: one word, as `people`. Nil where it
+    /// The category a list of cast members groups it under, its top-level `category`: one word, as `people`. Nil where it
     /// has none.
     public let category: String?
     /// The height its full form is drawn at, its top-level `height`. Nil where it states none.
@@ -32,49 +32,49 @@ public struct PropFile {
     /// tall. A gesture with no `stride`, or one still to be filled from a param, has none here.
     public let strides: [String: Double]
     public let slots: [Slot]
-    /// One of a prop's slots: its name and the box, `[w, h]`, a scene's content is drawn for.
+    /// One of a cast member's slots: its name and the box, `[w, h]`, a scene's content is drawn for.
     public struct Slot: Equatable {
         public let name: String
         public let size: [Double]
     }
-    /// The keys a prop file holds at its top level.
+    /// The keys a cast member file holds at its top level.
     static let keys = ["about", "bingo", "category", "drawn", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
 
-    /// Whether the file at `url` is a prop rather than a scene: a `.toml` in a folder named `props`, or one whose
-    /// text has a top-level `params`. A file that does not parse is no prop.
-    public static func isProp(_ url: URL) -> Bool {
+    /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
+    /// text has a top-level `params`. A file that does not parse is no cast member.
+    public static func isCastMember(_ url: URL) -> Bool {
         guard url.pathExtension.lowercased() == "toml" else { return false }
         if url.deletingLastPathComponent().lastPathComponent == "props" { return true }
         guard let text = try? String(contentsOf: url, encoding: .utf8), let values = try? TOML.parse(text) else { return false }
         return values["params"] != nil
     }
 
-    /// Reads `url` as a prop, and throws where it is none: a file that does not parse, a name with a dot or a
-    /// slash, or a key a prop file does not hold.
+    /// Reads `url` as a cast member, and throws where it is none: a file that does not parse, a name with a dot or a
+    /// slash, or a key a cast member file does not hold.
     public init(contentsOf url: URL) throws {
         let name = url.deletingPathExtension().lastPathComponent
         guard url.pathExtension == "toml", !name.isEmpty, !name.contains(".") else {
-            throw LivenError("\(url.lastPathComponent) is not a prop: a prop is `<name>.toml`, its name with no dot")
+            throw LivenError("\(url.lastPathComponent) is not a cast member: a cast member is `<name>.toml`, its name with no dot")
         }
         let text: String
-        do { text = try String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
+        do { text = try String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
         try self.init(name: name, text: text, at: url.path)
     }
 
-    /// Reads `text` as the prop named `name`, before any file holds it, and throws where it is none.
+    /// Reads `text` as the cast member named `name`, before any file holds it, and throws where it is none.
     public init(name: String, text: String) throws {
         try self.init(name: name, text: text, at: "\(name).toml")
     }
 
     init(name: String, text: String, at path: String) throws {
         let values: [String: Any]
-        do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(path)): \(error)") }
-        try PropFile.check(values, name: name)
-        let file = Table(values, path: "prop \(name):")
+        do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(path)): \(error)") }
+        try CastMemberFile.check(values, name: name)
+        let file = Table(values, path: "cast member \(name):")
         let params = try file.table("params")?.values ?? [:]
         let templates = try file.table("template")
         var pictures: [String] = []
-        let forms = try PropFile.forms(values, name: name)
+        let forms = try CastMemberFile.forms(values, name: name)
         let formShapes = try forms.flatMap { try file.table("form")?.table($0.name)?.tables("shape") ?? [] }
         for raw in try file.tables("shape") + formShapes {
             var shape = raw.values
@@ -82,7 +82,7 @@ public struct PropFile {
                 shape = deepMerge(base, shape)
             }
             guard shape["kind"] as? String == "picture", let written = shape["path"] as? String else { continue }
-            let path = (try? Props.substitute(written, params) { LivenError("no param `\($0)`") }) as? String ?? written
+            let path = (try? CastMembers.substitute(written, params) { LivenError("no param `\($0)`") }) as? String ?? written
             if !pictures.contains(path) { pictures.append(path) }
         }
         self.name = name
@@ -107,9 +107,9 @@ public struct PropFile {
         }
     }
 
-    /// The line `liven check` prints of a prop's rig, each kind it has named in turn, a gesture with its stride where
+    /// The line `liven check` prints of a cast member's rig, each kind it has named in turn, a gesture with its stride where
     /// it states one: `rig: parts head, arm-left; poses wave; gestures nod, walk (stride 60); slots screen (164 × 98)`.
-    /// Nil for a prop with no rig.
+    /// Nil for a cast member with no rig.
     public var rigLine: String? {
         func n(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(x) }
         var kinds: [String] = []
@@ -124,39 +124,39 @@ public struct PropFile {
         return kinds.isEmpty ? nil : "rig: " + kinds.joined(separator: "; ")
     }
 
-    /// Refuses a prop file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
+    /// Refuses a cast member file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
     /// is not a number above 0, `lines` other than `scale` or `frame`, and a form that is not one (`forms`).
     static func check(_ values: [String: Any], name: String) throws {
         for k in values.keys.sorted() where !keys.contains(k) {
-            throw LivenError("prop `\(name)`: `\(k)` is not a key here (known: \(keys.joined(separator: ", ")))")
+            throw LivenError("cast member `\(name)`: `\(k)` is not a key here (known: \(keys.joined(separator: ", ")))")
         }
         if let about = values["about"], !(about is String) {
-            throw LivenError("prop `\(name)`: `about` is one line of text, in quotes")
+            throw LivenError("cast member `\(name)`: `about` is one line of text, in quotes")
         }
         if let category = values["category"], !((category as? String).map { !$0.isEmpty } ?? false) {
-            throw LivenError("prop `\(name)`: `category` is the word a list of props groups it under, in quotes")
+            throw LivenError("cast member `\(name)`: `category` is the word a list of cast members groups it under, in quotes")
         }
         if let label = values["label"], !((label as? String).map { !$0.isEmpty } ?? false) {
-            throw LivenError("prop `\(name)`: `label` is the word a use with `label = true` draws under it, in quotes")
+            throw LivenError("cast member `\(name)`: `label` is the word a use with `label = true` draws under it, in quotes")
         }
         if let height = values["height"], !((Table.double(height) ?? 0) > 0) {
-            throw LivenError("prop `\(name)`: `height` is the height in pixels it is drawn at, a number above 0")
+            throw LivenError("cast member `\(name)`: `height` is the height in pixels it is drawn at, a number above 0")
         }
         if let drawn = values["drawn"] {
             guard (Table.double(drawn) ?? 0) > 0 else {
-                throw LivenError("prop `\(name)`: `drawn` is the height in pixels a use with no `size` is drawn at, a number above 0")
+                throw LivenError("cast member `\(name)`: `drawn` is the height in pixels a use with no `size` is drawn at, a number above 0")
             }
             guard values["height"] != nil else {
-                throw LivenError("prop `\(name)`: a prop with `drawn` states its own `height`, the height its numbers are written for")
+                throw LivenError("cast member `\(name)`: a cast member with `drawn` states its own `height`, the height its numbers are written for")
             }
         }
         if let lines = values["lines"], !["scale", "frame"].contains(lines as? String ?? "") {
-            throw LivenError("prop `\(name)`: `lines` is `scale`, its lines following the scale it is used at, or `frame`, their width in the frame's pixels")
+            throw LivenError("cast member `\(name)`: `lines` is `scale`, its lines following the scale it is used at, or `frame`, their width in the frame's pixels")
         }
         _ = try forms(values, name: name)
     }
 
-    /// One of a prop's smaller forms: drawn in the place of its own shapes for a use under `under` px tall, designed
+    /// One of a cast member's smaller forms: drawn in the place of its own shapes for a use under `under` px tall, designed
     /// at `height`.
     public struct Form: Equatable {
         public var name: String
@@ -168,46 +168,46 @@ public struct PropFile {
         public var shown: Double { height < under ? height : under * 0.9 }
     }
 
-    /// A prop file's `[form.<name>]` tables, by name, each refused where it is not a form: a key other than
+    /// A cast member file's `[form.<name>]` tables, by name, each refused where it is not a form: a key other than
     /// `height`, `under` and `shape`, a `height` or `under` that is not a number above 0, no shape, or a file with
     /// forms that states no `height` of its own.
     static func forms(_ values: [String: Any], name: String) throws -> [Form] {
         guard let raw = values["form"] else { return [] }
         guard let all = raw as? [String: Any] else {
-            throw LivenError("prop `\(name)`: `form` is a table of the prop's smaller forms, each `[form.<name>]`")
+            throw LivenError("cast member `\(name)`: `form` is a table of the cast member's smaller forms, each `[form.<name>]`")
         }
         if !all.isEmpty, values["height"] == nil {
-            throw LivenError("prop `\(name)`: a prop with forms states its own `height`, the height its full form is drawn at")
+            throw LivenError("cast member `\(name)`: a cast member with forms states its own `height`, the height its full form is drawn at")
         }
         return try all.keys.sorted().map { f in
             let at = "form.\(f)"
             guard !f.contains("."), let t = all[f] as? [String: Any] else {
-                throw LivenError("prop `\(name)`: `\(at)` is a form: a table of `height`, `under` and its `[[\(at).shape]]`")
+                throw LivenError("cast member `\(name)`: `\(at)` is a form: a table of `height`, `under` and its `[[\(at).shape]]`")
             }
             for k in t.keys.sorted() where !["height", "under", "shape"].contains(k) {
-                throw LivenError("prop `\(name)`: `\(at).\(k)` is not a key here (known: height, shape, under)")
+                throw LivenError("cast member `\(name)`: `\(at).\(k)` is not a key here (known: height, shape, under)")
             }
             guard let height = Table.double(t["height"]), height > 0 else {
-                throw LivenError("prop `\(name)`: `\(at).height` is the height in pixels the form is drawn at, a number above 0")
+                throw LivenError("cast member `\(name)`: `\(at).height` is the height in pixels the form is drawn at, a number above 0")
             }
             guard let under = Table.double(t["under"]), under > 0 else {
-                throw LivenError("prop `\(name)`: `\(at).under` is the height in pixels a use is under when it takes this form, a number above 0")
+                throw LivenError("cast member `\(name)`: `\(at).under` is the height in pixels a use is under when it takes this form, a number above 0")
             }
             let shapes = t["shape"] as? [Any] ?? (t["shape"] is [String: Any] ? [t["shape"]!] : [])
             guard !shapes.isEmpty else {
-                throw LivenError("prop `\(name)`: `\(at)` has no `[[\(at).shape]]`: a form draws at least one shape")
+                throw LivenError("cast member `\(name)`: `\(at)` has no `[[\(at).shape]]`: a form draws at least one shape")
             }
             return Form(name: f, height: height, under: under)
         }
     }
 
-    /// How a prop's lines are drawn: whether they follow the scale it is used at, and the height it is drawn at.
+    /// How a cast member's lines are drawn: whether they follow the scale it is used at, and the height it is drawn at.
     struct Lines {
         var follows: Bool
         var height: Double?
     }
 
-    /// What a prop file's `lines` and `height` say; nil for a file that says neither, drawn as it always was.
+    /// What a cast member file's `lines` and `height` say; nil for a file that says neither, drawn as it always was.
     static func lines(_ values: [String: Any]) -> Lines? {
         let height = Table.double(values["height"])
         let follows = values["lines"] as? String == "scale"
@@ -215,30 +215,30 @@ public struct PropFile {
     }
 }
 
-/// A prop is a saved group: a file `<name>.toml` holding `[params]` (names and their defaults), optional
-/// `[template.*]` tables, and `[[shape]]` entries written in the prop's own space. A scene uses one with a
-/// `[[shape]]` entry that says `prop = "<name>"`; before the scene is read, that entry is replaced, where it
-/// stands, by a group and the prop's shapes as the group's children. So a prop keeps its place in the draw order,
+/// A cast member is a saved group: a file `<name>.toml` holding `[params]` (names and their defaults), optional
+/// `[template.*]` tables, and `[[shape]]` entries written in the cast member's own space. A scene uses one with a
+/// `[[shape]]` entry that says `cast-member = "<name>"`; before the scene is read, that entry is replaced, where it
+/// stands, by a group and the cast member's shapes as the group's children. So a cast member keeps its place in the draw order,
 /// and everything a group can do (`at`, `fly`, `on`, `blink`, …) the use can say.
 ///
-/// `with = { name = value }` on the use overrides params. In the prop's templates and shapes a string that is
+/// `with = { name = value }` on the use overrides params. In the cast member's templates and shapes a string that is
 /// exactly `$name` becomes that param's value, with its type; `$name` among other text is replaced by the value
 /// written out (`"$lit+0.15"`). A `$` not followed by a name is a `$`.
 ///
-/// A `picture` in a prop names its file from the prop's folder, not the scene's, so a prop and its pictures are
+/// A `picture` in a cast member names its file from the cast member's folder, not the scene's, so a cast member and its pictures are
 /// copied together and draw the same in every scene.
-enum Props {
-    /// What a use may say: the prop, a name for its group, its params, the height it is drawn at, whether its label
+enum CastMembers {
+    /// What a use may say: the cast member, a name for its group, its params, the height it is drawn at, whether its label
     /// is drawn under it, and a group's keys.
-    static let useKeys = ["prop", "id", "with", "size", "label", "play"] + Scene.groupKeys
-    /// What a prop's shape may not say: places belong to the scene that uses it. Its `in` names one of its parts.
-    static let refused = ["on", "prop", "tuck"]
+    static let useKeys = ["cast-member", "id", "with", "size", "label", "play"] + Scene.groupKeys
+    /// What a cast member's shape may not say: places belong to the scene that uses it. Its `in` names one of its parts.
+    static let refused = ["on", "cast-member", "tuck"]
 
-    /// A prop's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
+    /// A cast member's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
     static func scoped(_ id: String, in group: String) -> String { "\(group)/\(id)" }
 
-    /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of the prop's own ids,
-    /// named as the scene knows them; and its `frame` and `physics.step` formulas read the names of its own use's prop.
+    /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of the cast member's own ids,
+    /// named as the scene knows them; and its `frame` and `physics.step` formulas read the names of its own use's cast member.
     static func scoping(_ shape: inout [String: Any], ids: Set<String>, group: String) {
         scopingNames(&shape, ids: ids, group: group)
         namespacing(&shape, group: group)
@@ -246,7 +246,7 @@ enum Props {
 
     /// A thing's own `id`, and its `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of
     /// `ids`, named as the scene knows them: `<group>/<name>`. A breakdown's shot scopes its things' names this way
-    /// before anything reads them, as a prop's use does its shapes'.
+    /// before anything reads them, as a cast member's use does its shapes'.
     static func scopingNames(_ shape: inout [String: Any], ids: Set<String>, group: String) {
         func scope(_ v: Any?) -> Any? {
             guard let s = v as? String, ids.contains(s) else { return v }
@@ -268,12 +268,12 @@ enum Props {
         }
     }
 
-    /// A thing's `frame` and `physics.step` formulas, each made to read the names of `group`: a prop's use's, or a
+    /// A thing's `frame` and `physics.step` formulas, each made to read the names of `group`: a cast member's use's, or a
     /// breakdown's shot's.
     static func namespacing(_ shape: inout [String: Any], group: String) {
         func namespaced(_ formulas: [String: Any]) -> [String: Any] {
             formulas.mapValues { v -> Any in
-                // A chain under `frame`: every link reads the names of the use's prop.
+                // A chain under `frame`: every link reads the names of the use's cast member.
                 if let chain = v as? [Any] {
                     return chain.map { link -> Any in
                         guard var kept = link as? Bingo.Kept else { return link }
@@ -290,46 +290,46 @@ enum Props {
             if let step = physics["step"] as? [String: Any] { physics["step"] = namespaced(step) }
             shape["physics"] = physics
         }
-        // A formula under `frame` reads the names of its own use's prop.
+        // A formula under `frame` reads the names of its own use's cast member.
         if let frame = shape["frame"] as? [String: Any] {
             shape["frame"] = namespaced(frame)
         }
     }
 
     struct Expanded {
-        /// The scene's shapes, each use replaced by its prop's shapes.
+        /// The scene's shapes, each use replaced by its cast member's shapes.
         var shapes: [Table] = []
         /// One group per use, by name: the use's group keys.
         var groups: [String: Table] = [:]
-        /// Which prop each of those groups came from.
-        var props: [String: String] = [:]
-        /// Beside each of `shapes`, its place among its prop file's `[[shape]]` entries; nil for the scene's own.
+        /// Which cast member each of those groups came from.
+        var castMembers: [String: String] = [:]
+        /// Beside each of `shapes`, its place among its cast member file's `[[shape]]` entries; nil for the scene's own.
         var indices: [Int?] = []
         /// Beside each of `shapes`, which copy it is of its own `each`: a scene's shape's as the scene's pass gave
-        /// it, a prop's shape's from the prop file's `each`.
+        /// it, a cast member's shape's from the cast member file's `each`.
         var copies: [SceneLayout.Copy?] = []
         /// For a group a use made, which copy the use is of its own `each`, by the group's name.
         var groupCopies: [String: SceneLayout.Copy] = [:]
-        /// For a group a use made, how its prop's lines are drawn, by the group's name; none for a prop that says
+        /// For a group a use made, how its cast member's lines are drawn, by the group's name; none for a cast member that says
         /// neither `lines` nor `height`. Its `height` is the height of the form the use draws.
-        var lines: [String: PropFile.Lines] = [:]
-        /// Beside each of `shapes`, the prop's form it is a shape of; nil for the full form and the scene's own.
+        var lines: [String: CastMemberFile.Lines] = [:]
+        /// Beside each of `shapes`, the cast member's form it is a shape of; nil for the full form and the scene's own.
         var forms: [String?] = []
         /// For each group a use's rig made, a part's, by the group's name: whose use it is and what it is.
         var rigs: [String: Rig] = [:]
-        /// Each use's poses, for a use whose prop has any.
+        /// Each use's poses, for a use whose cast member has any.
         var poses: [UsePoses] = []
         /// The plays asked of uses drawn in a smaller form, which rests: one line each for `liven check`'s note.
         var notes: [String] = []
         /// For a group a take made, the name it takes, by the group's name.
         var takes: [String: String] = [:]
-        /// Every group unfolded from inside a take: a taken group's groups, and its prop uses' groups.
+        /// Every group unfolded from inside a take: a taken group's groups, and its cast member uses' groups.
         var taken: Set<String> = []
         /// The places among `shapes` of everything a take carried, which has no address in the scene.
         var takenShapes: Set<Int> = []
     }
 
-    /// `beats` are the scene's, which a prop's formulas may name whether or not the scene itself uses Bingo.
+    /// `beats` are the scene's, which a cast member's formulas may name whether or not the scene itself uses Bingo.
     /// `copies` is beside `shapes` (or empty, for none): which copy each is of its own `each`, which the scene's
     /// pass has already copied out, so a use's copies arrive here as uses of their own.
     ///
@@ -346,7 +346,7 @@ enum Props {
             (shapes, copies, takenFrom) = try unfoldTakes(shapes, copies: copies, into: &out, env: env)
             out.takenShapes = Set(takenFrom.indices.filter { takenFrom[$0] != nil })
         }
-        guard shapes.contains(where: { $0.has("prop") }) else {
+        guard shapes.contains(where: { $0.has("cast-member") }) else {
             out.shapes = shapes
             out.indices = takenFrom
             out.forms = shapes.map { _ in nil }
@@ -358,14 +358,14 @@ enum Props {
         // The cast a use's member is found in after the scene's own: the style's, then the fallback chain's.
         let cast = StyleCast(style: env.style)
         var files: [String: [String: Any]] = [:]
-        // For each prop file that uses Bingo, its own `bingo` block, read once: a prop's names are its own.
+        // For each cast member file that uses Bingo, its own `bingo` block, read once: a cast member's names are its own.
         var programs: [String: Bingo.Program] = [:]
         var uses: [String: Int] = [:]
-        // Each scene entry is a block of the output: a scene's shape its one entry, a use its prop's shapes, label
+        // Each scene entry is a block of the output: a scene's shape its one entry, a use its cast member's shapes, label
         // and the places of its slots. A block whose `in` reaches a slot is drawn at that slot's place (`reorder`).
         var blocks: [Block] = []
         for (u, use) in shapes.enumerated() {
-            guard let name = try use.string("prop") else {
+            guard let name = try use.string("cast-member") else {
                 if takenFrom[u] != nil { out.takenShapes.insert(out.shapes.count) }
                 blocks.append(Block(items: [.entry(out.shapes.count)], within: try use.string("in"), path: use.path))
                 out.shapes.append(use)
@@ -379,7 +379,7 @@ enum Props {
             try use.only(useKeys)
             let labeled = try use.bool("label")
             if name.isEmpty || name.contains("/") || name.contains(".") {
-                throw LivenError("\(use.here("prop")): a prop's name is its file's name without `.toml`, with no dot and no slash")
+                throw LivenError("\(use.here("cast-member")): a cast member's name is its file's name without `.toml`, with no dot and no slash")
             }
             if files[name] == nil {
                 let url = folder.appendingPathComponent("\(name).toml")
@@ -396,23 +396,23 @@ enum Props {
                     env.sources.append(near)
                 } else if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
                     // The scene's own of the name wins; with none, the member of the scene's style's cast, else of
-                    // the fallback's. A member of a library's style is a source the app watches, as a prop beside the
+                    // the fallback's. A member of a library's style is a source the app watches, as a cast member beside the
                     // scene is; one carried in the engine's bundle is not, as a carried look has no file.
                     text = read
                     if !StyleFolder.isCarried(member) { env.sources.append(member) }
                 } else {
-                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(([url] + env.referred("props").map { $0.appendingPathComponent("\(name).toml") }).map(\.path).joined(separator: ", ")), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
+                    throw LivenError("\(use.here("cast-member")): no cast member `\(name)` (looked for \(([url] + env.referred("props").map { $0.appendingPathComponent("\(name).toml") }).map(\.path).joined(separator: ", ")), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
                 }
                 let values: [String: Any]
-                do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
-                try PropFile.check(values, name: name)
+                do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
+                try CastMemberFile.check(values, name: name)
                 files[name] = values
                 if BingoValues.uses(values) {
-                    programs[name] = try BingoValues.program(values, reserved: Set(beats.keys), file: "prop `\(name)`")
+                    programs[name] = try BingoValues.program(values, reserved: Set(beats.keys), file: "cast member `\(name)`")
                         .over(try env.sharedProgram(), leaving: Set(beats.keys))
                 }
             }
-            let file = Table(files[name]!, path: "prop \(name):")
+            let file = Table(files[name]!, path: "cast member \(name):")
 
             var params = try file.table("params")?.values ?? [:]
             let have = params.keys.sorted().joined(separator: ", ")
@@ -420,18 +420,18 @@ enum Props {
             if let with {
                 for (k, v) in with.values {
                     guard params[k] != nil else {
-                        throw LivenError("\(with.here(k)) is not a param of the prop `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                        throw LivenError("\(with.here(k)) is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                     }
                     params[k] = v
                 }
             }
             // A list param, its default a sample list of rows, words or points, takes the scene's data by name or a
-            // list written in place, of the sample's kind; the prop reads it by the param's name.
+            // list written in place, of the sample's kind; the cast member reads it by the param's name.
             var lists: [String: DataList] = [:]
             for (k, sample) in try file.table("params")?.values ?? [:] {
                 guard let kind = listKind(sample) else { continue }
-                let place = with?.values[k] != nil ? with!.here(k) : "`prop \(name): params.\(k)`"
-                let path = with.map { $0.path.isEmpty ? k : "\($0.path).\(k)" } ?? "prop \(name): params.\(k)"
+                let place = with?.values[k] != nil ? with!.here(k) : "`cast member \(name): params.\(k)`"
+                let path = with.map { $0.path.isEmpty ? k : "\($0.path).\(k)" } ?? "cast member \(name): params.\(k)"
                 let list: DataList
                 var named = ""
                 if let s = params[k] as? String {
@@ -446,27 +446,27 @@ enum Props {
                     named = " is"
                 }
                 if let got = list.kind, got != kind {
-                    throw LivenError("\(place)\(named) \(said(got)): the prop's `\(k)` takes \(said(kind, plain: true))")
+                    throw LivenError("\(place)\(named) \(said(got)): the cast member's `\(k)` takes \(said(kind, plain: true))")
                 }
                 lists[k] = list
                 params[k] = list.tomlValue
             }
             if let program = programs[name] {
-                // A list param is read by its name, so no other name of the prop may take it.
+                // A list param is read by its name, so no other name of the cast member may take it.
                 for k in lists.keys.sorted() {
                     let taken: String? = Bingo.reserved.contains(k) ? "a name Bingo keeps"
-                        : program.lets[k] != nil ? "a `let` the prop reads"
-                        : program.functions[k] != nil ? "a `fn` the prop reads"
+                        : program.lets[k] != nil ? "a `let` the cast member reads"
+                        : program.functions[k] != nil ? "a `fn` the cast member reads"
                         : beats[k] != nil ? "a beat" : nil
-                    if let taken { throw LivenError("prop `\(name)`: its param `\(k)` is a list, read by its name, and `\(k)` is \(taken)") }
+                    if let taken { throw LivenError("cast member `\(name)`: its param `\(k)` is a list, read by its name, and `\(k)` is \(taken)") }
                 }
             }
-            // Each param as the one filler takes it, read as it is written: a use's `with` reaches the prop as
-            // written, so a formula there is worked out where the prop's value reads it, and a word escaped there
+            // Each param as the one filler takes it, read as it is written: a use's `with` reaches the cast member as
+            // written, so a formula there is worked out where the cast member's value reads it, and a word escaped there
             // with `==` stays escaped.
-            // A word a formula in the `with` gave is a word, as a data word is: in a prop that works its own
+            // A word a formula in the `with` gave is a word, as a data word is: in a cast member that works its own
             // formulas out it is escaped where it starts a text, so it is never read again as a formula, whatever it
-            // starts with, and a formula reads it in quotes alone. A prop that works nothing out reads nothing again.
+            // starts with, and a formula reads it in quotes alone. A cast member that works nothing out reads nothing again.
             var alone = params.mapValues { Filler.Value.given($0) }
             var withRows = params.mapValues { Filler.Value.given($0, write: BingoValues.writtenField) }
             if let with, programs[name] != nil {
@@ -488,12 +488,12 @@ enum Props {
                 guard let s = any as? String, s.contains("$") else { return any }
                 if fields.isEmpty {
                     return try Filler.fill(s, alone, missing: { missing in
-                        LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the prop `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                        LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                     }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
                 }
                 let both = withRows.merging(fields) { _, row in row }
                 return try Filler.fill(s, both, drawn: Filler.drawn(place), missing: { missing in
-                    LivenError("`\(place)` asks for `$\(missing)`, which is no field of the row and no param of the prop `\(name)` (it has: \(both.keys.sorted().joined(separator: ", ")))")
+                    LivenError("`\(place)` asks for `$\(missing)`, which is no field of the row and no param of the cast member `\(name)` (it has: \(both.keys.sorted().joined(separator: ", ")))")
                 }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
             }
 
@@ -507,36 +507,36 @@ enum Props {
             if group.contains(".") { throw LivenError("\(use.here("id")) cannot have a dot, which `on` reads as the start of a part") }
             if out.groups[group] != nil { throw LivenError("\(use.here("id")): `\(group)` is already a group's name or another shape's `id`") }
             var block = Block(items: [], within: try use.string("in"), path: use.path)
-            // The height the use is drawn at in the frame, where the scene says it: its `size`, or a prop's `height`
+            // The height the use is drawn at in the frame, where the scene says it: its `size`, or a cast member's `height`
             // times a use's one-number `scale`, times the scale of every group it is in as each stands at rest. It
             // chooses the form, among those whose `under` is above it the one with the smallest; none, the full form.
-            let propHeight = Table.double(files[name]!["height"])
+            let castMemberHeight = Table.double(files[name]!["height"])
             let asked = try use.number("size")
             if let size = asked {
                 guard size > 0 else { throw LivenError("\(use.here("size")) is the height in pixels the use is drawn at, a number above 0") }
                 if use.has("scale") || use.has("fit") {
                     throw LivenError("\(use.here("size")): a use's size is its height, and it sets the scale, so it cannot stand beside `\(use.has("scale") ? "scale" : "fit")`")
                 }
-                guard propHeight != nil else {
-                    throw LivenError("\(use.here("size")): the prop `\(name)` states no `height`, so a size cannot set the scale it is drawn at")
+                guard castMemberHeight != nil else {
+                    throw LivenError("\(use.here("size")): the cast member `\(name)` states no `height`, so a size cannot set the scale it is drawn at")
                 }
             }
-            // A prop that states `drawn` is drawn at that height by a use that gives no `size`: the use's own
-            // `scale`, or 1, times that height over the prop's own. A `fit` sets the scale itself.
-            let standing = asked == nil && !use.has("fit") ? Table.double(files[name]!["drawn"]).flatMap { s in propHeight.map { s / $0 } } ?? 1 : 1
+            // A cast member that states `drawn` is drawn at that height by a use that gives no `size`: the use's own
+            // `scale`, or 1, times that height over the cast member's own. A `fit` sets the scale itself.
+            let standing = asked == nil && !use.has("fit") ? Table.double(files[name]!["drawn"]).flatMap { s in castMemberHeight.map { s / $0 } } ?? 1 : 1
             let size = asked ?? (standing != 1 && !use.has("scale") ? Table.double(files[name]!["drawn"]) : nil)
             let written = Table.double(use.values["scale"]).map { $0 * standing }
-            let outer = Props.outerScale(of: use.values, in: groups)
-            let own = size ?? propHeight.flatMap { h in (written ?? (outer == 1 ? nil : 1)).map { abs(h * $0) } }
+            let outer = CastMembers.outerScale(of: use.values, in: groups)
+            let own = size ?? castMemberHeight.flatMap { h in (written ?? (outer == 1 ? nil : 1)).map { abs(h * $0) } }
             let drawnHeight = own.map { $0 * outer }
-            let form = try drawnHeight.flatMap { h in try PropFile.forms(files[name]!, name: name).filter { $0.under > h }.min { $0.under < $1.under } }
-            let designHeight = form?.height ?? propHeight
+            let form = try drawnHeight.flatMap { h in try CastMemberFile.forms(files[name]!, name: name).filter { $0.under > h }.min { $0.under < $1.under } }
+            let designHeight = form?.height ?? castMemberHeight
             var groupValues = use.values.filter { Scene.groupKeys.contains($0.key) }
             // The scale the use is drawn at, from the height it asks for over the height its form is designed at.
             if let size, let designHeight {
                 groupValues["scale"] = size / designHeight
-            } else if let form, let propHeight {
-                groupValues["scale"] = (written ?? 1) * propHeight / form.height
+            } else if let form, let castMemberHeight {
+                groupValues["scale"] = (written ?? 1) * castMemberHeight / form.height
             } else if standing != 1 {
                 if let written {
                     groupValues["scale"] = written
@@ -545,15 +545,15 @@ enum Props {
                 }
             }
             out.groups[group] = Table(groupValues, path: use.path, written: use.written)
-            out.props[group] = name
+            out.castMembers[group] = name
             if takenFrom[u] != nil { out.taken.insert(group) }
-            var lines = PropFile.lines(files[name]!)
+            var lines = CastMemberFile.lines(files[name]!)
             lines?.height = designHeight
             if let lines { out.lines[group] = lines }
             if let copy = copies[u] { out.groupCopies[group] = copy }
 
             let templates = try file.table("template")
-            // A prop's formulas see its own block, the scene's beats and the frame; drawn alone, a beat its host
+            // A cast member's formulas see its own block, the scene's beats and the frame; drawn alone, a beat its host
             // did not supply reads as 0 and is noted, as a written beat is.
             let scope = programs[name].map { program in
                 var scope = Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
@@ -564,15 +564,15 @@ enum Props {
                 scope.shots = env.breakdown?.lengths
                 return scope
             }
-            // The prop's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
+            // The cast member's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
             // in, or in the use. Made in every form, so every address a scene writes resolves; in a smaller form
             // nothing is in them.
             let fullIds = Set(try file.tables("shape").compactMap { try $0.string("id") })
-            let parts = try Props.parts(of: file, name: name, taken: fullIds)
+            let parts = try CastMembers.parts(of: file, name: name, taken: fullIds)
             let partNames = parts.map(\.name)
-            let posesWritten = try Props.poses(of: file, name: name, parts: partNames, ids: fullIds)
-            let slots = try Props.slots(of: file, name: name, parts: partNames, ids: fullIds)
-            let gesturesWritten = try Props.gestures(of: file, name: name, parts: partNames, ids: fullIds)
+            let posesWritten = try CastMembers.poses(of: file, name: name, parts: partNames, ids: fullIds)
+            let slots = try CastMembers.slots(of: file, name: name, parts: partNames, ids: fullIds)
+            let gesturesWritten = try CastMembers.gestures(of: file, name: name, parts: partNames, ids: fullIds)
             // The part each full-form shape with an `id` is in, which its pose entries' numbers are moved by.
             var shapeParts: [String: String] = [:]
             for raw in try file.tables("shape") {
@@ -597,29 +597,29 @@ enum Props {
                     d = worked as! [String: Any]
                     w = written as? [String: Any] ?? [:]
                 }
-                joints[p.name] = try Props.joint(d, at: place)
+                joints[p.name] = try CastMembers.joint(d, at: place)
                 partTables.append((p, d, w))
             }
-            // The prop's shapes, each `each` copied out where it stands.
+            // The cast member's shapes, each `each` copied out where it stands.
             var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
             let entries = try form.map { try file.table("form")?.table($0.name)?.tables("shape") ?? [] } ?? file.tables("shape")
             for (i, raw) in entries.enumerated() {
-                let place = "prop \(name): \(form.map { "form.\($0.name)." } ?? "")shape[\(i)]"
+                let place = "cast member \(name): \(form.map { "form.\($0.name)." } ?? "")shape[\(i)]"
                 var values = raw.values
                 if let like = try raw.string("like") {
                     let base = try Templates.resolve(like, in: templates) {
-                        LivenError("`\(place).like` names the template `\(like)`, which the prop's `[template]` does not have")
+                        LivenError("`\(place).like` names the template `\(like)`, which the cast member's `[template]` does not have")
                     }
                     values = deepMerge(base, values)
                     values["like"] = nil
                 }
                 for k in refused where values[k] != nil {
-                    throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `on`, `prop` or `tuck`, which belong to the scene that uses it")
+                    throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the scene that uses it")
                 }
                 if let part = values["in"] {
                     if form != nil { throw LivenError("`\(place).in`: a form has no parts; its shapes stand in the use") }
                     guard let part = part as? String, partNames.contains(part) else {
-                        throw LivenError("`\(place).in` names `\(part)`, which is no part of the prop `\(name)` (\(partNames.isEmpty ? "it has none" : "its parts: \(partNames.joined(separator: ", "))"))")
+                        throw LivenError("`\(place).in` names `\(part)`, which is no part of the cast member `\(name)` (\(partNames.isEmpty ? "it has none" : "its parts: \(partNames.joined(separator: ", "))"))")
                     }
                 }
                 try BingoValues.literal(values, at: place)
@@ -642,7 +642,7 @@ enum Props {
                 for k in 0..<(repeats?.n ?? 1) {
                     var d = whole
                     if let repeats, repeats.list != nil {
-                        d = try filled(rest, at: place, fields: repeats.values(k, source: "handed to the prop `\(name)`")) as? [String: Any] ?? [:]
+                        d = try filled(rest, at: place, fields: repeats.values(k, source: "handed to the cast member `\(name)`")) as? [String: Any] ?? [:]
                     }
                     var inner = scope
                     var copy: SceneLayout.Copy?
@@ -658,9 +658,9 @@ enum Props {
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
                     made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))
                 }
-                if made.count > BingoValues.tablesCap { throw LivenError("prop `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
+                if made.count > BingoValues.tablesCap { throw LivenError("cast member `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
             }
-            // The prop's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.
+            // The cast member's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.
             // A shape whose `shed_below` is above the height the use is drawn at is left out of it.
             var kept: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
             var shed: [String: String] = [:]
@@ -682,15 +682,15 @@ enum Props {
                 let moves = m.values["move"] as? [Any] ?? (m.values["move"].map { [$0] } ?? [])
                 named += moves.compactMap { ($0 as? [String: Any])?["along"] as? String }
                 if let id = named.first(where: { shed[$0] != nil }) {
-                    throw LivenError("`\(m.place)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(Props.written(drawnHeight!)) px tall")
+                    throw LivenError("`\(m.place)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(CastMembers.written(drawnHeight!)) px tall")
                 }
             }
             let ids = Set(kept.compactMap { $0.values["id"] as? String })
             // A part's own keys are its group's; its joint is where it stands in the part it is in, and its moves'
-            // `to` are written in the prop's space, as its joint is.
+            // `to` are written in the cast member's space, as its joint is.
             let names = ids.union(partNames)
             // The use's plays: each copies its gesture's accents onto the things they move, at the play's time and
-            // `count` times a span apart, after the accents the prop wrote there. A smaller form rests, so its plays
+            // `count` times a span apart, after the accents the cast member wrote there. A smaller form rests, so its plays
             // are noted and dropped.
             var played: [String: [[String: Any]]] = [:]
             if let play = use.values["play"] {
@@ -704,9 +704,9 @@ enum Props {
                     }
                     let c = Table(d, path: here)
                     try c.only(["gesture", "at", "count"])
-                    guard let g = try c.string("gesture") else { throw LivenError("`\(here)` needs `gesture`, the name of one of the prop's gestures") }
+                    guard let g = try c.string("gesture") else { throw LivenError("`\(here)` needs `gesture`, the name of one of the cast member's gestures") }
                     guard let written = gesturesWritten.first(where: { $0.name == g }) else {
-                        throw LivenError("\(c.here("gesture")) names `\(g)`, which is no gesture of the prop `\(name)` (\(known.isEmpty ? "it has none" : "there are: \(known.joined(separator: ", "))"))")
+                        throw LivenError("\(c.here("gesture")) names `\(g)`, which is no gesture of the cast member `\(name)` (\(known.isEmpty ? "it has none" : "there are: \(known.joined(separator: ", "))"))")
                     }
                     let count = try c.number("count", or: 1)
                     guard count == count.rounded(), (1...100).contains(count) else { throw LivenError("\(c.here("count")) is a whole number from 1 to 100") }
@@ -724,7 +724,7 @@ enum Props {
                     try BingoValues.literal(written.table.values, at: place)
                     var v = try filled(written.table.values, at: place) as? [String: Any] ?? [:]
                     if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
-                    let (accents, span) = try Props.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames))
+                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames))
                     for k in 0..<Int(count) {
                         for thing in accents.keys.sorted() {
                             for a in accents[thing]! {
@@ -741,16 +741,16 @@ enum Props {
             for (p, values, written) in partTables {
                 let up = p.parent.flatMap { joints[$0] } ?? [0, 0]
                 let j = joints[p.name]!
-                var g = Props.shifted(values, by: up, shape: false)
+                var g = CastMembers.shifted(values, by: up, shape: false)
                 g["joint"] = nil
                 g["at"] = [j[0] - up[0], j[1] - up[1]]
-                g["in"] = p.parent.map { Props.scoped($0, in: group) } ?? group
-                if let more = played[p.name] { g["accent"] = Props.appended(g["accent"], more) }
-                Props.scoping(&g, ids: names, group: group)
-                let partGroup = Props.scoped(p.name, in: group)
+                g["in"] = p.parent.map { CastMembers.scoped($0, in: group) } ?? group
+                if let more = played[p.name] { g["accent"] = CastMembers.appended(g["accent"], more) }
+                CastMembers.scoping(&g, ids: names, group: group)
+                let partGroup = CastMembers.scoped(p.name, in: group)
                 if out.groups[partGroup] != nil { throw LivenError("`\(p.table.path)`: `\(partGroup)` is already a group's name or another shape's `id`") }
                 out.groups[partGroup] = Table(g, path: p.table.path, written: written)
-                out.rigs[partGroup] = Rig(use: group, prop: name, role: .part(p.name))
+                out.rigs[partGroup] = Rig(use: group, castMember: name, role: .part(p.name))
                 if let lines { out.lines[partGroup] = lines }
             }
             // The use's poses: each entry filled and worked out as the thing it names is, and moved into the space
@@ -779,53 +779,53 @@ enum Props {
                         var v = try filled(raw, at: place) as? [String: Any] ?? [:]
                         if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
                         if let part = parts.first(where: { $0.name == key }) {
-                            v = Props.shifted(v, by: part.parent.flatMap { joints[$0] } ?? [0, 0], shape: false)
+                            v = CastMembers.shifted(v, by: part.parent.flatMap { joints[$0] } ?? [0, 0], shape: false)
                         } else if let part = shapeParts[key] {
-                            v = Props.shifted(v, by: joints[part]!, shape: true)
+                            v = CastMembers.shifted(v, by: joints[part]!, shape: true)
                         }
-                        for thing in posed(key) { entries[Props.scoped(thing, in: group)] = Table(v, path: place) }
+                        for thing in posed(key) { entries[CastMembers.scoped(thing, in: group)] = Table(v, path: place) }
                     }
-                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { Props.scoped($0, in: group) } : [])
+                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { CastMembers.scoped($0, in: group) } : [])
                 }
-                out.poses.append(UsePoses(use: group, prop: name, form: form?.name, poses: poses))
+                out.poses.append(UsePoses(use: group, castMember: name, form: form?.name, poses: poses))
             }
-            // The prop's slots: each a group of the use's at its place, in its part or the use, clipped by one of the
-            // prop's shapes where it says so. In a smaller form it is there and shows nothing.
+            // The cast member's slots: each a group of the use's at its place, in its part or the use, clipped by one of the
+            // cast member's shapes where it says so. In a smaller form it is there and shows nothing.
             for s in slots {
                 for id in [s.clip, s.after, s.before].compactMap({ $0 }) where form == nil && shed[id] != nil {
-                    throw LivenError("`\(s.table.path)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(Props.written(drawnHeight!)) px tall")
+                    throw LivenError("`\(s.table.path)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(CastMembers.written(drawnHeight!)) px tall")
                 }
                 let j = s.part.flatMap { joints[$0] } ?? [0, 0]
-                var g: [String: Any] = ["at": [s.at[0] - j[0], s.at[1] - j[1]], "in": s.part.map { Props.scoped($0, in: group) } ?? group]
-                if form != nil { g["opacity"] = 0.0 } else if let clip = s.clip { g["clip"] = Props.scoped(clip, in: group) }
-                let slotGroup = Props.scoped(s.name, in: group)
+                var g: [String: Any] = ["at": [s.at[0] - j[0], s.at[1] - j[1]], "in": s.part.map { CastMembers.scoped($0, in: group) } ?? group]
+                if form != nil { g["opacity"] = 0.0 } else if let clip = s.clip { g["clip"] = CastMembers.scoped(clip, in: group) }
+                let slotGroup = CastMembers.scoped(s.name, in: group)
                 if out.groups[slotGroup] != nil { throw LivenError("`\(s.table.path)`: `\(slotGroup)` is already a group's name or another shape's `id`") }
                 out.groups[slotGroup] = Table(g, path: s.table.path)
-                out.rigs[slotGroup] = Rig(use: group, prop: name, role: .slot(s.name))
+                out.rigs[slotGroup] = Rig(use: group, castMember: name, role: .slot(s.name))
             }
             // Where each slot stands among the use's shapes: just after or before the shape it names, else after
             // the last; a smaller form's, after its last.
             var placed: Set<String> = []
             func place(_ s: Slot) {
-                block.items.append(.slot(Props.scoped(s.name, in: group)))
+                block.items.append(.slot(CastMembers.scoped(s.name, in: group)))
                 placed.insert(s.name)
             }
             for m in kept {
                 var shape = m.values
                 let id = form == nil ? m.values["id"] as? String : nil
                 for s in slots where id != nil && s.before == id && !placed.contains(s.name) { place(s) }
-                // A picture a prop names is beside the prop, wherever the scene that uses it is.
+                // A picture a cast member names is beside the cast member, wherever the scene that uses it is.
                 if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !path.hasPrefix("/") {
                     shape["path"] = folder.appendingPathComponent(path).path
                 }
-                // A shape in a part stands in the part's space, its joint at the origin; written in the prop's.
+                // A shape in a part stands in the part's space, its joint at the origin; written in the cast member's.
                 if let part = shape["in"] as? String {
-                    shape = Props.shifted(shape, by: joints[part]!, shape: true)
-                    shape["in"] = Props.scoped(part, in: group)
+                    shape = CastMembers.shifted(shape, by: joints[part]!, shape: true)
+                    shape["in"] = CastMembers.scoped(part, in: group)
                 } else {
                     shape["in"] = group
                 }
-                // A width named by the style is the style's at the height the prop is drawn at.
+                // A width named by the style is the style's at the height the cast member is drawn at.
                 if let h = lines?.height {
                     for key in ["stroke_width", "core_width"] {
                         switch shape[key] as? String {
@@ -836,14 +836,14 @@ enum Props {
                         }
                     }
                 }
-                Props.scoping(&shape, ids: names, group: group)
+                CastMembers.scoping(&shape, ids: names, group: group)
                 if let id = m.values["id"] as? String {
                     if let more = played[id] {
-                        shape["accent"] = Props.appended(shape["accent"], more)
+                        shape["accent"] = CastMembers.appended(shape["accent"], more)
                     } else if let c = m.copy, id.hasSuffix("-\(c.index + 1)"), let more = played[String(id.dropLast("-\(c.index + 1)".count))] {
                         // A gesture names an `each` shape by the `id` it is written with, and every copy takes the
                         // accent; its `stagger` is each copy's delay by its place among the copies, so they go in turn.
-                        shape["accent"] = Props.appended(shape["accent"], more.map { a in
+                        shape["accent"] = CastMembers.appended(shape["accent"], more.map { a in
                             var a = a
                             if let s = Table.double(a.removeValue(forKey: "stagger")) { a["at"] = (Table.double(a["at"]) ?? 0) + s * Double(c.index) }
                             return a
@@ -859,14 +859,14 @@ enum Props {
                 for s in slots where id != nil && s.after == id && !placed.contains(s.name) { place(s) }
             }
             for s in slots where !placed.contains(s.name) { place(s) }
-            // The prop's name under it, where the use asks for it and is drawn 96 px tall or more.
+            // The cast member's name under it, where the use asks for it and is drawn 96 px tall or more.
             if labeled {
                 guard let word = files[name]!["label"] as? String else {
-                    throw LivenError("\(use.here("label")): the prop `\(name)` carries no `label`, the word a use's `label = true` draws")
+                    throw LivenError("\(use.here("label")): the cast member `\(name)` carries no `label`, the word a use's `label = true` draws")
                 }
                 if drawnHeight.map({ $0 >= env.style.label.least }) ?? true {
                     let scale = (Table.double(groupValues["scale"]).map(abs) ?? 1) * outer
-                    out.shapes.append(Table(Props.label(word, drawn: drawnHeight, scale: scale, below: kept.map(\.values), style: env.style, group: group),
+                    out.shapes.append(Table(CastMembers.label(word, drawn: drawnHeight, scale: scale, below: kept.map(\.values), style: env.style, group: group),
                                             path: "\(use.path).label"))
                     block.items.append(.entry(out.shapes.count - 1))
                     out.indices.append(nil)
@@ -877,7 +877,7 @@ enum Props {
             blocks.append(block)
         }
         if !out.rigs.values.contains(where: \.isSlot) { return out }
-        try Props.reorder(&out, blocks: blocks, groups: groups)
+        try CastMembers.reorder(&out, blocks: blocks, groups: groups)
         return out
     }
 
@@ -897,7 +897,7 @@ enum Props {
         return k > 0 ? k : 1
     }
 
-    /// The lowest point a shape of a prop reaches at rest, in the prop's space, from what it writes: a line's lower
+    /// The lowest point a shape of a cast member reaches at rest, in the cast member's space, from what it writes: a line's lower
     /// end, a path's lowest anchor or handle, and any other shape's box, each turned by its `tilt`. Nil for a shape
     /// that says too little to place, as one built by `op` does.
     static func lowest(_ s: [String: Any]) -> Double? {
@@ -917,7 +917,7 @@ enum Props {
         let origin: (Double, Double)
         if let at = pair(s["at"]) { origin = at } else if let c = pair(s["corner"]) { origin = (c.0 + w / 2 + px, c.1 + h / 2 + py) } else { return nil }
         let r = (Table.double(s["tilt"]) ?? 0) * .pi / 180
-        /// A point of the shape's box, about its center, in the prop's space: how far down it stands.
+        /// A point of the shape's box, about its center, in the cast member's space: how far down it stands.
         func down(_ x: Double, _ y: Double) -> Double { origin.1 + (x - px) * sin(r) + (y - py) * cos(r) }
         // A path's own points, mapped from its box to its size: the lowest a control or an end reaches.
         if s["kind"] as? String == "path", let d = s["d"] as? String, let path = try? PathData(parsing: d) {
@@ -940,17 +940,17 @@ enum Props {
         return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { down($0.0 * w / 2, $0.1 * h / 2) }.max()
     }
 
-    /// A use's label: the prop's word set, tracked and painted as the style's `[label]` says (by default in capitals,
+    /// A use's label: the cast member's word set, tracked and painted as the style's `[label]` says (by default in capitals,
     /// tracked wide, in `letter`), centered under the lowest point its shapes reach: a path's lowest point, and any
     /// other shape's box. Its type's height in the frame is read from `[label]`'s rows by the use's drawn height (by
     /// default 19 px at 240 px and up and 10 px at 96, read linearly between), stands its own height below that point,
-    /// and is written in the prop's space at `scale`, the scale the use is drawn at.
+    /// and is written in the cast member's space at `scale`, the scale the use is drawn at.
     static func label(_ word: String, drawn: Double?, scale: Double, below shapes: [[String: Any]], style: Style, group: String) -> [String: Any] {
         let rule = style.label
         let px = rule.type(at: drawn ?? 240)
         let tall = px / max(scale, 0.0001)
         var bottom = 0.0
-        for s in shapes { bottom = max(bottom, Props.lowest(s) ?? 0) }
+        for s in shapes { bottom = max(bottom, CastMembers.lowest(s) ?? 0) }
         return ["kind": "text", "text": rule.set(word), "color": rule.color, "tracking": rule.tracking, "in": group,
                 "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall]]
     }
@@ -969,7 +969,7 @@ enum Props {
     /// `$name` in `s` answered from `params`, each read as it is written (`Filler.Value.given`), through the one
     /// filler: the whole string being one `$name` gives the value itself, typed; otherwise each is replaced by its
     /// value as text, as `write` writes it. A move's params and a picture's path are filled this way.
-    static func substitute(_ s: String, _ params: [String: Any], missing: (String) -> Error, write: (Any) -> String = Props.written) throws -> Any {
+    static func substitute(_ s: String, _ params: [String: Any], missing: (String) -> Error, write: (Any) -> String = CastMembers.written) throws -> Any {
         try Filler.fill(s, params.mapValues { Filler.Value.given($0, write: write) }, missing: missing, bare: { k, _ in missing(k) })
     }
 

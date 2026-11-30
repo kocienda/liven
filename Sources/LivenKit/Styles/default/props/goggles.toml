@@ -6,7 +6,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [params]
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -20,7 +20,7 @@ tilt = -45
 color = "#c3cad3"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. One visor across both eyes, never
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. One visor across both eyes, never
 # two round lenses, so the goggles are never a pair that reads as a face.
 
 [group.case]               # the visor and its glass, about its middle

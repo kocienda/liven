@@ -155,7 +155,7 @@ id = "back-a"
 in = "folder-a"
 
 [[shape]]                      # the slot's content: a use of the built-in document, between the back and the flap
-prop = "document"
+cast-member = "document"
 id = "sheet-a"
 in = "folder-a"
 at = [0, 35]
@@ -187,7 +187,7 @@ id = "back-b"
 in = "folder-b"
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 id = "sheet-b"
 in = "folder-b"
 at = [0, 35]

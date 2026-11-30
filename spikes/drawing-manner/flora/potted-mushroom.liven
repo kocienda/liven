@@ -12,13 +12,13 @@ end = 7
 name = "tooled"
 
 [[shape]]
-prop = "potted-plant"
+cast-member = "potted-plant"
 at = [140, 140]
 size = 240
 play = [{ gesture = "sway", at = 0, count = 2 }, { gesture = "grow", at = 5 }]
 
 [[shape]]
-prop = "mushroom"
+cast-member = "mushroom"
 at = [400, 140]
 size = 240
 play = [{ gesture = "sway", at = 0, count = 2 }, { gesture = "grow", at = 5 }]
@@ -26,21 +26,21 @@ play = [{ gesture = "sway", at = 0, count = 2 }, { gesture = "grow", at = 5 }]
 # The small and mark forms
 
 [[shape]]
-prop = "potted-plant"
+cast-member = "potted-plant"
 at = [580, 90]
 size = 48
 
 [[shape]]
-prop = "potted-plant"
+cast-member = "potted-plant"
 at = [650, 90]
 size = 24
 
 [[shape]]
-prop = "mushroom"
+cast-member = "mushroom"
 at = [580, 190]
 size = 48
 
 [[shape]]
-prop = "mushroom"
+cast-member = "mushroom"
 at = [650, 190]
 size = 24

@@ -14,7 +14,7 @@ color = "letter"
 size = [400, 22]
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 at = [360, 540]
 
 [[shape]]
@@ -23,7 +23,7 @@ text = "ROOSTER"
 at = [360, 800]
 
 [[shape]]
-prop = "sun"
+cast-member = "sun"
 at = [800, 520]
 
 [[shape]]
@@ -32,7 +32,7 @@ text = "SUN"
 at = [800, 800]
 
 [[shape]]
-prop = "sunflower"
+cast-member = "sunflower"
 at = [1230, 400]
 
 [[shape]]
@@ -41,7 +41,7 @@ text = "SUNFLOWER"
 at = [1230, 800]
 
 [[shape]]
-prop = "neighbor"
+cast-member = "neighbor"
 at = [1640, 520]
 
 [[shape]]

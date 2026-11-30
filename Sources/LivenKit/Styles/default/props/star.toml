@@ -7,7 +7,7 @@ lines = "scale"            # no line to follow, but a radius follows the scale o
 [params]
 paint = "yellow"           # the star's paint, its one signal color
 
-[template.star]            # the star, written in the prop's own 240 × 240 space
+[template.star]            # the star, written in the cast member's own 240 × 240 space
 kind = "path"
 color = "$paint"
 shadow = false
@@ -16,7 +16,7 @@ at = [0, 0]
 size = [240, 240]
 d = "M 120 12 L 147 90.8 L 230.3 92.2 L 163.7 142.2 L 188.2 221.8 L 120 174 L 51.8 221.8 L 76.3 142.2 L 9.7 92.2 L 93 90.8 Z"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole star, so a pulse swells it all
 joint = [0, 0]

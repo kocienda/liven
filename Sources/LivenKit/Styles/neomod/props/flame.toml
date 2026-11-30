@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a flame, in the prop's own space
+[template.piece]           # a flame, in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -34,7 +34,7 @@ fill = false
 stroke = "red-shine"
 cap = "round"
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The flame stands on its foot; the inner
+# ---- the rig, in the cast member's own space, the box's center at the origin. The flame stands on its foot; the inner
 # flame is jointed there too, inside the outer, so it leans with it and stretches up from it.
 
 [group.mark]               # the outer flame, jointed at its foot

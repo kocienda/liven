@@ -12,7 +12,7 @@ name = "tooled"
 # ---- at 240
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 id = "folder"
 at = [630, 390]
 size = 240
@@ -32,7 +32,7 @@ at = 2.6
 dur = 0.6
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 id = "letter"
 in = "folder/inside"
 at = [0, 0]
@@ -43,7 +43,7 @@ move = [
 ]
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 id = "lock"
 at = [1290, 390]
 size = 240
@@ -65,33 +65,33 @@ dur = 0.6
 # ---- at 96, 48 and 24, resting
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 at = [450, 840]
 size = 96
 label = true
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 at = [600, 820]
 size = 48
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 at = [690, 820]
 size = 24
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1110, 840]
 size = 96
 label = true
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1260, 820]
 size = 48
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1350, 820]
 size = 24

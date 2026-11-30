@@ -10,7 +10,7 @@ lines = "scale"
 # turned forward, and a little pointed tail shows at the back; all of them are steel, and the far legs graphite,
 # behind the near ones. The eye is a graphite dot.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the turtle. Each leg turns at its top, under the rim, its foot 32 below; the
 # head turns at the root of the neck, under the front of the shell, and the tail at the back of it. The legs, the
 # head and the tail are drawn behind the shell and the rim, so a leg drawn up into the shell goes in under it.

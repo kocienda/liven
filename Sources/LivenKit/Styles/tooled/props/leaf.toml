@@ -32,7 +32,7 @@ stroke = "line"
 stroke_width = "fine"
 cap = "round"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the stalk and the whole leaf, at its foot
 joint = [0, 266]

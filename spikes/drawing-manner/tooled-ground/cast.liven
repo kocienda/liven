@@ -23,7 +23,7 @@ size = [1200, 64]
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 label = true
 size = 240
 at = "= [280, 420] + grid(7, [340, 400])"

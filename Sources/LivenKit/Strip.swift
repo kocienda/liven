@@ -91,6 +91,6 @@ public enum Strip {
     /// A frame's time as the strip writes it under the frame: `1.25 s`, `2 s`.
     public static func label(_ t: Double) -> String {
         let hundredths = (t * 100).rounded() / 100
-        return "\(Props.written(hundredths)) s"
+        return "\(CastMembers.written(hundredths)) s"
     }
 }

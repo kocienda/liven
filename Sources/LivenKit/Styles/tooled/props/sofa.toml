@@ -14,7 +14,7 @@ stroke = "line"
 stroke_width = "line"
 radius = 4
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The sofa is one piece.
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The sofa is one piece.
 
 [group.mark]               # the whole sofa, about the box's center
 joint = [0, 0]

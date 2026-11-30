@@ -45,7 +45,7 @@ color = "hide"
 stroke = "line"
 stroke_width = "detail"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each lamp is a part of its own,
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. Each lamp is a part of its own,
 # which `blink` dims and lights in turn.
 
 [group.case]               # the cabinet and its units, about its middle

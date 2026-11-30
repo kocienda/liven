@@ -1,7 +1,7 @@
 // The State control at the head of the canvas: a choice of Rest and the scene's states (`StateChoice`), and, while a
 // state is chosen, a band in the go markers' tint carrying the state's name and saying that what is changed is kept
 // in it. Beside the choice, a pull-down of the state commands: New State…, Rename State…, Delete State… and Add Go to
-// This State, the last three for the state chosen. A prop's window, a pile's and a `.json` scene's have none.
+// This State, the last three for the state chosen. A cast member's window, a pile's and a `.json` scene's have none.
 
 import AppKit
 import LivenAppCore

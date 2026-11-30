@@ -21,19 +21,19 @@ size = [900, 44]
 
 [[shape]]
 each = "animals"
-prop = "$item"
+cast-member = "$item"
 at = ["= 270 + i * 450", 480]
 size = 240
 label = true
 
 [[shape]]
 each = "animals"
-prop = "$item"
+cast-member = "$item"
 at = ["= 220 + i * 450", 780]
 size = 48
 
 [[shape]]
 each = "animals"
-prop = "$item"
+cast-member = "$item"
 at = ["= 320 + i * 450", 780]
 size = 24

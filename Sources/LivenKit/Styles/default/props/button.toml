@@ -19,7 +19,7 @@ font = "IBMPlexSans-Bold"
 tracking = 40
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the button across its middle
 
 [group.board]              # the cap and its word, which `press` sinks onto the side
 joint = [0, 0]
@@ -46,7 +46,7 @@ span = 0.4
 board = { at = 0, dur = 0.4, by = [0, 10] }
 
 # ---- the side under the cap, the cap, and its word. The side is the cap's own shape set lower, touching it with no
-# ground between, at the prop's root so `press` sinks the cap onto it: the button's depth, since Default has no shadow.
+# ground between, at the cast member's root so `press` sinks the cap onto it: the button's depth, since Default has no shadow.
 
 [[shape]]
 id = "lip"

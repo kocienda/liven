@@ -1,4 +1,4 @@
-// The Cast, the sidebar's second tab: the members a scene can put on screen, props, pictures and fonts, in three parts.
+// The Cast, the sidebar's second tab: the members a scene can put on screen, cast members, pictures and fonts, in three parts.
 // "This Scene" is what stands beside the open scene (`Cast.members(of:)`); "Shared" is the library folder's
 // (`Library.members`); "Built In" is the cast of the scene's style, its style folder's `props/` and then the
 // fallback styles' Liven carries, less any This Scene has its own of by name (`Cast.builtIns(besides:styles:)`),
@@ -55,7 +55,7 @@ final class LibraryPanel: NSView {
 
     /// A line for the window's bar: what a copy left behind, or that there was nothing to do.
     var onNotice: (String) -> Void = { _ in }
-    /// A prop to add to the scene at the center of its frame: a double-click on one of Shared or Built In, or Insert
+    /// A cast member to add to the scene at the center of its frame: a double-click on one of Shared or Built In, or Insert
     /// in Scene.
     var onInsert: (URL) -> Void = { _ in }
     /// A picture to add to the scene at the center of its frame: a double-click on one, or Insert in Scene.
@@ -63,7 +63,7 @@ final class LibraryPanel: NSView {
     /// A font to use in the scene: a double-click on one, or Insert in Scene. A lone text shape selected is set in
     /// it, and otherwise a line of text in it is added.
     var onInsertFont: (URL) -> Void = { _ in }
-    /// A prop to open in a window of its own, and whether it is the scene's own: Edit Prop from a prop's menu, or
+    /// A cast member to open in a window of its own, and whether it is the scene's own: Edit Cast Member from a cast member's menu, or
     /// a double-click on one of This Scene.
     var onEdit: (URL, Bool) -> Void = { _, _ in }
     /// A picture's rename, to be made as one undo step of the window's document.
@@ -222,7 +222,7 @@ final class LibraryPanel: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// The scene the window shows and the style it names: whose folder is This Scene, and what a prop's picture
+    /// The scene the window shows and the style it names: whose folder is This Scene, and what a cast member's picture
     /// is drawn in.
     func show(scene: URL?, style: String?) {
         guard scene != self.scene || style != self.style else { return }
@@ -335,16 +335,16 @@ final class LibraryPanel: NSView {
 
     /// New Cast Member… from a part's head: the starter written into its `props/` and opened, as the scene's own
     /// where the part is the Internal Cast.
-    private func newProp(in part: Part) {
+    private func newCastMember(in part: Part) {
         guard let props = propsFolder(of: part) else { return }
-        (NSApp.delegate as? AppDelegate)?.newProp(in: props, scene: part == .scene ? scene : nil, part: part.title)
+        (NSApp.delegate as? AppDelegate)?.newCastMember(in: props, scene: part == .scene ? scene : nil, part: part.title)
     }
 
-    /// A double-click on a member: the scene's own prop is opened, and any other is put in the scene.
+    /// A double-click on a member: the scene's own cast member is opened, and any other is put in the scene.
     private func open(_ entry: CastEntry) {
         switch (entry.member.kind, entry.part) {
-        case (.prop, .scene): onEdit(entry.member.file, true)
-        case (.prop, .shared), (.prop, .builtIn): onInsert(entry.member.file)
+        case (.castMember, .scene): onEdit(entry.member.file, true)
+        case (.castMember, .shared), (.castMember, .builtIn): onInsert(entry.member.file)
         case (.picture, _): onInsertPicture(entry.member.file)
         case (.font, _): onInsertFont(entry.member.file)
         }
@@ -406,9 +406,9 @@ final class LibraryPanel: NSView {
         let key: String
         let draw: (LibraryPictures.Size) -> CGImage?
         switch member.kind {
-        case .prop:
-            key = "prop \(file.path) \(style ?? "")"
-            draw = { LibraryPictures.prop(file, style: style, styles: styles, behaviors: behaviors, bingo: bingo, size: $0) }
+        case .castMember:
+            key = "castMember \(file.path) \(style ?? "")"
+            draw = { LibraryPictures.castMember(file, style: style, styles: styles, behaviors: behaviors, bingo: bingo, size: $0) }
         case .picture:
             key = "picture \(file.path)"
             draw = { LibraryPictures.picture(file, size: $0) }
@@ -492,13 +492,13 @@ final class LibraryPanel: NSView {
         }
     }
 
-    /// An SVG drawing dropped on a part: converted into paths and written into the part's `props/` as a prop.
+    /// An SVG drawing dropped on a part: converted into paths and written into the part's `props/` as a cast member.
     private func importDrawing(_ file: URL, into props: URL, part: Part) -> Bool {
         switch Dropping.onPanel(drawing: file, intoProps: props, part: part.title) {
         case .nothing(let why):
             onNotice(why)
             return false
-        case .prop(let text, let to, let report):
+        case .castMember(let text, let to, let report):
             do {
                 try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
                 try text.write(to: to, atomically: true, encoding: .utf8)
@@ -569,7 +569,7 @@ final class LibraryPanel: NSView {
         // A built-in is Liven's own: there is no file to edit, rename, note or trash.
         guard item.part != .builtIn else { return menu }
         switch member.kind {
-        case .prop: add("Edit Cast Member", #selector(editProp(_:)))
+        case .castMember: add("Edit Cast Member", #selector(editCastMember(_:)))
         case .picture: add("Rename…", #selector(rename(_:)))
         case .font: break
         }
@@ -580,7 +580,7 @@ final class LibraryPanel: NSView {
             // Offered only where Shared has a member of the name and a file of it differs from the scene's.
             add("Update from External Cast", #selector(updateFromShared(_:)), enabled: update(member) != nil)
         }
-        if member.kind != .prop {
+        if member.kind != .castMember {
             menu.addItem(.separator())
             add("Move to Trash…", #selector(moveToTrash(_:)))
         }
@@ -592,13 +592,13 @@ final class LibraryPanel: NSView {
     @objc private func insertInScene(_ sender: NSMenuItem) {
         guard let member = member(of: sender)?.member else { return }
         switch member.kind {
-        case .prop: onInsert(member.file)
+        case .castMember: onInsert(member.file)
         case .picture: onInsertPicture(member.file)
         case .font: onInsertFont(member.file)
         }
     }
 
-    @objc private func editProp(_ sender: NSMenuItem) {
+    @objc private func editCastMember(_ sender: NSMenuItem) {
         if let item = member(of: sender) { onEdit(item.member.file, item.part == .scene) }
     }
 
@@ -677,7 +677,7 @@ final class LibraryPanel: NSView {
         let left: [String]
         let perform: () throws -> Void
 
-        init(_ copy: PropCopy) {
+        init(_ copy: CastMemberCopy) {
             isCurrent = copy.isCurrent
             differing = copy.differing
             left = copy.left
@@ -696,19 +696,19 @@ final class LibraryPanel: NSView {
     private func update(_ member: CastMember) -> Copying? {
         guard let library else { return nil }
         switch member.kind {
-        case .prop: return ((try? library.update(member.file)) ?? nil).map(Copying.init)
+        case .castMember: return ((try? library.update(member.file)) ?? nil).map(Copying.init)
         case .picture: return ((try? library.update(picture: member.file)) ?? nil).map(Copying.init)
         case .font: return ((try? library.update(font: member.file)) ?? nil).map(Copying.init)
         }
     }
 
-    /// Add to Shared: the scene's member copied into the library, a prop with the pictures it names and a picture
+    /// Add to Shared: the scene's member copied into the library, a cast member with the pictures it names and a picture
     /// with its note, asking first where a file there differs.
     @objc private func addToShared(_ sender: NSMenuItem) {
         guard let member = member(of: sender)?.member, let library else { return }
         copy(named: member.name, current: "The External Cast's `%@` is already the same.", question: "Replace `%@` in the External Cast?", done: "Added `%@` to the External Cast") {
             switch member.kind {
-            case .prop: return Copying(try library.add(member.file))
+            case .castMember: return Copying(try library.add(member.file))
             case .picture: return Copying(try library.add(picture: member.file))
             case .font: return Copying(try library.add(font: member.file))
             }
@@ -762,7 +762,7 @@ extension LibraryPanel: NSCollectionViewDataSource, NSCollectionViewDelegateFlow
         // The Built-In Cast is Liven's own: nothing is made in it. Make Cast for Script… is the Internal Cast's.
         head.show(part: section.opensPart ? part.title : nil, new: section.opensPart && part != .builtIn,
                   script: section.opensPart && part == .scene, group: section.title)
-        head.onNew = { [weak self] in self?.newProp(in: part) }
+        head.onNew = { [weak self] in self?.newCastMember(in: part) }
         return view
     }
 

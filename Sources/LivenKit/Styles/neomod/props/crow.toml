@@ -10,7 +10,7 @@ lines = "scale"
 # near and `graphite` far. Its eye is cream under a lid half down, the people's deadpan, and its head rests cocked
 # up at the neck. The far wing is a `steel` fan behind the body. Every part casts the one hard shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift the whole bird. A part stands at its joint: the tail at its root under the rump, the legs at the
 # hips, both wings at the shoulder, the head at the neck's foot, the eyes on the head, the lower half of the beak
 # (`mouth`) at the gape, so it opens and the upper half stays. The far wing, the tail and the legs are drawn behind

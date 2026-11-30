@@ -9,7 +9,7 @@ lines = "scale"
 # brown trousers and graphite shoes turned out, standing with both hands on the hips and the feet apart. Flat
 # pieces parted by the gap; the face, neck and hands take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the
+# Every number is in the cast member's own 240 × 240 box centered on the origin. A part stands at its joint: the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
 # at (0, -36). An arm is written hanging straight down and its rest `tilt`s set it. A sleeve grows out of the
 # sweater's shoulder, the same color, so the two read as one garment and the arm swings from inside it; a

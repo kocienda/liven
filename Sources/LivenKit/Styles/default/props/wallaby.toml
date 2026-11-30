@@ -5,13 +5,13 @@ height = 240
 lines = "scale"
 
 # The wallaby in Default: a true silhouette in profile, facing right, upright on its hind legs with its long tail
-# behind it on the ground as a prop. An amber-dark body cut as a pear leaning forward, heavy at the haunch, a small head
+# behind it on the ground as a cast member. An amber-dark body cut as a pear leaning forward, heavy at the haunch, a small head
 # on top with two tall ears, a short forearm held at the chest. The near hind leg is amber-dark, its thigh a round haunch
 # over the body and its shin running down and back to the heel, the long foot flat forward along the ground; the
 # far leg and the far ear are graphite, behind the body. A paper chest is the one accent. The face is plain but
 # present: a graphite eye and nose.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the haunch, so a crouch squashes the wallaby onto its feet without lifting them, and a hop
 # lifts and leans the whole animal. Each leg turns at the hip and each shin at the knee, the foot on the shin; the
 # tail turns at its root under the haunch, the head at the neck, the ears on the head.

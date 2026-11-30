@@ -16,7 +16,7 @@ lines = "scale"
 # jointed at its base and the berries another, so `sway` leans it from the ground and the berries with it a beat
 # behind, and `grow` rises from the foot.
 
-[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
+[template.piece]           # a piece, written in the 240 box: the cast member's own space plus 120
 kind = "path"
 box = [240, 240]
 size = [240, 240]
@@ -39,7 +39,7 @@ stroke = "line"
 stroke_width = "detail"
 size = 9
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.crown]              # the mound, and the whole bush, at its base on the ground
 joint = [0, 114]

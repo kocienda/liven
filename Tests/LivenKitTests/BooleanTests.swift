@@ -129,7 +129,7 @@ final class BooleanTests: XCTestCase {
                        "`shape[3].move.along` names `made`, a path built by `op`: a move travels along a path written with `d`")
     }
 
-    // MARK: In a group and a prop
+    // MARK: In a group and a cast member
 
     /// The bytes of the frame at `t`.
     private func bytes(_ d: Drawing, _ t: Double = 0) throws -> Data {
@@ -156,14 +156,14 @@ final class BooleanTests: XCTestCase {
         XCTAssertEqual(px(Int(bx.rounded()), Int(by.rounded())), ground(Int(bx.rounded()), Int(by.rounded())))
     }
 
-    func testAnOpPathInAPropUse() throws {
+    func testAnOpPathInACastMemberUse() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-op-\(UUID().uuidString)").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         // Two squares that overlap in the middle; `exclude` keeps their two ends and leaves the middle out.
-        let prop = operand("a", at: "[-30, 0]") + operand("b", at: "[30, 0]") + result("exclude", "[\"a\", \"b\"]")
-        try prop.write(to: folder.appendingPathComponent("props/tile.toml"), atomically: true, encoding: .utf8)
-        let text = "size = [400, 300]\nend = 5\n\n[[shape]]\nprop = \"tile\"\nat = [100, 150]\n\n[[shape]]\nprop = \"tile\"\nat = [300, 150]\n"
+        let castMember = operand("a", at: "[-30, 0]") + operand("b", at: "[30, 0]") + result("exclude", "[\"a\", \"b\"]")
+        try castMember.write(to: folder.appendingPathComponent("props/tile.toml"), atomically: true, encoding: .utf8)
+        let text = "size = [400, 300]\nend = 5\n\n[[shape]]\ncast-member = \"tile\"\nat = [100, 150]\n\n[[shape]]\ncast-member = \"tile\"\nat = [300, 150]\n"
         let d = try loadDrawing(text: text, at: folder.appendingPathComponent("scene.toml"))
         let px = try pixels(d, 0), ground = try pixels(try scene(""), 0)
         for x in [100, 300] {

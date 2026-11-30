@@ -137,11 +137,11 @@ final class CopiesTests: XCTestCase {
         XCTAssertEqual(unnamed.map(\.name), ["disc", "disc #1", "disc #2"])
     }
 
-    func testTheFireworksPropFoldsBothRings() throws {
+    func testTheFireworksCastMemberFoldsBothRings() throws {
         let examples = package.appendingPathComponent("Examples")
-        let prop = examples.appendingPathComponent("props/firework.toml")
-        let s = try loadDrawing(prop: prop, scene: examples.appendingPathComponent("fireworks.liven"), use: "shape[0]")
-        let rows = TimelineRows.make(s.schedule, file: try SceneFile(contentsOf: prop))
+        let castMember = examples.appendingPathComponent("props/firework.toml")
+        let s = try loadDrawing(castMember: castMember, scene: examples.appendingPathComponent("fireworks.liven"), use: "shape[0]")
+        let rows = TimelineRows.make(s.schedule, file: try SceneFile(contentsOf: castMember))
         XCTAssertEqual(rows.count, 2 + 1 + 16 + 1 + 8)
         let outer = try XCTUnwrap(rows.firstIndex { $0.name == "outer-spark" })
         XCTAssertEqual(rows[outer].address, "shape[2]")

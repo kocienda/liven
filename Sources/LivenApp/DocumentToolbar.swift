@@ -28,13 +28,13 @@ import LivenKit
         toolbar.autosavesConfiguration = true
         toolbar.displayMode = .iconOnly
         // Insert's items stand in the middle of the bar, as Keynote's do; the title takes the space to their left.
-        toolbar.centeredItemIdentifiers = Set([Item.shape, .path, .text, .symbol, .picture, .prop].map(\.id))
+        toolbar.centeredItemIdentifiers = Set([Item.shape, .path, .text, .symbol, .picture, .castMember].map(\.id))
         return toolbar
     }
 
     private enum Item: String, CaseIterable {
         // The Control Panel keeps the identifier Play had, so an arrangement saved with Play shows the Control Panel.
-        case sidebar, controlPanel = "play", shape, path, text, symbol, picture, prop, dayNight, inspector
+        case sidebar, controlPanel = "play", shape, path, text, symbol, picture, castMember, dayNight, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
@@ -47,7 +47,7 @@ import LivenKit
             case .text: return "Text"
             case .symbol: return "Symbol"
             case .picture: return "Picture"
-            case .prop: return "Cast Member"
+            case .castMember: return "Cast Member"
             case .dayNight: return "Day and Night"
             case .inspector: return "Property Inspector"
             }
@@ -62,7 +62,7 @@ import LivenKit
             case .text: return "Insert text"
             case .symbol: return "Insert an SF Symbol"
             case .picture: return "Insert a picture"
-            case .prop: return "Insert a sprite of a cast member"
+            case .castMember: return "Insert a sprite of a cast member"
             case .dayNight: return "Switch the style to its twin, day to night or night to day"
             case .inspector: return "Show or hide the Property Inspector"
             }
@@ -74,7 +74,7 @@ import LivenKit
             case .controlPanel: return "play.fill"
             case .shape: return "square.on.circle"
             case .path, .text, .symbol, .picture: return Inserting.symbol(rawValue)
-            case .prop: return "shippingbox"
+            case .castMember: return "shippingbox"
             case .dayNight: return "moon"
             case .inspector: return "sidebar.right"
             }
@@ -83,7 +83,7 @@ import LivenKit
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
-        [Item.sidebar.id, Item.controlPanel.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
+        [Item.sidebar.id, Item.controlPanel.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.castMember.id,
          .flexibleSpace, Item.dayNight.id, Item.inspector.id]
     }
 
@@ -117,9 +117,9 @@ import LivenKit
                 // Enabled while any of its kinds is: their items are validated one by one as the menu opens.
                 menu.items.contains { validate(Self.probe($0.action, $0.representedObject)) }
             }
-        case .prop:
-            made = PropPullDown(id, symbol: item.symbol, label: item.label) { [validate] in
-                validate(Self.probe(#selector(DocumentWindowController.insertProp(_:) as (DocumentWindowController) -> (Any?) -> Void), nil))
+        case .castMember:
+            made = CastMemberPullDown(id, symbol: item.symbol, label: item.label) { [validate] in
+                validate(Self.probe(#selector(DocumentWindowController.insertCastMember(_:) as (DocumentWindowController) -> (Any?) -> Void), nil))
             }
         }
         made.label = item.label
@@ -221,10 +221,10 @@ import LivenKit
         override func validate() { isEnabled = offered() }
     }
 
-    /// The Prop pull-down: a pull-down button of its own, whose menu is filled as it opens with the props of its
+    /// The Cast Member pull-down: a pull-down button of its own, whose menu is filled as it opens with the cast members of its
     /// window's scene. A toolbar's menu item cannot be: one whose menu is filled by its delegate never opens, and one
     /// filled ahead holds a list gone stale by the time it is opened.
-    final class PropPullDown: NSToolbarItem, NSMenuDelegate {
+    final class CastMemberPullDown: NSToolbarItem, NSMenuDelegate {
         private let offered: () -> Bool
         private let button = NSPopUpButton(frame: .zero, pullsDown: true)
 
@@ -247,7 +247,7 @@ import LivenKit
         func menuNeedsUpdate(_ menu: NSMenu) {
             while menu.items.count > 1 { menu.removeItem(at: 1) }
             let scene = (button.window?.windowController?.document as? NSDocument)?.fileURL
-            PropMenu.items(for: scene).forEach(menu.addItem)
+            CastMemberMenu.items(for: scene).forEach(menu.addItem)
         }
 
         override func validate() {

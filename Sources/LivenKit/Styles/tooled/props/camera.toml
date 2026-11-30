@@ -24,7 +24,7 @@ cap = "round"
 stroke = "cream"
 stroke_width = "line"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. `snap` presses the shutter and
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. `snap` presses the shutter and
 # the glass flashes once.
 
 [group.case]               # the body and its hump, about the body's middle

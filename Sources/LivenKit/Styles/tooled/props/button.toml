@@ -16,8 +16,8 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle.
-# The side stands at the prop's root, under the cap, so `press` sinks the cap onto it.
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the button across its middle.
+# The side stands at the cast member's root, under the cap, so `press` sinks the cap onto it.
 
 [group.board]              # the cap and its label
 joint = [0, -8]

@@ -4,7 +4,7 @@ label = "warning"
 height = 240
 lines = "scale"            # no line to follow, but a radius follows the scale only with this
 
-[template.board]           # the triangle, written in the prop's own 240 × 240 space
+[template.board]           # the triangle, written in the cast member's own 240 × 240 space
 kind = "path"
 color = "amber"
 shadow = false
@@ -22,7 +22,7 @@ kind = "disc"
 color = "graphite"
 shadow = false
 
-# ---- the rig, in the prop's own space, the triangle's box centered on the origin
+# ---- the rig, in the cast member's own space, the triangle's box centered on the origin
 
 [group.board]              # the triangle
 joint = [0, 0]

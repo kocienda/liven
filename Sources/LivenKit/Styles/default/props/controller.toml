@@ -6,7 +6,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [params]
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -19,7 +19,7 @@ color = "blue"
 shadow = false
 size = 22
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
 # diamond of buttons on the right are different things, so the controller is never a mirrored pair.
 
 [group.case]               # the body, its grips and the pills, about its middle

@@ -43,7 +43,7 @@ radius = 4.5
 tilt = -45
 color = "blue-shine"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the horn, its rim, its grip and its mouthpiece, about the middle of the horn
 joint = [-30, -5]

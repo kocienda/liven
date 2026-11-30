@@ -3,7 +3,7 @@ import Foundation
 /// A scene's `[[shape]] take = "<name>"`: a group or a named shape of a file the scene refers to, put on the Stage
 /// as a group at the entry's place, holding what that file writes there. What is taken is the referred file's, so
 /// it has no address in the scene; the take itself is the entry's, and edited there.
-extension Props {
+extension CastMembers {
     /// What a take entry may hold: the name it takes, a name for its group, and a group's keys.
     static let takeKeys = ["take", "id"] + Scene.groupKeys
     /// What a taken thing may not say: it is taken as it is written, so nothing worked out, copied or simulated.
@@ -112,7 +112,7 @@ extension Props {
             let names = ids.union(nested)
             // The names the taken things may name: their own, and the group taken.
             let own = names.union([name])
-            func renamed(_ up: String) -> String { up == name ? group : Props.scoped(up, in: group) }
+            func renamed(_ up: String) -> String { up == name ? group : CastMembers.scoped(up, in: group) }
 
             func check(_ d: [String: Any], at here: String) throws {
                 for k in untakeable where d[k] != nil {
@@ -140,8 +140,8 @@ extension Props {
                 var d = written[g] as? [String: Any] ?? [:]
                 try check(d, at: here)
                 if let up = d["in"] as? String { d["in"] = renamed(up) }
-                Props.scoping(&d, ids: names, group: group)
-                let full = Props.scoped(g, in: group)
+                CastMembers.scoping(&d, ids: names, group: group)
+                let full = CastMembers.scoped(g, in: group)
                 if out.groups[full] != nil { throw LivenError("`\(here)`: `\(full)` is already a group's name or another shape's `id`") }
                 out.groups[full] = Table(d, path: here)
                 out.taken.insert(full)
@@ -155,7 +155,7 @@ extension Props {
                 if d["kind"] as? String == "picture", let path = d["path"] as? String, !path.hasPrefix("/") {
                     d["path"] = folder.appendingPathComponent(path).path
                 }
-                Props.scoping(&d, ids: names, group: group)
+                CastMembers.scoping(&d, ids: names, group: group)
                 result.append(Table(d, path: here))
                 resultCopies.append(nil)
                 indices.append(t.index)

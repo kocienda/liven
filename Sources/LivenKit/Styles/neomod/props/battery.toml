@@ -22,7 +22,7 @@ radius = 6
 shadow = false
 color = { stops = [[0, "#3a8a58"], [0.5, "#8ee8a8"], [1, "#3a8a58"]], angle = 90 }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cell across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the cell across its middle
 
 [group.board]              # the cell, its nub and its well, and the fill in it
 joint = [0, 0]

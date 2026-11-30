@@ -19,13 +19,13 @@ extension Scene {
     }
 
     /// The name a read reaches, as the scene knows it: the formula's group copy renames it, a copy appends `-<k+1>`,
-    /// and a prop's use holds it (`<use>/<name>`). `base` is the same with no copy, for counting a thing's copies.
+    /// and a cast member's use holds it (`<use>/<name>`). `base` is the same with no copy, for counting a thing's copies.
     func lookup(_ name: String, copy: Int?, for kept: Bingo.Kept) -> (base: String, thing: Target?) {
         // A breakdown's shot scoped its names before the copies were made, so a copy's renames are keyed by the
         // scoped name; and a name of another shot, `<shot>/<name>`, is read as written.
         if let breakdown = env.breakdown, let ns = kept.namespace, breakdown.shotIndex(ofGroup: ns) != nil {
-            let scoped = Props.scoped(name, in: ns)
-            let renamed = kept.renames[scoped] ?? kept.renames[name].map { Props.scoped($0, in: ns) } ?? scoped
+            let scoped = CastMembers.scoped(name, in: ns)
+            let renamed = kept.renames[scoped] ?? kept.renames[name].map { CastMembers.scoped($0, in: ns) } ?? scoped
             let key = copy.map { "\(renamed)-\($0 + 1)" } ?? renamed
             if named[key] == nil, name.contains("/") {
                 let asWritten = kept.renames[name] ?? name
@@ -35,8 +35,8 @@ extension Scene {
         }
         let renamed = kept.renames[name] ?? name
         let local = copy.map { "\(renamed)-\($0 + 1)" } ?? renamed
-        let key = kept.namespace.map { Props.scoped(local, in: $0) } ?? local
-        let base = kept.namespace.map { Props.scoped(renamed, in: $0) } ?? renamed
+        let key = kept.namespace.map { CastMembers.scoped(local, in: $0) } ?? local
+        let base = kept.namespace.map { CastMembers.scoped(renamed, in: $0) } ?? renamed
         return (base, named[key])
     }
 
@@ -179,11 +179,11 @@ extension Scene {
         "`\(name)` is a group, which has no size: it is sized by `scale`"
     }
 
-    /// The refusal of an outline reader's thing that gives no outline: a group, a prop's use, or a kind that is not
+    /// The refusal of an outline reader's thing that gives no outline: a group, a cast member's use, or a kind that is not
     /// drawn by one. `kind` is nil for a group.
     static func hasNoOutline(_ what: String, _ name: String, kind: String?) -> String {
-        let thing = kind.map { "a `\($0)`" } ?? "a group or a prop's use"
-        return "`\(what)('\(name)', …)`: `\(name)` is \(thing), which has no outline: a `path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star` has one, and a shape inside a prop's use is read as `<use>/<id>`"
+        let thing = kind.map { "a `\($0)`" } ?? "a group or a cast member's use"
+        return "`\(what)('\(name)', …)`: `\(name)` is \(thing), which has no outline: a `path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star` has one, and a shape inside a cast member's use is read as `<use>/<id>`"
     }
 
     /// Whether `x` gives an outline an outline reader can measure, the refusal's words where it does not.

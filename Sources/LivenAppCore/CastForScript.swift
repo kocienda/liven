@@ -1,6 +1,6 @@
 // Make Cast for Script…: one prepared prompt sent in a scene's own conversation, which asks the assistant to list
 // the things a script names and say which the cast already has, and, once the user confirms the list, to draw
-// each missing member as a prop beside the scene, one at a time, by the loop a member is drawn by. The scene's
+// each missing member as a cast member beside the scene, one at a time, by the loop a member is drawn by. The scene's
 // own file is not changed by the job. What the script is comes from the scene: the text `[narration].script`
 // names, else the lines of the words file beside it, else a file the user chooses, read as a script attached to
 // the prompt is, which changes nothing in `[narration]`. A script may say its own cast in HTML comments, which the

@@ -10,7 +10,7 @@ lines = "scale"
 # by the gap, brown shorts parted from the hem by the gap, bare legs, paper sneakers touching the legs, standing
 # square with the arms hung out a little. Its face, neck, hands and legs take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the boy's. The head's shapes
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the boy's. The head's shapes
 # are the shared head's numbers drawn 40 lower (`head-cut` stands at [0, 40]); the parts stand at their joints:
 # the shoulders at (±32, 20), the elbows 30 below, the hands' sockets 26 below that, the hips at (±12, 66), the
 # knees at (±12, 86), the ankles at (±12, 105), the neck at (0, 4). A leg is a thigh, a shin and a foot: the thigh

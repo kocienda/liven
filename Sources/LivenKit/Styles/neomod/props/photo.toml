@@ -43,7 +43,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The print stands level on its
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The print stands level on its
 # foot, and its picture with it.
 
 [group.board]              # the print and the window its picture fills

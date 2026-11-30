@@ -39,7 +39,7 @@ size = [28, 46]
 like = "petal"
 d = "M 28 0 C 54 44 52 96 28 130 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the whole plant, at its foot
 joint = [0, 114]

@@ -14,7 +14,7 @@ lines = "scale"
 # turned. Every part casts the one hard shadow straight down, afloat as on the ground: the shadow is the enamel
 # standing off the panel, not a shadow on the water.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can tip or lift the whole fish; it turns at its middle. The tail turns at the root of the tail fin, the
 # pectoral fin (`fin`) at its root on the side, the eyes on the head.
 #

@@ -73,7 +73,7 @@ size = [220, 28]
 [[shape]]
 in = "row"
 each = "people"
-prop = "$item"
+cast-member = "$item"
 with = { skin = "$role" }
 at = ["= 470 + i * 220", 0]
 size = 240
@@ -81,7 +81,7 @@ size = 240
 [[shape]]
 in = "row"
 each = "small"
-prop = "$item"
+cast-member = "$item"
 with = { skin = "$role" }
 at = ["= 1580 + i * 80", 40]
 size = 48
@@ -89,7 +89,7 @@ size = 48
 [[shape]]
 in = "row"
 each = "small"
-prop = "$item"
+cast-member = "$item"
 with = { skin = "$role" }
 at = ["= 1760 + i * 50", 52]
 size = 24

@@ -1,27 +1,27 @@
-// New Prop…: a member of the cast begun from a name. It writes a short starter prop in the scene's manner, its style
+// New Cast Member…: a member of the cast begun from a name. It writes a short starter cast member in the scene's manner, its style
 // folder's `starter.toml` or the fallback manner's, into a part's `props/` and nothing else; the window opens it as a
-// document, as Edit Prop does, and the drawing is
-// made there, by hand or through the prop's own assistant. The starter is written as the built-in members are, so
+// document, as Edit Cast Member does, and the drawing is
+// made there, by hand or through the cast member's own assistant. The starter is written as the built-in members are, so
 // what the user and the assistant draw over is already the shape a finished member takes.
 
 import Foundation
 import LivenKit
 
-/// New Prop…'s logic that needs no window: where the file goes, the name's check and the starter's text.
-public enum NewProp {
-    public typealias Refusal = PropSaving.Refusal
+/// New Cast Member…'s logic that needs no window: where the file goes, the name's check and the starter's text.
+public enum NewCastMember {
+    public typealias Refusal = CastMemberSaving.Refusal
 
-    /// The `props/` New Prop… writes into from the File menu: the scene's own where it has a file, and otherwise
+    /// The `props/` New Cast Member… writes into from the File menu: the scene's own where it has a file, and otherwise
     /// Shared's. Nil, which disables the item, where there is neither a saved scene nor a library.
     public static func folder(scene: URL?, library: Library?) -> URL? {
         if let scene { return Library.propsFolder(of: scene) }
         return library?.folder(.props)
     }
 
-    /// The file a new prop named `typed` is written to in `props`, or the reason there is none: a name that is no
-    /// file's name, or one a prop there already has.
+    /// The file a new cast member named `typed` is written to in `props`, or the reason there is none: a name that is no
+    /// file's name, or one a cast member there already has.
     public static func file(named typed: String, in props: URL) throws -> URL {
-        let name = try PropSaving.name(typed)
+        let name = try CastMemberSaving.name(typed)
         let file = props.appendingPathComponent(name).appendingPathExtension("toml")
         if FileManager.default.fileExists(atPath: file.path) {
             throw Refusal(message: "There is a cast member named `\(name)` there already. Choose another name, or open that one with Edit Cast Member.")
@@ -39,8 +39,8 @@ public enum NewProp {
         return file
     }
 
-    /// The starter prop's text for a member named `name`, from `starter`, a manner's `starter.toml`: each `{{name}}`
-    /// in it replaced by the name, escaped for a TOML string. The starter is a prop in its manner's shape, one small
+    /// The starter cast member's text for a member named `name`, from `starter`, a manner's `starter.toml`: each `{{name}}`
+    /// in it replaced by the name, escaped for a TOML string. The starter is a cast member in its manner's shape, one small
     /// thing drawn every way the manner draws, each way said in a comment beside it.
     public static func starter(named name: String, from starter: String) -> String {
         let label = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")

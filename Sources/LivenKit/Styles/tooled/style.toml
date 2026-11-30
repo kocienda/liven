@@ -83,7 +83,7 @@ edge = 0.75
 edge_offset = [0.5, 0.75]
 edge_tone = 0.55
 
-# A use's label: its prop's `label` word, set in capitals, tracked wide and painted in `letter`, left out below 96
+# A use's label: its cast member's `label` word, set in capitals, tracked wide and painted in `letter`, left out below 96
 # px, its type 19 px tall at 240 px and up and 10 px at 96, read linearly between.
 [label]
 case = "upper"

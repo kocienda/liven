@@ -8,7 +8,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 [params]
 paint = "sun"              # the bolt's paint
 
-[template.cut]             # the bolt, in the prop's own space, painted
+[template.cut]             # the bolt, in the cast member's own space, painted
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -20,7 +20,7 @@ radius = 3
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole bolt, jointed at the box's center
 joint = [0, 0]

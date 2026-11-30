@@ -88,10 +88,10 @@ final class StateChoiceTests: XCTestCase {
 
     func testTheControlIsOfferedToAScene() throws {
         let f = try file(text)
-        XCTAssertTrue(StateChoice.offered(file: f, isProp: false, isPile: false))
-        XCTAssertFalse(StateChoice.offered(file: f, isProp: true, isPile: false))
-        XCTAssertFalse(StateChoice.offered(file: f, isProp: false, isPile: true))
-        XCTAssertFalse(StateChoice.offered(file: nil, isProp: false, isPile: false))
+        XCTAssertTrue(StateChoice.offered(file: f, isCastMember: false, isPile: false))
+        XCTAssertFalse(StateChoice.offered(file: f, isCastMember: true, isPile: false))
+        XCTAssertFalse(StateChoice.offered(file: f, isCastMember: false, isPile: true))
+        XCTAssertFalse(StateChoice.offered(file: nil, isCastMember: false, isPile: false))
     }
 
     func testTheBandNamesTheState() {

@@ -1,11 +1,11 @@
-// Renaming a shape, a group or a prop's use: its name, and every place in the scene file that names it, as one edit.
+// Renaming a shape, a group or a cast member's use: its name, and every place in the scene file that names it, as one edit.
 //
 // A thing's name is its `id` (a group's is the key of its `[group.<name>]` table), and the file refers to it by that
 // name in three ways: a shape's or group's `in`, which names the group it is in; an `on = "<name>.<part>"`, which
 // places a thing on a part of a shape; and, for a group, the table's own key and every dotted key under it. A rename
 // that missed one would leave a scene the engine refuses, so all of them move together, through `SceneFile`, which
-// changes only the characters it names. A shape with no `id` is given one; a prop's use with none, which the engine
-// names `<prop>#<n>`, is given one too, and whatever named it by that name is carried with it.
+// changes only the characters it names. A shape with no `id` is given one; a cast member's use with none, which the engine
+// names `<member>#<n>`, is given one too, and whatever named it by that name is carried with it.
 //
 // In a breakdown a name is its shot's own: a thing's siblings are that shot's things, the shot's things name one
 // another bare, and everything outside the shot knows the thing as `<shot>/<name>`. So a rename inside a shot carries
@@ -15,21 +15,21 @@ import Foundation
 import LivenKit
 
 public enum Renaming {
-    /// The thing's name as the timeline shows it: its `id`, a group's key, or for a prop's use with no `id` the name
-    /// the engine gives it, `<prop>#<n>`. Nil for a shape with no `id`, and for an address that is no thing.
+    /// The thing's name as the timeline shows it: its `id`, a group's key, or for a cast member's use with no `id` the name
+    /// the engine gives it, `<member>#<n>`. Nil for a shape with no `id`, and for an address that is no thing.
     public static func name(of address: SceneFile.Address, in file: SceneFile) -> String? {
         if let (_, name) = ShapeList.groupName(address) { return file.value(at: address) == nil ? nil : name }
         guard let (list, i) = ShapeList.of(address) else { return nil }
         let shapes = list.shapes(in: file)
         guard shapes.indices.contains(i) else { return nil }
         if let id = shapes[i]["id"] as? String { return id }
-        guard let prop = shapes[i]["prop"] as? String else { return nil }
-        let count = shapes[...i].filter { $0["prop"] as? String == prop && $0["id"] == nil }.count
-        return "\(prop)#\(count)"
+        guard let castMember = shapes[i]["cast-member"] as? String else { return nil }
+        let count = shapes[...i].filter { $0["cast-member"] as? String == castMember && $0["id"] == nil }.count
+        return "\(castMember)#\(count)"
     }
 
     /// Every name the things of one list answer to, the scene's own or a shot's: the groups' keys, the shapes' `id`s
-    /// and the names of prop uses with none. A new name must be none of them.
+    /// and the names of cast member uses with none. A new name must be none of them.
     public static func names(in file: SceneFile, list: ShapeList = .root) -> Set<String> {
         var names = Set(list.groups(in: file))
         for entry in list.entries(in: file) {
@@ -80,14 +80,14 @@ public enum Renaming {
                     return new + suffix
                 }
             }
-            // A prop's use with no `id` is counted among its prop's: once it has one, each unnamed use after it
+            // A cast member's use with no `id` is counted among its cast member's: once it has one, each unnamed use after it
             // answers to the number before its own, and what named them by number moves down with them.
             let shapes = list.shapes(in: file)
-            if let (_, i) = ShapeList.of(address), shapes[i]["id"] == nil, let prop = shapes[i]["prop"] as? String {
-                let later = shapes.indices.filter { $0 > i && shapes[$0]["prop"] as? String == prop && shapes[$0]["id"] == nil }
-                let first = shapes[...i].filter { $0["prop"] as? String == prop && $0["id"] == nil }.count
+            if let (_, i) = ShapeList.of(address), shapes[i]["id"] == nil, let castMember = shapes[i]["cast-member"] as? String {
+                let later = shapes.indices.filter { $0 > i && shapes[$0]["cast-member"] as? String == castMember && shapes[$0]["id"] == nil }
+                let first = shapes[...i].filter { $0["cast-member"] as? String == castMember && $0["id"] == nil }.count
                 for (k, _) in later.enumerated() {
-                    try carry("\(prop)#\(first + k + 1)", to: "\(prop)#\(first + k)", in: &file, behaviors: behaviors, list: list)
+                    try carry("\(castMember)#\(first + k + 1)", to: "\(castMember)#\(first + k)", in: &file, behaviors: behaviors, list: list)
                 }
             }
             if ShapeList.groupName(address) != nil {
@@ -122,8 +122,8 @@ public enum Renaming {
 
     /// Every `in = "<old>"`, `clip = "<old>"`, a move's `along = "<old>"`, and `on = "<old>"` or `"<old>.<part>"`
     /// of the shapes, the groups and the templates, and every key `<old>` of a `[state.<name>]` table, with the
-    /// `<old>/<id>` keys that name a prop's shapes by its use, written with the new name; and a reference to
-    /// `"<old>/<name>"`, a part or shape of a use's prop (`in = "kid-a/hand"`), and a `[[go]]`'s `use = "<old>"`.
+    /// `<old>/<id>` keys that name a cast member's shapes by its use, written with the new name; and a reference to
+    /// `"<old>/<name>"`, a part or shape of a use's cast member (`in = "kid-a/hand"`), and a `[[go]]`'s `use = "<old>"`.
     /// For a thing of a shot's `list` the name is carried bare through that shot's things and as `<shot>/<old>`
     /// through everything else, the `bingo` block among it.
     static func carry(_ old: String, to new: String, in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), shots: Bool = false,

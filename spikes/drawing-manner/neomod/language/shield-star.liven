@@ -29,41 +29,41 @@ text = "lit, stood true"
 at = [700, 40]
 
 [[shape]]
-prop = "shield"
+cast-member = "shield"
 at = [200, 230]
 size = 200
 
 [[shape]]
-prop = "star"
+cast-member = "star"
 at = [460, 230]
 size = 200
 
 [[shape]]
-prop = "shield-neon"
+cast-member = "shield-neon"
 at = [820, 230]
 size = 200
 
 [[shape]]
-prop = "star-neon"
+cast-member = "star-neon"
 at = [1080, 230]
 size = 200
 
 [[shape]]
-prop = "shield"
+cast-member = "shield"
 at = [200, 520]
 size = 64
 
 [[shape]]
-prop = "star"
+cast-member = "star"
 at = [460, 520]
 size = 64
 
 [[shape]]
-prop = "shield-neon"
+cast-member = "shield-neon"
 at = [820, 520]
 size = 64
 
 [[shape]]
-prop = "star-neon"
+cast-member = "star-neon"
 at = [1080, 520]
 size = 64

@@ -11,7 +11,7 @@ kind = "rect"
 radius = 12
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cap lies beside the stick at
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The cap lies beside the stick at
 # rest, parted from it by the gap; `capped` puts it on the connector, touching the body's end.
 
 [group.case]               # the body and its connector, about the body's middle

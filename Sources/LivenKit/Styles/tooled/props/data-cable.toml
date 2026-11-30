@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cord]            # the cord, a tube, in the prop's own space: one swoop from the near collar round into the far one
+[template.cord]            # the cord, a tube, in the cast member's own space: one swoop from the near collar round into the far one
 kind = "path"
 box = [240, 200]
 d = "M 48 66 C 130 66, 212 200, 212 103"
@@ -27,7 +27,7 @@ kind = "rect"
 stroke = "line"
 stroke_width = "line"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord stands; each plug is a
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The cord stands; each plug is a
 # part about its body's middle, and `seat` pushes each home along its tongue.
 
 [group.cord]               # the cord, about the middle of its swoop

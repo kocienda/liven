@@ -9,7 +9,7 @@ lines = "scale"
 # over bare arms, slim blue jeans and paper sneakers touching them, standing easy with her weight on her left leg, her
 # head tipped and her arms hung loose. Her face, neck, arms and hands take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the dude's: the shoulders at
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the dude's: the shoulders at
 # (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the knees at (±15, 72),
 # the ankles at (±15, 106), the neck at (0, -36). An arm is written hanging straight down and its rest `tilt`s set
 # it. A leg is a thigh, a shin and a foot: the thigh runs up under the tee's hem, the thigh and the shin end in the

@@ -11,7 +11,7 @@ lines = "scale"
 # so the two pairs tell apart as they cross, and the near hooves are graphite. A paper blaze down the face is the one
 # accent; the eye is a small graphite dot.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each leg
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part. Each leg
 # turns at its top inside the body and bends at the knee, 56 below it, the hoof on the shin; the legs are drawn
 # behind the body. `head` is the neck and the head together, turning at the withers, so a nod moves the whole neck;
 # the ears turn on the head, the tail at the rump.

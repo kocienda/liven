@@ -32,7 +32,7 @@ stroke = "$paint"
 cap = "round"
 shadow = false
 
-# ---- the rig, in the prop's own space, the board's center at the origin
+# ---- the rig, in the cast member's own space, the board's center at the origin
 
 [group.board]              # the board, and the triangle and the bars on it
 joint = [0, 0]

@@ -9,14 +9,14 @@ name = "tooled"
 # Each folder opens and shuts on its own, with no scene state for each pairing of the two.
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 id = "folder-a"
 at = [400, 420]
 scale = 1.4
 play = { gesture = "take", at = 4.35 }
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 id = "folder-b"
 at = [880, 420]
 scale = 1.4
@@ -47,7 +47,7 @@ at = 5.0
 dur = 0.6
 
 [[shape]]                      # drawn between folder-a's back and its flap
-prop = "document"
+cast-member = "document"
 id = "sheet-a"
 in = "folder-a/inside"
 at = [0, 0]
@@ -58,7 +58,7 @@ move = [
 ]
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 id = "sheet-b"
 in = "folder-b/inside"
 at = [0, 0]

@@ -1,7 +1,7 @@
 about = "the built-in laptop rigged: a base whose keys type, and a lid on a hinge that shuts, its screen a slot"
 label = "laptop"
 
-# Every number is written in the prop's own space, its 260 × 260 box centered on the origin. Seen from the front, a
+# Every number is written in the cast member's own space, its 260 × 260 box centered on the origin. Seen from the front, a
 # lid shutting is the lid foreshortened about its hinge, through edge-on, until its back lies over the keys.
 
 [template.cut]

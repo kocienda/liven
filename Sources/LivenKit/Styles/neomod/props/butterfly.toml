@@ -13,7 +13,7 @@ lines = "scale"
 # one. Its eyes are two cream dots on the black head. Nothing lit and nothing turned. Every part casts the one hard
 # shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
 # of wings turns at its hinge beside the body, `wing` the pair on the right and `wing-far` the pair on the left, and
 # the head carries the eyes and the feelers.
 #

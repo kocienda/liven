@@ -4,7 +4,7 @@
 # eye under a lid half down, a raised brow and a mouth turned up at one end. The near legs are brass with cream paws
 # and the far legs bakelite behind them. Its one way is that deadpan; nothing on it is lit.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift the whole dog. Each leg stands at its top inside the body and bends at the knee, the leg and the
 # shin ending in the same round there. The head turns at its neck, carrying its collar, the ear hangs from its root
 # on the head, the eye is a part of its own, which `blink` closes, and the tail turns at its root on the rump.

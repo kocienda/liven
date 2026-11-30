@@ -6,7 +6,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [params]
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -27,7 +27,7 @@ shadow = false
 color = "steel"
 clip = "shell"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The mouse is one body: the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The mouse is one body: the
 # buttons are parted from the shell by a seam of steel, never by a gap of ground.
 
 [group.case]               # the shell, the back of the mouse under the hand, and its cord

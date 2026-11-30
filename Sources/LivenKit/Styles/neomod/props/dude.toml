@@ -10,7 +10,7 @@
 #
 # Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
 # a foot, the head on its neck. A limb is a bar with round ends, and a forearm's or a shin's round end lies under
-# its upper arm's or its thigh's, so a bend opens no gap. Every number is in the prop's own 240 × 240 box centered
+# its upper arm's or its thigh's, so a bend opens no gap. Every number is in the cast member's own 240 × 240 box centered
 # on the origin, the joints every Neomod adult shares: the shoulders at (±44, -36), the elbows at (±44, 0), the
 # hands' sockets at (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at
 # (0, -46). An arm is written hanging straight down and its rest `tilt`s hang it ten degrees out; the arms stand

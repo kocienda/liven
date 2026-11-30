@@ -15,7 +15,7 @@ kind = "rect"
 color = "line"
 radius = 1
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at [0, 24].
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the dial's center at [0, 24].
 # The hand turns about the dial's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
 
 [group.board]              # the case, its pusher, the dial and its ticks

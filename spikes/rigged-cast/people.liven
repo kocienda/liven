@@ -13,7 +13,7 @@ name = "tooled"
 # ---- kid
 
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 id = "kid"
 at = [180, 330]
 size = 240
@@ -39,19 +39,19 @@ at = 4.0
 dur = 0.5
 
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 at = [100, 800]
 size = 96
 label = true
 
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 at = [200, 800]
 size = 48
 label = true
 
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 at = [255, 800]
 size = 24
 label = true
@@ -59,7 +59,7 @@ label = true
 # ---- neighbor
 
 [[shape]]
-prop = "neighbor"
+cast-member = "neighbor"
 id = "neighbor"
 at = [492, 330]
 size = 240
@@ -85,19 +85,19 @@ at = 4.0
 dur = 0.5
 
 [[shape]]
-prop = "neighbor"
+cast-member = "neighbor"
 at = [412, 800]
 size = 96
 label = true
 
 [[shape]]
-prop = "neighbor"
+cast-member = "neighbor"
 at = [512, 800]
 size = 48
 label = true
 
 [[shape]]
-prop = "neighbor"
+cast-member = "neighbor"
 at = [567, 800]
 size = 24
 label = true
@@ -105,7 +105,7 @@ label = true
 # ---- baker
 
 [[shape]]
-prop = "baker"
+cast-member = "baker"
 id = "baker"
 at = [804, 330]
 size = 240
@@ -131,19 +131,19 @@ at = 4.0
 dur = 0.5
 
 [[shape]]
-prop = "baker"
+cast-member = "baker"
 at = [724, 800]
 size = 96
 label = true
 
 [[shape]]
-prop = "baker"
+cast-member = "baker"
 at = [824, 800]
 size = 48
 label = true
 
 [[shape]]
-prop = "baker"
+cast-member = "baker"
 at = [879, 800]
 size = 24
 label = true
@@ -151,7 +151,7 @@ label = true
 # ---- uncle
 
 [[shape]]
-prop = "uncle"
+cast-member = "uncle"
 id = "uncle"
 at = [1116, 330]
 size = 240
@@ -177,19 +177,19 @@ at = 4.0
 dur = 0.5
 
 [[shape]]
-prop = "uncle"
+cast-member = "uncle"
 at = [1036, 800]
 size = 96
 label = true
 
 [[shape]]
-prop = "uncle"
+cast-member = "uncle"
 at = [1136, 800]
 size = 48
 label = true
 
 [[shape]]
-prop = "uncle"
+cast-member = "uncle"
 at = [1191, 800]
 size = 24
 label = true
@@ -197,7 +197,7 @@ label = true
 # ---- robot
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 id = "robot"
 at = [1428, 330]
 size = 240
@@ -217,19 +217,19 @@ at = 4.0
 dur = 0.5
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 at = [1348, 800]
 size = 96
 label = true
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 at = [1448, 800]
 size = 48
 label = true
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 at = [1503, 800]
 size = 24
 label = true
@@ -237,7 +237,7 @@ label = true
 # ---- face
 
 [[shape]]
-prop = "face"
+cast-member = "face"
 id = "face"
 at = [1740, 330]
 size = 240
@@ -245,19 +245,19 @@ label = true
 play = [{ gesture = "nod", at = 5.0 }, { gesture = "blink", at = 5.45 }]
 
 [[shape]]
-prop = "face"
+cast-member = "face"
 at = [1660, 800]
 size = 96
 label = true
 
 [[shape]]
-prop = "face"
+cast-member = "face"
 at = [1760, 800]
 size = 48
 label = true
 
 [[shape]]
-prop = "face"
+cast-member = "face"
 at = [1815, 800]
 size = 24
 label = true

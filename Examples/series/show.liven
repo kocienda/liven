@@ -21,7 +21,7 @@ episodes = ["pilot", "the move", "the party"]
 # Maya, the neighbor of the series: the built-in neighbor woman in the gray skin and an orange blouse, 480 px tall.
 # A shot puts her on the Stage with `like = "maya"` and its own `at`.
 [template.maya]
-prop = "neighbor-woman"
+cast-member = "neighbor-woman"
 with = { skin = "skin-gray", blouse = "orange" }
 size = 480
 

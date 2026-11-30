@@ -10,13 +10,13 @@ name = "liven"
 # second waits a second, then plays its turn forward and back, at half speed, so each way takes two seconds.
 
 [[shape]]
-prop = "spinner"
+cast-member = "spinner"
 id = "looping"
 at = [340, 540]
 clock = { mode = "loop" }
 
 [[shape]]
-prop = "spinner"
+cast-member = "spinner"
 id = "rocking"
 at = [740, 540]
 with = { color = "amber" }

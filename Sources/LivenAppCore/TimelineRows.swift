@@ -8,14 +8,14 @@ public struct TimelineRow: Equatable {
     /// How many groups it is in: what it is indented by.
     public let depth: Int
     /// What the names' column says: the `id`, else the kind with a `text`'s or a `pill`'s words; a group's name; a
-    /// prop's use, the prop's name.
+    /// cast member's use, the cast member's name.
     public let name: String
     /// The address, in caption type beside the name.
     public var caption: String { shot?.kind.rawValue ?? address.description }
     /// The name as the names' column draws it: a shot's with its number before it.
     public var shown: String { shot.map { "\($0.number) \(name)" } ?? name }
-    /// Whether it is a `[group.<name>]` with something in it, which opens and closes. A prop's use does not open: its
-    /// shapes are the prop file's.
+    /// Whether it is a `[group.<name>]` with something in it, which opens and closes. A cast member's use does not open: its
+    /// shapes are the cast member file's.
     public let opens: Bool
     /// The group it is in.
     public let parent: SceneFile.Address?
@@ -35,7 +35,7 @@ public struct TimelineRow: Equatable {
     /// The keys its `frame` works out in each frame, in the order `at`, `size`, `tilt`, `opacity`: a formula has no
     /// start and no end to draw as a bar, so the row says it after the name.
     public var framed: [String] = []
-    /// For a clocked group or prop use, its clock: what runs on it, on the first pass and as ghosts on the later
+    /// For a clocked group or cast member use, its clock: what runs on it, on the first pass and as ghosts on the later
     /// ones, and the handle at its `start`. Nil for a row with no clock of its own.
     public var clock: TimelineClock? = nil
     /// The line from the scene's time to the thing's own time, under a keyed clock above it; nil under none.
@@ -54,7 +54,7 @@ public struct TimelineRow: Equatable {
     }
 }
 
-/// A clock on a group's or a prop use's row, as the timeline draws it.
+/// A clock on a group's or a cast member use's row, as the timeline draws it.
 public struct TimelineClock: Equatable {
     /// Where `clock` is written: `group.<name>.clock`, or `shape[n].clock`.
     public let address: SceneFile.Address
@@ -377,14 +377,14 @@ public enum TimelineRows {
     }
 
     /// A row's name: a shape's `id` where it has one, else its kind, followed for a `text` or a `pill` by its words;
-    /// a group's name; a prop's use, the prop's name. A key the shape's template gives counts as the shape's.
+    /// a group's name; a cast member's use, the cast member's name. A key the shape's template gives counts as the shape's.
     public static func name(_ item: SceneSchedule.Item, file: SceneFile?) -> String {
         switch item.kind {
         // A group's copies are named `ring-1` and on; the row is the group the file writes.
         case .group(let name):
             if item.address.steps.count == 2, case .key(let written) = item.address.steps[1] { return written }
             return name
-        case .prop(_, let prop): return prop
+        case .castMember(_, let member): return member
         case .shape(let kind):
             func key(_ k: String) -> String? {
                 guard let file else { return nil }

@@ -31,7 +31,7 @@ radius = 2
 color = "steel"
 size = [16, 5]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, facing right
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, facing right
 
 [group.back]               # the basket, its handle and the frame under it
 joint = [0, 0]

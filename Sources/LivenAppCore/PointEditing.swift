@@ -5,7 +5,7 @@
 // of a hand-written `d` changes how it is spelled, not what it draws. A quadratic is written as the cubic that draws
 // it, so its one control is shown as two handles, one on each end.
 //
-// A path whose `d` is a prop's `$` param, comes from a template, or that is built by `op` is not edited here, and
+// A path whose `d` is a cast member's `$` param, comes from a template, or that is built by `op` is not edited here, and
 // nor is one at the end of a move that changes its `d`; the reason is said.
 
 import CoreGraphics

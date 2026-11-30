@@ -13,7 +13,7 @@ lines = "scale"
 # behind the body, the darker tone. Its face wears the people's attitude: a black eye half under a putty lid and a
 # mouth turned up at one end. Nothing lit and nothing turned. Every part casts the one hard shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the haunch, so a crouch squashes the wallaby onto its feet without lifting them, and a hop
 # lifts and leans the whole animal. Each leg turns at the hip and each shin at the knee, the foot on the shin; the
 # tail turns at its root under the haunch, the head at the neck, the ears on the head.

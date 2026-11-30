@@ -514,7 +514,7 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(e.at, 2)
     }
 
-    func testPropUseInShot() throws {
+    func testCastMemberUseInShot() throws {
         let scene = try load("""
         size = [400, 400]
 
@@ -523,7 +523,7 @@ final class BreakdownTests: XCTestCase {
         length = 2
 
           [[shot.a.shape]]
-          prop = "arrow"
+          cast-member = "arrow"
           id = "pointer"
           at = [200, 200]
           size = 120
@@ -532,9 +532,9 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(scene.groups.first { $0.name == "a/pointer" }.flatMap { $0.parent }.map { scene.groups[$0].name }, "a")
     }
 
-    /// A cast member's shapes are written at the prop file's places, not under `shot.`; a marker its time param names
+    /// A cast member's shapes are written at the cast member file's places, not under `shot.`; a marker its time param names
     /// still reads in the shot's own time, as one written in the shot does.
-    func testPropTimeParamInShotIsLocal() throws {
+    func testCastMemberTimeParamInShotIsLocal() throws {
         let props = folder.appendingPathComponent("props", isDirectory: true)
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         try """
@@ -563,7 +563,7 @@ final class BreakdownTests: XCTestCase {
         length = 8
 
           [[shot.a.shape]]
-          prop = "blip"
+          cast-member = "blip"
           id = "b"
           at = [200, 200]
           with = { when = "mark" }

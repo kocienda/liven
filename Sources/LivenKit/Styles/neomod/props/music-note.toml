@@ -10,7 +10,7 @@ lines = "scale"
 [params]
 paint = "black"            # the note's enamel; the bulbs stay amber
 
-[template.piece]           # a part in the prop's own space
+[template.piece]           # a part in the cast member's own space
 kind = "path"
 box = [240, 240]
 radius = 4
@@ -32,7 +32,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole note and its bulbs, jointed at its foot so `sway` tips it from there
 joint = [0, 96]

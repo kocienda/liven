@@ -10,7 +10,7 @@ lines = "scale"
 # over the rump, blue-dark and blue. A red comb and wattle, a yellow beak and short yellow legs on wide toes, a
 # bird's length. The face is plain but present: an eye under a short brow.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift or rock the whole bird. A part stands at its joint: the tail at its root on the rump, the legs at
 # the hips, both wings at the shoulder, the head at the neck under the hackle, the eyes on the head, the lower half
 # of the beak (`mouth`) at the gape, so it opens and the upper half stays. The far wing, the tail, the legs, the comb

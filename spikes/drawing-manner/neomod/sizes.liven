@@ -67,7 +67,7 @@ at = [110, 831]
 
 [[shape]]
 each = "things"
-prop = "$item"
+cast-member = "$item"
 at = ["= 500 + i * 165", 330]
 size = 96
 
@@ -85,12 +85,12 @@ size = [170, 9]
 
 [[shape]]
 each = "things"
-prop = "$item"
+cast-member = "$item"
 at = ["= 500 + i * 165", 630]
 size = 48
 
 [[shape]]
 each = "things"
-prop = "$item"
+cast-member = "$item"
 at = ["= 500 + i * 165", 840]
 size = 24

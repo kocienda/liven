@@ -11,7 +11,7 @@ kind = "rect"
 radius = 12
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cell across its middle. The
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the cell across its middle. The
 # fill's level is its length from the well's left end, so the charge reads without its color.
 
 [group.board]              # the cell, its nub and its well, and the fill in it

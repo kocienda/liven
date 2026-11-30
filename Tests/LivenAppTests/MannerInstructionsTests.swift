@@ -11,7 +11,7 @@ import XCTest
 final class MannerInstructionsTests: XCTestCase {
     let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/instructions")
     let reference = "## The three layers\n\nA scene, a style and props.\n\n### Names\n\nEvery thing has a name.\n\n### Clocks: a group's own time\n\nClocks.\n\n### The shapes\n\nThe shapes.\n\n#### Writing by hand\n\nBy hand.\n\n## The app\n\nThe app."
-    let scene = URL(fileURLWithPath: "/fixed/project/card.liven"), prop = URL(fileURLWithPath: "/fixed/project/props/lamp.toml")
+    let scene = URL(fileURLWithPath: "/fixed/project/card.liven"), castMember = URL(fileURLWithPath: "/fixed/project/props/lamp.toml")
     let ref = URL(fileURLWithPath: "/fixed/liven.md"), checker = URL(fileURLWithPath: "/fixed/liven"), pictures = URL(fileURLWithPath: "/fixed/pictures", isDirectory: true)
     var scratch: URL!
 
@@ -34,6 +34,16 @@ final class MannerInstructionsTests: XCTestCase {
         // The app took Director's words: a prop is a cast member and its use a sprite, the canvas the Stage, a beat a
         // marker, Shared the External Cast, and the assistant is told the older words it may still be given.
         (" " + ClaudeCode.olderWords, ""),
+        // The tools and the key were named for a prop when the instructions were recorded.
+        ("draw_cast_member", "draw_prop"),
+        ("replace_in_cast_member", "replace_in_prop"),
+        ("write_cast_member", "write_prop"),
+        ("naming it in `cast-member`,", "naming it in `prop`,"),
+        ("by name in `cast-member`", "by name in `prop`"),
+        // The file's key for a sprite's cast member took the app's word; the Bingo guide names the key.
+        ("`clip`, `trace`, `cast-member`,", "`clip`, `trace`, `prop`,"),
+        ("a cast member's use takes them too, with cast-member, id, with and size", "a prop's use takes them too, with prop, id, with and size"),
+        ("an act's `ease`, a cast member's `with`.", "an act's `ease`, a prop's `with`."),
         (": a cast member with `height` ", ": a prop with `height` "),
         ("\n\n" + ClaudeCode.olderMemberWords, ""),
         ("that a cast member is drawn ", "that a prop is drawn "),
@@ -172,36 +182,61 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertEqual(tooled.name, "Tooled")
         let now = [
             "system-prompt.txt": ClaudeCode.systemPrompt(scene: scene, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled, own: true),
-            "prop-prompt.txt": ClaudeCode.propPrompt(prop: prop, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled),
+            "cast-member-prompt.txt": ClaudeCode.castMemberPrompt(castMember: castMember, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled),
             "api-system.txt": blocks(AnthropicAPI.system(reference: reference, manner: tooled, own: true)),
-            "api-prop-system.txt": blocks(AnthropicAPI.propSystem(reference: reference, manner: tooled)),
+            "api-cast-member-system.txt": blocks(AnthropicAPI.castMemberSystem(reference: reference, manner: tooled)),
         ]
         for (name, text) in now {
             XCTAssertNotEqual(text, try golden(name), "\(name): a rewritten sentence is in it")
             XCTAssertEqual(try asBefore(text), try golden(name), name)
         }
-        for name in ["system-prompt.txt", "prop-prompt.txt"] {
+        for name in ["system-prompt.txt", "cast-member-prompt.txt"] {
             XCTAssertTrue(now[name]!.contains(ClaudeCode.sheeting(checker: checker, pictures: pictures, styles: "")), "\(name) tells of `liven sheet`")
+        }
+    }
+
+    /// What the assistant is told names a cast member's key `cast-member` and its tools for a cast member: no
+    /// instruction, through either connection, says the key or a tool by the old word. The reference and the manner's
+    /// text are left out, being the docs' own words.
+    func testNoInstructionNamesTheOldKeyOrAnOldTool() throws {
+        let tools = try [AnthropicAPI.tools, AnthropicAPI.castMemberTools].map { String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self) }
+        let texts = [
+            "scene": ClaudeCode.systemPrompt(scene: scene, reference: ref, checker: checker, pictures: pictures),
+            "cast member": ClaudeCode.castMemberPrompt(castMember: castMember, reference: ref, checker: checker, pictures: pictures),
+            "api scene": blocks(AnthropicAPI.system(reference: nil)),
+            "api cast member": blocks(AnthropicAPI.castMemberSystem(reference: nil)),
+            "tools": tools[0],
+            "cast member tools": tools[1],
+        ]
+        let old = try NSRegularExpression(pattern: #"\bprop\b|\w+_prop\b|\bprop_\w+"#)
+        for (name, text) in texts {
+            let whole = text as NSString
+            var found: [String] = []
+            for match in old.matches(in: text, range: NSRange(location: 0, length: whole.length)).prefix(3) {
+                let from = max(0, match.range.location - 30), to = min(whole.length, match.range.location + match.range.length + 30)
+                found.append(whole.substring(with: NSRange(location: from, length: to - from)))
+            }
+            XCTAssertEqual(found, [String](), name)
         }
     }
 
     func testNoMannerNamesNoTooled() throws {
         let scene = ClaudeCode.systemPrompt(scene: self.scene, reference: ref, checker: checker, pictures: pictures)
-        let prop = ClaudeCode.propPrompt(prop: self.prop, reference: ref, checker: checker, pictures: pictures)
-        for (name, text) in [("scene", scene), ("prop", prop)] {
+        let member = ClaudeCode.castMemberPrompt(castMember: self.castMember, reference: ref, checker: checker, pictures: pictures)
+        for (name, text) in [("scene", scene), ("cast member", member)] {
             XCTAssertFalse(text.contains("Tooled"), name)
             XCTAssertFalse(text.contains("--style tooled"), name)
             XCTAssertFalse(text.contains("the drawing manner\n"), name)
         }
         XCTAssertTrue(scene.contains(ClaudeCode.drawing(nil, own: true)))
-        XCTAssertTrue(prop.contains(ClaudeCode.propDrawing(nil)))
+        XCTAssertTrue(member.contains(ClaudeCode.castMemberDrawing(nil)))
         XCTAssertTrue(scene.contains("--style tug --size <px>"))
     }
 
     func testAStyleWithItsOwnMannerSpeaksForItself() throws {
         let styles = scratch.appendingPathComponent("styles", isDirectory: true)
         try write("[ground]\ncolor = \"#f4f1ea\"\n", to: styles.appendingPathComponent("ink/style.toml"))
-        try write("name = \"Ink\"\nrules = \"with every line one stroke of the brush\"\nshape = \"a prop of `path` shapes alone\"\n", to: styles.appendingPathComponent("ink/manner.toml"))
+        try write("name = \"Ink\"\nrules = \"with every line one stroke of the brush\"\nshape = \"a cast member of `path` shapes alone\"\n", to: styles.appendingPathComponent("ink/manner.toml"))
         try write("# Ink\n\n## The rules\n\nOne stroke of the brush.\n", to: styles.appendingPathComponent("ink/manner.md"))
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"ink\"\n", to: card)
@@ -222,9 +257,9 @@ final class MannerInstructionsTests: XCTestCase {
         let api = blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own))
         XCTAssertTrue(api.contains("Ink, the drawing manner of the scene's style:"))
         XCTAssertFalse(api.contains("Tooled"))
-        // Ink carries no cast, so a prop drawn in it is told there are no members to write from, not an empty list.
+        // Ink carries no cast, so a cast member drawn in it is told there are no members to write from, not an empty list.
         XCTAssertEqual(ClaudeCode.members(resolved.manner), "# The built-in members\n\nThe Ink style carries no members yet: write a cast member from the reference and Ink's rules alone.")
-        let api2 = blocks(AnthropicAPI.propSystem(reference: reference, manner: resolved.manner))
+        let api2 = blocks(AnthropicAPI.castMemberSystem(reference: reference, manner: resolved.manner))
         XCTAssertFalse(api2.contains("whole: ."))
         XCTAssertFalse(api2.contains("the same way: ."))
     }
@@ -234,7 +269,7 @@ final class MannerInstructionsTests: XCTestCase {
         let styles = scratch.appendingPathComponent("styles", isDirectory: true)
         try write("twin = \"ink-night\"\n[ground]\ncolor = \"#f4f1ea\"\n", to: styles.appendingPathComponent("ink/style.toml"))
         try write("twin = \"ink\"\n[ground]\ncolor = \"#101010\"\n", to: styles.appendingPathComponent("ink/style-night.toml"))
-        try write("name = \"Ink\"\nrules = \"with every line one stroke of the brush\"\nshape = \"a prop of `path` shapes alone\"\n", to: styles.appendingPathComponent("ink/manner.toml"))
+        try write("name = \"Ink\"\nrules = \"with every line one stroke of the brush\"\nshape = \"a cast member of `path` shapes alone\"\n", to: styles.appendingPathComponent("ink/manner.toml"))
         try write("# Ink\n\n## The rules\n\nOne stroke of the brush.\n", to: styles.appendingPathComponent("ink/manner.md"))
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"ink\"\n", to: card)
@@ -245,16 +280,16 @@ final class MannerInstructionsTests: XCTestCase {
         let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner, own: true)
         XCTAssertTrue(told.contains("--style ink --size <px> --out /fixed/pictures/<name>-day.png` for the day ground and the same with `--style ink-night` and `<name>-night.png` for the night"))
         XCTAssertTrue(told.contains("draw it standing alone on the day and the night ground, look at both"))
-        let prop = ClaudeCode.propPrompt(prop: self.prop, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner)
-        XCTAssertTrue(prop.contains("and on the night ground, `/fixed/liven still /fixed/project/props/lamp.toml --style ink-night --size <px> --out /fixed/pictures/<name>-night.png`"))
-        XCTAssertTrue(prop.contains("prints Ink's day look, its palette's colors among them, and `/fixed/liven style ink-night` its night look."))
-        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: manner, own: true)).contains("call draw_prop with its name and `ground` `day`, then `night`, and look at both."))
-        XCTAssertTrue(blocks(AnthropicAPI.propSystem(reference: reference, manner: manner)).contains("call it again with `ground` `night`"))
+        let member = ClaudeCode.castMemberPrompt(castMember: self.castMember, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner)
+        XCTAssertTrue(member.contains("and on the night ground, `/fixed/liven still /fixed/project/props/lamp.toml --style ink-night --size <px> --out /fixed/pictures/<name>-night.png`"))
+        XCTAssertTrue(member.contains("prints Ink's day look, its palette's colors among them, and `/fixed/liven style ink-night` its night look."))
+        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: manner, own: true)).contains("call draw_cast_member with its name and `ground` `day`, then `night`, and look at both."))
+        XCTAssertTrue(blocks(AnthropicAPI.castMemberSystem(reference: reference, manner: manner)).contains("call it again with `ground` `night`"))
     }
 
     /// A scene in `default` is told Default, its own manner (the brief's B05 gives `default` one); the guarantee the
     /// test before this one held, that a style with no manner falls back to the fallback's manner, is held by a
-    /// `liven` scene below. Its prop is written from Default's own members.
+    /// `liven` scene below. Its cast member is written from Default's own members.
     func testADefaultSceneIsToldItsOwnManner() throws {
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"default\"\n", to: card)
@@ -284,7 +319,7 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(told.contains("# Neomod, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
         XCTAssertTrue(told.contains("--style neomod --size <px>"))
         XCTAssertFalse(Reference.manner(resolved.manner.text).contains("## Known gaps in the engine"))
-        // Its prop is written from its own members: the folder, the boy and the cat whole, as Neomod draws them, the rest by name.
+        // Its cast member is written from its own members: the folder, the boy and the cat whole, as Neomod draws them, the rest by name.
         let members = ClaudeCode.members(resolved.manner)
         XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`."))
         XCTAssertTrue(members.contains("## `folder`\n\n```toml\n# A folder in the neomod manner"))

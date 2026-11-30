@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part in the prop's own space
+[template.piece]           # a part in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -39,7 +39,7 @@ shadow = false
 like = "fold"
 d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 22 104 C 38 100 44 116 60 112 M 34 64 C 52 66 50 88 66 92 C 74 94 78 88 84 90 M 68 38 C 74 52 90 50 92 66 M 110 28 C 98 48 128 58 116 80 C 112 90 118 98 126 100 M 152 31 C 144 50 170 56 160 76 M 190 48 C 178 62 198 74 184 92 C 180 98 172 100 166 98 M 220 118 C 206 118 204 134 190 132 C 182 131 178 124 172 126 M 76 166 C 94 152 112 174 132 160 C 138 156 142 154 148 154"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole brain, resting turned
 joint = [0, 0]

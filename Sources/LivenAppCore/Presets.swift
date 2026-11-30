@@ -54,7 +54,7 @@ public struct Preset: Equatable {
     }
 
     /// Every file the preset brings, by its path under the preset's folder, sorted: the files of each of the library's
-    /// sections, `behaviors/` and `bingo/` among them, at any depth, so a prop's pictures come with it.
+    /// sections, `behaviors/` and `bingo/` among them, at any depth, so a cast member's pictures come with it.
     public var files: [String] {
         let fm = FileManager.default
         var paths: [String] = []
@@ -70,8 +70,8 @@ public struct Preset: Equatable {
     }
 
     /// Each file the preset brings, from its folder to the same place in the library.
-    func copies(into library: Library) -> [PropCopy.File] {
-        files.map { PropCopy.File(from: folder.appendingPathComponent($0), to: library.folder.appendingPathComponent($0)) }
+    func copies(into library: Library) -> [CastMemberCopy.File] {
+        files.map { CastMemberCopy.File(from: folder.appendingPathComponent($0), to: library.folder.appendingPathComponent($0)) }
     }
 
     /// Install: what copying the preset into `library` would do.
@@ -111,12 +111,12 @@ public enum AddedPreset: Equatable {
 /// writes nothing; `perform` does it.
 public struct PresetInstall: Equatable {
     public let preset: Preset
-    public let files: [PropCopy.File]
+    public let files: [CastMemberCopy.File]
     /// The library's files it would replace whose bytes differ from the preset's: what a caller asks about first.
-    public var differing: [URL] { PropCopy.differing(files) }
+    public var differing: [URL] { CastMemberCopy.differing(files) }
 
     /// Copies every file, replacing what is there, making the folders it needs.
-    public func perform() throws { try PropCopy.write(files) }
+    public func perform() throws { try CastMemberCopy.write(files) }
 }
 
 /// Remove of a preset from a library: the files still byte for byte what it installed, which go, and those the

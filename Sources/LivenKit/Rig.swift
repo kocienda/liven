@@ -1,27 +1,27 @@
 import Foundation
 
-/// A prop's rig: what makes a member easy to animate, written once in the prop file and given to every use.
+/// A cast member's rig: what makes a member easy to animate, written once in the cast member file and given to every use.
 ///
-/// A part is a `[group.<name>]` of the prop: a group the scene knows as `<use>/<name>`, standing at its `joint`, the
-/// point it turns about, which is written in the prop's own space. A prop shape that says `in = "<part>"` is in it,
-/// and every number of the shape is still written where it is drawn in the prop's space: the shape's place is moved
-/// into the part's own space, the joint at its origin, as the prop is expanded. Nothing is added at run time: a
+/// A part is a `[group.<name>]` of the cast member: a group the scene knows as `<use>/<name>`, standing at its `joint`, the
+/// point it turns about, which is written in the cast member's own space. A cast member shape that says `in = "<part>"` is in it,
+/// and every number of the shape is still written where it is drawn in the cast member's space: the shape's place is moved
+/// into the part's own space, the joint at its origin, as the cast member is expanded. Nothing is added at run time: a
 /// part is a group, and draws, times and lays out as one.
-extension Props {
-    /// What a group a use made is to its prop's rig.
+extension CastMembers {
+    /// What a group a use made is to its cast member's rig.
     struct Rig: Equatable {
         enum Role: Equatable {
-            /// One of the prop's parts, by the prop's own name of it.
+            /// One of the cast member's parts, by the cast member's own name of it.
             case part(String)
-            /// One of the prop's slots, by the prop's own name of it.
+            /// One of the cast member's slots, by the cast member's own name of it.
             case slot(String)
         }
         /// The use's group.
         var use: String
-        var prop: String
+        var castMember: String
         var role: Role
 
-        /// The prop's own name of the part or slot.
+        /// The cast member's own name of the part or slot.
         var name: String {
             switch role {
             case .part(let n), .slot(let n): return n
@@ -35,7 +35,7 @@ extension Props {
     /// part's joint does, and `each`, since a part is one thing of its member.
     static let partKeys = ["joint"] + Scene.groupKeys.filter { !["at", "on", "fit", "each"].contains($0) }
 
-    /// Names a prop keeps for itself among its rig's: a pose's `order` and a gesture's `span` and `stride`.
+    /// Names a cast member keeps for itself among its rig's: a pose's `order` and a gesture's `span` and `stride`.
     static let rigReserved: Set<String> = ["order", "span", "stride"]
 
     /// A gesture's keys that are its own rather than an entry naming a thing it moves.
@@ -57,13 +57,13 @@ extension Props {
         guard let stride = Table.double(t.values["stride"]), stride > 0 else { throw strideRefusal(t) }
     }
 
-    /// A name of a prop's rig: lowercase letters, digits and hyphens, starting with a letter.
+    /// A name of a cast member's rig: lowercase letters, digits and hyphens, starting with a letter.
     static func isRigName(_ s: String) -> Bool {
         guard let first = s.unicodeScalars.first, ("a"..."z").contains(first) else { return false }
         return s.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" }
     }
 
-    /// One of a prop's parts as its file writes it.
+    /// One of a cast member's parts as its file writes it.
     struct Part {
         var name: String
         /// The part it is in, if any.
@@ -72,8 +72,8 @@ extension Props {
         var table: Table
     }
 
-    /// A prop file's parts, in name order, each `in` a part the prop has and none inside itself. `taken` are the
-    /// other names of the prop (its full form's shape ids), which a part may not take.
+    /// A cast member file's parts, in name order, each `in` a part the cast member has and none inside itself. `taken` are the
+    /// other names of the cast member (its full form's shape ids), which a part may not take.
     static func parts(of file: Table, name: String, taken: Set<String>) throws -> [Part] {
         guard let table = try file.table("group") else { return [] }
         var out: [Part] = []
@@ -84,9 +84,9 @@ extension Props {
                 throw LivenError("\(here): a part's name is lowercase letters, digits and hyphens, starting with a letter")
             }
             if rigReserved.contains(part) || taken.contains(part) {
-                throw LivenError("\(here): `\(part)` is already a name in the prop `\(name)`")
+                throw LivenError("\(here): `\(part)` is already a name in the cast member `\(name)`")
             }
-            if t.has("at") { throw LivenError("\(t.here("at")): a part stands at its `joint`, the point it turns about, in the prop's space") }
+            if t.has("at") { throw LivenError("\(t.here("at")): a part stands at its `joint`, the point it turns about, in the cast member's space") }
             for k in ["on", "fit", "each"] where t.has(k) {
                 throw LivenError("\(t.here(k)) is not a key of a part: a part stands at its `joint` in its member, and is one thing of it")
             }
@@ -96,7 +96,7 @@ extension Props {
         let names = out.map(\.name)
         for p in out {
             if let up = p.parent, !names.contains(up) {
-                throw LivenError("\(p.table.here("in")) names `\(up)`, which is no part of the prop `\(name)` (its parts: \(names.joined(separator: ", ")))")
+                throw LivenError("\(p.table.here("in")) names `\(up)`, which is no part of the cast member `\(name)` (its parts: \(names.joined(separator: ", ")))")
             }
             var chain = [p.name], up = p.parent
             while let u = up {
@@ -109,9 +109,9 @@ extension Props {
         return out
     }
 
-    /// One of a prop's slots as its file writes it: a place in the member's draw order that a scene's content is
+    /// One of a cast member's slots as its file writes it: a place in the member's draw order that a scene's content is
     /// drawn at, a group of each use's at `at`, sized `size` for the content, in a part or the use, and clipped by
-    /// one of the prop's shapes where it says so.
+    /// one of the cast member's shapes where it says so.
     struct Slot {
         var name: String
         var table: Table
@@ -119,14 +119,14 @@ extension Props {
         var size: [Double]
         var part: String?
         var clip: String?
-        /// The shape id it is drawn just after, or just before; with neither, after the prop's last shape.
+        /// The shape id it is drawn just after, or just before; with neither, after the cast member's last shape.
         var after: String?
         var before: String?
     }
 
     static let slotKeys = ["at", "size", "in", "clip", "after", "before"]
 
-    /// A prop file's slots, in name order. `parts` are its parts' names and `ids` its full form's shape ids, which a
+    /// A cast member file's slots, in name order. `parts` are its parts' names and `ids` its full form's shape ids, which a
     /// slot's name may not take and its `clip`, `after` and `before` must name.
     static func slots(of file: Table, name: String, parts: [String], ids: Set<String>) throws -> [Slot] {
         guard let table = try file.table("slot") else { return [] }
@@ -139,7 +139,7 @@ extension Props {
                 throw LivenError("\(here): a slot's name is lowercase letters, digits and hyphens, starting with a letter")
             }
             if rigReserved.contains(slot) || ids.contains(slot) || parts.contains(slot) {
-                throw LivenError("\(here): `\(slot)` is already a name in the prop `\(name)`")
+                throw LivenError("\(here): `\(slot)` is already a name in the cast member `\(name)`")
             }
             try t.only(slotKeys)
             let at = try t.require("at", try t.numbers("at", count: [2]))
@@ -149,13 +149,13 @@ extension Props {
             }
             let part = try t.string("in")
             if let part, !parts.contains(part) {
-                throw LivenError("\(t.here("in")) names `\(part)`, which is no part of the prop `\(name)` (\(parts.isEmpty ? "it has none" : "its parts: \(parts.joined(separator: ", "))"))")
+                throw LivenError("\(t.here("in")) names `\(part)`, which is no part of the cast member `\(name)` (\(parts.isEmpty ? "it has none" : "its parts: \(parts.joined(separator: ", "))"))")
             }
             var named: [String: String] = [:]
             for k in ["clip", "after", "before"] {
                 guard let id = try t.string(k) else { continue }
                 guard ids.contains(id) else {
-                    throw LivenError("\(t.here(k)) names `\(id)`, which is no shape's `id` of the prop `\(name)`" + (shapes.isEmpty ? " (it has none)" : " (there are: \(shapes))"))
+                    throw LivenError("\(t.here(k)) names `\(id)`, which is no shape's `id` of the cast member `\(name)`" + (shapes.isEmpty ? " (it has none)" : " (there are: \(shapes))"))
                 }
                 named[k] = id
             }
@@ -225,7 +225,7 @@ extension Props {
     struct UsePoses {
         /// The use's group.
         var use: String
-        var prop: String
+        var castMember: String
         /// The form the use is drawn in; nil for the full form. A smaller form rests, and no go moves it.
         var form: String?
         var poses: [String: Pose]
@@ -242,7 +242,7 @@ extension Props {
         var known: String { (poses.keys.sorted() + ["rest"]).joined(separator: ", ") }
     }
 
-    /// A prop file's `[pose.<name>]` tables as written: each entry names a part or a full-form shape id, and
+    /// A cast member file's `[pose.<name>]` tables as written: each entry names a part or a full-form shape id, and
     /// `order` lists entries. The entries' values are checked as a state's are, when the scene reads its gos.
     static func poses(of file: Table, name: String, parts: [String], ids: Set<String>) throws -> [(name: String, table: Table)] {
         guard let table = try file.table("pose") else { return [] }
@@ -256,7 +256,7 @@ extension Props {
             }
             for key in t.values.keys.sorted() where key != "order" {
                 guard parts.contains(key) || ids.contains(key) else {
-                    throw LivenError("\(t.here(key)) names `\(key)`, which is no part and no shape's `id` of the prop `\(name)`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                    throw LivenError("\(t.here(key)) names `\(key)`, which is no part and no shape's `id` of the cast member `\(name)`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
                 guard try t.table(key) != nil else { throw LivenError("\(t.here(key)) must be a table") }
             }
@@ -277,7 +277,7 @@ extension Props {
     /// What an accent of a gesture may say: an accent's keys, with no `move`, since a gesture is accents alone.
     static let gestureAccentKeys = ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay"]
 
-    /// A prop file's `[gesture.<name>]` tables, in name order, each entry naming one of its parts or its full form's
+    /// A cast member file's `[gesture.<name>]` tables, in name order, each entry naming one of its parts or its full form's
     /// shape ids and holding one accent table or a list of them, beside an optional `span` and `stride`. Their numbers are checked
     /// once each use has filled and worked them out (`gestureAccents`).
     static func gestures(of file: Table, name: String, parts: [String], ids: Set<String>) throws -> [(name: String, table: Table)] {
@@ -292,7 +292,7 @@ extension Props {
             try checkStride(t, filled: false)
             for key in t.values.keys.sorted() where !gestureOwnKeys.contains(key) {
                 guard parts.contains(key) || ids.contains(key) else {
-                    throw LivenError("\(t.here(key)) names `\(key)`, which is no part and no shape's `id` of the prop `\(name)`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                    throw LivenError("\(t.here(key)) names `\(key)`, which is no part and no shape's `id` of the cast member `\(name)`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
                 let list: [Any] = t.values[key] as? [Any] ?? [t.values[key]!]
                 for (i, a) in list.enumerated() {
@@ -314,9 +314,9 @@ extension Props {
         return out
     }
 
-    /// A gesture's accents as one use worked them out, by the prop's own name of the thing each moves, with its span:
+    /// A gesture's accents as one use worked them out, by the cast member's own name of the thing each moves, with its span:
     /// its `span`, else the latest end among its accents. `values` is the gesture's table filled and worked out, and
-    /// `parts` the prop's parts, whose accents are a group's. Each accent is checked here, where the prop file writes
+    /// `parts` the cast member's parts, whose accents are a group's. Each accent is checked here, where the cast member file writes
     /// it, as the scene would check it on the thing it is copied onto, so a refusal names the gesture.
     static func gestureAccents(_ values: [String: Any], at path: String, move: Double, parts: Set<String> = []) throws -> (accents: [String: [[String: Any]]], span: Double) {
         let t = Table(values, path: path)

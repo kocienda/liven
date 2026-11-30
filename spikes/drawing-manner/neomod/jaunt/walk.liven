@@ -19,7 +19,7 @@ at = [320, 300]
 size = [640, 6]
 
 [[shape]]
-prop = "horse-dash"
+cast-member = "horse-dash"
 id = "horse"
 at = [120, 180]
 size = 240

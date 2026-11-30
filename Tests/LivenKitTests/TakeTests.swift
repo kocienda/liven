@@ -109,7 +109,7 @@ final class TakeTests: XCTestCase {
 
     func testACastMemberInsideATakenGroupIsExpanded() throws {
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 40\nat = [0, 0]\n", "props/badge.toml")
-        try write("size = [800, 800]\n\n[group.title]\nat = [0, 0]\n\n[[shape]]\nprop = \"badge\"\nat = [10, 0]\nin = \"title\"\n", "show.liven")
+        try write("size = [800, 800]\n\n[group.title]\nat = [0, 0]\n\n[[shape]]\ncast-member = \"badge\"\nat = [10, 0]\nin = \"title\"\n", "show.liven")
         try write("refer = \"show.liven\"\n\n[[shape]]\ntake = \"title\"\nat = [100, 100]\n", "a.liven")
         let s = try load()
         XCTAssertEqual(s.actors.count, 1)

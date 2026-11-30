@@ -21,7 +21,7 @@ stroke = "pink"
 cap = "round"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, facing right
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, facing right
 
 [group.back]               # the tub, its rim and light, its handle and the chassis under it
 joint = [0, 0]

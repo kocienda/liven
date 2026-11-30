@@ -1,9 +1,9 @@
 # chirp — an original iPhone is plugged into a MacBook and its clownfish screen lights up; then a terminal opens
 # on the MacBook and telnets into the phone. A full-frame insert for a long video: nothing is tucked.
 #
-# This is the `chirp` of vids' vhome restated on groups, props, anchors, blink and type-on. The original placed
+# This is the `chirp` of vids' vhome restated on groups, cast members, anchors, blink and type-on. The original placed
 # 25 shapes by hand arithmetic (it is kept, unedited, as Tests/LivenKitTests/Fixtures/chirp-flat.toml); here the
-# cable is one group, the phone is a prop (props/phone.toml), the terminal is a group placed on the MacBook's
+# cable is one group, the phone is a cast member (props/phone.toml), the terminal is a group placed on the MacBook's
 # screen, its lines type on, and its cursor is one rect that blinks. It draws the original's picture: a test
 # holds the two equal everywhere but inside the terminal's page while the lines type and the cursor blinks.
 #
@@ -157,7 +157,7 @@ blink = { at = "telnet+2.14", off = 0.38, on = 0.52, count = 3 }
 # ---- the phone: flown in from the right as one piece; its screen lights at `chirp` ----
 
 [[shape]]
-prop = "phone"
+cast-member = "phone"
 id = "phone"
 at = [1400, 500]
 with = { lit = "chirp" }

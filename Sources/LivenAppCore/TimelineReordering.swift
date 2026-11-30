@@ -48,7 +48,7 @@ public enum TimelineReordering {
         }
     }
 
-    /// The shape entries a row stands for, as places in their list, in the file's order: a shape's or a prop's use's
+    /// The shape entries a row stands for, as places in their list, in the file's order: a shape's or a cast member's use's
     /// own; a group's, every shape in it at any depth. `rows` are all the rows, in their order.
     public static func entries(of row: TimelineRow, in rows: [TimelineRow]) -> [Int] {
         guard let i = rows.firstIndex(of: row) else { return [] }

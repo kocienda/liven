@@ -52,7 +52,7 @@ kind = "disc"
 color = "black"
 shadow = false
 
-# ---- the rig, in the prop's own space, the triangle's box centered on the origin
+# ---- the rig, in the cast member's own space, the triangle's box centered on the origin
 
 [group.board]              # the triangle: its rim, its neon border and its face
 joint = [0, 0]

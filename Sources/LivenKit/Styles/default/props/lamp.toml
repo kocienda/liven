@@ -6,7 +6,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [params]
 
-[template.piece]           # a piece in the prop's own space
+[template.piece]           # a piece in the cast member's own space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -17,7 +17,7 @@ size = [240, 240]
 kind = "rect"
 shadow = false
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the shade, the pole and the foot
 joint = [0, 0]

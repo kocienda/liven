@@ -29,7 +29,7 @@ like = "piece"
 color = "green-shade"
 d = "M 120 234 H 132 C 136 160 130 90 120 14 C 123 90 123 160 120 234 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.leaf-1]             # the left outer blade, the lowest, at the one point
 joint = [0, 114]

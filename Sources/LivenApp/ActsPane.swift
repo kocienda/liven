@@ -239,12 +239,12 @@ final class AddAct: NSPopUpButton, Refreshing {
     func refresh() {
         var acts: [String] = []
         var moves: [Move] = []
-        // A prop's shape is offered no `tuck`, which goes to a cell of a scene's picture.
+        // A cast member's shape is offered no `tuck`, which goes to a cell of a scene's picture.
         if let ctx, let one = ctx.one, let file = ctx.file {
-            let prop = ctx.document?.isProp == true
-            acts = prop ? PropDocument.addable(to: one, in: file) : Acting.addable(to: one, in: file, cells: cells)
-            // A prop's moves are written in its text.
-            if !prop { moves = ctx.env?.catalog.moves.compactMap(\.move) ?? [] }
+            let castMember = ctx.document?.isCastMember == true
+            acts = castMember ? CastMemberDocument.addable(to: one, in: file) : Acting.addable(to: one, in: file, cells: cells)
+            // A cast member's moves are written in its text.
+            if !castMember { moves = ctx.env?.catalog.moves.compactMap(\.move) ?? [] }
         }
         isEnabled = !acts.isEmpty
         let roles = AddAct.roles.filter { role in acts.contains(role.key) && moves.contains { $0.role.rawValue == role.key } }
@@ -278,9 +278,9 @@ final class AddAct: NSPopUpButton, Refreshing {
 
     @objc private func add(_ sender: NSMenuItem) {
         guard let ctx, let one = ctx.one, let act = sender.representedObject as? String else { return }
-        // In a prop the act writes no `end`, which is the scene's to say.
+        // In a cast member the act writes no `end`, which is the scene's to say.
         let time = ctx.layout?.time ?? 0
-        let edit = ctx.document?.isProp == true ? PropDocument.add(act, to: one, at: time)
+        let edit = ctx.document?.isCastMember == true ? CastMemberDocument.add(act, to: one, at: time)
             : Acting.add(act, to: one, at: time, cells: cells, end: Acting.end(for: ctx.document?.scene?.drawing))
         if let list { list.opening { ctx.edit(edit) } } else { ctx.edit(edit) }
     }

@@ -42,7 +42,7 @@ at = [60, 600]
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 190 + i * 370", 390]
 size = 240
 label = true
@@ -50,21 +50,21 @@ with = { skin = "skin-gray" }
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 330 + i * 370", 390]
 size = 48
 with = { skin = "skin-gray" }
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 380 + i * 370", 390]
 size = 24
 with = { skin = "skin-gray" }
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 190 + i * 370", 820]
 size = 240
 label = true
@@ -72,14 +72,14 @@ with = { skin = "skin-yellow" }
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 330 + i * 370", 820]
 size = 48
 with = { skin = "skin-yellow" }
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 380 + i * 370", 820]
 size = 24
 with = { skin = "skin-yellow" }

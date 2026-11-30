@@ -146,7 +146,7 @@ public struct Behavior {
         let have = names.joined(separator: ", ")
         func fill(_ s: String, at place: String) throws -> String {
             guard s.contains("$") else { return s }
-            return Props.written(try Props.substitute(s, stand) { missing in
+            return CastMembers.written(try CastMembers.substitute(s, stand) { missing in
                 LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the behavior `\(name)` (it has: \(have.isEmpty ? "none" : have))")
             })
         }
@@ -219,10 +219,10 @@ public struct Behavior {
     /// A value as Bingo text inside a formula: a number written out, a point `[x, y]`, anything else as written.
     static func formulaText(_ value: Any) -> String {
         if let a = value as? [Any], a.count == 2, let x = Table.double(a[0]), let y = Table.double(a[1]) {
-            return "[\(Props.written(x)), \(Props.written(y))]"
+            return "[\(CastMembers.written(x)), \(CastMembers.written(y))]"
         }
-        if let d = Table.double(value) { return Props.written(d) }
-        return Props.written(value)
+        if let d = Table.double(value) { return CastMembers.written(d) }
+        return CastMembers.written(value)
     }
 
     /// How a param is listed: `radius (120)`, `around (place, required)`, `from (time, 0)`, `pen (hand: hand, line)`.
@@ -230,7 +230,7 @@ public struct Behavior {
         let p = params[param]!
         if p.kind == .choice {
             let options = choices[param]?.keys.sorted() ?? []
-            return "\(param) (\(Props.written(p.default ?? "")): \(options.joined(separator: ", ")))"
+            return "\(param) (\(CastMembers.written(p.default ?? "")): \(options.joined(separator: ", ")))"
         }
         guard let d = p.default else { return "\(param) (\(p.kind.rawValue), required)" }
         let shown = Behavior.formulaText(d)
@@ -393,7 +393,7 @@ public final class BehaviorCatalog {
                 // Outside a formula a time stays as written, for `physics.from` and `until`, which read beats themselves.
                 plain[k] = raw
                 if let s = v as? String {
-                    text[k] = Props.written(try Scene.seconds(s, beats: beats, env: env, at: "\(here): `\(k)`"))
+                    text[k] = CastMembers.written(try Scene.seconds(s, beats: beats, env: env, at: "\(here): `\(k)`"))
                 } else {
                     text[k] = Behavior.formulaText(v)
                 }
@@ -423,10 +423,10 @@ public final class BehaviorCatalog {
             let missing: (String) -> Error = { LivenError("\(here) asks for `$\($0)`, which is not a param of the behavior") }
             // Each param once, for the one filler: typed and as text outside a formula, as Bingo text inside one.
             let values = plain.reduce(into: [String: Filler.Value]()) { out, p in
-                out[p.key] = Filler.Value(plain: p.value, text: Props.written(p.value), formula: text[p.key] ?? Props.written(p.value))
+                out[p.key] = Filler.Value(plain: p.value, text: CastMembers.written(p.value), formula: text[p.key] ?? CastMembers.written(p.value))
             }
             let out = try Filler.fill(s, values, formula: formula, missing: missing, bare: { k, _ in missing(k) })
-            return formula ? Props.written(out) : out
+            return formula ? CastMembers.written(out) : out
         }
         func filledTree(_ any: Any) throws -> Any {
             if let d = any as? [String: Any] { return try d.mapValues(filledTree) }

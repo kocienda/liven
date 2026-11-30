@@ -42,8 +42,8 @@ public enum Bingo {
 
         public var description: String {
             switch self {
-            case .number(let d): return Props.written(d)
-            case .point(let x, let y): return "[\(Props.written(x)), \(Props.written(y))]"
+            case .number(let d): return CastMembers.written(d)
+            case .point(let x, let y): return "[\(CastMembers.written(x)), \(CastMembers.written(y))]"
             case .word(let s): return "'\(s)'"
             }
         }
@@ -203,7 +203,7 @@ public enum Bingo {
                 continue
             }
             if c == "$" {
-                throw Failure(offset: at, expected: "a `$name` is a prop's param; in a scene write the name bare")
+                throw Failure(offset: at, expected: "a `$name` is a cast member's param; in a scene write the name bare")
             }
             let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
             switch c {
@@ -404,7 +404,7 @@ public enum Bingo {
 
     /// `text` with each quoted name a reader reads given the name `renamed` says, its quote marks kept; nil when
     /// nothing changes. Only a reader's first value is a thing's name: a curve's name in `ease('back', f)` is left as it
-    /// is, whatever the things are called. A name is renamed whole, or by the part before its first `/` (a prop use's
+    /// is, whatever the things are called. A name is renamed whole, or by the part before its first `/` (a cast member use's
     /// shape keeps its tail). The text is read by the evaluator's own tokenizer, so only a quoted name is touched; in
     /// a block, `block` reads each line only to its `#`, so a comment is never touched. A line that does not read is
     /// left as it is. With `shots`, the names are shots', so the one `shot_length` reads is a name too.
@@ -636,7 +636,7 @@ public enum Bingo {
     // MARK: - Working out
 
     /// What a name may mean where a value is worked out [P06]: the file's block, `i` and `n` under an `each`, the
-    /// scene's beats, the frame's size, and for a prop drawn alone a beat its host did not supply (`missing`).
+    /// scene's beats, the frame's size, and for a cast member drawn alone a beat its host did not supply (`missing`).
     public struct Scope {
         public var program: Program
         public var each: (i: Int, n: Int)?
@@ -647,7 +647,7 @@ public enum Bingo {
         /// The frame a formula under `frame` is worked out in: its time, the acts' value for its key, and how the
         /// readers reach other things. Nil when the file is read, where `t`, `pose` and the readers are refused.
         var now: Now? = nil
-        /// The lists the list functions read, by name: the scene's data, or a prop's list params. A list is never a
+        /// The lists the list functions read, by name: the scene's data, or a cast member's list params. A list is never a
         /// value; only `count`, `item`, `total`, `most`, `least` and `column` read one.
         public var lists: [String: DataList] = [:]
         /// The style a color word is read in, as a paint key reads it: a role of its palette, with Tooled's under it.
@@ -774,7 +774,7 @@ public enum Bingo {
 
     /// A formula under `frame`, kept from when its file was read to be worked out in each frame: its text, parsed,
     /// with the scope it was read in (no `now`), the value's address, and where its names point when a group's
-    /// `each` copied it (`renames`) or a prop's use holds it (`namespace`).
+    /// `each` copied it (`renames`) or a cast member's use holds it (`namespace`).
     struct Kept {
         let text: String
         let expression: Expression
@@ -782,7 +782,7 @@ public enum Bingo {
         /// The value's address, `shape[3].frame.at`, for a refusal.
         let path: String
         let renames: [String: String]
-        /// Set by a prop's use, whose group holds the shapes its names read.
+        /// Set by a cast member's use, whose group holds the shapes its names read.
         var namespace: String?
 
         init(text: String, scope: Scope, path: String, renames: [String: String] = [:], namespace: String? = nil) throws {
@@ -920,7 +920,7 @@ public enum Bingo {
         }
 
         /// The formula worked out at `t`, with `pose` the acts' value for its key. Strict is the load's sweep over
-        /// every frame time, in the scope it was kept with; not strict is every draw, where a beat a prop's host did
+        /// every frame time, in the scope it was kept with; not strict is every draw, where a beat a cast member's host did
         /// not give is 0 and is recorded nowhere, since a draw may run on any thread [P14].
         /// `names` are a step formula's own names, read right after a function's parameters.
         /// `place` is the thing's place a `frame` formula reads as `place`, nil where it has none.
@@ -1090,7 +1090,7 @@ public enum Bingo {
                 if s == "frame_h" { return .number(frame.h) }
             }
             if s == "pi" { return .number(Double.pi) }
-            // `t` and `pose` with no frame are refused before `missing` is asked, which in a prop drawn alone would
+            // `t` and `pose` with no frame are refused before `missing` is asked, which in a cast member drawn alone would
             // read them as a beat its host did not give, worth 0 [P02].
             if s == "t" || s == "pose" { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
             if let missing = scope.missing, let v = missing(s) { return .number(v) }
@@ -1145,7 +1145,7 @@ public enum Bingo {
         mutating func total(_ k: String, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
             let c = try number(count, "`sum`'s count")
             guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
-                throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `sum`'s count, not \(Props.written(c))")
+                throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `sum`'s count, not \(CastMembers.written(c))")
             }
             var inner = self
             if !inner.paramNames.contains(k) { inner.paramNames.append(k) }
@@ -1267,7 +1267,7 @@ public enum Bingo {
                 let k = try number(args[1], "the item `item` reads")
                 guard k >= 0, k == k.rounded(), k < Double(list.count) else {
                     let range = list.count == 0 ? "`\(said)` is empty" : "a whole number from 0 to \(list.count - 1)"
-                    throw Failure(offset: args[1].offset, expected: "`\(signature)` takes \(range), not \(Props.written(k))")
+                    throw Failure(offset: args[1].offset, expected: "`\(signature)` takes \(range), not \(CastMembers.written(k))")
                 }
                 switch list.items[Int(k)] {
                 case .number(let x): return .number(x)
@@ -1346,7 +1346,7 @@ public enum Bingo {
                 guard let e = thing.copy else { copies.append(nil); continue }
                 let k = try number(e, "the copy `\(f)` reads")
                 guard k >= 0, k == k.rounded() else {
-                    throw Failure(offset: e.offset, expected: "a copy that is a whole number from 0, not \(Props.written(k))")
+                    throw Failure(offset: e.offset, expected: "a copy that is a whole number from 0, not \(CastMembers.written(k))")
                 }
                 copies.append(Int(k))
             }
@@ -1372,7 +1372,7 @@ public enum Bingo {
             if args.count == 2 {
                 let k = try number(args[1], "the copy `\(f)` reads")
                 guard k >= 0, k == k.rounded() else {
-                    throw Failure(offset: args[1].offset, expected: "a copy that is a whole number from 0, not \(Props.written(k))")
+                    throw Failure(offset: args[1].offset, expected: "a copy that is a whole number from 0, not \(CastMembers.written(k))")
                 }
                 copy = Int(k)
             }
@@ -1398,14 +1398,14 @@ public enum Bingo {
             var share: Double?
             if f != "length" {
                 let s = try number(args[1], "the share of the outline `\(f)` reads")
-                guard s.isFinite else { throw Failure(offset: args[1].offset, expected: "a share of the outline that is a number, not \(Props.written(s))") }
+                guard s.isFinite else { throw Failure(offset: args[1].offset, expected: "a share of the outline that is a number, not \(CastMembers.written(s))") }
                 share = s
             }
             var copy: Int?
             if args.count == k + 1 {
                 let c = try number(args[k], "the copy `\(f)` reads")
                 guard c >= 0, c == c.rounded() else {
-                    throw Failure(offset: args[k].offset, expected: "a copy that is a whole number from 0, not \(Props.written(c))")
+                    throw Failure(offset: args[k].offset, expected: "a copy that is a whole number from 0, not \(CastMembers.written(c))")
                 }
                 copy = Int(c)
             }
@@ -1653,7 +1653,7 @@ public enum Bingo {
             ("grid", Function(signature: "grid(cols, gap)", gives: "the `i`th cell's point, `cols` to a row, `gap` a number or a point") { v, scope in
                 let (i, _) = try each("grid", scope)
                 guard v.count == 2, case .number(let cols) = v[0] else { throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))") }
-                guard cols >= 1, cols == cols.rounded() else { throw Refusal(text: "takes a whole number of columns from 1 up, not \(Props.written(cols))") }
+                guard cols >= 1, cols == cols.rounded() else { throw Refusal(text: "takes a whole number of columns from 1 up, not \(CastMembers.written(cols))") }
                 let (gx, gy): (Double, Double)
                 switch v[1] {
                 case .number(let g): (gx, gy) = (g, g)
@@ -1702,16 +1702,16 @@ public enum Bingo {
             one("fract", "the part of a number past the whole number at or below it, `x − floor(x)`, from 0 up to 1") { $0 - $0.rounded(.down) },
             ("remap", Function(signature: "remap(x, a, b, c, d)", gives: "`x` carried from the range `a…b` to `c…d`, not held to it") { v, _ in
                 let n = try numbers(v, 5, "five numbers")
-                guard n[1] != n[2] else { throw Refusal(text: "takes a range `a…b` with two ends, not one: `a` and `b` are both \(Props.written(n[1]))") }
+                guard n[1] != n[2] else { throw Refusal(text: "takes a range `a…b` with two ends, not one: `a` and `b` are both \(CastMembers.written(n[1]))") }
                 return .number(n[3] + (n[0] - n[1]) / (n[2] - n[1]) * (n[4] - n[3]))
             }),
             ("pulse", Function(signature: "pulse(x, start, length)", gives: "1 from `start` up to but not at `start + length`, 0 elsewhere") { v, _ in
                 let n = try numbers(v, 3, "three numbers")
-                guard n[2] >= 0 else { throw Refusal(text: "takes a length from 0 up, not \(Props.written(n[2]))") }
+                guard n[2] >= 0 else { throw Refusal(text: "takes a length from 0 up, not \(CastMembers.written(n[2]))") }
                 return .number(n[0] >= n[1] && n[0] < n[1] + n[2] ? 1 : 0)
             }),
             one("sqrt", "the square root of a number from 0 up") { x in
-                guard x >= 0 else { throw Refusal(text: "takes a number from 0 up, not \(Props.written(x))") }
+                guard x >= 0 else { throw Refusal(text: "takes a number from 0 up, not \(CastMembers.written(x))") }
                 return x.squareRoot()
             },
             one("exp", "e to the power of a number") { Foundation.exp($0) },
@@ -1840,9 +1840,9 @@ public enum Bingo {
             "  mix of two colors, each a role of the style's palette or a hex color, is a hex color: `mix('ink', 'blue', i / (n - 1))`.",
             "",
             "Words: a formula that gives a word lands on a key that takes one, worked out when the file is read, so each copy may",
-            "  have its own: `color`, `stroke`, `text`, `font`, `case`, `kind`, a draw's `pen`, an act's `ease`, a prop's `with`.",
+            "  have its own: `color`, `stroke`, `text`, `font`, `case`, `kind`, a draw's `pen`, an act's `ease`, a cast member's `with`.",
             "  `text = \"= join('Score: ', format(score, 'count'))\"`, `color = \"= if mod(i, 2) == 0 then 'blue' else 'ink'\"`.",
-            "  A key that names a thing is written as it stands, never by a formula: `id`, `in`, `on`, `clip`, `trace`, `prop`,",
+            "  A key that names a thing is written as it stands, never by a formula: `id`, `in`, `on`, `clip`, `trace`, `cast-member`,",
             "  `of`, a move's `along`, `behave`. A row's word reaches a formula in quotes: `if '$team' == 'red' then 1 else 0`.",
             "",
             "each = n on a [[shape]] or a group makes n copies of it, with i from 0 to n - 1; an `id` names them",

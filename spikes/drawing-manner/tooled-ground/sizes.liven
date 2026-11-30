@@ -48,19 +48,19 @@ at = [110, 960]
 # the full forms in two rows of eleven and ten, the names under them
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 label = true
 size = 96
 at = "= [180, 330] + grid(11, [222, 240])"
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 size = 48
 at = "= [140 + i * 112, 860]"
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 size = 24
 at = "= [140 + i * 112, 1020]"

@@ -6,7 +6,7 @@ import XCTest
 final class NamingNoteTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// A scene's text drawn as a file of `Examples/`, so its props are `Examples/props`.
+    /// A scene's text drawn as a file of `Examples/`, so its cast members are `Examples/props`.
     func scene(_ toml: String) throws -> Scene {
         try XCTUnwrap(try loadDrawing(text: toml, at: package.appendingPathComponent("Examples/naming.toml")) as? Scene)
     }
@@ -44,7 +44,7 @@ final class NamingNoteTests: XCTestCase {
             size = [20, 20]
 
             [[shape]]
-            prop = "phone"
+            cast-member = "phone"
             at = [200, 200]
             appear = { at = 1 }
             """)
@@ -53,12 +53,12 @@ final class NamingNoteTests: XCTestCase {
         XCTAssertEqual(Array(summary[start...]), [
             heading,
             "  `ab` (group.ab) is too short to say what it is",
-            "  shape[3], a use of the prop `phone` with acts, has no `id`",
+            "  shape[3], a use of the cast member `phone` with acts, has no `id`",
             "  `a` (shape[0]) is too short to say what it is",
             "  shape[1], a disc with acts, has no `id`",
         ])
         // The still green square has no `id` and does nothing, so there is nothing to follow it by; the phone's own
-        // shapes are the prop file's to name.
+        // shapes are the cast member file's to name.
         XCTAssertFalse(summary[start...].contains { $0.contains("shape[2]") })
     }
 
@@ -87,7 +87,7 @@ final class NamingNoteTests: XCTestCase {
             size = [20, 20]
 
             [[shape]]
-            prop = "phone"
+            cast-member = "phone"
             id = "phone"
             at = [200, 200]
             appear = { at = 1 }

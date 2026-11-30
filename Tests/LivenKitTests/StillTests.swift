@@ -125,11 +125,11 @@ final class StillTests: XCTestCase {
         XCTAssertEqual(try scene("end = 4\n" + wave).frames, 121)
     }
 
-    func testAPropsShapesCount() throws {
+    func testACastMembersShapesCount() throws {
         let props = scratch.appendingPathComponent("props")
         _ = try write("[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [40, 40]\n", "props/block.toml")
         _ = try write("[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [40, 40]\nappear = { at = 1 }\n", "props/arriving.toml")
-        let use = "[[shape]]\nprop = \"%@\"\nat = [200, 200]\n"
+        let use = "[[shape]]\ncast-member = \"%@\"\nat = [200, 200]\n"
         XCTAssertTrue(try scene(String(format: use, "block"), props: props).isStill)
         let moving = try scene("end = 2\n" + String(format: use, "arriving"), props: props)
         XCTAssertFalse(moving.isStill)

@@ -84,7 +84,7 @@ struct ArcShape: Figure {
             throw LivenError("\(t.here("angles")) runs clockwise from its first angle to its second, which is past it")
         }
         guard angles[1] - angles[0] <= 360 else {
-            throw LivenError("\(t.here("angles")) sweeps \(Props.written(angles[1] - angles[0])) degrees: an arc sweeps at most 360")
+            throw LivenError("\(t.here("angles")) sweeps \(CastMembers.written(angles[1] - angles[0])) degrees: an arc sweeps at most 360")
         }
         let name = try t.string("close") ?? "none"
         guard let close = Close(rawValue: name) else {

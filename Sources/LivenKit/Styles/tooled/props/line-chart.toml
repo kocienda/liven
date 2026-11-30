@@ -20,7 +20,7 @@ stroke = "line"
 stroke_width = "detail"
 size = 18
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the baseline at y 84. The line
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the baseline at y 84. The line
 # passes through (-64, 56), (-22, 14), (18, 34), (58, -24) and (92, -60).
 
 [group.board]              # the axes and the baseline

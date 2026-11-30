@@ -17,7 +17,7 @@ final class WatchingTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    func testChirpIsWatchedByItsSceneAndItsProp() throws {
+    func testChirpIsWatchedByItsSceneAndItsCastMember() throws {
         let scene = package.appendingPathComponent("Examples/chirp.toml")
         let drawing = try SceneLoad.load(scene).get().drawing
         let watched = Reload.watched(scene: scene, sources: drawing.sources).map(\.standardizedFileURL.path)

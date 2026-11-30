@@ -31,7 +31,7 @@ at = [60, 20]
 
 [[shape]]
 each = "standard"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 180", 80]
 size = 64
 
@@ -42,7 +42,7 @@ at = [60, 150]
 
 [[shape]]
 each = "flat"
-prop = "$item"
+cast-member = "$item"
 at = ["= 100 + i * 160", 210]
 size = 64
 
@@ -53,7 +53,7 @@ at = [60, 280]
 
 [[shape]]
 each = "horse"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 180", 340]
 size = 64
 
@@ -64,6 +64,6 @@ at = [60, 410]
 
 [[shape]]
 each = "dash"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 180", 480]
 size = 64

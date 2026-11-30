@@ -57,7 +57,7 @@ final class NotingTests: XCTestCase {
         let noted = try made("The cable, from the Mac to the phone.", "group.cable", on: original)
         XCTAssertEqual(noted, original.replacingOccurrences(of: "[group.cable]\n", with: "# The cable, from the Mac to the phone.\n[group.cable]\n"))
         XCTAssertEqual(try made("", "group.cable", on: noted), original)
-        // A prop's use is an entry like any other.
+        // A cast member's use is an entry like any other.
         XCTAssertEqual(Noting.text(of: "shape[13]", in: try SceneFile(text: try made("The phone.", "shape[13]", on: original))), "The phone.")
     }
 

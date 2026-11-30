@@ -25,18 +25,18 @@ final class SidebarView: NSView {
     /// The edge dragged to a width, and whether the drag has ended.
     var onWidth: ((CGFloat, Bool) -> Void)?
     /// Whether the window is a cast member's, which has no Breakdown: the window says so before it first shows.
-    var prop = false {
+    var castMember = false {
         didSet {
-            guard prop != oldValue else { return }
+            guard castMember != oldValue else { return }
             setSegments()
-            show(tab: tab.shown(prop: prop))
+            show(tab: tab.shown(castMember: castMember))
         }
     }
 
-    private let tabs = NSSegmentedControl(labels: SidebarTab.shown(prop: false).map(\.title), trackingMode: .selectOne,
+    private let tabs = NSSegmentedControl(labels: SidebarTab.shown(castMember: false).map(\.title), trackingMode: .selectOne,
                                           target: nil, action: nil)
     /// The tabs the control's segments stand for, in order.
-    private var shownTabs: [SidebarTab] { SidebarTab.shown(prop: prop) }
+    private var shownTabs: [SidebarTab] { SidebarTab.shown(castMember: castMember) }
     private let edge = SidebarEdge()
     private(set) var tab = SidebarTab.assistant
 
@@ -98,7 +98,7 @@ final class SidebarView: NSView {
     /// Shows a tab, or the assistant where the window does not show that one. The Cast lists and watches its folders
     /// only while it shows.
     func show(tab: SidebarTab) {
-        let tab = tab.shown(prop: prop)
+        let tab = tab.shown(castMember: castMember)
         self.tab = tab
         tabs.selectedSegment = shownTabs.firstIndex(of: tab) ?? 0
         assistant.isHidden = tab != .assistant

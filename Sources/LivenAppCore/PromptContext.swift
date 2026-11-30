@@ -116,11 +116,11 @@ public struct PromptContext: Equatable, Sendable {
     /// the reference's pictures, by `references`, one each.
     public func lines(picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
-        // A prop's prompt is about a member at rest: it names the playhead only where the prop has a time to be at,
+        // A cast member's prompt is about a member at rest: it names the playhead only where the cast member has a time to be at,
         // and never calls what the canvas shows a scene.
-        let prop = cast.imitated
-        if let time, !prop || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
-        if let state, !prop {
+        let castMember = cast.imitated
+        if let time, !castMember || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
+        if let state, !castMember {
             lines.append("The Stage shows the state `\(state)`, chosen in the State control: each thing as `[state.\(state)]` sets it over the scene as written. "
                 + "A change to where a thing is or how it is painted that the request means for what the Stage shows goes in `[state.\(state)]`; one meant for the scene as written goes on the thing.")
         }
@@ -140,11 +140,11 @@ public struct PromptContext: Equatable, Sendable {
         }
         switch picture {
         case .attached:
-            lines.append(prop ? "The image is the cast member as its Stage shows it now, standing alone."
+            lines.append(castMember ? "The image is the cast member as its Stage shows it now, standing alone."
                               : state.map { "The image is the Stage showing the state `\($0)`, drawn as the scene stands now." }
                               ?? "The image is the Stage at the playhead, drawn as the scene stands now.")
         case .file(let url):
-            lines.append(prop ? "A picture of the cast member as its Stage shows it now, standing alone, is `\(url.path)`. Read it to see what the cast member draws."
+            lines.append(castMember ? "A picture of the cast member as its Stage shows it now, standing alone, is `\(url.path)`. Read it to see what the cast member draws."
                               : state.map { "A picture of the Stage showing the state `\($0)`, drawn as the scene stands now, is `\(url.path)`. Read it to see what the state draws." }
                               ?? "A picture of the Stage at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
         case nil:
@@ -189,7 +189,7 @@ public struct PromptContext: Equatable, Sendable {
     }
 }
 
-/// The cast as a prompt carries it: one line a member, its name, its kind, the part it is in, a prop's params with
+/// The cast as a prompt carries it: one line a member, its name, its kind, the part it is in, a cast member's params with
 /// their defaults, the `path` a picture of This Scene is written with, and its note where it has one. Every member of
 /// This Scene gets its full line; Shared's do up to `limit`, and past that Shared goes as names and kinds alone,
 /// with a line saying so.
@@ -214,7 +214,7 @@ public struct CastList: Equatable, Sendable {
         public let name: String
         public let kind: CastMember.Kind
         public let part: Part
-        /// A prop's params with their defaults, as `name = default`; none for a picture or a font.
+        /// A cast member's params with their defaults, as `name = default`; none for a picture or a font.
         public let params: [String]
         /// For a picture of This Scene, the `path` a `picture` shape names it by, from the scene's folder.
         public let path: String?
@@ -254,8 +254,8 @@ public struct CastList: Equatable, Sendable {
     public static let limit = 100
 
     public var entries: [Entry]
-    /// Whether the list goes with a prop's prompt, where it is a cast to imitate rather than one to use: a member is
-    /// drawn in a prop file of its own, never by placing another member.
+    /// Whether the list goes with a cast member's prompt, where it is a cast to imitate rather than one to use: a member is
+    /// drawn in a cast member file of its own, never by placing another member.
     public var imitated: Bool
 
     public init(_ entries: [Entry] = [], imitated: Bool = false) {
@@ -263,7 +263,7 @@ public struct CastList: Equatable, Sendable {
         self.imitated = imitated
     }
 
-    /// The cast a prop's prompt carries: Shared's and Built In's, read now, as members to imitate.
+    /// The cast a cast member's prompt carries: Shared's and Built In's, read now, as members to imitate.
     public static func imitated(library: Library?) -> CastList {
         var cast = read(scene: nil, library: library)
         cast.imitated = true
@@ -284,7 +284,7 @@ public struct CastList: Equatable, Sendable {
     static func entry(_ member: CastMember, _ part: Entry.Part, scene: URL?) -> Entry {
         var params: [String] = []
         let text = Cast.builtInText(of: member.file)
-        if member.kind == .prop, let file = try? (text.map { try SceneFile(text: $0) } ?? SceneFile(contentsOf: member.file)) {
+        if member.kind == .castMember, let file = try? (text.map { try SceneFile(text: $0) } ?? SceneFile(contentsOf: member.file)) {
             params = Params.declared(in: file).map { "\($0.name) = \($0.fallback)" }
         }
         let path = member.kind == .picture ? scene.map { FieldValue.path(to: member.file, fromSceneAt: $0) } : nil

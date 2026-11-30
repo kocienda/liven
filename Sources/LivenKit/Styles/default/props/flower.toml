@@ -27,7 +27,7 @@ d = "M 20 0 C 36 0 40 18 40 38 C 40 62 30 80 20 80 C 10 80 0 62 0 38 C 0 18 4 0 
 shadow = false
 size = [19.71, 39.43]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the whole plant, at its foot
 joint = [0, 114]

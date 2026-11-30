@@ -30,7 +30,7 @@ at = [80, 30]
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 262", 160]
 size = 190
 
@@ -41,7 +41,7 @@ at = [80, 300]
 
 [[shape]]
 each = "clouds"
-prop = "$item"
+cast-member = "$item"
 at = ["= 200 + i * 304", 440]
 size = 200
 
@@ -52,7 +52,7 @@ at = [80, 590]
 
 [[shape]]
 each = "targets"
-prop = "$item"
+cast-member = "$item"
 at = ["= 200 + i * 304", 740]
 size = 210
 
@@ -63,6 +63,6 @@ at = [80, 900]
 
 [[shape]]
 each = "hands"
-prop = "$item"
+cast-member = "$item"
 at = ["= 200 + i * 304", 1060]
 size = 230

@@ -31,7 +31,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each sheet behind stands up and
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. Each sheet behind stands up and
 # to the right of the one before it, leaning a little farther, turned about its foot's left corner.
 
 [group.sheet-3]            # the last sheet, at the back

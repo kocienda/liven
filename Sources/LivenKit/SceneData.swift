@@ -34,8 +34,8 @@ public struct DataList: Equatable {
         /// The item written out: a whole number without `.0`, a point as `[x, y]`, a word as it is.
         public var written: String {
             switch self {
-            case .number(let x): return Props.written(x)
-            case .point(let x, let y): return "[\(Props.written(x)), \(Props.written(y))]"
+            case .number(let x): return CastMembers.written(x)
+            case .point(let x, let y): return "[\(CastMembers.written(x)), \(CastMembers.written(y))]"
             case .word(let s): return s
             }
         }
@@ -101,7 +101,7 @@ public struct DataList: Equatable {
     /// How many items or rows.
     public var count: Int { kind == .rows ? rows.count : items.count }
 
-    /// The list a prop param's default is the sample of, which makes the param a list param: a non-empty list of
+    /// The list a cast member param's default is the sample of, which makes the param a list param: a non-empty list of
     /// rows, words or points. Nil for any other default, an array of numbers among them, which is a point or a size.
     public static func sample(_ value: Any?) -> DataList? {
         guard let a = value as? [Any], !a.isEmpty, let list = try? DataList(array: a, path: ""), let kind = list.kind, kind != .numbers else { return nil }
@@ -440,7 +440,7 @@ public enum CSVData {
             for (c, (f, cell)) in zip(header.cells, r.cells).enumerated() {
                 if numbers[c], let d = number(cell) {
                     row[f] = .number(d)
-                    if Props.written(d) != cell { text[f] = cell }
+                    if CastMembers.written(d) != cell { text[f] = cell }
                 } else {
                     row[f] = .word(cell)
                 }

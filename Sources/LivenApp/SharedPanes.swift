@@ -1,7 +1,7 @@
-// The inspector's panes for a prop's use and for several things selected at once.
+// The inspector's panes for a cast member's use and for several things selected at once.
 //
-// A prop's use shows the params its prop declares (`Params`): a text field for each name in the prop file's
-// `[params]`, the prop's default as its placeholder, the use's `with` value in it; a color param is a pop-up of the
+// A cast member's use shows the params its cast member declares (`Params`): a text field for each name in the cast member file's
+// `[params]`, the cast member's default as its placeholder, the use's `with` value in it; a color param is a pop-up of the
 // colors it is chosen from (`Params.colors`), the skins for a skin, with Custom… and a Default that takes the use's own out.
 //
 // Several things show the fields they share (`Sharing`): a field every one of them has, and the numbers of Arrange
@@ -14,10 +14,10 @@ import LivenAppCore
 import LivenKit
 
 @MainActor enum ParamsPane {
-    /// The pane of a prop's params; nil for a prop that declares none.
-    static func make(prop: String, _ ctx: Inspecting) -> NSView? {
+    /// The pane of a cast member's params; nil for a cast member that declares none.
+    static func make(castMember: String, _ ctx: Inspecting) -> NSView? {
         guard let scene = ctx.document?.fileURL else { return nil }
-        let at = Params.source(of: prop, sceneAt: scene, props: ctx.env?.props, styles: Settings().stylesFolder)
+        let at = Params.source(of: castMember, sceneAt: scene, props: ctx.env?.props, styles: Settings().stylesFolder)
         guard let file = try? Params.read(at) else {
             return PaneStack("Params", [paneNote("`\(at.lastPathComponent)` does not read, so its params are not shown.")])
         }

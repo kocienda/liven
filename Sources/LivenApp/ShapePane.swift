@@ -154,7 +154,7 @@ import UniformTypeIdentifiers
     /// section, then the rest of its paint.
     static func panes(of kind: String, _ ctx: Inspecting) -> [NSView] {
         let fields = ShapeFields.of(kind)
-        if kind == "text", ctx.document?.isProp != true, let first = fields.firstIndex(where: { fontKeys.contains($0.key) }) {
+        if kind == "text", ctx.document?.isCastMember != true, let first = fields.firstIndex(where: { fontKeys.contains($0.key) }) {
             let before = fields[..<first].flatMap { held($0, ctx) }
             let after = fields[first...].filter { !fontKeys.contains($0.key) }.flatMap { held($0, ctx) }
             return [PaneStack(nil, before), ctx.held(PaneStack("Font", fontSection(fields, ctx)), StateFields.allows(.font))] + (after.isEmpty ? [] : [PaneStack(nil, after)])
@@ -165,11 +165,11 @@ import UniformTypeIdentifiers
     /// The pane of a kind's own fields; nil for a kind with none.
     static func fields(of kind: String, _ ctx: Inspecting) -> NSView? {
         let fields = ShapeFields.of(kind)
-        guard ctx.document?.isProp == true else {
+        guard ctx.document?.isCastMember == true else {
             let rows = fields.flatMap { held($0, ctx) }
             return rows.isEmpty ? nil : PaneStack(nil, rows)
         }
-        // In a prop's window a field a param holds shows the value as written, under a menu of the params; and
+        // In a cast member's window a field a param holds shows the value as written, under a menu of the params; and
         // one pull-down under the fields binds any of them.
         let rows: [NSView] = fields.map { HeldRow($0, row($0, ctx), ctx) }
         return rows.isEmpty ? nil : PaneStack(nil, rows + [LabelRow("Param", ParamPull(binding: fields, ctx))])
@@ -489,7 +489,7 @@ final class PaneButton: NSButton {
 /// A color, chosen by role: a pop-up of the style's palette roles, each with a swatch of its color in the style the
 /// scene is drawn in, in name order; and under a rule, Custom…, which opens the color panel and writes `#rrggbb`. A
 /// value that is already hex shows as Custom with its swatch. There is no alpha: the engine reads none. `roles`, where
-/// given, lists the roles offered in place of the whole palette, as a prop's param offers its own (`Params.colors`);
+/// given, lists the roles offered in place of the whole palette, as a cast member's param offers its own (`Params.colors`);
 /// `reset`, where given, adds Default under a rule while the value is the file's own, which takes it out.
 final class ColorChoice: NSPopUpButton, Refreshing {
     private let style: () -> Style?

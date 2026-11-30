@@ -38,27 +38,27 @@ at = [110, 190]
 size = [1400, 34]
 
 [[shape]]
-prop = "doc"
+cast-member = "doc"
 at = [240, 440]
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 at = [528, 440]
 
 [[shape]]
-prop = "chat"
+cast-member = "chat"
 at = [816, 440]
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [1104, 440]
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1392, 440]
 
 [[shape]]
-prop = "gear"
+cast-member = "gear"
 at = [1680, 440]
 
 [[shape]]                  # the light band the second row stands on
@@ -70,25 +70,25 @@ at = [960, 820]
 size = [1740, 330]
 
 [[shape]]
-prop = "doc"
+cast-member = "doc"
 at = [240, 820]
 
 [[shape]]
-prop = "folder"
+cast-member = "folder"
 at = [528, 820]
 
 [[shape]]
-prop = "chat"
+cast-member = "chat"
 at = [816, 820]
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [1104, 820]
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1392, 820]
 
 [[shape]]
-prop = "gear"
+cast-member = "gear"
 at = [1680, 820]

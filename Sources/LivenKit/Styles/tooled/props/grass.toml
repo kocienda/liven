@@ -42,7 +42,7 @@ stroke = "line"
 stroke_width = "fine"
 cap = "round"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.leaf-1]             # the left outer blade, bowed out low, at the one point
 joint = [0, 266]

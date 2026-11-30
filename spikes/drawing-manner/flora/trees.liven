@@ -9,36 +9,36 @@ end = 1
 name = "tooled"
 
 [[shape]]
-prop = "pine"
+cast-member = "pine"
 at = [150, 150]
 size = 240
 
 [[shape]]
-prop = "palm"
+cast-member = "palm"
 at = [420, 150]
 size = 240
 
 [[shape]]
-prop = "tree"
+cast-member = "tree"
 at = [690, 150]
 size = 240
 
 [[shape]]
-prop = "pine"
+cast-member = "pine"
 at = [860, 100]
 size = 48
 
 [[shape]]
-prop = "palm"
+cast-member = "palm"
 at = [930, 100]
 size = 48
 
 [[shape]]
-prop = "pine"
+cast-member = "pine"
 at = [860, 200]
 size = 24
 
 [[shape]]
-prop = "palm"
+cast-member = "palm"
 at = [930, 200]
 size = 24

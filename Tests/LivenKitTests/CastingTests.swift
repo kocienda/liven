@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// A template that carries a cast use: `[template.<name>] prop = …`, put on the Stage with `like`, so a person is
+/// A template that carries a cast use: `[template.<name>] cast-member = …`, put on the Stage with `like`, so a person is
 /// cast once and placed in each scene.
 final class CastingTests: XCTestCase {
     var scratch: URL!
@@ -30,15 +30,15 @@ final class CastingTests: XCTestCase {
         return s
     }
 
-    let casting = "[template.duo]\nprop = \"pair\"\nwith = { a = 20, b = 30 }\n"
+    let casting = "[template.duo]\ncast-member = \"pair\"\nwith = { a = 20, b = 30 }\n"
 
     /// The sizes the pair's two discs were drawn at.
-    func sizes(_ s: Scene) -> [Double] { s.actors.filter { $0.prop == nil && $0.kind == "disc" }.map(\.w) }
+    func sizes(_ s: Scene) -> [Double] { s.actors.filter { $0.castMember == nil && $0.kind == "disc" }.map(\.w) }
 
     func testACastingDrawsTheMemberWithItsParams() throws {
-        try write("size = [1080, 1920]\n[template.maya]\nprop = \"neighbor-woman\"\nsize = 480\nwith = { skin = \"skin-gray\" }\n\n[[shape]]\nlike = \"maya\"\nat = [540, 960]\n", "a.liven")
+        try write("size = [1080, 1920]\n[template.maya]\ncast-member = \"neighbor-woman\"\nsize = 480\nwith = { skin = \"skin-gray\" }\n\n[[shape]]\nlike = \"maya\"\nat = [540, 960]\n", "a.liven")
         let s = try load("a.liven")
-        let group = try XCTUnwrap(s.groups.first { $0.prop == "neighbor-woman" })
+        let group = try XCTUnwrap(s.groups.first { $0.castMember == "neighbor-woman" })
         XCTAssertEqual(abs(group.w), 480.0 / 240.0, accuracy: 1e-9)
         XCTAssertEqual(group.x, 540, accuracy: 1e-9)
     }
@@ -52,7 +52,7 @@ final class CastingTests: XCTestCase {
         try write("size = [400, 400]\nbingo = \"let x = 200\"\n" + casting + "\n[[shape]]\nlike = \"duo\"\nat = \"= [x, x]\"\nwith = { b = 50 }\n", "a.liven")
         let s = try load("a.liven")
         XCTAssertEqual(sizes(s), [20, 50])
-        XCTAssertEqual(try XCTUnwrap(s.groups.first { $0.prop == "pair" }).x, 200, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(s.groups.first { $0.castMember == "pair" }).x, 200, accuracy: 1e-9)
     }
 
     func testACastingThroughReferIsTheSame() throws {
@@ -64,7 +64,7 @@ final class CastingTests: XCTestCase {
     }
 
     func testATemplateCastingHoldsOnlyWhatAUseHolds() throws {
-        try write("size = [400, 400]\n[template.duo]\nprop = \"pair\"\nkind = \"disc\"\n\n[[shape]]\nlike = \"duo\"\nat = [200, 200]\n", "a.liven")
+        try write("size = [400, 400]\n[template.duo]\ncast-member = \"pair\"\nkind = \"disc\"\n\n[[shape]]\nlike = \"duo\"\nat = [200, 200]\n", "a.liven")
         XCTAssertThrowsError(try load("a.liven")) { error in
             XCTAssertTrue("\(error)".contains("shape[0]"), "\(error)")
             XCTAssertTrue("\(error)".contains("kind"), "\(error)")
@@ -72,14 +72,14 @@ final class CastingTests: XCTestCase {
     }
 
     func testALikeThatNamesNoTemplateIsRefused() throws {
-        try write("size = [400, 400]\n\n[[shape]]\nlike = \"nobody\"\nprop = \"pair\"\nat = [200, 200]\n", "a.liven")
+        try write("size = [400, 400]\n\n[[shape]]\nlike = \"nobody\"\ncast-member = \"pair\"\nat = [200, 200]\n", "a.liven")
         XCTAssertThrowsError(try load("a.liven")) { error in
             XCTAssertEqual("\(error)", "`shape[0].like` names the template `nobody`, which `[template]` does not have")
         }
     }
 
     func testALikeThatNamesNoTemplateIsRefusedInASceneThatUsesBingo() throws {
-        try write("size = [400, 400]\nbingo = \"let gap = 4\"\n\n[[shape]]\nlike = \"nobody\"\nprop = \"pair\"\nat = [200, 200]\n", "a.liven")
+        try write("size = [400, 400]\nbingo = \"let gap = 4\"\n\n[[shape]]\nlike = \"nobody\"\ncast-member = \"pair\"\nat = [200, 200]\n", "a.liven")
         XCTAssertThrowsError(try load("a.liven")) { error in
             XCTAssertEqual("\(error)", "`shape[0].like` names the template `nobody`, which `[template]` does not have")
         }
@@ -93,9 +93,9 @@ final class CastingTests: XCTestCase {
         XCTAssertEqual(s.actors[0].address, SceneFile.Address([.key("shape"), .index(0)]))
     }
 
-    func testAPropDocumentBesideASceneFindsItsCastingUse() throws {
+    func testACastMemberDocumentBesideASceneFindsItsCastingUse() throws {
         try write("size = [400, 400]\n" + casting + "\n[[shape]]\nlike = \"duo\"\nat = [200, 200]\nwith = { b = 50 }\n", "a.liven")
-        let drawn = try loadDrawing(prop: scratch.appendingPathComponent("props/pair.toml"), scene: scratch.appendingPathComponent("a.liven"))
+        let drawn = try loadDrawing(castMember: scratch.appendingPathComponent("props/pair.toml"), scene: scratch.appendingPathComponent("a.liven"))
         XCTAssertEqual(sizes(drawn).sorted(), [20, 50], "the use's `with`, the casting's laid under it")
     }
 }

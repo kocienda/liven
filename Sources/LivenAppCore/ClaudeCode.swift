@@ -146,9 +146,9 @@ public enum ClaudeCode {
     /// left file at every turn and the new one never, and a model goes by the conversation: it reaches for the left
     /// file and is refused (`denied`). Said in the prompt itself, the new path is the latest thing the conversation
     /// says. Nil where it has left none.
-    public static func moved(to scene: URL, from former: [URL], prop: Bool = false) -> String? {
+    public static func moved(to scene: URL, from former: [URL], castMember: Bool = false) -> String? {
         guard !former.isEmpty else { return nil }
-        let thing = prop ? "cast member" : "scene"
+        let thing = castMember ? "cast member" : "scene"
         let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
         return "This window's \(thing) is `\(scene.path)`: read, change and check that file. "
             + "\(names) \(former.count == 1 ? "is the file" : "are the files") it was saved from with Save As…; "
@@ -282,15 +282,15 @@ public enum ClaudeCode {
         return lines.joined(separator: "\n\n")
     }
 
-    /// What Claude Code is told when the document is a prop, a member of the cast drawn standing alone: that the job
+    /// What Claude Code is told when the document is a cast member, a member of the cast drawn standing alone: that the job
     /// is to draw it and nothing else, by the loop of write, draw alone on its manner's grounds, look and fix. It carries the
-    /// naming, drawing, lettering and scripting a prop needs and nothing of motion: no acts, beats, narration, moves,
-    /// behaviors, curves or pacing, no cast to use and no `take`. `prop` is the prop file; `styles` and `library` are
+    /// naming, drawing, lettering and scripting a cast member needs and nothing of motion: no acts, beats, narration, moves,
+    /// behaviors, curves or pacing, no cast to use and no `take`. `cast-member` is the cast member file; `styles` and `library` are
     /// named in the commands as `systemPrompt` names them, so a command finds the styles and fonts the app does.
-    /// `text` is the reference's text, whose part a prop is drawn from (`Reference.prop`) is given whole at the end,
-    /// with the manner's rules (`manner`, the manner of the scene the prop was opened from, else the fallback's), the
+    /// `text` is the reference's text, whose part a cast member is drawn from (`Reference.castMember`) is given whole at the end,
+    /// with the manner's rules (`manner`, the manner of the scene the cast member was opened from, else the fallback's), the
     /// kinds of shape and three of the manner's members as examples (`members`).
-    public static func propPrompt(prop: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil,
+    public static func castMemberPrompt(castMember: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil,
                                   former: [URL] = [], withheld: [String] = [], library: URL? = nil,
                                   text: String? = nil, manner: Manner? = nil) -> String {
         let lookup = styles.map { " --styles \($0.path)" } ?? ""
@@ -298,11 +298,11 @@ public enum ClaudeCode {
         let (day, night) = grounds(manner)
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML.",
-            "The user is looking at the cast member `\(prop.path)` in the app: a member of the cast, drawn standing alone, which the app redraws each time the file changes. Your job is to draw this member and nothing else. Change that file to do what the user asks. \(overStarter), keep it a cast member the engine reads, and do not edit other files unless the user asks.",
+            "The user is looking at the cast member `\(castMember.path)` in the app: a member of the cast, drawn standing alone, which the app redraws each time the file changes. Your job is to draw this member and nothing else. Change that file to do what the user asks. \(overStarter), keep it a cast member the engine reads, and do not edit other files unless the user asks.",
             stillness,
             olderMemberWords,
-            propNaming,
-            propDrawing(manner),
+            castMemberNaming,
+            castMemberDrawing(manner),
             stillLettering,
             stillScripting,
         ]
@@ -310,7 +310,7 @@ public enum ClaudeCode {
         if let withheld = withholding(withheld) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
-            lines.append("The user has saved the cast member under a new name since this conversation began. The cast member is now `\(prop.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the cast member: never read, change, check or draw \(former.count == 1 ? "it" : "them") again, and do earlier work that names \(former.count == 1 ? "that path" : "those paths") on `\(prop.path)` instead, reading it first.")
+            lines.append("The user has saved the cast member under a new name since this conversation began. The cast member is now `\(castMember.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the cast member: never read, change, check or draw \(former.count == 1 ? "it" : "them") again, and do earlier work that names \(former.count == 1 ? "that path" : "those paths") on `\(castMember.path)` instead, reading it first.")
         }
         if text != nil {
             let app = reference.map { " The file `\($0.path)` holds the whole reference and goes on to say how the app itself is used, under \"The app\"; read that part, and only that part, when the user asks about the app." } ?? ""
@@ -322,23 +322,23 @@ public enum ClaudeCode {
             let looks = twoGrounds(manner)
                 ? "`\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") day look, its palette's colors among them, and `\(checker.path) style \(night)\(lookup)` its night look."
                 : "`\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") look, its palette's colors among them."
-            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. \(looks) `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a cast member can say, never the engine's source.")
-            lines.append("Before you finish, run `\(checker.path) check \(prop.path) --style \(day) --size <px>\(lookup)\(fonts)`, `--size` the cast member's own `height`, and fix whatever it reports.")
+            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. \(looks) `\(checker.path) fonts \(castMember.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a cast member can say, never the engine's source.")
+            lines.append("Before you finish, run `\(checker.path) check \(castMember.path) --style \(day) --size <px>\(lookup)\(fonts)`, `--size` the cast member's own `height`, and fix whatever it reports.")
         }
         if let checker, let pictures {
-            let still = "\(checker.path) still \(prop.path)"
+            let still = "\(checker.path) still \(castMember.path)"
             let two = twoGrounds(manner)
             lines.append(drawingLoop(day: "`\(still) --style \(day) --size <px> --out \(pictures.path)/<name>\(two ? "-day" : "").png\(lookup)\(fonts)`",
                                      night: two ? "`\(still) --style \(night) --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`" : nil,
                                      form: "with `--size` that form's own `height`, which is under the height its `under` names, so the use takes that form",
                                      manner: manner))
             lines.append("`--size` is the height in pixels the cast member is drawn at: its own `height` for the full form. Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside the cast member.")
-            lines.append(propGuiding("add `--guides` to the still"))
+            lines.append(castMemberGuiding("add `--guides` to the still"))
             lines.append(sheeting(checker: checker, pictures: pictures, styles: lookup))
         }
         lines.append("Finish with one or two sentences saying what you drew or changed.")
         if let text {
-            lines.append("# The reference for a cast member\n\n" + Reference.prop(text))
+            lines.append("# The reference for a cast member\n\n" + Reference.castMember(text))
             if let manner { lines.append("# \(manner.name), the drawing manner\n\n" + Reference.manner(manner.text)) }
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
             lines.append(members(manner))
@@ -346,19 +346,19 @@ public enum ClaudeCode {
         return lines.joined(separator: "\n\n")
     }
 
-    /// What a prop's assistant does with a starter New Prop… wrote: draws over it, and says in the comments that
+    /// What a cast member's assistant does with a starter New Cast Member… wrote: draws over it, and says in the comments that
     /// described the starter what the member is, so no member is left calling itself a tag on a cord.
     public static let overStarter = "The cast member may be a starter, a tag on a cord written to be drawn over, and then you draw the member over it and rewrite the comments that describe the starter, the opening one and those beside its shapes, to say what the member is. Keep every other comment"
 
-    /// That a prop's assistant draws and never animates, and how it answers a request to.
+    /// That a cast member's assistant draws and never animates, and how it answers a request to.
     public static let stillness = "Draw the member and nothing else. A cast member is drawn at rest; it is given motion only in a scene that uses it. Write nothing in the cast member that moves it: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for the member to move, say that a scene is where a member moves, and draw it as it stands at rest."
 
-    /// How a prop's assistant is told to name the prop's parts, which a scene reaches by them.
-    public static let propNaming = "Give every shape you make in the cast member an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A scene that uses the cast member knows each part as `<use>/<id>`, so a part's name is how a scene reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
+    /// How a cast member's assistant is told to name the cast member's parts, which a scene reaches by them.
+    public static let castMemberNaming = "Give every shape you make in the cast member an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A scene that uses the cast member knows each part as `<use>/<id>`, so a part's name is how a scene reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
 
-    /// How a prop's assistant is told to draw: in the manner, from a member near it, in the members' shape, the full
+    /// How a cast member's assistant is told to draw: in the manner, from a member near it, in the members' shape, the full
     /// form first and the small forms only when they are wanted. With no manner, in the scene's manner, unnamed.
-    public static func propDrawing(_ manner: Manner?) -> String {
+    public static func castMemberDrawing(_ manner: Manner?) -> String {
         let start = "Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the cast member as the built-in members are, three of which are given whole at the end of these instructions"
         let settle = "Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
         guard let manner else { return "Draw the cast member in the scene's manner. " + start + ". " + settle }
@@ -372,8 +372,8 @@ public enum ClaudeCode {
     /// looks. Tooled has one, and with no manner there is `tug` alone.
     static func twoGrounds(_ manner: Manner?) -> Bool { manner?.twoGrounds ?? false }
 
-    /// The loop a prop's assistant works by, the same through either connection but for how it draws: `day` and
-    /// `night` draw the prop alone on each ground, or `day` alone on the manner's one ground where `night` is nil,
+    /// The loop a cast member's assistant works by, the same through either connection but for how it draws: `day` and
+    /// `night` draw the cast member alone on each ground, or `day` alone on the manner's one ground where `night` is nil,
     /// and `form` says how a small form is drawn at its own size. Each drawing is checked against `manner`'s rules.
     public static func drawingLoop(day: String, night: String?, form: String, manner: Manner?) -> String {
         let against = manner.map { "Check each drawing against \($0.name)'s rules and its list of what \($0.name) does not do, and check every face" } ?? "Check every face"
@@ -382,23 +382,23 @@ public enum ClaudeCode {
         return "Work by a loop of write, draw alone, look and fix. After every change, \(drawing) \(against) by eye at the size it is used. Where the cast member has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
     }
 
-    /// How a prop's assistant is told to look at a path it wrote: `guiding` without what moves.
-    public static func propGuiding(_ how: String) -> String {
+    /// How a cast member's assistant is told to look at a path it wrote: `guiding` without what moves.
+    public static func castMemberGuiding(_ how: String) -> String {
         "Whenever you write or change a `path`'s `d`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor. Beziers written without looking are usually wrong; the handles show what the numbers did."
     }
 
-    /// The members a prop is written from: three whole, an object, a person and an animal, then the names of the
+    /// The members a cast member is written from: three whole, an object, a person and an animal, then the names of the
     /// rest.
     public static let examples = ["folder", "boy", "cat"]
 
-    /// `examples` as a prop's assistant is given them, each member's text whole, from the cast of `manner`'s folder
+    /// `examples` as a cast member's assistant is given them, each member's text whole, from the cast of `manner`'s folder
     /// (the fallback cast with none), skipping one the cast lacks, then the rest of that cast by name.
     public static func members(_ manner: Manner?) -> String {
         let cast = manner.map { StyleCast(folders: [$0.folder]) } ?? StyleCast.fallback
         let held = examples.filter { cast.file(named: $0) != nil }
         let names = cast.names.filter { !held.contains($0) }
         let rest = names.map { "`\($0)`" }.joined(separator: ", ")
-        // A style with a manner of its own may carry no cast yet: then there is no member to write a prop from.
+        // A style with a manner of its own may carry no cast yet: then there is no member to write a cast member from.
         guard !cast.names.isEmpty else {
             return "# The built-in members\n\n" + (manner.map { "The \($0.name) style carries no members yet: write a cast member from the reference and \($0.name)'s rules alone." }
                 ?? "No built-in members are carried: write a cast member from the reference alone.")
@@ -462,7 +462,7 @@ public enum ClaudeCode {
     /// Bingo, never by a program that writes the answers.
     public static let scripting = stillScripting + " " + scriptingInTime
 
-    /// The part of `scripting` that holds for a thing at rest, which a prop's assistant is told: no program, and what
+    /// The part of `scripting` that holds for a thing at rest, which a cast member's assistant is told: no program, and what
     /// repeats or is worked out written in the file.
     public static let stillScripting = "Never produce a scene or a cast member with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
 
@@ -477,7 +477,7 @@ public enum ClaudeCode {
     /// `liven`. The API connection has no shell, so this is said only here; `shellEditors` makes it binding.
     public static let editing = editing("the scene")
 
-    /// `editing` for the file a conversation is about, `what` naming it: the scene, or the prop.
+    /// `editing` for the file a conversation is about, `what` naming it: the scene, or the cast member.
     public static func editing(_ what: String) -> String {
         "Change \(what), and any file the user asks you to change, with the Edit and Write tools alone, never through a shell command: no `sed`, `awk`, `tee`, heredoc or redirect, and no `python`, `perl`, `ruby` or `node`, even for a plain find and replace. The shell is for running `liven` and nothing else."
     }
@@ -517,23 +517,23 @@ public enum ClaudeCode {
 
     /// How the AI is told of a scene's `refer`, the same through either connection: the files a series shares, the
     /// castings they give, `take`, and that a referred file is read and never changed.
-    public static let referring = "A scene's top-level `refer` names other scene files it shares with the rest of its series; they give it their size, rate, style, physics, templates, data, cells and `bingo` block below its own values. A `[template.<name>]` holding `prop` is a casting: a person or thing of the series. To put one a casting names on the Stage, write a `[[shape]]` with `like = \"<name>\"` and its own `at`, and a `with` of only what this scene changes, before casting anyone anew. To use a group or a shape a referred file draws, write a `[[shape]]` with `take = \"<name>\"` and its `at`. Never change a file the scene refers to, since other scenes read it too: to change what it gives, write the scene's own value over it in the scene."
+    public static let referring = "A scene's top-level `refer` names other scene files it shares with the rest of its series; they give it their size, rate, style, physics, templates, data, cells and `bingo` block below its own values. A `[template.<name>]` holding `cast-member` is a casting: a person or thing of the series. To put one a casting names on the Stage, write a `[[shape]]` with `like = \"<name>\"` and its own `at`, and a `with` of only what this scene changes, before casting anyone anew. To use a group or a shape a referred file draws, write a `[[shape]]` with `take = \"<name>\"` and its `at`. Never change a file the scene refers to, since other scenes read it too: to change what it gives, write the scene's own value over it in the scene."
 
     /// How the AI is told to use the cast the prompt lists, the same through either connection: a member that fits is
-    /// used, and one that no part of the cast has is made first as a prop beside the scene, by the loop a prop's own
+    /// used, and one that no part of the cast has is made first as a cast member beside the scene, by the loop a cast member's own
     /// assistant works by, and only then used and animated, the two kept apart.
     public static func casting(_ manner: Manner?) -> String {
-        "Each message lists the cast: the cast members, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A cast member is put on the Stage as a sprite, a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of the External Cast stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of the External Cast's draws from the library as it is, and is taken for the scene to carry it. A member of the Built-In Cast is a cast member Liven carries: never take it or write a file for it, but use it by name in `prop` as it is, in any style, since it brings the colors it needs; give its sprite `label = true` to draw its name under it, which shows at 96 px and up. A cast member beside the scene of the same name is used in its place. " + olderWords + " " + makingMembers(manner)
+        "Each message lists the cast: the cast members, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A cast member is put on the Stage as a sprite, a `[[shape]]` entry naming it in `cast-member`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of the External Cast stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of the External Cast's draws from the library as it is, and is taken for the scene to carry it. A member of the Built-In Cast is a cast member Liven carries: never take it or write a file for it, but use it by name in `cast-member` as it is, in any style, since it brings the colors it needs; give its sprite `label = true` to draw its name under it, which shows at 96 px and up. A cast member beside the scene of the same name is used in its place. " + olderWords + " " + makingMembers(manner)
     }
 
     /// The words the app used before it spoke Director's, which a user may still type: each named beside the word
     /// the app says now, so the assistant reads either and answers in the new.
-    public static let olderWords = "The user may still say the app's older words: a prop for a cast member, a use of a prop for a sprite, the canvas for the Stage, the timeline for the Score and a timeline row for a channel, a beat for a marker, the narration lane for the Sound channel, the inspector for the Property Inspector, and This Scene, Shared and Built In for the Internal, External and Built-In Cast. Each means the same thing; read either, and answer in the words the app says now."
+    public static let olderWords = "The user may still say the app's older words: a use for a sprite, the canvas for the Stage, the timeline for the Score and a timeline row for a channel, a beat for a marker, the narration lane for the Sound channel, the inspector for the Property Inspector, and This Scene, Shared and Built In for the Internal, External and Built-In Cast. Each means the same thing; read either, and answer in the words the app says now."
 
     /// The older words a cast member's window can be spoken of in: its own, with nothing of a scene's.
-    public static let olderMemberWords = "The user may still say the app's older words: a prop for a cast member, the canvas for the Stage and the inspector for the Property Inspector. Each means the same thing; read either, and answer in the words the app says now."
+    public static let olderMemberWords = "The user may still say the app's older words: the canvas for the Stage and the inspector for the Property Inspector. Each means the same thing; read either, and answer in the words the app says now."
 
-    /// How a scene's assistant makes a member no part of the cast has: as a prop first, drawn alone, then used.
+    /// How a scene's assistant makes a member no part of the cast has: as a cast member first, drawn alone, then used.
     static func makingMembers(_ manner: Manner?) -> String {
         let drawn = twoGrounds(manner)
             ? "draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass"
@@ -547,7 +547,7 @@ public enum ClaudeCode {
     /// and Convert to Pen Path, which a restricted font refuses and it never works round.
     public static let lettering = [setting, lettersInMotion, converting, penPaths].joined(separator: " ")
 
-    /// The parts of `lettering` that hold for a thing at rest, which a prop's assistant is told: what `font` and `case`
+    /// The parts of `lettering` that hold for a thing at rest, which a cast member's assistant is told: what `font` and `case`
     /// take, and that a font's outlines are written out only by Convert to Paths, which it never works round.
     public static let stillLettering = setting + " " + converting
 
@@ -701,25 +701,25 @@ public enum Reference {
         return lines[..<last].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The headings that bound the two parts of the reference a prop is drawn from: names and props, up to clocks;
+    /// The headings that bound the two parts of the reference a cast member is drawn from: names and cast members, up to clocks;
     /// and the shapes, up to writing by hand.
-    public static let propBegins = "### Names"
-    public static let propEnds = "### Clocks: a group's own time"
+    public static let castMemberBegins = "### Names"
+    public static let castMemberEnds = "### Clocks: a group's own time"
     public static let shapesBegin = "### The shapes"
     public static let shapesEnd = "#### Writing by hand"
 
-    /// The part of the reference a prop is drawn from: names and props, with a prop's params, `height`, `lines`,
+    /// The part of the reference a cast member is drawn from: names and cast members, with a cast member's params, `height`, `lines`,
     /// forms and `shed_below`; then the shapes and their paint, up to text written by hand. Nothing of acts, beats,
     /// narration, moves, behaviors, Bingo or physics, which a member at rest never says. The whole text when a
     /// heading is not found.
-    public static func prop(_ text: String) -> String {
+    public static func castMember(_ text: String) -> String {
         let lines = text.components(separatedBy: "\n")
         func part(_ begins: String, _ ends: String) -> String? {
             guard let first = lines.firstIndex(of: begins), let last = lines[first...].firstIndex(of: ends) else { return nil }
             return lines[first..<last].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        guard let props = part(propBegins, propEnds), let shapes = part(shapesBegin, shapesEnd) else { return text }
-        return props + "\n\n" + shapes
+        guard let members = part(castMemberBegins, castMemberEnds), let shapes = part(shapesBegin, shapesEnd) else { return text }
+        return members + "\n\n" + shapes
     }
 }
 
@@ -1100,7 +1100,7 @@ public final class ClaudeCodeConnection: Connection {
         let manner = Manner.resolve(scene: request.scene, styles: settings.stylesFolder)
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
-            systemPrompt: request.prop ? propPrompt(request) : ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
+            systemPrompt: request.castMember ? castMemberPrompt(request) : ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
                                                   styles: settings.stylesFolder, moves: settings.library?.folder(.moves),
                                                   behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo), former: formerScenes,
                                                   withheld: settings.offering().withheld,
@@ -1112,8 +1112,8 @@ public final class ClaudeCodeConnection: Connection {
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
             referred: request.context.referred?.files ?? [],
-            take: request.prop ? nil : settings.libraryFolder.map { ($0, request.scene) })
-        let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, prop: request.prop)].compactMap { $0 }
+            take: request.castMember ? nil : settings.libraryFolder.map { ($0, request.scene) })
+        let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, castMember: request.castMember)].compactMap { $0 }
             + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
@@ -1149,10 +1149,10 @@ public final class ClaudeCodeConnection: Connection {
         }
     }
 
-    /// The instructions for a prop's request: the prop branch, with the commands naming the styles and fonts the app
+    /// The instructions for a cast member's request: the cast member branch, with the commands naming the styles and fonts the app
     /// looks in, and no catalog of moves or behaviors.
-    private func propPrompt(_ request: PromptRequest) -> String {
-        ClaudeCode.propPrompt(prop: request.scene, reference: reference, checker: checker, pictures: pictures, styles: settings.stylesFolder,
+    private func castMemberPrompt(_ request: PromptRequest) -> String {
+        ClaudeCode.castMemberPrompt(castMember: request.scene, reference: reference, checker: checker, pictures: pictures, styles: settings.stylesFolder,
                               former: formerScenes, withheld: settings.offering().withheld, library: settings.libraryFolder,
                               text: reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) },
                               manner: Manner.resolve(scene: request.setting, styles: settings.stylesFolder)?.manner)

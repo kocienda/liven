@@ -7,7 +7,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 [params]
 paint = "yellow"           # the question mark's paint, its one signal color
 
-[template.hook]            # the bowl: a flat band three quarters round with a round end, in the prop's own 240 × 240 space
+[template.hook]            # the bowl: a flat band three quarters round with a round end, in the cast member's own 240 × 240 space
 kind = "path"
 color = "$paint"
 shadow = false
@@ -25,7 +25,7 @@ kind = "disc"
 color = "$paint"
 shadow = false
 
-# ---- the rig, in the prop's own space, the round's center at the origin
+# ---- the rig, in the cast member's own space, the round's center at the origin
 
 [group.board]              # the round
 joint = [0, 0]

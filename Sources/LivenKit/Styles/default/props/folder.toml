@@ -15,7 +15,7 @@ shadow = false
 kind = "path"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin: the tab's top at -96, the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin: the tab's top at -96, the
 # back's top at -72 and the front's at -44, both feet at 90
 
 [group.flap]               # the front, at its foot, which it folds down about

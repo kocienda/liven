@@ -9,7 +9,7 @@ lines = "scale"
 
 [params]
 
-[template.head]            # the head, in the prop's 240 × 240 space, in every form
+[template.head]            # the head, in the cast member's 240 × 240 space, in every form
 kind = "path"
 box = [240, 240]
 d = "M 76 64 Q 76 50 90 50 L 152 47 Q 166 47 166 61 L 164 112 Q 164 132 146 142 L 140 146 H 100 L 94 142 Q 76 132 76 112 Z"
@@ -23,7 +23,7 @@ radius = 3
 color = "steel"
 shadow = false
 
-[template.cord]            # the cord, in the prop's own space
+[template.cord]            # the cord, in the cast member's own space
 kind = "path"
 box = [240, 240]
 fill = false
@@ -44,7 +44,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
 # `pulse` and `shake` carry it with the head.
 
 [group.mark]               # the head, its collar, prongs and lamp, about the head's middle

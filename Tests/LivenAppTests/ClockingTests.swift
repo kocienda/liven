@@ -210,8 +210,8 @@ final class ClockingTests: XCTestCase {
         XCTAssertEqual(rewritten.value(at: "group.g.clock") as? String, "= t * 2")
         XCTAssertNil(try applied(Clocking.setFormula("", of: "group.g"), to: formula).value(at: "group.g.clock"))
 
-        // The section is a group's and a prop use's, never a plain shape's.
-        let mixed = try SceneFile(text: head + "\n[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = 10\n\n[[shape]]\nprop = \"phone\"\nat = [0, 0]\n")
+        // The section is a group's and a cast member use's, never a plain shape's.
+        let mixed = try SceneFile(text: head + "\n[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = 10\n\n[[shape]]\ncast-member = \"phone\"\nat = [0, 0]\n")
         XCTAssertTrue(Clocking.applies("group.g", in: mixed))
         XCTAssertTrue(Clocking.applies("shape[1]", in: mixed))
         XCTAssertFalse(Clocking.applies("shape[0]", in: mixed))

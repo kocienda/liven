@@ -12,7 +12,7 @@ kind = "path"
 stroke = "line"
 stroke_width = "line"
 
-# ---- the rig, in the prop's own space, the 286 px box centered on the origin
+# ---- the rig, in the cast member's own space, the 286 px box centered on the origin
 
 [group.back]               # the box: its inside, its front, the hand hole and the label
 joint = [0, 36]

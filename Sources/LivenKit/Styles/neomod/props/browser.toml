@@ -64,7 +64,7 @@ radius = 5
 color = "turquoise"
 shadow = false
 
-# ---- the rig, in the prop's own space, the case's center at the origin
+# ---- the rig, in the cast member's own space, the case's center at the origin
 
 [group.case]               # the case, its tabs, its toolbar and its pane
 joint = [0, 0]

@@ -10,7 +10,7 @@ lines = "scale"
 # shoes touching them, a brown walking stick in the left hand and the right arm hung easy. Its face, neck and hands take the
 # `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbors': the
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the neighbors': the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
 # at (0, -36). The stick is held in `hand-left`, so it goes where the hand goes. A leg is a thigh, a shin and a
 # foot, the knees at (±15, 72) and the ankles at (±15, 106): the thigh runs up under the sweater's hem, the thigh

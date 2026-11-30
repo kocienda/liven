@@ -13,7 +13,7 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cap lies beside the stick at
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The cap lies beside the stick at
 # rest; `capped` puts it on the connector.
 
 [group.case]               # the body and its connector, about the body's middle

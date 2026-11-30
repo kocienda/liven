@@ -11,7 +11,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 # body cut as a wedge rising from the rump to a broad flat head, an eye bulging on top and a coal line of a mouth; a
 # cream belly cut to the body is its one accent. The near hind leg is leaf, folded in three along the body: the thigh
 # forward from the hip, the shin back from the knee and the long foot flat forward along the ground; the near front
-# leg is a short prop under the chest. The far legs are walnut, behind the body. The face is deadpan: a coal dot eye.
+# leg is a short strut under the chest. The far legs are walnut, behind the body. The face is deadpan: a coal dot eye.
 #
 # The paths are written in the Default frog's 240 box, which `cut` draws at 400, so the two read on one set of
 # lines; the joints, the discs and every `by` are in the 400 box. `body` holds every other part and stands on the

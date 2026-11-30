@@ -11,7 +11,7 @@ paint = "red"              # the head's paint
 # The rose, held to Tooled's sunflower: a round head of petals wrapped in layers about a spiral, its two rings bare
 # behind and painted in front as the sunflower's are, the outer petals curled back with a cut at each lip, on a stem
 # with thorns and two toothed leaves off it on short stalks. Its lines are written in a 560 box, its own space plus
-# 280, the foot of the stem at y = 546 there, 266 in the prop, the plants' one ground line (114 in the 240 box). The
+# 280, the foot of the stem at y = 546 there, 266 in the cast member, the plants' one ground line (114 in the 240 box). The
 # head is centered at [0, -80]. Every part is in the `stem`, jointed at the foot; each leaf is jointed where its stalk
 # leaves the stem and the `bloom` at the neck under the head, so `sway` runs up the plant.
 
@@ -39,7 +39,7 @@ stroke = "line"
 stroke_width = "fine"
 size = [60, 16]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the whole plant, at its foot
 joint = [0, 266]

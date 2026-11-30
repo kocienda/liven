@@ -15,7 +15,7 @@ lines = "scale"            # no line to follow, but a path's box follows the sca
 # a little further, and the three overlap at every lean so the crown never tears. Twigs off each limb sit inside the
 # crown's outline and show only in `bare`. The few leaves `shed` drops rest behind the crown's lower edge.
 
-[template.piece]           # a piece, written in the 240 box: the prop's own space plus 120
+[template.piece]           # a piece, written in the 240 box: the cast member's own space plus 120
 kind = "path"
 box = [240, 240]
 size = [240, 240]
@@ -36,7 +36,7 @@ d = "M 6 0 C 13 4 13 12 6 16 C -1 12 -1 4 6 0 Z"
 color = "green"
 shadow = false
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the trunk, and the whole tree, at its foot
 joint = [0, 114]

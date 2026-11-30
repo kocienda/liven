@@ -12,8 +12,8 @@ lines = "scale"
 # two are told apart. The legs are tucked up under the belly, tiny and graphite. The face is plain but present: a
 # graphite eye.
 #
-# Every path is written in a 240 box that `cut` draws at 180, so the bird stands small in the prop's own 240 × 240
-# box centered on the origin; the joints and the eye are in the prop's box. `body` holds every other part, so a
+# Every path is written in a 240 box that `cut` draws at 180, so the bird stands small in the cast member's own 240 × 240
+# box centered on the origin; the joints and the eye are in the cast member's box. `body` holds every other part, so a
 # gesture can lift the whole bird. A part stands at its joint: the wings at the shoulder, the tail at the rump, the
 # legs at the hips, the head at the neck, the eyes on the head, the lower half of the bill (`mouth`) at the gape, so
 # it opens and the upper half stays.

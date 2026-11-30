@@ -6,7 +6,7 @@ label = "progress"
 height = 240
 lines = "scale"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the track across its middle
 
 [template.stripes]         # the barber pole's stripes, the length of the track, shown only inside the fill
 kind = "path"

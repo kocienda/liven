@@ -48,7 +48,7 @@ at = "= [0, 64 - i * 22] + polar((42 - i * 4) / 2, -20)"
 size = "= [42 - i * 4, (42 - i * 4) * 0.46]"
 tilt = -20
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.leaf-1]             # the left outer frond, the lowest, at the one foot
 joint = [0, 114]

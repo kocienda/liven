@@ -9,7 +9,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 # struck at its hem; a long walnut skirt to the ankle; coal shoes; cream hair drawn up into a bun, and spectacles.
 # The head and its face are the one every Tooled person shares.
 #
-# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# Every number is written in the cast member's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
 # down; its rest `tilt`s hang it a little out, the left forearm turned back so the handbag hangs straight down.
 #

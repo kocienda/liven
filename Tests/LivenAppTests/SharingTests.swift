@@ -2,13 +2,14 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// What a prop's param field writes, and what a shared field writes across several things, over `Examples/chirp.toml`:
+/// What a cast member's param field writes, and what a shared field writes across several things, over `Examples/chirp.toml`:
 /// six cable rects (`shape[0]` to `shape[5]`, like `cable`), the laptop (`shape[6]`), the window (`shape[7]`), the
 /// terminal's page (`shape[8]`) and the phone's use (`shape[13]`).
 final class SharingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var url: URL { package.appendingPathComponent("Examples/chirp.toml") }
-    var original: String { (try? String(contentsOf: url, encoding: .utf8)) ?? "" }
+    /// The example as the app holds it once opened: in today's names.
+    var original: String { (try? SceneFile.upgraded(contentsOf: url).file.text) ?? "" }
 
     func layout(_ text: String, at t: Double = 3) throws -> SceneLayout {
         try XCTUnwrap(try loadDrawing(text: text, at: url) as? Scene).layout(at: t)
@@ -24,12 +25,12 @@ final class SharingTests: XCTestCase {
         return (y.filter { !x.contains($0) }, x.filter { !y.contains($0) })
     }
 
-    // MARK: a prop's use
+    // MARK: a cast member's use
 
-    func testAPropsParamsAreTheNamesItsFileDeclares() throws {
+    func testACastMembersParamsAreTheNamesItsFileDeclares() throws {
         let file = try SceneFile(text: original)
-        XCTAssertEqual(Params.prop(of: "shape[13]", in: file), "phone")
-        XCTAssertNil(Params.prop(of: "shape[6]", in: file))
+        XCTAssertEqual(Params.castMember(of: "shape[13]", in: file), "phone")
+        XCTAssertNil(Params.castMember(of: "shape[6]", in: file))
         let at = Params.file(of: "phone", sceneAt: url)
         XCTAssertEqual(at.path, package.appendingPathComponent("Examples/props/phone.toml").path)
         XCTAssertEqual(Params.file(of: "phone", sceneAt: url, props: URL(fileURLWithPath: "/p")).path, "/p/phone.toml")
@@ -41,7 +42,7 @@ final class SharingTests: XCTestCase {
     }
 
     func testAListParamShowsItsSampleBySizeAndAPointOrSizeAsItIs() throws {
-        let prop = try SceneFile(text: """
+        let castMember = try SceneFile(text: """
         [params]
         rows = [{ name = "A", score = 1 }, { name = "B", score = 2 }]
         names = ["Ann"]
@@ -50,7 +51,7 @@ final class SharingTests: XCTestCase {
         box = [24, 48]
 
         """)
-        let shown = Dictionary(uniqueKeysWithValues: Params.declared(in: prop).map { ($0.name, $0.fallback) })
+        let shown = Dictionary(uniqueKeysWithValues: Params.declared(in: castMember).map { ($0.name, $0.fallback) })
         XCTAssertEqual(shown["rows"], "2 rows")
         XCTAssertEqual(shown["names"], "1 word")
         XCTAssertEqual(shown["spots"], "3 points")
@@ -104,7 +105,7 @@ final class SharingTests: XCTestCase {
         XCTAssertNoThrow(try loadDrawing(text: again, at: url))
     }
 
-    func testAPropsUseTakesAGroupsActs() throws {
+    func testACastMembersUseTakesAGroupsActs() throws {
         let file = try SceneFile(text: original)
         XCTAssertTrue(Acting.isGroup("shape[13]", in: file))
         XCTAssertFalse(Acting.isGroup("shape[6]", in: file))
@@ -125,7 +126,7 @@ final class SharingTests: XCTestCase {
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[7]"], in: file).first { $0.key == "color" }?.control, .color)
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[8]"], in: file).first { $0.key == "color" }?.control, .paint)
         XCTAssertEqual(Sharing.fields(of: ["shape[7]", "shape[6]", "shape[0]"], in: file).map(\.key), ["color"])
-        // A group and a prop's use have no fields of a kind, so nothing is shared with one.
+        // A group and a cast member's use have no fields of a kind, so nothing is shared with one.
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[13]"], in: file).map(\.key), [])
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "group.cable"], in: file).map(\.key), [])
 
@@ -181,7 +182,7 @@ final class SharingTests: XCTestCase {
         let alone = try XCTUnwrap(Sharing.measures(of: ["shape[6]"], in: at3, file: file))
         XCTAssertEqual(alone.x, .same(560))
         XCTAssertEqual(alone.height, .same(600))
-        // A prop's use has a scale and no width, so a size is not shared with one.
+        // A cast member's use has a scale and no width, so a size is not shared with one.
         let withUse = try XCTUnwrap(Sharing.measures(of: ["shape[6]", "shape[13]"], in: at3, file: file))
         XCTAssertEqual(withUse.width, .none)
         XCTAssertEqual(withUse.height, .none)

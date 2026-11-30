@@ -305,7 +305,7 @@ size = 4.5
 # =================================================================== neighbor, large
 
 [[shape]]
-prop = "neighbor"
+cast-member = "neighbor"
 at = [900, 330]
 
 # ------------------------------------------------- neighbor at 96: a large head, dot eyes, brows, a smirk
@@ -521,7 +521,7 @@ size = 2
 # =================================================================== cat, large
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 at = [1500, 330]
 
 # ------------------------------------------------- cat at 96: the large cat with less on it, drawn in 96 px: body, tail,

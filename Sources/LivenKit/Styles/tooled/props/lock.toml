@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-# ---- the rig, in the prop's own space: the shackle's top at -116, the body's foot at 116
+# ---- the rig, in the cast member's own space: the shackle's top at -116, the body's foot at 116
 
 [group.shackle]            # the shackle, at the foot of its right leg, which it swings about
 joint = [45, -16]

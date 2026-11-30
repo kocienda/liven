@@ -199,7 +199,7 @@ struct Word: Shape, Outlined {
         // A number is set as it reads, a whole one without `.0`: what `text = "$score"` gives over a row whose
         // score is a number.
         if let v = t.values["text"], !(v is Bool), !(v is String), let n = Table.double(v) {
-            asWritten = Props.written(n)
+            asWritten = CastMembers.written(n)
         } else if let v = t.values["text"], !(v is String), !t.note("text").isEmpty {
             // A formula gave neither a word nor a number.
             throw LivenError("\(t.here("text")) must be a word or a number" + t.note("text"))
@@ -404,8 +404,8 @@ struct Word: Shape, Outlined {
     }
 }
 
-/// A PNG beside the scene file (or anywhere, by an absolute path). One a prop file names is beside the prop:
-/// `Props.expand` writes its path out in full before the shape is made.
+/// A PNG beside the scene file (or anywhere, by an absolute path). One a cast member file names is beside the cast member:
+/// `CastMembers.expand` writes its path out in full before the shape is made.
 struct Picture: Shape {
     let image: CGImage
 

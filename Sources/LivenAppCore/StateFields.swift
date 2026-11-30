@@ -2,7 +2,7 @@
 // `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke`, `stroke_width`, a path's `d`), so only the inspector's
 // fields of those keys stay live; every other field is shown and disabled under one line saying so. And a state does
 // not add or remove things, nor change their order, so Insert, Delete, Duplicate, Arrange's order and the commands
-// that add a thing (a paste, a drop, a conversion, Save Selection as Prop) are disabled while one is chosen.
+// that add a thing (a paste, a drop, a conversion, Save Selection as Cast Member) are disabled while one is chosen.
 
 import Foundation
 
@@ -34,7 +34,7 @@ public enum StateFields {
 
     /// The commands that add, remove or reorder things.
     public enum Command: CaseIterable {
-        case insert, delete, duplicate, order, paste, drop, convert, saveAsProp
+        case insert, delete, duplicate, order, paste, drop, convert, saveAsCastMember
 
         var verb: String {
             switch self {
@@ -43,7 +43,7 @@ public enum StateFields {
             case .duplicate: return "duplicate a thing"
             case .order: return "change the draw order"
             case .convert: return "convert a thing"
-            case .saveAsProp: return "save a cast member from the selection"
+            case .saveAsCastMember: return "save a cast member from the selection"
             }
         }
     }

@@ -32,7 +32,7 @@ public enum ValueText {
                 guard let x = scene.target(.named(thing)) ?? scene.target(address: thing) else { throw LivenError(scene.noThing(thing)) }
                 a = scene.actor(x)
             }
-            // A thing's own formula reads its names as the thing's do: in a prop's use, or a group's copy. Its own is
+            // A thing's own formula reads its names as the thing's do: in a cast member's use, or a group's copy. Its own is
             // the last link of a chain that no behavior wrote, whose scope is the behavior file's and not the thing's.
             // A behavior's link is at `….behave (name)` or `….behave[k] (name)`; a thing named `behaves` is not one.
             let own = a.flatMap { a in
@@ -74,7 +74,7 @@ public enum ValueText {
         guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things to trace: name a scene") }
         guard every.isFinite, every > 0 else { throw LivenError("`--every` is a number of seconds above 0, not \(every)") }
         let rows = Int((scene.until / every + 1e-9).rounded(.down)) + 1
-        guard rows <= 10_000 else { throw LivenError("`--every \(Props.written(every))` gives \(rows) lines over the scene's \(Props.written(scene.until)) s: give at most 10,000") }
+        guard rows <= 10_000 else { throw LivenError("`--every \(CastMembers.written(every))` gives \(rows) lines over the scene's \(CastMembers.written(scene.until)) s: give at most 10,000") }
         guard let x = scene.target(.named(thing)) ?? scene.target(address: thing) else { throw LivenError(scene.noThing(thing)) }
         let label = scene.label(x)
         let shown = scene.runKeys(x)
@@ -94,7 +94,7 @@ public enum ValueText {
             runs.append(run)
         }
         let simulated = shown.simulated ? ", simulated" : ""
-        var lines = ["\(label)\(simulated): \(keys.joined(separator: ", ")) every \(Props.written(every)) s to \(Props.written(scene.until)) s"]
+        var lines = ["\(label)\(simulated): \(keys.joined(separator: ", ")) every \(CastMembers.written(every)) s to \(CastMembers.written(scene.until)) s"]
         for r in 0..<rows {
             let t = Double(r) * every
             let cells = runs.map { "\($0.key) \($0.value(at: t).map(short) ?? "—")" }
@@ -109,7 +109,7 @@ public enum ValueText {
     public static func short(_ v: Bingo.Value) -> String {
         func n(_ d: Double) -> String {
             let r = (d * 100).rounded() / 100
-            return Props.written(r == 0 ? 0 : r)
+            return CastMembers.written(r == 0 ? 0 : r)
         }
         switch v {
         case .number(let d): return n(d)

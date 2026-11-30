@@ -11,7 +11,7 @@ kind = "rect"
 shadow = false
 radius = 4
 
-[template.piece]           # a piece in the prop's own space
+[template.piece]           # a piece in the cast member's own space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -30,7 +30,7 @@ shadow = false
 color = "yellow"
 d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 116 80 C 136 94 150 116 154 140 C 158 164 154 184 144 196 C 138 204 130 210 120 210 Z"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The fire is jointed at its foot
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The fire is jointed at its foot
 # on the log, so it leaps from there and `off` draws it down into it.
 
 [group.mark]               # the mantel, the surround, the firebox, the log and the hearth

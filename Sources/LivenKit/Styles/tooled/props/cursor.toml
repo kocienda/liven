@@ -14,7 +14,7 @@ radius = 5
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the pointer standing in it
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the pointer standing in it
 
 [group.mark]               # the whole pointer, about its tip, the point that clicks
 joint = [-60, -101]

@@ -8,7 +8,7 @@ name = "tooled"
 # Two rigged kids. kid-a waves, puts its hands on its hips and walks off, holding a lolly; kid-b nods and blinks.
 
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 id = "kid-a"
 at = [400, 400]
 scale = 1.25
@@ -21,7 +21,7 @@ play = [
 ]
 
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 id = "kid-b"
 at = [1000, 400]
 scale = 1.25

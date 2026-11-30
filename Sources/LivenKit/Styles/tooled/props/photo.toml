@@ -20,7 +20,7 @@ stroke_width = "detail"
 clip = "window"
 opacity = "$stand_in"
 
-# ---- the rig, in the prop's own space, the 286 px box centered on the origin. The print and its picture lean
+# ---- the rig, in the cast member's own space, the 286 px box centered on the origin. The print and its picture lean
 # together, turned about the box's center.
 
 [group.board]              # the print, its border and the window its picture fills

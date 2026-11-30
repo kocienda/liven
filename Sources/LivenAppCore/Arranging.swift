@@ -1,6 +1,6 @@
 // The commands that take whole `[[shape]]` entries: Delete, which removes them with their notes; Duplicate, which
 // copies them, as written, to the end of the file, where they draw over everything; and Arrange, which moves them in
-// the file, since the order of the entries is the order they are drawn in. A prop's use is one entry and is taken
+// the file, since the order of the entries is the order they are drawn in. A cast member's use is one entry and is taken
 // like a shape. A group is a table and its shapes are entries spread through the file, so these commands take no
 // group; with one selected they are not offered.
 //

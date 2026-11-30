@@ -10,7 +10,7 @@ lines = "scale"
 # shoes, standing square with the feet apart and the arms hung easy. His face, neck, forearms and hands take the
 # `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the knees
 # at (±15, 72), the ankles at (±15, 106), the neck at (0, -36). An arm is written hanging straight down and its rest
 # `tilt`s set it; the rolled cuff, a thin band no wider than the sleeve, rides with the upper arm just above the

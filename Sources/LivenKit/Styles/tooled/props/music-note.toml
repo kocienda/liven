@@ -8,7 +8,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 [params]
 paint = "coal"             # the note's paint
 
-[template.cut]             # an outline or a part, in the prop's own space: `color` paints it
+[template.cut]             # an outline or a part, in the cast member's own space: `color` paints it
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -25,7 +25,7 @@ edge = true
 size = [64, 44]
 tilt = -24
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole note, jointed at its foot so `sway` tips it from there
 joint = [0, 96]

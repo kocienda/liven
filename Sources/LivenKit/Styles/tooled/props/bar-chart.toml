@@ -13,7 +13,7 @@ stroke = "line"
 stroke_width = "detail"
 pivot = "bottom"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the baseline at y 84
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the baseline at y 84
 
 [group.board]              # the axes and the baseline
 joint = [0, 0]

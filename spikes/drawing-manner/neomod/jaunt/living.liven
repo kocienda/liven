@@ -37,13 +37,13 @@ at = ["= 80 + i * 460", 40]
 
 [[shape]]
 each = "horse"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 460", 170]
 size = 200
 
 [[shape]]
 each = "horse"
-prop = "$item"
+cast-member = "$item"
 at = ["= 360 + i * 460", 210]
 size = 64
 
@@ -55,36 +55,36 @@ size = [900, 15]
 
 [[shape]]
 each = "round"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 460", 450]
 size = 200
 
 [[shape]]
 each = "round"
-prop = "$item"
+cast-member = "$item"
 at = ["= 360 + i * 460", 490]
 size = 64
 
 [[shape]]
 each = "more"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 460", 690]
 size = 200
 
 [[shape]]
 each = "more"
-prop = "$item"
+cast-member = "$item"
 at = ["= 360 + i * 460", 730]
 size = 64
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 180 + i * 460", 1010]
 size = 300
 
 [[shape]]
 each = "people"
-prop = "$item"
+cast-member = "$item"
 at = ["= 360 + i * 460", 1090]
 size = 64

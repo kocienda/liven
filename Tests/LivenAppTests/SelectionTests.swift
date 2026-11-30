@@ -4,7 +4,7 @@ import LivenKit
 import XCTest
 
 /// Selecting on the canvas, over `Examples/chirp.toml` at 3 s, when everything in it stands still and is drawn:
-/// the cable is a group, the terminal a group placed on the MacBook, the phone a prop's use.
+/// the cable is a group, the terminal a group placed on the MacBook, the phone a cast member's use.
 final class SelectionTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -36,7 +36,7 @@ final class SelectionTests: XCTestCase {
         XCTAssertEqual(s, Selection(["shape[6]"]))
     }
 
-    func testAPropsUseIsOneThingAndCannotBeEntered() throws {
+    func testACastMembersUseIsOneThingAndCannotBeEntered() throws {
         let layout = try chirp()
         var s = Selection()
         s.click(x: phone.x, y: phone.y, shift: false, in: layout)

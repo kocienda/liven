@@ -120,7 +120,7 @@ struct Physics {
         if t.has("until") {
             let u = try t.require("until", try time(t, "until"))
             guard u > p.from else {
-                throw LivenError("\(t.here("until")) is \(Props.written(u)) s, at or before `from` (\(Props.written(p.from)) s): a thing is handed back to its acts after the simulation takes it")
+                throw LivenError("\(t.here("until")) is \(CastMembers.written(u)) s, at or before `from` (\(CastMembers.written(p.from)) s): a thing is handed back to its acts after the simulation takes it")
             }
             p.until = u
         }
@@ -224,7 +224,7 @@ struct Physics {
     }
 
     /// A `spring` value (one table or a list of them) with each `to` that is a name passed through `rename`: how a
-    /// copy and a prop's use carry the names a spring reads, as they carry a `clip`.
+    /// copy and a cast member's use carry the names a spring reads, as they carry a `clip`.
     static func renamingSprings(_ spring: Any, _ rename: (Any) -> Any) -> Any {
         func one(_ s: Any) -> Any {
             guard var t = s as? [String: Any], let to = t["to"], to is String else { return s }

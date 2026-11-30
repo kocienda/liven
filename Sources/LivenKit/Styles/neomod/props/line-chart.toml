@@ -26,7 +26,7 @@ shadow = false
 color = "black"
 size = 14
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The line passes through
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The line passes through
 # (-64, 56), (-22, 14), (18, 34), (58, -24) and (92, -60); each run stops the gap short of its points.
 
 [group.board]              # the axes and the baseline

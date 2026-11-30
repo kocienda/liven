@@ -12,7 +12,7 @@ lines = "scale"
 [template.lit]             # a plug's lit face, cut over its shade
 shadow = false
 
-[template.cord]            # the cord, in the prop's own space: one swoop from the near collar round into the far one
+[template.cord]            # the cord, in the cast member's own space: one swoop from the near collar round into the far one
 kind = "path"
 box = [240, 200]
 d = "M 48 66 C 130 66, 212 200, 212 103"
@@ -22,7 +22,7 @@ cap = "round"
 at = [0, 0]
 size = [240, 200]
 
-# ---- the rig, in the prop's own space. The cord stands; each plug is a part about its body's middle, so a scene
+# ---- the rig, in the cast member's own space. The cord stands; each plug is a part about its body's middle, so a scene
 # reaches it as `<use>/near` and `<use>/far`, and `seat` pushes each home along its tongue.
 
 [group.cord]               # the cord, about the middle of its swoop

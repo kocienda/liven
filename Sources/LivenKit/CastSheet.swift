@@ -6,7 +6,7 @@ import Foundation
 /// assistant sees each member beside the others rather than alone. The sheet between the cells is a mid-gray, with
 /// a head naming the styles and the members; each cell is on its style's ground, its member's name under it.
 ///
-/// It has two views. The members view draws each member as one use of its prop at the height `size` gives, at that
+/// It has two views. The members view draws each member as one use of its cast member at the height `size` gives, at that
 /// size wherever it fits its cell, so the members keep their sizes beside one another; one wider or taller than the
 /// cell is drawn smaller, to fit. The sizes view draws each member in the four cells of `sizeCells`: its full form
 /// at 48 px beside its small form at 48, and its small form at 24 beside its mark at 24, each form forced whatever
@@ -21,7 +21,7 @@ public struct CastSheet {
     public enum Members: Equatable {
         /// Every member of the casts of the looks.
         case all
-        /// The members whose prop's top-level `category` is this word.
+        /// The members whose cast member's top-level `category` is this word.
         case category(String)
         /// These members, in this order.
         case names([String])
@@ -40,7 +40,7 @@ public struct CastSheet {
     public struct SizeCell: Equatable {
         public let form: String, height: Double, enlarged: Int
         /// What the cell's column is headed.
-        public var title: String { "\(form) at \(Props.written(height))" }
+        public var title: String { "\(form) at \(CastMembers.written(height))" }
     }
 
     /// The sizes view's cells, in order: two pairs, each a form beside the form that would stand in for it.
@@ -84,7 +84,7 @@ public struct CastSheet {
     /// a look's cast lacks.
     public init(looks names: [String], members: Members, styles: URL? = nil, view: View = .members, size: Double = 160, columns: Int? = nil) throws {
         guard !names.isEmpty else { throw LivenError("a cast sheet is drawn in one style or more") }
-        guard size >= 8, size <= 1024 else { throw LivenError("a cast sheet's members are drawn 8 to 1024 px tall, not \(Props.written(size))") }
+        guard size >= 8, size <= 1024 else { throw LivenError("a cast sheet's members are drawn 8 to 1024 px tall, not \(CastMembers.written(size))") }
         if let columns, columns < 1 { throw LivenError("a cast sheet is one column across or more, not \(columns)") }
         let looks = try names.map { try Style.load(name: $0, dir: styles, overrides: [:]) }
         let casts = looks.map(StyleCast.init(style:))
@@ -118,7 +118,7 @@ public struct CastSheet {
         case .all, .category:
             let all = Array(Set(casts.flatMap(\.cast.names))).sorted()
             let category = Dictionary(uniqueKeysWithValues: all.map { name in
-                (name, casts.lazy.compactMap { $0.cast.file(named: name) }.first.flatMap { try? PropFile(contentsOf: $0) }?.category?.lowercased() ?? "")
+                (name, casts.lazy.compactMap { $0.cast.file(named: name) }.first.flatMap { try? CastMemberFile(contentsOf: $0) }?.category?.lowercased() ?? "")
             })
             func rank(_ word: String) -> (Int, String) { (categories.firstIndex(of: word) ?? (word.isEmpty ? categories.count + 1 : categories.count), word) }
             let ordered = all.sorted {
@@ -138,12 +138,12 @@ public struct CastSheet {
         }
     }
 
-    /// A prop file's text in which a use `height` px tall draws the form `form`, whatever its own forms would choose:
+    /// A cast member file's text in which a use `height` px tall draws the form `form`, whatever its own forms would choose:
     /// for `full`, every smaller form is taken out of the running; for a smaller form, every other one is, and the
     /// form is taken at that height. The forms stay in the text, their `under` changed, so the shapes the forced form
-    /// sheds and the lines it is drawn with are those of a use at that height. Nil where the prop has no such form.
+    /// sheds and the lines it is drawn with are those of a use at that height. Nil where the cast member has no such form.
     public static func forced(_ text: String, form: String, at height: Double, name: String) throws -> String? {
-        let forms = try PropFile(name: name, text: text).forms
+        let forms = try CastMemberFile(name: name, text: text).forms
         guard form == full || forms.contains(where: { $0.name == form }) else { return nil }
         var file = try SceneFile(text: text)
         for other in forms {
@@ -213,14 +213,14 @@ public struct CastSheet {
         let look = looks[column.look]
         guard let file = casts[column.look].file(named: name) else { throw LivenError("the cast of `\(look.name)` has no `\(name)`") }
         guard let cell = column.size else {
-            let drawing = try loadDrawing(prop: file, style: look.name, styles: styles, size: size)
+            let drawing = try loadDrawing(castMember: file, style: look.name, styles: styles, size: size)
             let fit = min(1, Double(layout.cell) / drawing.env.width, Double(layout.cell) / drawing.env.height)
             return Drawn(picture: try drawing.image(at: 0, scale: fit, ground: false), enlarged: 1, margin: 0)
         }
         let text = try String(contentsOf: file, encoding: .utf8)
         guard let forced = try Self.forced(text, form: cell.form, at: cell.height, name: name) else { return nil }
-        let drawing = try loadDrawing(prop: file, text: forced, style: look.name, styles: styles, size: cell.height)
-        // The fitted frame's margin, as `loadDrawing(prop:)` leaves it round a member this small: 40 px a side.
+        let drawing = try loadDrawing(castMember: file, text: forced, style: look.name, styles: styles, size: cell.height)
+        // The fitted frame's margin, as `loadDrawing(castMember:)` leaves it round a member this small: 40 px a side.
         let margin = max(40, 0.1 * max(drawing.env.width, drawing.env.height) / 1.2)
         return Drawn(picture: try drawing.image(at: 0, scale: 2, ground: false), enlarged: cell.enlarged, margin: 2 * margin)
     }

@@ -10,7 +10,7 @@ name = "tooled"
 # lolly at its right hand's socket; a folder that opens with a document in its inside.
 
 [[shape]]
-prop = "rig-kid"
+cast-member = "rig-kid"
 id = "kid-a"
 at = [260, 420]
 size = 300
@@ -21,7 +21,7 @@ play = [
 ]
 
 [[shape]]
-prop = "rig-kid"
+cast-member = "rig-kid"
 id = "kid-b"
 at = [560, 420]
 size = 300
@@ -86,7 +86,7 @@ edge = true
 # ---- the folder, opening with a document in its inside
 
 [[shape]]
-prop = "rig-folder"
+cast-member = "rig-folder"
 id = "folder"
 at = [1070, 380]
 scale = 1.2
@@ -105,7 +105,7 @@ at = 5.4
 dur = 0.6
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 id = "letter"
 in = "folder/inside"
 at = [0, 0]

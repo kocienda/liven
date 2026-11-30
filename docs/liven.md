@@ -13,8 +13,8 @@ overture"; this page is how one is written and drawn.
 swift run liven check Examples/hello.toml
 swift run liven still Examples/hello.toml --out /tmp/hello.png --at 2.6
 swift run liven render Examples/hello.toml --movie /tmp/hello.mov
-swift run liven check Examples/chirp.toml            # the worked example of groups, props, anchors, blink and type
-swift run liven check Examples/props/phone.toml      # a prop file, drawn standing alone
+swift run liven check Examples/chirp.toml            # the worked example of groups, cast members, anchors, blink and type
+swift run liven check Examples/props/phone.toml      # a cast member's file, drawn standing alone
 swift run liven still Examples/props/phone.toml --out /tmp/phone.png --at 1.1 --size 400 --with water=orange
 swift run liven render Examples/hello.toml --movie /tmp/hello.mp4 --codec h264
 ```
@@ -1202,7 +1202,7 @@ A go that starts while another move of the same thing is still running is noted 
 
 ### Names
 
-A thing's name is what the Score shows it by and what `in`, `on`, `clip`, `of` and `along` use, so it should say what the thing is in the scene: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a sprite is named by its `id`, else `<prop>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
+A thing's name is what the Score shows it by and what `in`, `on`, `clip`, `of` and `along` use, so it should say what the thing is in the scene: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a sprite is named by its `id`, else `<member>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
 
 `liven check` ends with a note when names say nothing: a shape or a sprite the scene writes that has acts and no `id`, and any `id` or group name of one or two characters. The note fails nothing and the scene draws as it is; give each thing it lists an `id` that says what it is. A still shape with no `id` is not noted, and a cast member's own shapes are the member's file's.
 
@@ -1239,11 +1239,11 @@ appear = { at = "$lit", dur = 0.3, scale = 1.0 }
 ```
 
 A scene puts a sprite of it on the Stage, one appearance of the member, with a
-`[[shape]]` entry whose `prop` names it:
+`[[shape]]` entry whose `cast-member` names it:
 
 ```toml
 [[shape]]
-prop = "phone"
+cast-member = "phone"
 id = "phone"                  # optional: the group's name, for `in` and for check
 at = [1400, 500]
 with = { lit = "chirp", water = "orange" }
@@ -1251,10 +1251,10 @@ fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 ```
 
 The entry becomes a group and the cast member's shapes as its children, where the
-entry stands, so the cast member keeps its place in the draw order. Beside `prop`,
+entry stands, so the cast member keeps its place in the draw order. Beside `cast-member`,
 `id` and `with`, the sprite takes what a group takes (`at`, `tilt`, `scale`,
 `in`, `on`, `fit`, `hide`, `lock`, `wobble`, `clock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`), and `size`, the height it is drawn at, for a cast member that states its `height` ("A cast member's sizes" below). The group is
-named by `id`, or `<prop>#1`, `<prop>#2`, … for the sprites of a cast member that give
+named by `id`, or `<member>#1`, `<member>#2`, … for the sprites of a cast member that give
 none; `liven check` lists it as `group phone (sprite of phone)`.
 
 `with` sets params; a name the cast member does not declare is refused. Inside the
@@ -1264,7 +1264,7 @@ param's value with its type (a number, a color's name, a marker's name), and
 `"$lit+0.15"` is that marker or that second plus 0.15. A `$` no name follows is
 a `$`, so a terminal line `"$ ls"` is itself.
 
-**A casting.** A template that holds `prop` is a casting: a cast member with its
+**A casting.** A template that holds `cast-member` is a casting: a cast member with its
 params set, under a name a scene places it by. A `[[shape]]` entry whose `like`
 names one is a sprite of that member, the template's keys merged under the
 entry's own before the use is read, `with` table into table, so the entry
@@ -1272,7 +1272,7 @@ writes only what it changes:
 
 ```toml
 [template.maya]
-prop = "neighbor-woman"
+cast-member = "neighbor-woman"
 with = { skin = "skin-gray", blouse = "orange" }
 size = 480
 
@@ -1289,7 +1289,7 @@ refers to ("Referring to another scene" below), and placed in each shot by name.
 Times inside a cast member are seconds, or the scene's markers. A cast member is best written
 from 0, the moment it starts, and placed in the scene with its sprite's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
-below); with no clock its times are the scene's. A cast member's shape cannot carry `on`, `prop` or
+below); with no clock its times are the scene's. A cast member's shape cannot carry `on`, `cast-member` or
 `tuck`, which belong to the scene that uses it, and its `in` names one of the
 cast member's own parts (below). A cast member's file holds only `about`, `category`, `params`,
 `template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `bingo`, and the `height`, `lines`
@@ -1402,7 +1402,7 @@ thing a scene's state and a sprite's pose both name is one thing, and each go mo
 it from where the last left it. A sprite drawn in a smaller form rests: a go to one
 of its poses moves nothing, and `liven check` notes it. A pose, like a state,
 may not move a thing under a clock (`liven check` refuses it). `liven still
-<prop> --state <pose>` draws a cast member standing alone in a pose, and `check` and
+<member> --state <pose>` draws a cast member standing alone in a pose, and `check` and
 `render` take it too.
 
 **A cast member's slots.** A slot is a place in the member that a scene fills: the
@@ -1435,7 +1435,7 @@ after = "back"                # drawn on the back, under the flap
 
 # the scene
 [[shape]]
-prop = "document"
+cast-member = "document"
 id = "letter"
 at = [0, 0]
 scale = 0.4
@@ -1507,7 +1507,7 @@ shin-right = { at = 0.6, dur = 0.4, tilt = 40 }
 
 # the scene
 [[shape]]
-prop = "kid"
+cast-member = "kid"
 id = "kid-a"
 at = [200, 300]
 play = [
@@ -1556,7 +1556,7 @@ the same skin, animals, plants, tech, devices, hardware, the interface, the
 things of a conversation, of making, of ideas and of a home, and glyphs, each
 glyph taking its paint through a `paint` param. `liven sheet` draws them
 together, or those of one `--category`, and `ls` on a cast's `props/` names
-them. A scene uses one as it uses any cast member, `prop = "clock"`, with no
+them. A scene uses one as it uses any cast member, `cast-member = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
 alone by its bare name where no file has that name. Each has its full form
 at its `height`, which is the one form a member must have; a `[form.small]`
@@ -1609,7 +1609,7 @@ lake"`. The engine reads neither the folder nor the note; a sprite is a
 `picture` shape whose `path` names the file, `path = "pictures/lake.png"`.
 
 A cast member can be drawn standing alone, which is how an editor shows one:
-`loadDrawing(prop:)` gives the scene that holds one sprite of it, with every
+`loadDrawing(castMember:)` gives the scene that holds one sprite of it, with every
 shape at its address in the member's file (`shape[0]` onward) in the layout and
 the schedule, and the layout's `origin` saying where the cast member's origin
 stands in the frame. Given a scene that uses the cast member, it is drawn in that
@@ -1663,7 +1663,7 @@ height a sprite is under when the shape is left out.
 ```toml
 # props/lock.toml
 about = "a lock"
-height = 240              # the full form's design height, in the prop's px
+height = 240              # the full form's design height, in the cast member's px
 lines = "scale"           # its lines follow the use's scale (the default is "frame")
 
 [[shape]]                 # the full form: the body, drawn with an outline and the light edge
@@ -1726,17 +1726,17 @@ size = [800, 400]
 edge = "#fff4d6"           # the light edge's color: a role `edge = true` needs
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [200, 200]
 size = 240                # the full form, at its design height
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [500, 200]
 size = 96                 # the full form at 0.4, its keyhole shed, its lines 4 px
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [700, 200]
 size = 48                 # the small form, at its own height
 ```
@@ -1944,7 +1944,7 @@ is written from 0 and placed with one key:
 
 ```toml
 [[shape]]
-prop = "firework"
+cast-member = "firework"
 at = [340, 620]
 with = { color = "pink" }
 clock = { start = 0.9 }        # the member's 0 is the scene's 0.9
@@ -1980,12 +1980,12 @@ written out again. A spinner is one turn and a loop:
 
 ```toml
 [[shape]]
-prop = "spinner"
+cast-member = "spinner"
 at = [340, 540]
 clock = { mode = "loop" }      # one turn, again and again
 
 [[shape]]
-prop = "spinner"
+cast-member = "spinner"
 at = [740, 540]
 clock = { mode = "ping-pong", speed = 0.5, start = 1 }   # out and back at half speed, from 1 s
 ```
@@ -2083,7 +2083,7 @@ A word a formula gives is drawn as written and never read again as a
 formula, so `text = "= '=1+1'"` draws `=1+1`.
 
 A key that names a thing is written as it stands and never worked out by a
-formula: `id`, `in`, `on`, `clip`, `trace`, `prop`, an `of` entry, a move's
+formula: `id`, `in`, `on`, `clip`, `trace`, `cast-member`, an `of` entry, a move's
 `along`, and `behave`. Which thing is which has to be read before anything
 is worked out, so a formula there is refused. A quoted name inside a
 reader, as `at('ball')`, stays a thing's name and is no word.
@@ -2119,7 +2119,7 @@ and groups in all. `each` may instead name a list of the scene's data,
 from its row ("Data: each over rows", below).
 
 A written `id` names the copies `<id>-1` to `<id>-n`, so a `clip`, a `trace` or an `of`
-can name one; a sprite of a cast member with none is counted `<prop>#<count>` per copy,
+can name one; a sprite of a cast member with none is counted `<member>#<count>` per copy,
 as its uses always are, and a group `[group.ring]` makes `ring-1` to
 `ring-n`. The copies stand where the written one stands in the list, in order
 of `i`, so they take consecutive places in the draw order and in `index`.
@@ -2557,7 +2557,7 @@ text = "$name"
 players = { file = "leaderboard.csv" }
 
 [[shape]]
-prop = "board"
+cast-member = "board"
 with = { rows = "players" }
 ```
 
@@ -3726,7 +3726,7 @@ as `path` data by hand.
 
 #### Importing an SVG drawing
 
-`liven import <drawing.svg> --out <prop.toml>` converts an SVG file once into
+`liven import <drawing.svg> --out <member.toml>` converts an SVG file once into
 a cast member of `path` shapes, which is then ordinary scene text: each shape can be
 edited point by point, restyled, drawn on with `draw` and morphed by a move's
 `d`. It is a conversion and not a picture format, so nothing reads the SVG
@@ -3832,13 +3832,13 @@ Nothing else is given: the picture and its timing (`[[shape]]`, `[group]`,
 nearer file wins: the scene's own values over what it refers to, an earlier
 file of a list over a later one, and a file over what it refers to itself. A
 `refer` that comes back round to a file on its way is refused when the scene is
-read, naming the loop, and so is a file that is not there, a prop, and a file
+read, naming the loop, and so is a file that is not there, a cast member, and a file
 that does not parse. A scene whose `choreography` is `pile` takes only `size`,
 `fps`, `[style]` and `[cells]`, since a pile reads nothing else.
 
 A path a referred file writes in what it gives, a style named by its `.toml`
 or a data list's `file`, is read from that file's folder. Each referred file's
-folder is looked in after the scene's own and before the library, for props,
+folder is looked in after the scene's own and before the library, for cast members,
 moves, behaviors, Bingo files, fonts and pictures, so a member in `props/`
 beside the shared file serves every shot.
 
@@ -4661,7 +4661,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   one outside the cast member's folder, stays where it is, and the bar says so.
 - **Using a cast member.** Drag a cast member from the Cast, or a cast member's `.toml` from the
   Finder, onto the Stage: it writes one sprite, a `[[shape]]` entry with
-  `prop` and `at`, where it is dropped, last in the file so it draws over
+  `cast-member` and `at`, where it is dropped, last in the file so it draws over
   everything, and selects it. Dropped anywhere else in the window it goes
   to the center of the frame, which is also where a double-click on a cast member
   of "External Cast", "Insert in Scene" from a cast member's menu, and Insert, "Cast Member"
@@ -5465,6 +5465,26 @@ rewrites only the characters of what it touches:
 Nothing is reformatted that an edit did not touch, and the file's meaning
 (templates, `like`, groups, cast members) is the engine's: setting a key on a shape
 that inherits it from a template writes the key on the shape.
+
+## Old files
+
+A name a scene file is written in can change. Liven writes today's names and still reads the old ones: a file that holds an old key is drawn exactly as it would be in the new one, and nothing is written until it is asked for.
+
+| Old key | Today's key | Where |
+|---|---|---|
+| `prop` | `cast-member` | a `[[shape]]`, a `[template.<name>]`, and a shape of a cast member's file |
+
+A table that writes both keys is refused, naming the table and saying to keep `cast-member`.
+
+In the app, a `.liven` or `.toml` file opened in old names shows a sheet, "<file> uses names Liven no longer writes", listing what was renamed and where. Save writes the new names over the file, Save As… writes a copy in the new names with the cast members, pictures and bindings it uses beside it and leaves the old file as it is, and Close leaves the file untouched. Until one is chosen the app edits nothing in it. A cast member opened as a document is offered Save and Close.
+
+The command does the same for many files at once:
+
+```sh
+liven upgrade <file | folder>… [--dry-run]
+```
+
+It rewrites each `.liven` and `.toml` file named, or found under a folder named, over the bytes it read, changing the old keys and nothing else: comments, order and spacing stay. It prints a line for each file it changed, as `scene.liven: prop → cast-member ×3`, and ends on a count of the files upgraded, refused and already current; `--dry-run` prints the same and writes nothing. A `.json` scene is never rewritten: it is drawn upgraded as it is read, and the command says so. Folders named `.build`, `.git` and `.tug` are not entered, and the command exits 1 where any file was refused.
 
 ## Checking a change to the engine
 

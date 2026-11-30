@@ -10,13 +10,13 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part written as a path in the prop's own 240 × 240 space
+[template.piece]           # a part written as a path in the cast member's own 240 × 240 space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-[template.cord]            # the cord, a black line in the prop's own space
+[template.cord]            # the cord, a black line in the cast member's own space
 kind = "path"
 box = [240, 240]
 fill = false
@@ -30,7 +30,7 @@ kind = "rect"
 shadow = false
 color = "orange"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.case]               # the shell and the cord, the back of the mouse under the hand
 joint = [0, 100]

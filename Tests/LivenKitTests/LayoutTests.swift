@@ -60,17 +60,17 @@ final class LayoutTests: XCTestCase {
         XCTAssertNil(hello.layout(at: 3.7).items[0].holders)
     }
 
-    func testChirpsGroupsComeFirstAndThePropsShapesBelongToItsUse() throws {
+    func testChirpsGroupsComeFirstAndTheCastMembersShapesBelongToItsUse() throws {
         let layout = try example("chirp.toml").layout(at: 2.5)
         XCTAssertEqual(layout.items.count, 3 + 13 + 9)
         XCTAssertEqual(layout.items[0].kind, .group("cable"))
         XCTAssertEqual(layout.items[0].address, "group.cable")
-        XCTAssertEqual(layout.items[1].kind, .prop(group: "phone", prop: "phone"))
+        XCTAssertEqual(layout.items[1].kind, .castMember(group: "phone", castMember: "phone"))
         XCTAssertEqual(layout.items[1].address, "shape[13]")
         XCTAssertEqual(layout.items[2].kind, .group("terminal"))
         XCTAssertEqual(layout.items[2].address, "group.terminal")
 
-        // The scene's own shapes keep their places in the file; the prop's are its use's.
+        // The scene's own shapes keep their places in the file; the cast member's are its use's.
         XCTAssertEqual(layout.items[3..<16].map { $0.address?.description }, (0..<13).map { "shape[\($0)]" })
         for item in layout.items[16...] {
             XCTAssertNil(item.address)

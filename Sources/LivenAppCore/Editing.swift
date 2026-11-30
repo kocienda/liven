@@ -101,8 +101,13 @@ public enum Editing {
     static func again(_ edit: Edit, at url: URL?, reapply: Bool, check: (SceneFile) throws -> Void) -> EditResult {
         guard let url else { return .refused("no file to save to") }
         let fresh: SceneFile
-        do { fresh = try SceneFile(contentsOf: url) } catch {
+        let renamed: Upgrade.Report
+        do { (fresh, renamed) = try SceneFile.upgraded(contentsOf: url) } catch {
             return .dropped(nil, "\(edit.name) was not saved: \(url.lastPathComponent) changed and does not read now (\(error))")
+        }
+        // A file that came back in old names is never edited before its upgrade is offered.
+        guard renamed.isEmpty else {
+            return .dropped(nil, "\(edit.name) was not saved: \(url.lastPathComponent) changed and is written in old names; it will be offered for upgrade")
         }
         guard reapply else {
             return .dropped(fresh, "\(edit.name) was not saved: \(url.lastPathComponent) changed since it was read")
@@ -134,7 +139,7 @@ public enum Editing {
     public enum Seen: Equatable {
         /// The app's own save: nothing to do.
         case nothing
-        /// A style, prop, picture or bindings file changed, and the scene file did not: draw again, keep undo.
+        /// A style, cast member, picture or bindings file changed, and the scene file did not: draw again, keep undo.
         case others
         /// The scene file changed under the app: read it again, and clear undo.
         case outside

@@ -66,7 +66,7 @@ public extension Drawing {
     /// The frames of each shot of a breakdown, in the shots' order (`Breakdown.frames(fps:count:)`); nil for a
     /// drawing that is not one.
     var shotFrames: [Range<Int>]? { breakdown?.frames(fps: env.fps, count: frames) }
-    /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
+    /// The files it was drawn from: the scene, its style file, its cast members and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
     func writeFrame(at t: Double, to url: URL) throws { try writePNG(try image(at: t, panels: []), to: url) }
 
@@ -93,7 +93,7 @@ public extension Drawing {
 }
 
 /// A scene file read into a drawing: its style resolved, its shapes built, its bindings checked. `props` is the
-/// folder its props are in; with none, they are in `props/` beside the scene file. `moves` is a library's moves
+/// folder its cast members are in; with none, they are in `props/` beside the scene file. `moves` is a library's moves
 /// folder, looked in after `moves/` beside the scene file and before the built-ins, and `fonts` a library's fonts
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces. `bingo` is a library's
 /// `bingo/` folder, whose shared `let` and `fn` lines are read after those of `bingo/` beside the scene file, and
@@ -103,7 +103,7 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
     return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards)
 }
 
-/// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
+/// A scene's text read into a drawing as if it were the file at `url`: its cast members, pictures and `.json`-ness are
 /// found from there. An editor draws an edit this way before it is saved.
 /// With a `picture`, a scene is drawn as it stands in that state, or as written for `rest`, with no acts: one frame.
 /// `bake` is how far a simulation is worked out before it returns: all of it by default. `data` stands in for the

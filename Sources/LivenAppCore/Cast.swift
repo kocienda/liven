@@ -1,16 +1,16 @@
 // The Cast: the named things a scene can put on screen, each a member, in three parts. "This Scene" is what stands
-// beside the scene file: the props of `props/`, the pictures of `pictures/`, with any picture its shapes already
+// beside the scene file: the cast members of `props/`, the pictures of `pictures/`, with any picture its shapes already
 // name from elsewhere in its folder, so an existing scene's pictures are members without being moved, and the font
 // files of `fonts/`. "Shared" is the library's `props/`, `pictures/` and `fonts/`, which every scene sees. A
 // member's name is its file's name without the extension. "Built In" is the cast of the scene's style (`StyleCast`):
 // the members of its style folder's `props/`, then those of the fallback styles Liven carries, which a scene uses by
-// name with nothing copied, less any a prop of This Scene's of that name stands in for, as it does in the engine.
+// name with nothing copied, less any a cast member of This Scene's of that name stands in for, as it does in the engine.
 // Each is a real file, in the engine's bundle or in a library's `styles/<style>/props/`. A picture is any image file
 // ImageIO reads, kept as it is;
 // the engine draws it with a `picture` shape whose `path` names it, as ever. A font is a font file, kept as it is;
 // a `text` shape's `font` names one of the faces it holds, by the face's own name.
 //
-// A member may carry a note, one line saying what it is. A prop keeps it as its file's top-level `about`; a picture
+// A member may carry a note, one line saying what it is. A cast member keeps it as its file's top-level `about`; a picture
 // or a font keeps it in `<name>.toml` beside the file, holding `about` alone, and has no such file where it has no note.
 // Every copy of a member carries its note, a rename takes it along, and a removal takes it away.
 
@@ -18,13 +18,13 @@ import Foundation
 import LivenKit
 import UniformTypeIdentifiers
 
-/// One member of the cast: a prop, a picture or a font, by name, and the file that is it.
+/// One member of the cast: a cast member, a picture or a font, by name, and the file that is it.
 public struct CastMember: Equatable {
     public enum Kind: String, Equatable, Sendable {
-        case prop, picture, font
+        case castMember, picture, font
 
-        /// The kind as the app and the assistant say it: a prop is a cast member.
-        public var word: String { self == .prop ? "cast member" : rawValue }
+        /// The kind as the app and the assistant say it: "cast member".
+        public var word: String { self == .castMember ? "cast member" : rawValue }
     }
 
     public let name: String
@@ -40,10 +40,10 @@ public struct CastMember: Equatable {
     /// Whether it is a member of a style's cast, Built In: a file of a style folder's `props/`.
     public var builtIn: Bool { Cast.builtInName(of: file) != nil }
 
-    /// The file the note is kept in: the prop file itself, or `<name>.toml` beside a picture or a font.
+    /// The file the note is kept in: the cast member file itself, or `<name>.toml` beside a picture or a font.
     public var noteFile: URL {
         switch kind {
-        case .prop: return file
+        case .castMember: return file
         case .picture, .font: return Cast.noteFile(of: file)
         }
     }
@@ -100,8 +100,8 @@ public enum Cast {
         return members
     }
 
-    /// A scene's prop members: the props of `props/` beside it.
-    public static func props(of scene: URL) -> [CastMember] { Library.props(of: scene).map(\.member) }
+    /// A scene's own cast members: those of `props/` beside it.
+    public static func castMembers(of scene: URL) -> [CastMember] { Library.castMembers(of: scene).map(\.member) }
 
     /// Whether a file is a font file, by its extension: what a `fonts/` folder gives the engine.
     public static func isFont(_ url: URL) -> Bool { FontCatalog.extensions.contains(url.pathExtension.lowercased()) }
@@ -128,8 +128,8 @@ public enum Cast {
     /// The faces a font member's file holds, each by the name a `font` takes.
     public static func faces(of font: URL) -> [FontCatalog.Face] { FontCatalog.faces(in: font) }
 
-    /// "This Scene": the scene's props, then its pictures, then its fonts.
-    public static func members(of scene: URL) -> [CastMember] { props(of: scene) + pictures(of: scene) + fonts(of: scene) }
+    /// "This Scene": the scene's cast members, then its pictures, then its fonts.
+    public static func members(of scene: URL) -> [CastMember] { castMembers(of: scene) + pictures(of: scene) + fonts(of: scene) }
 
     // MARK: Built In
 
@@ -142,22 +142,22 @@ public enum Cast {
     /// The file of the Built In member named `name` in the cast of `scene`'s style; for a name it has none of, where
     /// the fallback's would stand, a file that is not there.
     public static func builtInFile(named name: String, scene: URL? = nil, styles: URL? = nil) -> URL {
-        styleCast(of: scene, styles: styles).file(named: name) ?? BuiltInProps.file(named: name)
+        styleCast(of: scene, styles: styles).file(named: name) ?? BuiltInCastMembers.file(named: name)
     }
 
     /// The Built In member a file is, by name: a file of a style folder's `props/`; nil for any other file.
-    public static func builtInName(of file: URL) -> String? { BuiltInProps.name(of: file) }
+    public static func builtInName(of file: URL) -> String? { BuiltInCastMembers.name(of: file) }
 
     /// A Built In member's text, read from its file; nil for any other file.
-    public static func builtInText(of file: URL) -> String? { BuiltInProps.text(of: file) }
+    public static func builtInText(of file: URL) -> String? { BuiltInCastMembers.text(of: file) }
 
-    /// "Built In": the cast of `scene`'s style by name, each its file, less those `scene` has a prop of its own of the
+    /// "Built In": the cast of `scene`'s style by name, each its file, less those `scene` has a cast member of its own of the
     /// same name for, which is the one its uses draw.
     public static func builtIns(besides scene: URL?, styles: URL? = nil) -> [CastMember] {
-        let own = Set(scene.map { props(of: $0).map(\.name) } ?? [])
+        let own = Set(scene.map { castMembers(of: $0).map(\.name) } ?? [])
         let cast = styleCast(of: scene, styles: styles)
         return cast.names.filter { !own.contains($0) }.compactMap { name in
-            cast.file(named: name).map { CastMember(name: name, kind: .prop, file: $0) }
+            cast.file(named: name).map { CastMember(name: name, kind: .castMember, file: $0) }
         }
     }
 
@@ -227,13 +227,13 @@ public enum Cast {
         image.deletingPathExtension().appendingPathExtension("toml")
     }
 
-    /// A member's note: a prop's `about`, a picture's or a font's note file's `about`; nil where there is none or
+    /// A member's note: a cast member's `about`, a picture's or a font's note file's `about`; nil where there is none or
     /// it is empty.
     public static func note(of member: CastMember) -> String? {
         let about: String?
         switch member.kind {
-        case .prop:
-            about = (try? PropFile(contentsOf: member.file))?.about
+        case .castMember:
+            about = (try? CastMemberFile(contentsOf: member.file))?.about
         case .picture, .font: about = (try? SceneFile(contentsOf: member.noteFile))?.value(at: "about") as? String
         }
         return about.flatMap(tidy)
@@ -246,14 +246,14 @@ public enum Cast {
     }
 
     /// The change that sets a member's note to `note`, or clears it where `note` is nil or blank, made in memory:
-    /// a prop's `about` set or removed in its file, a picture's note file written or removed. It throws where a
-    /// prop file does not read.
+    /// a cast member's `about` set or removed in its file, a picture's note file written or removed. It throws where a
+    /// cast member file does not read.
     public static func noteChange(_ note: String?, of member: CastMember) throws -> FileWrite {
         let note = note.flatMap(tidy)
         let file = member.noteFile
         let before = try? String(contentsOf: file, encoding: .utf8)
         switch member.kind {
-        case .prop:
+        case .castMember:
             guard let before else { throw LivenError("\(file.lastPathComponent) cannot be read") }
             var edited = try SceneFile(text: before)
             if let note { try edited.set(note, at: "about") } else if edited.value(at: "about") != nil { try edited.remove(at: "about") }
@@ -309,7 +309,7 @@ public struct FileWrite: Equatable {
 public struct PictureCopy: Equatable {
     public let name: String
     /// The image first, then its note file where there is one to carry, then a built-in font's license.
-    public let files: [PropCopy.File]
+    public let files: [CastMemberCopy.File]
     /// The files it would replace whose bytes differ from what would be written: what a caller asks about first.
     public let differing: [URL]
 
@@ -342,19 +342,19 @@ public struct PictureCopy: Equatable {
     }
 
     private init(file image: URL, into folder: URL, license: URL? = nil) {
-        var files = [PropCopy.File(from: image, to: folder.appendingPathComponent(image.lastPathComponent))]
+        var files = [CastMemberCopy.File(from: image, to: folder.appendingPathComponent(image.lastPathComponent))]
         let note = Cast.noteFile(of: image)
         if FileManager.default.fileExists(atPath: note.path) {
-            files.append(PropCopy.File(from: note, to: folder.appendingPathComponent(note.lastPathComponent)))
+            files.append(CastMemberCopy.File(from: note, to: folder.appendingPathComponent(note.lastPathComponent)))
         }
-        if let license { files.append(PropCopy.File(from: license, to: folder.appendingPathComponent(FontCatalog.builtInLicenseName))) }
+        if let license { files.append(CastMemberCopy.File(from: license, to: folder.appendingPathComponent(FontCatalog.builtInLicenseName))) }
         self.name = image.deletingPathExtension().lastPathComponent
         self.files = files
-        self.differing = PropCopy.differing(files)
+        self.differing = CastMemberCopy.differing(files)
     }
 
     /// Copies every file, replacing what is there, and makes the folders it needs.
-    public func perform() throws { try PropCopy.write(files) }
+    public func perform() throws { try CastMemberCopy.write(files) }
 }
 
 /// A picture member renamed: its image and its note file moved to the new name in the same folder, and every
@@ -459,7 +459,7 @@ public struct PictureRemoval: Equatable {
 
     public init(_ member: CastMember, in scene: URL?) {
         var files = [member.file]
-        if member.kind != .prop, FileManager.default.fileExists(atPath: member.noteFile.path) { files.append(member.noteFile) }
+        if member.kind != .castMember, FileManager.default.fileExists(atPath: member.noteFile.path) { files.append(member.noteFile) }
         self.member = member
         self.files = files
         self.uses = scene.map { Cast.uses(of: member.file, in: $0).count } ?? 0
@@ -472,8 +472,8 @@ public struct PictureRemoval: Equatable {
 }
 
 extension Library.Item {
-    /// The prop the item is, as a member.
-    var member: CastMember { CastMember(name: name, kind: .prop, file: file) }
+    /// The cast member the item is, as a member.
+    var member: CastMember { CastMember(name: name, kind: .castMember, file: file) }
 }
 
 public extension Library {
@@ -483,8 +483,8 @@ public extension Library {
     /// Shared's fonts: the font members of `fonts/`.
     var fonts: [CastMember] { Cast.fonts(in: folder(.fonts)) }
 
-    /// "Shared": the library's props, then its pictures, then its fonts.
-    var members: [CastMember] { props.map(\.member) + pictures + fonts }
+    /// "Shared": the library's cast members, then its pictures, then its fonts.
+    var members: [CastMember] { castMembers.map(\.member) + pictures + fonts }
 
     /// The library's picture named `name`, where it has one.
     func picture(named name: String) -> URL? {
@@ -529,9 +529,9 @@ public extension Cast {
     /// The assistant takes the member of Shared named `typed` beside the scene at `scene`, as `liven take` and the API
     /// connection's `take_member` both do, and is answered with what was done and how to use it. Where This Scene
     /// already has a member of that name, that one is used and nothing is copied, which is the rule a drop follows.
-    /// Otherwise a prop is copied into `props/` with the pictures it names, a picture into `pictures/` with its note,
+    /// Otherwise a cast member is copied into `props/` with the pictures it names, a picture into `pictures/` with its note,
     /// a font into `fonts/` with its note.
-    /// A name Shared has none of but Liven carries as a built-in prop is answered with how to use it by name, with
+    /// A name Shared has none of but Liven carries as a built-in cast member is answered with how to use it by name, with
     /// nothing copied. Refused, with nothing written, where neither has a member of that name, or where a file the
     /// copy carries would replace a different one beside the scene.
     static func take(_ typed: String, into scene: URL, library: Library?, styles: URL? = nil) throws -> String {
@@ -539,7 +539,7 @@ public extension Cast {
         func shown(_ file: URL) -> String { FieldValue.path(to: file, fromSceneAt: scene) }
         func use(_ member: CastMember) -> String {
             switch member.kind {
-            case .prop: return "Use it with a `[[shape]]` entry whose `prop` is `\(member.name)`."
+            case .castMember: return "Use it with a `[[shape]]` entry whose `cast-member` is `\(member.name)`."
             case .picture: return "Use it with a `picture` shape whose `path` is `\(shown(member.file))`."
             case .font: return Cast.fontUse(member.file)
             }
@@ -555,17 +555,17 @@ public extension Cast {
             return answer + " " + use(own)
         }
         if shared == nil, let file = styleCast(of: scene, styles: styles ?? library?.folder(.styles)).file(named: name) {
-            return "`\(name)` is a built-in cast member, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .prop, file: file))
+            return "`\(name)` is a built-in cast member, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .castMember, file: file))
         }
         guard let shared else {
             throw LivenError(library == nil ? "there is no library, so the External Cast has no `\(name)`" : "The External Cast has no member named `\(name)`")
         }
-        let files: [PropCopy.File], differing: [URL], left: [String], member: CastMember
+        let files: [CastMemberCopy.File], differing: [URL], left: [String], member: CastMember
         switch shared.kind {
-        case .prop:
-            let copy = try PropCopy(of: shared.file, into: Library.propsFolder(of: scene))
+        case .castMember:
+            let copy = try CastMemberCopy(of: shared.file, into: Library.propsFolder(of: scene))
             (files, differing, left) = (copy.files, copy.differing, copy.left)
-            member = CastMember(name: name, kind: .prop, file: copy.destination)
+            member = CastMember(name: name, kind: .castMember, file: copy.destination)
         case .picture:
             let copy = try PictureCopy(of: shared.file, into: picturesFolder(of: scene))
             (files, differing, left) = (copy.files, copy.differing, [])
@@ -579,7 +579,7 @@ public extension Cast {
             let names = differing.map { "`\(shown($0))`" }.joined(separator: ", ")
             throw LivenError("`\(name)` was not taken: it would replace \(names) beside the scene, which \(differing.count == 1 ? "differs" : "differ") from the External Cast's; nothing was written")
         }
-        try PropCopy.write(files)
+        try CastMemberCopy.write(files)
         var answer = "Took the \(shared.kind.word) `\(name)` from the External Cast: " + files.map { "`\(shown($0.to))`" }.joined(separator: ", ") + " beside the scene."
         if !left.isEmpty { answer += " Not carried: " + left.joined(separator: "; ") + "." }
         return answer + " " + use(member)

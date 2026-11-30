@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// A template that is `like` another: its chain merged under it, the nearer template winning key by key, in a scene
-/// and in a prop, and a chain that loops or names nothing refused with the chain named.
+/// and in a cast member, and a chain that loops or names nothing refused with the chain named.
 final class TemplateChainTests: XCTestCase {
     var scratch: URL!
 
@@ -17,8 +17,8 @@ final class TemplateChainTests: XCTestCase {
 
     /// `text` written as a `.liven` in the scratch folder beside `props/` holding `props`, and drawn.
     func scene(_ text: String, props: [String: String] = [:]) throws -> Scene {
-        for (prop, body) in props {
-            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(prop).toml"))
+        for (castMember, body) in props {
+            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(castMember).toml"))
         }
         let at = scratch.appendingPathComponent("s.liven")
         try Data(("size = [1080, 1080]\nfps = 30\nend = 2\n" + text).utf8).write(to: at)
@@ -75,10 +75,10 @@ final class TemplateChainTests: XCTestCase {
         XCTAssertEqual(s.actors[0].tilt, 0)
     }
 
-    func testPropShapeTakesTheWholeChain() throws {
+    func testCastMemberShapeTakesTheWholeChain() throws {
         let s = try scene("""
         [[shape]]
-        prop = "box"
+        cast-member = "box"
         id = "b"
         at = [500, 500]
         """, props: ["box": templates + """
@@ -93,8 +93,8 @@ final class TemplateChainTests: XCTestCase {
         XCTAssertEqual(lid.tilt, 10)
     }
 
-    func testPropFileFindsAPictureThroughAChain() throws {
-        let file = try PropFile(name: "framed", text: """
+    func testCastMemberFileFindsAPictureThroughAChain() throws {
+        let file = try CastMemberFile(name: "framed", text: """
         [template.pic]
         kind = "picture"
         path = "pictures/cat.png"
@@ -141,10 +141,10 @@ final class TemplateChainTests: XCTestCase {
         XCTAssertTrue(said.contains("`template.flap.like` names the template `cut`, which `[template]` does not have"), said)
     }
 
-    func testAPropLoopIsRefusedToo() {
+    func testACastMemberLoopIsRefusedToo() {
         let said = refusal("""
         [[shape]]
-        prop = "box"
+        cast-member = "box"
         at = [500, 500]
         """, props: ["box": """
         [template.a]

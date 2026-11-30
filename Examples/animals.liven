@@ -33,7 +33,7 @@ size = [24, 260]
 # ---- the crow: perched, then off, across and down
 
 [[shape]]
-prop = "crow"
+cast-member = "crow"
 id = "crow"
 at = [200, 254]
 size = 160
@@ -61,7 +61,7 @@ dur = 0.5
 # ---- the horse: walking in under it, carried at its stride
 
 [[shape]]
-prop = "horse"
+cast-member = "horse"
 id = "horse"
 at = [-160, 450]
 size = 300

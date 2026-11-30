@@ -9,33 +9,33 @@ end = 1
 name = "default"
 
 [[shape]]
-prop = "rocket"
+cast-member = "rocket"
 at = [450, 510]
 size = 240
 label = true
 
 [[shape]]
-prop = "gear"
+cast-member = "gear"
 at = [870, 510]
 size = 240
 label = true
 
 [[shape]]
-prop = "rocket"
+cast-member = "rocket"
 at = [1230, 450]
 size = 48
 
 [[shape]]
-prop = "rocket"
+cast-member = "rocket"
 at = [1350, 450]
 size = 24
 
 [[shape]]
-prop = "gear"
+cast-member = "gear"
 at = [1230, 570]
 size = 48
 
 [[shape]]
-prop = "gear"
+cast-member = "gear"
 at = [1350, 570]
 size = 24

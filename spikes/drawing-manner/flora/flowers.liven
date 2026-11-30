@@ -10,52 +10,52 @@ end = 2
 name = "tooled"
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 id = "flower-bud"
 at = [140, 140]
 size = 240
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 id = "tulip-bud"
 at = [400, 140]
 size = 240
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 id = "rose-bud"
 at = [660, 140]
 size = 240
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 at = [140, 400]
 size = 240
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 at = [400, 400]
 size = 240
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 at = [660, 400]
 size = 240
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 id = "flower-wilt"
 at = [140, 660]
 size = 240
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 id = "tulip-wilt"
 at = [400, 660]
 size = 240
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 id = "rose-wilt"
 at = [660, 660]
 size = 240
@@ -99,49 +99,49 @@ dur = 0.5
 # A second paint for each, and the small and mark forms
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 at = [860, 140]
 size = 120
 with = { paint = "yellow" }
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 at = [860, 300]
 size = 120
 with = { paint = "red" }
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 at = [860, 460]
 size = 120
 with = { paint = "yellow" }
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 at = [800, 620]
 size = 48
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 at = [860, 620]
 size = 48
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 at = [920, 620]
 size = 48
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 at = [800, 730]
 size = 24
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 at = [860, 730]
 size = 24
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 at = [920, 730]
 size = 24

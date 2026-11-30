@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # an outline or a part, in the prop's own space: `color` paints it, "hide" leaves it bare
+[template.cut]             # an outline or a part, in the cast member's own space: `color` paints it, "hide" leaves it bare
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -34,7 +34,7 @@ d = "M 162 160 A 24 18 0 1 0 210 160 A 24 18 0 1 0 162 160 Z"
 like = "cut"
 d = "M 148 172 C 149 178 150 183 152 187 Q 157 190 162 187 C 161 182 161 177 162 172 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole brain
 joint = [0, 0]

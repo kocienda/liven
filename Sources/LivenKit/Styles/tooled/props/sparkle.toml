@@ -16,7 +16,7 @@ stroke_width = "line"
 join = "round"
 edge = true
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the large star
 joint = [-22, 18]

@@ -22,7 +22,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
 
-# ---- the rig, in the prop's own space, the wheel turning about its center
+# ---- the rig, in the cast member's own space, the wheel turning about its center
 
 [group.mark]               # the whole gear
 joint = [0, 0]

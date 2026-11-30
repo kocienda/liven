@@ -4,7 +4,7 @@ label = "bug"
 height = 240
 lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 shadow = false
 box = [240, 240]
@@ -15,7 +15,7 @@ size = [240, 240]
 kind = "disc"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The legs, the head and the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The legs, the head and the
 # feelers run in under the shell, so the bug is one body; the split down its back is the gap between the halves.
 
 [group.mark]               # the whole bug

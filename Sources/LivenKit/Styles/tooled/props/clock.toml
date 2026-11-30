@@ -14,7 +14,7 @@ radius = 3
 shed_below = 120
 size = [10, 22]
 
-# ---- the rig, in the prop's own space, the dial's center at the origin
+# ---- the rig, in the cast member's own space, the dial's center at the origin
 
 [group.board]              # the rim, its ring of marks and the face
 joint = [0, 0]

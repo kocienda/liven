@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # a part, in the prop's own space
+[template.cut]             # a part, in the cast member's own space
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -54,7 +54,7 @@ like = "cut"
 fill = false
 cap = "round"
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The cup, its handle and the saucer are the
+# ---- the rig, in the cast member's own space, the box's center at the origin. The cup, its handle and the saucer are the
 # mark; the steam is a part of its own, jointed where it rises from the cup.
 
 [group.mark]               # the cup, its band and handle, and the saucer

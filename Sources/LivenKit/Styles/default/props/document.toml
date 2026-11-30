@@ -16,7 +16,7 @@ shadow = false
 kind = "path"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin: the sheet 160 × 226 about it
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin: the sheet 160 × 226 about it
 
 [group.content]            # the stand-in: the heading and the lines, hidden by `stand_in = 0`
 joint = [0, 0]

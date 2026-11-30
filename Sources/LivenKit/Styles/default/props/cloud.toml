@@ -16,7 +16,7 @@ shadow = false
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cloud's middle at [0, 5]
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the cloud's middle at [0, 5]
 
 [group.mark]               # the whole cloud
 joint = [0, 5]

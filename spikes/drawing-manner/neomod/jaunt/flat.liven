@@ -50,18 +50,18 @@ at = [80, 800]
 
 [[shape]]
 each = "jaunt"
-prop = "$item"
+cast-member = "$item"
 at = ["= 220 + i * 296", 380]
 size = 240
 
 [[shape]]
 each = "jaunt"
-prop = "$item"
+cast-member = "$item"
 at = ["= 220 + i * 296", 700]
 size = 64
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 at = ["= 220 + i * 296", 940]
 size = 120

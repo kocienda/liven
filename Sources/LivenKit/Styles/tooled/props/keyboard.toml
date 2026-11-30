@@ -20,7 +20,7 @@ kind = "rect"
 radius = 2
 color = "cream"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A key's row `r` stands at
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. A key's row `r` stands at
 # y = -28 + r × 16.5 and its column `c` at x = (c − 5) × (14.05 + r × 0.72), the deck wider toward us.
 
 [group.base]               # the bare base and its lip

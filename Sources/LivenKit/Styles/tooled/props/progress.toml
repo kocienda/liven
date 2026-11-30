@@ -5,7 +5,7 @@ height = 240               # its own px that stand for the 240 px box every cast
 drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the track across its middle
 
 [group.board]              # the track, and the fill in it
 joint = [0, 0]

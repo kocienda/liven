@@ -222,7 +222,7 @@ public enum Placing {
         let outline = item.outline!, holders = item.holders!
         for h in [holders.place, holders.size, holders.tilt] { if let r = held(h, address) { throw r } }
         // The space its keys are written in: its group's, or the one a thing in no group is measured from, which
-        // is the frame's for a scene and the prop's own for a prop drawn alone.
+        // is the frame's for a scene and the cast member's own for a cast member drawn alone.
         let space: SceneLayout.Origin
         if let p = item.parent {
             guard let o = layout.items[p].origin else { throw Refusal(message: "`\(address)`'s group is not in the frame at this time") }
@@ -437,7 +437,7 @@ public enum Placing {
         return hundredths((number(was) ?? 1) * k)
     }
 
-    /// The param a value names, where it is written with a `$` as a prop's are: the name after the first `$` that
+    /// The param a value names, where it is written with a `$` as a cast member's are: the name after the first `$` that
     /// a letter or `_` follows. Nil for a plain value.
     static func param(in any: Any?) -> String? {
         if let a = any as? [Any] { return a.lazy.compactMap { param(in: $0) }.first }

@@ -81,7 +81,7 @@ The assistant says "cast member" and "sprite" to the user and understands either
 
 A scene's instructions name every older word beside the new one (`ClaudeCode.olderWords`). A cast member's window is told only the three it can be spoken of in, prop, canvas and inspector (`ClaudeCode.olderMemberWords`), because its instructions are held to saying nothing of a scene's narration, markers or library cast. The cast list, `liven take`'s answers and the `@` completion say "cast member" for a prop's kind (`CastMember.Kind.word`) and the new part names; the kind's raw value `prop` stays, as [B08] keeps code names.
 
-**[B07] The file format does not change.** `[[shape]]`, `use`, `[beats]`, `props/` and every other key keep their names, so old scenes keep loading and `vids` keeps working ([F05]). The docs give each new word once beside its key ("a sprite of a cast member, written as a `use`") and use only the new word after that.
+**[B07] The file format does not change.** `[[shape]]`, `use`, `[beats]`, `props/` and every other key keep their names, so old scenes keep loading and `vids` keeps working ([F05]). The docs give each new word once beside its key ("a sprite of a cast member, written as a `use`") and use only the new word after that. **Reversed for `prop` by `briefs/liven-file-names-brief.md` [B01], 2026-11-30:** the key is `cast-member`, and a file that writes `prop` is still read and offered for upgrade.
 
 **[B08] Code names do not change in this work.** `TimelineView`, `Cast`, `Inspector…` and the rest keep their names. Renaming types costs churn the user never sees, and it can be its own arc if wanted. Command output that the user reads, such as `liven check`'s lines and its `rig:` line, follows [B06] where it names one of the table's ideas.
 

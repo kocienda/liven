@@ -45,7 +45,7 @@ radius = 2.25
 color = "black"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The keyboard is the display's
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The keyboard is the display's
 # keyboard drawn at three quarters: a key's row `r` stands at y = 54 + r × 12.375 and its column `c` at
 # x = (c − 5) × (10.5375 + r × 0.54).
 

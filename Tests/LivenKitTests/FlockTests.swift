@@ -16,8 +16,8 @@ final class FlockTests: XCTestCase {
     }
 
     func scene(_ text: String, props: [String: String] = [:]) throws -> Scene {
-        for (prop, body) in props {
-            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(prop).toml"))
+        for (castMember, body) in props {
+            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(castMember).toml"))
         }
         let at = scratch.appendingPathComponent("s.liven")
         try Data(text.utf8).write(to: at)
@@ -137,8 +137,8 @@ final class FlockTests: XCTestCase {
         }
         XCTAssertNotEqual(grouped.actors[cages[0][0]].parent, grouped.actors[cages[1][0]].parent)
 
-        // Two flocking entries of one prop, used once: the prop's shapes have no address, and still flock apart.
-        let prop = """
+        // Two flocking entries of one cast member, used once: the cast member's shapes have no address, and still flock apart.
+        let castMember = """
         [[shape]]
         kind = "disc"
         color = "blue"
@@ -155,7 +155,7 @@ final class FlockTests: XCTestCase {
         at = "= [20 * i, 40]"
         physics = { flock = true }
         """
-        let used = try scene(head + "\n[[shape]]\nprop = \"swarm\"\nid = \"one\"\nat = [1000, 1000]\n", props: ["swarm": prop])
+        let used = try scene(head + "\n[[shape]]\ncast-member = \"swarm\"\nid = \"one\"\nat = [1000, 1000]\n", props: ["swarm": castMember])
         let swarms = try flocks(used)
         XCTAssertEqual(swarms.count, 2)
         XCTAssertEqual(swarms.map(\.count), [4, 4])

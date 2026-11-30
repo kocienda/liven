@@ -35,7 +35,7 @@ d = "M 51 154 C 53 110 54 60 55 16 C 56 60 57 110 59 154 Z"
 color = "teal"
 shadow = false
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the plant above the soil, at the pot's mouth
 joint = [0, 32.57]

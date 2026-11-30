@@ -33,7 +33,7 @@ size = [240.016, 240.016]
 shadow = false
 at = [0, 0]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the whole plant, at its foot
 joint = [0, 114]

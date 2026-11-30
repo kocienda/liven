@@ -14,7 +14,7 @@ stand_in = 1               # the glyph and the badge; a scene that fills `face` 
 kind = "rect"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the tile in its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the tile in its middle
 
 [group.board]              # the tile and its glyph
 joint = [0, 0]

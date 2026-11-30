@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 @testable import LivenKit
 
 /// The files a scene names, looked for beside each scene file it refers to, after its own folder and before the
-/// library: props, pictures, fonts, moves, behaviors and shared Bingo.
+/// library: cast members, pictures, fonts, moves, behaviors and shared Bingo.
 final class ReferFoldersTests: XCTestCase {
     var scratch: URL!
 
@@ -37,16 +37,16 @@ final class ReferFoldersTests: XCTestCase {
         "[params]\ncolor = \"\(color)\"\n[[shape]]\nkind = \"disc\"\ncolor = \"$color\"\nsize = 40\nat = [0, 0]\n"
     }
 
-    let use = "\n[[shape]]\nprop = \"badge\"\nat = [100, 100]\n"
+    let use = "\n[[shape]]\ncast-member = \"badge\"\nat = [100, 100]\n"
 
-    func testAPropBesideTheReferredFileIsFound() throws {
+    func testACastMemberBesideTheReferredFileIsFound() throws {
         let file = try write(badge("red"), "props/badge.toml")
         let s = try shot(use)
         XCTAssertEqual(s.actors.count, 1)
         XCTAssertTrue(s.env.sources.contains(file.standardizedFileURL), "\(s.env.sources)")
     }
 
-    func testThePropBesideTheSceneWinsOverTheReferredOne() throws {
+    func testTheCastMemberBesideTheSceneWinsOverTheReferredOne() throws {
         try write(badge("red"), "props/badge.toml")
         let own = try write(badge("green"), "shots/props/badge.toml")
         let s = try shot(use)
@@ -54,7 +54,7 @@ final class ReferFoldersTests: XCTestCase {
         XCTAssertFalse(s.env.sources.contains(scratch.appendingPathComponent("props/badge.toml")))
     }
 
-    func testAMissingPropNamesTheReferredFolder() throws {
+    func testAMissingCastMemberNamesTheReferredFolder() throws {
         do {
             _ = try shot(use)
             XCTFail("expected a refusal")
@@ -118,13 +118,13 @@ final class ReferFoldersTests: XCTestCase {
         XCTAssertEqual(own.restFrame(own.actors[0]).x, 7, accuracy: 1e-9, "the scene's own folder is above the referred one")
     }
 
-    /// A prop drawn alone beside a scene whose use of it is copied by `each` works the use's `with` out in the
+    /// A cast member drawn alone beside a scene whose use of it is copied by `each` works the use's `with` out in the
     /// scene's names, those of `bingo/` beside the referred file among them.
-    func testAPropDrawnAloneReadsBingoBesideTheReferredFile() throws {
+    func testACastMemberDrawnAloneReadsBingoBesideTheReferredFile() throws {
         try write("let wide = 64\n", "bingo/shared.bingo")
-        let prop = try write("[params]\nw = 10\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = \"$w\"\nat = [0, 0]\n", "shots/props/dot.toml")
-        _ = try shot("\n[[shape]]\nprop = \"dot\"\neach = 2\nat = \"= [100 + i * 50, 100]\"\nwith = { w = \"= wide\" }\n")
-        let alone = try XCTUnwrap(loadDrawing(prop: prop, scene: scratch.appendingPathComponent("shots/a.liven")) as? Scene)
+        let castMember = try write("[params]\nw = 10\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = \"$w\"\nat = [0, 0]\n", "shots/props/dot.toml")
+        _ = try shot("\n[[shape]]\ncast-member = \"dot\"\neach = 2\nat = \"= [100 + i * 50, 100]\"\nwith = { w = \"= wide\" }\n")
+        let alone = try XCTUnwrap(loadDrawing(castMember: castMember, scene: scratch.appendingPathComponent("shots/a.liven")) as? Scene)
         XCTAssertEqual(alone.actors.first { $0.kind == "disc" }?.w ?? 0, 64, accuracy: 1e-9)
     }
 

@@ -49,7 +49,7 @@ color = "cream"
 radius = 5
 d = "M 60 186 L 186 178 L 188 204 L 62 212 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole hand, about its fingertip, the point that clicks
 joint = [-32, -116]

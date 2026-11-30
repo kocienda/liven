@@ -22,7 +22,7 @@ color = "sun"
 stroke = "line"
 stroke_width = "detail"
 
-# ---- the rig, in the prop's own space, the package's center at the origin
+# ---- the rig, in the cast member's own space, the package's center at the origin
 
 [group.board]              # the pins, the package, its stitch, its traces and its dot
 joint = [0, 0]

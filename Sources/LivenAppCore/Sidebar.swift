@@ -28,13 +28,13 @@ public enum SidebarTab: Int, CaseIterable {
     }
 
     /// The tabs a window shows: a cast member's has no Breakdown, since a cast member has no shots.
-    public static func shown(prop: Bool) -> [SidebarTab] {
-        prop ? [.assistant, .cast] : allCases
+    public static func shown(castMember: Bool) -> [SidebarTab] {
+        castMember ? [.assistant, .cast] : allCases
     }
 
     /// The tab a window shows for the one the settings keep: the assistant where the window does not show that one.
-    public func shown(prop: Bool) -> SidebarTab {
-        SidebarTab.shown(prop: prop).contains(self) ? self : .assistant
+    public func shown(castMember: Bool) -> SidebarTab {
+        SidebarTab.shown(castMember: castMember).contains(self) ? self : .assistant
     }
 }
 

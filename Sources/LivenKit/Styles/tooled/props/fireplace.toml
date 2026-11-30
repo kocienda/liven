@@ -13,7 +13,7 @@ stroke = "line"
 stroke_width = "line"
 radius = 4
 
-[template.cut-path]        # an outline, in the prop's own space
+[template.cut-path]        # an outline, in the cast member's own space
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -31,7 +31,7 @@ box = [80, 92]
 d = "M 10 92 H 70 C 80 74 78 58 68 40 C 66 48 62 54 58 58 C 58 36 50 18 40 0 C 30 18 22 36 22 58 C 18 54 14 48 12 40 C 2 58 0 74 10 92 Z"
 color = "sun"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The flame is jointed at its foot
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The flame is jointed at its foot
 # on the firebox's floor, so it leaps up from there and `off` draws it down into it.
 
 [group.mark]               # the mantel, the surround, the firebox, the hearth and the log

@@ -10,7 +10,7 @@ lines = "scale"
 # hindwing, a round lobe, hangs below it, parted from it and from the body by the gap. They are orange, the one
 # signal color, the forewing's outer edge a graphite band with three paper spots and the hindwing one paper spot.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
 # of wings turns at its hinge beside the body, `wing` the pair on the right and `wing-far` the pair on the left, and
 # the head carries the eyes and the feelers.
 #

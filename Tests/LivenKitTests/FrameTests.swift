@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// A shape's or group's `frame`: formulas worked out in each frame from `t` and `pose` after the acts, in a scene
-/// and in a prop; what is refused, and when; the sweep over every frame time when the scene is read; and that a
+/// and in a cast member; what is refused, and when; the sweep over every frame time when the scene is read; and that a
 /// draw writes nothing.
 final class FrameTests: XCTestCase {
     let url = URL(fileURLWithPath: "/tmp/frame-scene.toml")
@@ -118,9 +118,9 @@ final class FrameTests: XCTestCase {
         XCTAssertTrue(endless.contains("never leaves"), endless)
     }
 
-    // MARK: - Props
+    // MARK: - Cast members
 
-    func testAPropsFrameTakesItsParams() throws {
+    func testACastMembersFrameTakesItsParams() throws {
         try Data("""
         [params]
         speed = 50
@@ -134,14 +134,14 @@ final class FrameTests: XCTestCase {
         frame = { at = "= pose + [t * $speed, 0]" }
         """.utf8).write(to: scratch.appendingPathComponent("props/drift.toml"))
         let at = scratch.appendingPathComponent("s.liven")
-        try Data("size = [1000, 1000]\nend = 2\n\n[[shape]]\nprop = \"drift\"\nat = [100, 100]\nwith = { speed = 20 }\n".utf8).write(to: at)
+        try Data("size = [1000, 1000]\nend = 2\n\n[[shape]]\ncast-member = \"drift\"\nat = [100, 100]\nwith = { speed = 20 }\n".utf8).write(to: at)
         let s = try XCTUnwrap(try loadDrawing(scene: at) as? Scene)
         XCTAssertEqual(try pose(s, 0, 1).x, 120, accuracy: 1e-9, "the use's speed, in the scene")
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/drift.toml"))
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/drift.toml"))
         XCTAssertEqual(try pose(alone, 0, 1).x - (try pose(alone, 0, 0).x), 50, accuracy: 1e-9, "the param's own value, drawn alone")
     }
 
-    func testAPropDrawnAloneRecordsAMissingBeatWhenReadAndNotWhenDrawn() throws {
+    func testACastMemberDrawnAloneRecordsAMissingBeatWhenReadAndNotWhenDrawn() throws {
         try Data("""
         [[shape]]
         kind = "disc"
@@ -151,7 +151,7 @@ final class FrameTests: XCTestCase {
         exit = { at = 2 }
         frame = { at = "= pose + [max(t - burst, 0) * 10, 0]" }
         """.utf8).write(to: scratch.appendingPathComponent("props/late.toml"))
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/late.toml"))
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/late.toml"))
         XCTAssertEqual(alone.env.missingBeats, ["burst"], "the sweep records the beat")
         for t in [0.5, 1.0, 1.5] { _ = alone.layout(at: t) }
         XCTAssertEqual(alone.env.missingBeats, ["burst"], "drawing records nothing")
@@ -216,7 +216,7 @@ final class FrameTests: XCTestCase {
         XCTAssertTrue(sized.contains("`size('box', …)`: `box` is a group, which has no size"), sized)
     }
 
-    func testAPropsFormulaReadsItsOwnUse() throws {
+    func testACastMembersFormulaReadsItsOwnUse() throws {
         try Data("""
         [[shape]]
         kind = "disc"
@@ -239,12 +239,12 @@ final class FrameTests: XCTestCase {
         end = 2
 
         [[shape]]
-        prop = "pop"
+        cast-member = "pop"
         id = "left"
         at = [100, 100]
 
         [[shape]]
-        prop = "pop"
+        cast-member = "pop"
         id = "right"
         at = [700, 300]
 

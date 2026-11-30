@@ -24,7 +24,7 @@ opacity = 0.22
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.back]               # the box: its inside, its two slatted faces and its corner boards
 joint = [0, 14]

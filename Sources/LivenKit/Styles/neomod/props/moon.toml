@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # the crescent, in the prop's own space
+[template.piece]           # the crescent, in the cast member's own space
 kind = "path"
 shadow = false
 box = [240, 240]
@@ -28,7 +28,7 @@ fill = false
 stroke = "gold-shine"
 cap = "round"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the crescent, jointed at the box's center so `rock` tips it there
 joint = [0, 0]

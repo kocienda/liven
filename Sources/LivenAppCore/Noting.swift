@@ -1,4 +1,4 @@
-// The note of a shape, a group or a prop's use: the comment lines above its table in the file, which the inspector
+// The note of a shape, a group or a cast member's use: the comment lines above its table in the file, which the inspector
 // shows and changes. `SceneFile` reads and writes the comments; here is what the field holds and the one edit it
 // makes.
 

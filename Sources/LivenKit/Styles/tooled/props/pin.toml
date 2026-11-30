@@ -17,7 +17,7 @@ box = [200, 200]
 at = [0, 0]
 size = [200, 200]
 
-# ---- the rig, in the prop's own space, its 200 box centered on the origin
+# ---- the rig, in the cast member's own space, its 200 box centered on the origin
 
 [group.mark]               # the whole pin, standing on its point
 joint = [0, 88]

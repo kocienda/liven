@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import LivenKit
 import XCTest
 
-/// The pictures the Cast panel shows: a prop drawn by the engine, and a picture member as its file reads, each fitted
+/// The pictures the Cast panel shows: a cast member drawn by the engine, and a picture member as its file reads, each fitted
 /// into one frame.
 final class LibraryPicturesTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -40,9 +40,9 @@ final class LibraryPicturesTests: XCTestCase {
         return Array(bytes[i ..< i + 4])
     }
 
-    func testAPropIsDrawnWholeInThePicturesFrame() throws {
+    func testACastMemberIsDrawnWholeInThePicturesFrame() throws {
         let phone = package.appendingPathComponent("Examples/props/phone.toml")
-        let picture = try XCTUnwrap(LibraryPictures.prop(phone))
+        let picture = try XCTUnwrap(LibraryPictures.castMember(phone))
         XCTAssertEqual(picture.width, LibraryPictures.width)
         XCTAssertEqual(picture.height, LibraryPictures.height)
         // A phone is taller than it is wide: fitted whole, it leaves the frame's sides clear.
@@ -58,9 +58,9 @@ final class LibraryPicturesTests: XCTestCase {
         XCTAssertEqual(LibraryPictures.Size(points: 96, scale: 2), .standard)
         XCTAssertEqual(LibraryPictures.Size(points: 64, scale: 1), LibraryPictures.Size(width: 64))
 
-        // A prop at that size is fitted whole as at the standard one: a phone leaves the frame's sides clear.
+        // A cast member at that size is fitted whole as at the standard one: a phone leaves the frame's sides clear.
         let phone = package.appendingPathComponent("Examples/props/phone.toml")
-        let picture = try XCTUnwrap(LibraryPictures.prop(phone, size: size))
+        let picture = try XCTUnwrap(LibraryPictures.castMember(phone, size: size))
         XCTAssertEqual([picture.width, picture.height], [300, 188])
         let bytes = pixels(picture)
         func alpha(_ x: Int, _ y: Int) -> UInt8 { bytes[(y * 300 + x) * 4 + 3] }
@@ -84,17 +84,17 @@ final class LibraryPicturesTests: XCTestCase {
         XCTAssertEqual(smallBytes[(1 * 64 + 32) * 4 + 3], 0)
     }
 
-    func testAPropIsDrawnInTheStyleNamedAndInTheBuiltInLookWhereThatDoesNotRead() throws {
+    func testACastMemberIsDrawnInTheStyleNamedAndInTheBuiltInLookWhereThatDoesNotRead() throws {
         let styles = library.folder(.styles)
         try write("[ground]\ncolor = \"#ffffff\"\npattern = \"none\"\n\n[palette]\nblue = \"#ff0000\"\n", to: styles.appendingPathComponent("plain.toml"))
         let dot = scratch.appendingPathComponent("props/dot.toml")
         try write("[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [200, 120]\ncolor = \"blue\"\n", to: dot)
-        let plain = try XCTUnwrap(LibraryPictures.prop(dot, style: "plain", styles: styles))
-        let builtIn = try XCTUnwrap(LibraryPictures.prop(dot))
+        let plain = try XCTUnwrap(LibraryPictures.castMember(dot, style: "plain", styles: styles))
+        let builtIn = try XCTUnwrap(LibraryPictures.castMember(dot))
         XCTAssertNotEqual(pixels(plain), pixels(builtIn))
-        let missing = try XCTUnwrap(LibraryPictures.prop(dot, style: "nowhere", styles: styles))
+        let missing = try XCTUnwrap(LibraryPictures.castMember(dot, style: "nowhere", styles: styles))
         XCTAssertEqual(pixels(missing), pixels(builtIn))
-        XCTAssertNil(LibraryPictures.prop(scratch.appendingPathComponent("props/none.toml")))
+        XCTAssertNil(LibraryPictures.castMember(scratch.appendingPathComponent("props/none.toml")))
     }
 
     func testAPictureMemberIsItsImageFittedWholeAndNothingWhereItDoesNotRead() throws {

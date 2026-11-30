@@ -52,7 +52,7 @@ font = "IBMPlexSans-Bold"
 height = 240.0
 wobble = 0.0
 
-# A use's label: its prop's `label` word in capitals, tracked, in `paper` on the taupe ground and in `letter` on the
+# A use's label: its cast member's `label` word in capitals, tracked, in `paper` on the taupe ground and in `letter` on the
 # light second ground, since no one color reads on both, left out below 96 px, its type 19 px tall at 240 px and up
 # and 10 px at 96, read linearly between. It is set in the style's one face.
 [label]

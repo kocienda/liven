@@ -35,7 +35,7 @@ radius = 2
 color = "steel"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The whole is in `case`, so
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The whole is in `case`, so
 # `pulse` swells it all. At rest only the two buds show: the case and its lid are drawn at opacity 0 and `closed`
 # shows them shut and hides the buds. Never two mirrored rounds side by side: the buds face the same way, one
 # upright and one leaning across it.

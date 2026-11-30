@@ -35,7 +35,7 @@ shadow = false
 color = "signal"
 size = [28, 8]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin: the discs numbered from the top
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin: the discs numbered from the top
 
 [group.disc-1]
 joint = [0, -44]

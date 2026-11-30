@@ -1,9 +1,9 @@
 import XCTest
 @testable import LivenKit
 
-/// A prop's rig: its parts, groups of each use standing at their joints, with the prop's shapes in them written in
-/// the prop's own space.
-final class PropRigTests: XCTestCase {
+/// A cast member's rig: its parts, groups of each use standing at their joints, with the cast member's shapes in them written in
+/// the cast member's own space.
+final class CastMemberRigTests: XCTestCase {
     var scratch: URL!
 
     override func setUpWithError() throws {
@@ -17,8 +17,8 @@ final class PropRigTests: XCTestCase {
 
     /// `text` written as a `.liven` in the scratch folder beside `props/` holding `props`, and drawn.
     func scene(_ text: String, props: [String: String], head: String = "size = [400, 300]\nfps = 30\nend = 2\n") throws -> Scene {
-        for (prop, body) in props {
-            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(prop).toml"))
+        for (castMember, body) in props {
+            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(castMember).toml"))
         }
         let at = scratch.appendingPathComponent("s-\(UUID().uuidString).liven")
         try Data((head + text).utf8).write(to: at)
@@ -26,7 +26,7 @@ final class PropRigTests: XCTestCase {
         return s
     }
 
-    func refusal(_ props: [String: String], use: String = "[[shape]]\nprop = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\n", line: UInt = #line) -> String {
+    func refusal(_ props: [String: String], use: String = "[[shape]]\ncast-member = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\n", line: UInt = #line) -> String {
         do {
             _ = try scene(use, props: props)
             XCTFail("not refused", line: line)
@@ -47,7 +47,7 @@ final class PropRigTests: XCTestCase {
         return data
     }
 
-    /// Three shapes, the last two in parts when `rigged`, every number written in the prop's space either way.
+    /// Three shapes, the last two in parts when `rigged`, every number written in the cast member's space either way.
     func member(rigged: Bool) -> String {
         (rigged ? """
         [group.arm]
@@ -93,14 +93,14 @@ final class PropRigTests: XCTestCase {
         """
     }
 
-    func testARiggedPropAtRestDrawsAsTheSamePropFlattened() throws {
+    func testARiggedCastMemberAtRestDrawsAsTheSameCastMemberFlattened() throws {
         let use = """
         [group.turn]
         at = [200, 150]
         tilt = 20
 
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         in = "turn"
         at = [0, 0]
@@ -118,7 +118,7 @@ final class PropRigTests: XCTestCase {
     func testAPartTurnsItsShapesAboutItsJoint() throws {
         let s = try scene("""
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [200, 150]
         """, props: ["kid": """
@@ -170,12 +170,12 @@ final class PropRigTests: XCTestCase {
         dur = 0.5
 
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [100, 150]
 
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-b"
         at = [300, 150]
         """, props: ["kid": arm])
@@ -193,7 +193,7 @@ final class PropRigTests: XCTestCase {
     func testASceneShapeInAPartIsTheScenesOwn() throws {
         let s = try scene("""
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [200, 150]
 
@@ -212,10 +212,10 @@ final class PropRigTests: XCTestCase {
         XCTAssertEqual(items.first { if case .shape = $0.kind { return $0.address == nil } else { return false } }?.use, use, "the member's own shape is the use's")
     }
 
-    func testAFormulaInThePropReadsAPartOfItsOwnUse() throws {
+    func testAFormulaInTheCastMemberReadsAPartOfItsOwnUse() throws {
         let s = try scene("""
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [200, 150]
         """, props: ["kid": """
@@ -239,15 +239,15 @@ final class PropRigTests: XCTestCase {
         var said = refusal(["kid": "[group.arm]\nat = [1, 2]\n" + shape])
         XCTAssertTrue(said.contains("a part stands at its `joint`"), said)
         said = refusal(["kid": "[group.arm]\nin = \"body\"\n" + shape])
-        XCTAssertTrue(said.contains("`prop kid:.group.arm.in` names `body`, which is no part of the prop `kid` (its parts: arm)"), said)
+        XCTAssertTrue(said.contains("`cast member kid:.group.arm.in` names `body`, which is no part of the cast member `kid` (its parts: arm)"), said)
         said = refusal(["kid": "[group.arm]\nin = \"hand\"\n[group.hand]\nin = \"arm\"\n" + shape])
         XCTAssertTrue(said.contains("is inside itself (arm → hand → arm)"), said)
         said = refusal(["kid": "[group.arm]\n" + shape + "in = \"leg\"\n"])
-        XCTAssertTrue(said.contains("`prop kid: shape[0].in` names `leg`, which is no part of the prop `kid` (its parts: arm)"), said)
+        XCTAssertTrue(said.contains("`cast member kid: shape[0].in` names `leg`, which is no part of the cast member `kid` (its parts: arm)"), said)
         said = refusal(["kid": shape + "in = \"leg\"\n"])
         XCTAssertTrue(said.contains("(it has none)"), said)
         said = refusal(["kid": "[group.pin]\n" + shape + "id = \"pin\"\n"])
-        XCTAssertTrue(said.contains("`pin` is already a name in the prop `kid`"), said)
+        XCTAssertTrue(said.contains("`pin` is already a name in the cast member `kid`"), said)
         said = refusal(["kid": "[group.Arm]\n" + shape])
         XCTAssertTrue(said.contains("a part's name is lowercase letters, digits and hyphens"), said)
         said = refusal(["kid": "height = 240\n[group.arm]\n" + shape + """
@@ -260,14 +260,14 @@ final class PropRigTests: XCTestCase {
         size = 6
         at = [0, 0]
         in = "arm"
-        """], use: "[[shape]]\nprop = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\nsize = 48\n")
+        """], use: "[[shape]]\ncast-member = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\nsize = 48\n")
         XCTAssertTrue(said.contains("a form has no parts; its shapes stand in the use"), said)
     }
 
     func testAUseInASmallerFormStillHasItsParts() throws {
         let s = try scene("""
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [200, 150]
         size = 48
@@ -329,12 +329,12 @@ final class PropRigTests: XCTestCase {
 
     let folders = """
     [[shape]]
-    prop = "folder"
+    cast-member = "folder"
     id = "folder-a"
     at = [100, 150]
 
     [[shape]]
-    prop = "folder"
+    cast-member = "folder"
     id = "folder-b"
     at = [300, 150]
     """
@@ -368,7 +368,7 @@ final class PropRigTests: XCTestCase {
         XCTAssertTrue(s.summary.contains { $0.contains("group folder-b/flap") && $0.contains("goes to open 1.00") }, s.summary.joined(separator: "\n"))
     }
 
-    func testAPosesDMorphsAPathAndAPartsAtIsItsJointInThePropsSpace() throws {
+    func testAPosesDMorphsAPathAndAPartsAtIsItsJointInTheCastMembersSpace() throws {
         let s = try scene("""
         [[go]]
         use = "kid-a"
@@ -376,7 +376,7 @@ final class PropRigTests: XCTestCase {
         at = 0.5
 
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [200, 150]
         """, props: ["kid": """
@@ -400,7 +400,7 @@ final class PropRigTests: XCTestCase {
         in = "flap"
         """])
         let flap = try XCTUnwrap(moves(s, "kid-a/flap").first)
-        XCTAssertEqual(flap.to, [-5, -25], "the joint at [5, -25] in the prop's space is [-5, -25] in the base's")
+        XCTAssertEqual(flap.to, [-5, -25], "the joint at [5, -25] in the cast member's space is [-5, -25] in the base's")
         let tip = try XCTUnwrap(moves(s, "kid-a/tip").first)
         XCTAssertEqual(tip.to, [15, -5], "a shape's pose is moved by its part's joint, as its `at` is")
         XCTAssertNotNil(tip.dTarget, "the pose's `d` morphs the path")
@@ -460,15 +460,15 @@ final class PropRigTests: XCTestCase {
     func testPoseRefusals() {
         let go = { (g: String) in "[[go]]\n\(g)\nat = 1\n\n" + self.folders }
         var said = refusal(["folder": folder], use: go("use = \"folder-c\"\nto = \"open\""))
-        XCTAssertTrue(said.contains("`go[0].use` names `folder-c`, which is no use of a prop with poses (there are: folder-a, folder-b)"), said)
-        said = refusal(["folder": folder, "plain": arm], use: go("use = \"p\"\nto = \"open\"") + "\n[[shape]]\nprop = \"plain\"\nid = \"p\"\nat = [0, 0]\n")
-        XCTAssertTrue(said.contains("names `p`, which is no use of a prop with poses"), said)
+        XCTAssertTrue(said.contains("`go[0].use` names `folder-c`, which is no use of a cast member with poses (there are: folder-a, folder-b)"), said)
+        said = refusal(["folder": folder, "plain": arm], use: go("use = \"p\"\nto = \"open\"") + "\n[[shape]]\ncast-member = \"plain\"\nid = \"p\"\nat = [0, 0]\n")
+        XCTAssertTrue(said.contains("names `p`, which is no use of a cast member with poses"), said)
         said = refusal(["folder": folder], use: go("use = \"folder-a\"\nto = \"ajar\""))
-        XCTAssertTrue(said.contains("names `ajar`, which is no pose of `folder-a`, a use of the prop `folder` (there are: open, rest)"), said)
+        XCTAssertTrue(said.contains("names `ajar`, which is no pose of `folder-a`, a use of the cast member `folder` (there are: open, rest)"), said)
         said = refusal(["kid": arm + "\n[pose.rest]\narm = { tilt = 1 }\n"])
         XCTAssertTrue(said.contains("`rest` is the member as written, which no pose redefines"), said)
         said = refusal(["kid": arm + "\n[pose.up]\nleg = { tilt = 1 }\n"])
-        XCTAssertTrue(said.contains("names `leg`, which is no part and no shape's `id` of the prop `kid` (there are: arm)"), said)
+        XCTAssertTrue(said.contains("names `leg`, which is no part and no shape's `id` of the cast member `kid` (there are: arm)"), said)
         said = refusal(["kid": arm + "\n[pose.up]\narm = { color = \"red\" }\n"])
         XCTAssertTrue(said.contains("a group draws nothing"), said)
     }
@@ -481,7 +481,7 @@ final class PropRigTests: XCTestCase {
         at = 1
 
         [[shape]]
-        prop = "folder"
+        cast-member = "folder"
         id = "folder-a"
         at = [100, 150]
         size = 48
@@ -491,15 +491,15 @@ final class PropRigTests: XCTestCase {
         XCTAssertTrue(s.summary.contains("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the scene draws as it is):"), s.summary.joined(separator: "\n"))
     }
 
-    func testAPropDrawnAloneStandsInAPose() throws {
+    func testACastMemberDrawnAloneStandsInAPose() throws {
         let url = scratch.appendingPathComponent("props/folder.toml")
         try Data(folder.utf8).write(to: url)
-        let s = try loadDrawing(prop: url, pose: "open")
+        let s = try loadDrawing(castMember: url, pose: "open")
         let flap = try XCTUnwrap(s.groups.first { $0.rig != nil })
         let run = try XCTUnwrap(s.run(of: .named(flap.name), key: "tilt"))
         XCTAssertEqual(run.values.first ?? nil, .number(-60))
         do {
-            _ = try loadDrawing(prop: url, pose: "ajar")
+            _ = try loadDrawing(castMember: url, pose: "ajar")
             XCTFail("not refused")
         } catch {
             XCTAssertTrue("\(error)".contains("no pose `ajar` to draw (there are: open, rest)"), "\(error)")
@@ -569,7 +569,7 @@ final class PropRigTests: XCTestCase {
     let boxUse = """
 
     [[shape]]
-    prop = "box"
+    cast-member = "box"
     id = "box-a"
     at = [200, 150]
     """
@@ -621,7 +621,7 @@ final class PropRigTests: XCTestCase {
         in = "laptop-a/screen"
 
         [[shape]]
-        prop = "laptop"
+        cast-member = "laptop"
         id = "laptop-a"
         at = [200, 150]
         """, props: ["laptop": laptop])
@@ -633,7 +633,7 @@ final class PropRigTests: XCTestCase {
     func testAMemberInASlotMovesWithTheSlotsPart() throws {
         let s = try scene("""
         [[shape]]
-        prop = "document"
+        cast-member = "document"
         id = "doc"
         in = "box-a/top"
         at = [0, 0]
@@ -692,18 +692,18 @@ final class PropRigTests: XCTestCase {
         var said = refusal(["kid": "[slot.s]\nat = [0, 0]\nsize = [4, 4]\nafter = \"back\"\nbefore = \"back\"\n" + shape])
         XCTAssertTrue(said.contains("says both `after` and `before`"), said)
         said = refusal(["kid": "[slot.s]\nat = [0, 0]\nsize = [4, 4]\nafter = \"front\"\n" + shape])
-        XCTAssertTrue(said.contains("`prop kid:.slot.s.after` names `front`, which is no shape's `id` of the prop `kid` (there are: back)"), said)
+        XCTAssertTrue(said.contains("`cast member kid:.slot.s.after` names `front`, which is no shape's `id` of the cast member `kid` (there are: back)"), said)
         said = refusal(["kid": "[slot.s]\nat = [0, 0]\n" + shape])
         XCTAssertTrue(said.contains("size"), said)
         said = refusal(["box": box], use: """
         [[shape]]
-        prop = "box"
+        cast-member = "box"
         id = "box-a"
         at = [100, 150]
         in = "box-b/inside"
 
         [[shape]]
-        prop = "box"
+        cast-member = "box"
         id = "box-b"
         at = [300, 150]
         in = "box-a/inside"
@@ -719,10 +719,10 @@ final class PropRigTests: XCTestCase {
         XCTAssertEqual(pose.alpha, 0, "the content of a slot of a use drawn small is not drawn")
     }
 
-    func testAPartDrawnAloneHasItsAddressInThePropFile() throws {
+    func testAPartDrawnAloneHasItsAddressInTheCastMemberFile() throws {
         let url = scratch.appendingPathComponent("props/kid.toml")
         try Data(arm.utf8).write(to: url)
-        let s = try loadDrawing(prop: url)
+        let s = try loadDrawing(castMember: url)
         let part = try XCTUnwrap(s.groups.first { $0.rig != nil })
         XCTAssertEqual(part.address, SceneFile.Address([.key("group"), .key("arm")]))
         XCTAssertEqual(s.actors[0].address, SceneFile.Address([.key("shape"), .index(0)]))
@@ -776,7 +776,7 @@ final class PropRigTests: XCTestCase {
     """
 
     func kidUse(_ play: String, size: String = "") -> String {
-        "[[shape]]\nprop = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\n\(size)play = \(play)\n"
+        "[[shape]]\ncast-member = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\n\(size)play = \(play)\n"
     }
 
     func testAPlayPutsAGesturesAccentsOnTheUsesPartAtItsTime() throws {
@@ -812,7 +812,7 @@ final class PropRigTests: XCTestCase {
         size = 10
         at = ["= -20 + i * 20", 0]
         """
-        let s = try scene("[[shape]]\nprop = \"pad\"\nid = \"pad-a\"\nat = [200, 150]\nplay = { gesture = \"tap\", at = 1 }\n", props: ["pad": pad])
+        let s = try scene("[[shape]]\ncast-member = \"pad\"\nid = \"pad-a\"\nat = [200, 150]\nplay = { gesture = \"tap\", at = 1 }\n", props: ["pad": pad])
         let dots = s.actors.filter { $0.shape != nil }
         XCTAssertEqual(dots.count, 3)
         for (k, dot) in dots.enumerated() {
@@ -834,7 +834,7 @@ final class PropRigTests: XCTestCase {
         size = 10
         at = ["= -20 + i * 20", 0]
         """
-        let s = try scene("[[go]]\nuse = \"pad-a\"\nto = \"dim\"\nat = 1\ndur = 0.5\n\n[[shape]]\nprop = \"pad\"\nid = \"pad-a\"\nat = [200, 150]\n", props: ["pad": pad])
+        let s = try scene("[[go]]\nuse = \"pad-a\"\nto = \"dim\"\nat = 1\ndur = 0.5\n\n[[shape]]\ncast-member = \"pad\"\nid = \"pad-a\"\nat = [200, 150]\n", props: ["pad": pad])
         for k in 1...3 {
             let run = try XCTUnwrap(s.run(of: .named("pad-a/dot-\(k)"), key: "opacity"), "copy \(k)")
             XCTAssertEqual(run.values.first ?? nil, .number(1), "copy \(k) at rest")
@@ -866,24 +866,24 @@ final class PropRigTests: XCTestCase {
 
     func testPlayRefusals() {
         var said = refusal(["kid": kid], use: kidUse("{ gesture = \"shrug\", at = 1 }"))
-        XCTAssertTrue(said.contains("`shape[0].play.gesture` names `shrug`, which is no gesture of the prop `kid` (there are: nod, swing)"), said)
+        XCTAssertTrue(said.contains("`shape[0].play.gesture` names `shrug`, which is no gesture of the cast member `kid` (there are: nod, swing)"), said)
         said = refusal(["kid": kid], use: kidUse("{ gesture = \"nod\", at = 1, count = 0 }"))
         XCTAssertTrue(said.contains("`shape[0].play.count` is a whole number from 1 to 100"), said)
         said = refusal(["kid": kid], use: kidUse("{ gesture = \"nod\", at = 1, count = 101 }"))
         XCTAssertTrue(said.contains("`shape[0].play.count` is a whole number from 1 to 100"), said)
         said = refusal(["kid": kid + "\n[gesture.kick]\nleg = { at = 0, tilt = 5 }\n"], use: kidUse("{ gesture = \"nod\", at = 1 }"))
-        XCTAssertTrue(said.contains("names `leg`, which is no part and no shape's `id` of the prop `kid` (there are: arm, head)"), said)
+        XCTAssertTrue(said.contains("names `leg`, which is no part and no shape's `id` of the cast member `kid` (there are: arm, head)"), said)
         said = refusal(["kid": kid + "\n[gesture.kick]\narm = { at = -1, tilt = 5 }\n"], use: kidUse("{ gesture = \"kick\", at = 1 }"))
-        XCTAssertTrue(said.contains("`prop kid:.gesture.kick.arm.at` is seconds from the gesture's start, a number 0 or above"), said)
+        XCTAssertTrue(said.contains("`cast member kid:.gesture.kick.arm.at` is seconds from the gesture's start, a number 0 or above"), said)
         said = refusal(["kid": kid + "\n[gesture.kick]\narm = { at = 0, move = \"wiggle\" }\n"], use: kidUse("{ gesture = \"nod\", at = 1 }"))
         XCTAssertTrue(said.contains("a gesture holds accents alone"), said)
-        // A gesture's accent is refused where the prop file writes it, not on the thing it is copied onto.
+        // A gesture's accent is refused where the cast member file writes it, not on the thing it is copied onto.
         said = refusal(["kid": kid + "\n[gesture.kick]\narm = { at = 0, tilt = 5, wave = \"wobble\" }\n"], use: kidUse("{ gesture = \"kick\", at = 1 }"))
-        XCTAssertTrue(said.contains("`prop kid:.gesture.kick.arm.wave` is bump or swing, not `wobble`"), said)
+        XCTAssertTrue(said.contains("`cast member kid:.gesture.kick.arm.wave` is bump or swing, not `wobble`"), said)
         said = refusal(["kid": kid + "\n[gesture.kick]\narm = { at = 0, tilt = 5, stagger = 0.1 }\n"], use: kidUse("{ gesture = \"kick\", at = 1 }"))
-        XCTAssertTrue(said.contains("`prop kid:.gesture.kick.arm.stagger` is for a shape: `arm` is a part"), said)
+        XCTAssertTrue(said.contains("`cast member kid:.gesture.kick.arm.stagger` is for a shape: `arm` is a part"), said)
         said = refusal(["kid": kid + "\n[gesture.kick]\narm = [{ at = 0, tilt = 5 }, { at = 0.5, dur = 0.2 }]\n"], use: kidUse("{ gesture = \"kick\", at = 1 }"))
-        XCTAssertTrue(said.contains("`prop kid:.gesture.kick.arm[1]`: an accent changes at least one of"), said)
+        XCTAssertTrue(said.contains("`cast member kid:.gesture.kick.arm[1]`: an accent changes at least one of"), said)
         let many = "[" + Array(repeating: "{ gesture = \"nod\", at = 1, count = 100 }", count: 101).joined(separator: ", ") + "]"
         said = refusal(["kid": kid], use: kidUse(many))
         XCTAssertTrue(said.contains("makes more than 10,000 accents"), said)
@@ -892,8 +892,8 @@ final class PropRigTests: XCTestCase {
     func testAGestureStatesItsStrideAndMovesNothingByIt() throws {
         let strode = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = 48\n")
         XCTAssertNotEqual(strode, kid)
-        XCTAssertEqual(try PropFile(name: "kid", text: strode).rigLine, "rig: parts arm, head; poses wave; gestures nod, swing (stride 48)")
-        XCTAssertEqual(try PropFile(name: "kid", text: kid).rigLine, "rig: parts arm, head; poses wave; gestures nod, swing")
+        XCTAssertEqual(try CastMemberFile(name: "kid", text: strode).rigLine, "rig: parts arm, head; poses wave; gestures nod, swing (stride 48)")
+        XCTAssertEqual(try CastMemberFile(name: "kid", text: kid).rigLine, "rig: parts arm, head; poses wave; gestures nod, swing")
         let play = kidUse("{ gesture = \"swing\", at = 1, count = 2 }")
         let a = try scene(play, props: ["kid": strode]), b = try scene(play, props: ["kid": kid])
         XCTAssertEqual(try bytes(a, at: 1.3), try bytes(b, at: 1.3), "a stride is said, never applied")
@@ -907,15 +907,15 @@ final class PropRigTests: XCTestCase {
     func testStrideRefusals() {
         let unplayed = kidUse("{ gesture = \"nod\", at = 1 }")
         for bad in ["0", "-12", "\"far\"", "[1, 2]"] {
-            let prop = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = \(bad)\n")
-            let said = refusal(["kid": prop], use: unplayed)
-            XCTAssertTrue(said.contains("`prop kid:.gesture.swing.stride` is the px one play of the gesture carries the member the way it faces, drawn 240 px tall, a number above 0"), "\(bad): \(said)")
+            let castMember = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = \(bad)\n")
+            let said = refusal(["kid": castMember], use: unplayed)
+            XCTAssertTrue(said.contains("`cast member kid:.gesture.swing.stride` is the px one play of the gesture carries the member the way it faces, drawn 240 px tall, a number above 0"), "\(bad): \(said)")
         }
         let param = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = \"$step\"\n") + "\n\n[params]\nstep = 0\n"
         let said = refusal(["kid": param], use: kidUse("{ gesture = \"swing\", at = 1 }"))
         XCTAssertTrue(said.contains("stride` is the px one play of the gesture carries the member"), said)
         let part = kid + "\n[group.stride]\njoint = [0, 0]\n"
-        XCTAssertTrue(refusal(["kid": part], use: unplayed).contains("`stride` is already a name in the prop `kid`"))
+        XCTAssertTrue(refusal(["kid": part], use: unplayed).contains("`stride` is already a name in the cast member `kid`"))
     }
 
     func testAPlayAskedOfASmallerFormIsNoted() throws {
@@ -934,7 +934,7 @@ final class PropRigTests: XCTestCase {
     func testAMembersCaseStandsStillWhileItsSlotsContentMoves() throws {
         let s = try scene("""
         [[shape]]
-        prop = "laptop"
+        cast-member = "laptop"
         id = "lap-a"
         at = [200, 150]
 
@@ -997,7 +997,7 @@ final class PropRigTests: XCTestCase {
     """
 
     func testAPartWobblesByItsOwnMotionAndTheBodyDoesNot() throws {
-        let s = try scene("[[shape]]\nprop = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\nplay = { gesture = \"raise\", at = 0 }\n", props: ["kid": armKid], head: tooled)
+        let s = try scene("[[shape]]\ncast-member = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\nplay = { gesture = \"raise\", at = 0 }\n", props: ["kid": armKid], head: tooled)
         XCTAssertEqual(try amplitude(s, 0), 0)
         XCTAssertGreaterThan(try amplitude(s, 1), 0)
     }
@@ -1005,7 +1005,7 @@ final class PropRigTests: XCTestCase {
     func testAWholeUseInFlightWobblesEveryPart() throws {
         let s = try scene("""
         [[shape]]
-        prop = "kid"
+        cast-member = "kid"
         id = "kid-a"
         at = [60, 150]
         move = { at = 0, dur = 1, to = [340, 150], ease = "linear" }
@@ -1015,7 +1015,7 @@ final class PropRigTests: XCTestCase {
     }
 }
 
-extension PropRigTests {
+extension CastMemberRigTests {
     var package: URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() }
     var rigFixtures: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/rig") }
 
@@ -1023,21 +1023,21 @@ extension PropRigTests {
         try XCTUnwrap(try loadDrawing(scene: rigFixtures.appendingPathComponent(name)) as? Scene)
     }
 
-    /// The spike's three members, ported: each prop reports the rig the standard names give its class.
+    /// The spike's three members, ported: each cast member reports the rig the standard names give its class.
     func testThePortedMembersReportTheirRigs() throws {
         let props = rigFixtures.appendingPathComponent("props")
-        let kid = try PropFile(contentsOf: props.appendingPathComponent("kid.toml"))
+        let kid = try CastMemberFile(contentsOf: props.appendingPathComponent("kid.toml"))
         XCTAssertEqual(kid.parts, ["arm-left", "arm-right", "eyes", "forearm-left", "forearm-right", "hand-left", "hand-right", "head", "leg-left", "leg-right"])
         XCTAssertEqual(kid.poses, ["hips", "wave"])
         XCTAssertEqual(kid.gestures, ["blink", "nod", "walk", "wave"])
         XCTAssertEqual(kid.slots, [])
-        let laptop = try PropFile(contentsOf: props.appendingPathComponent("laptop.toml"))
+        let laptop = try CastMemberFile(contentsOf: props.appendingPathComponent("laptop.toml"))
         XCTAssertEqual(laptop.rigLine, "rig: parts keys, lid; poses closed; gestures type; slots screen (164 × 98)")
-        let folder = try PropFile(contentsOf: props.appendingPathComponent("folder.toml"))
+        let folder = try CastMemberFile(contentsOf: props.appendingPathComponent("folder.toml"))
         XCTAssertEqual(folder.rigLine, "rig: parts flap; poses open; gestures take; slots inside (200 × 140)")
-        XCTAssertNil(try PropFile(name: "plain", text: "[[shape]]\nkind = \"disc\"\nsize = 4\n").rigLine)
+        XCTAssertNil(try CastMemberFile(name: "plain", text: "[[shape]]\nkind = \"disc\"\nsize = 4\n").rigLine)
         for name in ["kid.toml", "laptop.toml", "folder.toml"] {
-            XCTAssertNoThrow(try loadDrawing(prop: props.appendingPathComponent(name)), name)
+            XCTAssertNoThrow(try loadDrawing(castMember: props.appendingPathComponent(name)), name)
         }
     }
 
@@ -1084,9 +1084,9 @@ extension PropRigTests {
         XCTAssertTrue(s.rigNotes.isEmpty)
 
         // The horse's move carries it the walk's stride, scaled to its drawn height, every span.
-        let horse = try PropFile(contentsOf: BuiltInProps.file(named: "horse"))
+        let horse = try CastMemberFile(contentsOf: BuiltInCastMembers.file(named: "horse"))
         let stride = try XCTUnwrap(horse.strides["walk"])
-        let walk = try XCTUnwrap((try SceneFile(contentsOf: BuiltInProps.file(named: "horse")).values["gesture"] as? [String: Any])?["walk"] as? [String: Any])
+        let walk = try XCTUnwrap((try SceneFile(contentsOf: BuiltInCastMembers.file(named: "horse")).values["gesture"] as? [String: Any])?["walk"] as? [String: Any])
         let span = try XCTUnwrap((walk["span"] as? NSNumber)?.doubleValue)
         let scene = try SceneFile(contentsOf: url)
         let use = try XCTUnwrap((scene.values["shape"] as? [[String: Any]])?.first { ($0["id"] as? String) == "horse" })
@@ -1121,11 +1121,11 @@ extension PropRigTests {
         // 95 px under it, the foot of a 240 px member drawn at 200.
         let scene = try SceneFile(contentsOf: url)
         let shapes = try XCTUnwrap(scene.values["shape"] as? [[String: Any]])
-        let plants = shapes.filter { ["sunflower", "tree", "pine", "palm", "bush", "cactus", "seaweed"].contains($0["prop"] as? String ?? "") }
+        let plants = shapes.filter { ["sunflower", "tree", "pine", "palm", "bush", "cactus", "seaweed"].contains($0["cast-member"] as? String ?? "") }
         XCTAssertEqual(plants.count, 7)
         for plant in plants {
-            XCTAssertEqual((plant["size"] as? NSNumber)?.doubleValue, 200, "\(plant["prop"] ?? "")")
-            XCTAssertEqual((plant["at"] as? [Any])?.last.flatMap { ($0 as? NSNumber)?.doubleValue }, 520, "\(plant["prop"] ?? "")")
+            XCTAssertEqual((plant["size"] as? NSNumber)?.doubleValue, 200, "\(plant["cast-member"] ?? "")")
+            XCTAssertEqual((plant["at"] as? [Any])?.last.flatMap { ($0 as? NSNumber)?.doubleValue }, 520, "\(plant["cast-member"] ?? "")")
         }
         let ground = try XCTUnwrap(shapes.first { ($0["kind"] as? String) == "rect" })
         let groundAt = try XCTUnwrap(ground["at"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
@@ -1157,11 +1157,11 @@ extension PropRigTests {
         let scene = try SceneFile(contentsOf: url)
         let shapes = try XCTUnwrap(scene.values["shape"] as? [[String: Any]])
         let nine = ["flower", "tulip", "rose", "grass", "fern", "leaf", "sprout", "potted-plant", "mushroom"]
-        let plants = shapes.filter { nine.contains($0["prop"] as? String ?? "") }
-        XCTAssertEqual(Set(plants.compactMap { $0["prop"] as? String }), Set(nine))
+        let plants = shapes.filter { nine.contains($0["cast-member"] as? String ?? "") }
+        XCTAssertEqual(Set(plants.compactMap { $0["cast-member"] as? String }), Set(nine))
         for plant in plants {
-            XCTAssertEqual((plant["size"] as? NSNumber)?.doubleValue, 160, "\(plant["prop"] ?? "")")
-            XCTAssertEqual((plant["at"] as? [Any])?.last.flatMap { ($0 as? NSNumber)?.doubleValue }, 539, "\(plant["prop"] ?? "")")
+            XCTAssertEqual((plant["size"] as? NSNumber)?.doubleValue, 160, "\(plant["cast-member"] ?? "")")
+            XCTAssertEqual((plant["at"] as? [Any])?.last.flatMap { ($0 as? NSNumber)?.doubleValue }, 539, "\(plant["cast-member"] ?? "")")
         }
         let ground = try XCTUnwrap(shapes.first { ($0["kind"] as? String) == "rect" })
         let groundAt = try XCTUnwrap(ground["at"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }

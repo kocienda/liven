@@ -7,7 +7,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 [params]
 paint = "red"              # the cap's paint, its one signal color
 
-[template.piece]           # a piece in the prop's own space
+[template.piece]           # a piece in the cast member's own space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -26,8 +26,8 @@ shadow = false
 color = "paper"
 size = [30, 96]
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The side is the cap's own round set lower,
-# touching it with no ground between, at the prop's root so `press` sinks the cap onto it: the button's depth, since
+# ---- the rig, in the cast member's own space, the box's center at the origin. The side is the cap's own round set lower,
+# touching it with no ground between, at the cast member's root so `press` sinks the cap onto it: the button's depth, since
 # Default has no shadow.
 
 [group.board]              # the cap, and the triangle and the bars on it

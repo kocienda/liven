@@ -21,7 +21,7 @@ stroke_width = "detail"
 radius = 2
 size = [17, 15]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The windows stand in a grid
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The windows stand in a grid
 # three across, 34 apart from x = -34, and five up, 32 apart from y = -82; the lights are seven of their panes,
 # the same seven in every manner.
 

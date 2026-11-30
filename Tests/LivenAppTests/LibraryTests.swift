@@ -3,7 +3,7 @@ import LivenKit
 import Underling
 import XCTest
 
-/// The library folder: the setting, what each section lists, a scene opened with the library's styles, and a prop
+/// The library folder: the setting, what each section lists, a scene opened with the library's styles, and a cast member
 /// copied between the library and a scene with the pictures it names.
 final class LibraryTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -80,13 +80,13 @@ final class LibraryTests: XCTestCase {
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    /// The library's `my-badge` prop with its two pictures beside it.
+    /// The library's `my-badge` cast member with its two pictures beside it.
     func makeBadge(in folder: URL) throws -> URL {
-        let prop = folder.appendingPathComponent("my-badge.toml")
-        try write(badge, to: prop)
+        let castMember = folder.appendingPathComponent("my-badge.toml")
+        try write(badge, to: castMember)
         try write("my-badge picture", to: folder.appendingPathComponent("art/my-badge.png"))
         try write("ring picture", to: folder.appendingPathComponent("art/ring.png"))
-        return prop
+        return castMember
     }
 
     // MARK: The setting
@@ -131,12 +131,12 @@ final class LibraryTests: XCTestCase {
     // MARK: The sections
 
     func testAnEmptyLibraryListsNothingAndMakesNothing() throws {
-        XCTAssertEqual(library.props, [])
+        XCTAssertEqual(library.castMembers, [])
         XCTAssertEqual(library.templates, [])
         XCTAssertEqual(library.styles, [StyleChoice(name: "default", title: "default · built-in", file: nil),
                                         StyleChoice(name: "neomod", title: "neomod · built-in", file: nil),
                                         StyleChoice(name: "tooled", title: "tooled · built-in", file: nil)])
-        XCTAssertEqual(Library.props(of: scene), [])
+        XCTAssertEqual(Library.castMembers(of: scene), [])
         XCTAssertFalse(exists(library.folder))
         XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "fonts", "behaviors", "bingo", "props", "pictures", "moves", "fonts", "behaviors", "bingo"])
         XCTAssertEqual(Array(library.watched(scene: scene).suffix(6)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene), Cast.fontsFolder(of: scene), Library.behaviorsFolder(of: scene), Library.bingoFolder(of: scene)])
@@ -158,7 +158,7 @@ final class LibraryTests: XCTestCase {
         try write("= =\n", to: props.appendingPathComponent("torn.toml"))
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [0, 0]\nsize = 4\n", to: props.appendingPathComponent("a.b.toml"))
         try write("words", to: props.appendingPathComponent("notes.txt"))
-        XCTAssertEqual(library.props, [Library.Item(name: "my-badge", file: props.appendingPathComponent("my-badge.toml")), Library.Item(name: "phone", file: props.appendingPathComponent("phone.toml"))])
+        XCTAssertEqual(library.castMembers, [Library.Item(name: "my-badge", file: props.appendingPathComponent("my-badge.toml")), Library.Item(name: "phone", file: props.appendingPathComponent("phone.toml"))])
 
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
@@ -171,22 +171,22 @@ final class LibraryTests: XCTestCase {
         try write("size = [10, 10]\n", to: templates.appendingPathComponent("props/inner.toml"))
         XCTAssertEqual(library.templates.map(\.name), ["card", "hello"])
 
-        // The scene's own props are listed apart.
+        // The scene's own cast members are listed apart.
         try FileManager.default.createDirectory(at: Library.propsFolder(of: scene), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: phone, to: Library.propsFolder(of: scene).appendingPathComponent("phone.toml"))
-        XCTAssertEqual(Library.props(of: scene).map(\.name), ["phone"])
-        XCTAssertEqual(Library.props(of: scene).first?.file, Library.propsFolder(of: scene).appendingPathComponent("phone.toml"))
+        XCTAssertEqual(Library.castMembers(of: scene).map(\.name), ["phone"])
+        XCTAssertEqual(Library.castMembers(of: scene).first?.file, Library.propsFolder(of: scene).appendingPathComponent("phone.toml"))
     }
 
-    // MARK: A prop's copies
+    // MARK: A cast member's copies
 
-    func testTakingALibraryPropCopiesItBesideTheSceneWithItsPictures() throws {
+    func testTakingALibraryCastMemberCopiesItBesideTheSceneWithItsPictures() throws {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene)
         guard case .copy(let copy) = try Library.take(original, into: scene) else { return XCTFail("not a copy") }
         XCTAssertEqual(copy.name, "my-badge")
         XCTAssertEqual(copy.destination, own.appendingPathComponent("my-badge.toml"))
-        // The prop file, then the pictures it names: one through a param's default, one written out.
+        // The cast member file, then the pictures it names: one through a param's default, one written out.
         XCTAssertEqual(copy.files.map(\.to), [own.appendingPathComponent("my-badge.toml"), own.appendingPathComponent("art/my-badge.png"), own.appendingPathComponent("art/ring.png")])
         XCTAssertEqual(copy.differing, [])
         XCTAssertEqual(copy.left, [])
@@ -198,7 +198,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(try read(own.appendingPathComponent("my-badge.toml")), badge)
         XCTAssertEqual(try read(own.appendingPathComponent("art/my-badge.png")), "my-badge picture")
         XCTAssertEqual(try read(own.appendingPathComponent("art/ring.png")), "ring picture")
-        XCTAssertTrue(try PropCopy(of: original, into: own).isCurrent)
+        XCTAssertTrue(try CastMemberCopy(of: original, into: own).isCurrent)
     }
 
     func testALibrarysMoveIsCopiedBesideTheSceneAndTakenAwayByUndo() throws {
@@ -253,24 +253,24 @@ final class LibraryTests: XCTestCase {
         XCTAssertFalse(exists(copy.to))
     }
 
-    func testASceneThatHasAPropOfTheNameUsesItsOwn() throws {
+    func testASceneThatHasACastMemberOfTheNameUsesItsOwn() throws {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene).appendingPathComponent("my-badge.toml")
         try write(badge + "\n# changed here\n", to: own)
-        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: "The scene has its own `my-badge`, which is the one used. Update from Shared replaces it."))
+        XCTAssertEqual(try Library.take(original, into: scene), .own(castMember: own, notice: "The scene has its own `my-badge`, which is the one used. Update from Shared replaces it."))
         XCTAssertEqual(try Library.take(original, into: scene).name, "my-badge")
         XCTAssertTrue(try read(own).hasSuffix("# changed here\n"), "nothing was replaced")
 
         // The same bytes, or the scene's own file itself, is used with nothing to say.
         try write(badge, to: own)
-        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: ""))
-        XCTAssertEqual(try Library.take(own, into: scene), .own(prop: own, notice: ""))
+        XCTAssertEqual(try Library.take(original, into: scene), .own(castMember: own, notice: ""))
+        XCTAssertEqual(try Library.take(own, into: scene), .own(castMember: own, notice: ""))
     }
 
     func testACopyThatWouldReplaceADifferentFileSaysWhich() throws {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene)
-        // The scene has no `my-badge`, but a picture of its own stands where the prop's would go.
+        // The scene has no `my-badge`, but a picture of its own stands where the cast member's would go.
         try write("the scene's own picture", to: own.appendingPathComponent("art/ring.png"))
         try write("my-badge picture", to: own.appendingPathComponent("art/my-badge.png"))
         guard case .copy(let copy) = try Library.take(original, into: scene) else { return XCTFail("not a copy") }
@@ -282,14 +282,14 @@ final class LibraryTests: XCTestCase {
 
     func testAddToLibraryAndUpdateFromLibraryCopyEachWayWhenAsked() throws {
         let own = try makeBadge(in: Library.propsFolder(of: scene))
-        XCTAssertNil(library.prop(named: "my-badge"))
+        XCTAssertNil(library.castMember(named: "my-badge"))
         XCTAssertNil(try library.update(own), "nothing to update from")
 
         // Add to Shared makes `props/` and carries the pictures.
         let add = try library.add(own)
         XCTAssertEqual(add.differing, [])
         try add.perform()
-        let original = try XCTUnwrap(library.prop(named: "my-badge"))
+        let original = try XCTUnwrap(library.castMember(named: "my-badge"))
         XCTAssertEqual(original, library.folder(.props).appendingPathComponent("my-badge.toml"))
         XCTAssertEqual(try read(library.folder(.props).appendingPathComponent("art/ring.png")), "ring picture")
         XCTAssertNil(try library.update(own), "the two are the same")
@@ -312,8 +312,8 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(try library.update(own)).differing, [Library.propsFolder(of: scene).appendingPathComponent("art/ring.png")])
     }
 
-    func testPicturesThatAreNotBesideThePropAreLeftAndSaid() throws {
-        let prop = library.folder(.props).appendingPathComponent("odd.toml")
+    func testPicturesThatAreNotBesideTheCastMemberAreLeftAndSaid() throws {
+        let castMember = library.folder(.props).appendingPathComponent("odd.toml")
         try write("""
         [[shape]]
         kind = "picture"
@@ -332,24 +332,24 @@ final class LibraryTests: XCTestCase {
         path = "missing.png"
         at = [0, 0]
         size = 10
-        """, to: prop)
-        let copy = try PropCopy(of: prop, into: Library.propsFolder(of: scene))
+        """, to: castMember)
+        let copy = try CastMemberCopy(of: castMember, into: Library.propsFolder(of: scene))
         XCTAssertEqual(copy.files.count, 1)
         XCTAssertEqual(copy.left, ["/tmp/whole.png is named whole, and is the same file from anywhere", "../outside.png is outside the cast member's folder", "missing.png is not there"])
     }
 
-    func testAPropTakenFromTheLibraryDrawsInTheSceneWithNoPropsFolderGiven() throws {
+    func testACastMemberTakenFromTheLibraryDrawsInTheSceneWithNoPropsFolderGiven() throws {
         let props = library.folder(.props)
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         // A name no member of the built-in cast has, so nothing draws it until it is taken.
         try FileManager.default.copyItem(at: phone, to: props.appendingPathComponent("pager.toml"))
         try write("size = [600, 900]\nend = 2\n\n[[shape]]\nprop = \"pager\"\nat = [300, 450]\n", to: scene)
-        guard case .failure = SceneLoad.open(scene, with: OpenOptions()) else { return XCTFail("drew with no prop beside it") }
+        guard case .failure = SceneLoad.open(scene, with: OpenOptions()) else { return XCTFail("drew with no cast member beside it") }
         guard case .copy(let copy) = try Library.take(props.appendingPathComponent("pager.toml"), into: scene) else { return XCTFail("not a copy") }
         try copy.perform()
         XCTAssertNoThrow(try SceneLoad.open(scene, with: OpenOptions()).get())
 
-        // What is no prop is refused in the engine's words.
+        // What is no cast member is refused in the engine's words.
         XCTAssertThrowsError(try Library.take(scene, into: scene)) {
             XCTAssertTrue("\($0)".contains("`end` is not a key here"), "\($0)")
         }

@@ -46,7 +46,7 @@ tilt = -45
 color = "turquoise"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Seen from the front, a lid
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. Seen from the front, a lid
 # shutting is the lid foreshortened about its hinge until its back lies on the base.
 
 [group.keys]

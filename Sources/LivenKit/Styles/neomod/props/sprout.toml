@@ -32,7 +32,7 @@ color = "bakelite"
 radius = 8
 d = "M 34 234 L 76 188 L 172 182 L 208 234 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the stem and its leaves, at the foot line under the soil
 joint = [0, 114]

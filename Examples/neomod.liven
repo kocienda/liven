@@ -5,7 +5,7 @@
 # the mark, the silhouette and the lit part as large as it goes. And one light comes on: a pilot lamp on its
 # dark pad, its glass dark, then lit with its halo over the first second (docs/neomod.md).
 #
-# The five are chosen from Neomod's own cast, from the names no prop beside this file shadows: `props/` here holds Default's
+# The five are chosen from Neomod's own cast, from the names no cast member beside this file shadows: `props/` here holds Default's
 # rocket and gear, which a use would draw in place of Neomod's.
 
 size = [1920, 1080]
@@ -16,85 +16,85 @@ end = 2
 name = "neomod"
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [220, 480]
 size = 240
 label = true
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [490, 480]
 size = 240
 label = true
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 at = [760, 480]
 size = 240
 label = true
 
 [[shape]]
-prop = "lady"
+cast-member = "lady"
 with = { skin = "skin-yellow" }
 at = [1030, 480]
 size = 240
 label = true
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [1320, 480]
 size = 240
 label = true
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1600, 240]
 size = 48
 
 [[shape]]
-prop = "lock"
+cast-member = "lock"
 at = [1740, 240]
 size = 24
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [1600, 360]
 size = 48
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [1740, 360]
 size = 24
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 at = [1600, 480]
 size = 48
 
 [[shape]]
-prop = "robot"
+cast-member = "robot"
 at = [1740, 480]
 size = 24
 
 [[shape]]
-prop = "lady"
+cast-member = "lady"
 with = { skin = "skin-yellow" }
 at = [1600, 600]
 size = 48
 
 [[shape]]
-prop = "lady"
+cast-member = "lady"
 with = { skin = "skin-yellow" }
 at = [1740, 600]
 size = 24
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [1600, 720]
 size = 48
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [1740, 720]
 size = 24
 

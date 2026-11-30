@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # an outline or a part, in the prop's own space: `color` paints it, "hide" leaves it bare
+[template.cut]             # an outline or a part, in the cast member's own space: `color` paints it, "hide" leaves it bare
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -15,7 +15,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the glass, its filament and glint, the base and its tip
 joint = [0, 0]

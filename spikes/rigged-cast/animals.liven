@@ -13,7 +13,7 @@ name = "tooled"
 # ---- flamingo
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 id = "flamingo"
 at = [240, 400]
 size = 240
@@ -33,19 +33,19 @@ at = 2.0
 dur = 0.5
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [150, 820]
 size = 96
 label = true
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [260, 820]
 size = 48
 label = true
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [320, 820]
 size = 24
 label = true
@@ -53,7 +53,7 @@ label = true
 # ---- rooster
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 id = "rooster"
 at = [720, 400]
 size = 240
@@ -73,19 +73,19 @@ at = 2.0
 dur = 0.5
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 at = [630, 820]
 size = 96
 label = true
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 at = [740, 820]
 size = 48
 label = true
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 at = [800, 820]
 size = 24
 label = true
@@ -93,7 +93,7 @@ label = true
 # ---- dog
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 id = "dog"
 at = [1200, 400]
 size = 240
@@ -113,19 +113,19 @@ at = 2.0
 dur = 0.5
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [1110, 820]
 size = 96
 label = true
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [1220, 820]
 size = 48
 label = true
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [1280, 820]
 size = 24
 label = true
@@ -133,7 +133,7 @@ label = true
 # ---- cat
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 id = "cat"
 at = [1680, 400]
 size = 240
@@ -153,19 +153,19 @@ at = 2.0
 dur = 0.5
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 at = [1590, 820]
 size = 96
 label = true
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 at = [1700, 820]
 size = 48
 label = true
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 at = [1760, 820]
 size = 24
 label = true

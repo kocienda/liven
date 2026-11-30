@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # an outline in the prop's 240 × 240 space: `color` paints it
+[template.cut]             # an outline in the cast member's 240 × 240 space: `color` paints it
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -21,7 +21,7 @@ stroke = "line"
 stroke_width = "detail"
 size = 20
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
 # diamond of buttons on the right are different things, so the controller is never a mirrored pair.
 
 [group.case]               # the body, its grips and the pills, about its middle

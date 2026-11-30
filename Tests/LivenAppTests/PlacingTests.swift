@@ -62,7 +62,7 @@ final class PlacingTests: XCTestCase {
         assertNear(try outline("shape[3]", in: moved), want)
     }
 
-    func testAGroupAndAPropsUseMoveByTheirAt() throws {
+    func testAGroupAndACastMembersUseMoveByTheirAt() throws {
         let cable = try after(.move(dx: -100, dy: 3), ["group.cable"], on: original)
         XCTAssertEqual(changed(original, cable), ["at = [1300, 865]"])
         let phone = try after(.move(dx: 0, dy: -50), ["shape[13]"], on: original)
@@ -129,7 +129,7 @@ final class PlacingTests: XCTestCase {
         assertNear(try outline("group.cable", in: text), grown, within: 1)
     }
 
-    /// A scene using the prop `bar`, 240 tall as written, at `size = 120`, in a folder of its own; its text and
+    /// A scene using the cast member `bar`, 240 tall as written, at `size = 120`, in a folder of its own; its text and
     /// where it is.
     static func sizedUse() throws -> (text: String, url: URL) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-sized-\(UUID().uuidString)")

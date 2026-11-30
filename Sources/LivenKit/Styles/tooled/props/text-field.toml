@@ -16,7 +16,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field across its middle
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the field across its middle
 
 [group.board]              # the field and its ring, and all they carry
 joint = [0, 0]

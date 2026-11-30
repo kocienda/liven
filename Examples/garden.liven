@@ -24,45 +24,45 @@ size = [1280, 106]
 # ---- the nine, each 160 px tall with its foot on y = 615
 
 [[shape]]
-prop = "flower"
+cast-member = "flower"
 id = "flower"
 at = [80, 539]
 size = 160
 play = { gesture = "sway", at = 0, count = 4 }
 
 [[shape]]
-prop = "tulip"
+cast-member = "tulip"
 at = [220, 539]
 size = 160
 play = { gesture = "sway", at = 0.3, count = 4 }
 
 [[shape]]
-prop = "rose"
+cast-member = "rose"
 at = [360, 539]
 size = 160
 play = { gesture = "sway", at = 0.6, count = 4 }
 
 [[shape]]
-prop = "grass"
+cast-member = "grass"
 at = [500, 539]
 size = 160
 play = { gesture = "sway", at = 0.2, count = 4 }
 
 [[shape]]
-prop = "fern"
+cast-member = "fern"
 at = [640, 539]
 size = 160
 play = { gesture = "sway", at = 0.5, count = 4 }
 
 [[shape]]
-prop = "leaf"
+cast-member = "leaf"
 id = "leaf"
 at = [780, 539]
 size = 160
 play = { gesture = "sway", at = 0.1, count = 4 }
 
 [[shape]]
-prop = "sprout"
+cast-member = "sprout"
 id = "sprout"
 appear = { at = 1.2, dur = 0.15, scale = 1 }
 at = [920, 539]
@@ -73,13 +73,13 @@ play = [
 ]
 
 [[shape]]
-prop = "potted-plant"
+cast-member = "potted-plant"
 at = [1060, 539]
 size = 160
 play = { gesture = "sway", at = 0.7, count = 4 }
 
 [[shape]]
-prop = "mushroom"
+cast-member = "mushroom"
 at = [1200, 539]
 size = 160
 play = { gesture = "sway", at = 0.4, count = 4 }

@@ -29,7 +29,7 @@ play = [
   { gesture = "wave", at = 2.8 },
   { gesture = "walk", at = 7.0, count = 2 },
 ]
-prop = "neighbor"
+cast-member = "neighbor"
 id = "neighbor"
 at = [300, 380]
 
@@ -41,7 +41,7 @@ play = [
   { gesture = "wave", at = 2.8 },
   { gesture = "walk", at = 7.0, count = 2 },
 ]
-prop = "baker"
+cast-member = "baker"
 id = "baker"
 at = [630, 380]
 
@@ -53,7 +53,7 @@ play = [
   { gesture = "wave", at = 2.8 },
   { gesture = "walk", at = 7.0, count = 2 },
 ]
-prop = "uncle"
+cast-member = "uncle"
 id = "uncle"
 at = [960, 380]
 
@@ -65,7 +65,7 @@ play = [
   { gesture = "wave", at = 2.8 },
   { gesture = "walk", at = 7.0, count = 2 },
 ]
-prop = "kid"
+cast-member = "kid"
 id = "kid"
 at = [1290, 380]
 
@@ -77,14 +77,14 @@ play = [
   { gesture = "wave", at = 2.8 },
   { gesture = "walk", at = 7.0, count = 2 },
 ]
-prop = "dude"
+cast-member = "dude"
 id = "dude"
 at = [1620, 380]
 
 # ---- the animals
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 id = "dog"
 at = [300, 800]
 size = 200
@@ -96,7 +96,7 @@ play = [
 ]
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 id = "cat"
 at = [630, 800]
 size = 200
@@ -107,7 +107,7 @@ play = [
 ]
 
 [[shape]]
-prop = "cat-profile"
+cast-member = "cat-profile"
 id = "cat-profile"
 at = [960, 800]
 size = 200
@@ -118,7 +118,7 @@ play = [
 ]
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 id = "rooster"
 at = [1290, 800]
 size = 200
@@ -130,7 +130,7 @@ play = [
 ]
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 id = "flamingo"
 at = [1620, 800]
 size = 200

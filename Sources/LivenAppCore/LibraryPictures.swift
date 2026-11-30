@@ -1,4 +1,4 @@
-// The pictures the Cast panel shows beside each member's name: a prop drawn by the engine with its params' defaults
+// The pictures the Cast panel shows beside each member's name: a cast member drawn by the engine with its params' defaults
 // in the scene's style, a picture member as its image file reads, and a font member as its face's name set in that
 // face. Each is fitted whole into one frame, clear round it: the size asked for, in pixels, or else the standard
 // 192 by 120, which the prompt's completion and its attachments draw at.
@@ -37,12 +37,12 @@ public enum LibraryPictures {
         }
     }
 
-    /// A prop standing alone with its params' defaults, on a frame fitted to its shapes, as it stands once its
-    /// acts are over. `style` is the style the open scene names; a prop that does not draw in it (a style named
+    /// A cast member standing alone with its params' defaults, on a frame fitted to its shapes, as it stands once its
+    /// acts are over. `style` is the style the open scene names; a cast member that does not draw in it (a style named
     /// by a path, which only the scene's folder finds) is drawn in the built-in look. Nil where it does not draw.
-    public static func prop(_ file: URL, style: String? = nil, styles: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size: Size = .standard) -> CGImage? {
-        let named = style.flatMap { try? loadDrawing(prop: file, style: $0, styles: styles, behaviors: behaviors, bingo: bingo) }
-        guard let drawing = named ?? (try? loadDrawing(prop: file, behaviors: behaviors, bingo: bingo)) else { return nil }
+    public static func castMember(_ file: URL, style: String? = nil, styles: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size: Size = .standard) -> CGImage? {
+        let named = style.flatMap { try? loadDrawing(castMember: file, style: $0, styles: styles, behaviors: behaviors, bingo: bingo) }
+        guard let drawing = named ?? (try? loadDrawing(castMember: file, behaviors: behaviors, bingo: bingo)) else { return nil }
         return picture(of: drawing, at: drawing.until, size: size)
     }
 

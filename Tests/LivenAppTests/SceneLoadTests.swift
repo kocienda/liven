@@ -10,7 +10,9 @@ final class SceneLoadTests: XCTestCase {
         let url = package.appendingPathComponent("Examples/chirp.toml")
         let loaded = try SceneLoad.load(url).get()
         XCTAssertEqual(loaded.file?.url, url)
-        XCTAssertEqual(loaded.file?.text, try String(contentsOf: url, encoding: .utf8))
+        // The file is held in today's names; where the upgrade step renamed anything, its text as read is kept.
+        XCTAssertEqual(loaded.asRead ?? loaded.file?.text, try String(contentsOf: url, encoding: .utf8))
+        XCTAssertEqual(loaded.file?.text, try SceneFile.upgraded(contentsOf: url).file.text)
         XCTAssertEqual(loaded.drawing.frames, 208)
         XCTAssertEqual(loaded.drawing.env.width, 1920)
         XCTAssertEqual(loaded.drawing.env.height, 1080)
@@ -48,7 +50,7 @@ final class SceneLoadTests: XCTestCase {
         XCTAssertEqual(loaded.drawing.env.width, 200)
     }
 
-    func testAPropOrStyleOpenedAsASceneIsRefusedInTheEnginesWords() {
+    func testACastMemberOrStyleOpenedAsASceneIsRefusedInTheEnginesWords() {
         for (path, key) in [("Examples/props/phone.toml", "params"), ("Tests/LivenKitTests/Fixtures/vids/style-tug.toml", "ground")] {
             switch SceneLoad.load(package.appendingPathComponent(path)) {
             case .success: XCTFail("\(path) opened as a scene")
@@ -57,18 +59,18 @@ final class SceneLoadTests: XCTestCase {
         }
     }
 
-    func testDrawingAPropFile() throws {
+    func testDrawingACastMemberFile() throws {
         let phone = package.appendingPathComponent("Examples/props/phone.toml")
         let drawn = try SceneLoad.draw(try SceneFile(contentsOf: phone), with: OpenOptions()).get()
         XCTAssertEqual(drawn.drawing.env.width, 476)
         XCTAssertEqual(drawn.drawing.env.height, 816)
-        // A prop has no states to draw a picture of.
-        guard case .failure(let stateless) = SceneLoad.draw(try SceneFile(contentsOf: phone), with: OpenOptions(), picture: "rest") else { return XCTFail("a prop drew a state") }
+        // A cast member has no states to draw a picture of.
+        guard case .failure(let stateless) = SceneLoad.draw(try SceneFile(contentsOf: phone), with: OpenOptions(), picture: "rest") else { return XCTFail("a cast member drew a state") }
         XCTAssertEqual(stateless.description, "a cast member has no states")
-        // A prop with a key it does not hold fails in the engine's words.
+        // A cast member with a key it does not hold fails in the engine's words.
         var broken = try SceneFile(contentsOf: phone)
         try broken.set(3, at: "wobble")
-        guard case .failure(let refused) = SceneLoad.draw(broken, with: OpenOptions()) else { return XCTFail("a broken prop drew") }
+        guard case .failure(let refused) = SceneLoad.draw(broken, with: OpenOptions()) else { return XCTFail("a broken cast member drew") }
         XCTAssertTrue(refused.description.contains("`wobble` is not a key here"), refused.description)
     }
 

@@ -1,4 +1,4 @@
-# The Tooled manner from one prop: the flamingo drawn at 320, 160 and 96 px tall. Its lines follow its size and
+# The Tooled manner from one cast member: the flamingo drawn at 320, 160 and 96 px tall. Its lines follow its size and
 # thin by the style's [drawing] table, its light edge falls beside its outlines and its neck, its neck and legs are
 # tubes with a peony core, and the 96 px one sheds the feathers of its wing.
 
@@ -38,7 +38,7 @@ color = "letter"
 size = [400, 22]
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [480, 500]
 size = 320
 
@@ -48,7 +48,7 @@ text = "FLAMINGO"
 at = [480, 760]
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [1100, 580]
 size = 160
 
@@ -58,7 +58,7 @@ text = "FLAMINGO"
 at = [1100, 760]
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [1560, 620]
 size = 96
 

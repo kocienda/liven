@@ -7,7 +7,7 @@ lines = "scale"            # no line to follow, but a radius follows the scale o
 [params]
 paint = "red"              # the pin's paint, its one signal color
 
-[template.pin]             # the pin, written in the prop's own 240 × 240 space
+[template.pin]             # the pin, written in the cast member's own 240 × 240 space
 kind = "path"
 color = "$paint"
 shadow = false
@@ -16,7 +16,7 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole pin, standing on its point
 joint = [0, 106]

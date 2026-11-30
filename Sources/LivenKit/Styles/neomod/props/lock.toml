@@ -34,7 +34,7 @@ radius = 5
 tilt = -45
 color = "hood-shine"
 
-# ---- the rig, in the prop's own space: the shackle's top at -107, the body's foot at 120
+# ---- the rig, in the cast member's own space: the shackle's top at -107, the body's foot at 120
 
 [group.shackle]            # the shackle, at the foot of its right leg, which it swings about
 joint = [43, 17]

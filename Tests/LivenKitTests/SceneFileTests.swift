@@ -55,12 +55,41 @@ final class SceneFileTests: XCTestCase {
         }
     }
 
+    static func lines(_ dump: String) -> [String] { dump.split(separator: "\n").map(String.init) }
+
+    /// A recorded line in today's names: where its address is an old key in one of the tables the upgrade step
+    /// renames it in, the key is the new one.
+    static func inTodaysNames(_ line: String) throws -> String {
+        guard let cut = line.range(of: " = ") else { return line }
+        let steps = try SceneFile.Address(parsing: String(line[..<cut.lowerBound])).steps
+        guard case .key(let last)? = steps.last else { return line }
+        let table = Array(steps.dropLast())
+        for rename in Upgrade.renames where rename.old == last {
+            let reached = rename.tables.contains { pattern in
+                pattern.count == table.count && zip(pattern, table).allSatisfy { want, step in
+                    switch (want, step) {
+                    case (.key(let k), .key(let j)): return k == j
+                    case (.anyKey, .key), (.anyIndex, .index): return true
+                    default: return false
+                    }
+                }
+            }
+            if reached { return SceneFile.Address(table + [.key(rename.new)]).description + line[cut.lowerBound...] }
+        }
+        return line
+    }
+
+    /// The reader gives the values recorded for each file. The recorded files are never edited, and were written
+    /// when a use's key was `prop`; `Examples/chirp.toml` now writes `cast-member`. So each recorded line is put in
+    /// today's names by the upgrade step's own table, and the two sides are compared with their lines sorted: the
+    /// dump walks keys in sorted order, and `cast-member` sorts ahead of `at` where `prop` sorted after `id`.
     func testEveryFilesValuesAreTheValuesRecordedForIt() throws {
         let recorded = package.appendingPathComponent("Tests/LivenKitTests/Fixtures/values")
         for url in corpus {
             let name = url.deletingPathExtension().lastPathComponent + ".values"
             let expected = try String(contentsOf: recorded.appendingPathComponent(name), encoding: .utf8)
-            XCTAssertEqual(Self.dump(try SceneFile(contentsOf: url).values), expected, url.lastPathComponent)
+            let read = Self.dump(try SceneFile(contentsOf: url).values)
+            XCTAssertEqual(Self.lines(read).sorted(), try Self.lines(expected).map(Self.inTodaysNames).sorted(), url.lastPathComponent)
         }
     }
 

@@ -116,7 +116,7 @@ final class MeasuringTests: XCTestCase {
         let fitted = original.replacingOccurrences(of: "[group.terminal]\non = \"mac.screen\"\n", with: "[group.terminal]\non = \"mac.screen\"\nfit = 600\n")
         XCTAssertEqual(try reading("group.terminal", in: fitted).size, .fit(600))
         XCTAssertEqual(changed(fitted, try after(.fit, 540.4, "group.terminal", on: fitted)), ["fit = 540"])
-        // A prop's use is placed by its `at`, as a group is.
+        // A cast member's use is placed by its `at`, as a group is.
         XCTAssertEqual(changed(original, try after(.y, 450, "shape[13]", on: original)), ["at = [1400, 450]"])
     }
 
@@ -213,13 +213,13 @@ final class MeasuringTests: XCTestCase {
         XCTAssertEqual(try made(1, "shape[6]", original), original)
     }
 
-    /// A shape in a part of a prop drawn alone is written in the prop's space, where the part's joint is too: a drag
+    /// A shape in a part of a cast member drawn alone is written in the cast member's space, where the part's joint is too: a drag
     /// and a typed place both land there, whatever the joint.
-    func testAShapeInAPartIsDraggedAndTypedInThePropsSpace() throws {
+    func testAShapeInAPartIsDraggedAndTypedInTheCastMembersSpace() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-measure-\(UUID().uuidString)/props")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
-        let prop = folder.appendingPathComponent("kid.toml")
+        let castMember = folder.appendingPathComponent("kid.toml")
         try Data("""
         [group.arm]
         joint = [40, -20]
@@ -233,9 +233,9 @@ final class MeasuringTests: XCTestCase {
         size = [20, 10]
         at = [70, 20]
         in = "hand"
-        """.utf8).write(to: prop)
-        let file = try SceneFile(contentsOf: prop)
-        let layout = try loadDrawing(prop: prop).layout(at: 0)
+        """.utf8).write(to: castMember)
+        let file = try SceneFile(contentsOf: castMember)
+        let layout = try loadDrawing(castMember: castMember).layout(at: 0)
         XCTAssertEqual(Measuring.reading(of: "shape[0]", in: layout, file: file)?.x, 70)
         XCTAssertEqual(Measuring.reading(of: "shape[0]", in: layout, file: file)?.y, 20)
         let edit = try Placing.edit(.move(dx: 10, dy: 5), of: ["shape[0]"], in: layout, file: file).get()

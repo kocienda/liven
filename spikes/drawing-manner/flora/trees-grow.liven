@@ -9,13 +9,13 @@ end = 3
 name = "tooled"
 
 [[shape]]
-prop = "pine"
+cast-member = "pine"
 at = [140, 140]
 size = 240
 play = { gesture = "grow", at = 0.2 }
 
 [[shape]]
-prop = "palm"
+cast-member = "palm"
 at = [400, 140]
 size = 240
 play = { gesture = "grow", at = 0.2 }

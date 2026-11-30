@@ -165,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The library folder, one for every window: its `styles/` is where styles are looked up, and the library
-    /// panel lists its props, styles and templates. The open panel can make a new folder; nothing is made in it
+    /// panel lists its cast members, styles and templates. The open panel can make a new folder; nothing is made in it
     /// until something is saved there. Choosing it opens every scene again with its styles.
     @objc func chooseLibraryFolder(_ sender: Any?) {
         let panel = NSOpenPanel()
@@ -222,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(clearLibrary(_:)) { return Settings().stylesFolder != nil }
-        if item.action == #selector(newProp(_:)) { return NewProp.folder(scene: Self.frontScene, library: Settings().library) != nil }
+        if item.action == #selector(newCastMember(_:)) { return NewCastMember.folder(scene: Self.frontScene, library: Settings().library) != nil }
         return true
     }
 }
@@ -300,7 +300,7 @@ enum MainMenu {
         let m = NSMenu(title: "File")
         m.addItem(item("New", #selector(AppDelegate.newScene(_:)), "n"))
         m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
-        m.addItem(item("New Cast Member…", #selector(AppDelegate.newProp(_:))))
+        m.addItem(item("New Cast Member…", #selector(AppDelegate.newCastMember(_:))))
         m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
         m.addItem(item(Treatment.title, #selector(DocumentWindowController.makeTreatmentFromReference(_:))))
         m.addItem(item(BreakdownForScript.title, #selector(DocumentWindowController.makeBreakdownForScript(_:))))
@@ -345,7 +345,7 @@ enum MainMenu {
         m.addItem(item(Outlining.name, #selector(DocumentWindowController.convertToPaths(_:))))
         m.addItem(item(Outlining.penName, #selector(DocumentWindowController.convertToPenPath(_:))))
         m.addItem(.separator())
-        m.addItem(item("Edit Cast Member", #selector(DocumentWindowController.editProp(_:))))
+        m.addItem(item("Edit Cast Member", #selector(DocumentWindowController.editCastMember(_:))))
         return m
     }
 
@@ -368,12 +368,12 @@ enum MainMenu {
             i.toolTip = kind.summary
             return i
         }
-        let props = NSMenu(title: "Cast Member")
-        props.delegate = PropMenu.shared
-        // The front window answers for the item, and hides it in a prop's window: a prop file holds no other.
-        let prop = submenu(props)
-        prop.action = #selector(DocumentWindowController.propsMenu(_:))
-        return kinds + [.separator(), prop]
+        let members = NSMenu(title: "Cast Member")
+        members.delegate = CastMemberMenu.shared
+        // The front window answers for the item, and hides it in a cast member's window: a cast member file holds no other.
+        let castMember = submenu(members)
+        castMember.action = #selector(DocumentWindowController.castMembersMenu(_:))
+        return kinds + [.separator(), castMember]
     }
 
     /// The sidebar and its tabs, the Breakdown on ⌥⌘B, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
@@ -426,7 +426,7 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item("Reset to Rest", #selector(DocumentWindowController.resetToRest(_:))))
         m.addItem(.separator())
-        m.addItem(item("Save Selection as Cast Member…", #selector(DocumentWindowController.saveSelectionAsProp(_:))))
+        m.addItem(item("Save Selection as Cast Member…", #selector(DocumentWindowController.saveSelectionAsCastMember(_:))))
         return m
     }
 

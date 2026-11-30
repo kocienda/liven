@@ -51,7 +51,7 @@ public struct Pen: Equatable {
         return PointEditing.Outline(subs: [.init(points: p, closed: closed)])
     }
 
-    /// The shape's keys, in the space `origin` measures from (the frame's for a scene, the prop's for a prop drawn
+    /// The shape's keys, in the space `origin` measures from (the frame's for a scene, the cast member's for a cast member drawn
     /// alone): `d` in a box of the outline's bounds, whole pixels, at least one each way, centered where the outline
     /// is; nil for fewer than two points.
     public func keys(in origin: SceneLayout.Origin = .frame) -> [(String, Any)]? {
@@ -78,7 +78,7 @@ public struct Pen: Equatable {
 
     /// The edit that writes the finished path as the last `[[shape]]`, named "Draw Path", and where it is written; nil
     /// for fewer than two points. `end`, where the file says none and the scene is not a still, is as Insert writes it;
-    /// a prop writes none, its time being the scene's, and neither does a shot's `list`, a breakdown's end being its
+    /// a cast member writes none, its time being the scene's, and neither does a shot's `list`, a breakdown's end being its
     /// shots'.
     public func edit(in file: SceneFile, origin: SceneLayout.Origin = .frame, until: Double, frames: Int, still: Bool, writesEnd: Bool = true,
                      list: ShapeList = .root) -> (Edit, SceneFile.Address)? {

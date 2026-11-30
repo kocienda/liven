@@ -35,7 +35,7 @@ stroke_width = "detail"
 at = [0, 116]
 size = [200, 300]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the whole plant, at its foot
 joint = [0, 266]

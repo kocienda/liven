@@ -10,7 +10,7 @@ lines = "scale"
 # near ones, so the two pairs tell apart as they cross. Amber eyes are the one signal color; brows, nose and mouth
 # are paper on the graphite head.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift the whole cat. Each leg stands at its top inside the body and bends at the knee, 34 below its
 # top: the leg above the knee and the shin below it end in the same round there, so a bend opens no gap, and the
 # paw stays on the shin. The legs and the tail are drawn behind the body, so no ground shows between a near leg and

@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # a part in the prop's own space: `color` paints it, "hide" leaves it bare
+[template.cut]             # a part in the cast member's own space: `color` paints it, "hide" leaves it bare
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -24,7 +24,7 @@ stroke = "line"
 stroke_width = "line"
 join = "round"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole wand, jointed at the stick's lower end
 joint = [-84, 84]

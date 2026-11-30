@@ -20,7 +20,7 @@ public enum TimelinePart: Equatable {
     case go(Int)
     /// The stretch the simulation moves the thing at `thing`: its `physics` bar.
     case simulation(thing: SceneFile.Address)
-    /// The `start` of the clock of the group or prop use at `thing`: the handle on its row.
+    /// The `start` of the clock of the group or cast member use at `thing`: the handle on its row.
     case clock(thing: SceneFile.Address)
 
     /// The part a bar on a row is: for a named move's bar, the use (`enter`, `accent` at its entry), not the act it

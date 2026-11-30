@@ -13,7 +13,7 @@ name = "tooled"
 # ---- at 240
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 id = "document"
 at = [240, 200]
 size = 240
@@ -21,7 +21,7 @@ label = true
 play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 id = "clock"
 at = [600, 200]
 size = 240
@@ -29,7 +29,7 @@ label = true
 play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
 
 [[shape]]
-prop = "arrow"
+cast-member = "arrow"
 id = "arrow"
 at = [1060, 200]
 size = 240
@@ -37,7 +37,7 @@ label = true
 play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
 
 [[shape]]
-prop = "check"
+cast-member = "check"
 id = "check"
 at = [1560, 200]
 size = 240
@@ -45,7 +45,7 @@ label = true
 play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
 
 [[shape]]
-prop = "cross"
+cast-member = "cross"
 id = "cross"
 at = [420, 560]
 size = 240
@@ -53,7 +53,7 @@ label = true
 play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
 
 [[shape]]
-prop = "heart"
+cast-member = "heart"
 id = "heart"
 at = [900, 560]
 size = 240
@@ -61,7 +61,7 @@ label = true
 play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
 
 [[shape]]
-prop = "chip"
+cast-member = "chip"
 id = "chip"
 at = [1380, 560]
 size = 240
@@ -83,106 +83,106 @@ dur = 0.6
 # ---- at 96, 48 and 24, resting
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 at = [90, 920]
 size = 96
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 at = [170, 920]
 size = 48
 
 [[shape]]
-prop = "document"
+cast-member = "document"
 at = [220, 920]
 size = 24
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [360, 920]
 size = 96
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [440, 920]
 size = 48
 
 [[shape]]
-prop = "clock"
+cast-member = "clock"
 at = [490, 920]
 size = 24
 
 [[shape]]
-prop = "arrow"
+cast-member = "arrow"
 at = [630, 920]
 size = 96
 
 [[shape]]
-prop = "arrow"
+cast-member = "arrow"
 at = [710, 920]
 size = 48
 
 [[shape]]
-prop = "arrow"
+cast-member = "arrow"
 at = [760, 920]
 size = 24
 
 [[shape]]
-prop = "check"
+cast-member = "check"
 at = [900, 920]
 size = 96
 
 [[shape]]
-prop = "check"
+cast-member = "check"
 at = [980, 920]
 size = 48
 
 [[shape]]
-prop = "check"
+cast-member = "check"
 at = [1030, 920]
 size = 24
 
 [[shape]]
-prop = "cross"
+cast-member = "cross"
 at = [1170, 920]
 size = 96
 
 [[shape]]
-prop = "cross"
+cast-member = "cross"
 at = [1250, 920]
 size = 48
 
 [[shape]]
-prop = "cross"
+cast-member = "cross"
 at = [1300, 920]
 size = 24
 
 [[shape]]
-prop = "heart"
+cast-member = "heart"
 at = [1440, 920]
 size = 96
 
 [[shape]]
-prop = "heart"
+cast-member = "heart"
 at = [1520, 920]
 size = 48
 
 [[shape]]
-prop = "heart"
+cast-member = "heart"
 at = [1570, 920]
 size = 24
 
 [[shape]]
-prop = "chip"
+cast-member = "chip"
 at = [1710, 920]
 size = 96
 
 [[shape]]
-prop = "chip"
+cast-member = "chip"
 at = [1790, 920]
 size = 48
 
 [[shape]]
-prop = "chip"
+cast-member = "chip"
 at = [1840, 920]
 size = 24

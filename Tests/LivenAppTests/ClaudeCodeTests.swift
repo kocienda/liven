@@ -538,29 +538,29 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains("To take a member"))
     }
 
-    /// A prop's assistant is told it looks at a prop, never a scene, and that its job is to draw the member and
-    /// nothing else: the naming a prop's parts take, Tooled, the lettering and scripting of a thing at rest, the loop
+    /// A cast member's assistant is told it looks at a cast member, never a scene, and that its job is to draw the member and
+    /// nothing else: the naming a cast member's parts take, Tooled, the lettering and scripting of a thing at rest, the loop
     /// of drawing alone on its manner's one ground with the commands as they run, and how it answers a request to animate. It is
     /// told nothing of motion, the cast or `take`.
-    func testThePropBranchSaysToDrawTheMemberAndNothingElse() throws {
-        let prop = URL(fileURLWithPath: "/tmp/c/props/robin.toml")
+    func testTheCastMemberBranchSaysToDrawTheMemberAndNothingElse() throws {
+        let castMember = URL(fileURLWithPath: "/tmp/c/props/robin.toml")
         let liven = URL(fileURLWithPath: "/R/liven")
-        let told = ClaudeCode.propPrompt(prop: prop, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
+        let told = ClaudeCode.castMemberPrompt(castMember: castMember, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
                                          styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"), manner: tooledManner)
         XCTAssertTrue(told.contains("The user is looking at the cast member `/tmp/c/props/robin.toml` in the app: a member of the cast"))
         XCTAssertFalse(told.contains("the scene `/tmp/c/props/robin.toml`"))
-        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(tooledManner), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the cast member")] {
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.castMemberNaming, ClaudeCode.castMemberDrawing(tooledManner), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the cast member")] {
             XCTAssertTrue(told.contains(part), part)
         }
-        XCTAssertTrue(ClaudeCode.propNaming.contains("`<use>/<id>`"))
+        XCTAssertTrue(ClaudeCode.castMemberNaming.contains("`<use>/<id>`"))
         XCTAssertTrue(ClaudeCode.stillness.contains("say that a scene is where a member moves"))
-        // A member drawn over New Prop…'s starter does not keep the comments that call it a tag on a cord.
+        // A member drawn over New Cast Member…'s starter does not keep the comments that call it a tag on a cord.
         XCTAssertTrue(ClaudeCode.overStarter.contains("rewrite the comments that describe the starter"))
-        XCTAssertTrue(NewProp.starter(named: "lamp", from: try XCTUnwrap(tooledManner?.starter)).contains("rewrite this comment and those beside the shapes"))
-        XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains(try XCTUnwrap(tooledManner).rules))
-        XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains("Draw and settle the full form first"))
-        XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains("only when the user asks for one or says the member is meant to be used small"))
-        // The loop, with the commands as `liven` runs them on a prop file: its style and its height.
+        XCTAssertTrue(NewCastMember.starter(named: "lamp", from: try XCTUnwrap(tooledManner?.starter)).contains("rewrite this comment and those beside the shapes"))
+        XCTAssertTrue(ClaudeCode.castMemberDrawing(tooledManner).contains(try XCTUnwrap(tooledManner).rules))
+        XCTAssertTrue(ClaudeCode.castMemberDrawing(tooledManner).contains("Draw and settle the full form first"))
+        XCTAssertTrue(ClaudeCode.castMemberDrawing(tooledManner).contains("only when the user asks for one or says the member is meant to be used small"))
+        // The loop, with the commands as `liven` runs them on a cast member file: its style and its height.
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
         XCTAssertTrue(told.contains("draw the cast member standing alone on its ground, `/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>.png --styles /L/styles --fonts /L/fonts`, and look at it before you report"))
         XCTAssertFalse(told.contains("night"), "Tooled has one look")
@@ -569,18 +569,18 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(told.contains("its list of what Tooled does not do"))
         XCTAssertTrue(told.contains("check every face by eye at the size it is used"))
         XCTAssertTrue(told.contains("draw each form at its own size as well"))
-        XCTAssertTrue(told.contains(ClaudeCode.propGuiding("add `--guides` to the still")))
+        XCTAssertTrue(told.contains(ClaudeCode.castMemberGuiding("add `--guides` to the still")))
         // Nothing of motion, the cast or taking: no acts, beats, narration, moves, behaviors, curves or pacing.
         for word in ["narration", "[beats]", "beat ", "behave", "behavior", "named move", "`enter", "`ease`", "curve", "Bingo", "`loop`", "pacing",
                      "Each message lists the cast", "`take`", "Shared", "External Cast", "marker", "Score", "write-on", "handwrite", "acts written out"] {
             XCTAssertFalse(told.contains(word), word)
         }
-        // With the reference, the part a prop is drawn from, Tooled, the kinds of shape and three members whole.
+        // With the reference, the part a cast member is drawn from, Tooled, the kinds of shape and three members whole.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let whole = try String(contentsOf: root.appendingPathComponent("docs/liven.md"), encoding: .utf8)
         let manner = try String(contentsOf: root.appendingPathComponent("docs/tooled.md"), encoding: .utf8)
-        let full = ClaudeCode.propPrompt(prop: prop, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: try tooled(manner))
-        XCTAssertTrue(full.contains("# The reference for a cast member\n\n" + Reference.prop(whole)))
+        let full = ClaudeCode.castMemberPrompt(castMember: castMember, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: try tooled(manner))
+        XCTAssertTrue(full.contains("# The reference for a cast member\n\n" + Reference.castMember(whole)))
         XCTAssertTrue(full.contains("# Tooled, the drawing manner\n\n" + Reference.manner(manner)))
         XCTAssertTrue(full.contains(ShapeKinds.listing))
         XCTAssertTrue(full.contains(ClaudeCode.members(tooledManner)))
@@ -590,9 +590,9 @@ final class ClaudeCodeTests: XCTestCase {
         }
     }
 
-    /// The members a prop is written from are an object, a person and an animal, each whole as the cast carries it,
+    /// The members a cast member is written from are an object, a person and an animal, each whole as the cast carries it,
     /// and the rest by name: Tooled's, the cast that has all three.
-    func testThePropBranchCarriesThreeBuiltInMembersWhole() throws {
+    func testTheCastMemberBranchCarriesThreeBuiltInMembersWhole() throws {
         let members = ClaudeCode.members(tooledManner)
         let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" })
         for name in ClaudeCode.examples {
@@ -605,16 +605,16 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(members.contains("an object, `folder`; a person, `boy`; and an animal, `cat`"))
     }
 
-    /// The part of the reference a prop is drawn from: names and props with their sizes and forms, then the shapes and
+    /// The part of the reference a cast member is drawn from: names and cast members with their sizes and forms, then the shapes and
     /// their paint; never acts, narration, moves, behaviors, Bingo or physics, nor the app.
-    func testThePropPartOfTheReference() throws {
-        let text = "# Liven\n\n## The three layers\n\nacts\n\n### Names\n\nids\n\n### Props\n\nprops\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
-        XCTAssertEqual(Reference.prop(text), "### Names\n\nids\n\n### Props\n\nprops\n\n### The shapes\n\nshapes")
-        XCTAssertEqual(Reference.prop("no headings"), "no headings")
+    func testTheCastMemberPartOfTheReference() throws {
+        let text = "# Liven\n\n## The three layers\n\nacts\n\n### Names\n\nids\n\n### Cast members\n\nmembers\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
+        XCTAssertEqual(Reference.castMember(text), "### Names\n\nids\n\n### Cast members\n\nmembers\n\n### The shapes\n\nshapes")
+        XCTAssertEqual(Reference.castMember("no headings"), "no headings")
         let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/liven.md")
         let whole = try String(contentsOf: docs, encoding: .utf8)
-        let part = Reference.prop(whole)
-        XCTAssertTrue(part.hasPrefix(Reference.propBegins))
+        let part = Reference.castMember(whole)
+        XCTAssertTrue(part.hasPrefix(Reference.castMemberBegins))
         for heading in ["### Cast members", "#### A cast member's sizes", "### The shapes", "#### A path", "#### Paint", "#### Lines, arcs, polygons and stars", "#### Text and fonts"] {
             XCTAssertTrue(part.contains("\n" + heading + "\n") || part.hasPrefix(heading), heading)
         }

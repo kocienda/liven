@@ -18,7 +18,7 @@ stroke_width = "detail"
 cap = "round"
 at = [0, 0]
 
-# ---- the parts, in the prop's own space, its 200 × 200 box centered on the origin
+# ---- the parts, in the cast member's own space, its 200 × 200 box centered on the origin
 
 [group.head]               # the whole face, which `nod` dips
 joint = [0, 0]

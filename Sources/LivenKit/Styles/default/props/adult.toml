@@ -10,7 +10,7 @@ lines = "scale"
 # standing relaxed with the arms hung a little out from the body and the feet apart. Its face, neck and hands
 # take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the neighbors': the
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the same joints as the neighbors': the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the knees
 # at (±15, 72), the ankles at (±15, 106), the neck at (0, -36). An arm is written hanging straight down and its rest
 # `tilt`s set it. A leg is a thigh, a shin and a foot: the thigh runs up under the pullover's hem, the thigh and

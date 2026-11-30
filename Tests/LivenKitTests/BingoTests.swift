@@ -442,7 +442,7 @@ final class BingoTests: XCTestCase {
         for (key, written) in [("id", "id = \"= 'box'\""), ("clip", "clip = \"= 'box'\""), ("trace", "trace = \"= 'box'\""), ("in", "in = \"= 'g'\""), ("on", "on = \"= 'g.part'\"")] {
             XCTAssertEqual(sceneRefusal(rect + written + "\n"), "`shape[0].\(key)` is `\(written.split(separator: "\"")[1])`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
         }
-        XCTAssertEqual(sceneRefusal("[[shape]]\nprop = \"= 'tag'\"\nat = [1, 1]\n"), "`shape[0].prop` is `= 'tag'`: `prop` names a thing and is written as it stands, never worked out by a formula")
+        XCTAssertEqual(sceneRefusal("[[shape]]\ncast-member = \"= 'tag'\"\nat = [1, 1]\n"), "`shape[0].cast-member` is `= 'tag'`: `cast-member` names a thing and is written as it stands, never worked out by a formula")
         XCTAssertEqual(sceneRefusal("[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"a\", \"= 'b'\"]\nat = [1, 1]\nsize = [4, 4]\n"), "`shape[0].of[1]` is `= 'b'`: `of` names a thing and is written as it stands, never worked out by a formula")
         XCTAssertEqual(sceneRefusal(rect + "move = { at = 0, dur = 1, along = \"= 'track'\" }\n"), "`shape[0].move.along` is `= 'track'`: `along` names a thing and is written as it stands, never worked out by a formula")
         XCTAssertEqual(sceneRefusal(rect + "behave = [\"bob\", { use = \"= 'bob'\" }]\n"), "`shape[0].behave[1].use` is `= 'bob'`: `behave` names a thing and is written as it stands, never worked out by a formula")
@@ -638,7 +638,7 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(try number("= frame_h", scope), 1920)
         XCTAssertNotNil(failure("= frame_w"), "the frame's size is a name only where a frame is given")
         let alone = Bingo.Scope(missing: { $0 == "burst" ? 0 : nil })
-        XCTAssertEqual(try number("= burst + 1", alone), 1, "a prop drawn alone reads a beat its host did not supply")
+        XCTAssertEqual(try number("= burst + 1", alone), 1, "a cast member drawn alone reads a beat its host did not supply")
     }
 
     func testTheListing() throws {
@@ -684,7 +684,7 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(try number("= t + 1", Bingo.Scope(beats: ["t": 2])), 3, "a beat named `t` still reads at load")
         let alone = Bingo.Scope(missing: { _ in 0 })
         let refused = try XCTUnwrap(failure("= t", alone))
-        XCTAssertTrue(refused.expected.contains("written under `frame`"), "a prop drawn alone does not read `t` as a missing beat")
+        XCTAssertTrue(refused.expected.contains("written under `frame`"), "a cast member drawn alone does not read `t` as a missing beat")
     }
 
     func testTheReadersReachTheFrame() throws {
@@ -873,7 +873,7 @@ final class BingoTests: XCTestCase {
                         if let d = any as? [String: Any] { for k in d.keys.sorted() { try walk(d[k]!) } }
                         if let a = any as? [Any] { for v in a { try walk(v) } }
                         guard let s = any as? String else { return }
-                        let value = s.contains("$") ? try Props.substitute(s, params) { LivenError($0) } : s
+                        let value = s.contains("$") ? try CastMembers.substitute(s, params) { LivenError($0) } : s
                         if let text = value as? String, text.hasPrefix("=") { out.append((move.name, text)) }
                     }
                     try walk(move.acts)

@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # a flame, in the prop's own space
+[template.cut]             # a flame, in the cast member's own space
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -28,7 +28,7 @@ color = "sun"
 stroke_width = "detail"
 d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 116 80 C 136 94 150 116 154 140 C 158 164 154 184 144 196 C 138 204 130 210 120 210 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The flame stands on its foot; the inner
+# ---- the rig, in the cast member's own space, the box's center at the origin. The flame stands on its foot; the inner
 # flame is jointed there too, inside the outer, so it leans with it and stretches up from it.
 
 [group.mark]               # the outer flame, jointed at its foot

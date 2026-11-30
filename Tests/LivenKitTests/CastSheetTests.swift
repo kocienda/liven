@@ -10,7 +10,7 @@ final class CastSheetTests: XCTestCase {
     func testAllRunsByCategoryInTheListingsOrderThenByName() throws {
         let all = try CastSheet.select(.all, casts: [try cast("default")])
         let category: (String) throws -> String = { name in
-            try XCTUnwrap(PropFile(contentsOf: XCTUnwrap(StyleCast.fallback.file(named: name))).category)
+            try XCTUnwrap(CastMemberFile(contentsOf: XCTUnwrap(StyleCast.fallback.file(named: name))).category)
         }
         let ranks = try all.map { try CastSheet.categories.firstIndex(of: category($0)) ?? CastSheet.categories.count }
         XCTAssertEqual(ranks, ranks.sorted(), "members run by category in the listing's order")
@@ -25,7 +25,7 @@ final class CastSheetTests: XCTestCase {
         XCTAssertFalse(animals.isEmpty)
         XCTAssertEqual(animals, animals.sorted())
         for name in animals {
-            XCTAssertEqual(try PropFile(contentsOf: XCTUnwrap(StyleCast.fallback.file(named: name))).category, "animals")
+            XCTAssertEqual(try CastMemberFile(contentsOf: XCTUnwrap(StyleCast.fallback.file(named: name))).category, "animals")
         }
         XCTAssertThrowsError(try CastSheet.select(.category("spaceships"), casts: [try cast("default")])) { error in
             XCTAssertTrue("\(error)".contains("`animals`"), "the refusal lists the categories: \(error)")
@@ -90,7 +90,7 @@ final class CastSheetTests: XCTestCase {
     /// The pixels of `name` drawn as a use `height` px tall from `text`, its own file's or a forced one.
     private func pixels(_ name: String, _ text: String?, at height: Double) throws -> Data {
         let file = try XCTUnwrap(StyleCast.fallback.file(named: name))
-        let drawing = try loadDrawing(prop: file, text: text, style: "default", size: height)
+        let drawing = try loadDrawing(castMember: file, text: text, style: "default", size: height)
         return try XCTUnwrap(try drawing.image(at: 0, scale: 2, ground: false).dataProvider?.data) as Data
     }
 
@@ -105,7 +105,7 @@ final class CastSheetTests: XCTestCase {
         XCTAssertNotEqual(try pixels("browser", forced("full", 48), at: 48), try pixels("browser", nil, at: 48))
         XCTAssertNotEqual(try pixels("browser", forced("small", 24), at: 24), try pixels("browser", nil, at: 24))
         // The full form forced is the full form: no smaller form is taken by a use of any height.
-        let forms = try PropFile(name: "browser", text: XCTUnwrap(forced("full", 48))).forms
+        let forms = try CastMemberFile(name: "browser", text: XCTUnwrap(forced("full", 48))).forms
         XCTAssertFalse(forms.isEmpty)
         XCTAssertTrue(forms.allSatisfy { $0.under < 1 })
     }

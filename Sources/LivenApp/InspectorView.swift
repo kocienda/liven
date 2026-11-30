@@ -61,7 +61,7 @@ final class InspectorView: NSView {
         case document(why: String?, stills: [String])
         /// Nothing selected: the Style tab, with why its controls write nothing and the palette's rows it is built for.
         case style(why: String?, rows: [String])
-        /// Nothing selected in a prop's window: its params, with why they write nothing and the names it is built for.
+        /// Nothing selected in a cast member's window: its params, with why they write nothing and the names it is built for.
         case params(why: String?, names: [String])
         /// Format: what is selected, by kind, and whether any of it is locked, which grays every field.
         case things([SceneLayout.Item.Kind?], locked: Bool, state: String?)
@@ -178,8 +178,8 @@ final class InspectorView: NSView {
         switch segments.shown {
         case .document:
             let why = DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure)
-            if document.isProp {
-                now = .params(why: why, names: PropParamsPane.names(document))
+            if document.isCastMember {
+                now = .params(why: why, names: CastMemberParamsPane.names(document))
             } else if tab == 1 {
                 if styleRows?.document != ObjectIdentifier(document) || styleRows?.version != document.version {
                     styleRows = (ObjectIdentifier(document), document.version, StylePane.signature(document))
@@ -244,7 +244,7 @@ final class InspectorView: NSView {
         let tabRow = PaneStack(nil, [sized(tabs, Pane.content, nil)])
         switch showing {
         case .params(let why, _):
-            show(PropParamsPane.panes(context, why: why))
+            show(CastMemberParamsPane.panes(context, why: why))
         case .document(let why, _):
             show([tabRow, DocumentPane.make(document, why: why) { [weak self] in self?.edit($0) }]
                  + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }, DocumentPane.dataPane(document), DocumentPane.referencesPane(document) { [weak self] in self?.edit($0) }, DocumentPane.cellsPane(document)].compactMap { $0 })
@@ -298,15 +298,15 @@ final class InspectorView: NSView {
             case .group?:
                 // One group: its name, where it stands, and its note.
                 show([head] + name + ArrangePane.panes(context, shape: false) + rest)
-            case .prop(_, let prop)?:
-                // One prop's use: the prop's name, its own name, Edit Prop where the prop is a file (a built-in
+            case .castMember(_, let castMember)?:
+                // One cast member's use: the cast member's name, its own name, Edit Cast Member where the cast member is a file (a built-in
                 // has none to edit), its params, where it stands, and its note.
                 let open = LiveButton("Edit Cast Member", enabled: { true }) {
-                    NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
+                    NSApp.sendAction(#selector(DocumentWindowController.editCastMember(_:)), to: nil, from: nil)
                 }
-                let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: prop, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false
+                let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: castMember, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false
                 show([head] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
-                     + [ParamsPane.make(prop: prop, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) }
+                     + [ParamsPane.make(castMember: castMember, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) }
                      + ArrangePane.panes(context, shape: false) + rest)
             case nil:
                 show([head])
@@ -321,7 +321,7 @@ final class InspectorView: NSView {
         tell(selection: context.selection, layout: context.layout, document: document)
     }
 
-    /// What is selected, in a word or two: the kind of a lone shape, a group's or a prop's name, or a count.
+    /// What is selected, in a word or two: the kind of a lone shape, a group's or a cast member's name, or a count.
     private var title: String {
         let selection = context.selection
         let kinds = selection.map(kind)
@@ -329,7 +329,7 @@ final class InspectorView: NSView {
             switch kinds[0] {
             case .shape(let k)?: return k.prefix(1).uppercased() + k.dropFirst()
             case .group(let name)?: return name
-            case .prop(_, let prop)?: return prop
+            case .castMember(_, let castMember)?: return castMember
             case nil: return selection[0].description
             }
         }

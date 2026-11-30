@@ -158,7 +158,7 @@ import LivenKit
         ctx.held(clip, StateFields.allows(.clip))
         ctx.held(trace, StateFields.allows(.trace))
         guard shape else {
-            // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
+            // A group clips its shapes as a shape clips itself; a cast member's use is placed and not clipped here.
             let group = ctx.one.map(ShapeList.isGroup) ?? false
             return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))]
                 + clockSection(ctx).map { ctx.held($0, StateFields.allows(.clock)) } + framed
@@ -178,12 +178,12 @@ import LivenKit
                 return which(Measuring.placed(one, in: file))
             }
         }
-        // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
-        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] + framed }
+        // A cast member's shape stands in no group, so neither In nor On is shown in a cast member's window.
+        if ctx.document?.isCastMember == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] + framed }
         return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
     }
 
-    /// "Clock", for a lone group or prop's use (`Clocking`): Start, typed as seconds or a beat with an offset; Mode,
+    /// "Clock", for a lone group or cast member's use (`Clocking`): Start, typed as seconds or a beat with an offset; Mode,
     /// Once, Loop, Ping-Pong or Hold; Span, Count (for a Loop or a Ping-Pong) and Speed. A value at its default writes
     /// no key, and the last key gone takes `clock` with it. A clock given by a formula shows its text in a Formula row,
     /// where it is changed, and the five are grayed.
@@ -340,13 +340,13 @@ final class ValueLine: NSTextField, Refreshing {
     }
 }
 
-/// The Name pane, which heads the panes of a lone shape, group or prop's use: its name, typed in place. A name typed
+/// The Name pane, which heads the panes of a lone shape, group or cast member's use: its name, typed in place. A name typed
 /// renames it through the whole file, every `in` and `on` that names it with it (`Renaming`), as one undo step; one
 /// that cannot be a name is refused with the reason in the window's bar, and the field goes back. A shape with no
-/// name shows none, and is given one by typing it. A prop's own shapes take no name, so a prop's window has no pane.
+/// name shows none, and is given one by typing it. A cast member's own shapes take no name, so a cast member's window has no pane.
 @MainActor enum NamePane {
     static func make(_ ctx: Inspecting) -> NSView? {
-        guard ctx.document?.isProp != true else { return nil }
+        guard ctx.document?.isCastMember != true else { return nil }
         let field = TextEntry(width: ShapePane.control, get: { [weak ctx] in
             guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
             return Renaming.name(of: one, in: file) ?? ""

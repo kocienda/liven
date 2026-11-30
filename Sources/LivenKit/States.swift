@@ -109,7 +109,7 @@ extension Scene {
     /// which are dropped.
     static func readStates(_ t: Table, groups: inout [Actor], actors: inout [Actor], groupNames: [String], ids: [String: Int],
                            groupOrigins: [(x: Double, y: Double)], shapeOrigins: [(x: Double, y: Double)],
-                           poses uses: [Props.UsePoses] = [], _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String]) {
+                           poses uses: [CastMembers.UsePoses] = [], _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String]) {
         // The things, by name, in the order a go moves them: groups as `groups` keeps them, then shapes in the file's order.
         var things: [Thing] = []
         var byName: [String: Int] = [:]
@@ -176,18 +176,18 @@ extension Scene {
         for (k, g) in try t.tables("go").enumerated() {
             try g.only(["to", "at", "dur", "ease", "stagger", "use"])
             let use = try g.string("use")
-            var owner: Props.UsePoses?
+            var owner: CastMembers.UsePoses?
             if let use {
                 guard let u = posed.first(where: { $0.use == use }) else {
                     let there = posed.map(\.use).sorted()
-                    throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a prop with poses" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                    throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a cast member with poses" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
                 owner = u
             }
             let known = owner?.known ?? (stateNames + ["rest"]).joined(separator: ", ")
             guard let to = try g.string("to") else { throw LivenError("`\(g.path)` needs `to`, the \(owner == nil ? "state" : "pose") it goes to (there are: \(known))") }
             if let owner {
-                guard to == "rest" || owner.poses[to] != nil else { throw LivenError("\(g.here("to")) names `\(to)`, which is no pose of `\(owner.use)`, a use of the prop `\(owner.prop)` (there are: \(known))") }
+                guard to == "rest" || owner.poses[to] != nil else { throw LivenError("\(g.here("to")) names `\(to)`, which is no pose of `\(owner.use)`, a use of the cast member `\(owner.castMember)` (there are: \(known))") }
             } else {
                 guard to == "rest" || stateNames.contains(to) else { throw LivenError("\(g.here("to")) names `\(to)`, which is no state (there are: \(known))") }
             }

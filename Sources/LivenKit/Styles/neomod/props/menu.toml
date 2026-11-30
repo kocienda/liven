@@ -31,7 +31,7 @@ join = "round"
 tilt = -2
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the panel standing in it
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the panel standing in it
 
 [group.board]              # the menu bar, the panel, its rows and the pick
 joint = [0, 0]

@@ -23,7 +23,7 @@ stroke = "line"
 stroke_width = "detail"
 size = 34
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the bubble's middle at [0, -30]
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the bubble's middle at [0, -30]
 
 [group.board]              # the bubble, its tail and its stitch
 joint = [0, -30]

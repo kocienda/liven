@@ -13,7 +13,7 @@ lines = "scale"
 # is under a veil of black, its shaded tone, cut on a lean. It stands true, round and uncut. Every part casts the one
 # hard shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. Each wing's outlines are written at the
+# Every number is in the cast member's own 240 × 240 box centered on the origin. Each wing's outlines are written at the
 # size they were first drawn and its part is scaled up about the shoulder, so the folded and the spread outline
 # stay the pair they were.
 # `body` holds every other part, so a gesture can lift the whole bird. A part stands at its joint: the tail at its

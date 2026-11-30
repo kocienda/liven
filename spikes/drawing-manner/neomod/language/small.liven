@@ -30,24 +30,24 @@ at = [80, 30]
 
 [[shape]]
 each = "cast"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 138", 120]
 size = 64
 
 [[shape]]
 each = "one"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 138", 250]
 size = 64
 
 [[shape]]
 each = "two"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 138", 370]
 size = 64
 
 [[shape]]
 each = "three"
-prop = "$item"
+cast-member = "$item"
 at = ["= 120 + i * 138", 480]
 size = 64

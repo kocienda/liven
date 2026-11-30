@@ -9,10 +9,22 @@ public struct LoadedScene {
     /// The file as written, for the later stages that edit it. A `.json` scene has none: `SceneFile` reads TOML.
     public let file: SceneFile?
     public let drawing: Drawing
+    /// What the upgrade step renamed as the file was read (`Upgrade`); empty for a file in today's names, and for a
+    /// `.json` scene, which is drawn upgraded and never written.
+    public let upgrade: Upgrade.Report
+    /// The file's text as it was read, before the step; nil where the step renamed nothing.
+    public let asRead: String?
 
-    public init(file: SceneFile?, drawing: Drawing) {
+    public init(file: SceneFile?, drawing: Drawing, upgrade: Upgrade.Report = Upgrade.Report(), asRead: String? = nil) {
         self.file = file
         self.drawing = drawing
+        self.upgrade = upgrade
+        self.asRead = asRead
+    }
+
+    /// This scene as one the step renamed `report` in, its text `asRead` before; unchanged for an empty report.
+    public func upgraded(_ report: Upgrade.Report, asRead: String) -> LoadedScene {
+        report.isEmpty ? self : LoadedScene(file: file, drawing: drawing, upgrade: report, asRead: asRead)
     }
 }
 
@@ -23,16 +35,24 @@ public struct LoadFailure: Error, CustomStringConvertible {
 }
 
 public enum SceneLoad {
-    /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or prop file opened as a
-    /// scene is refused here, by the engine, with the key it does not know; a prop is drawn by `draw`, which knows
-    /// one from its place or its `params` (`PropFile.isProp`).
+    /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or cast member file opened as a
+    /// scene is refused here, by the engine, with the key it does not know; a cast member is drawn by `draw`, which knows
+    /// one from its place or its `params` (`CastMemberFile.isCastMember`).
     /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
     /// `cards` draws a breakdown's camera shots as cards, as the Stage shows them and an export does not.
     public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
         do {
-            let file = url.pathExtension.lowercased() == "json" ? nil : try SceneFile(contentsOf: url)
+            // The file is held in today's names (`Upgrade`), with what was renamed and its text as read; the disk
+            // is untouched until the user says so (`Upgrading`).
+            var file: SceneFile?, asRead = "", report = Upgrade.Report()
+            if url.pathExtension.lowercased() != "json" {
+                var read = try SceneFile(contentsOf: url)
+                asRead = read.text
+                report = try Upgrade.apply(&read)
+                file = read
+            }
             let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: lenient, bake: bake, cards: cards)
-            return .success(LoadedScene(file: file, drawing: drawing))
+            return .success(LoadedScene(file: file, drawing: drawing).upgraded(report, asRead: asRead))
         } catch {
             return .failure(LoadFailure("\(error)"))
         }
@@ -47,14 +67,14 @@ public enum SceneLoad {
     }
 
     /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
-    /// With a `picture`, the scene as it stands in that state, with no timing. A prop file is drawn standing alone,
+    /// With a `picture`, the scene as it stands in that state, with no timing. A cast member file is drawn standing alone,
     /// as `liven check` draws one, in the built-in look or the style it is given; it has no states for a `picture`.
     public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
-            if PropFile.isProp(url) {
+            if CastMemberFile.isCastMember(url) {
                 if picture != nil { return .failure(LoadFailure("a cast member has no states")) }
-                let drawing = try loadDrawing(prop: url, text: file.text, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bake: bake)
+                let drawing = try loadDrawing(castMember: url, text: file.text, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bake: bake)
                 return .success(LoadedScene(file: file, drawing: drawing))
             }
             let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake, cards: cards)
@@ -73,7 +93,7 @@ public enum SceneLoad {
 
 /// What a scene is opened with beside itself: the styles folder a style is looked up in (none gives the built-in
 /// look, and any other style is refused by name), and the `.bind.json` its cells and capture come from, which need
-/// not be there yet. Props are always `props/` beside the scene, the engine's default: a prop taken from the library
+/// not be there yet. Cast members are always `props/` beside the scene, the engine's default: a cast member taken from the library
 /// is copied there.
 public struct OpenOptions: Equatable {
     public var styles: URL?

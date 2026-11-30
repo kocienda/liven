@@ -130,9 +130,9 @@ public enum Acting {
         public var id: String { act + (index.map { "#\($0)" } ?? "") }
     }
 
-    /// Whether a thing takes a group's acts: a `[group.<name>]`, or a prop's use, which is a group the prop made.
+    /// Whether a thing takes a group's acts: a `[group.<name>]`, or a cast member's use, which is a group the cast member made.
     public static func isGroup(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
-        ShapeList.isGroup(thing) || file.value(at: thing + "prop") != nil
+        ShapeList.isGroup(thing) || file.value(at: thing + "cast-member") != nil
     }
 
     /// Where a key of the thing is read, and the template that gives it where the thing does not say it.

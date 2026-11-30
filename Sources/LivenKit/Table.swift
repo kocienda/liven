@@ -126,14 +126,14 @@ enum Templates {
     }
 
     /// The `[[shape]]` entries with each casting merged in: an entry whose `like` resolves to a template holding
-    /// `prop`, or that writes `prop` itself beside `like`, is a cast use, so the template is laid under it before
-    /// props are expanded, the entry's own keys winning and its `with` merged table into table. Every other entry is
+    /// `cast-member`, or that writes `cast-member` itself beside `like`, is a cast use, so the template is laid under it before
+    /// cast members are expanded, the entry's own keys winning and its `with` merged table into table. Every other entry is
     /// left as it is, its template merged later as a shape's is. A `like` that names no template is refused.
     static func castings(_ entries: [Table], templates: Table?) throws -> [Table] {
         try entries.map { entry in
             guard let like = try entry.string("like") else { return entry }
             let base = try resolve(like, in: templates) { LivenError("\(entry.here("like")) names the template `\(like)`, which `[template]` does not have") }
-            guard base["prop"] != nil || entry.has("prop") else { return entry }
+            guard base["cast-member"] != nil || entry.has("cast-member") else { return entry }
             var merged = deepMerge(base, entry.values)
             merged["like"] = nil
             return Table(merged, path: entry.path, written: entry.written)

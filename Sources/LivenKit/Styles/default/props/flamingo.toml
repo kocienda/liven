@@ -10,7 +10,7 @@ lines = "scale"
 # bent down and tipped in graphite; one leg standing and the other folded at the knee. The face is plain but
 # present: an eye under a short brow.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift the whole bird. A part stands at its joint: the legs at the hips under the belly, both wings at
 # the shoulder, the head at the neck's foot in the body, so the whole neck lifts the head, the eyes on the head, and
 # the lower half of the beak (`mouth`), with its graphite tip, at the gape, so it opens and the upper half stays. The

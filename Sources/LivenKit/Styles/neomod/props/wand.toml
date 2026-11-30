@@ -8,7 +8,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part in the prop's own space
+[template.piece]           # a part in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -24,7 +24,7 @@ like = "piece"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole wand, jointed at the stick's lower end
 joint = [-84, 84]

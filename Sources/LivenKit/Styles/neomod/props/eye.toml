@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part in the prop's own space
+[template.piece]           # a part in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -25,7 +25,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#d8fff9"], [0.55, "#3fd0c2"], [1, "#1f9a8e"]], radial = true }
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the almond and its white
 joint = [0, 0]

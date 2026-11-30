@@ -12,7 +12,7 @@ box = [200, 200]
 d = "M 100 0 Q 118 82 200 100 Q 118 118 100 200 Q 82 118 0 100 Q 82 82 100 0 Z"
 shadow = false
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the large star
 joint = [-22, 18]

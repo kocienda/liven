@@ -73,7 +73,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f0533a66"], [1, "#f0533a00"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.stand]              # the yoke, the stem and the base, about the foot of the stem
 joint = [0, 88]

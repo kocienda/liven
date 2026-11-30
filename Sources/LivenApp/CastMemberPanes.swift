@@ -1,6 +1,6 @@
-// What the inspector shows in a prop's window and not in a scene's (`PropDocument`). With nothing selected, Params:
-// each name the prop declares with its default, Rename… and Remove beside it, and Add under them. Rename… rewrites
-// the prop and every use of it that sets the param, in the scenes of its folder (`ParamRename`). With a shape selected, a
+// What the inspector shows in a cast member's window and not in a scene's (`CastMemberDocument`). With nothing selected, Params:
+// each name the cast member declares with its default, Rename… and Remove beside it, and Add under them. Rename… rewrites
+// the cast member and every use of it that sets the param, in the scenes of its folder (`ParamRename`). With a shape selected, a
 // field whose value is written with a `$` shows that value under a menu of the params, to bind it to another or to
 // release it to a plain value; and under the fields one pull-down binds any of them to a param.
 
@@ -8,11 +8,11 @@ import AppKit
 import LivenAppCore
 import LivenKit
 
-@MainActor enum PropParamsPane {
+@MainActor enum CastMemberParamsPane {
     /// The names the pane is built for, its params', its forms' and the form shown, the last two marked: it is built again
     /// when they change.
     static func names(_ document: Document) -> [String] {
-        (document.scene?.file.map { Params.declared(in: $0).map(\.name) + PropDocument.forms(in: $0).map { "form \($0)" } } ?? []) + ["shown \(document.look.form)"]
+        (document.scene?.file.map { Params.declared(in: $0).map(\.name) + CastMemberDocument.forms(in: $0).map { "form \($0)" } } ?? []) + ["shown \(document.look.form)"]
     }
 
     static func panes(_ ctx: Inspecting, why: String?) -> [NSView] {
@@ -23,17 +23,17 @@ import LivenKit
             let entry: NSView = Params.colors(for: param, in: ctx.env?.style).map { roles in
                 // A color default is chosen as a use's color is, from the same pop-up.
                 let pop = ColorChoice(width: 80, style: { [weak ctx] in ctx?.env?.style }, roles: { roles }, get: fallback,
-                                      set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
+                                      set: { [weak ctx] in ctx?.edit(CastMemberDocument.setDefault(name, to: $0)) })
                 pop.setAccessibilityLabel("\(name)'s default")
                 return pop
             } ?? TextEntry(width: 80, get: { [weak ctx] in
                 ctx?.file.flatMap { file in Params.declared(in: file).first { $0.name == name }?.fallback } ?? ""
-            }, set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
+            }, set: { [weak ctx] in ctx?.edit(CastMemberDocument.setDefault(name, to: $0)) })
             entry.setAccessibilityLabel("\(name)'s default")
             let rename = LiveButton("…", enabled: { writable }) { [weak ctx] in ctx?.document?.renameParam(name) }
             rename.toolTip = "Rename the param `\(name)` in the cast member and in every scene of its folder that sets it"
             rename.setAccessibilityLabel("Rename \(name)")
-            let remove = LiveButton("−", enabled: { writable }) { [weak ctx] in ctx?.edit(PropDocument.removeParam(name)) }
+            let remove = LiveButton("−", enabled: { writable }) { [weak ctx] in ctx?.edit(CastMemberDocument.removeParam(name)) }
             remove.toolTip = "Remove the param `\(name)`, once no value uses it"
             remove.setAccessibilityLabel("Remove \(name)")
             let pair = NSStackView(views: [entry, sized(rename, 24, nil), sized(remove, 28, nil)])
@@ -52,11 +52,11 @@ import LivenKit
         let newName = field("name", 84), newDefault = field("default", 84)
         let add = LiveButton("Add", enabled: { writable }) { [weak ctx, weak newName, weak newDefault] in
             guard let ctx, let newName, let newDefault else { return }
-            guard PropDocument.paramName(newName.stringValue) != nil else {
+            guard CastMemberDocument.paramName(newName.stringValue) != nil else {
                 NSSound.beep()
                 return
             }
-            let edit = PropDocument.addParam(newName.stringValue, default: newDefault.stringValue)
+            let edit = CastMemberDocument.addParam(newName.stringValue, default: newDefault.stringValue)
             newName.stringValue = ""
             newDefault.stringValue = ""
             ctx.edit(edit)
@@ -75,30 +75,30 @@ import LivenKit
         return panes
     }
 
-    /// View: the ground the prop is drawn on and the form it is shown in, neither of which writes to the prop
-    /// (`PropDocument.Look`). It stays live while the prop cannot be written, since it only looks.
+    /// View: the ground the cast member is drawn on and the form it is shown in, neither of which writes to the cast member
+    /// (`CastMemberDocument.Look`). It stays live while the cast member cannot be written, since it only looks.
     private static func view(_ ctx: Inspecting) -> NSView? {
-        guard let document = ctx.document, let setting = document.prop else { return nil }
+        guard let document = ctx.document, let setting = document.castMember else { return nil }
         var rows: [NSView] = []
-        if PropDocument.grounds(in: setting) != nil {
+        if CastMemberDocument.grounds(in: setting) != nil {
             let light = Segments(["Day", "Night"], get: { [weak document] in
-                guard let document, let setting = document.prop else { return 0 }
-                return PropDocument.isNight(document.look, in: setting) ? 1 : 0
+                guard let document, let setting = document.castMember else { return 0 }
+                return CastMemberDocument.isNight(document.look, in: setting) ? 1 : 0
             }, set: { [weak document] segment in
-                guard let document, let setting = document.prop, PropDocument.isNight(document.look, in: setting) != (segment == 1) else { return }
-                document.show(PropDocument.switched(document.look, in: setting))
+                guard let document, let setting = document.castMember, CastMemberDocument.isNight(document.look, in: setting) != (segment == 1) else { return }
+                document.show(CastMemberDocument.switched(document.look, in: setting))
             })
             light.setAccessibilityLabel("Day and Night")
             light.toolTip = "Draw the cast member on the day or the night ground (⌥⌘N); its file is not changed"
             rows.append(LabelRow("Light", sized(light, 140, nil)))
         }
-        let has = ctx.file.map(PropDocument.forms(in:)) ?? [PropDocument.full]
-        let choices = PropDocument.formChoices
+        let has = ctx.file.map(CastMemberDocument.forms(in:)) ?? [CastMemberDocument.full]
+        let choices = CastMemberDocument.formChoices
         let form = Segments(choices.map { $0.prefix(1).uppercased() + $0.dropFirst() }, get: { [weak document] in
-            choices.firstIndex(of: document?.look.form ?? PropDocument.full) ?? 0
+            choices.firstIndex(of: document?.look.form ?? CastMemberDocument.full) ?? 0
         }, set: { [weak document, weak ctx] segment in
             guard let document, let file = ctx?.file else { return }
-            document.show(PropDocument.showing(choices[segment], document.look, in: file))
+            document.show(CastMemberDocument.showing(choices[segment], document.look, in: file))
         })
         for (i, choice) in choices.enumerated() { form.setEnabled(has.contains(choice), forSegment: i) }
         form.setAccessibilityLabel("Form")
@@ -109,7 +109,7 @@ import LivenKit
     }
 }
 
-/// A field's rows in a prop's window: the field's own control while its value is plain, and while a param holds
+/// A field's rows in a cast member's window: the field's own control while its value is plain, and while a param holds
 /// it, the value as written under a menu of the params and Release.
 final class HeldRow: NSStackView, Refreshing {
     private let field: ShapeField
@@ -134,13 +134,13 @@ final class HeldRow: NSStackView, Refreshing {
 
     func refresh() {
         var isHeld = false
-        if let ctx, let one = ctx.one, let file = ctx.file { isHeld = PropDocument.param(holding: field.key, of: one, in: file) != nil }
+        if let ctx, let one = ctx.one, let file = ctx.file { isHeld = CastMemberDocument.param(holding: field.key, of: one, in: file) != nil }
         plain.forEach { if $0.isHidden != isHeld { $0.isHidden = isHeld } }
         if held.isHidden == isHeld { held.isHidden = !isHeld }
     }
 }
 
-/// A pull-down of the prop's params. Made for one field a param holds, its title is the value as written and its
+/// A pull-down of the cast member's params. Made for one field a param holds, its title is the value as written and its
 /// menu binds the field to a param or releases it; made for a kind's fields, it is titled "Bind Field" and its menu
 /// has each field with the params under it.
 final class ParamPull: NSPopUpButton, Refreshing, NSMenuDelegate {
@@ -183,7 +183,7 @@ final class ParamPull: NSPopUpButton, Refreshing, NSMenuDelegate {
 
     private func param(_ field: ShapeField) -> String? {
         guard let ctx, let one = ctx.one, let file = ctx.file else { return nil }
-        return PropDocument.param(holding: field.key, of: one, in: file)
+        return CastMemberDocument.param(holding: field.key, of: one, in: file)
     }
 
     private var heading: String { holding ? FieldValue.text(written(fields[0])) : "Bind Field" }
@@ -239,11 +239,11 @@ final class ParamPull: NSPopUpButton, Refreshing, NSMenuDelegate {
 
     @objc private func bind(_ sender: NSMenuItem) {
         guard let ctx, let one = ctx.one, let said = sender.representedObject as? [String], said.count == 3 else { return }
-        ctx.edit(PropDocument.bind(said[0], named: said[1], to: said[2], of: one))
+        ctx.edit(CastMemberDocument.bind(said[0], named: said[1], to: said[2], of: one))
     }
 
     @objc private func release(_ sender: NSMenuItem) {
         guard let ctx, let one = ctx.one, let said = sender.representedObject as? [String], said.count == 2 else { return }
-        ctx.edit(PropDocument.release(said[0], named: said[1], of: one))
+        ctx.edit(CastMemberDocument.release(said[0], named: said[1], of: one))
     }
 }

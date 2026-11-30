@@ -1,33 +1,33 @@
-// A prop file as a document. It is drawn standing alone (`loadDrawing(prop:)`), in the scene it was opened from or
+// A cast member file as a document. It is drawn standing alone (`loadDrawing(castMember:)`), in the scene it was opened from or
 // with nothing round it, and edited through `SceneFile` and the one edit path as a scene is: its shapes have their
-// own addresses there, and a place is measured from the layout's `origin`. What is the prop's own is here:
+// own addresses there, and a place is measured from the layout's `origin`. What is the cast member's own is here:
 //
-// - **Which file is a prop:** one opened as a prop (Edit Prop, or from the library panel), one in a folder named
+// - **Which file is a cast member:** one opened as a cast member (Edit Cast Member, or from the library panel), one in a folder named
 //   `props`, or one with `[params]`. A file of bare `[[shape]]` entries opened from the Finder is a scene, which it
 //   also is.
 // - **Params:** each name with its default. One is added with a default, its default is changed, and it is removed
-//   only once no `$name` uses it. Rename… rewrites the prop and every use that sets the param, as one change across
-//   files (`ParamRename`): `$old` becomes `$new` wherever the prop uses it, and the `with` key is renamed in each
-//   use in the scenes of the prop's folder and, for the library's prop, its templates. Scenes elsewhere hold their
-//   own copy of the prop and are not changed.
+//   only once no `$name` uses it. Rename… rewrites the cast member and every use that sets the param, as one change across
+//   files (`ParamRename`): `$old` becomes `$new` wherever the cast member uses it, and the `with` key is renamed in each
+//   use in the scenes of the cast member's folder and, for the library's cast member, its templates. Scenes elsewhere hold their
+//   own copy of the cast member and are not changed.
 // - **A value written with a `$`** is the param's, not a plain value: a field shows the param's name, can be bound
 //   to a param or released to the param's default, and a drag on it is refused, saying which param holds it.
-// - **What a prop's shape may not say is not offered:** no `tuck` in Add Act, no Prop in Insert, and neither
+// - **What a cast member's shape may not say is not offered:** no `tuck` in Add Act, no Cast Member in Insert, and neither
 //   writes an `end`, which is the scene's.
-// - **Who uses it:** the scenes of the prop's folder that have a use of it.
+// - **Who uses it:** the scenes of the cast member's folder that have a use of it.
 
 import Foundation
 import LivenKit
 
-public enum PropDocument {
-    /// Whether the file at `url` is opened as a prop. `asProp` is true when it was opened by Edit Prop or from the
+public enum CastMemberDocument {
+    /// Whether the file at `url` is opened as a cast member. `asCastMember` is true when it was opened by Edit Cast Member or from the
     /// library panel.
-    public static func isProp(_ url: URL, asProp: Bool = false) -> Bool {
+    public static func isCastMember(_ url: URL, asCastMember: Bool = false) -> Bool {
         guard url.pathExtension.lowercased() == "toml" else { return false }
-        return asProp || PropFile.isProp(url)
+        return asCastMember || CastMemberFile.isCastMember(url)
     }
 
-    /// What stands round a prop while it is drawn: the scene it was opened from and which use of it there, or
+    /// What stands round a cast member while it is drawn: the scene it was opened from and which use of it there, or
     /// nothing, where styles are looked up, and the library's behaviors and shared programs.
     public struct Setting: Equatable {
         public var scene: URL?
@@ -44,17 +44,23 @@ public enum PropDocument {
             self.bingo = bingo
         }
 
-        /// The files besides the prop's own that a change to should draw it again.
+        /// The files besides the cast member's own that a change to should draw it again.
         public var watched: [URL] { scene.map { [$0] } ?? [] }
     }
 
-    /// The prop at `url` read and drawn, on the ground and in the form `look` says.
+    /// The cast member at `url` read and drawn, on the ground and in the form `look` says.
     public static func open(_ url: URL, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        do { return draw(try SceneFile(contentsOf: url), in: setting, look: look, bake: bake) }
+        do {
+            // Read through the upgrade step, as a scene is: the file in today's names, with what was renamed.
+            var file = try SceneFile(contentsOf: url)
+            let asRead = file.text
+            let report = try Upgrade.apply(&file)
+            return draw(file, in: setting, look: look, bake: bake).map { $0.upgraded(report, asRead: asRead) }
+        }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
-    /// A prop file in hand, edited and perhaps not yet saved, drawn from its own place. Where the scene it was
+    /// A cast member file in hand, edited and perhaps not yet saved, drawn from its own place. Where the scene it was
     /// opened from no longer has the use it was opened by, it is drawn with that scene's first use of it; where
     /// the scene no longer reads, with nothing round it. `look` chooses the ground and the form, and writes nothing.
     public static func draw(_ file: SceneFile, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
@@ -62,7 +68,7 @@ public enum PropDocument {
         let size = size(of: look.form, in: file)
         func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
             let style = style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
-            return LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
+            return LoadedScene(file: file, drawing: try loadDrawing(castMember: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
                                                                     behaviors: setting.behaviors, bingo: setting.bingo, size: size, bake: bake))
         }
         do {
@@ -86,45 +92,45 @@ public enum PropDocument {
 
     // MARK: How the canvas looks at it
 
-    /// How a prop document's canvas looks at the prop, which writes nothing to the prop file: the ground it is drawn
+    /// How a cast member document's canvas looks at the cast member, which writes nothing to the cast member file: the ground it is drawn
     /// on and the form it is drawn in, kept by the document for the session.
     public struct Look: Equatable {
         /// True for the night ground and false for the day; nil for the ground the setting draws on, which is the
-        /// scene's own style, or the fallback manner's day for a prop standing alone.
+        /// scene's own style, or the fallback manner's day for a cast member standing alone.
         public var night: Bool?
-        /// The form drawn: `full`, the prop at its own height, or the name of one of its `[form.<name>]` tables.
+        /// The form drawn: `full`, the cast member at its own height, or the name of one of its `[form.<name>]` tables.
         public var form: String
 
-        public init(night: Bool? = nil, form: String = PropDocument.full) {
+        public init(night: Bool? = nil, form: String = CastMemberDocument.full) {
             self.night = night
             self.form = form
         }
 
         /// Whether the canvas may be edited: only the full form is, since a smaller form's shapes are its own.
-        public var editable: Bool { form == PropDocument.full }
+        public var editable: Bool { form == CastMemberDocument.full }
     }
 
-    /// The full form's name: the prop's own shapes at its own height.
+    /// The full form's name: the cast member's own shapes at its own height.
     public static let full = "full"
-    /// The forms the Form control offers, in its order, each enabled where the prop has it.
+    /// The forms the Form control offers, in its order, each enabled where the cast member has it.
     public static let formChoices = [full, "small", "mark"]
 
-    /// The forms the prop has: `full`, then each `[form.<name>]` by name, from the largest to the smallest.
+    /// The forms the cast member has: `full`, then each `[form.<name>]` by name, from the largest to the smallest.
     public static func forms(in file: SceneFile) -> [String] {
-        [full] + ((try? PropFile(name: "prop", text: file.text).forms) ?? []).sorted { $0.height > $1.height }.map(\.name)
+        [full] + ((try? CastMemberFile(name: "member", text: file.text).forms) ?? []).sorted { $0.height > $1.height }.map(\.name)
     }
 
-    /// The use's size a form is drawn at: the size at which the prop chooses it and draws it at its own height.
-    /// Nil for the full form, which a use of no size draws, and for a form the prop does not have.
+    /// The use's size a form is drawn at: the size at which the cast member chooses it and draws it at its own height.
+    /// Nil for the full form, which a use of no size draws, and for a form the cast member does not have.
     public static func size(of form: String, in file: SceneFile) -> Double? {
         guard form != full else { return nil }
-        return ((try? PropFile(name: "prop", text: file.text).forms) ?? []).first { $0.name == form }?.shown
+        return ((try? CastMemberFile(name: "member", text: file.text).forms) ?? []).first { $0.name == form }?.shown
     }
 
-    /// The ground's two halves: the fallback manner's day and night for a prop standing alone (`Manner.fallback`), or
+    /// The ground's two halves: the fallback manner's day and night for a cast member standing alone (`Manner.fallback`), or
     /// the style of the scene it was opened from and that style's twin. Nil for a scene whose style names no twin
-    /// that can be found, and for a prop standing alone where no manner is found or the manner has one look, as
-    /// Tooled's has: there the prop is drawn on that look's one ground, with nothing to switch to.
+    /// that can be found, and for a cast member standing alone where no manner is found or the manner has one look, as
+    /// Tooled's has: there the cast member is drawn on that look's one ground, with nothing to switch to.
     public static func grounds(in setting: Setting) -> Styling.Twins? {
         guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
             guard let manner = Manner.fallback, manner.twoGrounds else { return nil }
@@ -148,7 +154,7 @@ public enum PropDocument {
         return next
     }
 
-    /// The look showing `form`; as it was for a form the prop does not have.
+    /// The look showing `form`; as it was for a form the cast member does not have.
     public static func showing(_ form: String, _ look: Look, in file: SceneFile) -> Look {
         guard forms(in: file).contains(form) else { return look }
         var next = look
@@ -156,8 +162,8 @@ public enum PropDocument {
         return next
     }
 
-    /// The style the prop is drawn in for `look`: nil for the scene's own, its twin's name where the night or the
-    /// day asked for is the other half, and the fallback manner's day or night for a prop standing alone. A twin the scene names
+    /// The style the cast member is drawn in for `look`: nil for the scene's own, its twin's name where the night or the
+    /// day asked for is the other half, and the fallback manner's day or night for a cast member standing alone. A twin the scene names
     /// by a path is given from the scene's folder, since the drawing then reads it by that name alone.
     public static func style(_ look: Look, in setting: Setting) -> String? {
         guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
@@ -178,7 +184,7 @@ public enum PropDocument {
         return s
     }
 
-    /// The names a prop file declares.
+    /// The names a cast member file declares.
     static func names(in file: SceneFile) -> [String] {
         ((file.value(at: "params") as? [String: Any]) ?? [:]).keys.sorted()
     }
@@ -218,7 +224,7 @@ public enum PropDocument {
         return []
     }
 
-    /// Where a prop file's templates and shapes use the param `name`: each place as the file addresses it
+    /// Where a cast member file's templates and shapes use the param `name`: each place as the file addresses it
     /// (`shape[5].appear.at`).
     public static func uses(of name: String, in file: SceneFile) -> [String] {
         let declared = names(in: file)
@@ -238,7 +244,7 @@ public enum PropDocument {
     }
 
     /// Add: a param with its default, a number where what is typed reads as one, text otherwise, and 0 where
-    /// nothing is typed. Refused for a name that is none, or one the prop already has.
+    /// nothing is typed. Refused for a name that is none, or one the cast member already has.
     public static func addParam(_ typed: String, default value: String) -> Edit {
         Edit("Add Param") { file in
             guard let name = paramName(typed) else { throw Placing.Refusal(message: "A param's name is a letter or `_`, then letters, digits and `_`.") }
@@ -277,7 +283,7 @@ public enum PropDocument {
         params(in: FieldValue.written(key, of: thing, in: file), declared: names(in: file)).first
     }
 
-    /// A field bound to a param: the key written as `"$name"` on the thing. Refused for a name the prop does not
+    /// A field bound to a param: the key written as `"$name"` on the thing. Refused for a name the cast member does not
     /// declare.
     public static func bind(_ key: String, named label: String, to name: String, of thing: SceneFile.Address) -> Edit {
         Edit(label, needs: [thing]) { file in
@@ -314,23 +320,23 @@ public enum PropDocument {
 
     // MARK: What is offered
 
-    /// The acts a prop's shape may be given and does not have: a shape's, without `tuck`, which goes to a cell of
+    /// The acts a cast member's shape may be given and does not have: a shape's, without `tuck`, which goes to a cell of
     /// a scene's picture.
     public static func addable(to shape: SceneFile.Address, in file: SceneFile) -> [String] {
-        // A prop's uses of named moves are written in its text: a move from a library would not travel with it.
+        // A cast member's uses of named moves are written in its text: a move from a library would not travel with it.
         Acting.addable(to: shape, in: file, cells: []).filter { $0 != "enter" && $0 != "leave" }
     }
 
-    /// Add Act in a prop: the act at a time, and no `end`, which is the scene's to say.
+    /// Add Act in a cast member: the act at a time, and no `end`, which is the scene's to say.
     public static func add(_ act: String, to shape: SceneFile.Address, at time: Double) -> Edit {
         Acting.add(act, to: shape, at: time, cells: [], end: nil)
     }
 
-    /// Insert offers every kind of shape in a prop, and no Prop: a prop file holds no other.
-    public static let insertsProps = false
+    /// Insert offers every kind of shape in a cast member, and no Cast Member: a cast member file holds no other.
+    public static let insertsCastMembers = false
 
-    /// Insert in a prop: a new shape of `kind`, appended last, standing at the frame's center as the prop is drawn
-    /// now, which it writes in the prop's space; no `end`. Nil where `Inserting.keys` gives none.
+    /// Insert in a cast member: a new shape of `kind`, appended last, standing at the frame's center as the cast member is drawn
+    /// now, which it writes in the cast member's space; no `end`. Nil where `Inserting.keys` gives none.
     public static func insert(_ kind: String, in file: SceneFile, layout: SceneLayout, given: Inserting.Given = Inserting.Given()) -> (Edit, SceneFile.Address)? {
         guard var keys = Inserting.keys(of: kind, width: layout.width, height: layout.height, given: given) else { return nil }
         let o = layout.origin
@@ -347,27 +353,27 @@ public enum PropDocument {
 
     // MARK: Who uses it
 
-    /// The scenes of a prop's folder that use it: for a prop in a folder named `props`, the scenes beside that
-    /// folder, which is where the engine finds it; for any other, the scenes beside the prop itself.
-    public static func scenes(using prop: URL) -> [URL] {
-        let name = prop.deletingPathExtension().lastPathComponent
-        let own = prop.deletingLastPathComponent()
+    /// The scenes of a cast member's folder that use it: for a cast member in a folder named `props`, the scenes beside that
+    /// folder, which is where the engine finds it; for any other, the scenes beside the cast member itself.
+    public static func scenes(using castMember: URL) -> [URL] {
+        let name = castMember.deletingPathExtension().lastPathComponent
+        let own = castMember.deletingLastPathComponent()
         let folder = own.lastPathComponent == "props" ? own.deletingLastPathComponent() : own
         return Library.files(in: folder, extensions: Set(SceneFiles.extensions)).filter { file in
-            guard file.standardizedFileURL != prop.standardizedFileURL, FolderExport.notAScene(file) == nil else { return false }
+            guard file.standardizedFileURL != castMember.standardizedFileURL, FolderExport.notAScene(file) == nil else { return false }
             let values: [String: Any]?
             if file.pathExtension == "json" {
-                values = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
+                values = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]).map(Upgrading.values)
             } else {
-                values = (try? SceneFile(contentsOf: file))?.values
+                values = (try? SceneFile(contentsOf: file)).map(Upgrading.values(of:))
             }
-            return ((values?["shape"] as? [[String: Any]]) ?? []).contains { $0["prop"] as? String == name }
+            return ((values?["shape"] as? [[String: Any]]) ?? []).contains { $0["cast-member"] as? String == name }
         }
     }
 
-    /// The window's subtitle: that it is a prop, and how many scenes of its folder use it.
-    public static func subtitle(for prop: URL) -> String {
-        let count = scenes(using: prop).count
+    /// The window's subtitle: that it is a cast member, and how many scenes of its folder use it.
+    public static func subtitle(for castMember: URL) -> String {
+        let count = scenes(using: castMember).count
         switch count {
         case 0: return "Cast Member · no scene of its folder places it"
         case 1: return "Cast Member · placed in 1 scene of its folder"

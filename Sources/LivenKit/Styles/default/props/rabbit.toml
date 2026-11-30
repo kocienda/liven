@@ -11,7 +11,7 @@ lines = "scale"
 # far ear are graphite, behind the body. A paper tail, a puff at the rump, is the one accent. The face is plain
 # but present: a graphite eye and nose.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the rabbit, so a crouch squashes it onto its feet without lifting them. Each
 # hind leg turns at the haunch and its shin at the hock, the long foot on the shin, as the wallaby's do, and each
 # front leg turns at the shoulder; the tail turns at the rump, the head at the neck, the ears on the head.

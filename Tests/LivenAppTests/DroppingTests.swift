@@ -125,44 +125,44 @@ final class DroppingTests: XCTestCase {
         return (file, step)
     }
 
-    // MARK: A dropped prop
+    // MARK: A dropped cast member
 
-    func testADroppedPropIsOneUseAppendedLastWhereItWasDropped() throws {
+    func testADroppedCastMemberIsOneUseAppendedLastWhereItWasDropped() throws {
         try write("size = [600, 400]\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [300, 200]\nsize = [100, 100]\n", to: scene)
         try write(dot, to: Library.propsFolder(of: scene).appendingPathComponent("dot.toml"))
-        let prop = Library.propsFolder(of: scene).appendingPathComponent("dot.toml")
-        XCTAssertNil(try Dropping.motion(of: prop, in: scene, styles: nil))
+        let castMember = Library.propsFolder(of: scene).appendingPathComponent("dot.toml")
+        XCTAssertNil(try Dropping.motion(of: castMember, in: scene, styles: nil))
 
         let held = try SceneFile(contentsOf: scene)
         let (edit, address) = Dropping.use(of: "dot", at: (x: 120.4, y: 310.6), in: held, until: 0, frames: 1, still: true, motion: nil)
         XCTAssertEqual(edit.name, "Insert Cast Member")
         XCTAssertEqual(address, "shape[1]")
         let saved = try perform(edit)
-        XCTAssertEqual(saved.file.text, held.text + "\n[[shape]]\nprop = \"dot\"\nat = [120, 311]\n")
-        // A still the prop leaves a still is given no `end`.
+        XCTAssertEqual(saved.file.text, held.text + "\n[[shape]]\ncast-member = \"dot\"\nat = [120, 311]\n")
+        // A still the cast member leaves a still is given no `end`.
         XCTAssertNil(saved.file.value(at: "end"))
         XCTAssertEqual(saved.step.before, held.text)
     }
 
-    func testADroppedPropThatMovesGivesAStillAnEndLongEnoughForIt() throws {
+    func testADroppedCastMemberThatMovesGivesAStillAnEndLongEnoughForIt() throws {
         try write("size = [600, 400]\n", to: scene)
-        let prop = Library.propsFolder(of: scene).appendingPathComponent("flier.toml")
-        try write(flier, to: prop)
-        let motion = try XCTUnwrap(try Dropping.motion(of: prop, in: scene, styles: nil))
+        let castMember = Library.propsFolder(of: scene).appendingPathComponent("flier.toml")
+        try write(flier, to: castMember)
+        let motion = try XCTUnwrap(try Dropping.motion(of: castMember, in: scene, styles: nil))
         XCTAssertEqual(motion, 6, accuracy: 0.001)
 
         let (edit, _) = Dropping.use(of: "flier", at: (x: 300, y: 200), in: try SceneFile(contentsOf: scene), until: 0, frames: 1, still: true, motion: motion)
         let saved = try perform(edit)
         XCTAssertEqual(saved.file.value(at: "end") as? Int, 6)
 
-        // A prop in which something stands and moves for less is given Insert's 4 seconds.
+        // A cast member in which something stands and moves for less is given Insert's 4 seconds.
         let (short, _) = Dropping.use(of: "flier", at: (x: 300, y: 200), in: try SceneFile(text: "size = [600, 400]\n"), until: 0, frames: 1, still: true, motion: 0.5)
         var file = try SceneFile(text: "size = [600, 400]\n")
         try short.make(&file)
         XCTAssertEqual(file.value(at: "end") as? Int, 4)
     }
 
-    func testADroppedPropInASceneThatMovesWritesTheScenesLengthWhereItHasNoEnd() throws {
+    func testADroppedCastMemberInASceneThatMovesWritesTheScenesLengthWhereItHasNoEnd() throws {
         // Every shape leaves, so the scene needs no `end`; a use that never leaves makes it need one.
         try write("size = [600, 400]\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [300, 200]\nsize = [100, 100]\nexit = { at = 2, by = [0, -600], dur = 0.5 }\n", to: scene)
         try write(dot, to: Library.propsFolder(of: scene).appendingPathComponent("dot.toml"))
@@ -180,19 +180,19 @@ final class DroppingTests: XCTestCase {
 
     // MARK: What a dropped file is
 
-    func testADroppedFileIsAPropAStyleOrRefused() throws {
+    func testADroppedFileIsACastMemberAStyleOrRefused() throws {
         let style = library.folder(.styles).appendingPathComponent("paper.toml")
         try write(paper, to: style)
         XCTAssertEqual(Dropping.read(style, library: library), .style(style))
-        XCTAssertEqual(Dropping.read(phone, library: library), .prop(phone))
+        XCTAssertEqual(Dropping.read(phone, library: library), .castMember(phone))
 
-        // Bare shapes are a prop wherever they are; a file in a `props` folder that is none says why.
+        // Bare shapes are a cast member wherever they are; a file in a `props` folder that is none says why.
         let bare = scratch.appendingPathComponent("loose/dot.toml")
         try write(dot, to: bare)
-        XCTAssertEqual(Dropping.read(bare, library: nil), .prop(bare))
+        XCTAssertEqual(Dropping.read(bare, library: nil), .castMember(bare))
         let wrong = scratch.appendingPathComponent("props/wrong.toml")
         try write("size = [10, 10]\n", to: wrong)
-        guard case .refused(let why) = Dropping.read(wrong, library: nil) else { return XCTFail("a scene in props/ read as a prop") }
+        guard case .refused(let why) = Dropping.read(wrong, library: nil) else { return XCTFail("a scene in props/ read as a cast member") }
         XCTAssertTrue(why.contains("`size` is not a key here"), why)
 
         // A template, and any other scene, points at New from Template.
@@ -212,7 +212,7 @@ final class DroppingTests: XCTestCase {
         XCTAssertEqual(Dropping.read(notes, library: library), .refused("notes.txt is not a cast member or a style: each is a `.toml` file."))
         let empty = scratch.appendingPathComponent("empty.toml")
         try write("", to: empty)
-        XCTAssertEqual(Dropping.read(empty, library: library), .prop(empty))
+        XCTAssertEqual(Dropping.read(empty, library: library), .castMember(empty))
     }
 
     // MARK: A dropped style
@@ -273,15 +273,15 @@ final class DroppingTests: XCTestCase {
 
     // MARK: Templates
 
-    /// A library with the `paper` style, the example phone as the prop `pager` (a name no built-in member has, so a
-    /// template without it misses it), a prop with a picture, and a template that uses them all.
+    /// A library with the `paper` style, the example phone as the cast member `pager` (a name no built-in member has, so a
+    /// template without it misses it), a cast member with a picture, and a template that uses them all.
     func makeTemplate() throws -> URL {
         try write(paper, to: library.folder(.styles).appendingPathComponent("paper.toml"))
         try FileManager.default.createDirectory(at: library.folder(.props), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: phone, to: library.folder(.props).appendingPathComponent("pager.toml"))
         try write(dot, to: library.folder(.props).appendingPathComponent("dot.toml"))
         let template = library.folder(.templates).appendingPathComponent("card.toml")
-        try write(styled + "\n[[shape]]\nprop = \"pager\"\nat = [200, 150]\n\n[[shape]]\nprop = \"dot\"\nat = [40, 40]\n\n[[shape]]\nprop = \"dot\"\nat = [360, 40]\n", to: template)
+        try write(styled + "\n[[shape]]\ncast-member = \"pager\"\nat = [200, 150]\n\n[[shape]]\ncast-member = \"dot\"\nat = [40, 40]\n\n[[shape]]\ncast-member = \"dot\"\nat = [360, 40]\n", to: template)
         return template
     }
 
@@ -321,11 +321,11 @@ final class DroppingTests: XCTestCase {
         }
     }
 
-    func testSaveAsTemplateTakesTheSceneItsPropsAndAPathNamedStyleIntoTheLibrary() throws {
-        // A project that stands alone: its style beside it, named by a path; a prop with a picture; a picture of its own.
+    func testSaveAsTemplateTakesTheSceneItsCastMembersAndAPathNamedStyleIntoTheLibrary() throws {
+        // A project that stands alone: its style beside it, named by a path; a cast member with a picture; a picture of its own.
         let project = scene.deletingLastPathComponent()
         try write(paper, to: project.appendingPathComponent("looks/paper.toml"))
-        try write(styled.replacingOccurrences(of: "name = \"paper\"", with: "name = \"looks/paper.toml\"") + "\n[[shape]]\nprop = \"dot\"\nat = [40, 40]\n", to: scene)
+        try write(styled.replacingOccurrences(of: "name = \"paper\"", with: "name = \"looks/paper.toml\"") + "\n[[shape]]\ncast-member = \"dot\"\nat = [40, 40]\n", to: scene)
         try write(dot, to: project.appendingPathComponent("props/dot.toml"))
         let before = try loadDrawing(scene: scene, lenient: false)
 
@@ -346,7 +346,7 @@ final class DroppingTests: XCTestCase {
         let drawn = try loadDrawing(scene: template, styles: library.folder(.styles), props: library.folder(.props), lenient: false)
         try assertSameFrames(before, drawn)
 
-        // Saved again it replaces nothing that differs; a different prop of the name in the library is asked about.
+        // Saved again it replaces nothing that differs; a different cast member of the name in the library is asked about.
         XCTAssertEqual(try library.saveTemplate(of: scene, named: "Card", styles: nil).differing, [])
         try write(flier, to: library.folder(.props).appendingPathComponent("dot.toml"))
         XCTAssertEqual(try library.saveTemplate(of: scene, named: "Card", styles: nil).differing, [library.folder(.props).appendingPathComponent("dot.toml")])
@@ -525,7 +525,7 @@ final class DroppingTests: XCTestCase {
         guard case .copy(let replacing) = Dropping.onPanel(outside, into: shared, part: Cast.externalPart) else { return XCTFail("it is copied over") }
         XCTAssertEqual(replacing.differing, [copy.destination])
         // A file that is not an image is not taken.
-        guard case .nothing(let why) = Dropping.onPanel(phone, into: shared, part: Cast.externalPart) else { return XCTFail("a prop is not a picture") }
+        guard case .nothing(let why) = Dropping.onPanel(phone, into: shared, part: Cast.externalPart) else { return XCTFail("a cast member is not a picture") }
         XCTAssertTrue(why.contains("is not a picture"), why)
     }
 
@@ -594,20 +594,20 @@ final class DroppingTests: XCTestCase {
         XCTAssertNoThrow(try loadDrawing(text: after, at: scene))
     }
 
-    /// On the Cast panel a drawing is a prop in that part's `props/`, beside the props it has.
-    func testOnTheCastPanelADrawingIsAPropOfThatPart() throws {
+    /// On the Cast panel a drawing is a cast member in that part's `props/`, beside the cast members it has.
+    func testOnTheCastPanelADrawingIsACastMemberOfThatPart() throws {
         let svg = scratch.appendingPathComponent("badge.svg")
         try write(badge, to: svg)
         let props = library.folder(.props)
         try write(dot, to: props.appendingPathComponent("badge.toml"))
-        guard case .prop(let text, let file, let report) = Dropping.onPanel(drawing: svg, intoProps: props, part: Cast.externalPart) else {
+        guard case .castMember(let text, let file, let report) = Dropping.onPanel(drawing: svg, intoProps: props, part: Cast.externalPart) else {
             return XCTFail("the drawing was not taken")
         }
-        XCTAssertEqual(file, props.appendingPathComponent("badge-2.toml"), "the part's own prop of that name is not replaced")
+        XCTAssertEqual(file, props.appendingPathComponent("badge-2.toml"), "the part's own cast member of that name is not replaced")
         XCTAssertEqual(report, "Imported badge.svg as the cast member `badge-2` in the External Cast: 3 shapes in a box of 100 × 100; not carried: text ×1.")
         try write(text, to: file)
-        XCTAssertEqual(try PropFile(contentsOf: file).about, "Imported from badge.svg")
-        XCTAssertNoThrow(try loadDrawing(prop: file))
+        XCTAssertEqual(try CastMemberFile(contentsOf: file).about, "Imported from badge.svg")
+        XCTAssertNoThrow(try loadDrawing(castMember: file))
         let broken = scratch.appendingPathComponent("broken.svg")
         try write("not xml", to: broken)
         guard case .nothing(let why) = Dropping.onPanel(drawing: broken, intoProps: props, part: Cast.externalPart) else { return XCTFail("a broken drawing was taken") }

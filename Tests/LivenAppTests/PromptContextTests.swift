@@ -142,9 +142,9 @@ final class PromptContextTests: XCTestCase {
             - `lake`: picture, External Cast
 
             """), text)
-        // Then the built-ins, each a prop of Built In with its note, less the `phone` the scene has its own of.
+        // Then the built-ins, each a cast member of Built In with its note, less the `phone` the scene has its own of.
         let builtIn = text.components(separatedBy: "\n").dropFirst(5)
-        XCTAssertEqual(builtIn.map { $0.components(separatedBy: ";")[0] }, BuiltInProps.names.filter { $0 != "phone" }.map { "- `\($0)`: cast member, Built-In Cast" })
+        XCTAssertEqual(builtIn.map { $0.components(separatedBy: ";")[0] }, BuiltInCastMembers.names.filter { $0 != "phone" }.map { "- `\($0)`: cast member, Built-In Cast" })
         // It goes last before the prompt, after the playhead and the selection; both connections send these lines.
         let context = PromptContext(time: 1, cast: cast)
         XCTAssertEqual(context.lines().last, cast.text)
@@ -156,15 +156,15 @@ final class PromptContextTests: XCTestCase {
         XCTAssertNil(CastList().text)
         XCTAssertEqual(PromptContext(time: 2.5).lines(), PromptContext(time: 2.5, cast: CastList()).lines())
         let nowhere = URL(fileURLWithPath: "/nowhere/card.liven")
-        XCTAssertEqual(CastList.read(scene: nowhere, library: nil).entries.map(\.part), BuiltInProps.names.map { _ in .builtIn })
+        XCTAssertEqual(CastList.read(scene: nowhere, library: nil).entries.map(\.part), BuiltInCastMembers.names.map { _ in .builtIn })
     }
 
-    /// A prop's prompt carries the cast as members to imitate, Built In among them, never as members to place in it,
+    /// A cast member's prompt carries the cast as members to imitate, Built In among them, never as members to place in it,
     /// and with no narration; a scene's says the cast is to use.
-    func testAPropsPromptCarriesTheCastToImitate() throws {
+    func testACastMembersPromptCarriesTheCastToImitate() throws {
         let cast = CastList.imitated(library: nil)
         XCTAssertTrue(cast.imitated)
-        XCTAssertEqual(cast.entries.map(\.name), BuiltInProps.names)
+        XCTAssertEqual(cast.entries.map(\.name), BuiltInCastMembers.names)
         let text = try XCTUnwrap(cast.text)
         XCTAssertTrue(text.hasPrefix("The cast, the members already drawn:"))
         XCTAssertTrue(text.contains("imitate its shape; never place it in this cast member"))
@@ -173,28 +173,28 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(CastList.read(scene: nil, library: nil).text?.hasPrefix("The cast, the cast members, pictures and fonts this scene can use by name.") == true)
         let lines = PromptContext(time: 0, cast: cast, narration: NarrationList.read(scene: nil)).lines()
         XCTAssertFalse(lines.contains { $0.contains("narration") })
-        // What goes with it never calls the prop a scene, and names no playhead for a member at rest.
+        // What goes with it never calls the cast member a scene, and names no playhead for a member at rest.
         let file = URL(fileURLWithPath: "/tmp/p/canvas-1.png")
         let shown = PromptContext(time: 0, cast: cast).lines(picture: .file(file))
         XCTAssertEqual(shown.first, "Nothing is selected on the Stage.")
         XCTAssertTrue(shown.contains("A picture of the cast member as its Stage shows it now, standing alone, is `/tmp/p/canvas-1.png`. Read it to see what the cast member draws."))
         XCTAssertTrue(PromptContext(time: 0, cast: cast).lines(picture: .attached).contains("The image is the cast member as its Stage shows it now, standing alone."))
         XCTAssertFalse(shown.contains { $0.contains("scene") || $0.contains("playhead") })
-        // A prop with acts of its own is still told where its playhead stands.
+        // A cast member with acts of its own is still told where its playhead stands.
         XCTAssertEqual(PromptContext(time: 0.5, cast: cast).lines().first, "The playhead is at 0.5 s.")
         // A scene's is as it was.
         XCTAssertEqual(PromptContext(time: 0).lines(picture: .attached), ["The playhead is at 0 s.", "Nothing is selected on the Stage.", "The image is the Stage at the playhead, drawn as the scene stands now."])
     }
 
     func testSharedPastTheLimitGoesAsNamesAndKindsAlone() {
-        let own = CastList.Entry(name: "phone", kind: .prop, part: .scene, params: ["lit = 0"], note: "an original iPhone")
+        let own = CastList.Entry(name: "phone", kind: .castMember, part: .scene, params: ["lit = 0"], note: "an original iPhone")
         let shared = (1 ... CastList.limit).map { CastList.Entry(name: "m\($0)", kind: .picture, part: .shared, note: "note \($0)") }
         // At the limit every member has its full line.
         let at = CastList([own] + shared).text!
         XCTAssertTrue(at.contains("- `m100`: picture, External Cast; note 100"))
         XCTAssertFalse(at.contains("so each is given by its name and kind alone"))
         // One more, and Shared goes short, with one line saying so; This Scene keeps its full lines.
-        let past = CastList([own] + shared + [CastList.Entry(name: "extra", kind: .prop, part: .shared, params: ["x = 1"], note: "more")]).text!
+        let past = CastList([own] + shared + [CastList.Entry(name: "extra", kind: .castMember, part: .shared, params: ["x = 1"], note: "more")]).text!
         let lines = past.components(separatedBy: "\n")
         XCTAssertEqual(lines[1], "- `phone`: cast member, Internal Cast; params lit = 0; an original iPhone")
         XCTAssertEqual(lines[2], "The External Cast has 101 members, more than 100, so each is given by its name and kind alone:")
@@ -211,14 +211,14 @@ final class PromptContextTests: XCTestCase {
         let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/tmp/pics"), manner: manner, own: false)
         let api = AnthropicAPI.system(reference: nil, manner: manner, own: false).compactMap { $0["text"] as? String }.joined()
         for said in [code, api] {
-            // One sentence through both: a member no part of the cast has is made first as a prop beside the scene,
+            // One sentence through both: a member no part of the cast has is made first as a cast member beside the scene,
             // drawn alone on its manner's one ground, and only then used and animated, never drawn as shapes in the scene.
             XCTAssertTrue(said.contains(ClaudeCode.casting(manner)), said)
             XCTAssertTrue(said.contains("make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene"))
             XCTAssertTrue(said.contains("draw it standing alone on its manner's ground, look at it"))
             XCTAssertTrue(said.contains("Only then use it in the scene by name and animate it there."))
             XCTAssertFalse(said.contains("drawn as shapes in the scene."))
-            XCTAssertTrue(said.contains("naming it in `prop`"), said)
+            XCTAssertTrue(said.contains("naming it in `cast-member`"), said)
             XCTAssertTrue(said.contains("a `picture` shape whose `path` names its file"), said)
             XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
         }
@@ -226,7 +226,7 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style default --size <px> --out /tmp/pics/<name>.png`, on its manner's one ground"), code)
         XCTAssertFalse(code.contains("default-night"))
         XCTAssertTrue(api.contains("call write_member with its name and the cast member's whole file"))
-        XCTAssertTrue(api.contains("call draw_prop with its name, which draws it on its manner's one ground, and look at it"))
+        XCTAssertTrue(api.contains("call draw_cast_member with its name, which draws it on its manner's one ground, and look at it"))
     }
 
     func testTheFrameIsScaledToAModestSize() {
@@ -300,10 +300,10 @@ final class PromptContextTests: XCTestCase {
 
     let cast = CastList([
         CastList.Entry(name: "logo", kind: .picture, part: .scene, path: "pictures/logo.png"),
-        CastList.Entry(name: "lamp", kind: .prop, part: .scene),
-        CastList.Entry(name: "lamp post", kind: .prop, part: .shared),
+        CastList.Entry(name: "lamp", kind: .castMember, part: .scene),
+        CastList.Entry(name: "lamp post", kind: .castMember, part: .shared),
         CastList.Entry(name: "logo", kind: .picture, part: .shared),
-        CastList.Entry(name: "dot", kind: .prop, part: .shared),
+        CastList.Entry(name: "dot", kind: .castMember, part: .shared),
     ])
 
     func testASentenceNamesTheMembersItsAtWordsName() {
@@ -349,13 +349,13 @@ final class PromptContextTests: XCTestCase {
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-named-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: scratch) }
         let scene = scratch.appendingPathComponent("card.liven")
-        let prop = scratch.appendingPathComponent("props/lamp.toml")
-        try FileManager.default.createDirectory(at: prop.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let castMember = scratch.appendingPathComponent("props/lamp.toml")
+        try FileManager.default.createDirectory(at: castMember.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "size = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
-        try "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n".write(to: prop, atomically: true, encoding: .utf8)
+        try "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n".write(to: castMember, atomically: true, encoding: .utf8)
         let named = CastList.read(scene: scene, library: nil).named(in: "add @lamp")
-        XCTAssertEqual(named.map { $0.file?.resolvingSymlinksInPath() }, [prop.resolvingSymlinksInPath()])
-        XCTAssertNotNil(LibraryPictures.prop(prop).flatMap { PromptFrame.png($0) }, "its picture, as the panel draws it, travels as a PNG")
+        XCTAssertEqual(named.map { $0.file?.resolvingSymlinksInPath() }, [castMember.resolvingSymlinksInPath()])
+        XCTAssertNotNil(LibraryPictures.castMember(castMember).flatMap { PromptFrame.png($0) }, "its picture, as the panel draws it, travels as a PNG")
     }
 
     /// Three sentences, the second after a pause: three lines, as `liven words` prints them.

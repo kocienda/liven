@@ -32,8 +32,8 @@ final class FolderExportTests: XCTestCase {
         // One frame: nothing in it moves, and it says no `end`.
         try write("size = [64, 48]\n\n[[shape]]\nkind = \"disc\"\ncolor = \"green\"\nat = [32, 24]\nsize = 20\n", "beta.toml")
         try write(#"{"size": [64, 48], "fps": 10, "end": 0.3, "shape": [{"kind": "rect", "color": "amber", "at": [32, 24], "size": [20, 20], "appear": {"at": 0.1}}]}"#, "gamma.json")
-        // A scene that uses a prop of `props/` beside it.
-        try write("size = [64, 48]\nfps = 10\nend = 0.2\n\n[[shape]]\nprop = \"tile\"\nat = [32, 24]\nfly = { land = 0.1, from = [0, -30] }\n", "delta.toml")
+        // A scene that uses a cast member of `props/` beside it.
+        try write("size = [64, 48]\nfps = 10\nend = 0.2\n\n[[shape]]\ncast-member = \"tile\"\nat = [32, 24]\nfly = { land = 0.1, from = [0, -30] }\n", "delta.toml")
         try write("[[shape]]\nkind = \"rect\"\ncolor = \"orange\"\nat = [0, 0]\nsize = [16, 16]\n", "props/tile.toml")
         // A scene that fails drawn strictly: it tucks onto a cell no bindings give.
         try write("size = [64, 48]\nfps = 10\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [32, 24]\nsize = [20, 20]\ntuck = { cell = \"slot\", at = 0.2 }\n", "needs.toml")
@@ -80,7 +80,7 @@ final class FolderExportTests: XCTestCase {
         XCTAssertEqual(export.existing, [])
         // Reading wrote nothing.
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.path))
-        XCTAssertEqual(FolderExport.notAScene(folder.appendingPathComponent("props/tile.toml")), nil, "a prop of bare shapes is a scene too")
+        XCTAssertEqual(FolderExport.notAScene(folder.appendingPathComponent("props/tile.toml")), nil, "a cast member of bare shapes is a scene too")
     }
 
     func testAScenesDataAndAFileOfDataArePassedOverAndASceneIsReadWithItsDataBeside() throws {

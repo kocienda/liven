@@ -51,12 +51,12 @@ public enum Referring {
     }
 
     /// The file `url` named in the scene at `scene`'s `refer`: the only one as a string, more as a list. Refused,
-    /// writing nothing, for the scene itself, a file that is not a scene, a prop, and one already named.
+    /// writing nothing, for the scene itself, a file that is not a scene, a cast member, and one already named.
     public static func add(_ url: URL, to scene: URL) -> Edit {
         Edit("Add Reference") { file in
             let url = url.standardizedFileURL
             if url == scene.standardizedFileURL { throw LivenError("A scene cannot refer to itself.") }
-            guard SceneFiles.isScene(url), !PropFile.isProp(url) else {
+            guard SceneFiles.isScene(url), !CastMemberFile.isCastMember(url) else {
                 throw LivenError("`\(url.lastPathComponent)` is not a scene file, so a scene cannot refer to it.")
             }
             let have = rows(file: file, scene: scene)
@@ -109,7 +109,7 @@ public enum Referring {
     /// The casting a use names with `like`, its own or one given; nil for a use that names none.
     public static func casting(of use: SceneFile.Address, in file: SceneFile, drawing: Drawing?) -> Casting? {
         guard let like = file.value(at: use + "like") as? String else { return nil }
-        let castings = drawing?.env.referral?.castings ?? Casting.all(in: file.value(at: "template") as? [String: Any] ?? [:])
+        let castings = drawing?.env.referral?.castings ?? Casting.all(in: (try? Upgrade.values(of: file))?["template"] as? [String: Any] ?? [:])
         return castings.first { $0.name == like }
     }
 }
@@ -142,7 +142,7 @@ public struct ReferredList: Equatable, Sendable {
 
     /// One casting: "- `maya`: the cast member `neighbor-woman`, with skin = "skin-gray", size 480 (from show.liven)".
     static func line(_ c: Casting, scene: URL) -> String {
-        var line = "- `\(c.name)`: the cast member `\(c.prop)`"
+        var line = "- `\(c.name)`: the cast member `\(c.castMember)`"
         var parts = c.with.keys.sorted().map { k -> String in
             let v = c.with[k]!
             return v is String ? "\(k) = \"\(v)\"" : "\(k) = \(v)"

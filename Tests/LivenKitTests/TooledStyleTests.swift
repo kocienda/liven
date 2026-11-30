@@ -85,10 +85,10 @@ final class TooledStyleTests: XCTestCase {
         XCTAssertEqual(try Style.load(name: "tooled-night", dir: scratch, overrides: [:]).ground.color, "#000000")
     }
 
-    /// A scene in the look shows its ground, and the Tooled prop of the examples draws in it.
+    /// A scene in the look shows its ground, and the Tooled cast member of the examples draws in it.
     func testASceneDrawsInTheLook() throws {
         for name in ["tooled", "tooled-night"] {
-            let text = "size = [800, 600]\nend = 1\n[style]\nname = \"\(name)\"\n\n[[shape]]\nprop = \"flamingo\"\nat = [400, 300]\nsize = 320\n"
+            let text = "size = [800, 600]\nend = 1\n[style]\nname = \"\(name)\"\n\n[[shape]]\ncast-member = \"flamingo\"\nat = [400, 300]\nsize = 320\n"
             let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/tooled-test.liven"))
             XCTAssertEqual(drawing.env.style.name, "tooled")
             let image = try drawing.image(at: 0, scale: 0.25, ground: true)

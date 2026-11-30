@@ -10,7 +10,7 @@ end = 9
 name = "default"
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 id = "dog"
 at = [270, 480]
 size = 300
@@ -22,7 +22,7 @@ play = [
 ]
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 id = "cat"
 at = [720, 480]
 size = 300
@@ -33,7 +33,7 @@ play = [
 ]
 
 [[shape]]
-prop = "rooster"
+cast-member = "rooster"
 id = "rooster"
 at = [1170, 480]
 size = 300
@@ -45,7 +45,7 @@ play = [
 ]
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 id = "flamingo"
 at = [1620, 480]
 size = 300

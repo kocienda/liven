@@ -26,13 +26,13 @@ size = [1280, 106]
 # ---- the seven, each 200 px tall with its foot on y = 615
 
 [[shape]]
-prop = "sunflower"
+cast-member = "sunflower"
 at = [90, 520]
 size = 200
 play = { gesture = "sway", at = 0, count = 3 }
 
 [[shape]]
-prop = "tree"
+cast-member = "tree"
 id = "tree"
 appear = { at = 1.0, dur = 0.15, scale = 1 }
 at = [290, 520]
@@ -44,31 +44,31 @@ play = [
 ]
 
 [[shape]]
-prop = "pine"
+cast-member = "pine"
 at = [470, 520]
 size = 200
 play = { gesture = "sway", at = 0.4, count = 3 }
 
 [[shape]]
-prop = "palm"
+cast-member = "palm"
 at = [640, 520]
 size = 200
 play = { gesture = "sway", at = 0.2, count = 3 }
 
 [[shape]]
-prop = "bush"
+cast-member = "bush"
 at = [820, 520]
 size = 200
 play = { gesture = "sway", at = 0.6, count = 3 }
 
 [[shape]]
-prop = "cactus"
+cast-member = "cactus"
 at = [980, 520]
 size = 200
 play = { gesture = "sway", at = 0.3, count = 3 }
 
 [[shape]]
-prop = "seaweed"
+cast-member = "seaweed"
 at = [1140, 520]
 size = 200
 play = { gesture = "sway", at = 0, count = 2 }
@@ -84,7 +84,7 @@ dur = 1
 # ---- the crow: in from the left in flight, down onto the perch, and following it there
 
 [[shape]]
-prop = "crow"
+cast-member = "crow"
 id = "crow"
 at = [-120, 180]
 size = 100

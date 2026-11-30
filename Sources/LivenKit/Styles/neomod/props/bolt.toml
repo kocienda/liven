@@ -10,7 +10,7 @@ lines = "scale"
 [params]
 paint = "yellow"           # the bolt's enamel; the glow lies over it
 
-[template.piece]           # the bolt, in the prop's own space
+[template.piece]           # the bolt, in the cast member's own space
 kind = "path"
 box = [240, 240]
 color = "$paint"
@@ -27,7 +27,7 @@ color = { stops = [[0, "#fffaeaee"], [0.45, "#fff3cf66"], [1, "#fff3cf00"]], rad
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole bolt and its glow, jointed at the box's center
 joint = [0, 0]

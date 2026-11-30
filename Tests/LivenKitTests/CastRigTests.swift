@@ -191,7 +191,7 @@ final class CastRigTests: XCTestCase {
         for style in Self.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the contracts'")
         }
-        XCTAssertEqual(BuiltInProps.names.sorted(), names)
+        XCTAssertEqual(BuiltInCastMembers.names.sorted(), names)
         try requireCarried("neomod")
         XCTAssertEqual(try folder("neomod").members.sorted(), names, "`neomod`'s cast is the contracts'")
     }
@@ -223,15 +223,15 @@ final class CastRigTests: XCTestCase {
     func testEachMemberCarriesItsContractInEveryStyle() throws {
         for style in Self.styles {
             for row in Self.rows {
-                let prop = try PropFile(contentsOf: try file(row.name, in: style))
+                let castMember = try CastMemberFile(contentsOf: try file(row.name, in: style))
                 let here = "\(row.name) in \(style)"
-                XCTAssertEqual(prop.label, row.name, here)
-                XCTAssertEqual(prop.params.sorted(), row.params.sorted(), here)
-                XCTAssertEqual(prop.parts.sorted(), row.parts.sorted(), here)
-                XCTAssertEqual(prop.slots.map(\.name).sorted(), row.slots.sorted(), here)
-                XCTAssertEqual(prop.poses.sorted(), (row.poses + row.ownPoses[style, default: []]).sorted(), here)
-                XCTAssertEqual(prop.gestures.sorted(), row.gestures.sorted(), here)
-                XCTAssertEqual(prop.strides.keys.sorted(), row.strides.sorted(), "\(here): the gaits that state a stride")
+                XCTAssertEqual(castMember.label, row.name, here)
+                XCTAssertEqual(castMember.params.sorted(), row.params.sorted(), here)
+                XCTAssertEqual(castMember.parts.sorted(), row.parts.sorted(), here)
+                XCTAssertEqual(castMember.slots.map(\.name).sorted(), row.slots.sorted(), here)
+                XCTAssertEqual(castMember.poses.sorted(), (row.poses + row.ownPoses[style, default: []]).sorted(), here)
+                XCTAssertEqual(castMember.gestures.sorted(), row.gestures.sorted(), here)
+                XCTAssertEqual(castMember.strides.keys.sorted(), row.strides.sorted(), "\(here): the gaits that state a stride")
             }
         }
     }
@@ -276,7 +276,7 @@ final class CastRigTests: XCTestCase {
         for style in Self.styles {
             for row in Self.rows where row.kind == "Plant" {
                 let url = try file(row.name, in: style)
-                let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
+                let height = try XCTUnwrap(try CastMemberFile(contentsOf: url).height)
                 let groups = try XCTUnwrap(try SceneFile(contentsOf: url).values["group"] as? [String: Any])
                 let root = try XCTUnwrap(groups[row.parts[0]] as? [String: Any], "\(row.name) in \(style)")
                 let joint = try XCTUnwrap(root["joint"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
@@ -300,7 +300,7 @@ final class CastRigTests: XCTestCase {
             for row in Self.drawn {
                 let here = "\(row.name) in \(style)"
                 let url = try file(row.name, in: style)
-                let s = try loadDrawing(prop: url, style: style, size: 240)
+                let s = try loadDrawing(castMember: url, style: style, size: 240)
                 let layout = s.layout(at: 0)
                 var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
                 for item in layout.items where item.drawn {
@@ -332,10 +332,10 @@ final class CastRigTests: XCTestCase {
         for style in Self.styles {
             for row in Self.drawn {
                 let url = try file(row.name, in: style)
-                let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
+                let height = try XCTUnwrap(try CastMemberFile(contentsOf: url).height)
                 for pose in ["rest"] + row.poses {
                     let here = "\(row.name) in \(style) at \(pose)"
-                    let s = try loadDrawing(prop: url, style: style, size: height, pose: pose)
+                    let s = try loadDrawing(castMember: url, style: style, size: height, pose: pose)
                     XCTAssertNotNil(try s.image(at: 0, panels: []), here)
                 }
             }
@@ -349,7 +349,7 @@ final class CastRigTests: XCTestCase {
         for (i, row) in rows.enumerated() {
             let at = [160 + Double(i % 6) * 300, 220 + Double(i / 6) * 300]
             let plays = row.gestures.enumerated().map { "{ gesture = \"\($1)\", at = \(4.0 + Double($0) * 0.8) }" }
-            text += "\n[[shape]]\nprop = \"\(row.name)\"\nid = \"\(row.name)-use\"\nat = [\(at[0]), \(at[1])]\nsize = \(size)\n"
+            text += "\n[[shape]]\ncast-member = \"\(row.name)\"\nid = \"\(row.name)-use\"\nat = [\(at[0]), \(at[1])]\nsize = \(size)\n"
             if !plays.isEmpty { text += "play = [\(plays.joined(separator: ", "))]\n" }
             // Each slot is filled, as a scene fills a bubble's face or an envelope's inside.
             for slot in row.slots {
@@ -394,13 +394,13 @@ final class CastRigTests: XCTestCase {
     func testAStandInHidesByItsParam() throws {
         for (member, style) in Self.drawn.filter({ $0.params.contains("stand_in") }).map(\.name).flatMap({ m in Self.styles.map { (m, $0) } }) {
             let url = try file(member, in: style)
-            let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
-            let full = try showing(loadDrawing(prop: url, style: style, size: height))
-            let blank = try showing(loadDrawing(prop: url, style: style, size: height, with: ["stand_in": 0]))
+            let height = try XCTUnwrap(try CastMemberFile(contentsOf: url).height)
+            let full = try showing(loadDrawing(castMember: url, style: style, size: height))
+            let blank = try showing(loadDrawing(castMember: url, style: style, size: height, with: ["stand_in": 0]))
             XCTAssertGreaterThan(blank, 0, "\(member) in \(style)")
             XCTAssertLessThan(blank, full, "\(member) in \(style): `stand_in = 0` hides the stand-in at the full form")
-            let small = try showing(loadDrawing(prop: url, style: style, size: 48))
-            let smallBlank = try showing(loadDrawing(prop: url, style: style, size: 48, with: ["stand_in": 0]))
+            let small = try showing(loadDrawing(castMember: url, style: style, size: 48))
+            let smallBlank = try showing(loadDrawing(castMember: url, style: style, size: 48, with: ["stand_in": 0]))
             XCTAssertEqual(smallBlank, small, "\(member) in \(style): the small form keeps its stand-in")
         }
         // A scene that fills the face hides the stand-in by the param.
@@ -412,7 +412,7 @@ final class CastRigTests: XCTestCase {
         name = "tooled"
 
         [[shape]]
-        prop = "document"
+        cast-member = "document"
         id = "doc"
         at = [320, 240]
         size = 240
@@ -444,7 +444,7 @@ final class CastRigTests: XCTestCase {
             name = "\(style)"
 
             [[shape]]
-            prop = "boy"
+            cast-member = "boy"
             id = "kid-a"
             at = [450, 450]
             size = 436

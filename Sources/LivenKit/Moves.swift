@@ -114,7 +114,7 @@ public struct Move {
     var useKeys: [String] { ["move", "at", "dur", "ease"] + params.keys.sorted() }
 
     /// The curve its act moves on when the use names none, as written: `back`, `out-cubic`.
-    public var curveName: String { ease.map { Props.written($0) } ?? defaultEase }
+    public var curveName: String { ease.map { CastMembers.written($0) } ?? defaultEase }
 
     /// How a use is written in full: `enter = { move = "pop", at = <time>, dur = <seconds>, ease = <curve>, from =
     /// <number> }`, a param with choices listing them.
@@ -154,19 +154,19 @@ public struct Move {
             if let a = any as? [Any] { return "[" + a.map(shown).joined(separator: ", ") + "]" }
             if let s = any as? String {
                 if s == "$at" { return "<at>" }
-                if s == "$end" { return "<at> + \(Props.written(dur))" }
+                if s == "$end" { return "<at> + \(CastMembers.written(dur))" }
                 guard s.contains("$") else { return quoted(s) }
                 if open.contains(where: { s.contains("$" + $0) }) { return quoted(s) }
-                guard let value = try? Props.substitute(s, values, missing: { LivenError($0) }) else { return quoted(s) }
+                guard let value = try? CastMembers.substitute(s, values, missing: { LivenError($0) }) else { return quoted(s) }
                 if let text = value as? String {
                     if text.hasPrefix("="), let v = try? Bingo.evaluate(text, in: Bingo.Scope()) { return shown(v.tomlValue) }
                     return quoted(text)
                 }
                 return shown(value)
             }
-            if any is Bool { return Props.written(any) }
-            if Table.double(any) != nil { return Props.written(any) }
-            return Props.written(any)
+            if any is Bool { return CastMembers.written(any) }
+            if Table.double(any) != nil { return CastMembers.written(any) }
+            return CastMembers.written(any)
         }
         guard let body = acts[act] else { return "\(act) = {}" }
         return "\(act) = \(shown(body))"
@@ -182,7 +182,7 @@ public struct MoveUse: Equatable {
     public let index: Int?
     /// The move's name.
     public let name: String
-    /// `shape[3].enter`, `shape[3].accent[1]`; nil for a use a prop file writes.
+    /// `shape[3].enter`, `shape[3].accent[1]`; nil for a use a cast member file writes.
     public let address: SceneFile.Address?
 
     public init(key: String, index: Int?, name: String, address: SceneFile.Address?) {
@@ -310,12 +310,12 @@ public final class MotionCatalog {
             lines.append(role.rawValue)
             for entry in moves {
                 guard let move = entry.move, move.role == role else { continue }
-                var first = "  \(move.name.padding(toLength: 12, withPad: " ", startingAt: 0)) \(Props.written(move.dur)) s  \(move.summary)"
+                var first = "  \(move.name.padding(toLength: 12, withPad: " ", startingAt: 0)) \(CastMembers.written(move.dur)) s  \(move.summary)"
                 if let source = entry.source { first += "  (\(source.deletingLastPathComponent().path))" }
                 lines.append(first)
                 guard !move.params.isEmpty else { continue }
                 let params = move.params.keys.sorted().map { name -> String in
-                    let value = Props.written(move.params[name]!)
+                    let value = CastMembers.written(move.params[name]!)
                     guard let options = move.choices[name] else { return "\(name) (\(value))" }
                     return "\(name) (\(value): \(options.keys.sorted().joined(separator: ", ")))"
                 }
@@ -406,7 +406,7 @@ public final class MotionCatalog {
             guard let s = any as? String else { return any }
             var value: Any = s
             if s.contains("$") {
-                value = try Props.substitute(s, params) { missing in
+                value = try CastMembers.substitute(s, params) { missing in
                     LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the move `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                 }
             }

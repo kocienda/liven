@@ -1,9 +1,9 @@
 // How the Cast panel lists a part's members: in one run by name, or in groups by category, and in either less the
 // members a search leaves out.
 //
-// A prop says its category with a top-level `category`, one word; the built-in cast's are `people`, `animals`,
-// `things`, `tech`, `signs` and `plants`, which come first in that order. Any other word a prop writes is a group of its own
-// after them, by name; a prop that writes none is under Other, and pictures and fonts are each a group at the end.
+// A cast member says its category with a top-level `category`, one word; the built-in cast's are `people`, `animals`,
+// `things`, `tech`, `signs` and `plants`, which come first in that order. Any other word a cast member writes is a group of its own
+// after them, by name; a cast member that writes none is under Other, and pictures and fonts are each a group at the end.
 //
 // A search is what is typed, word by word: a member stays where each word is found in its name, its category or its
 // note, whatever the case. Members whose name starts with what is typed come first, then those whose name holds it,
@@ -33,14 +33,14 @@ public enum CastListing {
 
     /// The built-in cast's categories, in the order their groups are listed.
     public static let categories = CastSheet.categories
-    /// The groups of the members that name no category: a prop's, a picture's and a font's.
+    /// The groups of the members that name no category: a cast member's, a picture's and a font's.
     public static let other = "other", pictures = "pictures", fonts = "fonts"
 
     /// A member as listed: with its note and its category, each read once from its file.
     public struct Listed: Equatable {
         public let member: CastMember
         public let note: String?
-        /// The group it is listed in: a prop's `category` in small letters, `other` for a prop with none, and
+        /// The group it is listed in: a cast member's `category` in small letters, `other` for a cast member with none, and
         /// `pictures` or `fonts`.
         public let category: String
 
@@ -57,14 +57,14 @@ public enum CastListing {
         public let members: [Listed]
     }
 
-    /// The members read for listing: a prop's note and category from one reading of its file.
+    /// The members read for listing: a cast member's note and category from one reading of its file.
     public static func read(_ members: [CastMember]) -> [Listed] {
         members.map { member in
             switch member.kind {
-            case .prop:
-                let prop = try? PropFile(contentsOf: member.file)
-                let category = prop?.category.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.flatMap { $0.isEmpty ? nil : $0 }
-                return Listed(member: member, note: prop?.about.flatMap(Cast.tidy), category: category ?? other)
+            case .castMember:
+                let castMember = try? CastMemberFile(contentsOf: member.file)
+                let category = castMember?.category.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.flatMap { $0.isEmpty ? nil : $0 }
+                return Listed(member: member, note: castMember?.about.flatMap(Cast.tidy), category: category ?? other)
             case .picture: return Listed(member: member, note: member.note, category: pictures)
             case .font: return Listed(member: member, note: member.note, category: fonts)
             }

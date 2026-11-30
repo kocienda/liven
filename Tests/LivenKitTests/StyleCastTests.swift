@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// The cast a use draws from belongs to the scene's style: a member of the style's own `props/` wins over the
-/// fallback's, a member the style lacks is the fallback's, a prop beside the scene still wins over both, and
+/// fallback's, a member the style lacks is the fallback's, a cast member beside the scene still wins over both, and
 /// switching the style switches the cast.
 final class StyleCastTests: XCTestCase {
     var scratch: URL!
@@ -23,9 +23,9 @@ final class StyleCastTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    /// The scene in `style` using `prop`, beside `scratch`, with the scratch styles folder.
-    private func scene(_ style: String, _ prop: String = "document") throws -> Scene {
-        let text = "size = [400, 400]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\nprop = \"\(prop)\"\nat = [200, 200]\n"
+    /// The scene in `style` using `castMember`, beside `scratch`, with the scratch styles folder.
+    private func scene(_ style: String, _ castMember: String = "document") throws -> Scene {
+        let text = "size = [400, 400]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\ncast-member = \"\(castMember)\"\nat = [200, 200]\n"
         return try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven"), styles: styles) as? Scene)
     }
 
@@ -50,7 +50,7 @@ final class StyleCastTests: XCTestCase {
 
     func testAMissingMemberFallsBack() throws {
         XCTAssertEqual(drawn(try scene("ink", "cat")), try fallbacks("cat"))
-        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).file(named: "cat"), BuiltInProps.file(named: "cat"))
+        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).file(named: "cat"), BuiltInCastMembers.file(named: "cat"))
         XCTAssertTrue(StyleCast.of(look: "ink", styles: styles).names.contains("cat"))
     }
 
@@ -66,7 +66,7 @@ final class StyleCastTests: XCTestCase {
     func testSwitchingStyleSwitchesTheCast() throws {
         let url = scratch.appendingPathComponent("scene.liven")
         for (style, ink) in [("ink", true), ("tooled", false), ("ink", true)] {
-            try "size = [400, 400]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\nprop = \"document\"\nat = [200, 200]\n"
+            try "size = [400, 400]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\ncast-member = \"document\"\nat = [200, 200]\n"
                 .write(to: url, atomically: true, encoding: .utf8)
             let s = try XCTUnwrap(try loadDrawing(scene: url, styles: styles) as? Scene)
             XCTAssertEqual(drawn(s) == 1, ink, style)
@@ -91,6 +91,6 @@ final class StyleCastTests: XCTestCase {
         try "[params]\n".write(to: props.appendingPathComponent("lamp.toml"), atomically: true, encoding: .utf8)
         XCTAssertNil(StyleFolder.holding(member: props.appendingPathComponent("lamp.toml")))
         XCTAssertEqual(StyleFolder.holding(member: styles.appendingPathComponent("ink/props/document.toml"))?.name, "ink")
-        XCTAssertEqual(StyleFolder.holding(member: BuiltInProps.file(named: "cat"))?.name, "default", "the fallback's cat is Default's, the first of the chain")
+        XCTAssertEqual(StyleFolder.holding(member: BuiltInCastMembers.file(named: "cat"))?.name, "default", "the fallback's cat is Default's, the first of the chain")
     }
 }

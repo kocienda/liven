@@ -32,7 +32,7 @@ d = "M 96 166 H 62 C 48 166 38 158 38 144 V 98 C 38 80 66 80 66 98 V 140 H 96 Z"
 like = "piece"
 d = "M 144 126 H 180 C 194 126 202 118 202 104 V 62 C 202 44 174 44 174 62 V 100 H 144 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the column, and the whole cactus, at its foot
 joint = [0, 114]

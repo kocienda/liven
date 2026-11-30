@@ -13,7 +13,7 @@ lines = "scale"
 #
 # Every piece in front of another is parted from it by the even gap of ground: the pullover is cut by the lid and by
 # each forearm and hand grown by the gap, and a forearm and a hand by the lid, so the gaps follow the forearms as
-# they type. Every number but the head's is in the prop's own 240 × 240 box. Its face, neck and hands take `skin`.
+# they type. Every number but the head's is in the cast member's own 240 × 240 box. Its face, neck and hands take `skin`.
 
 [params]
 pullover = "violet"

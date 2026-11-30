@@ -2,8 +2,8 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// Renaming a shape, a group or a prop's use: the name and every `in` and `on` that names it, as one saved edit
-/// that one undo takes back to the original bytes, over a real scene file with the example phone prop beside it.
+/// Renaming a shape, a group or a cast member's use: the name and every `in` and `on` that names it, as one saved edit
+/// that one undo takes back to the original bytes, over a real scene file with the example phone cast member beside it.
 final class RenamingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var folder: URL!
@@ -49,12 +49,12 @@ final class RenamingTests: XCTestCase {
         in = "pair"
 
         [[shape]]
-        prop = "phone"
+        cast-member = "phone"
         at = [200, 300]
         scale = 0.2
 
         [[shape]]
-        prop = "phone"
+        cast-member = "phone"
         at = [600, 300]
         scale = 0.2
 
@@ -213,9 +213,9 @@ final class RenamingTests: XCTestCase {
             .replacingOccurrences(of: "in = \"d\"", with: "in = \"dice\""))
     }
 
-    /// A prop's use with no `id` is given one, and what named it, or a later use of the same prop, by number is
+    /// A cast member's use with no `id` is given one, and what named it, or a later use of the same cast member, by number is
     /// carried: the second phone becomes the first once the first has a name of its own.
-    func testAPropsUseIsRenamedAndTheLaterUsesNumbersAreCarried() throws {
+    func testACastMembersUseIsRenamedAndTheLaterUsesNumbersAreCarried() throws {
         let (file, step) = try renamed("shape[3]", to: "left-phone")
         XCTAssertEqual(file.value(at: "shape[3].id") as? String, "left-phone")
         XCTAssertEqual(Renaming.name(of: "shape[4]", in: file), "phone#1")
@@ -259,7 +259,7 @@ final class RenamingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
     }
 
-    /// The quoted names a `frame` formula and the `bingo` block read, whole or as a prop use's shape, and nothing
+    /// The quoted names a `frame` formula and the `bingo` block read, whole or as a cast member use's shape, and nothing
     /// outside quotes or in a comment.
     func testAFormulasQuotedNamesAreCarried() throws {
         try Data("[[shape]]\nkind = \"disc\"\nid = \"core\"\nat = [0, 0]\nsize = 10\n".utf8).write(to: folder.appendingPathComponent("props/spark.toml"))
@@ -273,7 +273,7 @@ final class RenamingTests: XCTestCase {
             """
 
             [[shape]]
-            prop = "spark"
+            cast-member = "spark"
             id = "flash"
             at = [400, 300]
 
@@ -305,7 +305,7 @@ final class RenamingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
     }
 
-    /// A use whose prop has parts and poses: a go to one of its poses names the use, and a scene's thing put `in`
+    /// A use whose cast member has parts and poses: a go to one of its poses names the use, and a scene's thing put `in`
     /// one of its parts names the use's part as `<use>/<part>`; both take the new name.
     func testAUseIsRenamedWithItsGosAndThePartsThingsAreIn() throws {
         try Data("""
@@ -332,7 +332,7 @@ final class RenamingTests: XCTestCase {
             at = 1
 
             [[shape]]
-            prop = "folder"
+            cast-member = "folder"
             id = "folder-b"
             at = [400, 300]
 

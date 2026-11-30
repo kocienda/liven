@@ -26,7 +26,7 @@ join = "round"
 stroke = "line"
 stroke_width = "detail"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.board]              # the grid, its header, its rows and the pick
 joint = [0, 0]

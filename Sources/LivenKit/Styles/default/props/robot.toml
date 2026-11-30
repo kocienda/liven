@@ -14,7 +14,7 @@ shadow = false
 kind = "disc"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. It is a person's: each arm an
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. It is a person's: each arm an
 # upper arm, a forearm and a hand's socket, each leg a thigh, a shin and a foot. An arm is two pills that end in
 # the same round at the elbow, so a bend opens no gap and at rest they read as one pill. A leg's thigh and shin are
 # short stems behind the body, the hip at (±30, 40) and the knee at (±30, 62), and only the foot shows, parted from

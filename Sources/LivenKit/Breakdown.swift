@@ -358,9 +358,9 @@ public struct Breakdown: Equatable, Sendable {
             }
             func lifted(_ d: [String: Any]) -> [String: Any] {
                 var d = d
-                Props.scopingNames(&d, ids: names, group: shot.name)
+                CastMembers.scopingNames(&d, ids: names, group: shot.name)
                 if let up = d["in"] as? String {
-                    if names.contains(up) { d["in"] = Props.scoped(up, in: shot.name) }
+                    if names.contains(up) { d["in"] = CastMembers.scoped(up, in: shot.name) }
                 } else {
                     d["in"] = shot.name
                 }
@@ -373,7 +373,7 @@ public struct Breakdown: Equatable, Sendable {
                 guard let g = ownGroups[name] as? [String: Any] else {
                     throw LivenError("`shot.\(shot.name).group.\(name)` is a group, so a table")
                 }
-                let key = Props.scoped(name, in: shot.name)
+                let key = CastMembers.scoped(name, in: shot.name)
                 if groups[key] != nil { throw LivenError("`shot.\(shot.name).group.\(name)` is known as `\(key)`, which is already a group's name") }
                 groups[key] = lifted(g)
                 groupPaths[key] = "shot.\(shot.name).group.\(name)"

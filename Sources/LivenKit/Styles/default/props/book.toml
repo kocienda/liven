@@ -15,7 +15,7 @@ kind = "rect"
 shadow = false
 opacity = 0
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.back]               # the book's body: the back cover and the page block, and the spread it opens to
 joint = [0, 0]

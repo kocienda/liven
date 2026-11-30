@@ -1,9 +1,9 @@
 import XCTest
 @testable import LivenKit
 
-/// An SVG drawing converted once into a prop of `path` shapes (`SVGImport`): each element it takes, transforms
+/// An SVG drawing converted once into a cast member of `path` shapes (`SVGImport`): each element it takes, transforms
 /// flattened, paint inherited and written as hex, gradients inline, a clip path as a hidden outline, and what it
-/// cannot carry counted; and the prop it writes loads and draws as the drawing did.
+/// cannot carry counted; and the cast member it writes loads and draws as the drawing did.
 final class SVGImportTests: XCTestCase {
     private func svg(_ body: String, viewBox: String = "0 0 100 100") -> String {
         "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"\(viewBox)\">\n\(body)\n</svg>\n"
@@ -13,7 +13,7 @@ final class SVGImportTests: XCTestCase {
         try SVGImport(data: Data(text.utf8), named: "test.svg")
     }
 
-    /// The prop's shapes as tables, in order.
+    /// The cast member's shapes as tables, in order.
     private func shapes(_ i: SVGImport) throws -> [[String: Any]] {
         try XCTUnwrap(try SceneFile(text: i.text).value(at: "shape") as? [[String: Any]])
     }
@@ -216,8 +216,8 @@ final class SVGImportTests: XCTestCase {
         XCTAssertEqual(try Style.load(name: "tug", dir: nil, overrides: [:]).dark("#64646480"), "#46464680")
     }
 
-    /// A prop's own ids are its own in each use: two uses of an imported drawing are each clipped where they stand.
-    func testEachUseOfAPropIsClippedByItsOwnOutline() throws {
+    /// A cast member's own ids are its own in each use: two uses of an imported drawing are each clipped where they stand.
+    func testEachUseOfACastMemberIsClippedByItsOwnOutline() throws {
         let i = try imported(svg("""
         <defs><clipPath id="left"><rect width="50" height="100"/></clipPath></defs>
         <rect width="100" height="100" fill="#00ff00" clip-path="url(#left)"/>
@@ -230,11 +230,11 @@ final class SVGImportTests: XCTestCase {
         size = [400, 200]
 
         [[shape]]
-        prop = "half"
+        cast-member = "half"
         at = [100, 100]
 
         [[shape]]
-        prop = "half"
+        cast-member = "half"
         id = "other"
         at = [300, 100]
         """, at: dir.appendingPathComponent("two.toml"))
@@ -255,8 +255,8 @@ final class SVGImportTests: XCTestCase {
         XCTAssertNotEqual(at(320, 100), "#00ff00")
     }
 
-    /// The prop it writes loads through `loadDrawing(prop:)` and draws where the drawing put each thing.
-    func testTheWrittenPropDrawsAsTheDrawingDid() throws {
+    /// The cast member it writes loads through `loadDrawing(castMember:)` and draws where the drawing put each thing.
+    func testTheWrittenCastMemberDrawsAsTheDrawingDid() throws {
         let i = try imported(svg("""
         <defs><clipPath id="left"><rect width="50" height="100"/></clipPath></defs>
         <rect x="10" y="10" width="30" height="30" fill="#ff0000"/>
@@ -268,9 +268,9 @@ final class SVGImportTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("drawing.toml")
         try i.text.write(to: url, atomically: true, encoding: .utf8)
-        XCTAssertEqual(try PropFile(contentsOf: url).about, "Imported from test.svg")
+        XCTAssertEqual(try CastMemberFile(contentsOf: url).about, "Imported from test.svg")
 
-        let d = try loadDrawing(prop: url)
+        let d = try loadDrawing(castMember: url)
         let origin = d.layout(at: 0).origin
         let image = try d.image(at: 0, panels: [])
         let w = image.width, h = image.height

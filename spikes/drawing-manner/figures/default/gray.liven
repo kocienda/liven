@@ -50,14 +50,14 @@ size = [1500, 28]
 
 [[shape]]
 each = "grays"
-prop = "bust"
+cast-member = "bust"
 at = ["= 240 + i * 240", 570]
 size = 400
 with = { skin = "$hex" }
 
 [[shape]]
 each = "grays"
-prop = "head"
+cast-member = "head"
 at = ["= 240 + i * 240", 570]
 size = 400
 with = { skin = "$hex" }

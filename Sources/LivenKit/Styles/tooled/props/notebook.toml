@@ -26,7 +26,7 @@ cap = "round"
 stroke = "line"
 stroke_width = "detail"
 
-# ---- the rig, in the prop's own space, the 286 px box centered on the origin
+# ---- the rig, in the cast member's own space, the 286 px box centered on the origin
 
 [group.board]              # the cover and its rings
 joint = [0, 0]

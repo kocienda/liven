@@ -29,7 +29,7 @@ size = [240, 240]
 tilt = -30
 
 
-[template.cord]            # the cord, in the prop's own space
+[template.cord]            # the cord, in the cast member's own space
 kind = "path"
 box = [240, 240]
 fill = false
@@ -53,7 +53,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole handset, about its middle
 joint = [0, 0]

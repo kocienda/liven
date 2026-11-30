@@ -4,7 +4,7 @@
 // playhead or where the ruler was double-clicked, starting `[beats]` where the file has none. Renaming changes the
 // key in place and, in the same edit, every time in the scene file that names it: each act's time on a shape, a
 // group or a template, `end` and `clear`, and, for `snap`, the times that read it without naming it (a `tuck` with no
-// `at`, and `clear` where the file has none), a shot's things among them. Whatever else names a beat, a prop's param
+// `at`, and `clear` where the file has none), a shot's things among them. Whatever else names a beat, a cast member's param
 // say, is the engine's to refuse, and the app says why in its words. A name is letters, digits and `_`, since a `+`
 // or `-` would be read as an offset. The end is a marker only where the file says `end`, and drags as a bar's time
 // does.

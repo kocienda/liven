@@ -7,7 +7,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # the crescent, in the prop's own space
+[template.cut]             # the crescent, in the cast member's own space
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -18,7 +18,7 @@ edge = true
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole crescent, jointed at the box's center so `rock` tips it there
 joint = [0, 0]

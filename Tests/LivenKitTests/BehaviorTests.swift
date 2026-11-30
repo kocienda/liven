@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// `behave` in a scene and in a prop file: each use expanded in the Bingo pass into the thing's `frame` chains, its
+/// `behave` in a scene and in a cast member file: each use expanded in the Bingo pass into the thing's `frame` chains, its
 /// physics and its echo, with the behavior files written beside the scene in `behaviors/`.
 final class BehaviorTests: XCTestCase {
     var scratch: URL!
@@ -101,20 +101,20 @@ final class BehaviorTests: XCTestCase {
         assertPlace(s, 0, (105, 100))
     }
 
-    func testAPropFileWhoseOnlyBingoIsBehave() throws {
+    func testACastMemberFileWhoseOnlyBingoIsBehave() throws {
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [0, 0]\nbehave = \"nudge\"\n", "props/dot.toml")
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [5, 0]\n", "props/plain.toml")
-        let s = try scene("\n[[shape]]\nprop = \"dot\"\nat = [400, 400]\n\n[[shape]]\nprop = \"plain\"\nat = [400, 400]\n")
+        let s = try scene("\n[[shape]]\ncast-member = \"dot\"\nat = [400, 400]\n\n[[shape]]\ncast-member = \"plain\"\nat = [400, 400]\n")
         XCTAssertEqual(try XCTUnwrap(s.framePose(s.actors[0], 1)?.0).x, try XCTUnwrap(s.framePose(s.actors[1], 1)?.0).x, accuracy: 1e-9)
         // Drawn alone, it moves the same.
-        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/dot.toml"), scene: scratch.appendingPathComponent("scene.liven"))
-        let plain = try loadDrawing(prop: scratch.appendingPathComponent("props/plain.toml"), scene: scratch.appendingPathComponent("scene.liven"))
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/dot.toml"), scene: scratch.appendingPathComponent("scene.liven"))
+        let plain = try loadDrawing(castMember: scratch.appendingPathComponent("props/plain.toml"), scene: scratch.appendingPathComponent("scene.liven"))
         XCTAssertEqual(try XCTUnwrap(alone.framePose(alone.actors[0], 1)?.0).x, try XCTUnwrap(plain.framePose(plain.actors[0], 1)?.0).x, accuracy: 1e-9)
     }
 
-    func testABehaviorOnAPropUse() throws {
+    func testABehaviorOnACastMemberUse() throws {
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [0, 0]\n", "props/dot.toml")
-        let s = try scene("\n[[shape]]\nprop = \"dot\"\nid = \"d\"\nat = [400, 400]\nbehave = \"nudge\"\n")
+        let s = try scene("\n[[shape]]\ncast-member = \"dot\"\nid = \"d\"\nat = [400, 400]\nbehave = \"nudge\"\n")
         let g = try XCTUnwrap(s.groups.first { $0.name == "d" })
         XCTAssertEqual(g.frame["at"]?.count, 1)
         XCTAssertEqual(try XCTUnwrap(s.framePose(s.actors[0], 1)?.0).x, 405, accuracy: 1e-9)

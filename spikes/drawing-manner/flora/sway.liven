@@ -9,13 +9,13 @@ end = 6
 name = "tooled"
 
 [[shape]]
-prop = "sunflower"
+cast-member = "sunflower"
 at = [125, 130]
 size = 240
 play = { gesture = "sway", at = 0, count = 2 }
 
 [[shape]]
-prop = "tree"
+cast-member = "tree"
 at = [375, 130]
 size = 240
 play = { gesture = "sway", at = 0, count = 2 }

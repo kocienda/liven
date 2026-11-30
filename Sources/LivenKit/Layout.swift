@@ -10,8 +10,8 @@ public struct SceneLayout {
     public let width: Double, height: Double
     public let time: Double
     public let items: [Item]
-    /// Where the `at` of a thing in no group is measured from. The frame's own corner for a scene; for a prop drawn
-    /// alone, where the prop's origin stands in the frame, since its shapes are written in the prop's space.
+    /// Where the `at` of a thing in no group is measured from. The frame's own corner for a scene; for a cast member drawn
+    /// alone, where the cast member's origin stands in the frame, since its shapes are written in the cast member's space.
     public let origin: Origin
 
     /// Which copy a thing is of its own `each`: `index` from 0, of `count`. Every copy keeps the address of the
@@ -94,7 +94,7 @@ public struct SceneLayout {
     /// that last set it, which it stands at the end of.
     public enum Holder: Equatable {
         case rest
-        /// The move's place among the thing's moves, and where the file writes it; nil for a prop file's shape.
+        /// The move's place among the thing's moves, and where the file writes it; nil for a cast member file's shape.
         case move(index: Int, address: SceneFile.Address?)
         /// A move a `go` made: the state it takes the thing to, and where the file writes the `go`.
         case state(name: String, go: SceneFile.Address)
@@ -127,16 +127,16 @@ public struct SceneLayout {
             case shape(String)
             /// A `[group.<name>]`.
             case group(String)
-            /// The group a prop's use made: the group's name and the prop's.
-            case prop(group: String, prop: String)
+            /// The group a cast member's use made: the group's name and the cast member's.
+            case castMember(group: String, castMember: String)
         }
         public let kind: Kind
-        /// Where the scene file writes it: `shape[7]`, `group.cable`, `shape[12]` for a prop's use. Nil for a shape a
-        /// prop file holds; such a shape's `use` says which entry of the scene placed it.
+        /// Where the scene file writes it: `shape[7]`, `group.cable`, `shape[12]` for a cast member's use. Nil for a shape a
+        /// cast member file holds; such a shape's `use` says which entry of the scene placed it.
         public let address: SceneFile.Address?
         /// The group it is in, as an index into `items`.
         public let parent: Int?
-        /// For a shape a prop file holds, the prop's use it belongs to, as an index into `items`.
+        /// For a shape a cast member file holds, the cast member's use it belongs to, as an index into `items`.
         public let use: Int?
         /// Where it stands in the frame, through its groups. A group's is the box about what of it is drawn, in the
         /// group's own turn. Nil while it is not in the frame, or for a group nothing of which is drawn.
@@ -209,8 +209,8 @@ extension Scene {
     private func measured(at t: Double) -> SceneLayout {
         var items: [SceneLayout.Item] = []
 
-        // A prop drawn alone: its shapes are the file's, in no group a file writes, measured from the prop's origin.
-        if env.alone != nil, let use = groups.firstIndex(where: { $0.prop != nil }) {
+        // A cast member drawn alone: its shapes are the file's, in no group a file writes, measured from the cast member's origin.
+        if env.alone != nil, let use = groups.firstIndex(where: { $0.castMember != nil }) {
             for a in actors {
                 var outline: SceneLayout.Outline?
                 var drawn = false
@@ -235,10 +235,10 @@ extension Scene {
                 outline = self.outline(of: p)
                 drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
             }
-            // A shape the prop file wrote is its use's, in a part of it or in the use itself; a scene's own shape is
+            // A shape the cast member file wrote is its use's, in a part of it or in the use itself; a scene's own shape is
             // the scene's, held in a part or a slot of a use or not.
-            var use = a.ofProp ? a.parent : nil
-            while let g = use, groups[g].prop == nil { use = groups[g].parent }
+            var use = a.ofCastMember ? a.parent : nil
+            while let g = use, groups[g].castMember == nil { use = groups[g].parent }
             shapeItems.append(SceneLayout.Item(
                 kind: .shape(a.kind), address: a.address, parent: a.parent, use: use,
                 outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(Scene.chainReadsPose)))
@@ -267,7 +267,7 @@ extension Scene {
                         let m = CGAffineTransform(translationX: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2).concatenating(affine)
                         outline = SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: hi.x - lo.x, h: hi.y - lo.y, tilt: atan2(Double(m.b), Double(m.a)) * 180 / .pi, affine: m)
                     }
-                    let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
+                    let kind: SceneLayout.Item.Kind = g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name)
                     items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
                                                   hidden: hidden(g), locked: locked(g), framed: g.frame.mapValues(Scene.chainReadsPose)))
                     continue
@@ -292,7 +292,7 @@ extension Scene {
                         w: hi.x - lo.x, h: hi.y - lo.y, tilt: p.tilt)
                 }
             }
-            let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
+            let kind: SceneLayout.Item.Kind = g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name)
             items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
                                           hidden: hidden(g), locked: locked(g), copy: g.copy, copied: copied(g), framed: g.frame.mapValues(Scene.chainReadsPose)))
         }

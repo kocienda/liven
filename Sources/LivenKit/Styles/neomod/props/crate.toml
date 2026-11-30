@@ -38,7 +38,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.back]               # the box: its inside, its two slatted faces and its corner boards
 joint = [0, 14]

@@ -344,7 +344,7 @@ final class SceneFileEditTests: XCTestCase {
         try f.duplicate("shape[3]")
         XCTAssertEqual(f.text, text + "\n" + numeral)
         XCTAssertEqual(f.note(at: "shape[5]"), f.note(at: "shape[3]"))
-        // An entry with a trailing-comment note, copied to the end of a file with sections and props.
+        // An entry with a trailing-comment note, copied to the end of a file with sections and cast members.
         let c = try original(chirp)
         var g = try SceneFile(text: c)
         try g.duplicate("shape[1]")

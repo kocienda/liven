@@ -42,7 +42,7 @@ color = "walnut"
 stroke = "line"
 stroke_width = "line"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The whole stands in `case`, so
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The whole stands in `case`, so
 # `pulse` swells it all. At rest only the buds are seen; the case and its lid are drawn unseen and `closed` shows them.
 
 [group.case]               # the case and all it holds, about the box's middle

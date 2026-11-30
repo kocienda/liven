@@ -7,12 +7,12 @@ import Foundation
 import LivenKit
 import Underling
 
-/// The `@` provider over a scene's cast, Shared's and the props Liven carries.
+/// The `@` provider over a scene's cast, Shared's and the cast members Liven carries.
 public final class CastCompletion: UnderlingCompletionProvider {
     /// The scene whose folder is This Scene; nil for a window with no scene, which offers Shared alone.
     public let scene: URL?
     public let library: Library?
-    /// The style a prop's picture is drawn in, and where styles are looked up, as the Cast panel draws them.
+    /// The style a cast member's picture is drawn in, and where styles are looked up, as the Cast panel draws them.
     public let style: String?
     public let styles: URL?
 
@@ -55,7 +55,7 @@ public final class CastCompletion: UnderlingCompletionProvider {
         guard let entry = entries().first(where: { $0.name == item.name }), let file = entry.file else { return [] }
         let picture: CGImage?
         switch entry.kind {
-        case .prop: picture = LibraryPictures.prop(file, style: style, styles: styles)
+        case .castMember: picture = LibraryPictures.castMember(file, style: style, styles: styles)
         case .picture: picture = LibraryPictures.picture(file)
         case .font: picture = LibraryPictures.font(file)
         }

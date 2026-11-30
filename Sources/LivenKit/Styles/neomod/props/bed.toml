@@ -15,7 +15,7 @@ paint = "blue"             # the blanket's enamel
 kind = "rect"
 radius = 4
 
-[template.piece]           # a part cut as a path, in the prop's own space
+[template.piece]           # a part cut as a path, in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -39,7 +39,7 @@ color = "bakelite-shade"
 radius = 2
 d = "M 40 200 H 66 L 60 230 H 46 Z"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole bed, about the box's center
 joint = [0, 0]

@@ -11,27 +11,27 @@ end = 2
 name = "tooled"
 
 [[shape]]
-prop = "grass"
+cast-member = "grass"
 at = [140, 140]
 size = 240
 
 [[shape]]
-prop = "fern"
+cast-member = "fern"
 at = [400, 140]
 size = 240
 
 [[shape]]
-prop = "leaf"
+cast-member = "leaf"
 at = [660, 140]
 size = 240
 
 [[shape]]
-prop = "sprout"
+cast-member = "sprout"
 at = [920, 140]
 size = 240
 
 [[shape]]
-prop = "leaf"
+cast-member = "leaf"
 id = "leaf-autumn"
 at = [1180, 140]
 size = 240
@@ -45,41 +45,41 @@ dur = 0.5
 # The small and mark forms
 
 [[shape]]
-prop = "grass"
+cast-member = "grass"
 at = [110, 330]
 size = 48
 
 [[shape]]
-prop = "grass"
+cast-member = "grass"
 at = [170, 330]
 size = 24
 
 [[shape]]
-prop = "fern"
+cast-member = "fern"
 at = [370, 330]
 size = 48
 
 [[shape]]
-prop = "fern"
+cast-member = "fern"
 at = [430, 330]
 size = 24
 
 [[shape]]
-prop = "leaf"
+cast-member = "leaf"
 at = [630, 330]
 size = 48
 
 [[shape]]
-prop = "leaf"
+cast-member = "leaf"
 at = [690, 330]
 size = 24
 
 [[shape]]
-prop = "sprout"
+cast-member = "sprout"
 at = [890, 330]
 size = 48
 
 [[shape]]
-prop = "sprout"
+cast-member = "sprout"
 at = [950, 330]
 size = 24

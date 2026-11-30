@@ -7,7 +7,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 [params]
 paint = "graphite"         # the note's paint
 
-[template.piece]           # a piece in the prop's own space
+[template.piece]           # a piece in the cast member's own space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -21,7 +21,7 @@ shadow = false
 size = [66, 46]
 tilt = -24
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole note, jointed at its foot so `sway` tips it from there
 joint = [0, 96]

@@ -19,7 +19,7 @@ public enum Measuring {
         case scale(Double)
         /// The width a group's children were written for, of the part the group is placed on.
         case fit(Double)
-        /// A prop use's height, which sets the scale it is drawn at.
+        /// A cast member use's height, which sets the scale it is drawn at.
         case height(Double)
     }
 

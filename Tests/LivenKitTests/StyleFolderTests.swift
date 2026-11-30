@@ -3,7 +3,7 @@ import XCTest
 
 /// The carried style folders, `default` and `tooled`, as they ship in the engine's resource bundle beside the fonts:
 /// each look file the look it was written from, each member file its member, the manner the reference's copy, and
-/// the starter a prop that loads.
+/// the starter a cast member that loads.
 final class StyleFolderTests: XCTestCase {
     /// The repository's root, for the reference the manner is copied from.
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -24,7 +24,7 @@ final class StyleFolderTests: XCTestCase {
             .filter { $0.hasSuffix(".toml") }.map { String($0.dropLast(5)) }.sorted()
         XCTAssertFalse(names.isEmpty)
         XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
-        XCTAssertEqual(BuiltInProps.names, names)
+        XCTAssertEqual(BuiltInCastMembers.names, names)
     }
 
     /// A styles folder's style folder is read by the same path as a carried one: its looks are named by the folder,
@@ -144,11 +144,11 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertEqual(manner["shape"] as? String, "a cast member with `height` and `lines = \"scale\"`, its shapes from `path`, `rect`, `disc` and the figures with `stroke_width = \"line\"` or `\"detail\"`, its marks shed by `shed_below`, and a `[form.small]` and `[form.mark]` where it is used small")
     }
 
-    func testStarterLoadsAsAProp() throws {
+    func testStarterLoadsAsACastMember() throws {
         let starter = try text(try styles().appendingPathComponent("tooled/starter.toml"))
         XCTAssertTrue(starter.contains("label = \"{{name}}\""))
-        let prop = try PropFile(name: "lamp", text: starter.replacingOccurrences(of: "{{name}}", with: "lamp"))
-        XCTAssertEqual(prop.label, "lamp")
+        let castMember = try CastMemberFile(name: "lamp", text: starter.replacingOccurrences(of: "{{name}}", with: "lamp"))
+        XCTAssertEqual(castMember.label, "lamp")
     }
 
     /// Default's manner is `docs/default.md`, carried byte for byte, with the name, rules and shape the assistant is
@@ -169,19 +169,19 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertTrue(text.contains("\n## Known gaps in the engine\n"), "the assistant's copy is cut at this heading")
     }
 
-    /// Default's starter is a prop that New Prop… can write: with its name put in, it loads, and a scene using it
+    /// Default's starter is a cast member that New Cast Member… can write: with its name put in, it loads, and a scene using it
     /// draws in `default` and in `tug`, since its roles are laid under every style.
-    func testDefaultsStarterLoadsAsAProp() throws {
+    func testDefaultsStarterLoadsAsACastMember() throws {
         let starter = try text(try styles().appendingPathComponent("default/starter.toml"))
         XCTAssertTrue(starter.contains("label = \"{{name}}\""))
         let filled = starter.replacingOccurrences(of: "{{name}}", with: "tag")
-        XCTAssertEqual(try PropFile(name: "tag", text: filled).label, "tag")
+        XCTAssertEqual(try CastMemberFile(name: "tag", text: filled).label, "tag")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("default-starter-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try filled.write(to: dir.appendingPathComponent("props/tag.toml"), atomically: true, encoding: .utf8)
         for style in ["default", "tug"] {
-            let scene = "size = [480, 480]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\nprop = \"tag\"\nsize = 240\nat = [240, 240]\n"
+            let scene = "size = [480, 480]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\ncast-member = \"tag\"\nsize = 240\nat = [240, 240]\n"
             let drawing = try loadDrawing(text: scene, at: dir.appendingPathComponent("scene.liven"))
             XCTAssertEqual(drawing.env.style.name, style)
             XCTAssertEqual(try drawing.image(at: 0, panels: []).width, 480, style)

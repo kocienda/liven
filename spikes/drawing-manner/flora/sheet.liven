@@ -9,23 +9,23 @@ end = 1
 name = "tooled"
 
 [[shape]]
-prop = "sunflower"
+cast-member = "sunflower"
 at = [150, 145]
 size = 240
 
 [[shape]]
-prop = "tree"
+cast-member = "tree"
 at = [410, 145]
 size = 240
 
 [[shape]]
-prop = "tree"
+cast-member = "tree"
 id = "autumn"
 at = [670, 145]
 size = 240
 
 [[shape]]
-prop = "tree"
+cast-member = "tree"
 id = "bare"
 at = [930, 145]
 size = 240

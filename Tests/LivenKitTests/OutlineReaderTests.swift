@@ -171,16 +171,16 @@ final class OutlineReaderTests: XCTestCase {
         XCTAssertEqual(p.tilt, -90, accuracy: 0.5, "half way round the ring, heading up")
     }
 
-    func testAShapeInAPropIsReadByItsUseAndId() throws {
+    func testAShapeInACastMemberIsReadByItsUseAndId() throws {
         let d = try drawing(head + """
 
         [[shape]]
-        prop = "spinner"
+        cast-member = "spinner"
         id = "looping"
         at = [340, 540]
         """, in: package.appendingPathComponent("Examples").path)
         assertNear(try numbers("along('looping/hub', 0)", d), [360, 540], accuracy: 1e-3)
-        XCTAssertTrue(refusal { try self.numbers("length('looping')", d) }.contains("`looping` is a group or a prop's use, which has no outline"))
+        XCTAssertTrue(refusal { try self.numbers("length('looping')", d) }.contains("`looping` is a group or a cast member's use, which has no outline"))
     }
 
     func testANameWithNoOutlineIsRefusedWhenTheSceneIsRead() throws {
@@ -195,7 +195,7 @@ final class OutlineReaderTests: XCTestCase {
         size = 10
         frame = { at = "= along('box', t)" }
         """) }
-        XCTAssertEqual(group, "`shape[0].frame.at`: `along('box', …)`: `box` is a group or a prop's use, which has no outline: a `path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star` has one, and a shape inside a prop's use is read as `<use>/<id>`")
+        XCTAssertEqual(group, "`shape[0].frame.at`: `along('box', …)`: `box` is a group or a cast member's use, which has no outline: a `path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star` has one, and a shape inside a cast member's use is read as `<use>/<id>`")
         let symbol = refusal { try self.drawing(self.head + """
 
         [[shape]]

@@ -15,7 +15,7 @@ color = "letter"
 size = [400, 22]
 
 [[shape]]
-prop = "dog"
+cast-member = "dog"
 at = [300, 500]
 
 [[shape]]
@@ -24,7 +24,7 @@ text = "DOG"
 at = [300, 800]
 
 [[shape]]
-prop = "cat"
+cast-member = "cat"
 at = [730, 500]
 
 [[shape]]
@@ -33,7 +33,7 @@ text = "CAT"
 at = [730, 800]
 
 [[shape]]
-prop = "flamingo"
+cast-member = "flamingo"
 at = [1160, 490]
 
 [[shape]]
@@ -42,7 +42,7 @@ text = "FLAMINGO"
 at = [1160, 800]
 
 [[shape]]
-prop = "sunflower"
+cast-member = "sunflower"
 at = [1620, 400]
 
 [[shape]]

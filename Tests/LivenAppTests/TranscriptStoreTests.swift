@@ -90,32 +90,32 @@ final class TranscriptStoreTests: XCTestCase {
         XCTAssertEqual(store.load(for: scene), Transcript())
     }
 
-    /// A prop's conversation is its own, kept as a scene's is: its transcript, the conversation to resume and its AI
+    /// A cast member's conversation is its own, kept as a scene's is: its transcript, the conversation to resume and its AI
     /// settings load back for the same file, apart from the scene beside it, and Clear Transcript removes them.
-    func testAPropKeepsItsTranscriptConversationAndSettingsAsASceneDoes() throws {
+    func testACastMemberKeepsItsTranscriptConversationAndSettingsAsASceneDoes() throws {
         let store = TranscriptStore(root: temporary.appendingPathComponent("root"))
         let scene = temporary.appendingPathComponent("card.liven")
-        let prop = temporary.appendingPathComponent("props/robin.toml")
-        XCTAssertNotEqual(store.folder(for: prop), store.folder(for: scene))
+        let castMember = temporary.appendingPathComponent("props/robin.toml")
+        XCTAssertNotEqual(store.folder(for: castMember), store.folder(for: scene))
 
         var transcript = Transcript()
         transcript.begin("draw a robin", at: Date(timeIntervalSince1970: 1000))
         transcript.apply(.text("I drew a robin."))
         transcript.finish(.finished, at: Date(timeIntervalSince1970: 1010))
-        _ = try store.save(transcript, for: prop)
-        try store.saveConversation(Conversation(claudeSession: "8f6dde47-20e5-4bb6-bc62-05d36b72ade4"), for: prop)
+        _ = try store.save(transcript, for: castMember)
+        try store.saveConversation(Conversation(claudeSession: "8f6dde47-20e5-4bb6-bc62-05d36b72ade4"), for: castMember)
         let ai = SceneAI(settings: AISettings(model: "sonnet", effort: .medium, mode: .manual))
-        try store.saveSceneAI(ai, for: prop)
+        try store.saveSceneAI(ai, for: castMember)
 
-        XCTAssertEqual(store.load(for: prop).turns.first?.replyText, "I drew a robin.")
-        XCTAssertEqual(store.loadConversation(for: prop).claudeSession, "8f6dde47-20e5-4bb6-bc62-05d36b72ade4")
-        XCTAssertEqual(store.loadSceneAI(for: prop), ai)
+        XCTAssertEqual(store.load(for: castMember).turns.first?.replyText, "I drew a robin.")
+        XCTAssertEqual(store.loadConversation(for: castMember).claudeSession, "8f6dde47-20e5-4bb6-bc62-05d36b72ade4")
+        XCTAssertEqual(store.loadSceneAI(for: castMember), ai)
         XCTAssertTrue(store.load(for: scene).turns.isEmpty)
         XCTAssertEqual(store.loadSceneAI(for: scene), SceneAI())
 
-        store.clear(for: prop)
-        XCTAssertTrue(store.load(for: prop).turns.isEmpty)
-        XCTAssertTrue(store.loadConversation(for: prop).isEmpty)
-        XCTAssertEqual(store.loadSceneAI(for: prop), SceneAI())
+        store.clear(for: castMember)
+        XCTAssertTrue(store.load(for: castMember).turns.isEmpty)
+        XCTAssertTrue(store.loadConversation(for: castMember).isEmpty)
+        XCTAssertEqual(store.loadSceneAI(for: castMember), SceneAI())
     }
 }

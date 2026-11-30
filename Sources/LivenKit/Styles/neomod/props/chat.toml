@@ -30,7 +30,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
 
-# ---- the rig, in the prop's own space, the bubble's face centered at [0, -20]
+# ---- the rig, in the cast member's own space, the bubble's face centered at [0, -20]
 
 [group.board]              # the bubble
 joint = [0, -20]

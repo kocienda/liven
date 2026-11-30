@@ -138,7 +138,7 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(moves[1].outline?.to, after.1)
     }
 
-    func testAStateRecolorsAShapeOfAPropsUseByItsScopedId() throws {
+    func testAStateRecolorsAShapeOfACastMembersUseByItsScopedId() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-states-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -157,7 +157,7 @@ final class StateTests: XCTestCase {
         dur = 0.5
 
         [[shape]]
-        prop = "my-badge"
+        cast-member = "my-badge"
         id = "my-badge"
         at = [200, 150]
         """.write(to: url, atomically: true, encoding: .utf8)

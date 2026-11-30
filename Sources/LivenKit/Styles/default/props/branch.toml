@@ -4,7 +4,7 @@ label = "branch"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
-[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+[template.piece]           # a piece written as a path in the cast member's own 240 × 240 space
 kind = "path"
 shadow = false
 box = [240, 240]
@@ -19,7 +19,7 @@ shadow = false
 kind = "rect"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The trunk, the fork and the nodes
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The trunk, the fork and the nodes
 # are one body, so they touch and are told apart by tone: the fork's node is the signal.
 
 [group.mark]               # the trunk and its two nodes

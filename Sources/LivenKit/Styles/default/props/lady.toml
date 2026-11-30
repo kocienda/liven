@@ -9,7 +9,7 @@ lines = "scale"
 # skirt at the waist by a cut of the gap, an A-line hem, short sleeves over bare arms, graphite stockings and shoes touching them,
 # standing with one hand on her hip. Her face, neck, arms and hands take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor's: the
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the neighbor's: the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
 # at (0, -36). The legs swing from the hips under the skirt, which stands still; only their shins and feet show.
 # A leg is a thigh, a shin and a foot, the knees at (±15, 72), under the skirt, and the ankles at (±15, 106): the

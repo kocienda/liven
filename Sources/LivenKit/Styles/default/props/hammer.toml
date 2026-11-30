@@ -9,7 +9,7 @@ lines = "scale"            # no line to follow, but a path's radius follows the 
 # the mark's joint: `strike` swings the hammer about it, the face coming down to the left and back, and it stays
 # inside the box all the way.
 
-[template.piece]           # a piece written upright in the prop's own 240 × 240 space, then tilted
+[template.piece]           # a piece written upright in the cast member's own 240 × 240 space, then tilted
 kind = "path"
 shadow = false
 box = [240, 240]
@@ -17,7 +17,7 @@ at = [0, 0]
 size = [240, 240]
 tilt = 20
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole hammer, about the handle's end
 joint = [7.5, 80.5]

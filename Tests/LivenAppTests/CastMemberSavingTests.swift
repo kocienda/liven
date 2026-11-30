@@ -5,8 +5,8 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// Save Selection as Prop: the prop's text, the one edit beside it, and the frames before and after.
-final class PropSavingTests: XCTestCase {
+/// Save Selection as Cast Member: the cast member's text, the one edit beside it, and the frames before and after.
+final class CastMemberSavingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
     var scene: URL { scratch.appendingPathComponent("scene.toml") }
@@ -83,16 +83,16 @@ final class PropSavingTests: XCTestCase {
 
     func write(_ text: String) throws { try Data(text.utf8).write(to: scene) }
 
-    /// `Examples/chirp.toml` with its prop beside it, and `more` written after it.
+    /// `Examples/chirp.toml` with its cast member beside it, and `more` written after it.
     func makeChirp(_ more: String = "") throws {
-        try write(try String(contentsOf: package.appendingPathComponent("Examples/chirp.toml"), encoding: .utf8) + more)
+        try write(try SceneFile.upgraded(contentsOf: package.appendingPathComponent("Examples/chirp.toml")).file.text + more)
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props/phone.toml"), to: props.appendingPathComponent("phone.toml"))
     }
 
     func address(_ text: String) -> SceneFile.Address { SceneFile.Address(stringLiteral: text) }
 
-    func saving(_ name: String, _ selection: [String]) throws -> PropSaving {
-        try PropSaving(named: name, of: selection.map(address), in: try SceneFile(contentsOf: scene), drawn: try XCTUnwrap(try loadDrawing(scene: scene, lenient: false) as? Scene))
+    func saving(_ name: String, _ selection: [String]) throws -> CastMemberSaving {
+        try CastMemberSaving(named: name, of: selection.map(address), in: try SceneFile(contentsOf: scene), drawn: try XCTUnwrap(try loadDrawing(scene: scene, lenient: false) as? Scene))
     }
 
     func refusal(_ name: String, _ selection: [String]) -> String {
@@ -108,12 +108,12 @@ final class PropSavingTests: XCTestCase {
         try XCTUnwrap(try drawing.image(at: t, panels: []).dataProvider?.data) as Data
     }
 
-    /// The selection saved as a prop and the edit made, holding the frames before to the frames after.
+    /// The selection saved as a cast member and the edit made, holding the frames before to the frames after.
     @discardableResult
-    func saveHoldingFrames(_ name: String, _ selection: [String], file: StaticString = #filePath, line: UInt = #line) throws -> (saving: PropSaving, file: SceneFile, step: UndoStep) {
+    func saveHoldingFrames(_ name: String, _ selection: [String], file: StaticString = #filePath, line: UInt = #line) throws -> (saving: CastMemberSaving, file: SceneFile, step: UndoStep) {
         let before = try loadDrawing(scene: scene, lenient: false)
         let saving = try saving(name, selection)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: saving.file.path), "making it wrote the prop", file: file, line: line)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: saving.file.path), "making it wrote the cast member", file: file, line: line)
         try saving.write()
         guard case .saved(let saved, let step) = Editing.perform(saving.edit, on: try SceneFile(contentsOf: scene)) else {
             throw LivenError("the edit was not saved")
@@ -124,7 +124,7 @@ final class PropSavingTests: XCTestCase {
             let t = before.until * Double(k) / 14
             XCTAssertEqual(try pixels(before, at: t), try pixels(after, at: t), "the frames differ at \(t)", file: file, line: line)
         }
-        XCTAssertEqual(saved.value(at: SceneFile.Address(saving.use.steps + [.key("prop")])) as? String, name, file: file, line: line)
+        XCTAssertEqual(saved.value(at: SceneFile.Address(saving.use.steps + [.key("cast-member")])) as? String, name, file: file, line: line)
         return (saving, saved, step)
     }
 
@@ -172,12 +172,12 @@ final class PropSavingTests: XCTestCase {
         size = [100, 60]
 
         [[shape]]
-        prop = "cards"
+        cast-member = "cards"
         at = [175, 150]
         with = { go = "go" }
 
         """)
-        // One edit: undo puts the scene back, and the prop file stays.
+        // One edit: undo puts the scene back, and the cast member file stays.
         XCTAssertEqual(done.step.before, cards)
         XCTAssertEqual(done.step.name, "Save Selection as Cast Member")
         XCTAssertFalse(done.saving.replaces)
@@ -187,14 +187,14 @@ final class PropSavingTests: XCTestCase {
 
     // MARK: Equal frames on chirp
 
-    func testAGroupOfAdjacentEntriesSavedAsAPropDrawsTheSameFrames() throws {
+    func testAGroupOfAdjacentEntriesSavedAsACastMemberDrawsTheSameFrames() throws {
         try makeChirp()
         let done = try saveHoldingFrames("cable", ["group.cable"])
-        let prop = try SceneFile(contentsOf: done.saving.file)
-        XCTAssertEqual((prop.value(at: "shape") as? [Any])?.count, 6)
-        XCTAssertNil(prop.value(at: "template.cable.in"))
-        XCTAssertNil(prop.value(at: "params"))
-        XCTAssertEqual(prop.note(at: "shape[0]"), "the USB plug in the MacBook's right side (its inner end is behind the deck)")
+        let castMember = try SceneFile(contentsOf: done.saving.file)
+        XCTAssertEqual((castMember.value(at: "shape") as? [Any])?.count, 6)
+        XCTAssertNil(castMember.value(at: "template.cable.in"))
+        XCTAssertNil(castMember.value(at: "params"))
+        XCTAssertEqual(castMember.note(at: "shape[0]"), "the USB plug in the MacBook's right side (its inner end is behind the deck)")
         // The group's keys are the use's, under the group's name, where the last of its shapes stood.
         XCTAssertNil(done.file.value(at: "group.cable"))
         XCTAssertEqual(done.saving.use, "shape[0]")
@@ -207,33 +207,33 @@ final class PropSavingTests: XCTestCase {
     func testAGroupPlacedOnAPartKeepsItsPlaceAndHandsItsBeatsIn() throws {
         try makeChirp()
         let done = try saveHoldingFrames("terminal", ["group.terminal"])
-        let prop = try SceneFile(contentsOf: done.saving.file)
-        XCTAssertEqual(prop.value(at: "params.telnet") as? Double, 2.1)
-        XCTAssertEqual(prop.value(at: "shape[0].appear.at") as? String, "$telnet")
-        XCTAssertEqual(prop.value(at: "shape[2].type.at") as? String, "$telnet+0.5")
-        // A `$` before a space is a `$`, in a prop as in a scene.
-        XCTAssertEqual(prop.value(at: "shape[2].text") as? String, "$ telnet iphone")
-        XCTAssertNil(prop.value(at: "template.line.in"))
-        XCTAssertNil(prop.value(at: "shape[0].in"))
+        let castMember = try SceneFile(contentsOf: done.saving.file)
+        XCTAssertEqual(castMember.value(at: "params.telnet") as? Double, 2.1)
+        XCTAssertEqual(castMember.value(at: "shape[0].appear.at") as? String, "$telnet")
+        XCTAssertEqual(castMember.value(at: "shape[2].type.at") as? String, "$telnet+0.5")
+        // A `$` before a space is a `$`, in a cast member as in a scene.
+        XCTAssertEqual(castMember.value(at: "shape[2].text") as? String, "$ telnet iphone")
+        XCTAssertNil(castMember.value(at: "template.line.in"))
+        XCTAssertNil(castMember.value(at: "shape[0].in"))
         let use = done.saving.use
         XCTAssertEqual(done.file.value(at: SceneFile.Address(use.steps + [.key("on")])) as? String, "mac.screen")
         XCTAssertEqual(done.file.value(at: SceneFile.Address(use.steps + [.key("with"), .key("telnet")])) as? String, "telnet")
         XCTAssertEqual(done.file.value(at: SceneFile.Address(use.steps + [.key("id")])) as? String, "terminal")
         // The phone's use, written after it, is still the last entry.
-        XCTAssertEqual(done.file.value(at: "shape[8].prop") as? String, "phone")
+        XCTAssertEqual(done.file.value(at: "shape[8].cast-member") as? String, "phone")
     }
 
-    func testLooseShapesSavedAsAPropDrawTheSameFrames() throws {
+    func testLooseShapesSavedAsACastMemberDrawTheSameFrames() throws {
         try makeChirp(loose)
         let count = try XCTUnwrap(try SceneFile(contentsOf: scene).value(at: "shape") as? [Any]).count
         let picked = ["shape[\(count - 4)]", "shape[\(count - 3)]", "shape[\(count - 2)]"]
         let done = try saveHoldingFrames("extras", picked)
-        let prop = try SceneFile(contentsOf: done.saving.file)
-        XCTAssertEqual(Set((prop.value(at: "params") as? [String: Any] ?? [:]).keys), ["chirp", "plug", "telnet"])
+        let castMember = try SceneFile(contentsOf: done.saving.file)
+        XCTAssertEqual(Set((castMember.value(at: "params") as? [String: Any] ?? [:]).keys), ["chirp", "plug", "telnet"])
         // The one placed on the screen is written where it rests, with no `on`.
-        XCTAssertNil(prop.value(at: "shape[1].on"))
-        XCTAssertNotNil(prop.value(at: "shape[1].at"))
-        XCTAssertEqual(prop.value(at: "shape[0].move[1].at") as? String, "$telnet+2")
+        XCTAssertNil(castMember.value(at: "shape[1].on"))
+        XCTAssertNotNil(castMember.value(at: "shape[1].at"))
+        XCTAssertEqual(castMember.value(at: "shape[0].move[1].at") as? String, "$telnet+2")
         XCTAssertNil(done.saving.notice)
         XCTAssertEqual(done.saving.use, address("shape[\(count - 4)]"))
         XCTAssertEqual((done.file.value(at: "shape") as? [Any])?.count, count - 2)
@@ -248,13 +248,13 @@ final class PropSavingTests: XCTestCase {
         try saving.write()
         guard case .saved(let saved, _) = Editing.perform(saving.edit, on: try SceneFile(contentsOf: scene)) else { return XCTFail("not saved") }
         XCTAssertNoThrow(try loadDrawing(scene: scene, lenient: false))
-        XCTAssertEqual(saved.value(at: address("shape[\(count - 3)].prop")) as? String, "pair")
+        XCTAssertEqual(saved.value(at: address("shape[\(count - 3)].cast-member")) as? String, "pair")
         XCTAssertEqual(saved.value(at: address("shape[\(count - 4)].kind")) as? String, "disc")
     }
 
     // MARK: Refusals
 
-    func testWhatAPropFileCannotHoldIsRefusedWithItsReason() throws {
+    func testWhatACastMemberFileCannotHoldIsRefusedWithItsReason() throws {
         try makeChirp(loose + "\n[group.inner]\nin = \"terminal\"\nat = [0, 0]\n\n[[shape]]\nkind = \"text\"\ntext = \"costs $price\"\ncolor = \"white\"\nat = [100, 100]\nsize = [200, 40]\n")
         let count = try XCTUnwrap(try SceneFile(contentsOf: scene).value(at: "shape") as? [Any]).count
         XCTAssertEqual(refusal("a.b", ["shape[6]"]), "A cast member's name is its file's name without `.toml`: some letters, with no dot and no slash.")
@@ -275,12 +275,12 @@ final class PropSavingTests: XCTestCase {
         try write("size = [400, 300]\n\n[cells]\na = [10, 10, 50, 50]\n\n[beats]\nsnap = 1\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [100, 100]\nsize = [80, 80]\ntuck = { cell = \"a\" }\n")
         let file = try SceneFile(contentsOf: scene)
         let drawn = try XCTUnwrap(try loadDrawing(text: file.text, at: scene, lenient: true) as? Scene)
-        XCTAssertThrowsError(try PropSaving(named: "x", of: ["shape[0]"], in: file, drawn: drawn)) {
+        XCTAssertThrowsError(try CastMemberSaving(named: "x", of: ["shape[0]"], in: file, drawn: drawn)) {
             XCTAssertEqual("\($0)", "`shape[0]` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a cast member.")
         }
     }
 
-    func testAPictureASavedShapeNamesGoesBesideTheProp() throws {
+    func testAPictureASavedShapeNamesGoesBesideTheCastMember() throws {
         // A picture 60 pixels wide beside the scene.
         let art = scratch.appendingPathComponent("art/logo.png")
         try FileManager.default.createDirectory(at: art.deletingLastPathComponent(), withIntermediateDirectories: true)

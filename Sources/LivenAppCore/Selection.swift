@@ -1,7 +1,7 @@
 // What is selected on the canvas, as Keynote selects: a click takes the topmost thing under it, and for a shape in a
 // group the outermost group; a double-click goes one level in; Shift-click adds and takes away; a drag on empty canvas
-// takes what the rectangle touches; Escape steps out a level and then clears. A prop's use is one thing and cannot be
-// entered, since its shapes are the prop file's. The selection is a set of addresses in the scene file, so it outlives
+// takes what the rectangle touches; Escape steps out a level and then clears. A cast member's use is one thing and cannot be
+// entered, since its shapes are the cast member file's. The selection is a set of addresses in the scene file, so it outlives
 // a reload, and is resolved again against each new layout. A hidden thing is not drawn and so not chosen; a locked one
 // is not chosen either, a click going through it to what is under it, though a thing selected before it was locked
 // stays selected, and `Placing` refuses to move it. In a breakdown the engine puts each shot's things in a group of
@@ -53,7 +53,7 @@ public struct Selection: Equatable {
     }
 
     /// A double-click: into the group the click would select, choosing the child under the point; on a shape or a
-    /// prop's use, the same as a click.
+    /// cast member's use, the same as a click.
     public mutating func doubleClick(x: Double, y: Double, in layout: SceneLayout) {
         guard let (target, level) = Self.target(x: x, y: y, scope: scope, in: layout) else {
             self = Selection()
@@ -126,7 +126,7 @@ public struct Selection: Equatable {
     }
 
     /// What a click at a point selects with `scope` gone into, and the level it is at: from the shape under the point
-    /// (or the prop's use it belongs to) up through its groups, the one just inside `scope`; when `scope` is not
+    /// (or the cast member's use it belongs to) up through its groups, the one just inside `scope`; when `scope` is not
     /// among them, the outermost, at the top level.
     public static func target(x: Double, y: Double, scope: SceneFile.Address?, in layout: SceneLayout) -> (Int, SceneFile.Address?)? {
         guard let hit = topmost(x: x, y: y, in: layout) else { return nil }

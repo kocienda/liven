@@ -28,7 +28,7 @@ at = [60, 30]
 
 [[shape]]
 each = "cats"
-prop = "$item"
+cast-member = "$item"
 at = ["= 220 + i * 360", 190]
 size = 160
 
@@ -39,6 +39,6 @@ at = [60, 340]
 
 [[shape]]
 each = "cats"
-prop = "$item"
+cast-member = "$item"
 at = ["= 220 + i * 360", 440]
 size = 64

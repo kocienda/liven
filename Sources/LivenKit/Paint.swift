@@ -5,7 +5,7 @@ import CoreGraphics
 /// space a shape draws in.
 protocol Outlined {
     func outline(w: Double, h: Double) -> CGPath
-    /// The outline with its corners' radii multiplied by `geometry`: a scaled prop's rect keeps its shape.
+    /// The outline with its corners' radii multiplied by `geometry`: a scaled cast member's rect keeps its shape.
     func outline(w: Double, h: Double, geometry: Double) -> CGPath
     /// How it is painted: a `draw` trims its stroke.
     var paint: Paint { get }

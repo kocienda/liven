@@ -1,4 +1,4 @@
-// The inspector's Note pane, under the others for a shape, a group or a prop's use: the comment lines above the
+// The inspector's Note pane, under the others for a shape, a group or a cast member's use: the comment lines above the
 // thing's table in the file, in a field four lines tall that grows to eight. Leaving the field, or ⌘Return, saves
 // what it holds as one edit; emptied, the note is taken away. Return starts a new line, as in any note.
 

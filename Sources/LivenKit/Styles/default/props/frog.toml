@@ -8,9 +8,9 @@ lines = "scale"
 # as a wedge rising from the rump to a broad flat head, an eye bulging on top and a graphite line of a mouth; a paper
 # belly under it is the one accent. The near hind leg is green, folded in three along the body: the thigh forward
 # from the hip, the shin back from the knee and the long foot flat forward along the ground; the near front leg is a
-# short prop under the chest. The far legs are graphite, behind the body. The eye is a graphite dot on the bulge.
+# short strut under the chest. The far legs are graphite, behind the body. The eye is a graphite dot on the bulge.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
 # on the ground under the middle of the frog, so a crouch squashes it onto its feet without lifting them. Each hind
 # leg turns at the hip and its shin at the knee, the foot on the shin, as the wallaby's do; each front leg turns at
 # the shoulder. The eyes are a part of their own.

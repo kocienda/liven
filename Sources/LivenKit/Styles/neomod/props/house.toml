@@ -14,7 +14,7 @@ paint = "cream"            # the front's enamel
 kind = "rect"
 radius = 4
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The door is jointed at its
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The door is jointed at its
 # hinge, its left side, so `open` swings it there and shows the dark of the doorway behind.
 
 [group.mark]               # the whole house, about the box's center

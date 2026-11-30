@@ -12,7 +12,7 @@ stroke = "line"
 stroke_width = "line"
 size = [160, 214]
 
-# ---- the rig, in the prop's own space, the 286 px box centered on the origin. Each sheet behind the front one
+# ---- the rig, in the cast member's own space, the 286 px box centered on the origin. Each sheet behind the front one
 # stands up and to the right of the one before it, leaning a little farther, turned about its foot's left corner.
 
 [group.sheet-3]            # the last sheet, at the back

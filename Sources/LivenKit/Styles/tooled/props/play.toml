@@ -8,7 +8,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 [params]
 paint = "barn"             # the cap's paint
 
-[template.cut]             # an outline or a part, in the prop's own space: `color` paints it
+[template.cut]             # an outline or a part, in the cast member's own space: `color` paints it
 kind = "path"
 box = [240, 240]
 stroke = "line"
@@ -30,7 +30,7 @@ stroke = "line"
 stroke_width = "line"
 size = [28, 96]
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The side stands at the prop's root, under
+# ---- the rig, in the cast member's own space, the box's center at the origin. The side stands at the cast member's root, under
 # the cap, so `press` sinks the cap onto it.
 
 [group.board]              # the cap, and the triangle and the bars on it

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A thing whose values are asked for: by its name, as a `frame` formula reads it (an `id`, a group's name, a prop's
+/// A thing whose values are asked for: by its name, as a `frame` formula reads it (an `id`, a group's name, a cast member's
 /// shape as `<use>/<id>`, a copy as `<name>-<k+1>`), or by where the scene file writes it, with which copy of its
 /// `each` (nil for the first, or a thing written once).
 public enum RunThing: Hashable {

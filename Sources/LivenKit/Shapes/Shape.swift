@@ -38,7 +38,7 @@ public struct ShapeFrame {
     /// The hand an outlined shape is redrawn by while its thing moves: set for every outlined shape that may wobble,
     /// in a style whose `wobble` is above 0, its amplitude 0 at rest; nil in every other case, which draws as written.
     var wobble: Wobble? = nil
-    /// How many times as wide its lines are drawn as written: 1 but in a prop whose lines follow its scale.
+    /// How many times as wide its lines are drawn as written: 1 but in a cast member whose lines follow its scale.
     public var lines = 1.0
     /// How many times its corners' radii are drawn as written: the use's scale where the lines follow it and the
     /// shape is built at its size in the frame, else 1.
@@ -134,7 +134,7 @@ public enum ShapeKinds {
             lines.append("         keys: \(k.keys.joined(separator: ", "))")
         }
         lines.append("every shape also takes: \(Scene.shapeKeys.joined(separator: ", "))")
-        lines.append("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a prop's use takes them too, with prop, id, with and size")
+        lines.append("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a cast member's use takes them too, with cast-member, id, with and size")
         return lines.joined(separator: "\n")
     }
 

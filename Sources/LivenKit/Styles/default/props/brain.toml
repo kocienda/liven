@@ -6,7 +6,7 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 
 [params]
 
-[template.piece]           # a piece in the prop's own space
+[template.piece]           # a piece in the cast member's own space
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -28,7 +28,7 @@ like = "piece"
 shadow = false
 d = "M 162 160 A 24 18 0 1 0 210 160 A 24 18 0 1 0 162 160 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole brain, its parts touching, told apart by tone
 joint = [0, 0]

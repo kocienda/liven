@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// The `let` and `fn` lines of `bingo/` folders, beside a scene and in a library, which every scene, prop and file
+/// The `let` and `fn` lines of `bingo/` folders, beside a scene and in a library, which every scene, cast member and file
 /// under them may call below its own names.
 final class SharedBingoTests: XCTestCase {
     var scratch: URL!
@@ -97,23 +97,23 @@ final class SharedBingoTests: XCTestCase {
         XCTAssertEqual(try Bingo.evaluate("= ring(2)", in: s.scope).description, Bingo.Value.point(200, 50).description)
     }
 
-    func testAPropCallsASharedFunctionInASceneAndAlone() throws {
+    func testACastMemberCallsASharedFunctionInASceneAndAlone() throws {
         try write(geometry, "bingo/geometry.bingo")
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = \"= ring(1)\"\n", "props/spot.toml")
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [100, 50]\n", "props/plain.toml")
-        let used = try scene("\n[[shape]]\nprop = \"spot\"\nat = [400, 400]\n\n[[shape]]\nprop = \"plain\"\nat = [400, 400]\n")
+        let used = try scene("\n[[shape]]\ncast-member = \"spot\"\nat = [400, 400]\n\n[[shape]]\ncast-member = \"plain\"\nat = [400, 400]\n")
         XCTAssertEqual(x(used, 0), x(used, 1), accuracy: 1e-9)
         XCTAssertEqual(y(used, 0), y(used, 1), accuracy: 1e-9)
 
         let host = scratch.appendingPathComponent("scene.liven")
-        let spot = try loadDrawing(prop: scratch.appendingPathComponent("props/spot.toml"), scene: host)
-        let plain = try loadDrawing(prop: scratch.appendingPathComponent("props/plain.toml"), scene: host)
+        let spot = try loadDrawing(castMember: scratch.appendingPathComponent("props/spot.toml"), scene: host)
+        let plain = try loadDrawing(castMember: scratch.appendingPathComponent("props/plain.toml"), scene: host)
         XCTAssertEqual(x(spot), x(plain), accuracy: 1e-9, "drawn alone in its scene, beside the scene's bingo/")
 
         // Drawn alone with no scene, the library's folder is the one it has.
         let library = scratch.appendingPathComponent("bingo")
-        let lone = try loadDrawing(prop: scratch.appendingPathComponent("props/spot.toml"), bingo: library)
-        let lonePlain = try loadDrawing(prop: scratch.appendingPathComponent("props/plain.toml"), bingo: library)
+        let lone = try loadDrawing(castMember: scratch.appendingPathComponent("props/spot.toml"), bingo: library)
+        let lonePlain = try loadDrawing(castMember: scratch.appendingPathComponent("props/plain.toml"), bingo: library)
         XCTAssertEqual(x(lone), x(lonePlain), accuracy: 1e-9)
     }
 }

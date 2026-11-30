@@ -5,27 +5,27 @@ end = 6
 [style]
 name = "liven"
 
-# Three pinwheels across the top third: one prop, written once from 0, and three clocks. Each use's clock
+# Three pinwheels across the top third: one cast member, written once from 0, and three clocks. Each use's clock
 # says how the pinwheel's one turn is played: eased to a stop by a formula, ping-ponged at half speed from
 # 1.5 s, or looped backward at twice the speed.
 #
-# The left one's clock is a formula: three turns' worth of the prop's time, eased out so it stops at 4 s, and
-# wrapped to the one turn the prop writes, so each whole turn starts the move again at the petals' rest.
+# The left one's clock is a formula: three turns' worth of the cast member's time, eased out so it stops at 4 s, and
+# wrapped to the one turn the cast member writes, so each whole turn starts the move again at the petals' rest.
 [[shape]]
-prop = "pinwheel"
+cast-member = "pinwheel"
 id = "slowing-pinwheel"
 at = [200, 200]
 clock = "= mod(3 * ease('out-cubic', t / 4), 1)"
 
 [[shape]]
-prop = "pinwheel"
+cast-member = "pinwheel"
 id = "ping-pong-pinwheel"
 at = [540, 200]
 with = { north = "teal", east = "pink", south = "yellow", west = "blue" }
 clock = { start = 1.5, mode = "ping-pong", speed = 0.5 }
 
 [[shape]]
-prop = "pinwheel"
+cast-member = "pinwheel"
 id = "backward-pinwheel"
 at = [880, 200]
 with = { north = "yellow", east = "blue", south = "pink", west = "teal" }
@@ -91,10 +91,10 @@ color = "pink"
 at = [0, -130]
 size = 40
 
-# The burst: the firework prop, written from its burst at 0, placed in the middle with its clock starting at
+# The burst: the firework cast member, written from its burst at 0, placed in the middle with its clock starting at
 # 3 s. Its clock runs a little fast so the last sparks have faded before 4.5 s.
 [[shape]]
-prop = "firework"
+cast-member = "firework"
 id = "burst"
 at = [540, 540]
 with = { color = "pink", glow = "yellow", rise = 700 }

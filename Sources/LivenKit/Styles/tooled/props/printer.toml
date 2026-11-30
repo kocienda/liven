@@ -20,7 +20,7 @@ radius = 2
 color = "line"
 shed_below = 96
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The sheet out of the slot is drawn
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The sheet out of the slot is drawn
 # behind the body, so the body hides its top however far `print` feeds it.
 
 [group.case]               # the body, its tray and the sheet in it, about the body's middle

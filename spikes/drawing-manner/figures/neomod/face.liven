@@ -39,12 +39,12 @@ size = [1500, 24]
 # ---- as it ships
 
 [[shape]]
-prop = "person"
+cast-member = "person"
 at = [330, 500]
 size = 440
 
 [[shape]]
-prop = "person"
+cast-member = "person"
 at = [330, 870]
 size = 240
 
@@ -56,23 +56,23 @@ at = [330, 1046]
 # ---- A: eyes alone
 
 [[shape]]
-prop = "body"
+cast-member = "body"
 at = [960, 500]
 size = 440
 
 [[shape]]
-prop = "head"
+cast-member = "head"
 at = [960, 500]
 size = 440
 with = { features = 0 }
 
 [[shape]]
-prop = "body"
+cast-member = "body"
 at = [960, 870]
 size = 240
 
 [[shape]]
-prop = "head"
+cast-member = "head"
 at = [960, 870]
 size = 240
 with = { features = 0 }
@@ -85,23 +85,23 @@ at = [960, 1046]
 # ---- B: eyes, lids, brows and a mouth
 
 [[shape]]
-prop = "body"
+cast-member = "body"
 at = [1590, 500]
 size = 440
 
 [[shape]]
-prop = "head"
+cast-member = "head"
 at = [1590, 500]
 size = 440
 with = { features = 1 }
 
 [[shape]]
-prop = "body"
+cast-member = "body"
 at = [1590, 870]
 size = 240
 
 [[shape]]
-prop = "head"
+cast-member = "head"
 at = [1590, 870]
 size = 240
 with = { features = 1 }

@@ -12,7 +12,7 @@ kind = "rect"
 radius = 17
 shadow = false
 
-# ---- the rig, in the prop's own space, the round's center at the origin
+# ---- the rig, in the cast member's own space, the round's center at the origin
 
 [group.board]              # the round
 joint = [0, 0]

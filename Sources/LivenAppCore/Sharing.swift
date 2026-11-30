@@ -1,7 +1,7 @@
-// What the inspector shows for a prop's use, and for several things selected at once.
+// What the inspector shows for a cast member's use, and for several things selected at once.
 //
-// A prop's use shows the params its prop declares: the names in the prop file's `[params]`, each with the prop's
-// default, and the use's `with` value where it gives one. A prop does not say what type a param is, so what is typed
+// A cast member's use shows the params its cast member declares: the names in the cast member file's `[params]`, each with the cast member's
+// default, and the use's `with` value where it gives one. A cast member does not say what type a param is, so what is typed
 // is written as a number when it reads as one and otherwise as a string.
 //
 // Several things show the fields they share: a field every one of them has, by key and control, and the numbers of
@@ -11,7 +11,7 @@ import Foundation
 import LivenKit
 
 public enum Params {
-    /// One name a prop declares, with its default as a field's placeholder shows it.
+    /// One name a cast member declares, with its default as a field's placeholder shows it.
     public struct Param: Equatable {
         public let name: String
         public let fallback: String
@@ -22,9 +22,9 @@ public enum Params {
         }
     }
 
-    /// The prop a use is of, its own or its casting's (`like`); nil for a thing that is no prop's use.
-    public static func prop(of use: SceneFile.Address, in file: SceneFile, drawing: Drawing? = nil) -> String? {
-        file.value(at: use + "prop") as? String ?? Referring.casting(of: use, in: file, drawing: drawing)?.prop
+    /// The cast member a use is of, its own or its casting's (`like`); nil for a thing that is no cast member's use.
+    public static func castMember(of use: SceneFile.Address, in file: SceneFile, drawing: Drawing? = nil) -> String? {
+        file.value(at: use + "cast-member") as? String ?? Referring.casting(of: use, in: file, drawing: drawing)?.castMember
     }
 
     /// What a use's casting gives a param the use does not write, as its field's placeholder shows it; nil where
@@ -42,26 +42,26 @@ public enum Params {
         return "From \(casting.name)" + (casting.file.map { " in \(Referring.name(of: $0, scene: scene))" } ?? "")
     }
 
-    /// Where a prop's file is: in the props folder the caller gave, else `props/` beside the scene.
-    public static func file(of prop: String, sceneAt scene: URL, props: URL? = nil) -> URL {
-        (props ?? scene.deletingLastPathComponent().appendingPathComponent("props")).appendingPathComponent(prop + ".toml")
+    /// Where a cast member's file is: in the cast members folder the caller gave, else `props/` beside the scene.
+    public static func file(of castMember: String, sceneAt scene: URL, props: URL? = nil) -> URL {
+        (props ?? scene.deletingLastPathComponent().appendingPathComponent("props")).appendingPathComponent(castMember + ".toml")
     }
 
-    /// Where a use's prop is read from, as the engine finds it: its file where there is one, and with none the file
+    /// Where a use's cast member is read from, as the engine finds it: its file where there is one, and with none the file
     /// of the member of that name in the cast of the scene's style (`Cast.styleCast(of:styles:)`), read with `styles`
     /// the styles folder.
-    public static func source(of prop: String, sceneAt scene: URL, props: URL? = nil, styles: URL? = nil) -> URL {
-        let own = file(of: prop, sceneAt: scene, props: props)
-        if !FileManager.default.fileExists(atPath: own.path), let member = Cast.styleCast(of: scene, styles: styles).file(named: prop) { return member }
+    public static func source(of castMember: String, sceneAt scene: URL, props: URL? = nil, styles: URL? = nil) -> URL {
+        let own = file(of: castMember, sceneAt: scene, props: props)
+        if !FileManager.default.fileExists(atPath: own.path), let member = Cast.styleCast(of: scene, styles: styles).file(named: castMember) { return member }
         return own
     }
 
-    /// The prop at `source` read, a member of a style's cast as any other file.
+    /// The cast member at `source` read, a member of a style's cast as any other file.
     public static func read(_ source: URL) throws -> SceneFile { try SceneFile(contentsOf: source) }
 
-    /// The params a prop file declares, by name.
-    public static func declared(in prop: SceneFile) -> [Param] {
-        let params = (prop.value(at: "params") as? [String: Any]) ?? [:]
+    /// The params a cast member file declares, by name.
+    public static func declared(in castMember: SceneFile) -> [Param] {
+        let params = (castMember.value(at: "params") as? [String: Any]) ?? [:]
         return params.keys.sorted().map { Param(name: $0, fallback: text(params[$0])) }
     }
 
@@ -92,7 +92,7 @@ public enum Params {
         return FieldValue.text(value)
     }
 
-    /// What a use gives a param, as its field shows it; empty where it gives none and the prop's default holds.
+    /// What a use gives a param, as its field shows it; empty where it gives none and the cast member's default holds.
     public static func text(_ name: String, of use: SceneFile.Address, in file: SceneFile) -> String {
         text(file.value(at: use + "with" + name))
     }
@@ -127,7 +127,7 @@ public enum Sharing {
     /// is not a shape. A color and a paint are shared as a color, which both take.
     public static func fields(of things: [SceneFile.Address], in file: SceneFile) -> [ShapeField] {
         let each = things.map { thing -> [ShapeField] in
-            guard Params.prop(of: thing, in: file) == nil, let kind = FieldValue.kind(of: thing, in: file) else { return [] }
+            guard Params.castMember(of: thing, in: file) == nil, let kind = FieldValue.kind(of: thing, in: file) else { return [] }
             return ShapeFields.of(kind)
         }
         guard let first = each.first else { return [] }

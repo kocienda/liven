@@ -4,8 +4,8 @@ import Foundation
 /// is read from the same actors the frames are painted from, once per scene, and changes nothing in the drawing.
 ///
 /// `items` holds what the scene file writes: the groups first, in the order the scene keeps them (by name), and
-/// then the shapes in draw order, as `SceneLayout` has them. A shape a prop file holds is not written by the scene
-/// file and has no item; its prop's use does.
+/// then the shapes in draw order, as `SceneLayout` has them. A shape a cast member file holds is not written by the scene
+/// file and has no item; its cast member's use does.
 public struct SceneSchedule {
     /// The scene's length: `end` where the file says it, otherwise when the last thing has gone.
     public let length: Double
@@ -81,7 +81,7 @@ public struct SceneSchedule {
         public let passes: [Span]
         /// Every act of everything under it, at any depth, on the first pass, in scene time.
         public let inside: [Act]
-        /// Where `clock` is written: `group.<name>.clock`, or `shape[n].clock` for a prop's use.
+        /// Where `clock` is written: `group.<name>.clock`, or `shape[n].clock` for a cast member's use.
         public let address: SceneFile.Address
     }
 
@@ -116,7 +116,7 @@ public struct SceneSchedule {
         /// Its place in the file's `accent` list; nil for a use written alone.
         public let index: Int?
         public let move: String
-        /// `shape[3].enter`, `shape[3].accent[1]`; nil for a use a prop file writes.
+        /// `shape[3].enter`, `shape[3].accent[1]`; nil for a use a cast member file writes.
         public let address: SceneFile.Address?
 
         public init(key: String, index: Int?, move: String, address: SceneFile.Address?) {
@@ -130,7 +130,7 @@ public struct SceneSchedule {
     public struct Item {
         /// What it is, as `SceneLayout` names it.
         public let kind: SceneLayout.Item.Kind
-        /// Where the scene file writes it: `shape[7]`, `group.cable`, `shape[12]` for a prop's use.
+        /// Where the scene file writes it: `shape[7]`, `group.cable`, `shape[12]` for a cast member's use.
         public let address: SceneFile.Address
         /// The group it is in, by its address.
         public let parent: SceneFile.Address?
@@ -215,7 +215,7 @@ extension Scene {
     /// first asking.
     func makeSchedule() -> SceneSchedule {
         var items: [SceneSchedule.Item] = []
-        for (i, g) in groups.enumerated() { if let item = scheduled(g, kind: g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name), group: i) { items.append(item) } }
+        for (i, g) in groups.enumerated() { if let item = scheduled(g, kind: g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name), group: i) { items.append(item) } }
         for a in actors { if let item = scheduled(a, kind: .shape(a.kind)) { items.append(item) } }
         let beats = self.beats.map { SceneSchedule.Beat(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
         let stills = self.stills.map { SceneSchedule.Still(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }

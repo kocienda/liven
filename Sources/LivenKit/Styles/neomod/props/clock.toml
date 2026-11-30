@@ -32,7 +32,7 @@ inner = 0.82
 radius = 3
 color = "red"
 
-# ---- the rig, in the prop's own space, the dial's center at [0, 14]
+# ---- the rig, in the cast member's own space, the dial's center at [0, 14]
 
 [group.board]              # the plate, the badge and the dial with its hours
 joint = [0, 14]

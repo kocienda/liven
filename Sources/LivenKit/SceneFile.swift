@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A scene, style or prop file as it is written. It reads the file without losing anything — every comment, blank
+/// A scene, style or cast member file as it is written. It reads the file without losing anything — every comment, blank
 /// line, key order, spacing and spelling stays in `text` — answers what the file says, as values or at an address,
 /// and changes it one value at a time. An edit rewrites only the characters of what it touches; everything it does
 /// not name keeps its bytes. An untouched file's `text` is the file read, byte for byte.

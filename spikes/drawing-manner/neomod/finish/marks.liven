@@ -29,7 +29,7 @@ at = [60, 30]
 
 [[shape]]
 each = "badge"
-prop = "$item"
+cast-member = "$item"
 at = ["= 170 + i * 250 + floor(i / 2) * 80", 170]
 size = 200
 
@@ -40,7 +40,7 @@ at = [60, 310]
 
 [[shape]]
 each = "redraw"
-prop = "$item"
+cast-member = "$item"
 at = ["= 140 + i * 215 + floor(i / 2) * 40", 450]
 size = 190
 
@@ -51,6 +51,6 @@ at = [60, 600]
 
 [[shape]]
 each = "bearing"
-prop = "$item"
+cast-member = "$item"
 at = ["= 110 + i * 172 + floor(i / 2) * 32", 750]
 size = 170

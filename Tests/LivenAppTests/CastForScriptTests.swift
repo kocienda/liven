@@ -73,10 +73,10 @@ final class CastForScriptTests: XCTestCase {
 
     /// A cast with `crow` in two parts, `woman-2` built in and `post` in the External Cast.
     private let cast = CastList([
-        .init(name: "crow", kind: .prop, part: .builtIn),
-        .init(name: "crow", kind: .prop, part: .shared),
-        .init(name: "woman-2", kind: .prop, part: .builtIn),
-        .init(name: "post", kind: .prop, part: .shared),
+        .init(name: "crow", kind: .castMember, part: .builtIn),
+        .init(name: "crow", kind: .castMember, part: .shared),
+        .init(name: "woman-2", kind: .castMember, part: .builtIn),
+        .init(name: "post", kind: .castMember, part: .shared),
     ])
 
     /// The five forms are read from a script's comments, each name looked up in the cast's parts in the order

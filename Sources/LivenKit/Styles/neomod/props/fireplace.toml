@@ -15,7 +15,7 @@ lines = "scale"
 kind = "rect"
 radius = 4
 
-[template.piece]           # a part cut as a path, in the prop's own space
+[template.piece]           # a part cut as a path, in the cast member's own space
 kind = "path"
 box = [240, 240]
 at = [0, 0]
@@ -44,7 +44,7 @@ shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 116 80 C 136 94 150 116 154 140 C 158 164 154 184 144 196 C 138 204 130 210 120 210 Z"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The flame is jointed at its
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The flame is jointed at its
 # foot on the logs, so it leaps up from there and is drawn down into them when it goes out.
 
 [group.mark]               # the hearth, the surround, the shelf, the firebox and its logs

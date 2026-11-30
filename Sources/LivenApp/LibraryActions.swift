@@ -1,4 +1,4 @@
-// What the Cast's and the library's commands share: the window's drop target, Insert ▸ Prop's menu, and the
+// What the Cast's and the library's commands share: the window's drop target, Insert ▸ Cast Member's menu, and the
 // questions a copy asks before it replaces a file or names a new one.
 
 import AppKit
@@ -41,28 +41,28 @@ final class KindsMenu: NSObject, NSMenuDelegate {
     }
 }
 
-/// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then Shared's that the scene
-/// has none of by that name, then the built-ins it has none of (`Inserting.props`), each run after a separator.
-/// Choosing one adds a use of it at the center of the frame. The toolbar's Prop pull-down lists the same items, for
+/// Insert ▸ Cast Member's submenu, filled each time it opens: the front scene's own cast members, then Shared's that the scene
+/// has none of by that name, then the built-ins it has none of (`Inserting.castMembers`), each run after a separator.
+/// Choosing one adds a use of it at the center of the frame. The toolbar's Cast Member pull-down lists the same items, for
 /// its own window's scene.
-final class PropMenu: NSObject, NSMenuDelegate {
-    static let shared = PropMenu()
+final class CastMemberMenu: NSObject, NSMenuDelegate {
+    static let shared = CastMemberMenu()
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         Self.items(for: NSDocumentController.shared.currentDocument?.fileURL).forEach(menu.addItem)
     }
 
-    /// The items for a scene: its own props, the library's it has none of by name and the built-ins it has none
+    /// The items for a scene: its own cast members, the library's it has none of by name and the built-ins it has none
     /// of, a separator between each run; or "No Cast Members".
     static func items(for scene: URL?) -> [NSMenuItem] {
         let menu = NSMenu()
-        for (i, props) in Inserting.props(scene: scene, library: Settings().library, styles: Settings().stylesFolder).enumerated() {
+        for (i, members) in Inserting.castMembers(scene: scene, library: Settings().library, styles: Settings().stylesFolder).enumerated() {
             if i > 0 { menu.addItem(.separator()) }
-            for prop in props {
-                let item = NSMenuItem(title: prop.name, action: #selector(DocumentWindowController.insertProp(_:)), keyEquivalent: "")
-                item.representedObject = prop.file
-                item.toolTip = Cast.builtInName(of: prop.file) == nil ? prop.file.path : Cast.builtInPart
+            for castMember in members {
+                let item = NSMenuItem(title: castMember.name, action: #selector(DocumentWindowController.insertCastMember(_:)), keyEquivalent: "")
+                item.representedObject = castMember.file
+                item.toolTip = Cast.builtInName(of: castMember.file) == nil ? castMember.file.path : Cast.builtInPart
                 menu.addItem(item)
             }
         }
@@ -123,18 +123,18 @@ final class PropMenu: NSObject, NSMenuDelegate {
 }
 
 extension AppDelegate {
-    /// Edit Prop: the prop file opened as a document in a window of its own, drawn in the scene it is opened from
+    /// Edit Cast Member: the cast member file opened as a document in a window of its own, drawn in the scene it is opened from
     /// or, from the library, with nothing round it. One already open comes forward, drawn in the new setting.
-    func openProp(_ prop: URL, in setting: PropDocument.Setting) {
+    func openCastMember(_ castMember: URL, in setting: CastMemberDocument.Setting) {
         let documents = NSDocumentController.shared
-        if let open = documents.document(for: prop) as? Document {
+        if let open = documents.document(for: castMember) as? Document {
             open.show(in: setting)
             open.showWindows()
             return
         }
-        let key = prop.standardizedFileURL.path
+        let key = castMember.standardizedFileURL.path
         Document.opening[key] = setting
-        documents.openDocument(withContentsOf: prop, display: true) { _, _, error in
+        documents.openDocument(withContentsOf: castMember, display: true) { _, _, error in
             Document.opening[key] = nil
             if let error { NSAlert(error: error).runModal() }
         }
@@ -142,23 +142,23 @@ extension AppDelegate {
 }
 
 extension AppDelegate {
-    /// File ▸ New Prop…: a starter prop written beside the front scene, or into Shared where there is no saved
-    /// scene in front, and opened as Edit Prop opens one.
-    @objc func newProp(_ sender: Any?) {
+    /// File ▸ New Cast Member…: a starter cast member written beside the front scene, or into Shared where there is no saved
+    /// scene in front, and opened as Edit Cast Member opens one.
+    @objc func newCastMember(_ sender: Any?) {
         let scene = Self.frontScene
-        guard let props = NewProp.folder(scene: scene, library: Settings().library) else { return }
-        newProp(in: props, scene: scene, part: scene == nil ? Cast.externalPart : Cast.internalPart)
+        guard let props = NewCastMember.folder(scene: scene, library: Settings().library) else { return }
+        newCastMember(in: props, scene: scene, part: scene == nil ? Cast.externalPart : Cast.internalPart)
     }
 
-    /// The saved scene in front: a scene document's file, or the scene a prop in front was opened from.
+    /// The saved scene in front: a scene document's file, or the scene a cast member in front was opened from.
     static var frontScene: URL? {
         guard let document = NSDocumentController.shared.currentDocument as? Document else { return nil }
-        return document.isProp ? document.prop?.scene : document.fileURL
+        return document.isCastMember ? document.castMember?.scene : document.fileURL
     }
 
-    /// New Prop… into `props`, the folder of the Cast's part named `part`: a name asked for, asked again with the
+    /// New Cast Member… into `props`, the folder of the Cast's part named `part`: a name asked for, asked again with the
     /// reason where it is refused, then the starter written and opened, drawn in `scene` where it is the scene's own.
-    func newProp(in props: URL, scene: URL?, part: String) {
+    func newCastMember(in props: URL, scene: URL?, part: String) {
         // The starter of the manner the scene draws in, its style folder's or the fallback's.
         let manner = Manner.resolve(scene: scene, styles: Settings().stylesFolder)?.manner
         guard let starter = manner?.starter else {
@@ -170,8 +170,8 @@ extension AppDelegate {
         while true {
             guard let typed = Asking.name("New Cast Member in the \(part)", detail: detail, start: start, button: "Create")?.name else { return }
             do {
-                let file = try NewProp.write(named: typed, in: props, starter: starter)
-                openProp(file, in: PropDocument.Setting(scene: scene))
+                let file = try NewCastMember.write(named: typed, in: props, starter: starter)
+                openCastMember(file, in: CastMemberDocument.Setting(scene: scene))
                 return
             } catch {
                 start = typed
@@ -180,7 +180,7 @@ extension AppDelegate {
         }
     }
 
-    /// File ▸ New from Template…: an untitled scene started from one of the library's templates, with the props it
+    /// File ▸ New from Template…: an untitled scene started from one of the library's templates, with the cast members it
     /// uses and their pictures beside it, and opened; Save names it.
     @objc func newFromTemplate(_ sender: Any?) { newScene(fromTemplate: nil) }
 

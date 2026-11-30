@@ -27,7 +27,7 @@ color = "paper"
 font = "IBMPlexSans-Bold"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the tile a little low and left
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the tile a little low and left
 
 [group.board]              # the tile and its glyph
 joint = [-8, 8]

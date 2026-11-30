@@ -1,17 +1,17 @@
-// Save Selection as Prop: what is selected becomes a prop file in `props/` beside the scene, and one edit replaces
-// it in the scene with a use of that prop, so the scene draws the same frames.
+// Save Selection as Cast Member: what is selected becomes a cast member file in `props/` beside the scene, and one edit replaces
+// it in the scene with a use of that cast member, so the scene draws the same frames.
 //
-// - Loose shapes, each in no group: the prop's origin is the center of their box at rest, in whole pixels. Each
+// - Loose shapes, each in no group: the cast member's origin is the center of their box at rest, in whole pixels. Each
 //   is copied as written, its note included, with `at` or `corner`, a `fly`'s `from_at` and a `move`'s `to`
-//   rewritten in the prop's space; the use says `at`, that center. One placed `on` a part is written where it rests.
-// - One group: its shapes become the prop's as they stand, already in the group's space, and the group's own keys
+//   rewritten in the cast member's space; the use says `at`, that center. One placed `on` a part is written where it rests.
+// - One group: its shapes become the cast member's as they stand, already in the group's space, and the group's own keys
 //   become the use's. The `[group.<name>]` table goes, and the use takes the group's name as its `id`, so what was
 //   placed by that name still is.
-// - A prop's times are the scene's, so each beat a saved shape names becomes a param of that name whose default is
+// - A cast member's times are the scene's, so each beat a saved shape names becomes a param of that name whose default is
 //   the beat's seconds now, and the use hands the beat in (`with = { chirp = "chirp" }`).
-// - A `[template.*]` a saved shape takes with `like` is copied into the prop file, and stays in the scene.
-// - A prop's shape says no `id`, `in` or `on`, so those keys are left out of the copy.
-// - A picture a saved shape names beside the scene is copied to the same place beside the prop, where a prop's
+// - A `[template.*]` a saved shape takes with `like` is copied into the cast member file, and stays in the scene.
+// - A cast member's shape says no `id`, `in` or `on`, so those keys are left out of the copy.
+// - A picture a saved shape names beside the scene is copied to the same place beside the cast member, where a cast member's
 //   pictures are read from.
 // - The use stands in the place of the last selected entry. Where entries that are not selected stood between the
 //   selected ones the draw order changes, and `notice` says so.
@@ -19,20 +19,20 @@
 import Foundation
 import LivenKit
 
-public struct PropSaving {
-    /// Why a selection cannot be saved as a prop, or a name cannot be a prop's.
+public struct CastMemberSaving {
+    /// Why a selection cannot be saved as a cast member, or a name cannot be a cast member's.
     public struct Refusal: Error, Equatable, CustomStringConvertible {
         public let message: String
         public var description: String { message }
     }
 
     public let name: String
-    /// Where the prop file is written: `props/<name>.toml` beside the scene.
+    /// Where the cast member file is written: `props/<name>.toml` beside the scene.
     public let file: URL
-    /// The prop file's text.
+    /// The cast member file's text.
     public let text: String
-    /// The pictures copied beside the prop, and the ones left with why.
-    public let pictures: [PropCopy.File]
+    /// The pictures copied beside the cast member, and the ones left with why.
+    public let pictures: [CastMemberCopy.File]
     public let left: [String]
     /// The one edit that removes what was selected and writes the use, to be made once the file is written.
     public let edit: Edit
@@ -47,14 +47,14 @@ public struct PropSaving {
         return there != text
     }
 
-    /// Writes the prop file and its pictures. The scene is not touched: `edit` does that.
+    /// Writes the cast member file and its pictures. The scene is not touched: `edit` does that.
     public func write() throws {
-        try PropCopy.write(pictures)
+        try CastMemberCopy.write(pictures)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(text.utf8).write(to: file, options: .atomic)
     }
 
-    /// A prop's name as typed, or the reason it is none: a file's name with no dot and no slash.
+    /// A cast member's name as typed, or the reason it is none: a file's name with no dot and no slash.
     public static func name(_ typed: String) throws -> String {
         let name = typed.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, !name.contains("."), !name.contains("/") else {
@@ -67,10 +67,10 @@ public struct PropSaving {
     /// Each act and the key of it that is a time.
     static let times = [("fly", "land"), ("appear", "at"), ("move", "at"), ("accent", "at"), ("exit", "at"), ("enter", "at"), ("leave", "at"), ("blink", "at"), ("type", "at")]
 
-    /// The prop named `name` made of `selection` (addresses such as `shape[3]`, or one `group.<name>`) in `file`,
+    /// The cast member named `name` made of `selection` (addresses such as `shape[3]`, or one `group.<name>`) in `file`,
     /// which `scene` is the drawing of. It writes nothing, and throws a `Refusal` for what cannot be saved.
     public init(named typed: String, of selection: [SceneFile.Address], in file: SceneFile, drawn scene: Scene) throws {
-        let name = try PropSaving.name(typed)
+        let name = try CastMemberSaving.name(typed)
         guard let url = file.url else { throw Refusal(message: "The scene has no file, so there is no `props/` beside it to save into.") }
         let values = file.values
         // The selection is of one list, the scene's own or a shot's, whose shapes and groups it is saved from.
@@ -114,7 +114,7 @@ public struct PropSaving {
             }
         }
 
-        // What a prop file cannot hold.
+        // What a cast member file cannot hold.
         func dollar(_ any: Any) -> String? {
             if let d = any as? [String: Any] { return d.keys.sorted().compactMap { dollar(d[$0]!) }.first }
             if let a = any as? [Any] { return a.compactMap(dollar).first }
@@ -124,7 +124,7 @@ public struct PropSaving {
         var ids: [String] = []
         for i in members {
             let shape = merged(i)
-            if shape["prop"] != nil { throw Refusal(message: "`\(address(i))` is a sprite of a cast member, and a cast member's file holds no other.") }
+            if shape["cast-member"] != nil { throw Refusal(message: "`\(address(i))` is a sprite of a cast member, and a cast member's file holds no other.") }
             if shape["tuck"] != nil { throw Refusal(message: "`\(address(i))` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a cast member.") }
             if let text = dollar(shape) { throw Refusal(message: "`\(address(i))` says \"\(text)\", and in a cast member a `$` before a letter names a param.") }
             if let id = shape["id"] as? String { ids.append(id) }
@@ -140,7 +140,7 @@ public struct PropSaving {
             if let id = placed((groups[g] as? [String: Any])?["on"]) { throw Refusal(message: "The group `\(g)` is placed on `\(id)`, and a cast member's shape has no `id` to be placed on.") }
         }
 
-        // The prop's origin, for loose shapes: the center of their box at rest, in whole pixels.
+        // The cast member's origin, for loose shapes: the center of their box at rest, in whole pixels.
         var center = (x: 0.0, y: 0.0)
         var rests: [Int: SceneLayout.Outline] = [:]
         if group == nil {
@@ -173,7 +173,7 @@ public struct PropSaving {
         /// The times a table writes, each with the steps to it from the table.
         func timed(_ table: [String: Any]) -> [(steps: [SceneFile.Address.Step], value: Any)] {
             var out: [(steps: [SceneFile.Address.Step], value: Any)] = []
-            for (act, key) in PropSaving.times {
+            for (act, key) in CastMemberSaving.times {
                 if let one = table[act] as? [String: Any], let v = one[key] {
                     out.append(([.key(act), .key(key)], v))
                 } else if let many = table[act] as? [Any] {
@@ -196,7 +196,7 @@ public struct PropSaving {
             }
         }
 
-        // The prop's text: the params, the templates, the shapes, each as written.
+        // The cast member's text: the params, the templates, the shapes, each as written.
         var head = try SceneFile(text: "# \(name) — saved in Liven from \(url.lastPathComponent).\n")
         for b in named { try head.set(beats[b]!, at: SceneFile.Address([.key("params"), .key(b)])) }
         var chunks: [String] = []
@@ -210,7 +210,7 @@ public struct PropSaving {
             guard let text = file.written(at: address(i)) else { throw Refusal(message: "`\(address(i))` is not written as a `[[shape]]` entry.") }
             chunks.append(text)
         }
-        var prop = try SceneFile(text: (head.text.hasSuffix("\n") ? head.text : head.text + "\n") + "\n" + chunks.joined(separator: "\n"))
+        var castMember = try SceneFile(text: (head.text.hasSuffix("\n") ? head.text : head.text + "\n") + "\n" + chunks.joined(separator: "\n"))
 
         func number(_ any: Any) -> Double? { (any as? Double) ?? (any as? Int).map(Double.init) }
         func whole(_ x: Double) -> Any { x == x.rounded() && abs(x) < 1e15 ? Int(x) as Any : x as Any }
@@ -218,15 +218,15 @@ public struct PropSaving {
             func to(_ steps: [SceneFile.Address.Step]) -> SceneFile.Address { SceneFile.Address(base.steps + steps) }
             func shift(_ steps: [SceneFile.Address.Step], _ value: Any?) throws {
                 guard let pair = value as? [Any], pair.count == 2, let x = number(pair[0]), let y = number(pair[1]) else { return }
-                try prop.set([whole(x - center.x), whole(y - center.y)], at: to(steps))
+                try castMember.set([whole(x - center.x), whole(y - center.y)], at: to(steps))
             }
             for time in timed(table) {
-                if beat(time.value) != nil, let s = time.value as? String { try prop.set("$" + s.trimmingCharacters(in: .whitespaces), at: to(time.steps)) }
+                if beat(time.value) != nil, let s = time.value as? String { try castMember.set("$" + s.trimmingCharacters(in: .whitespaces), at: to(time.steps)) }
             }
             if group == nil {
                 if let rest {
                     // Placed `on` a part: written where it rests.
-                    try prop.set([whole(rest.x - center.x), whole(rest.y - center.y)], at: to([.key("at")]))
+                    try castMember.set([whole(rest.x - center.x), whole(rest.y - center.y)], at: to([.key("at")]))
                 } else {
                     try shift([.key("at")], table["at"])
                 }
@@ -238,7 +238,7 @@ public struct PropSaving {
                     for (k, one) in many.enumerated() { try shift([.key("move"), .index(k), .key("to")], one["to"]) }
                 }
             }
-            for key in ["id", "in", "on"] where table[key] != nil { try prop.remove(at: to([.key(key)])) }
+            for key in ["id", "in", "on"] where table[key] != nil { try castMember.remove(at: to([.key(key)])) }
         }
         for like in likes {
             try rewrite(templates[like] as? [String: Any] ?? [:], at: SceneFile.Address([.key("template"), .key(like)]), rest: nil)
@@ -246,8 +246,8 @@ public struct PropSaving {
         for (k, i) in members.enumerated() {
             try rewrite(shapes[i], at: address(k), rest: merged(i)["on"] != nil ? rests[i] : nil)
         }
-        // What was written must read as a prop before the scene is told to use it.
-        do { _ = try PropFile(name: name, text: prop.text) } catch { throw Refusal(message: "The selection does not make a cast member: \(error)") }
+        // What was written must read as a cast member before the scene is told to use it.
+        do { _ = try CastMemberFile(name: name, text: castMember.text) } catch { throw Refusal(message: "The selection does not make a cast member: \(error)") }
 
         // The pictures the saved shapes name beside the scene.
         var paths: [String] = []
@@ -256,16 +256,16 @@ public struct PropSaving {
             if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !paths.contains(path) { paths.append(path) }
         }
         let folder = Library.propsFolder(of: url)
-        let carried = PropCopy.carry(paths, from: url.deletingLastPathComponent(), to: folder, whose: "the scene's")
+        let carried = CastMemberCopy.carry(paths, from: url.deletingLastPathComponent(), to: folder, whose: "the scene's")
 
         // The use, and the edit that puts it where the last selected entry stood.
-        var pairs: [(String, Any)] = [("prop", name)]
+        var pairs: [(String, Any)] = [("cast-member", name)]
         let with: [(String, Any)] = named.map { ($0, $0 as Any) }
         var note: String?
         if let group, let table = groups[group] as? [String: Any] {
             pairs.append(("id", group))
             if !with.isEmpty { pairs.append(("with", with)) }
-            for key in PropSaving.groupKeys + table.keys.filter({ !PropSaving.groupKeys.contains($0) }).sorted() {
+            for key in CastMemberSaving.groupKeys + table.keys.filter({ !CastMemberSaving.groupKeys.contains($0) }).sorted() {
                 if let v = table[key] { pairs.append((key, v)) }
             }
             note = file.note(at: list.group(group))
@@ -282,14 +282,14 @@ public struct PropSaving {
             try file.move(list.entry(count), to: last + 1)
             if let note { try file.setNote(note, at: list.entry(last + 1)) }
             for i in gone.sorted().reversed() { try file.delete(at: list.entry(i)) }
-            if let removed { try PropSaving.erase(list.group(removed), in: &file) }
+            if let removed { try CastMemberSaving.erase(list.group(removed), in: &file) }
         }
         self.use = address(last + 1 - members.count)
         self.notice = last - members.min()! + 1 == members.count ? nil
             : "Shapes that are not in the cast member stood between its shapes, so the draw order changed: its sprite draws where its last shape did."
         self.name = name
         self.file = folder.appendingPathComponent("\(name).toml")
-        self.text = prop.text
+        self.text = castMember.text
         self.pictures = carried.files
         self.left = carried.left
     }

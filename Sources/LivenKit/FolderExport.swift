@@ -7,7 +7,7 @@ import Foundation
 /// passed over or could not be read. `run` then writes them.
 ///
 /// - **Which files:** every `.toml` and `.json` directly in the folder that reads as a scene, by name. Folders
-///   within it are not entered, so `props/` is passed over. A file that is no scene (a style, a prop with
+///   within it are not entered, so `props/` is passed over. A file that is no scene (a style, a cast member with
 ///   `[params]`, a `.bind.json`, a file that does not parse) is listed in `skipped` with why.
 /// - **Names:** `<scene>.mov` or `<scene>.mp4` for a movie, a folder `<scene>/` of `frame-0000.png` onward for the
 ///   frames, `<scene> <still>.png` for each still. A scene of one frame asked for a movie or for frames is written
@@ -35,7 +35,7 @@ public struct FolderExport {
         public var style: String?
         /// Where `<name>.toml` styles are.
         public var styles: URL?
-        /// Where props are; with none, `props/` beside the scenes.
+        /// Where cast members are; with none, `props/` beside the scenes.
         public var props: URL?
         /// A library's moves, looked in after `moves/` beside each scene.
         public var moves: URL?
@@ -251,7 +251,7 @@ public struct FolderExport {
 
     /// Why a `.toml` or `.json` file is no scene, or nil for one that is: it parses, is not a `.bind.json`, has no
     /// `[params]`, and says at least one of `size`, `shape`, `choreography` and `refer`, whose file may give its
-    /// size. A prop of bare `[[shape]]` entries is a scene by this, which it also is. A `.data.json` is a scene's
+    /// size. A cast member of bare `[[shape]]` entries is a scene by this, which it also is. A `.data.json` is a scene's
     /// data, a `.words.json` its narration, and a `.json` that is an array is data.
     public static func notAScene(_ file: URL) -> String? {
         if file.lastPathComponent.hasSuffix(".bind.json") { return "it is a scene's bindings" }
@@ -264,7 +264,7 @@ public struct FolderExport {
         } catch {
             return "it does not read: \(error is LivenError ? "\(error)" : error.localizedDescription)"
         }
-        if values["params"] != nil { return "it is a prop" }
+        if values["params"] != nil { return "it is a cast member" }
         if values["size"] == nil, values["shape"] == nil, values["choreography"] == nil, values["refer"] == nil { return "it is not a scene: it has no `size` and no shapes" }
         return nil
     }

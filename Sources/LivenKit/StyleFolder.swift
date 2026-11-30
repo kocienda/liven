@@ -2,7 +2,7 @@ import Foundation
 
 /// A style as one folder of assets: `style.toml`, its look, named after the folder; optionally `style-night.toml`,
 /// its look named `<folder>-night`; and, as later readers take them, the manner the assistant draws by, the starter
-/// New Prop writes and `props/`, the style's cast. A folder is a style folder exactly when it holds `style.toml`,
+/// New Cast member writes and `props/`, the style's cast. A folder is a style folder exactly when it holds `style.toml`,
 /// which also tells it from a scene's folder, whose `props/` is the scene's own. The carried styles are such folders
 /// in the engine's resource bundle (`Styles/`); a library's `styles/` may hold more, read by the same path.
 public struct StyleFolder: Equatable {
@@ -219,7 +219,7 @@ public struct StyleCast {
 
 /// The manner a style draws in, read from its folder: `manner.toml`'s `name`, `rules` and `shape` (the rules and the
 /// shape a member drawn in it takes, each as a clause), `manner.md`, the whole of its text, and the folder they are
-/// in, whose looks are the grounds a member is drawn on alone and whose `starter.toml` is the starter New Prop…
+/// in, whose looks are the grounds a member is drawn on alone and whose `starter.toml` is the starter New Cast Member…
 /// writes. A scene's assistant draws by its style folder's manner, or, for a style with none, by the first of the
 /// fallback chain's (`of(style:styles:)`).
 public struct Manner: Equatable {
@@ -237,7 +237,7 @@ public struct Manner: Equatable {
     /// as Tooled's, draws a member on its one ground, which is both `day` and `night`.
     public var twoGrounds: Bool { folder.looks.count > 1 }
 
-    /// The starter New Prop… writes for a member of this manner, `starter.toml` with `{{name}}` where the name goes;
+    /// The starter New Cast Member… writes for a member of this manner, `starter.toml` with `{{name}}` where the name goes;
     /// nil where the folder has none.
     public var starter: String? { try? String(contentsOf: folder.url.appendingPathComponent("starter.toml"), encoding: .utf8) }
 

@@ -24,7 +24,7 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the whole key, about the middle of its shaft's line, resting on the slant
 joint = [0, 0]

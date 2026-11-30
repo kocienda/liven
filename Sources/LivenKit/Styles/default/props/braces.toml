@@ -4,7 +4,7 @@ label = "braces"
 height = 240
 lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
 
-[template.brace]           # a brace: one flat piece, its outline written in the prop's own 240 × 240 space
+[template.brace]           # a brace: one flat piece, its outline written in the cast member's own 240 × 240 space
 kind = "path"
 color = "blue"
 shadow = false
@@ -12,7 +12,7 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.mark]               # the two braces together
 joint = [0, 0]

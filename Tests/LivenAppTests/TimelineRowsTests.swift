@@ -12,7 +12,7 @@ final class TimelineRowsTests: XCTestCase {
         return TimelineRows.make(scene.schedule, file: try SceneFile(text: text))
     }
 
-    /// Groups, a group in a group, a group with nothing in it, a prop's use, and the shapes around them.
+    /// Groups, a group in a group, a group with nothing in it, a cast member's use, and the shapes around them.
     let nested = """
     end = 4
 
@@ -55,7 +55,7 @@ final class TimelineRowsTests: XCTestCase {
     blink = { at = 3 }
 
     [[shape]]
-    prop = "phone"
+    cast-member = "phone"
     at = [500, 500]
     fly = { land = 0.5, from = [1000, 0] }
 
@@ -71,7 +71,7 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(rows.map(\.caption), ["shape[0]", "group.outer", "group.inner", "shape[1]", "shape[4]", "shape[2]", "shape[3]", "group.empty"])
         XCTAssertEqual(rows.map(\.depth), [0, 0, 1, 2, 2, 1, 0, 0])
         XCTAssertEqual(rows.map(\.parent?.description), [nil, nil, "group.outer", "group.inner", "group.inner", "group.outer", nil, nil])
-        // A group with something in it opens; an empty one and a prop's use do not.
+        // A group with something in it opens; an empty one and a cast member's use do not.
         XCTAssertEqual(rows.map(\.opens), [false, true, true, false, false, false, false, false])
     }
 

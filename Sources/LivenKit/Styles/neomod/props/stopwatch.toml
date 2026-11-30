@@ -19,7 +19,7 @@ kind = "disc"
 shadow = false
 color = "red"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the face's center at [0, 14].
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the face's center at [0, 14].
 # The needle turns about the face's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
 
 [group.board]              # the pusher, the case, its bezel, the face, its ticks and the lit button

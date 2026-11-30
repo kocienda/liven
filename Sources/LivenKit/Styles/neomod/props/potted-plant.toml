@@ -31,7 +31,7 @@ like = "piece"
 radius = 6
 d = "M 72 160 H 168 L 156 234 H 84 Z"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the plant above the soil, at the pot's mouth
 joint = [0, 32.57]

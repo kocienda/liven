@@ -16,7 +16,7 @@ cap = "round"
 stroke = "cream"
 stroke_width = "line"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The neck and foot stand at the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The neck and foot stand at the
 # root; `pulse` swells the housing alone.
 
 [group.case]               # the housing, about its middle

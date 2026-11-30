@@ -5,7 +5,7 @@ height = 450               # its own px that stand for the 240 px box every cast
 drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
-# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# Every number is written in the cast member's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
 # down; its rest `tilt`s hang it a little out from the body.
 #

@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// `trace`: a shape shown only under another shape's line, `trace_width` wide, as far as that shape's own `draw`
-/// has reached; on a shape, a group and a text; what it refuses; and a prop's own names scoped.
+/// has reached; on a shape, a group and a text; what it refuses; and a cast member's own names scoped.
 final class TraceTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var url: URL { package.appendingPathComponent("Examples/hello.toml") }
@@ -136,9 +136,9 @@ final class TraceTests: XCTestCase {
                        "`group.g.trace` names `nowhere`, which no shape's `id` is")
     }
 
-    func testAPropsOwnTraceIsScopedToItsUse() {
+    func testACastMembersOwnTraceIsScopedToItsUse() {
         var shape: [String: Any] = ["kind": "text", "trace": "pen", "clip": "elsewhere"]
-        Props.scoping(&shape, ids: ["pen"], group: "sign")
+        CastMembers.scoping(&shape, ids: ["pen"], group: "sign")
         XCTAssertEqual(shape["trace"] as? String, "sign/pen")
         XCTAssertEqual(shape["clip"] as? String, "elsewhere")
     }

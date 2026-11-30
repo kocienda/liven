@@ -3,15 +3,15 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// The props Liven carries as the Cast's third part, Built In: listed after This Scene and Shared wherever the cast
-/// is, less any the scene has its own prop of by name; used by name with nothing copied; and named to the assistant.
+/// The cast members Liven carries as the Cast's third part, Built In: listed after This Scene and Shared wherever the cast
+/// is, less any the scene has its own cast member of by name; used by name with nothing copied; and named to the assistant.
 final class BuiltInCastTests: XCTestCase {
     var scratch: URL!
     var scene: URL { scratch.appendingPathComponent("project/card.liven") }
     var project: URL { scratch.appendingPathComponent("project", isDirectory: true) }
     var library: Library { Library(scratch.appendingPathComponent("library", isDirectory: true)) }
 
-    let prop = "about = \"a lantern\"\n[params]\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\ncolor = \"blue\"\n"
+    let castMember = "about = \"a lantern\"\n[params]\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\ncolor = \"blue\"\n"
 
     override func setUpWithError() throws {
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-builtin-cast-\(UUID().uuidString)", isDirectory: true)
@@ -30,26 +30,26 @@ final class BuiltInCastTests: XCTestCase {
 
     func testTheBuiltInsAreMembersWithTheirNotesAndTheirStylesFiles() throws {
         let members = Cast.builtIns(besides: scene)
-        XCTAssertEqual(members.map(\.name), BuiltInProps.names)
+        XCTAssertEqual(members.map(\.name), BuiltInCastMembers.names)
         let flamingo = try XCTUnwrap(members.first { $0.name == "flamingo" })
-        XCTAssertEqual(flamingo.kind, .prop)
+        XCTAssertEqual(flamingo.kind, .castMember)
         XCTAssertTrue(flamingo.builtIn)
         // A carried member is a real file, in its style's cast in the engine's bundle.
         XCTAssertTrue(FileManager.default.fileExists(atPath: flamingo.file.path))
         XCTAssertEqual(StyleFolder.holding(member: flamingo.file)?.name, "default", "the fallback's flamingo is Default's, the first of the chain")
         XCTAssertEqual(Cast.builtInName(of: flamingo.file), "flamingo")
-        XCTAssertEqual(Cast.builtInText(of: flamingo.file), BuiltInProps.text("flamingo"))
+        XCTAssertEqual(Cast.builtInText(of: flamingo.file), BuiltInCastMembers.text("flamingo"))
         XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Default manner"))
         // A file of the name anywhere else is not the built-in.
         XCTAssertNil(Cast.builtInName(of: project.appendingPathComponent("props/flamingo.toml")))
-        XCTAssertFalse(CastMember(name: "flamingo", kind: .prop, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
+        XCTAssertFalse(CastMember(name: "flamingo", kind: .castMember, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
     }
 
     /// In a scene drawn in `neomod`, Built In lists Neomod's own members as its files, which now cover every built-in
-    /// name, less a prop the scene has its own of; a scene in another look lists the fallback's alone.
+    /// name, less a cast member the scene has its own of; a scene in another look lists the fallback's alone.
     func testANeomodSceneListsNeomodsMembers() throws {
         try write("size = [960, 540]\n[style]\nname = \"neomod\"\n", to: scene)
-        try write(prop, to: project.appendingPathComponent("props/gear.toml"))
+        try write(castMember, to: project.appendingPathComponent("props/gear.toml"))
         let members = Cast.builtIns(besides: scene)
         let ours = ["adult", "arrow", "boy", "butterfly", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "face", "flamingo", "folder", "frog", "gal", "gent", "girl", "grandma", "grandpa", "heart", "horse", "hummingbird", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "owl", "rabbit", "relative", "robot", "rocket", "rooster", "snake", "turtle", "wallaby"]
         for name in ours {
@@ -63,7 +63,7 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertFalse(members.contains { $0.name == "gear" }, "the scene's own gear is the one it draws")
         XCTAssertFalse(members.contains { StyleFolder.holding(member: $0.file)?.name != "neomod" }, "neomod holds every built-in name, so none is the fallback chain's")
         // The gear is a built-in name too, so the scene's own gear keeps it out of the listing in every look.
-        let theirs = BuiltInProps.names.filter { $0 != "gear" }
+        let theirs = BuiltInCastMembers.names.filter { $0 != "gear" }
         XCTAssertEqual(Set(members.map(\.name)), Set(theirs + ours))
 
         try write("size = [960, 540]\n[style]\nname = \"tooled\"\n", to: scene)
@@ -71,20 +71,20 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertEqual(StyleFolder.holding(member: Cast.builtInFile(named: "clock", scene: scene))?.name, "tooled")
     }
 
-    /// The three parts in order, and a scene's own prop of a built-in's name listed under This Scene alone.
+    /// The three parts in order, and a scene's own cast member of a built-in's name listed under This Scene alone.
     func testTheCastListsThreePartsInOrderAndTheScenesOwnOnce() throws {
-        try write(prop, to: project.appendingPathComponent("props/my-lamp.toml"))
-        try write(prop, to: library.folder(.props).appendingPathComponent("my-badge.toml"))
+        try write(castMember, to: project.appendingPathComponent("props/my-lamp.toml"))
+        try write(castMember, to: library.folder(.props).appendingPathComponent("my-badge.toml"))
         let cast = CastList.read(scene: scene, library: library)
-        XCTAssertEqual(cast.entries.map(\.part), [.scene, .shared] + BuiltInProps.names.map { _ in .builtIn })
-        XCTAssertEqual(cast.names, ["my-lamp", "my-badge"] + BuiltInProps.names)
+        XCTAssertEqual(cast.entries.map(\.part), [.scene, .shared] + BuiltInCastMembers.names.map { _ in .builtIn })
+        XCTAssertEqual(cast.names, ["my-lamp", "my-badge"] + BuiltInCastMembers.names)
 
-        try write(prop, to: project.appendingPathComponent("props/flamingo.toml"))
+        try write(castMember, to: project.appendingPathComponent("props/flamingo.toml"))
         let shadowed = CastList.read(scene: scene, library: library)
         XCTAssertEqual(shadowed.entries.filter { $0.name == "flamingo" }.map(\.part), [.scene])
         XCTAssertTrue(Cast.builtIns(besides: scene).allSatisfy { $0.name != "flamingo" })
         // With no scene, Built In is every built-in.
-        XCTAssertEqual(CastList.read(scene: nil, library: nil).entries.map(\.name), BuiltInProps.names)
+        XCTAssertEqual(CastList.read(scene: nil, library: nil).entries.map(\.name), BuiltInCastMembers.names)
     }
 
     func testTheCastListsLinesNameBuiltInAndItsNote() throws {
@@ -98,23 +98,23 @@ final class BuiltInCastTests: XCTestCase {
     }
 
     func testTheCompletionOffersBuiltInAsItsThirdSectionWithAPicture() throws {
-        try write(prop, to: project.appendingPathComponent("props/my-lamp.toml"))
+        try write(castMember, to: project.appendingPathComponent("props/my-lamp.toml"))
         let completion = CastCompletion(scene: scene, library: nil)
         XCTAssertEqual(completion.sections, ["Internal Cast", "External Cast", "Built-In Cast"])
         let items = completion.items()
-        XCTAssertEqual(items.map(\.section), ["Internal Cast"] + BuiltInProps.names.map { _ in "Built-In Cast" })
+        XCTAssertEqual(items.map(\.section), ["Internal Cast"] + BuiltInCastMembers.names.map { _ in "Built-In Cast" })
         let flamingo = try XCTUnwrap(items.first { $0.name == "flamingo" })
         XCTAssertTrue(flamingo.detail.hasPrefix("cast member · a flamingo"), flamingo.detail)
         XCTAssertTrue(completion.knows("flamingo"))
         XCTAssertEqual(completion.previewFrames(for: flamingo, side: 32, scale: 2).count, 1, "the built-in is drawn from its text")
     }
 
-    func testInsertPropListsThreeRunsAndABuiltInIsUsedByNameWithNothingCopied() throws {
-        XCTAssertEqual(Inserting.props(scene: scene, library: nil).map { $0.map(\.name) }, [BuiltInProps.names])
-        try write(prop, to: project.appendingPathComponent("props/my-lamp.toml"))
-        try write(prop, to: library.folder(.props).appendingPathComponent("my-badge.toml"))
-        let runs = Inserting.props(scene: scene, library: library)
-        XCTAssertEqual(runs.map { $0.map(\.name) }, [["my-lamp"], ["my-badge"], BuiltInProps.names])
+    func testInsertCastMemberListsThreeRunsAndABuiltInIsUsedByNameWithNothingCopied() throws {
+        XCTAssertEqual(Inserting.castMembers(scene: scene, library: nil).map { $0.map(\.name) }, [BuiltInCastMembers.names])
+        try write(castMember, to: project.appendingPathComponent("props/my-lamp.toml"))
+        try write(castMember, to: library.folder(.props).appendingPathComponent("my-badge.toml"))
+        let runs = Inserting.castMembers(scene: scene, library: library)
+        XCTAssertEqual(runs.map { $0.map(\.name) }, [["my-lamp"], ["my-badge"], BuiltInCastMembers.names])
 
         let flamingo = try XCTUnwrap(runs[2].first { $0.name == "flamingo" })
         XCTAssertEqual(try Library.take(flamingo.file, into: scene), .builtIn("flamingo"))
@@ -125,30 +125,30 @@ final class BuiltInCastTests: XCTestCase {
         var file = try SceneFile(contentsOf: scene)
         let (edit, address) = Dropping.use(of: "flamingo", at: (x: 480, y: 270), in: file, until: 0, frames: 1, still: true, motion: nil)
         try edit.make(&file)
-        XCTAssertTrue(file.text.contains("[[shape]]\nprop = \"flamingo\"\nat = [480, 270]\n"), file.text)
+        XCTAssertTrue(file.text.contains("[[shape]]\ncast-member = \"flamingo\"\nat = [480, 270]\n"), file.text)
         XCTAssertEqual(address, SceneFile.Address([.key("shape"), .index(0)]))
         try file.text.write(to: scene, atomically: true, encoding: .utf8)
         XCTAssertNoThrow(try loadDrawing(scene: scene))
 
-        // The scene's own prop of the name is the one used, and the built-in is no longer offered.
-        try write(prop, to: project.appendingPathComponent("props/flamingo.toml"))
+        // The scene's own cast member of the name is the one used, and the built-in is no longer offered.
+        try write(castMember, to: project.appendingPathComponent("props/flamingo.toml"))
         guard case .own = try Library.take(flamingo.file, into: scene) else { return XCTFail("not the scene's own") }
-        XCTAssertFalse(Inserting.props(scene: scene, library: library).joined().contains { $0.file == flamingo.file })
+        XCTAssertFalse(Inserting.castMembers(scene: scene, library: library).joined().contains { $0.file == flamingo.file })
     }
 
     func testTakingABuiltInsNameSaysItIsUsedByNameAndCopiesNothing() throws {
         let answer = try Cast.take("flamingo", into: scene, library: library)
         XCTAssertTrue(answer.hasPrefix("`flamingo` is a built-in cast member, which Liven carries"), answer)
-        XCTAssertTrue(answer.contains("whose `prop` is `flamingo`"), answer)
+        XCTAssertTrue(answer.contains("whose `cast-member` is `flamingo`"), answer)
         XCTAssertFalse(FileManager.default.fileExists(atPath: project.appendingPathComponent("props").path))
     }
 
-    /// A built-in dragged from the Cast onto the canvas is its file in its style's cast, a prop.
-    func testABuiltInsStandInFileDroppedOnASceneIsAProp() {
+    /// A built-in dragged from the Cast onto the canvas is its file in its style's cast, a cast member.
+    func testABuiltInsStandInFileDroppedOnASceneIsACastMember() {
         let cat = Cast.builtInFile(named: "cat")
-        XCTAssertEqual(Dropping.read(cat, library: nil), .prop(cat))
+        XCTAssertEqual(Dropping.read(cat, library: nil), .castMember(cat))
         // A name Liven carries nothing of is no built-in, and is refused as a file that does not read.
-        let none = BuiltInProps.folder.appendingPathComponent("my-unicorn.toml")
+        let none = BuiltInCastMembers.folder.appendingPathComponent("my-unicorn.toml")
         guard case .refused = Dropping.read(none, library: nil) else { return XCTFail("a file that is not there was taken") }
     }
 
@@ -161,7 +161,7 @@ final class BuiltInCastTests: XCTestCase {
         // A name that is no built-in is its file beside the scene, there or not.
         XCTAssertEqual(Params.source(of: "my-lamp", sceneAt: scene), project.appendingPathComponent("props/my-lamp.toml"))
 
-        try write(prop, to: project.appendingPathComponent("props/face.toml"))
+        try write(castMember, to: project.appendingPathComponent("props/face.toml"))
         let own = Params.source(of: "face", sceneAt: scene)
         XCTAssertEqual(own, project.appendingPathComponent("props/face.toml"))
         XCTAssertEqual(Params.declared(in: try Params.read(own)).map(\.name), [])
@@ -169,7 +169,7 @@ final class BuiltInCastTests: XCTestCase {
 
     /// Save As… carries nothing for a built-in and leaves nothing behind for it: the copy uses it by name too.
     func testACopyOfASceneLeavesNothingBehindForABuiltIn() throws {
-        try "size = [960, 540]\n\n[[shape]]\nprop = \"cat\"\nat = [480, 270]\n\n[[shape]]\nprop = \"gone\"\nat = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
+        try "size = [960, 540]\n\n[[shape]]\ncast-member = \"cat\"\nat = [480, 270]\n\n[[shape]]\ncast-member = \"gone\"\nat = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
         let to = scratch.appendingPathComponent("elsewhere/card.liven")
         let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertTrue(copy.files.isEmpty)
@@ -177,10 +177,10 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertTrue(copy.left[0].hasPrefix("the cast member `gone` is not there"), copy.left[0])
     }
 
-    /// A use copied by `each` names its prop from the list's items: Save As… reads each name the copies fill in,
-    /// carries the scene's own, uses a built-in by name, and never looks for a prop called `$item`.
-    func testACopyOfASceneFillsAUsesPropNameFromItsEach() throws {
-        try write(prop, to: project.appendingPathComponent("props/my-lamp.toml"))
+    /// A use copied by `each` names its cast member from the list's items: Save As… reads each name the copies fill in,
+    /// carries the scene's own, uses a built-in by name, and never looks for a cast member called `$item`.
+    func testACopyOfASceneFillsAUsesCastMemberNameFromItsEach() throws {
+        try write(castMember, to: project.appendingPathComponent("props/my-lamp.toml"))
         let text = """
         size = [960, 540]
 
@@ -200,12 +200,12 @@ final class BuiltInCastTests: XCTestCase {
         each = "things"
 
         [[shape]]
-        prop = "$item"
+        cast-member = "$item"
         in = "belt"
         at = [0, 0]
 
         [[shape]]
-        prop = "$name"
+        cast-member = "$name"
         each = "heroes"
         at = [480, 270]
 

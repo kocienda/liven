@@ -16,7 +16,7 @@ kind = "disc"
 color = "blue"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The lamps are numbered from the
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The lamps are numbered from the
 # left, each a part of its own, which `blink` dims and lights in turn.
 
 [group.case]               # the box, its plinth and antennas, about the box's middle

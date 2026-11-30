@@ -16,7 +16,7 @@ shadow = false
 kind = "disc"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.band]               # the strap, above and below the case
 joint = [0, 0]

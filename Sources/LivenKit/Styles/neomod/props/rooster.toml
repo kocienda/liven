@@ -11,7 +11,7 @@ lines = "scale"
 # length. The body's underside is under a veil of black, its shaded tone. Its eye is cream with a black pupil half
 # under a brass lid, the people's deadpan, and its head rests cocked 20° up at the neck.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default rooster's,
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the same joints as the Default rooster's,
 # and the same rig: `body` holds every other part; the beak is two halves, the lower the part `mouth`, hinged at the
 # gape, which `sing` opens in a crow; and a wing is one piece that turns at the shoulder, folded on the side at rest
 # and spread broad and short in `flight`, its outline morphing between the two. The far wing is black, drawn behind

@@ -1,4 +1,4 @@
-// The Clock section of the Arrange pane, for a lone group or prop's use: its `clock`'s five keys, Start, Mode, Span,
+// The Clock section of the Arrange pane, for a lone group or cast member's use: its `clock`'s five keys, Start, Mode, Span,
 // Count and Speed, or the formula a clock given by one is written as. A value equal to its default (a start of 0,
 // the mode `once`, no span, no count, a speed of 1) removes its key, and the last key removed removes `clock`; Mode
 // set to Once or Hold removes `count` in the same edit, since only a loop and a ping-pong count their passes.
@@ -22,10 +22,10 @@ public enum Clocking {
     public static let modes = ["once", "loop", "ping-pong", "hold"]
     public static let modeTitles = ["Once", "Film Loop", "Ping-Pong", "Hold"]
 
-    /// Whether the section shows for `thing`: a group, or a shape that is a prop's use.
+    /// Whether the section shows for `thing`: a group, or a shape that is a cast member's use.
     public static func applies(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
         if ShapeList.isGroup(thing) { return true }
-        return ShapeList.isEntry(thing) && file.value(at: thing + "prop") != nil
+        return ShapeList.isEntry(thing) && file.value(at: thing + "cast-member") != nil
     }
 
     /// The thing's `clock` as the section shows it.

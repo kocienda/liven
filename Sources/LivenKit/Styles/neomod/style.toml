@@ -43,7 +43,7 @@ ink = "#1d1b18"
 
 # Each body role's shade and shine (`manner.md`, "Drawing a thing", rules 4, 5 and 10): the shade one tone darker,
 # taken from the spelling the cast already used where it had one, and the shine a tint of the role strong enough to
-# read beside the glass's turquoise, the tints of the finish spike's shine sheet where it drew one. A prop names
+# read beside the glass's turquoise, the tints of the finish spike's shine sheet where it drew one. A cast member names
 # these in place of a hand-written hex. A body painted through a param (a person's skin, a painted sign or bloom)
 # shades with a veil of `black` and shines in `cream` at part opacity instead, since a named tone cannot follow it.
 # The lights (`amber`, `green` as a lamp, `pink`, `turquoise` as a tube) take neither.
@@ -96,7 +96,7 @@ font = "IBMPlexSansCond-Bold"
 height = 240.0
 wobble = 0.0
 
-# A use's label: its prop's `label` word in capitals, tracked 240, in `letter`, left out below 96 px, its type
+# A use's label: its cast member's `label` word in capitals, tracked 240, in `letter`, left out below 96 px, its type
 # 19 px tall at 240 px and up and 10 px at 96, read linearly between. It is set in the style's one face and casts
 # the style's shadow (`manner.md`, "Known gaps in the engine").
 [label]

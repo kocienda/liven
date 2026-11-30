@@ -11,7 +11,7 @@ lines = "scale"
 # and a red collar the one signal color. The face is plain but present: an eye under a short brow, a nose and a
 # mouth.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part, so a
 # gesture can lift the whole dog. A part stands at its joint: each leg at its top inside the body, the tail at the
 # rump, the head at the neck's foot inside the chest, the ear and the eyes on the head. The legs, the tail and the
 # neck are drawn behind the body, so a turn opens no gap and no ground shows between a near leg and the body it

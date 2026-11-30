@@ -10,7 +10,7 @@ lines = "scale"
 # red handbag on a graphite handle hung from her left hand and the right arm hung easy, the head a little bowed. Her face, neck and
 # hands take the `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the grandpa's: the shoulders
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the joints the grandpa's: the shoulders
 # at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck at
 # (0, -36). The handbag is held in `hand-left`, so it goes where the hand goes. The legs swing from the hips under
 # the skirt, which stands still; only their ankles and shoes show. A leg is a thigh, a shin and a foot, the knees

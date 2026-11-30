@@ -4,7 +4,7 @@ label = "switch"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle.
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the track across its middle.
 # The channel carries both marks, a bar at its left and a ring at its right: the knob hides the one under it, so off
 # shows the ring and on shows the bar, and the knob's side tells the state without the color.
 

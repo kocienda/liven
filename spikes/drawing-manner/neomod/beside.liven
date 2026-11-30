@@ -78,7 +78,7 @@ size = [1600, 30]
 
 [[shape]]
 each = "big"
-prop = "$name"
+cast-member = "$name"
 at = ["= 330 + i * 420", 390]
 size = 200
 
@@ -96,7 +96,7 @@ at = ["= 330 + i * 420", 544]
 
 [[shape]]
 each = "mid"
-prop = "$name"
+cast-member = "$name"
 at = ["= 330 + i * 420", 690]
 size = 200
 
@@ -116,7 +116,7 @@ at = ["= 330 + i * 420", 844]
 
 [[shape]]
 each = "small"
-prop = "$name"
+cast-member = "$name"
 at = ["= 330 + i * 252", 940]
 size = 96
 

@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// A group's or a prop use's `clock`: how it is read and refused, the local time it gives by mode, its maps back to
+/// A group's or a cast member use's `clock`: how it is read and refused, the local time it gives by mode, its maps back to
 /// the outer time, and the span it takes from what is inside when none is written.
 final class ClockTests: XCTestCase {
     let url = URL(fileURLWithPath: "/tmp/clock-scene.toml")
@@ -34,8 +34,8 @@ final class ClockTests: XCTestCase {
 
     /// `text` written as a `.liven` in the scratch folder beside `props/` holding `props`, and drawn.
     func scene(_ text: String, props: [String: String]) throws -> Scene {
-        for (prop, body) in props {
-            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(prop).toml"))
+        for (castMember, body) in props {
+            try Data(body.utf8).write(to: scratch.appendingPathComponent("props/\(castMember).toml"))
         }
         let at = scratch.appendingPathComponent("s.liven")
         try Data(("size = [1080, 1080]\nfps = 30\nend = 2\n" + text).utf8).write(to: at)
@@ -57,7 +57,7 @@ final class ClockTests: XCTestCase {
     }
 
     func testLocalTimeByMode() {
-        // once: unbounded on both sides, so a prop's run-up before `start` plays.
+        // once: unbounded on both sides, so a cast member's run-up before `start` plays.
         let once = clock(start: 1)
         XCTAssertEqual(once.local(0.5), -0.5)
         XCTAssertEqual(once.local(2.5), 1.5)
@@ -372,7 +372,7 @@ final class ClockTests: XCTestCase {
     func testReadersOnAClockedThing() throws {
         // `at` reads the arm where it is drawn now, across a pass boundary.
         let arm = "[[shape]]\nid = \"arm\"\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\nmove = { at = 0, dur = 1, to = [100, 0], ease = \"linear\" }\n"
-        let spun = try scene("\n[[shape]]\nprop = \"spinner\"\nid = \"spinner\"\nat = [540, 540]\nclock = { mode = \"loop\" }\n"
+        let spun = try scene("\n[[shape]]\ncast-member = \"spinner\"\nid = \"spinner\"\nat = [540, 540]\nclock = { mode = \"loop\" }\n"
             + loose("frame = { at = \"= at('spinner/arm')\" }"), props: ["spinner": arm])
         let armIndex = try XCTUnwrap(spun.actors.firstIndex { $0.parent != nil })
         let readerIndex = try XCTUnwrap(spun.actors.firstIndex { $0.parent == nil })
@@ -497,12 +497,12 @@ final class ClockTests: XCTestCase {
 
     func testUseCarriesClock() throws {
         let dot = "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\nmove = { at = 0, dur = 1, to = [50, 0] }\n"
-        let one = try scene("\n[[shape]]\nprop = \"dot\"\nat = [100, 100]\nclock = { start = 1 }\n", props: ["dot": dot])
-        XCTAssertEqual(try XCTUnwrap(one.groups.first { $0.prop == "dot" }).clock?.start, 1)
-        let beat = try scene("\n[beats]\ndrop = 0.5\n\n[[shape]]\nprop = \"dot\"\nat = [100, 100]\nclock = { start = \"drop+0.2\" }\n", props: ["dot": dot])
-        XCTAssertEqual(try XCTUnwrap(beat.groups.first { $0.prop == "dot" }).clock?.start ?? 0, 0.7, accuracy: 1e-12)
-        let each = try scene("\n[[shape]]\nprop = \"dot\"\neach = 3\nat = \"= [100 + i * 100, 100]\"\nclock = { start = \"= i * 0.2\" }\n", props: ["dot": dot])
-        let starts = each.groups.filter { $0.prop == "dot" }.compactMap { $0.clock?.start }.sorted()
+        let one = try scene("\n[[shape]]\ncast-member = \"dot\"\nat = [100, 100]\nclock = { start = 1 }\n", props: ["dot": dot])
+        XCTAssertEqual(try XCTUnwrap(one.groups.first { $0.castMember == "dot" }).clock?.start, 1)
+        let beat = try scene("\n[beats]\ndrop = 0.5\n\n[[shape]]\ncast-member = \"dot\"\nat = [100, 100]\nclock = { start = \"drop+0.2\" }\n", props: ["dot": dot])
+        XCTAssertEqual(try XCTUnwrap(beat.groups.first { $0.castMember == "dot" }).clock?.start ?? 0, 0.7, accuracy: 1e-12)
+        let each = try scene("\n[[shape]]\ncast-member = \"dot\"\neach = 3\nat = \"= [100 + i * 100, 100]\"\nclock = { start = \"= i * 0.2\" }\n", props: ["dot": dot])
+        let starts = each.groups.filter { $0.castMember == "dot" }.compactMap { $0.clock?.start }.sorted()
         XCTAssertEqual(starts.count, 3)
         for (got, want) in zip(starts, [0, 0.2, 0.4]) { XCTAssertEqual(got, want, accuracy: 1e-12) }
     }

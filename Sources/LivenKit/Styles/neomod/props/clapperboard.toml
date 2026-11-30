@@ -10,7 +10,7 @@ lines = "scale"
 
 [params]
 
-[template.piece]           # a part in the prop's own space, set in the slate, no shadow of its own
+[template.piece]           # a part in the cast member's own space, set in the slate, no shadow of its own
 kind = "path"
 box = [240, 240]
 shadow = false
@@ -24,7 +24,7 @@ shadow = false
 at = [0, -24]
 size = [184, 30]
 
-# ---- the rig, in the prop's own space, the box's center at the origin. The stick is jointed at its hinge, the
+# ---- the rig, in the cast member's own space, the box's center at the origin. The stick is jointed at its hinge, the
 # slate's top left, and rests lifted open; `closed` lays it down on the band.
 
 [group.board]              # the slate, its band, its rows and its lamp

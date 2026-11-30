@@ -19,7 +19,7 @@ radius = 4
 color = "hood"
 pivot = "bottom"
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the bars' feet at y 70
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the bars' feet at y 70
 
 [group.board]              # the panel, the axes and the baseline
 joint = [0, 0]

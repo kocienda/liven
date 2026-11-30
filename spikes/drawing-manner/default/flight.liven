@@ -11,7 +11,7 @@ name = "default"
 # `2.8,3.6,9` (landing) and `4.0,5.1,8` (the song).
 
 [[shape]]
-prop = "crow"
+cast-member = "crow"
 id = "crow"
 at = [300, 230]
 size = 240

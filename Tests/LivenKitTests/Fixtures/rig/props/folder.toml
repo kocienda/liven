@@ -1,7 +1,7 @@
 about = "the built-in folder rigged: a flap that opens at its fold, and an inside a scene fills"
 label = "folder"
 
-# Every number is written in the prop's own space, its 240 × 190 box centered on the origin. The flap opens at its
+# Every number is written in the cast member's own space, its 240 × 190 box centered on the origin. The flap opens at its
 # fold, the bottom edge, leaning toward us.
 
 [template.cut]

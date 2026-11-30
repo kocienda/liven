@@ -185,7 +185,7 @@ final class GoesTimelineTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: sceneURL, encoding: .utf8), text)
     }
 
-    func testARenamedPropUseCarriesTheKeysThatNameItsShapes() throws {
+    func testARenamedCastMemberUseCarriesTheKeysThatNameItsShapes() throws {
         var file = try SceneFile(text: """
             [state.lit]
             phone = { opacity = 0.5 }

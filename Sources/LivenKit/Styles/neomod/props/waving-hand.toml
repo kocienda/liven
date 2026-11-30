@@ -30,7 +30,7 @@ fill = false
 cap = "round"
 d = "M 206 40 A 150 150 0 0 1 236 86 M 18 74 A 150 150 0 0 1 36 36"
 
-# ---- the rig, in the prop's own space, the box's center at the origin
+# ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.mark]               # the whole hand and its sleeve, about the wrist, leaning in its wave
 joint = [0, 96]
