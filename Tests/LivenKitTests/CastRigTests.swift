@@ -176,6 +176,19 @@ final class CastRigTests: XCTestCase {
         // its foot, the `mark`, and its `lights`, the lit panes of seven of its windows, clear at rest; `lit` shows
         // them, the same seven in every style.
         Row(name: "building", kind: "Sign", parts: ["mark", "lights"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: ["lights"]),
+        // The bed is a double bed from the front, a headboard behind two pillows and a mattress under a blanket
+        // painted by `paint`, on two short legs, the whole of it the `mark`.
+        Row(name: "bed", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        // The lamp is a floor lamp, a tapered shade on a slim pole on a round foot, the `mark`, and the light it
+        // throws, its `glow`, clear at rest; `lit` shows the glow and lights the shade in the style's lit color.
+        Row(name: "lamp", kind: "Sign", parts: ["mark", "glow"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: ["glow"]),
+        // The sofa seats two, front on: two back cushions between two arms over a seat on short feet, its
+        // upholstery painted by `paint`, the whole of it the `mark`.
+        Row(name: "sofa", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        // The fireplace is a mantel shelf over a surround with a dark firebox, on a hearth, the `mark`, and the fire
+        // in the firebox its `flame`, jointed at its foot: `off` puts it out and `flicker` makes it leap, as the
+        // rocket's does.
+        Row(name: "fireplace", kind: "Sign", parts: ["mark", "flame"], slots: [], poses: ["off"], gestures: ["pulse", "shake", "flicker"], params: [], ownWords: ["flame"]),
         // The switch is a toggle, its track the `board` and its `knob` at the left, resting off; `on` carries the knob
         // to the right and lights the track, so the knob's side tells off from on without color alone.
         Row(name: "switch", kind: "Sign", parts: ["board", "knob"], slots: [], poses: ["on"], gestures: ["pulse", "shake"], params: [], ownWords: ["knob"]),
@@ -424,7 +437,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 160)
+        XCTAssertEqual(names.count, 164)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

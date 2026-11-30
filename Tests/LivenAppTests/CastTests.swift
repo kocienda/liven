@@ -53,7 +53,7 @@ final class CastTests: XCTestCase {
     // MARK: Who is in it
 
     func testASceneHasItsPropsAndItsPicturesAndThoseItsShapesNameElsewhereInItsFolder() throws {
-        try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
+        try write(prop, to: project.appendingPathComponent("props/lantern.toml"))
         try image(project.appendingPathComponent("pictures/logo.png"))
         try image(project.appendingPathComponent("pictures/photo.jpg"))
         try image(project.appendingPathComponent("pictures/logo.heic"))          // a second `logo`: the first by name is the member
@@ -93,7 +93,7 @@ final class CastTests: XCTestCase {
         """, to: scene)
 
         let members = Cast.members(of: scene)
-        XCTAssertEqual(members.map(\.name), ["lamp", "logo", "photo", "badge"])
+        XCTAssertEqual(members.map(\.name), ["lantern", "logo", "photo", "badge"])
         XCTAssertEqual(members.map(\.kind), [.prop, .picture, .picture, .picture])
         XCTAssertEqual(members[1].file.lastPathComponent, "logo.heic")
         XCTAssertEqual(members[3].file.standardizedFileURL, project.appendingPathComponent("art/badge.png").standardizedFileURL)
@@ -108,12 +108,12 @@ final class CastTests: XCTestCase {
     }
 
     func testSharedIsTheLibrarysPropsAndPictures() throws {
-        try write(prop, to: library.folder(.props).appendingPathComponent("lamp.toml"))
+        try write(prop, to: library.folder(.props).appendingPathComponent("lantern.toml"))
         try image(library.folder(.pictures).appendingPathComponent("sky.png"))
-        XCTAssertEqual(library.members.map(\.name), ["lamp", "sky"])
+        XCTAssertEqual(library.members.map(\.name), ["lantern", "sky"])
         XCTAssertEqual(library.members.map(\.kind), [.prop, .picture])
         XCTAssertEqual(library.picture(named: "sky"), library.folder(.pictures).appendingPathComponent("sky.png"))
-        XCTAssertNil(library.picture(named: "lamp"))
+        XCTAssertNil(library.picture(named: "lantern"))
     }
 
     func testImagesAreWhatImageIOReads() {
@@ -124,24 +124,24 @@ final class CastTests: XCTestCase {
     // MARK: Notes
 
     func testAPropsNoteIsItsAboutWrittenAndClearedAsOneChange() throws {
-        let file = project.appendingPathComponent("props/lamp.toml")
-        try write("# a lamp\n" + prop, to: file)
+        let file = project.appendingPathComponent("props/lantern.toml")
+        try write("# a lantern\n" + prop, to: file)
         let member = try XCTUnwrap(Cast.props(of: scene).first)
         XCTAssertNil(member.note)
 
-        let set = try Cast.noteChange("  A desk lamp\nwith a shade ", of: member)
+        let set = try Cast.noteChange("  A desk lantern\nwith a shade ", of: member)
         try set.apply()
-        XCTAssertEqual(member.note, "A desk lamp with a shade")
+        XCTAssertEqual(member.note, "A desk lantern with a shade")
         // A root key goes above the first table and the note over it, as every key SceneFile adds there does.
-        XCTAssertEqual(try read(file), "about = \"A desk lamp with a shade\"\n\n# a lamp\n" + prop)
+        XCTAssertEqual(try read(file), "about = \"A desk lantern with a shade\"\n\n# a lantern\n" + prop)
         XCTAssertEqual(try PropFile(contentsOf: file).params, ["color"])
         // The prop still draws as before with its note in it.
-        let use = "size = [100, 100]\n[[shape]]\nprop = \"lamp\"\nat = [50, 50]\n"
+        let use = "size = [100, 100]\n[[shape]]\nprop = \"lantern\"\nat = [50, 50]\n"
         try write(use, to: scene)
         XCTAssertNoThrow(try loadDrawing(scene: scene, lenient: false))
 
         try set.reversed.apply()
-        XCTAssertEqual(try read(file), "# a lamp\n" + prop)
+        XCTAssertEqual(try read(file), "# a lantern\n" + prop)
 
         try set.apply()
         try Cast.noteChange("", of: member).apply()
@@ -306,17 +306,17 @@ final class CastTests: XCTestCase {
 
     // MARK: Taking a member of Shared
 
-    /// A prop of the library's that draws `art/lamp.png` beside it.
-    let lampProp = "[[shape]]\nkind = \"picture\"\npath = \"art/lamp.png\"\nat = [0, 0]\nsize = [10, 10]\n"
+    /// A prop of the library's that draws `art/lantern.png` beside it.
+    let lampProp = "[[shape]]\nkind = \"picture\"\npath = \"art/lantern.png\"\nat = [0, 0]\nsize = [10, 10]\n"
 
     func testTakingASharedPropCopiesItWithThePictureItDraws() throws {
-        try write(lampProp, to: library.folder(.props).appendingPathComponent("lamp.toml"))
-        try image(library.folder(.props).appendingPathComponent("art/lamp.png"))
-        let answer = try Cast.take("lamp", into: scene, library: library)
-        XCTAssertEqual(answer, "Took the cast member `lamp` from the External Cast: `props/lamp.toml`, `props/art/lamp.png` beside the scene. Use it with a `[[shape]]` entry whose `prop` is `lamp`.")
-        XCTAssertEqual(try read(project.appendingPathComponent("props/lamp.toml")), lampProp)
-        XCTAssertTrue(exists(project.appendingPathComponent("props/art/lamp.png")))
-        XCTAssertEqual(Cast.props(of: scene).map(\.name), ["lamp"])
+        try write(lampProp, to: library.folder(.props).appendingPathComponent("lantern.toml"))
+        try image(library.folder(.props).appendingPathComponent("art/lantern.png"))
+        let answer = try Cast.take("lantern", into: scene, library: library)
+        XCTAssertEqual(answer, "Took the cast member `lantern` from the External Cast: `props/lantern.toml`, `props/art/lantern.png` beside the scene. Use it with a `[[shape]]` entry whose `prop` is `lantern`.")
+        XCTAssertEqual(try read(project.appendingPathComponent("props/lantern.toml")), lampProp)
+        XCTAssertTrue(exists(project.appendingPathComponent("props/art/lantern.png")))
+        XCTAssertEqual(Cast.props(of: scene).map(\.name), ["lantern"])
     }
 
     func testTakingASharedPictureCopiesItWithItsNoteAndGivesThePathToWrite() throws {
@@ -338,29 +338,29 @@ final class CastTests: XCTestCase {
         try FileManager.default.removeItem(at: own)
         try FileManager.default.copyItem(at: shared, to: own)
         XCTAssertFalse(try Cast.take("logo", into: scene, library: library).contains("Shared's"))
-        try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
-        XCTAssertEqual(try Cast.take("lamp", into: scene, library: nil), "The Internal Cast already has `lamp`, a cast member at `props/lamp.toml`, which is the one used; nothing was copied. Use it with a `[[shape]]` entry whose `prop` is `lamp`.")
+        try write(prop, to: project.appendingPathComponent("props/lantern.toml"))
+        XCTAssertEqual(try Cast.take("lantern", into: scene, library: nil), "The Internal Cast already has `lantern`, a cast member at `props/lantern.toml`, which is the one used; nothing was copied. Use it with a `[[shape]]` entry whose `prop` is `lantern`.")
     }
 
     func testANameNotInSharedIsRefused() throws {
-        try write(prop, to: library.folder(.props).appendingPathComponent("lamp.toml"))
+        try write(prop, to: library.folder(.props).appendingPathComponent("lantern.toml"))
         XCTAssertThrowsError(try Cast.take("ghost", into: scene, library: library)) { error in
             XCTAssertEqual("\(error)", "The External Cast has no member named `ghost`")
         }
-        XCTAssertThrowsError(try Cast.take("lamp", into: scene, library: nil)) { error in
-            XCTAssertEqual("\(error)", "there is no library, so the External Cast has no `lamp`")
+        XCTAssertThrowsError(try Cast.take("lantern", into: scene, library: nil)) { error in
+            XCTAssertEqual("\(error)", "there is no library, so the External Cast has no `lantern`")
         }
-        XCTAssertThrowsError(try Cast.take("../lamp", into: scene, library: library))
+        XCTAssertThrowsError(try Cast.take("../lantern", into: scene, library: library))
         XCTAssertFalse(exists(project.appendingPathComponent("props")))
     }
 
     func testATakeThatWouldReplaceADifferentFileBesideTheSceneWritesNothing() throws {
-        try write(lampProp, to: library.folder(.props).appendingPathComponent("lamp.toml"))
-        try image(library.folder(.props).appendingPathComponent("art/lamp.png"), gray: 0.2)
-        try image(project.appendingPathComponent("props/art/lamp.png"), gray: 0.9)
-        XCTAssertThrowsError(try Cast.take("lamp", into: scene, library: library)) { error in
-            XCTAssertEqual("\(error)", "`lamp` was not taken: it would replace `props/art/lamp.png` beside the scene, which differs from the External Cast's; nothing was written")
+        try write(lampProp, to: library.folder(.props).appendingPathComponent("lantern.toml"))
+        try image(library.folder(.props).appendingPathComponent("art/lantern.png"), gray: 0.2)
+        try image(project.appendingPathComponent("props/art/lantern.png"), gray: 0.9)
+        XCTAssertThrowsError(try Cast.take("lantern", into: scene, library: library)) { error in
+            XCTAssertEqual("\(error)", "`lantern` was not taken: it would replace `props/art/lantern.png` beside the scene, which differs from the External Cast's; nothing was written")
         }
-        XCTAssertFalse(exists(project.appendingPathComponent("props/lamp.toml")))
+        XCTAssertFalse(exists(project.appendingPathComponent("props/lantern.toml")))
     }
 }

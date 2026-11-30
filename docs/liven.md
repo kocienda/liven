@@ -419,11 +419,11 @@ that is found nowhere is refused.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 160 built-in members, so a scene in a
+that has the name. Both carry the same 164 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 160 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 164 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1520,7 +1520,7 @@ param, three members built from them (`bust`, the adult's head and shoulders,
 `crowd`, the adult, the neighbor and the relative from the shoulders up, and
 `desk-worker`, the adult at a desk behind a laptop) and two hands in the same
 skin (`waving-hand` and `thumbs-up`), animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), the plants `sunflower`, `tree`, `pine`, `palm`, `bush`, `cactus`, `seaweed`, `flower`, `tulip`, `rose`, `grass`, `fern`, `leaf`, `sprout`, `potted-plant` and `mushroom`, tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), the plants `sunflower`, `tree`, `pine`, `palm`, `bush`, `cactus`, `seaweed`, `flower`, `tulip`, `rose`, `grass`, `fern`, `leaf`, `sprout`, `potted-plant` and `mushroom`, tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`), the things of a home (`bed`, `lamp`, `sofa`, `fireplace`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1973,6 +1973,10 @@ names beside `rest`. Every member's `label` is its file's name.
 | `globe` | Sign | `mark` (the ball, tilted in its half ring), *`continents`* (clipped to the ball), `stand` (the stem and plinth) | — | — | `pulse`, `shake`, *`spin`* (the land slid across the ball inside its outline, and back) | — |
 | `house` | Sign | `mark` (the front, the pitched roof, the chimney on its right slope, the window and the doorway), *`door`* (jointed at its hinge, its left side) | — | `open` (the door swung in, the doorway dark beside it) | `pulse`, `shake` | `paint` |
 | `building` | Sign | `mark` (a tall flat-roofed block, its parapet, a grid of windows three across and five up and the door at its foot), *`lights`* (seven of the windows, clear at rest) | — | `lit` (the seven windows lit) | `pulse`, `shake` | — |
+| `bed` | Sign | `mark` (a double bed from the front: the headboard, two pillows, the mattress under its blanket and two short legs) | — | — | `pulse`, `shake` | `paint` (the blanket) |
+| `lamp` | Sign | `mark` (a floor lamp: a tapered shade on a slim pole on a round foot), *`glow`* (the light it throws, clear at rest) | — | `lit` (the glow shown and the shade lit) | `pulse`, `shake` | — |
+| `sofa` | Sign | `mark` (a sofa for two, front on: two back cushions between two arms, the seat and short feet) | — | — | `pulse`, `shake` | `paint` (the upholstery) |
+| `fireplace` | Sign | `mark` (the mantel shelf, the surround, the dark firebox and the hearth), *`flame`* (the fire in the firebox, jointed at its foot) | — | `off` (the fire out) | `pulse`, `shake`, *`flicker`* (the fire leaping and settling) | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |

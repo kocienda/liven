@@ -1,0 +1,233 @@
+about = "a sofa in the Tooled manner: a two-seat sofa front on, two barn back cushions with the light edge, each with a button struck in it, between two rolled arms over one long seat, on a bare rail with two short walnut feet; `paint` paints the upholstery"
+category = "things"
+label = "sofa"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+paint = "barn"             # the upholstery's paint
+
+[template.cut]             # a part, cut and lined
+kind = "rect"
+stroke = "line"
+stroke_width = "line"
+radius = 4
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The sofa is one piece.
+
+[group.mark]               # the whole sofa, about the box's center
+joint = [0, 0]
+
+[gesture.pulse]            # the sofa swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front: the feet, the back cushions, the rail, the seat, then the arms over its ends
+
+[[shape]]                  # the feet, under the rail
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+at = [-78, 68]
+size = [20, 22]
+
+[[shape]]
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+at = [78, 68]
+size = [20, 22]
+
+[[shape]]                  # the back cushions, side by side
+id = "back-left"
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 18
+edge = true
+at = [-42, -26]
+size = [86, 96]
+
+[[shape]]
+id = "back-right"
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 18
+edge = true
+at = [42, -26]
+size = [86, 96]
+
+[[shape]]                  # a button struck in each back cushion
+in = "mark"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 120
+at = [-42, -36]
+size = 12
+
+[[shape]]
+in = "mark"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 120
+at = [42, -36]
+size = 12
+
+[[shape]]                  # the rail, bare, under the seat
+id = "rail"
+in = "mark"
+like = "cut"
+color = "hide"
+radius = 6
+edge = true
+at = [0, 50]
+size = [200, 22]
+
+[[shape]]                  # the seat, one long cushion
+id = "seat"
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 12
+at = [0, 24]
+size = [180, 38]
+
+[[shape]]                  # the arms, rolled, over the seat's ends
+id = "arm-left"
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 20
+edge = true
+at = [-92, 14]
+size = [42, 94]
+
+[[shape]]
+id = "arm-right"
+in = "mark"
+like = "cut"
+color = "$paint"
+radius = 20
+edge = true
+at = [92, 14]
+size = [42, 94]
+
+# ---- the small and mark forms, at rest: the small keeps the back cushions, the seat, the arms, the rail and the
+# feet; the mark one back, the seat, the arms and the rail
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+color = "walnut"
+at = [-76, 68]
+size = [28, 24]
+
+[[form.small.shape]]
+like = "cut"
+color = "walnut"
+at = [76, 68]
+size = [28, 24]
+
+[[form.small.shape]]
+like = "cut"
+color = "$paint"
+radius = 18
+edge = true
+at = [-42, -26]
+size = [88, 100]
+
+[[form.small.shape]]
+like = "cut"
+color = "$paint"
+radius = 18
+edge = true
+at = [42, -26]
+size = [88, 100]
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+radius = 6
+edge = true
+at = [0, 50]
+size = [204, 28]
+
+[[form.small.shape]]
+like = "cut"
+color = "$paint"
+radius = 12
+at = [0, 22]
+size = [180, 40]
+
+[[form.small.shape]]
+like = "cut"
+color = "$paint"
+radius = 20
+edge = true
+at = [-92, 12]
+size = [48, 98]
+
+[[form.small.shape]]
+like = "cut"
+color = "$paint"
+radius = 20
+edge = true
+at = [92, 12]
+size = [48, 98]
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "$paint"
+radius = 20
+edge = true
+at = [0, -22]
+size = [172, 108]
+
+[[form.mark.shape]]
+like = "cut"
+color = "hide"
+radius = 6
+edge = true
+at = [0, 58]
+size = [208, 40]
+
+[[form.mark.shape]]
+like = "cut"
+color = "$paint"
+radius = 12
+at = [0, 26]
+size = [180, 44]
+
+[[form.mark.shape]]
+like = "cut"
+color = "$paint"
+radius = 22
+edge = true
+at = [-90, 16]
+size = [56, 104]
+
+[[form.mark.shape]]
+like = "cut"
+color = "$paint"
+radius = 22
+edge = true
+at = [90, 16]
+size = [56, 104]

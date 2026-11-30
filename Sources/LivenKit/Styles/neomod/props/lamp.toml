@@ -1,0 +1,183 @@
+# A floor lamp in the neomod manner, an arc lamp of the period: a slim brass pole rising from a round black foot in
+# one swoop, the lamp's one way, up and over to a tapered cream shade that hangs true at its end, shaded down its
+# right side as cut paper is. At rest the lamp is off and its shade is cloth, matte and unlit. Pose `lit` switches
+# it on: the shade is lit amber as a lamp is, with its halo close round it and the light it throws down under it.
+about = "a floor lamp in the Neomod manner: an arc lamp, a slim brass pole rising from a round black foot in one swoop to a tapered cream shade that hangs true; lit, the shade is lit amber with its halo round it and its light thrown down under it"
+category = "things"
+label = "lamp"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part in the prop's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.shade-cut]       # the shade in a box of its own, narrow at its top and wide at its mouth
+kind = "path"
+box = [116, 84]
+radius = 6
+d = "M 35 0 H 81 L 116 84 H 0 Z"
+at = [40, -38]
+size = [116, 84]
+
+[template.pole-cut]        # the pole, one swoop from the foot up and over to the shade's top
+like = "piece"
+fill = false
+stroke = "brass"
+cap = "round"
+d = "M 54 212 C 26 90 66 0 160 44"
+
+[template.foot-cut]        # the round foot, a low dome seen from the side
+like = "piece"
+color = "black"
+d = "M 10 230 C 10 204 36 198 58 198 C 80 198 106 204 106 230 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin. The glow is in the mark, so the lamp
+# moves as one: its halo and its thrown light are written before the lamp and stand behind it, and its lit shade
+# after, over the cloth one.
+
+[group.mark]               # the foot, the pole and the shade
+joint = [0, 0]
+
+[group.glow]               # the halo, the light thrown down and the lit shade, out until `lit`
+joint = [40, -38]
+in = "mark"
+opacity = 0
+
+[pose.lit]                 # the lamp switched on: the shade lit, its halo round it and its light under it
+glow = { opacity = 1 }
+
+[gesture.pulse]            # the lamp swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the halo, close round the shade
+in = "glow"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [40, -34]
+size = 156
+
+[[shape]]                  # the light thrown down from the shade's mouth, fading as it falls
+id = "beam"
+in = "glow"
+kind = "path"
+box = [156, 102]
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], angle = 90 }
+d = "M 26 0 H 130 L 156 102 H 0 Z"
+at = [40, 55]
+size = [156, 102]
+
+[[shape]]                  # the foot
+id = "foot"
+in = "mark"
+like = "foot-cut"
+
+[[shape]]                  # the pole
+id = "pole"
+in = "mark"
+like = "pole-cut"
+stroke_width = 9
+
+[[shape]]                  # the shade, cloth
+id = "shade"
+in = "mark"
+like = "shade-cut"
+color = "cream"
+
+[[shape]]                  # its shaded side, a band down its right edge
+in = "mark"
+like = "shade-cut"
+shadow = false
+color = "cream-shade"
+radius = 0
+clip = "shade"
+d = "M 58 0 L 93 84 H 116 V 0 Z"
+
+[[shape]]                  # the shade lit, a lamp over the cloth
+id = "shade-lit"
+in = "glow"
+like = "shade-cut"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+# ---- the small form, at rest and with no shadow: a heavier pole and foot under a larger shade
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "foot-cut"
+shadow = false
+d = "M 4 234 C 4 200 34 190 60 190 C 86 190 116 200 116 234 Z"
+
+[[form.small.shape]]
+like = "pole-cut"
+shadow = false
+stroke_width = 18
+d = "M 56 206 C 28 90 66 4 156 44"
+
+[[form.small.shape]]
+id = "small-shade"
+like = "shade-cut"
+shadow = false
+color = "cream"
+radius = 8
+at = [36, -36]
+size = [140, 102]
+
+[[form.small.shape]]
+like = "shade-cut"
+shadow = false
+color = "cream-shade"
+radius = 0
+clip = "small-shade"
+d = "M 58 0 L 93 84 H 116 V 0 Z"
+at = [36, -36]
+size = [140, 102]
+
+[form.mark]               # for a use under 32 px: the small form again
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "foot-cut"
+shadow = false
+d = "M 4 234 C 4 200 34 190 60 190 C 86 190 116 200 116 234 Z"
+
+[[form.mark.shape]]
+like = "pole-cut"
+shadow = false
+stroke_width = 18
+d = "M 56 206 C 28 90 66 4 156 44"
+
+[[form.mark.shape]]
+id = "small-shade"
+like = "shade-cut"
+shadow = false
+color = "cream"
+radius = 8
+at = [36, -36]
+size = [140, 102]
+
+[[form.mark.shape]]
+like = "shade-cut"
+shadow = false
+color = "cream-shade"
+radius = 0
+clip = "small-shade"
+d = "M 58 0 L 93 84 H 116 V 0 Z"
+at = [36, -36]
+size = [140, 102]

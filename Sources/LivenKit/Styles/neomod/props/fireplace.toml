@@ -1,0 +1,261 @@
+# A fireplace in the neomod manner: a cream mantel shelf over a putty surround, a tone darker under the shelf,
+# round a firebox whose arched opening shows its inside, a navy lining round the black of the box, on a steel
+# hearth, with two bakelite logs in the box and a fire burning on them. The fire is the manner's flame, a red
+# enamel teardrop with its tip curled over, shaded on its lower right, and a smaller flame inside it lit amber:
+# the fireplace's one way, a light, on the dark of its own firebox. Pose `off` puts the fire out.
+about = "a fireplace in the Neomod manner: a cream mantel shelf over a putty surround round a dark arched firebox, on a steel hearth, two logs in the box and a fire burning on them, a red flame with a smaller one lit amber inside it; off, the fire is out"
+category = "things"
+label = "fireplace"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.part]            # a solid part
+kind = "rect"
+radius = 4
+
+[template.piece]           # a part cut as a path, in the prop's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.box-cut]         # the firebox's opening, arched at its top
+like = "piece"
+shadow = false
+color = "black"
+d = "M 68 212 V 138 A 52 46 0 0 1 172 138 V 212 Z"
+
+[template.fire]            # a flame, written in a 240 box and drawn small in the firebox, its foot on the logs
+kind = "path"
+box = [240, 240]
+at = [0, 31]
+size = [112, 112]
+
+[template.outer-cut]       # the outer flame, round at its foot, its tip curled over to the left
+like = "fire"
+color = "red"
+d = "M 120 228 C 72 228 42 194 44 152 C 46 112 74 92 96 64 C 110 46 116 30 112 12 C 150 26 176 56 184 92 C 192 126 198 150 192 176 C 184 210 156 228 120 228 Z"
+
+[template.inner-cut]       # the inner flame, lit, rising from the same foot
+like = "fire"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 116 80 C 136 94 150 116 154 140 C 158 164 154 184 144 196 C 138 204 130 210 120 210 Z"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The flame is jointed at its
+# foot on the logs, so it leaps up from there and is drawn down into them when it goes out.
+
+[group.mark]               # the hearth, the surround, the shelf, the firebox and its logs
+joint = [0, 0]
+
+[group.flame]              # the fire: its light in the box and its two flames
+joint = [0, 80]
+in = "mark"
+
+[pose.off]                 # the fire out: the flame drawn down into the logs; a go back to rest lights it
+flame = { scale = [0.6, 0.1], opacity = 0 }
+
+[gesture.pulse]            # the fireplace swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flicker]          # the flame leaps three times as it burns
+flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
+
+# ---- the shapes, back to front: the hearth, the surround and its shade under the shelf, the shelf, the firebox's
+# lining and its opening, the fire's light and its flames, then the logs across the flame's foot
+
+[[shape]]                  # the hearth
+id = "hearth"
+in = "mark"
+like = "part"
+color = "steel"
+at = [0, 98]
+size = [224, 22]
+
+[[shape]]                  # the surround
+id = "surround"
+in = "mark"
+like = "part"
+color = "plate"
+at = [0, 12]
+size = [176, 152]
+
+[[shape]]                  # its shade under the shelf
+in = "mark"
+like = "part"
+shadow = false
+color = "plate-shade"
+radius = 0
+at = [0, -52]
+size = [176, 16]
+
+[[shape]]                  # the mantel shelf
+id = "shelf"
+in = "mark"
+like = "part"
+color = "cream"
+at = [0, -72]
+size = [212, 24]
+
+[[shape]]                  # the firebox's lining, the lit rim of the opening
+id = "lining"
+in = "mark"
+like = "box-cut"
+color = "hood"
+d = "M 56 212 V 138 A 64 58 0 0 1 184 138 V 212 Z"
+
+[[shape]]                  # the firebox, dark inside
+id = "firebox"
+in = "mark"
+like = "box-cut"
+
+[[shape]]                  # the fire's light on the inside of the box, close round the flame
+in = "flame"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+clip = "firebox"
+at = [0, 44]
+size = 120
+
+[[shape]]                  # the outer flame
+id = "outer-flame"
+in = "flame"
+like = "outer-cut"
+shadow = false
+
+[[shape]]                  # its shade, then the lit enamel over it shifted up and left, so the shade shows along the lower right
+in = "flame"
+like = "outer-cut"
+shadow = false
+color = "black"
+opacity = 0.3
+
+[[shape]]
+in = "flame"
+like = "outer-cut"
+shadow = false
+clip = "outer-flame"
+at = [-5, 27]
+
+[[shape]]                  # the inner flame, lit
+id = "inner-flame"
+in = "flame"
+like = "inner-cut"
+
+[[shape]]                  # the far log
+id = "log-far"
+in = "mark"
+like = "part"
+shadow = false
+color = "bakelite-shade"
+radius = 7
+tilt = -10
+at = [8, 88]
+size = [78, 14]
+
+[[shape]]                  # the near log, across it
+id = "log-near"
+in = "mark"
+like = "part"
+shadow = false
+color = "bakelite"
+radius = 7
+tilt = 8
+at = [-6, 92]
+size = [82, 14]
+
+# ---- the small form, at rest and with no shadow: the shelf, the surround and the hearth heavier, a wider firebox
+# with no lining, and the fire larger in it
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "steel"
+at = [0, 100]
+size = [232, 28]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "plate"
+at = [0, 12]
+size = [184, 156]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "cream"
+at = [0, -74]
+size = [224, 32]
+
+[[form.small.shape]]
+id = "small-firebox"
+like = "box-cut"
+d = "M 56 214 V 136 A 64 58 0 0 1 184 136 V 214 Z"
+
+[[form.small.shape]]
+id = "small-outer"
+like = "outer-cut"
+shadow = false
+at = [0, 23]
+size = [136, 136]
+
+[[form.small.shape]]
+like = "inner-cut"
+d = "M 120 212 C 90 212 72 192 74 166 C 76 140 96 126 106 104 C 112 92 114 80 112 68 C 136 84 154 110 158 138 C 162 166 158 188 146 200 C 140 207 130 212 120 212 Z"
+at = [0, 23]
+size = [136, 136]
+
+[form.mark]               # for a use under 32 px: the small form again
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "steel"
+at = [0, 100]
+size = [232, 28]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "plate"
+at = [0, 12]
+size = [184, 156]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "cream"
+at = [0, -74]
+size = [224, 32]
+
+[[form.mark.shape]]
+id = "small-firebox"
+like = "box-cut"
+d = "M 56 214 V 136 A 64 58 0 0 1 184 136 V 214 Z"
+
+[[form.mark.shape]]
+id = "small-outer"
+like = "outer-cut"
+shadow = false
+at = [0, 23]
+size = [136, 136]
+
+[[form.mark.shape]]
+like = "inner-cut"
+d = "M 120 212 C 90 212 72 192 74 166 C 76 140 96 126 106 104 C 112 92 114 80 112 68 C 136 84 154 110 158 138 C 162 166 158 188 146 200 C 140 207 130 212 120 212 Z"
+at = [0, 23]
+size = [136, 136]

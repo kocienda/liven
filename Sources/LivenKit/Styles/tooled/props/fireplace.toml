@@ -1,0 +1,197 @@
+about = "a fireplace in the Tooled manner: a walnut mantel shelf over a bare surround with the light edge, its bricks struck in short rows, round an arched coal firebox, on a bare hearth, and in the firebox the rocket's fire stood upright behind a walnut log, a sun flame of three tongues with a barn core"
+category = "things"
+label = "fireplace"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # a part, cut and lined
+kind = "rect"
+stroke = "line"
+stroke_width = "line"
+radius = 4
+
+[template.cut-path]        # an outline, in the prop's own space
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.flame]           # three tongues, the middle one tallest, standing on the firebox's floor
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+join = "round"
+box = [80, 92]
+d = "M 10 92 H 70 C 80 74 78 58 68 40 C 66 48 62 54 58 58 C 58 36 50 18 40 0 C 30 18 22 36 22 58 C 18 54 14 48 12 40 C 2 58 0 74 10 92 Z"
+color = "sun"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The flame is jointed at its foot
+# on the firebox's floor, so it leaps up from there and `off` draws it down into it.
+
+[group.mark]               # the mantel, the surround, the firebox, the hearth and the log
+joint = [0, 0]
+
+[group.flame]              # the fire, in the firebox, jointed at its foot
+joint = [0, 60]
+in = "mark"
+
+[pose.off]                 # the fire out: the flame drawn down to its foot; a go back to rest lights it
+flame = { scale = [0.6, 0.1], opacity = 0 }
+
+[gesture.pulse]            # the fireplace swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flicker]          # the flame leaps three times as it burns
+flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
+
+# ---- the shapes, back to front: the hearth, the surround and its bricks, the mantel, the firebox, the flame
+# and the log across its foot
+
+[[shape]]                  # the hearth, bare, wider than the surround
+id = "hearth"
+in = "mark"
+like = "cut"
+color = "hide"
+edge = true
+at = [0, 72]
+size = [216, 20]
+
+[[shape]]                  # the surround, bare
+id = "surround"
+in = "mark"
+like = "cut"
+color = "hide"
+edge = true
+at = [0, 2]
+size = [180, 124]
+
+[[shape]]                  # the bricks, struck in short rows down each side and over the arch
+in = "mark"
+like = "cut-path"
+fill = false
+stroke_width = "detail"
+cap = "round"
+shed_below = 120
+d = "M 40 84 H 62 M 50 108 H 66 M 38 132 H 58 M 50 156 H 66 M 178 84 H 200 M 174 108 H 190 M 182 132 H 202 M 174 156 H 190 M 96 76 H 116 M 130 76 H 150"
+
+[[shape]]                  # the mantel shelf, its ends past the surround
+id = "mantel"
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+at = [0, -70]
+size = [216, 24]
+
+[[shape]]                  # the firebox, arched and dark
+id = "firebox"
+in = "mark"
+like = "cut-path"
+color = "coal"
+d = "M 74 182 V 132 A 46 40 0 0 1 166 132 V 182 Z"
+
+[[shape]]                  # the flame
+id = "flame-tongue"
+in = "flame"
+like = "flame"
+at = [0, 25]
+size = [64, 74]
+
+[[shape]]                  # the flame's core, painted
+in = "flame"
+kind = "path"
+stroke = "line"
+stroke_width = "detail"
+join = "round"
+box = [32, 44]
+d = "M 5 44 H 27 C 32 30 26 14 16 0 C 6 14 0 30 5 44 Z"
+color = "barn"
+at = [0, 41]
+size = [28, 40]
+
+[[shape]]                  # the log, a tube across the flame's foot
+id = "log"
+in = "mark"
+like = "cut-path"
+fill = false
+stroke_width = 16
+core = "walnut"
+core_width = 8
+cap = "round"
+d = "M 92 174 H 148"
+
+# ---- the small and mark forms, at rest: the small keeps the hearth, the surround, the mantel, the firebox and
+# the flame; the mark the surround under its mantel, the firebox and a broad flame
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+edge = true
+at = [0, 72]
+size = [216, 22]
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+edge = true
+at = [0, 2]
+size = [184, 124]
+
+[[form.small.shape]]
+like = "cut"
+color = "walnut"
+edge = true
+at = [0, -70]
+size = [220, 28]
+
+[[form.small.shape]]
+like = "cut-path"
+color = "coal"
+d = "M 66 183 V 126 A 54 46 0 0 1 174 126 V 183 Z"
+
+[[form.small.shape]]
+like = "flame"
+at = [0, 23]
+size = [70, 80]
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "hide"
+edge = true
+at = [0, 12]
+size = [196, 140]
+
+[[form.mark.shape]]
+like = "cut"
+color = "walnut"
+edge = true
+at = [0, -70]
+size = [224, 32]
+
+[[form.mark.shape]]
+like = "cut-path"
+color = "coal"
+d = "M 58 190 V 118 A 62 52 0 0 1 182 118 V 190 Z"
+
+[[form.mark.shape]]
+like = "flame"
+at = [0, 28]
+size = [84, 96]

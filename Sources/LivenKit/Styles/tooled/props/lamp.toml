@@ -1,0 +1,139 @@
+about = "a floor lamp in the Tooled manner: a tapered cream shade with the light edge and a band struck round its foot, on a slim pole, a tube with a walnut core, standing in a bare round foot; lit, the shade is painted sun and six short sun rays stand out beside and below it"
+category = "things"
+label = "lamp"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part, in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the shade, the pole and the foot
+joint = [0, 0]
+
+[group.glow]               # six short rays beside and below the shade, in the lamp, drawn clear until `lit`
+joint = [0, -60]
+in = "mark"
+opacity = 0
+
+[pose.lit]                 # the lamp on: its shade painted sun and its rays out
+glow = { opacity = 1 }
+shade = { color = "sun" }
+
+[gesture.pulse]            # the lamp swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the rays, tubes of sun, one each side of the shade and two each side of the pole below it
+in = "glow"
+like = "cut"
+fill = false
+stroke_width = 14
+core = "sun"
+core_width = 6
+cap = "round"
+d = "M 44 52 L 30 48 M 196 52 L 210 48 M 64 108 L 54 122 M 94 110 L 90 126 M 146 110 L 150 126 M 176 108 L 186 122"
+
+[[shape]]                  # the pole, a tube from the shade down into the foot
+id = "pole"
+in = "mark"
+like = "cut"
+fill = false
+stroke_width = 14
+core = "walnut"
+core_width = 6
+cap = "round"
+d = "M 120 84 V 210"
+
+[[shape]]                  # the foot, bare, round on the floor
+id = "foot"
+in = "mark"
+like = "cut"
+color = "hide"
+edge = true
+d = "M 76 228 C 76 210 96 204 120 204 C 144 204 164 210 164 228 Z"
+
+[[shape]]                  # the shade, tapered to its top: cream at rest, sun when lit
+id = "shade"
+in = "mark"
+like = "cut"
+color = "cream"
+radius = 5
+edge = true
+d = "M 92 12 H 148 L 180 90 H 60 Z"
+
+[[shape]]                  # the band struck round the shade's foot
+in = "mark"
+like = "cut"
+fill = false
+stroke_width = "detail"
+cap = "round"
+shed_below = 120
+d = "M 70 76 H 170"
+
+[form.small]               # for a use under 80 px: the pole, the foot and the shade, each a little heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+fill = false
+stroke_width = 18
+core = "walnut"
+core_width = 8
+cap = "round"
+d = "M 120 90 V 208"
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+edge = true
+d = "M 68 228 C 68 206 92 198 120 198 C 148 198 172 206 172 228 Z"
+
+[[form.small.shape]]
+like = "cut"
+color = "cream"
+radius = 5
+edge = true
+d = "M 88 12 H 152 L 188 98 H 52 Z"
+
+[form.mark]                # for a use under 32 px: a broad shade on its pole and foot
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+fill = false
+stroke_width = 24
+core = "walnut"
+core_width = 10
+cap = "round"
+d = "M 120 100 V 206"
+
+[[form.mark.shape]]
+like = "cut"
+color = "hide"
+edge = true
+d = "M 60 228 C 60 202 88 192 120 192 C 152 192 180 202 180 228 Z"
+
+[[form.mark.shape]]
+like = "cut"
+color = "cream"
+radius = 5
+edge = true
+d = "M 84 12 H 156 L 196 110 H 44 Z"
