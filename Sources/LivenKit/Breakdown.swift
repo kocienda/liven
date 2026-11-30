@@ -58,6 +58,9 @@ public struct Breakdown: Equatable, Sendable {
     public var end: Double = 0
     /// Whether the narration's words are estimated from a speaking rate rather than heard from a take.
     public var estimated: Bool = false
+    /// Whether the scene has narration words and they were heard from a take: false for an estimate, and for a
+    /// breakdown with no words at all, which `estimated` cannot tell from a heard one.
+    public internal(set) var heard: Bool = false
     /// The time each `length` shot adds, and where in the take's time it adds it.
     var inserts: [Insert] = []
     /// Where the file writes each shape the shots lifted into the scene, by its place in the scene's `shape` list:
@@ -82,6 +85,31 @@ public struct Breakdown: Equatable, Sendable {
 
     /// A time of the take as a time of the video: later by every `length` shot's time inserted at or before it.
     public func videoTime(take x: Double) -> Double { x + shift(x) }
+
+    /// A stretch of the video a `length` shot adds, in which the take says nothing: `length` seconds from `start`
+    /// of the video, inserted at `take` of the take.
+    public struct Gap: Equatable, Sendable {
+        public var take: Double
+        public var start: Double
+        public var length: Double
+    }
+
+    /// The stretches the `length` shots add, in the video's order.
+    public var gaps: [Gap] {
+        inserts.map { Gap(take: $0.anchor, start: $0.anchor + shift($0.anchor, before: $0.shot), length: $0.length) }
+            .sorted { $0.start < $1.start }
+    }
+
+    /// A time of the video as a time of the take, the inverse of `videoTime(take:)`: nil inside a gap, where the
+    /// take has no time, else earlier by every gap that has ended.
+    public func takeTime(video t: Double) -> Double? {
+        var out = t
+        for gap in gaps {
+            if t >= gap.start && t < gap.start + gap.length { return nil }
+            if gap.start + gap.length <= t { out -= gap.length }
+        }
+        return out
+    }
 
     /// The time inserted at or before `x` of the take, by the `length` shots before shot `before`, or by all.
     func shift(_ x: Double, before: Int? = nil) -> Double {
@@ -280,6 +308,7 @@ public struct Breakdown: Equatable, Sendable {
         end = shots[last].end
         // What each shot says of the words.
         estimated = narration?.estimated ?? false
+        heard = narration.map { !$0.estimated } ?? false
         let videoStarts = words.map { videoTime(take: $0.start) }
         for i in shots.indices {
             let inside = videoStarts.indices.filter { videoStarts[$0] >= shots[i].start && videoStarts[$0] < shots[i].end }

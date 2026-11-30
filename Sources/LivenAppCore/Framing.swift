@@ -14,7 +14,7 @@ public enum Framing {
 
     /// The kind of the shape at `address`: its own `kind`, or its template's where it is `like` one; nil for a group.
     public static func kind(of address: SceneFile.Address, file: SceneFile) -> String? {
-        guard address.steps.first != .key("group"), let shape = file.value(at: address) as? [String: Any] else { return nil }
+        guard !ShapeList.isGroup(address), let shape = file.value(at: address) as? [String: Any] else { return nil }
         if let kind = shape["kind"] as? String { return kind }
         guard let like = shape["like"] as? String else { return nil }
         return file.value(at: SceneFile.Address([.key("template"), .key(like), .key("kind")])) as? String
@@ -79,7 +79,7 @@ public enum Framing {
     /// The `frame` formulas the thing at `address` has, in the pane's order, with their text: each key its own, or
     /// for a shape that is `like` a template, the template's where it writes none, as the scene merges the two.
     public static func formulas(of address: SceneFile.Address, file: SceneFile) -> [(key: String, text: String)] {
-        let group = address.steps.first == .key("group")
+        let group = ShapeList.isGroup(address)
         return keys(group: group, kind: kind(of: address, file: file)).compactMap { key in (Placing.current(address + "frame" + key, file) as? String).map { (key, $0) } }
     }
 

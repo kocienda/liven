@@ -762,6 +762,42 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(drawing.summary[1].hasPrefix("breakdown: 6 shots"), true)
     }
 
+    /// The example's two `length` shots are its gaps, the title before the first word and the end card after the
+    /// last; the take has no time inside either, and outside them `takeTime(video:)` undoes `videoTime(take:)`.
+    func testGapsAndTakeTime() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let breakdown = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
+        let open = breakdown.shots[0], close = breakdown.shots[5]
+        XCTAssertEqual(breakdown.gaps.count, 2)
+        XCTAssertEqual(breakdown.gaps[0], Breakdown.Gap(take: 0, start: 0, length: 2.5))
+        XCTAssertEqual(breakdown.gaps[1].start, close.start, accuracy: 1e-9)
+        XCTAssertEqual(breakdown.gaps[1].take, close.start - 2.5, accuracy: 1e-9)
+        XCTAssertEqual(breakdown.gaps[1].length, 3)
+        // Inside a gap the take has no time, its first moment included and its end not.
+        XCTAssertNil(breakdown.takeTime(video: 0))
+        XCTAssertNil(breakdown.takeTime(video: 1.2))
+        XCTAssertNil(breakdown.takeTime(video: close.start + 1))
+        XCTAssertEqual(try XCTUnwrap(breakdown.takeTime(video: open.end)), 0, accuracy: 1e-9)
+        // Outside, the two clocks undo one another.
+        for take in [0, 0.4, 7.25, 19, 33.3] {
+            let video = breakdown.videoTime(take: take)
+            XCTAssertEqual(video, take + 2.5, accuracy: 1e-9)
+            XCTAssertEqual(try XCTUnwrap(breakdown.takeTime(video: video)), take, accuracy: 1e-9)
+        }
+        // The example's words are estimated, so they were not heard.
+        XCTAssertFalse(breakdown.heard)
+    }
+
+    /// `heard` is true only for words from a take: not for an estimate, and not for a breakdown with no words.
+    func testHeardNeedsATakesWords() throws {
+        let cued = "size = [400, 400]\n[shot.a]\nkind = \"camera\"\n[shot.b]\nkind = \"camera\"\ncue = \"alpha\"\n"
+        XCTAssertTrue(try XCTUnwrap(try timed(cued).env.breakdown).heard)
+        let estimate = BreakdownTests.words([("zero", 0), ("alpha", 10)], estimated: true)
+        XCTAssertFalse(try XCTUnwrap(try timed(cued, words: estimate).env.breakdown).heard)
+        try? FileManager.default.removeItem(at: FolderExport.wordsFile(for: folder.appendingPathComponent("scene.liven")))
+        XCTAssertFalse(try breakdown(head + "[shot.a]\nkind = \"camera\"\n").heard)
+    }
+
     func testNoBreakdown() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let hello = try loadDrawing(scene: package.appendingPathComponent("Examples/hello.toml"))

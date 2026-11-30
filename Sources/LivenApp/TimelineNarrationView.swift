@@ -1,6 +1,8 @@
 // The narration lane under the ruler's band, shown while the timeline's rows are and the scene has a narration: in the
 // names' column its name, and on the ruler's scale the take's waveform with each word at its time over it, a heard word
-// in the caution tone, and each cued beat tied by a line in the beats' tint from the ruler's edge to its word. A beat is
+// in the caution tone, and each cued beat tied by a line in the beats' tint from the ruler's edge to its word, a cued
+// shot by one in the cut's gray. The words stand at the video's times and the waveform is read at the take's, blank
+// where a shot adds time the take does not have. A beat is
 // dragged on the ruler, and the words are where it lands. A press on a word selects it, Shift reaching from the first
 // word selected and a drag across the words reaching as it goes; the words selected are outlined in the accent.
 import AppKit
@@ -17,6 +19,8 @@ final class TimelineNarrationView: NSView {
         }
     }
     var scale: TimelineScale? { didSet { needsDisplay = true } }
+    /// The take's time for each of the video's: the waveform is the take's, and the lane is the video's.
+    var map = TakeMap(nil) { didSet { if map != oldValue { needsDisplay = true } } }
     var offset = 0.0 { didSet { if offset != oldValue { needsDisplay = true } } }
     var playhead = 0.0 { didSet { if playhead != oldValue { needsDisplay = true } } }
     /// Where the words begin, past the names' column.
@@ -69,16 +73,19 @@ final class TimelineNarrationView: NSView {
             var px = from
             while px < to {
                 let t0 = scale!.time(at: Double(px - left) + offset), t1 = scale!.time(at: Double(px + 2 - left) + offset)
-                let a = max(0, Int(t0 / peaksLength * Double(peaks.count))), b = min(peaks.count, Int(t1 / peaksLength * Double(peaks.count)) + 1)
-                if a < b {
-                    let h = max(1, CGFloat(peaks[a..<b].max() ?? 0) * (bounds.height - 6))
-                    NSRect(x: px, y: mid - h / 2, width: 1.5, height: h).fill()
+                // Inside time a shot adds, the take has nothing to draw.
+                if let take0 = map.take(video: t0), let take1 = map.take(video: t1) {
+                    let a = max(0, Int(take0 / peaksLength * Double(peaks.count))), b = min(peaks.count, Int(take1 / peaksLength * Double(peaks.count)) + 1)
+                    if a < b {
+                        let h = max(1, CGFloat(peaks[a..<b].max() ?? 0) * (bounds.height - 6))
+                        NSRect(x: px, y: mid - h / 2, width: 1.5, height: h).fill()
+                    }
                 }
                 px += 2
             }
         }
         // The words, each a box over its time, its text where it fits.
-        let tied = Set(lane.ties.map(\.word))
+        let tied = Set(lane.ties.filter { !$0.shot }.map(\.word))
         for (i, word) in lane.words.enumerated() {
             let x0 = x(word.start), x1 = max(x(word.end), x0 + 2)
             guard x1 >= dirtyRect.minX, x0 <= dirtyRect.maxX else { continue }
@@ -99,9 +106,9 @@ final class TimelineNarrationView: NSView {
             }
         }
         // Each cued beat tied to its word: a line down from the ruler's edge to the word's box.
-        TimelineRulerView.beatTint.withAlphaComponent(alpha).setFill()
         for tie in lane.ties {
             guard let t = lane.time(of: tie) else { continue }
+            (tie.shot ? NSColor.secondaryLabelColor : TimelineRulerView.beatTint).withAlphaComponent(alpha).setFill()
             let wx = x(t).rounded()
             NSRect(x: wx, y: 0, width: 1.5, height: 6).fill()
             NSBezierPath(ovalIn: NSRect(x: wx - 2.25, y: 4, width: 6, height: 6)).fill()

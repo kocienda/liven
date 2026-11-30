@@ -68,7 +68,7 @@ public struct TemplateCopy {
             values = try JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any] ?? [:]
         }
         var files: [PropCopy.File] = [], left: [String] = []
-        let shapes = values["shape"] as? [[String: Any]] ?? []
+        let shapes = ShapeList.all(in: values).flatMap(\.shapes)
 
         // The props it uses, each once, with the pictures they name. A use copied by `each` names its prop from the
         // list's items, `prop = "$item"`, so it uses every name its copies fill in.

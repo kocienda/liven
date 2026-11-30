@@ -159,7 +159,7 @@ import LivenKit
         ctx.held(trace, StateFields.allows(.trace))
         guard shape else {
             // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
-            let group = ctx.one?.steps.first == .key("group")
+            let group = ctx.one.map(ShapeList.isGroup) ?? false
             return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))]
                 + clockSection(ctx).map { ctx.held($0, StateFields.allows(.clock)) } + framed
         }

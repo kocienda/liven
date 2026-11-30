@@ -1,7 +1,8 @@
 // The sidebar down a document window's left, the full height, with a segmented control at its head choosing between
-// its two tabs: the assistant, which is Underling's transcript, its status bar and its prompt entry, top to bottom; and the
-// Cast. Its trailing edge drags to make it wider or narrower within `SidebarWidth`'s limits, and the window keeps
-// what it was dragged to for every window.
+// its tabs: the assistant, which is Underling's transcript, its status bar and its prompt entry, top to bottom; the
+// Cast; and the Breakdown, a scene's shots, which a cast member's window does not show. Its trailing edge drags to
+// make it wider or narrower within `SidebarWidth`'s limits, and the window keeps what it was dragged to for every
+// window.
 //
 // The assistant's entry is Underling's, styled as typed and growing to half the sidebar's height before it scrolls, with
 // Liven's keys: Return makes a new line and Shift-Return (or ⌘Return) sends; Escape or ⌘. stops a request. A prompt
@@ -18,13 +19,24 @@ import LivenAppCore
 final class SidebarView: NSView {
     let assistant = AssistantView()
     let library = LibraryPanel()
+    let breakdown = BreakdownPanel()
     /// A tab chosen from the control at the head.
     var onTab: ((SidebarTab) -> Void)?
     /// The edge dragged to a width, and whether the drag has ended.
     var onWidth: ((CGFloat, Bool) -> Void)?
+    /// Whether the window is a cast member's, which has no Breakdown: the window says so before it first shows.
+    var prop = false {
+        didSet {
+            guard prop != oldValue else { return }
+            setSegments()
+            show(tab: tab.shown(prop: prop))
+        }
+    }
 
-    private let tabs = NSSegmentedControl(labels: SidebarTab.allCases.map(\.title), trackingMode: .selectOne,
+    private let tabs = NSSegmentedControl(labels: SidebarTab.shown(prop: false).map(\.title), trackingMode: .selectOne,
                                           target: nil, action: nil)
+    /// The tabs the control's segments stand for, in order.
+    private var shownTabs: [SidebarTab] { SidebarTab.shown(prop: prop) }
     private let edge = SidebarEdge()
     private(set) var tab = SidebarTab.assistant
 
@@ -44,7 +56,7 @@ final class SidebarView: NSView {
             self.onWidth?(self.edge.startWidth + dx, ended)
         }
         edge.width = { [weak self] in self?.bounds.width ?? 0 }
-        for v in [tabs, headRule, assistant, library, line, edge] as [NSView] {
+        for v in [tabs, headRule, assistant, library, breakdown, line, edge] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -64,7 +76,7 @@ final class SidebarView: NSView {
             edge.centerXAnchor.constraint(equalTo: line.centerXAnchor),
             edge.widthAnchor.constraint(equalToConstant: 7),
         ])
-        for v in [assistant, library] as [NSView] {
+        for v in [assistant, library, breakdown] as [NSView] {
             NSLayoutConstraint.activate([
                 v.topAnchor.constraint(equalTo: headRule.bottomAnchor),
                 v.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -77,12 +89,21 @@ final class SidebarView: NSView {
 
     required init?(coder: NSCoder) { fatalError("made in code") }
 
-    /// Shows a tab. The Cast lists and watches its folders only while it shows.
+    /// The control's segments, one for each tab the window shows.
+    private func setSegments() {
+        tabs.segmentCount = shownTabs.count
+        for (i, tab) in shownTabs.enumerated() { tabs.setLabel(tab.title, forSegment: i) }
+    }
+
+    /// Shows a tab, or the assistant where the window does not show that one. The Cast lists and watches its folders
+    /// only while it shows.
     func show(tab: SidebarTab) {
+        let tab = tab.shown(prop: prop)
         self.tab = tab
-        tabs.selectedSegment = tab.rawValue
+        tabs.selectedSegment = shownTabs.firstIndex(of: tab) ?? 0
         assistant.isHidden = tab != .assistant
         library.isHidden = tab != .cast
+        breakdown.isHidden = tab != .breakdown
         library.shown(!isHidden && tab == .cast)
     }
 
@@ -93,8 +114,8 @@ final class SidebarView: NSView {
     }
 
     @objc private func choseTab() {
-        guard let tab = SidebarTab(rawValue: tabs.selectedSegment) else { return }
-        onTab?(tab)
+        guard shownTabs.indices.contains(tabs.selectedSegment) else { return }
+        onTab?(shownTabs[tabs.selectedSegment])
     }
 }
 

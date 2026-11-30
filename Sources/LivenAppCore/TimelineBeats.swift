@@ -4,9 +4,10 @@
 // playhead or where the ruler was double-clicked, starting `[beats]` where the file has none. Renaming changes the
 // key in place and, in the same edit, every time in the scene file that names it: each act's time on a shape, a
 // group or a template, `end` and `clear`, and, for `snap`, the times that read it without naming it (a `tuck` with no
-// `at`, and `clear` where the file has none). Whatever else names a beat, a prop's param say, is the engine's to
-// refuse, and the app says why in its words. A name is letters, digits and `_`, since a `+` or `-` would be read as
-// an offset. The end is a marker only where the file says `end`, and drags as a bar's time does.
+// `at`, and `clear` where the file has none), a shot's things among them. Whatever else names a beat, a prop's param
+// say, is the engine's to refuse, and the app says why in its words. A name is letters, digits and `_`, since a `+`
+// or `-` would be read as an offset. The end is a marker only where the file says `end`, and drags as a bar's time
+// does.
 
 import Foundation
 import LivenKit
@@ -112,12 +113,9 @@ public enum TimelineBeats {
         }
     }
 
-    /// The shapes, groups and templates the file writes.
+    /// The shapes, groups and templates the file writes, and each shot's shapes and groups.
     static func things(in file: SceneFile) -> [SceneFile.Address] {
-        let shapes = ((file.value(at: "shape") as? [Any]) ?? []).indices.map { SceneFile.Address([.key("shape"), .index($0)]) }
-        let groups = ((file.value(at: "group") as? [String: Any]) ?? [:]).keys.sorted().map { SceneFile.Address([.key("group"), .key($0)]) }
-        let templates = ((file.value(at: "template") as? [String: Any]) ?? [:]).keys.sorted().map { SceneFile.Address([.key("template"), .key($0)]) }
-        return shapes + groups + templates
+        Renaming.owners(in: file)
     }
 
     /// An act's tables: the one, or each of a list.

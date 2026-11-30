@@ -303,6 +303,7 @@ enum MainMenu {
         m.addItem(item("New Cast Member…", #selector(AppDelegate.newProp(_:))))
         m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
         m.addItem(item(Treatment.title, #selector(DocumentWindowController.makeTreatmentFromReference(_:))))
+        m.addItem(item(BreakdownForScript.title, #selector(DocumentWindowController.makeBreakdownForScript(_:))))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
         m.addItem(item("Save…", #selector(NSDocument.save(_:)), "s"))
         m.addItem(item("Save As…", #selector(Document.saveSceneAs(_:)), "s", [.command, .shift]))
@@ -374,14 +375,14 @@ enum MainMenu {
         return kinds + [.separator(), prop]
     }
 
-    /// The sidebar and its two tabs, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
+    /// The sidebar and its tabs, the Breakdown on ⌥⌘B, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
     /// the Score expanded or collapsed in this window, and what its ruler counts in; then the window's toolbar, shown or hidden and
     /// customized, which the window itself answers. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
         m.addItem(item("Hide Sidebar", #selector(DocumentWindowController.toggleSidebar(_:)), "s", [.command, .control]))
         for tab in SidebarTab.allCases {
-            let i = item(tab.title, #selector(DocumentWindowController.chooseSidebarTab(_:)), tab == .cast ? "l" : "k", [.command, .option])
+            let i = item(tab.title, #selector(DocumentWindowController.chooseSidebarTab(_:)), tab.key, [.command, .option])
             i.representedObject = tab.rawValue
             m.addItem(i)
         }
@@ -435,6 +436,7 @@ enum MainMenu {
         let m = NSMenu(title: "Playback")
         m.addItem(item("Play", #selector(DocumentWindowController.togglePlayback(_:)), " ", []))
         m.addItem(item("Loop", #selector(DocumentWindowController.toggleLoop(_:)), "l"))
+        m.addItem(item("Play Shot Only", #selector(DocumentWindowController.togglePlayShotOnly(_:)), "", []))
         m.addItem(.separator())
         m.addItem(item("Back One Frame", #selector(DocumentWindowController.stepBackward(_:)), key(NSLeftArrowFunctionKey), []))
         m.addItem(item("Forward One Frame", #selector(DocumentWindowController.stepForward(_:)), key(NSRightArrowFunctionKey), []))

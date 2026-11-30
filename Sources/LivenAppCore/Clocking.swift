@@ -24,8 +24,8 @@ public enum Clocking {
 
     /// Whether the section shows for `thing`: a group, or a shape that is a prop's use.
     public static func applies(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
-        if thing.steps.first == .key("group") { return true }
-        return thing.steps.first == .key("shape") && file.value(at: thing + "prop") != nil
+        if ShapeList.isGroup(thing) { return true }
+        return ShapeList.isEntry(thing) && file.value(at: thing + "prop") != nil
     }
 
     /// The thing's `clock` as the section shows it.

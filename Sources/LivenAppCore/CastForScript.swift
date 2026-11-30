@@ -71,8 +71,10 @@ public enum CastForScript {
     /// halves of the job with the user's confirmation between them, and the rule that the scene file is not changed.
     /// Where the script says its own cast, the cast its annotations say goes with it as a fixed list the assistant
     /// keeps unchanged, adding what else it finds, or nothing under `cast only`; with no annotation the prompt is as
-    /// it always was. The script is sent whole either way, its comments in place.
-    public static func prompt(_ script: Script, annotations: Annotations = Annotations()) -> String {
+    /// it always was. The script is sent whole either way, its comments in place. Where the scene is a breakdown,
+    /// its shots' notes follow the script, since a note often names a thing the prose never does; with no shots the
+    /// prompt is as it always was.
+    public static func prompt(_ script: Script, annotations: Annotations = Annotations(), shots: [BreakdownList.Row] = []) -> String {
         let fixed = annotations.isEmpty ? "" : "\n\n" + fixedList(annotations)
         return """
         Make the cast for a script. This message holds the script and asks only for a list; the drawing comes after I confirm it.
@@ -84,7 +86,17 @@ public enum CastForScript {
         The script:
 
         \(script.text.trimmingCharacters(in: .whitespacesAndNewlines))
-        """
+        """ + notes(of: shots)
+    }
+
+    /// The shots' notes as the prompt carries them after the script: one line a shot that has a note, and what the
+    /// assistant does with them. Empty where no shot has one.
+    static func notes(of shots: [BreakdownList.Row]) -> String {
+        let lines = shots.filter { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.map { shot in
+            "- `\(shot.name)` (\(shot.kind.rawValue)): " + shot.note.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+        }
+        guard !lines.isEmpty else { return "" }
+        return "\n\nThe shots' notes:\n\nThe scene is a breakdown, and each shot's note says what it shows. List what the notes name as you list what the script names.\n\n" + lines.joined(separator: "\n")
     }
 
     /// The cast a script's annotations say, as the prompt carries it: each member as written, in the cast with its

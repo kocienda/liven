@@ -11,7 +11,9 @@ public struct TimelineRow: Equatable {
     /// prop's use, the prop's name.
     public let name: String
     /// The address, in caption type beside the name.
-    public var caption: String { address.description }
+    public var caption: String { shot?.kind.rawValue ?? address.description }
+    /// The name as the names' column draws it: a shot's with its number before it.
+    public var shown: String { shot.map { "\($0.number) \(name)" } ?? name }
     /// Whether it is a `[group.<name>]` with something in it, which opens and closes. A prop's use does not open: its
     /// shapes are the prop file's.
     public let opens: Bool
@@ -41,6 +43,15 @@ public struct TimelineRow: Equatable {
     /// How many of its own seconds one second of the scene's is: what a drag of its bars is multiplied by. 1 under
     /// no clock; nil under a clock given by a formula, whose bars do not drag.
     public var rate: Double? = 1
+    /// For a breakdown's shot, its number and kind: such a row stands for the whole shot, from its marker to the
+    /// next, and its place among the rows is the shots' order, which the Breakdown's list changes and a drag does not.
+    public var shot: ShotMark? = nil
+
+    /// A shot's place among the shots, from 1, and its kind.
+    public struct ShotMark: Equatable {
+        public let number: Int
+        public let kind: Breakdown.Kind
+    }
 }
 
 /// A clock on a group's or a prop use's row, as the timeline draws it.
@@ -58,8 +69,11 @@ public struct TimelineClock: Equatable {
     public let inside: [TimelineBar]
     /// The same acts on every later pass, mirrored within the pass on a ping-pong's back leg.
     public let ghosts: [TimelineBar]
-    /// Whether its `start` has a handle to drag: not for a formula, which has no `start`.
-    public var hasHandle: Bool { mode != "formula" }
+    /// Whether the clock is one the file does not write, a shot's own, whose start is the shot's marker.
+    public var made = false
+    /// Whether its `start` has a handle to drag: not for a formula, which has no `start`, nor for a shot's clock,
+    /// which starts where the shot does.
+    public var hasHandle: Bool { mode != "formula" && !made }
     /// The handle as a bar of no length at `start`, which a drag moves as it moves a bar's body.
     public var handle: TimelineBar {
         TimelineBar(act: "clock", move: nil, entry: nil, label: "clock", kind: .moving, start: start, end: start, dark: [])
@@ -181,8 +195,10 @@ public enum TimelineRows {
     /// The rows of a schedule, top to bottom. A thing in no group stands in the order of the file's shapes, which is
     /// the draw order, back to front; a group stands where its first shape at any depth stands, its children under it
     /// in the same order, and a group with nothing in it comes last among its siblings. `file` names the rows; without
-    /// one (a `.json` scene) a shape is named by its kind.
-    public static func make(_ schedule: SceneSchedule, file: SceneFile?) -> [TimelineRow] {
+    /// one (a `.json` scene) a shape is named by its kind. With a `breakdown`, the rows in no group are its shots, one
+    /// a shot in the shots' order: the shot's own group where it holds things, with them under it, and a row made
+    /// from the shot alone for a camera shot and one still empty.
+    public static func make(_ schedule: SceneSchedule, file: SceneFile?, breakdown: Breakdown? = nil) -> [TimelineRow] {
         // One written row per address: the first of a thing's copies, or the thing with none. A copy of a group
         // after the first draws again what the file writes once, so nothing inside one has a row of its own.
         var copiesOf: [SceneFile.Address: [SceneSchedule.Item]] = [:]
@@ -237,14 +253,35 @@ public enum TimelineRows {
             }
             for child in ordered(inside) { add(child, depth: depth + 1) }
         }
-        for item in ordered(children[nil] ?? []) { add(item, depth: 0) }
+        guard let breakdown else {
+            for item in ordered(children[nil] ?? []) { add(item, depth: 0) }
+            return rows
+        }
+        let top = children[nil] ?? []
+        for shot in breakdown.shots {
+            let at = rows.count
+            if let item = top.first(where: { $0.address == shot.address }) {
+                add(item, depth: 0)
+                rows[at].clock?.made = true
+            } else {
+                rows.append(TimelineRow(address: shot.address, depth: 0, name: shot.name, opens: false, parent: nil,
+                                        arrives: shot.start, leaves: shot.end, bars: [], gates: []))
+            }
+            rows[at].arrives = shot.start
+            rows[at].leaves = shot.end
+            rows[at].shot = TimelineRow.ShotMark(number: shot.number, kind: shot.kind)
+        }
+        // Whatever else stands in no group, which a breakdown that reads has none of, follows the shots.
+        let shots = Set(breakdown.shots.map(\.address))
+        for item in ordered(top) where !shots.contains(item.address) { add(item, depth: 0) }
         return rows
     }
 
     /// The rows that start closed: each written row with copy rows under it, so a thing copied sixteen times is one
-    /// row until it is opened.
-    public static func foldedAtFirst(_ rows: [TimelineRow]) -> Set<SceneFile.Address> {
-        Set(rows.filter { $0.copy != nil }.map(\.address))
+    /// row until it is opened; and every shot's row but the chosen shot's, so a long video is one row a shot.
+    public static func foldedAtFirst(_ rows: [TimelineRow], chosen: String? = nil) -> Set<SceneFile.Address> {
+        let open = chosen.map { TimelineShots.address($0) }
+        return Set(rows.filter { $0.copy != nil || ($0.shot != nil && $0.address != open) }.map(\.address))
     }
 
     /// Whether its copies are named by an id: a group's name, or a shape's or a use's `id`, its own or its template's.
@@ -272,11 +309,12 @@ public enum TimelineRows {
         return out
     }
 
-    /// A shape's place among the file's shapes: `shape[7]` is 7, a lone `[shape]` is 0.
+    /// A shape's place among the shapes of its list: `shape[7]` is 7, a lone `[shape]` is 0, and a shot's
+    /// `shot.<name>.shape[7]` is 7 among that shot's.
     static func shapeIndex(_ address: SceneFile.Address) -> Int? {
-        guard address.steps.first == .key("shape") else { return nil }
-        if address.steps.count > 1, case .index(let n) = address.steps[1] { return n }
-        return 0
+        if let (_, n, _) = ShapeList.under(address) { return n }
+        // A lone `[shape]` table has no place written.
+        return ShapeList.isList(address) ? 0 : nil
     }
 
     static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?, name named: String? = nil, length: Double = .infinity) -> TimelineRow {

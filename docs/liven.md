@@ -4883,6 +4883,88 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   script and rate, the app writes the words estimated from the script, as
   `liven transcribe` would, and a words file heard from a take is never
   replaced.
+- **The Breakdown.** The sidebar's third tab, and Window, "Breakdown",
+  lists a breakdown's shots ("Breakdown: a whole video as shots"), a row a
+  shot in the video's order: its number, kind, name and length, its note,
+  the first words spoken in it, and the stage it has reached. A shot is
+  *proposed* while nothing is drawn in it, *drawn* once it holds a sprite,
+  and *timed* once the scene's words were heard from a take; a camera shot
+  is never drawn, so it goes from proposed to timed. The stages are read
+  from the scene each time and kept nowhere, and the foot counts them with
+  the video's length. A click on a row selects its shot and puts the
+  playhead on its start; the row of the shot under the playhead is marked.
+
+  The list edits the breakdown, each change one undo step. A row's kind,
+  name and note are fields, a split has its Left and Right, and a shot that
+  adds time has its length; any other shot runs from its words to the next
+  shot's, which is no number to type. A rename is carried through the
+  shot's Marker and every name that reads the shot. In the foot, Add Shot
+  puts a silent shot of three seconds after the selected one; Remove Shot
+  asks first where the shot holds sprites, since it takes them with it;
+  Split at Playhead starts a new shot of the same kind on the first word at
+  or after the playhead, and the sprites stay in the first half; Move Shot
+  Up and Down change a shot's place with its neighbor's, and the two
+  exchange their starts, so each place in the video keeps its cut.
+
+  A cut is moved on the Score. Each shot's Marker stands on the ruler at
+  its start, and dragged onto a word of the Sound channel it writes the
+  shot's `cue` as the fewest words the narration says once; no time is
+  typed, and the first shot's Marker does not move. The ruler shows each
+  shot's stretch with its name and kind, and the Score folds every shot to
+  one row that opens to the sprites in it, closed at first but for the
+  selected shot's.
+
+  Play Shot Only, in the tab's foot, holds Play inside the selected shot,
+  from its Marker to the next, and Loop then repeats that stretch, so a
+  shot is worked on as if it were a scene of its own.
+
+  The Stage draws the camera's cards, a card where the speaker will be
+  with the shot's number and name, its first words and its length: a
+  camera shot is its card, a split shows the card on the camera's
+  half, and an overlay its scrim and sprites over the card, so a title is
+  seen as it will sit over the speaker. An export has no cards: the
+  camera's part of a frame is left for the camera's own picture. A new
+  sprite, inserted, dropped or drawn with the pen, goes into the shot the
+  playhead is in, in that shot's own space, and a camera shot takes none.
+  Arrange, Duplicate and a row's reorder work inside one shot, and a
+  sprite's name is its shot's own.
+
+  The sound follows the video's time. Where a shot adds time of its own, a
+  title before the first word or an end card after the last, the take is
+  silent across it and takes up again after it, and the words on the Sound
+  channel stand at the video's times, later than the take's by each such
+  shot's length.
+
+  File, "Make Breakdown for Script…", and the button in the tab, propose
+  the shots. The command finds the script as Make Cast for Script… does;
+  where the scene has none it asks for a text file, which becomes the
+  scene's narration, since a shot's cue quotes it. Where the scene does
+  not say `breakdown.shoot` it asks once, To Camera or Voice-Over. It then
+  sends one prepared prompt in the scene's own conversation: the assistant
+  writes `[breakdown]` and one `[shot.<name>]` a shot, each with its kind,
+  its note and the words it starts on, draws nothing, and stops. The
+  proposal is then in the list to be read and edited, which is the
+  confirming step. Run again on a scene that has shots, it keeps every
+  shot as it stands, name, kind, note and cue; with rows selected it
+  proposes again for those shots' stretch of the script alone, and a shot
+  that survives keeps its name, so nothing drawn in it is lost. A scene
+  with sprites of its own and no shots is refused: a breakdown is made in
+  a new scene. The command waits while a request is running. Every prompt
+  sent in a breakdown carries the shots, and with one shot selected it
+  says that is the shot being worked in, with its span and its words, so
+  "this shot" in a request means it.
+
+  Make Cast for Script… reads the shots' notes with the script, since a
+  note often names a thing the prose never does. So the order of the tools
+  is treatment, script, breakdown, cast.
+
+  A video shot to camera goes round one loop. Before the shoot, the times
+  are an estimate from the script: the shots are proposed, drawn and
+  played against words spoken at the script's rate. After the shoot,
+  rough-cut the camera track in Final Cut, export its audio, and give that
+  to Liven as the take, on the prompt or as `[narration].audio`. The words
+  are then heard from the take, every cut lands on what was said, and each
+  shot's stage reads timed. Nothing else is needed.
 - **Cast members and bindings.** Cast members are `props/` beside the scene. A scene is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<scene>.bind.json` beside it, which the

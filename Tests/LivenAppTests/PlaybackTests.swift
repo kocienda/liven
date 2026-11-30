@@ -43,6 +43,39 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(clock.frame(elapsed: (8.0 + 208) / 30).frame, 0)
     }
 
+    func testARangeStopsOnItsLastFrameAndWithLoopWrapsToItsFirst() {
+        // A shot's frames, 60 through 89: a second from its first frame is its last but one, and it ends on its last.
+        let once = PlayClock(timeline: chirp, start: 60, loop: false, range: 60...89)
+        XCTAssertEqual(once.frame(elapsed: 28.0 / 30).frame, 88)
+        XCTAssertFalse(once.frame(elapsed: 29.0 / 30).ended)
+        let end = once.frame(elapsed: 30.0 / 30)
+        XCTAssertEqual(end.frame, 89)
+        XCTAssertTrue(end.ended)
+        XCTAssertEqual(once.frame(elapsed: 5).frame, 89)
+        // With loop the frame after its last is its first, round and round.
+        let round = PlayClock(timeline: chirp, start: 80, loop: true, range: 60...89)
+        XCTAssertEqual(round.frame(elapsed: 9.0 / 30).frame, 89)
+        XCTAssertEqual(round.frame(elapsed: 10.0 / 30).frame, 60)
+        XCTAssertFalse(round.frame(elapsed: 10.0 / 30).ended)
+        XCTAssertEqual(round.frame(elapsed: 15.0 / 30).frame, 65)
+        XCTAssertEqual(round.frame(elapsed: (10.0 + 30) / 30).frame, 60)
+    }
+
+    func testAStartOutsideARangeIsClampedIntoItAndNoRangeIsTheWholeScene() {
+        XCTAssertEqual(PlayClock(timeline: chirp, start: 10, loop: false, range: 60...89).start, 60)
+        XCTAssertEqual(PlayClock(timeline: chirp, start: 200, loop: false, range: 60...89).start, 89)
+        XCTAssertEqual(PlayClock(timeline: chirp, start: 70, loop: false, range: 60...89).start, 70)
+        // A range past the scene's end is held inside it.
+        XCTAssertEqual(PlayClock(timeline: chirp, start: 0, loop: false, range: 200...400).span, 200...207)
+        // No range: the answers are the whole scene's, as before.
+        let whole = PlayClock(timeline: chirp, start: 200, loop: true)
+        XCTAssertNil(whole.range)
+        XCTAssertEqual(whole.span, 0...207)
+        XCTAssertEqual(whole, PlayClock(timeline: chirp, start: 200, loop: true, range: nil))
+        XCTAssertEqual(whole.frame(elapsed: 8.0 / 30).frame, 0)
+        XCTAssertEqual(PlayClock(timeline: chirp, start: 200, loop: false).frame(elapsed: 1).frame, 207)
+    }
+
     func testSteppingStopsAtBothEnds() {
         XCTAssertEqual(chirp.step(0, by: -1), 0)
         XCTAssertEqual(chirp.step(0, by: 1), 1)

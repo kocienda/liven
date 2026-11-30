@@ -1,5 +1,6 @@
 // The parts of a scene's window, named as Macromedia Director named its windows, which the Window menu lists and
-// brings forward: the Stage the scene plays on, the Control Panel (the toolbar's transport), the Cast, the Score, the
+// brings forward: the Stage the scene plays on, the Control Panel (the toolbar's transport), the Cast, the Breakdown,
+// which is Liven's own and has no key of Director's, the Score, the
 // Property Inspector and the Library Palette. Liven holds them all in one window, so choosing one shows it there and
 // sends it nothing else; the keys are Director's where it had one.
 
@@ -11,6 +12,8 @@ public enum WindowPart: Int, CaseIterable, Sendable {
     case controlPanel
     /// The sidebar's Cast tab.
     case cast
+    /// The sidebar's Breakdown tab: the scene's shots.
+    case breakdown
     /// The timeline under the Stage, expanded.
     case score
     /// The inspector down the window's right side.
@@ -23,6 +26,7 @@ public enum WindowPart: Int, CaseIterable, Sendable {
         case .stage: return "Stage"
         case .controlPanel: return "Control Panel"
         case .cast: return "Cast"
+        case .breakdown: return "Breakdown"
         case .score: return "Score"
         case .propertyInspector: return "Property Inspector"
         case .libraryPalette: return "Library Palette"
@@ -36,7 +40,7 @@ public enum WindowPart: Int, CaseIterable, Sendable {
         case .controlPanel: return "2"
         case .cast: return "3"
         case .score: return "4"
-        case .propertyInspector, .libraryPalette: return ""
+        case .breakdown, .propertyInspector, .libraryPalette: return ""
         }
     }
 }

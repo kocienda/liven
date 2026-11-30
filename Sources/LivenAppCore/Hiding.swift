@@ -75,7 +75,8 @@ public enum Hiding {
         var seen: Set<String> = []
         var at = address
         while let name = given("in", at, in: file) as? String, seen.insert(name).inserted {
-            let group = SceneFile.Address([.key("group"), .key(name)])
+            // A thing's `in` names a group of its own list: the scene's, or its shot's.
+            let group = (ShapeList.list(of: at) ?? .root).group(name)
             if file.value(at: SceneFile.Address(group.steps + [.key(key.rawValue)])) as? Bool == true { return group }
             at = group
         }
@@ -84,7 +85,7 @@ public enum Hiding {
 
     /// A shape's template, which its `like` names.
     static func template(of address: SceneFile.Address, in file: SceneFile) -> SceneFile.Address? {
-        guard address.steps.first == .key("shape"), let like = file.value(at: SceneFile.Address(address.steps + [.key("like")])) as? String else { return nil }
+        guard ShapeList.of(address) != nil, let like = file.value(at: SceneFile.Address(address.steps + [.key("like")])) as? String else { return nil }
         return SceneFile.Address([.key("template"), .key(like)])
     }
 

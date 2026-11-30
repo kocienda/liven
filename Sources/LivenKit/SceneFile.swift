@@ -613,7 +613,8 @@ extension SceneFile {
     }
 
     /// Appends an entry to the array of tables at `address` (a new `[[shape]]`), with its keys in the order given,
-    /// after the array's last entry and a blank line; an array the file does not have yet starts at its end.
+    /// after the array's last entry and a blank line; an array the file does not have yet starts at its end, or,
+    /// where it is a table's (`[[shot.<name>.shape]]`), after that table's section, so the table stays in one piece.
     public mutating func append(_ pairs: [(String, Any)], to address: Address) throws {
         var keys: [String] = []
         for step in address.steps {
@@ -625,6 +626,8 @@ extension SceneFile {
         if let found = find(address) {
             guard case .tables(let a) = found.place, let h = a.items.last?.header else { throw refuse(address, "is not an array of tables") }
             at = extent(h).upperBound
+        } else if address.steps.count > 1, let whole = try? section(of: Address(Array(address.steps.dropLast()))) {
+            at = whole.range.upperBound
         }
         if at > 0, !Self.isLineEnd(chars[at - 1]) {
             try apply([(at..<at, "\n\n" + block.dropLast())], address)
@@ -751,6 +754,164 @@ extension SceneFile {
             at = above
         }
         return at
+    }
+}
+
+// MARK: - A table's section
+
+extension SceneFile {
+    /// A table's section: the note above its first header, its header and key lines, and every table and array of
+    /// tables whose path runs through it (`[shot.open]`, `[[shot.open.shape]]`, `[shot.open.group.title]`).
+    struct Section {
+        /// From the first line of the note to past the last key line's line end.
+        var range: Range<Int>
+    }
+
+    /// The section of the table at `address`, which is named by keys alone. Refused where the file has nothing
+    /// there, where it is not a table under a header (an inline table, an array of tables, a value), where a dotted
+    /// key of another table writes into it, and where its statements are not together in the file.
+    func section(of address: Address) throws -> Section {
+        var path: [String] = []
+        for step in address.steps {
+            guard case .key(let k) = step else { throw refuse(address, "a table is named by keys alone") }
+            path.append(k)
+        }
+        guard !path.isEmpty, let found = find(address) else { throw refuse(address, "the file has nothing there") }
+        switch found.place {
+        case .table: break
+        case .tables: throw refuse(address, "is an array of tables, not a table")
+        case .value(let v):
+            if case .table = v.kind { throw refuse(address, "is written as an inline table: edit it in the text") }
+            throw refuse(address, "is not a table")
+        }
+        if found.dotted || found.synthetic { throw refuse(address, "is written as an inline table: edit it in the text") }
+        let s = document.statements
+        func under(_ keys: [String]) -> Bool { keys.count >= path.count && Array(keys.prefix(path.count)) == path }
+        var headers: [Int] = []
+        var table: [String] = []
+        for (i, statement) in s.enumerated() {
+            switch statement.kind {
+            case .header(_, let keys):
+                table = keys
+                if under(keys) { headers.append(i) }
+            case .pair(let keys, _, _):
+                // A key line of a table above it that reaches into it: `shot.open.kind = "scene"`.
+                if table.count < path.count, under(table + keys) {
+                    throw refuse(address, "is written by dotted keys: edit it in the text")
+                }
+            }
+        }
+        guard let first = headers.first else { throw refuse(address, "is written as an inline table: edit it in the text") }
+        var last = first
+        while last + 1 < s.count {
+            if case .header(_, let keys) = s[last + 1].kind, !under(keys) { break }
+            last += 1
+        }
+        guard headers.allSatisfy({ $0 <= last }) else {
+            throw refuse(address, "is written in more than one place: move it in the text")
+        }
+        return Section(range: noteStart(s[first].lineStart)..<s[last].lineEnd)
+    }
+
+    /// Whether nothing but blank lines stands between `a` and `b`, two places in the text.
+    private func onlyBlank(_ a: Int, _ b: Int) -> Bool {
+        guard a <= b else { return false }
+        var at = a
+        while at < b {
+            guard isBlankLine(at) else { return false }
+            at = lineEnd(at)
+        }
+        return true
+    }
+
+    /// What taking a section out removes: its lines and the blank lines after it; or, at the end of the file, the
+    /// blank lines before it, and the line break before those where the file did not end its last line, so that it
+    /// still does not.
+    private func cut(_ section: Section) -> Range<Int> {
+        let start = section.range.lowerBound
+        var end = section.range.upperBound
+        while isBlankLine(end) { end = lineEnd(end) }
+        if end < chars.count { return start..<end }
+        var from = start
+        while from > 0, isBlankLine(lineStart(from - 1)) { from = lineStart(from - 1) }
+        if from > 0, !Self.isLineEnd(chars[end - 1]) { from -= 1 }
+        return from..<end
+    }
+
+    /// A section's lines, ending in a line break.
+    private func lines(of section: Section) -> String {
+        let text = String(chars[section.range])
+        return text.hasSuffix("\n") ? text : text + "\n"
+    }
+
+    /// `lines`, which end in a line break, put at `at`, past the end of a section's last line: after one blank
+    /// line, with one before what follows, none doubled, and a file that does not end its last line still not.
+    private func placed(_ lines: String, after at: Int) -> (Range<Int>, String) {
+        if at == 0 { return (at..<at, lines) }
+        if !Self.isLineEnd(chars[at - 1]) { return (at..<at, "\n\n" + lines.dropLast()) }
+        if at == chars.count { return (at..<at, (isBlankLine(lineStart(at - 1)) ? "" : "\n") + lines) }
+        return (at..<at, "\n" + lines + (isBlankLine(at) ? "" : "\n"))
+    }
+
+    /// `lines` put at `at`, the first line of a section's note: with one blank line after them, and one before
+    /// where the line above is not blank.
+    private func placed(_ lines: String, before at: Int) -> (Range<Int>, String) {
+        let lead = at > 0 && !isBlankLine(lineStart(at - 1)) ? "\n" : ""
+        return (at..<at, lead + lines + "\n")
+    }
+
+    /// Writes a new table `[<address>]` with its keys in the order given: after the section of the table `after`,
+    /// or at the file's end with none, one blank line before it. Refused where the file has the address already.
+    public mutating func insertTable(_ address: Address, pairs: [(String, Any)], after: Address?) throws {
+        var keys: [String] = []
+        for step in address.steps {
+            guard case .key(let k) = step else { throw refuse(address, "a table is named by keys alone") }
+            keys.append(Self.writeKey(k))
+        }
+        guard !keys.isEmpty else { throw refuse(address, "a table is named by keys alone") }
+        if find(address) != nil { throw refuse(address, "the file has one already") }
+        let at = try after.map { try section(of: $0).range.upperBound } ?? chars.count
+        let block = "[\(keys.joined(separator: "."))]\n" + (try pairs.map { "\(Self.writeKey($0.0)) = \(try Self.write($0.1))\n" }).joined()
+        let before = self
+        do {
+            try apply([placed(block, after: at)], address)
+            guard case .table? = find(address)?.place else { throw refuse(address, "cannot be written as a table of its own there") }
+        } catch {
+            self = before
+            throw error
+        }
+    }
+
+    /// Removes the table at `address` whole: its section, with the note above it and the blank lines that
+    /// separated it from what follows. Nothing else in the file changes.
+    public mutating func removeTable(at address: Address) throws {
+        try apply([(cut(try section(of: address)), "")], address)
+    }
+
+    /// Moves the table at `address`, its whole section and its note, to stand before the table `other`.
+    public mutating func moveTable(at address: Address, before other: Address) throws {
+        let (moved, target) = try sections(address, other)
+        // Already there: only blank lines between its end and the other's start.
+        if onlyBlank(moved.range.upperBound, target.range.lowerBound) { return }
+        try apply([(cut(moved), ""), placed(lines(of: moved), before: target.range.lowerBound)], address)
+    }
+
+    /// Moves the table at `address`, its whole section and its note, to stand after the table `other`: how a
+    /// table is moved to the end of its kind, where there is nothing to stand before.
+    public mutating func moveTable(at address: Address, after other: Address) throws {
+        let (moved, target) = try sections(address, other)
+        if onlyBlank(target.range.upperBound, moved.range.lowerBound) { return }
+        try apply([(cut(moved), ""), placed(lines(of: moved), after: target.range.upperBound)], address)
+    }
+
+    /// The sections of a table being moved and of the one it is moved beside, which must be two tables neither of
+    /// which holds the other.
+    private func sections(_ address: Address, _ other: Address) throws -> (Section, Section) {
+        let a = address.steps, b = other.steps
+        guard Array(a.prefix(b.count)) != b, Array(b.prefix(a.count)) != a else {
+            throw refuse(address, "cannot be moved beside `\(other)`, which is itself or holds it or is held by it")
+        }
+        return (try section(of: address), try section(of: other))
     }
 }
 

@@ -146,7 +146,7 @@ final class Document: NSDocument {
         prop?.styles = options.styles
         prop?.behaviors = options.behaviors
         prop?.bingo = options.bingo
-        switch prop.map({ PropDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later) {
+        switch prop.map({ PropDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later, cards: true) {
         case .success(let loaded):
             // A form the prop no longer has is not shown: it was drawn full, and is edited so.
             if isProp, let file = loaded.file, !PropDocument.forms(in: file).contains(look.form) { look.form = PropDocument.full }
@@ -160,7 +160,7 @@ final class Document: NSDocument {
     /// out: an edit is saved on these checks, and the bake comes after, off the main thread.
     private func draw(_ file: SceneFile) throws -> LoadedScene {
         if let prop { return try PropDocument.draw(file, in: prop, look: look, bake: .later).get() }
-        return try SceneLoad.draw(file, with: options, bake: .later).get()
+        return try SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
     }
 
     /// A prop's canvas switched to another ground or form: the prop drawn again, its file untouched.

@@ -6,6 +6,10 @@
 // that missed one would leave a scene the engine refuses, so all of them move together, through `SceneFile`, which
 // changes only the characters it names. A shape with no `id` is given one; a prop's use with none, which the engine
 // names `<prop>#<n>`, is given one too, and whatever named it by that name is carried with it.
+//
+// In a breakdown a name is its shot's own: a thing's siblings are that shot's things, the shot's things name one
+// another bare, and everything outside the shot knows the thing as `<shot>/<name>`. So a rename inside a shot carries
+// the bare name through the shot's things and the scoped one everywhere else.
 
 import Foundation
 import LivenKit
@@ -14,12 +18,9 @@ public enum Renaming {
     /// The thing's name as the timeline shows it: its `id`, a group's key, or for a prop's use with no `id` the name
     /// the engine gives it, `<prop>#<n>`. Nil for a shape with no `id`, and for an address that is no thing.
     public static func name(of address: SceneFile.Address, in file: SceneFile) -> String? {
-        let steps = address.steps
-        if steps.count == 2, case .key("group") = steps[0], case .key(let name) = steps[1] {
-            return file.value(at: address) == nil ? nil : name
-        }
-        guard steps.count == 2, case .key("shape") = steps[0], case .index(let i) = steps[1] else { return nil }
-        let shapes = file.values["shape"] as? [[String: Any]] ?? []
+        if let (_, name) = ShapeList.groupName(address) { return file.value(at: address) == nil ? nil : name }
+        guard let (list, i) = ShapeList.of(address) else { return nil }
+        let shapes = list.shapes(in: file)
         guard shapes.indices.contains(i) else { return nil }
         if let id = shapes[i]["id"] as? String { return id }
         guard let prop = shapes[i]["prop"] as? String else { return nil }
@@ -27,25 +28,29 @@ public enum Renaming {
         return "\(prop)#\(count)"
     }
 
-    /// Every name the scene's things answer to: the groups' keys, the shapes' `id`s and the names of prop uses with
-    /// none. A new name must be none of them.
-    public static func names(in file: SceneFile) -> Set<String> {
-        var names = Set((file.values["group"] as? [String: Any] ?? [:]).keys)
-        let shapes = file.values["shape"] as? [[String: Any]] ?? []
-        for i in shapes.indices {
-            if let name = name(of: SceneFile.Address([.key("shape"), .index(i)]), in: file) { names.insert(name) }
+    /// Every name the things of one list answer to, the scene's own or a shot's: the groups' keys, the shapes' `id`s
+    /// and the names of prop uses with none. A new name must be none of them.
+    public static func names(in file: SceneFile, list: ShapeList = .root) -> Set<String> {
+        var names = Set(list.groups(in: file))
+        for entry in list.entries(in: file) {
+            if let name = name(of: entry, in: file) { names.insert(name) }
         }
         return names
     }
 
-    /// The name `typed` as it would be written, or why it cannot be one: empty, with a dot, or already taken.
+    /// The name `typed` as it would be written, or why it cannot be one: empty, with a dot, in a shot with a slash,
+    /// or already taken by another thing of its list.
     public static func check(_ typed: String, for address: SceneFile.Address, in file: SceneFile) throws -> String {
         let new = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !new.isEmpty else { throw Placing.Refusal(message: "A name cannot be empty.") }
         guard !new.contains(".") else { throw Placing.Refusal(message: "A name cannot have a dot, which `on` reads as the start of a part.") }
+        let list = ShapeList.list(of: address) ?? .root
+        if let shot = list.shot, new.contains("/") {
+            throw Placing.Refusal(message: "A name in a shot cannot have a slash: the shot's things are known as `\(shot)/<name>`.")
+        }
         let old = name(of: address, in: file)
-        if new != old, names(in: file).contains(new) {
-            throw Placing.Refusal(message: "`\(new)` is already the name of another thing in the scene.")
+        if new != old, names(in: file, list: list).contains(new) {
+            throw Placing.Refusal(message: "`\(new)` is already the name of another thing in the \(list.shot == nil ? "scene" : "shot").")
         }
         return new
     }
@@ -60,13 +65,14 @@ public enum Renaming {
             let new = try check(new, for: address, in: file)
             let old = name(of: address, in: file)
             if old == new { return }
+            let list = ShapeList.list(of: address) ?? .root
 
             // The references first, by the old name, while the thing still answers to it.
-            if let old { try carry(old, to: new, in: &file, behaviors: behaviors) }
+            if let old { try carry(old, to: new, in: &file, behaviors: behaviors, list: list) }
             // A thing with `each` is known by its copies' names too, `<old>-3` and, nested, `<old>-1-3`: what names
             // a copy names it under the new name, with the same suffix.
             if let old, file.value(at: address + "each") != nil {
-                try carry(in: &file, behaviors: behaviors) { name in
+                try carry(in: &file, behaviors: behaviors, owners: list.shot == nil ? nil : list.things(in: file), block: list.shot == nil) { name in
                     guard name.hasPrefix(old + "-") else { return nil }
                     let suffix = name.dropFirst(old.count)
                     let parts = suffix.split(separator: "-", omittingEmptySubsequences: false).dropFirst()
@@ -76,15 +82,15 @@ public enum Renaming {
             }
             // A prop's use with no `id` is counted among its prop's: once it has one, each unnamed use after it
             // answers to the number before its own, and what named them by number moves down with them.
-            let shapes = file.values["shape"] as? [[String: Any]] ?? []
-            if case .index(let i) = address.steps[1], shapes[i]["id"] == nil, let prop = shapes[i]["prop"] as? String {
+            let shapes = list.shapes(in: file)
+            if let (_, i) = ShapeList.of(address), shapes[i]["id"] == nil, let prop = shapes[i]["prop"] as? String {
                 let later = shapes.indices.filter { $0 > i && shapes[$0]["prop"] as? String == prop && shapes[$0]["id"] == nil }
                 let first = shapes[...i].filter { $0["prop"] as? String == prop && $0["id"] == nil }.count
                 for (k, _) in later.enumerated() {
-                    try carry("\(prop)#\(first + k + 1)", to: "\(prop)#\(first + k)", in: &file, behaviors: behaviors)
+                    try carry("\(prop)#\(first + k + 1)", to: "\(prop)#\(first + k)", in: &file, behaviors: behaviors, list: list)
                 }
             }
-            if case .key("group") = address.steps[0] {
+            if ShapeList.groupName(address) != nil {
                 try file.renameEverywhere(at: address, to: new)
             } else {
                 try file.set(new, at: SceneFile.Address(address.steps + [.key("id")]))
@@ -98,7 +104,7 @@ public enum Renaming {
         do {
             let edit = try rename(address, to: typed, in: file, behaviors: behaviors)
             let new = try check(typed, for: address, in: file)
-            if case .key("group") = address.steps[0] { return .success((edit, [SceneFile.Address([.key("group"), .key(new)])])) }
+            if let (list, _) = ShapeList.groupName(address) { return .success((edit, [list.group(new)])) }
             return .success((edit, [address]))
         } catch let refusal as Placing.Refusal {
             return .failure(refusal)
@@ -107,25 +113,31 @@ public enum Renaming {
         }
     }
 
-    /// True for a shape of the scene file or a group of its `[group]`.
+    /// True for a shape of the scene file or a group of its `[group]`, or a shot's shape or group.
     static func isThing(_ address: SceneFile.Address, in file: SceneFile) -> Bool {
-        let steps = address.steps
-        guard steps.count == 2 else { return false }
-        switch (steps[0], steps[1]) {
-        case (.key("group"), .key):
-            return file.value(at: address) is [String: Any]
-        case (.key("shape"), .index(let i)):
-            return (file.values["shape"] as? [[String: Any]] ?? []).indices.contains(i)
-        default:
-            return false
-        }
+        if ShapeList.groupName(address) != nil { return file.value(at: address) is [String: Any] }
+        guard let (list, i) = ShapeList.of(address) else { return false }
+        return i >= 0 && i < list.count(in: file)
     }
 
     /// Every `in = "<old>"`, `clip = "<old>"`, a move's `along = "<old>"`, and `on = "<old>"` or `"<old>.<part>"`
     /// of the shapes, the groups and the templates, and every key `<old>` of a `[state.<name>]` table, with the
     /// `<old>/<id>` keys that name a prop's shapes by its use, written with the new name; and a reference to
     /// `"<old>/<name>"`, a part or shape of a use's prop (`in = "kid-a/hand"`), and a `[[go]]`'s `use = "<old>"`.
-    static func carry(_ old: String, to new: String, in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: [])) throws {
+    /// For a thing of a shot's `list` the name is carried bare through that shot's things and as `<shot>/<old>`
+    /// through everything else, the `bingo` block among it.
+    static func carry(_ old: String, to new: String, in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), shots: Bool = false,
+                      list: ShapeList = .root) throws {
+        func renaming(_ old: String, _ new: String) -> (String) -> String? {
+            { $0 == old ? new : $0.hasPrefix(old + "/") ? new + $0.dropFirst(old.count) : nil }
+        }
+        if let shot = list.shot {
+            let bare = renaming(old, new), scoped = renaming("\(shot)/\(old)", "\(shot)/\(new)")
+            let inside = list.things(in: file)
+            try carry(in: &file, behaviors: behaviors, owners: inside, block: false) { bare($0) ?? scoped($0) }
+            try carry(in: &file, behaviors: behaviors, owners: owners(in: file).filter { !inside.contains($0) }, block: true, scoped)
+            return
+        }
         // A state names its things by key: a key renamed in place, or one written under its own header everywhere.
         let states = file.values["state"] as? [String: Any] ?? [:]
         for name in states.keys.sorted() {
@@ -144,25 +156,43 @@ public enum Renaming {
         } else if (file.values["go"] as? [String: Any])?["use"] as? String == old {
             try file.set(new, at: SceneFile.Address([.key("go"), .key("use")]))
         }
-        try carry(in: &file, behaviors: behaviors) { $0 == old ? new : $0.hasPrefix(old + "/") ? new + $0.dropFirst(old.count) : nil }
+        guard shots else { return try carry(in: &file, behaviors: behaviors, renaming(old, new)) }
+        // A shot's name. Inside a shot a bare name is that shot's own thing before it is any shot, so a shot whose
+        // group or shape has the name keeps what it says: only the `bingo` block, the templates and the things with
+        // no thing of their own by the name are carried. A formula there that reads the renamed shot's length by
+        // that name is left, and the scene then says where it is.
+        let renamed = renaming(old, new)
+        try carry(in: &file, behaviors: behaviors, shots: true, owners: [], block: true, renamed)
+        try carry(in: &file, behaviors: behaviors, shots: true, owners: owners(in: file).filter { ShapeList.list(of: $0) == nil }, block: false, renamed)
+        for list in ShapeList.all(in: file) {
+            let own = list.shot == nil ? [] : names(in: file, list: list)
+            try carry(in: &file, behaviors: behaviors, shots: true, owners: list.things(in: file), block: false) { name in
+                let head = name.firstIndex(of: "/").map { String(name[..<$0]) } ?? name
+                return own.contains(head) ? nil : renamed(name)
+            }
+        }
+    }
+
+    /// Everything that may name a thing: each list's shapes and groups, the scene's own and every shot's, and the
+    /// templates.
+    static func owners(in file: SceneFile) -> [SceneFile.Address] {
+        let templates = (file.values["template"] as? [String: Any] ?? [:]).keys.sorted().map { SceneFile.Address([.key("template"), .key($0)]) }
+        return ShapeList.all(in: file).flatMap { $0.things(in: file) } + templates
     }
 
     /// Every reference `renamed` gives a new name for, written with it: `in`, `clip`, an `of` entry, a move's
     /// `along`, `on` with or without its part, a spring's `to`, and a quoted name a `frame` or `physics.step` formula or
     /// the `bingo` block reads, and a `behave` use's param of a kind the catalog says names a thing, `thing` or `place`.
-    static func carry(in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), _ renamed: (String) -> String?) throws {
+    /// With `shots` the name is a shot's, so the one `shot_length` reads is carried too.
+    /// `owners` are the things whose keys are read, every one of the file by default, and `block` whether the `bingo`
+    /// block is.
+    static func carry(in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), shots: Bool = false,
+                      owners given: [SceneFile.Address]? = nil, block: Bool = true, _ renamed: (String) -> String?) throws {
         // The scene's `bingo` block, whose definitions a `frame` formula may use, reads names the same way.
-        if let block = file.values["bingo"] as? String, let new = Bingo.renamingQuoted(in: block, block: true, renamed) {
+        if block, let text = file.values["bingo"] as? String, let new = Bingo.renamingQuoted(in: text, block: true, shots: shots, renamed) {
             try file.set(new, at: SceneFile.Address([.key("bingo")]))
         }
-        var owners: [SceneFile.Address] = []
-        let shapes = file.values["shape"] as? [[String: Any]] ?? []
-        owners += shapes.indices.map { SceneFile.Address([.key("shape"), .index($0)]) }
-        for root in ["group", "template"] {
-            let tables = file.values[root] as? [String: Any] ?? [:]
-            owners += tables.keys.sorted().map { SceneFile.Address([.key(root), .key($0)]) }
-        }
-        for owner in owners {
+        for owner in given ?? owners(in: file) {
             guard let table = file.value(at: owner) as? [String: Any] else { continue }
             func renaming(_ v: Any?) -> String? { (v as? String).flatMap(renamed) }
             for key in ["in", "clip", "trace"] {
@@ -192,7 +222,7 @@ public enum Renaming {
             // A formula worked out in each frame reads things by their quoted names: `at('flash')`.
             if let frame = table["frame"] as? [String: Any] {
                 for key in frame.keys.sorted() {
-                    guard let text = frame[key] as? String, let new = Bingo.renamingQuoted(in: text, renamed) else { continue }
+                    guard let text = frame[key] as? String, let new = Bingo.renamingQuoted(in: text, shots: shots, renamed) else { continue }
                     try file.set(new, at: SceneFile.Address(owner.steps + [.key("frame"), .key(key)]))
                 }
             }
@@ -222,7 +252,7 @@ public enum Renaming {
                 // A step formula reads things by their quoted names, as a `frame` formula does.
                 if let step = physics["step"] as? [String: Any] {
                     for key in step.keys.sorted() {
-                        guard let text = step[key] as? String, let new = Bingo.renamingQuoted(in: text, renamed) else { continue }
+                        guard let text = step[key] as? String, let new = Bingo.renamingQuoted(in: text, shots: shots, renamed) else { continue }
                         try file.set(new, at: SceneFile.Address(at.steps + [.key("step"), .key(key)]))
                     }
                 }

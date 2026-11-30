@@ -189,12 +189,14 @@ public enum Cast {
             guard let t = templates[name] as? [String: Any], t["kind"] as? String == "picture", let path = t["path"] as? String else { continue }
             found.append(Use(address: SceneFile.Address([.key("template"), .key(name), .key("path")]), written: path, file: resolve(path)))
         }
-        let shapes = values["shape"] as? [Any] ?? []
-        for (i, any) in shapes.enumerated() {
-            guard let shape = any as? [String: Any], let path = shape["path"] as? String else { continue }
-            let like = (shape["like"] as? String).flatMap { templates[$0] as? [String: Any] }
-            guard (shape["kind"] as? String ?? like?["kind"] as? String) == "picture" else { continue }
-            found.append(Use(address: SceneFile.Address([.key("shape"), .index(i), .key("path")]), written: path, file: resolve(path)))
+        // Every list of shapes: the scene's own, and each shot's.
+        for (list, shapes) in ShapeList.all(in: values) {
+            for (i, shape) in shapes.enumerated() {
+                guard let path = shape["path"] as? String else { continue }
+                let like = (shape["like"] as? String).flatMap { templates[$0] as? [String: Any] }
+                guard (shape["kind"] as? String ?? like?["kind"] as? String) == "picture" else { continue }
+                found.append(Use(address: list.entry(i) + "path", written: path, file: resolve(path)))
+            }
         }
         return found
     }

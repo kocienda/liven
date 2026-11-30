@@ -12,12 +12,12 @@ public enum Outlining {
     /// The one text the command takes: a selection of a single `[[shape]]` entry whose kind is `text`, its own or
     /// its template's. Nil for any other selection.
     public static func text(_ addresses: [SceneFile.Address], in file: SceneFile) -> SceneFile.Address? {
-        guard addresses.count == 1, let n = Arranging.entries(addresses)?.first, let shape = file.value(at: addresses[0]) as? [String: Any] else { return nil }
+        guard addresses.count == 1, ShapeList.of(addresses[0]) != nil, let shape = file.value(at: addresses[0]) as? [String: Any] else { return nil }
         var kind = shape["kind"] as? String
         if kind == nil, let like = shape["like"] as? String {
             kind = file.value(at: SceneFile.Address([.key("template"), .key(like), .key("kind")])) as? String
         }
-        return kind == "text" ? SceneFile.Address([.key("shape"), .index(n)]) : nil
+        return kind == "text" ? addresses[0] : nil
     }
 
     /// The edit that converts the text at `address`, as `drawing`, the scene read from `file`, sets it; the group's

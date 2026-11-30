@@ -30,25 +30,33 @@ public struct Timeline: Equatable {
 }
 
 /// A clock started when play was pressed, at frame `start`. The frame it shows is the one for the time elapsed since,
-/// whatever was drawn in between.
+/// whatever was drawn in between. With a `range` it plays inside those frames alone, a shot's, and starts inside them.
 public struct PlayClock: Equatable {
     public let timeline: Timeline
     public let start: Int
     public let loop: Bool
+    /// The frames it plays inside, where it is held to some: nil plays the whole scene.
+    public let range: ClosedRange<Int>?
 
-    public init(timeline: Timeline, start: Int, loop: Bool) {
+    public init(timeline: Timeline, start: Int, loop: Bool, range: ClosedRange<Int>? = nil) {
         self.timeline = timeline
-        self.start = timeline.clamp(start)
         self.loop = loop
+        let held = range.map { timeline.clamp($0.lowerBound)...timeline.clamp($0.upperBound) }
+        self.range = held
+        self.start = held.map { min(max(start, $0.lowerBound), $0.upperBound) } ?? timeline.clamp(start)
     }
 
+    /// The frames it plays: its range's, else every frame of the scene.
+    public var span: ClosedRange<Int> { range ?? 0...timeline.last }
+
     /// The frame `elapsed` seconds after play, and whether playing has ended: without `loop` it stops on the last
-    /// frame; with it, the frame after the last is the first.
+    /// frame it plays; with it, the frame after the last is the first.
     public func frame(elapsed: Double) -> (frame: Int, ended: Bool) {
         let f = start + Int((max(elapsed, 0) * timeline.fps + 1e-9).rounded(.down))
-        if f <= timeline.last { return (f, false) }
-        if loop { return (f % timeline.frames, false) }
-        return (timeline.last, true)
+        let span = span
+        if f <= span.upperBound { return (f, false) }
+        if loop { return (span.lowerBound + (f - span.lowerBound) % span.count, false) }
+        return (span.upperBound, true)
     }
 }
 

@@ -24,39 +24,57 @@ public enum Arranging {
         }
     }
 
-    /// The places in the file of the `[[shape]]` entries at `addresses`, in order, or nil when any is not one.
+    /// The places of the shape entries at `addresses` in their list, in order, or nil when any is not an entry or
+    /// they are not all of one list: the scene's `[[shape]]`, or one shot's.
     public static func entries(_ addresses: [SceneFile.Address]) -> [Int]? {
-        guard !addresses.isEmpty else { return nil }
-        var out: [Int] = []
-        for a in addresses {
-            guard a.steps.count == 2, a.steps[0] == .key("shape"), case .index(let n) = a.steps[1] else { return nil }
-            out.append(n)
-        }
-        return out.sorted()
+        guard let lists = byList(addresses), lists.count == 1 else { return nil }
+        return lists[0].places
     }
 
+    /// The one list the entries at `addresses` are in, where they are entries of one.
+    public static func list(of addresses: [SceneFile.Address]) -> ShapeList? {
+        guard let lists = byList(addresses), lists.count == 1 else { return nil }
+        return lists[0].list
+    }
+
+    /// The entries at `addresses` list by list, each list's places in order, or nil when any is not an entry.
+    static func byList(_ addresses: [SceneFile.Address]) -> [(list: ShapeList, places: [Int])]? {
+        guard !addresses.isEmpty else { return nil }
+        var out: [(list: ShapeList, places: [Int])] = []
+        for a in addresses {
+            guard let (list, n) = ShapeList.of(a) else { return nil }
+            if let k = out.firstIndex(where: { $0.list == list }) { out[k].places.append(n) } else { out.append((list, [n])) }
+        }
+        return out.map { ($0.list, $0.places.sorted()) }
+    }
+
+    /// What Duplicate, Arrange and a row's reorder say of things in two lists.
+    public static let acrossShots = "These sprites are in different shots: arrange one shot's at a time."
+
     static func refusal(_ addresses: [SceneFile.Address]) -> Placing.Refusal {
-        let group = addresses.first { entries([$0]) == nil }.map { "`\($0)` is a group: " } ?? ""
+        if let lists = byList(addresses), lists.count > 1 { return Placing.Refusal(message: acrossShots) }
+        let group = addresses.first { ShapeList.of($0) == nil }.map { "`\($0)` is a group: " } ?? ""
         return Placing.Refusal(message: group + "Delete, Duplicate and Arrange take shapes, which are `[[shape]]` entries")
     }
 
-    static func address(_ n: Int) -> SceneFile.Address { SceneFile.Address([.key("shape"), .index(n)]) }
-
-    /// The entries removed, each with its note.
+    /// The entries removed, each with its note, each from its own list.
     public static func delete(_ addresses: [SceneFile.Address]) -> Result<Edit, Placing.Refusal> {
-        guard let n = entries(addresses) else { return .failure(refusal(addresses)) }
+        guard let lists = byList(addresses) else { return .failure(refusal(addresses)) }
         return .success(Edit("Delete", needs: addresses) { file in
-            for i in n.reversed() { try file.delete(at: address(i)) }
+            for (list, places) in lists {
+                for i in places.reversed() { try file.delete(at: list.entry(i)) }
+            }
         })
     }
 
-    /// The entries copied as written, in their order, after the file's last entry. A copy says no `id`, which names
+    /// The entries copied as written, in their order, after their list's last entry. A copy says no `id`, which names
     /// one thing only; everything placed on the original stays on it.
     public static func duplicate(_ addresses: [SceneFile.Address], in file: SceneFile) -> Result<(Edit, [SceneFile.Address]), Placing.Refusal> {
-        guard let n = entries(addresses), let count = (file.value(at: "shape") as? [Any])?.count else { return .failure(refusal(addresses)) }
-        let copies = n.indices.map { address(count + $0) }
+        guard let n = entries(addresses), let list = list(of: addresses), file.value(at: list.address) is [Any] else { return .failure(refusal(addresses)) }
+        let count = list.count(in: file)
+        let copies = n.indices.map { list.entry(count + $0) }
         let edit = Edit("Duplicate", needs: addresses) { file in
-            for i in n { try file.duplicate(address(i)) }
+            for i in n { try file.duplicate(list.entry(i)) }
             for c in copies where file.value(at: c + "id") != nil { try file.remove(at: c + "id") }
         }
         return .success((edit, copies))
@@ -65,7 +83,8 @@ public enum Arranging {
     /// The entries moved in the file. Forward and backward move each one place past its neighbor that is not
     /// selected; to the front and to the back move them all to the end or the start, keeping their order.
     public static func arrange(_ order: Order, _ addresses: [SceneFile.Address], in file: SceneFile) -> Result<(Edit, [SceneFile.Address]), Placing.Refusal> {
-        guard let n = entries(addresses), let count = (file.value(at: "shape") as? [Any])?.count else { return .failure(refusal(addresses)) }
+        guard let n = entries(addresses), let shapes = list(of: addresses), file.value(at: shapes.address) is [Any] else { return .failure(refusal(addresses)) }
+        let count = shapes.count(in: file)
         let selected = Set(n)
         var list = Array(0..<count)
         // The moves, each of one selected entry: an entry moved past the ones it passes leaves every table and
@@ -92,8 +111,8 @@ public enum Arranging {
         }
         let goal = list, steps = moves
         let edit = Edit(order.name, needs: addresses) { file in
-            for m in steps { try file.move(address(m.from), to: m.to) }
+            for m in steps { try file.move(shapes.entry(m.from), to: m.to) }
         }
-        return .success((edit, goal.indices.filter { selected.contains(goal[$0]) }.map(address)))
+        return .success((edit, goal.indices.filter { selected.contains(goal[$0]) }.map(shapes.entry)))
     }
 }

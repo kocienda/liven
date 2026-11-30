@@ -126,4 +126,16 @@ final class TimelineBeatsTests: XCTestCase {
         XCTAssertFalse(TimelineBeats.endDrags(in: none))
         guard case .failure = TimelineBeats.moveEnd(by: 1, from: 1.36, in: none) else { return XCTFail("an end the file does not say dragged") }
     }
+
+    func testARenamedBeatIsCarriedIntoAShotsThings() throws {
+        // The example's numbers land on quoted markers, each named by an act of a thing in a shot.
+        let file = try SceneFile(text: try text("Examples/breakdown.liven"))
+        XCTAssertTrue(TimelineBeats.things(in: file).map(\.description).contains("shot.numbers.shape[1]"))
+        XCTAssertTrue(TimelineBeats.things(in: file).map(\.description).contains("shot.numbers.group.column"))
+        let (renamed, _) = try changed(try TimelineBeats.rename("forty", to: "seconds", in: file).get(), on: file.text)
+        XCTAssertEqual(renamed.keys(at: "beats"), ["hundred", "seconds", "six"])
+        XCTAssertEqual((renamed.value(at: "shot.numbers.shape[1].appear") as? [String: Any])?["at"] as? String, "seconds")
+        XCTAssertEqual((renamed.value(at: "shot.numbers.shape[0].appear") as? [String: Any])?["at"] as? String, "hundred")
+        XCTAssertFalse(renamed.text.contains("forty ="))
+    }
 }

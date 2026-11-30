@@ -134,6 +134,13 @@ final class MannerInstructionsTests: XCTestCase {
         // Both connections were told what a treatment is, read from a reference, and how each writes its two files.
         ("\n\n" + ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the scene's script"), ""),
         ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"), ""),
+        // Both connections were told how a script is broken down into shots and how a thing is drawn in one, each
+        // in its own words for listing the shots and seeing the cards, and Claude Code was given `liven breakdown`.
+        ("\n\n" + ClaudeCode.breakingDown, ""),
+        ("\n\n" + ClaudeCode.shotWorking(listing: "`/fixed/liven breakdown /fixed/project/card.liven` prints the shots",
+                                         cards: "add `--cards` to `/fixed/liven still` to draw the camera's cards as the Stage does"), ""),
+        ("\n\n" + ClaudeCode.shotWorking(listing: ClaudeCode.shotsListed, cards: ClaudeCode.cardsDrawn), ""),
+        (" `/fixed/liven breakdown /fixed/project/card.liven` prints a breakdown's shots, one line each with its kind, its span and its note.", ""),
         // Both connections were told of a scene's `refer`: the files a series shares, its castings and `take`.
         ("\n\n" + ClaudeCode.referring, ""),
         // A breakdown's shots gave Bingo `shot_length`, which `liven bingo`'s list names.

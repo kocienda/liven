@@ -262,6 +262,12 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(said.contains(ClaudeCode.scripting))
         // The behaviors are given with the motion, and the rule to use one first with the instructions.
         XCTAssertTrue(said.contains(ClaudeCode.behaving))
+        // And how a script is broken down and a thing drawn in a shot, in the API's own words: no command is named.
+        XCTAssertTrue(said.contains(ClaudeCode.breakingDown))
+        let working = ClaudeCode.shotWorking(listing: ClaudeCode.shotsListed, cards: ClaudeCode.cardsDrawn)
+        XCTAssertTrue(said.contains(working))
+        XCTAssertTrue(working.contains("the shots are listed with each message") && working.contains("`draw_frame` draws the camera's cards"))
+        XCTAssertFalse(working.contains("liven"))
         // So is the instruction for timing to a narration, asking through the API's tools.
         XCTAssertTrue(said.contains(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase",
                                                       check: "read the checker's summary each change answers with, its markers among it", trace: "call trace_values with the thing's name")))

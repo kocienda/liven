@@ -47,9 +47,10 @@ public struct WordSelection: Equatable {
         return range.map { narration.words[$0].text }.joined(separator: " ")
     }
 
-    /// The frame a click on word `i` puts the playhead on: the first frame at or after the word's start.
-    public static func playhead(onWord i: Int, of narration: Narration, in timeline: Timeline) -> Int? {
+    /// The frame a click on word `i` puts the playhead on: the first frame at or after the word's start, in the
+    /// video's time `map` gives the take's.
+    public static func playhead(onWord i: Int, of narration: Narration, in timeline: Timeline, map: TakeMap = TakeMap(nil)) -> Int? {
         guard narration.words.indices.contains(i) else { return nil }
-        return timeline.clamp(Int((narration.words[i].start * timeline.fps - 1e-9).rounded(.up)))
+        return timeline.clamp(Int((map.video(take: narration.words[i].start) * timeline.fps - 1e-9).rounded(.up)))
     }
 }

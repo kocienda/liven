@@ -1,0 +1,145 @@
+// The Breakdown tab's list without a window: a row a shot, read from the engine's `Breakdown` and never worked out
+// again here, each with the stage it has reached; the shots selected in it, by name; and the frames a shot runs for.
+// Nothing here is kept in a file: the rows are read fresh from the drawing every time, so they are true after a week
+// away or an edit made in another editor.
+
+import Foundation
+import LivenKit
+
+public enum BreakdownList {
+    /// How far a shot has come: only proposed, drawn, or drawn and set on a take's words.
+    public enum Stage: String, CaseIterable, Sendable {
+        case proposed, drawn, timed
+    }
+
+    /// One shot as the tab shows it.
+    public struct Row: Equatable {
+        /// Its place among the shots, from 1.
+        public var number: Int
+        public var name: String
+        public var kind: Breakdown.Kind
+        /// What the shot shows; empty where the file writes none.
+        public var note: String
+        /// A split's side.
+        public var side: Breakdown.Side?
+        /// The first words spoken in it; empty for a shot with none.
+        public var firstWords: String
+        /// Where it starts and ends, in the video's seconds.
+        public var start: Double
+        public var end: Double
+        public var length: Double { end - start }
+        /// Its written `length`, for a shot that adds time to the video.
+        public var given: Double?
+        /// Whether it holds any thing.
+        public var holds: Bool
+        public var stage: Stage
+        /// Where the file writes it: `shot.<name>`.
+        public var address: SceneFile.Address
+    }
+
+    /// The rows of a breakdown, in the shots' order.
+    public static func rows(of breakdown: Breakdown) -> [Row] {
+        breakdown.shots.map { shot in
+            Row(number: shot.number, name: shot.name, kind: shot.kind, note: shot.note ?? "", side: shot.side,
+                firstWords: shot.firstWords, start: shot.start, end: shot.end, given: shot.given, holds: shot.holds,
+                stage: stage(of: shot, heard: breakdown.heard), address: shot.address)
+        }
+    }
+
+    /// A shot's stage, from the shot and whether the words were heard from a take. A camera shot is never drawn, so it
+    /// is timed once the words are heard and proposed until then; any other is proposed while it holds nothing,
+    /// whatever the words are, then drawn, and timed once the words are heard.
+    public static func stage(of shot: Breakdown.Shot, heard: Bool) -> Stage {
+        if shot.kind == .camera { return heard ? .timed : .proposed }
+        guard shot.holds else { return .proposed }
+        return heard ? .timed : .drawn
+    }
+
+    /// What a stage's tag says under the pointer.
+    public static func help(for stage: Stage, kind: Breakdown.Kind) -> String {
+        if kind == .camera { return "A camera shot is never drawn." }
+        switch stage {
+        case .proposed: return "Proposed: nothing is drawn in this shot yet."
+        case .drawn: return "Drawn, on words estimated from the script."
+        case .timed: return "Drawn, and timed on the words of a take."
+        }
+    }
+
+    /// Seconds as a row writes them: `12.4 s`.
+    public static func lengthText(_ seconds: Double) -> String {
+        String(format: "%.1f s", seconds)
+    }
+
+    /// Seconds as minutes and seconds: `0:48`.
+    public static func clockText(_ seconds: Double) -> String {
+        let whole = Int(max(0, seconds).rounded())
+        return String(format: "%d:%02d", whole / 60, whole % 60)
+    }
+
+    /// The foot's line: how many shots, how many at each stage any has reached, and the video's length, as
+    /// "6 shots · 2 proposed, 3 drawn, 1 timed · 0:48".
+    public static func summary(_ rows: [Row]) -> String {
+        let stages = Stage.allCases.compactMap { stage -> String? in
+            let n = rows.filter { $0.stage == stage }.count
+            return n == 0 ? nil : "\(n) \(stage.rawValue)"
+        }
+        let count = "\(rows.count) shot\(rows.count == 1 ? "" : "s")"
+        return ([count] + (stages.isEmpty ? [] : [stages.joined(separator: ", ")]) + [clockText(rows.last?.end ?? 0)])
+            .joined(separator: " · ")
+    }
+}
+
+/// The shots selected in the Breakdown tab, by name, since a shot's name is its identity: it is what a reload, an
+/// edit in another editor and a prompt all know it by.
+public struct ShotSelection: Equatable {
+    /// The selected shots' names, in the list's order.
+    public private(set) var names: [String] = []
+
+    public init() {}
+
+    /// The one selected shot, which the Score opens, Play runs inside and a prompt works in: nil where none or
+    /// several are selected.
+    public var chosen: String? { names.count == 1 ? names[0] : nil }
+
+    /// Selects the shots named, kept in the list's order, less any the breakdown does not have.
+    public mutating func select(_ picked: [String], in breakdown: Breakdown?) {
+        let wanted = Set(picked)
+        names = (breakdown?.shots ?? []).map(\.name).filter { wanted.contains($0) }
+    }
+
+    /// Drops the names the file no longer has, after a reload.
+    public mutating func resolve(in breakdown: Breakdown?) {
+        select(names, in: breakdown)
+    }
+
+    /// A shot was renamed: the selection follows it.
+    public mutating func renamed(_ old: String, to new: String) {
+        names = names.map { $0 == old ? new : $0 }
+    }
+
+    /// Whether an address is a shot's own table, `shot.<name>`, and nothing under it.
+    public static func isShot(_ address: SceneFile.Address) -> Bool {
+        address.steps.count == 2 && address.steps.first == .key("shot")
+    }
+}
+
+/// A shot as frames of the scene.
+public enum ShotFrames {
+    /// The frames a shot runs for: from the first frame at or after its start to the last before its end, inside the
+    /// timeline and never empty.
+    public static func range(of shot: Breakdown.Shot, in timeline: Timeline) -> ClosedRange<Int> {
+        range(start: shot.start, end: shot.end, in: timeline)
+    }
+
+    /// The frames of the stretch from `start` to `end` seconds.
+    public static func range(start: Double, end: Double, in timeline: Timeline) -> ClosedRange<Int> {
+        let first = timeline.clamp(Int(((start - 1e-9) * timeline.fps).rounded(.up)))
+        let last = timeline.clamp(Int(((end - 1e-9) * timeline.fps).rounded(.up)) - 1)
+        return first...max(first, last)
+    }
+
+    /// The frame a selected shot puts the playhead on: its first.
+    public static func first(of shot: Breakdown.Shot, in timeline: Timeline) -> Int {
+        range(of: shot, in: timeline).lowerBound
+    }
+}

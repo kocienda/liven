@@ -41,6 +41,8 @@ public struct PromptContext: Equatable, Sendable {
     public var references: [Reference]
     /// The files the scene refers to and the castings they give; nil for a scene that refers to nothing.
     public var referred: ReferredList?
+    /// The scene's shots, where it is a breakdown, with the shot being worked in; none for a scene with no shots.
+    public var shots: ShotList?
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {
@@ -86,7 +88,7 @@ public struct PromptContext: Equatable, Sendable {
 
     public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = [],
                 narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil, state: String? = nil, references: [Reference] = [],
-                referred: ReferredList? = nil) {
+                referred: ReferredList? = nil, shots: ShotList? = nil) {
         self.time = time
         self.selection = selection
         self.frame = frame
@@ -99,6 +101,7 @@ public struct PromptContext: Equatable, Sendable {
         self.state = state
         self.references = references
         self.referred = referred
+        self.shots = shots
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -150,6 +153,7 @@ public struct PromptContext: Equatable, Sendable {
         if let cast = cast.text { lines.append(cast) }
         if let referred { lines.append(referred.text) }
         if let narration = narration?.text { lines.append(narration) }
+        if let shots { lines.append(shots.text) }
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         if let line = Self.referenceLine(self.references, references) { lines.append(line) }
         return lines
@@ -337,6 +341,73 @@ public struct CastList: Equatable, Sendable {
         }
         lines += entries.filter { $0.part == .builtIn }.map(\.line)
         return lines.joined(separator: "\n")
+    }
+}
+
+/// A breakdown's shots as a prompt carries them: the video's own line, how it is shot, one line a shot, and, where one
+/// shot is chosen in the Breakdown or the Score, that it is the shot being worked in, with its span in the video's
+/// seconds and the words spoken in it. Read from the drawing as the prompt is sent, so it is the shots as they stand.
+public struct ShotList: Equatable, Sendable {
+    /// How many of the chosen shot's words go; past it the words end in an ellipsis.
+    public static let wordLimit = 120
+
+    /// One shot as its line says it.
+    public struct Row: Equatable, Sendable {
+        public var number: Int
+        public var name: String
+        public var kind: String
+        public var note: String
+        public var start: Double
+        public var end: Double
+    }
+
+    /// The video's own line, `[breakdown].about`.
+    public var about: String?
+    /// How the video is shot: `camera` or `voice-over`.
+    public var shoot: String
+    public var rows: [Row]
+    /// The shot being worked in, by name; nil where none or several are chosen.
+    public var chosen: String?
+    /// The words spoken in the chosen shot, joined; empty for a shot with none.
+    public var chosenWords: String
+    /// Whether a shot adds time of its own, so the video runs later than the take.
+    public var hasGaps: Bool
+
+    public init(_ breakdown: Breakdown, chosen: String?, narration: NarrationWords?) {
+        about = breakdown.about.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        shoot = breakdown.shoot.rawValue
+        rows = breakdown.shots.map { Row(number: $0.number, name: $0.name, kind: $0.kind.rawValue, note: $0.note ?? "", start: $0.start, end: $0.end) }
+        let shot = breakdown.shots.first { $0.name == chosen }
+        self.chosen = shot?.name
+        var spoken = ""
+        if let range = shot?.words, let narration, range.upperBound <= narration.words.count {
+            let texts = narration.words[range].map(\.text)
+            spoken = texts.prefix(Self.wordLimit).joined(separator: " ") + (texts.count > Self.wordLimit ? " …" : "")
+        }
+        chosenWords = spoken
+        hasGaps = !breakdown.gaps.isEmpty
+    }
+
+    /// The shots as the prompt carries them.
+    public var text: String {
+        var out: [String] = []
+        if let row = rows.first(where: { $0.name == chosen }) {
+            var line = "You are working in shot `\(row.name)` (`\(row.kind)`), from \(NarrationWords.time(row.start)) to \(NarrationWords.time(row.end)) of the video"
+            // A note is a phrase more often than a sentence: it is closed before the next one starts.
+            line += row.note.isEmpty ? "." : ": \(row.note)" + (row.note.last.map { ".!?".contains($0) } == true ? "" : ".")
+            line += " \"This shot\" in the request means it, and a thing made for it goes in its table."
+            out.append(line)
+            out.append(chosenWords.isEmpty ? "No words are spoken in it." : "The words spoken in it: \"\(chosenWords)\"")
+        }
+        out.append("The scene is a breakdown, shot \(shoot == "voice-over" ? "as a voice-over" : "to camera"), of \(rows.count == 1 ? "1 shot" : "\(rows.count) shots"):")
+        out.append(rows.map { row in
+            "\(row.number). `\(row.name)` (\(row.kind))" + (row.note.isEmpty ? "" : ": \(row.note)")
+        }.joined(separator: "\n"))
+        if let about { out.append("This video's own line, which comes before the house rules: \(about)") }
+        if hasGaps {
+            out.append("The narration's times above are the take's. The video runs later than the take by the `length` of each shot that adds time, so a shot's span here is in the video's seconds.")
+        }
+        return out.joined(separator: "\n")
     }
 }
 

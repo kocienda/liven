@@ -1,0 +1,81 @@
+// A breakdown's shots on the Score's ruler: each shot's stretch of the video, the markers the ruler shows less the
+// shots' own (the engine writes every shot's name into the scene's beats, and a shot's marker is its own kind), and
+// what a shot's marker dropped on a word writes. A shot has no time to type: its start is the words its `cue` quotes
+// or the `length` it adds, so its marker moves only onto a word, and the first shot's not at all.
+
+import Foundation
+import LivenKit
+
+public enum TimelineShots {
+    /// One shot's stretch of the video, as the ruler draws it.
+    public struct Stretch: Equatable {
+        public var name: String
+        /// Its place among the shots, from 1.
+        public var number: Int
+        public var kind: Breakdown.Kind
+        /// Where it starts and ends, in the video's seconds.
+        public var start: Double
+        public var end: Double
+
+        /// What its tag says: "2 hello · camera".
+        public var label: String { "\(number) \(name) · \(kind.rawValue)" }
+    }
+
+    /// The shots' stretches, in order; none for a scene with no breakdown.
+    public static func stretches(of breakdown: Breakdown?) -> [Stretch] {
+        (breakdown?.shots ?? []).map { Stretch(name: $0.name, number: $0.number, kind: $0.kind, start: $0.start, end: $0.end) }
+    }
+
+    /// The beats the ruler shows as markers: the scene's, less the shots' names, which the engine put among them.
+    public static func beats(_ beats: [SceneSchedule.Beat], without breakdown: Breakdown?) -> [SceneSchedule.Beat] {
+        guard let breakdown else { return beats }
+        let shots = Set(breakdown.shots.map(\.name))
+        return beats.filter { !shots.contains($0.name) }
+    }
+
+    static func address(_ shot: String) -> SceneFile.Address { SceneFile.Address([.key("shot"), .key(shot)]) }
+
+    /// Why the marker of the shot `name` does not drag: it is the first shot, which starts at 0. Nil for any other.
+    public static func held(_ shot: String, in file: SceneFile) -> Placing.Refusal? {
+        guard file.keys(at: "shot")?.first == shot else { return nil }
+        return Placing.Refusal(message: "The first shot starts at 0.")
+    }
+
+    /// What a shot's marker dragged to `time` writes: a cue of the word under that time, wherever the pointer is,
+    /// since a shot starts on a word; and why it writes nothing where the scene has no words, the time is between
+    /// two words, or the shot is the first.
+    public static func drop(_ shot: String, at time: Double, lane: NarrationLane?, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = held(shot, in: file) { return .failure(refusal) }
+        guard let lane else {
+            return .failure(Placing.Refusal(message: "A shot starts on a word of the Sound channel, and this scene has no words yet"))
+        }
+        guard let word = lane.word(at: time) else {
+            return .failure(Placing.Refusal(message: "Drop a shot's marker on a word of the Sound channel"))
+        }
+        return cue(shot, onto: word, lane: lane, in: file)
+    }
+
+    /// Cue Shot on Word: the shot's marker dropped on word `word` of the lane. Its `cue` quotes the fewest words that
+    /// say the word once, with `on` or `nth` where the quote needs one and neither where it does not; its `edge` is
+    /// kept; and a `length` it had is taken out, since a shot starts on its words or adds its own time, not both.
+    public static func cue(_ shot: String, onto word: Int, lane: NarrationLane, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        let at = address(shot)
+        guard file.value(at: at) is [String: Any] else { return .failure(Placing.Refusal(message: "The file has no shot `\(shot)`")) }
+        if let refusal = held(shot, in: file) { return .failure(refusal) }
+        guard lane.words.indices.contains(word) else { return .failure(Placing.Refusal(message: "There is no word there")) }
+        guard let quote = lane.quote(of: word) else {
+            return .failure(Placing.Refusal(message: "“\(lane.words[word].text)” has no letters or digits for a shot to quote"))
+        }
+        return .success(Edit("Cue Shot on Word", needs: [at]) { file in
+            try file.set(quote.cue, at: at + "cue")
+            for (key, value) in [("on", quote.on as Any?), ("nth", quote.nth as Any?)] {
+                if let value {
+                    try file.set(value, at: at + key)
+                } else if file.value(at: at + key) != nil {
+                    try file.remove(at: at + key)
+                }
+            }
+            if file.value(at: at + "length") != nil { try file.remove(at: at + "length") }
+        })
+    }
+}

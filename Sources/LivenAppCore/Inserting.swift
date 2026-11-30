@@ -166,18 +166,25 @@ public enum Inserting {
 
     /// The edit that inserts a shape of `kind`, named "Insert Rect", and where the new shape will be written; nil
     /// where `keys` gives none. `until` and `frames` are the scene's length as it is drawn now, and `still` whether
-    /// it is a still, which is given no `end` unless the new shape moves while it stands.
+    /// it is a still, which is given no `end` unless the new shape moves while it stands. The shape goes into `list`,
+    /// the scene's own or a shot's, at `center` of the list's space where one is given; a shot's writes no `end`,
+    /// since a breakdown's end is its shots'.
     public static func edit(_ kind: String, in file: SceneFile, width: Double, height: Double, until: Double, frames: Int,
-                            still: Bool, given: Given = Given()) -> (Edit, SceneFile.Address)? {
-        guard let keys = keys(of: kind, width: width, height: height, given: given) else { return nil }
-        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
+                            still: Bool, given: Given = Given(), list: ShapeList = .root,
+                            center: (x: Double, y: Double)? = nil) -> (Edit, SceneFile.Address)? {
+        guard var keys = keys(of: kind, width: width, height: height, given: given) else { return nil }
+        if let center, let at = keys.firstIndex(where: { $0.0 == "at" }) {
+            keys[at].1 = [Int(center.x.rounded()), Int(center.y.rounded())]
+        }
+        let count = list.count(in: file)
         let end = self.end(until: until, frames: frames)
-        let stays = still && !ShapeKinds.moves(kind, Dictionary(keys, uniquingKeysWith: { $1 }))
+        let stays = list.shot != nil || (still && !ShapeKinds.moves(kind, Dictionary(keys, uniquingKeysWith: { $1 })))
+        let made = keys
         let edit = Edit("Insert \(title(kind))") { file in
             if !stays, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            try file.append(keys, to: "shape")
+            try file.append(made, to: list.address)
         }
-        return (edit, SceneFile.Address([.key("shape"), .index(count)]))
+        return (edit, list.entry(count))
     }
 }
 

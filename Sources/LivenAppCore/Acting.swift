@@ -132,7 +132,7 @@ public enum Acting {
 
     /// Whether a thing takes a group's acts: a `[group.<name>]`, or a prop's use, which is a group the prop made.
     public static func isGroup(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
-        thing.steps.first == .key("group") || file.value(at: thing + "prop") != nil
+        ShapeList.isGroup(thing) || file.value(at: thing + "prop") != nil
     }
 
     /// Where a key of the thing is read, and the template that gives it where the thing does not say it.

@@ -4,7 +4,9 @@
 // entered, since its shapes are the prop file's. The selection is a set of addresses in the scene file, so it outlives
 // a reload, and is resolved again against each new layout. A hidden thing is not drawn and so not chosen; a locked one
 // is not chosen either, a click going through it to what is under it, though a thing selected before it was locked
-// stays selected, and `Placing` refuses to move it.
+// stays selected, and `Placing` refuses to move it. In a breakdown the engine puts each shot's things in a group of
+// the shot's own, which the file writes no group for: that group is no level here, never selected and never gone
+// into, so a shot's things are chosen as a scene's own are.
 
 import CoreGraphics
 import LivenKit
@@ -47,7 +49,7 @@ public struct Selection: Equatable {
         } else {
             addresses = [address]
         }
-        scope = level
+        scope = level.flatMap { ShapeList.isShot($0) ? nil : $0 }
     }
 
     /// A double-click: into the group the click would select, choosing the child under the point; on a shape or a
@@ -75,6 +77,7 @@ public struct Selection: Equatable {
         }
         addresses = [group]
         scope = layout.index(of: group).flatMap { layout.items[$0].parent }.flatMap { layout.items[$0].address }
+            .flatMap { ShapeList.isShot($0) ? nil : $0 }
     }
 
     /// A rectangle dragged on empty canvas, in frame pixels: the things at this level that it touches, drawn now.
@@ -129,19 +132,29 @@ public struct Selection: Equatable {
         guard let hit = topmost(x: x, y: y, in: layout) else { return nil }
         var chain = [layout.items[hit].use ?? hit]
         while let up = layout.items[chain.last!].parent { chain.append(up) }
+        // A shot's own group is no level: the chain ends below it.
+        if chain.count > 1, isShot(chain.last!, in: layout) { chain.removeLast() }
         if let scope, let at = chain.firstIndex(where: { layout.items[$0].address == scope }), at > 0 {
             return (chain[at - 1], scope)
         }
         return (chain.last!, nil)
     }
 
-    /// The things a rectangle chooses among: the children of `scope`, or everything in no group.
+    /// The things a rectangle chooses among: the children of `scope`, or everything in no group, a shot's own group
+    /// counting as none.
     static func candidates(scope: SceneFile.Address?, in layout: SceneLayout) -> [Int] {
         let parent = scope.flatMap { layout.index(of: $0) }
         return layout.items.indices.filter { i in
             let item = layout.items[i]
-            return item.address != nil && item.parent == parent
+            guard item.address != nil, !isShot(i, in: layout) else { return false }
+            if parent == nil, let up = item.parent, isShot(up, in: layout) { return true }
+            return item.parent == parent
         }
+    }
+
+    /// Whether an item is the group the engine makes of a shot's things.
+    static func isShot(_ i: Int, in layout: SceneLayout) -> Bool {
+        layout.items[i].address.map(ShapeList.isShot) ?? false
     }
 
     /// The upright box about an outline.

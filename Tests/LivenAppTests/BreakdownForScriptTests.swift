@@ -1,0 +1,98 @@
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// Make Breakdown for Script…: which scenes it refuses, when it asks how the video is shot, and the prepared prompt
+/// in its two forms, the first proposal and proposing again.
+final class BreakdownForScriptTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    private let script = CastForScript.Script(text: "  One hundred hours. Forty shots.\n", source: .narration("talk.md"))
+
+    private func example() throws -> (file: SceneFile, rows: [BreakdownList.Row], breakdown: Breakdown) {
+        let scene = package.appendingPathComponent("Examples/breakdown.liven")
+        let breakdown = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
+        return (try SceneFile(contentsOf: scene), BreakdownList.rows(of: breakdown), breakdown)
+    }
+
+    /// A scene with sprites of its own and no shots is refused; an empty scene and a breakdown are not.
+    func testASceneWithSpritesOfItsOwnIsRefused() throws {
+        XCTAssertNil(BreakdownForScript.refusal(for: try SceneFile(text: "size = [1080, 1920]\n")))
+        XCTAssertNil(BreakdownForScript.refusal(for: try example().file))
+        let said = "This scene has sprites of its own. A breakdown holds every sprite in a shot: make the breakdown in a new scene."
+        XCTAssertEqual(BreakdownForScript.refusal(for: try SceneFile(text: "[[shape]]\nkind = \"disc\"\n")), said)
+        XCTAssertEqual(BreakdownForScript.refusal(for: try SceneFile(text: "[group.card]\nat = [10, 10]\n")), said)
+    }
+
+    /// The shoot is asked for only where the file does not say it.
+    func testTheShootIsAskedWhereTheFileDoesNotSayIt() throws {
+        let empty = try SceneFile(text: "size = [1080, 1920]\n")
+        XCTAssertTrue(BreakdownForScript.needsShoot(empty))
+        XCTAssertNil(BreakdownForScript.shoot(in: empty))
+        let said = try SceneFile(text: "[breakdown]\nshoot = \"voice-over\"\n")
+        XCTAssertFalse(BreakdownForScript.needsShoot(said))
+        XCTAssertEqual(BreakdownForScript.shoot(in: said), .voiceOver)
+    }
+
+    /// The first proposal names the shoot, asks for the tables with each shot's kind, note and cue, says to draw
+    /// nothing and to stop, and ends with the script.
+    func testTheFirstProposalNamesTheShootDrawsNothingAndStops() {
+        let told = BreakdownForScript.prompt(script: script, shoot: .camera)
+        XCTAssertTrue(told.hasPrefix("Make the breakdown for a script."))
+        XCTAssertTrue(told.contains("the scene's script, `talk.md`"))
+        XCTAssertTrue(told.contains("Write `[breakdown]` with `shoot = \"camera\"` and one `[shot.<name>]` a shot in the script's order"))
+        XCTAssertTrue(told.contains("each with its `kind`, a `note` saying what it shows and, after the first, a `cue`"))
+        XCTAssertTrue(told.contains("Draw nothing: write no `[[shot.<name>.shape]]`"))
+        XCTAssertTrue(told.contains("answer with one line a shot, its name, its kind and its note, and stop."))
+        XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots."))
+        XCTAssertFalse(told.contains("own line"))
+        // A voice-over has no camera, and the video's own line goes with the prompt where there is one.
+        let voiced = BreakdownForScript.prompt(script: script, shoot: .voiceOver, about: " Mostly numbers. ")
+        XCTAssertTrue(voiced.contains("`shoot = \"voice-over\"`"))
+        XCTAssertTrue(voiced.contains("every shot is a `scene`"))
+        XCTAssertTrue(voiced.contains("This video's own line, which comes before the house rules: Mostly numbers."))
+    }
+
+    /// Proposing again lists every shot as it stands and says to keep them.
+    func testProposingAgainListsEveryShotAndKeepsThem() throws {
+        let (_, rows, breakdown) = try example()
+        let told = BreakdownForScript.prompt(script: script, shoot: breakdown.shoot, rows: rows)
+        XCTAssertTrue(told.hasPrefix("Make the breakdown for a script again."))
+        for row in rows { XCTAssertTrue(told.contains("\(row.number). `\(row.name)` (\(row.kind.rawValue))"), row.name) }
+        XCTAssertTrue(told.contains("Keep every shot as it stands, its name, kind, note and cue unchanged"))
+        XCTAssertFalse(told.contains("Propose again for"))
+        XCTAssertTrue(told.contains("Draw nothing"))
+        XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots."))
+    }
+
+    /// With shots selected the prompt asks for their stretch alone, naming only those, in the shots' order.
+    func testWithShotsSelectedOnlyTheirStretchIsProposedAgain() throws {
+        let (_, rows, breakdown) = try example()
+        let told = BreakdownForScript.prompt(script: script, shoot: breakdown.shoot, rows: rows, selected: ["quiet", "numbers", "gone"])
+        XCTAssertTrue(told.contains("Propose again for the shots `numbers`, `quiet` alone"))
+        XCTAssertTrue(told.contains("Keep a shot's name where the shot survives"))
+        XCTAssertTrue(told.contains("keep every other shot as it stands"))
+        XCTAssertFalse(told.contains("Keep every shot as it stands"))
+        let one = BreakdownForScript.prompt(script: script, shoot: breakdown.shoot, rows: rows, selected: ["hello"])
+        XCTAssertTrue(one.contains("Propose again for the shot `hello` alone: break the stretch of the script it covers down anew"))
+    }
+
+    /// The cast's prompt carries the shots' notes after the script, one line a shot that has one, and is as it was
+    /// where there are no shots.
+    func testTheCastPromptReadsTheShotsNotes() throws {
+        let (_, rows, _) = try example()
+        let plain = CastForScript.prompt(script)
+        XCTAssertEqual(CastForScript.prompt(script, shots: []), plain)
+        XCTAssertFalse(plain.contains("The shots' notes"))
+        let noted = rows.filter { !$0.note.isEmpty }
+        XCTAssertFalse(noted.isEmpty)
+        let told = CastForScript.prompt(script, shots: rows)
+        XCTAssertTrue(told.hasPrefix(plain + "\n\nThe shots' notes:\n\n"))
+        XCTAssertTrue(told.contains("List what the notes name as you list what the script names."))
+        for row in noted { XCTAssertTrue(told.contains("- `\(row.name)` (\(row.kind.rawValue)): \(row.note)"), row.name) }
+        XCTAssertEqual(told.components(separatedBy: "\n- `").count - 1, noted.count)
+        // Shots with no note add nothing.
+        var bare = rows
+        for index in bare.indices { bare[index].note = "" }
+        XCTAssertEqual(CastForScript.prompt(script, shots: bare), plain)
+    }
+}

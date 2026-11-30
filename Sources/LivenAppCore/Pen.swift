@@ -78,16 +78,18 @@ public struct Pen: Equatable {
 
     /// The edit that writes the finished path as the last `[[shape]]`, named "Draw Path", and where it is written; nil
     /// for fewer than two points. `end`, where the file says none and the scene is not a still, is as Insert writes it;
-    /// a prop writes none, its time being the scene's.
-    public func edit(in file: SceneFile, origin: SceneLayout.Origin = .frame, until: Double, frames: Int, still: Bool, writesEnd: Bool = true) -> (Edit, SceneFile.Address)? {
+    /// a prop writes none, its time being the scene's, and neither does a shot's `list`, a breakdown's end being its
+    /// shots'.
+    public func edit(in file: SceneFile, origin: SceneLayout.Origin = .frame, until: Double, frames: Int, still: Bool, writesEnd: Bool = true,
+                     list: ShapeList = .root) -> (Edit, SceneFile.Address)? {
         guard let keys = keys(in: origin) else { return nil }
-        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
+        let count = list.count(in: file)
         let end = Inserting.end(until: until, frames: frames)
-        let setsEnd = writesEnd && !still
+        let setsEnd = writesEnd && !still && list.shot == nil
         let edit = Edit("Draw Path") { file in
             if setsEnd, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            try file.append(keys, to: "shape")
+            try file.append(keys, to: list.address)
         }
-        return (edit, SceneFile.Address([.key("shape"), .index(count)]))
+        return (edit, list.entry(count))
     }
 }

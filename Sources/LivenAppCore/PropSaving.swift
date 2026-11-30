@@ -73,22 +73,26 @@ public struct PropSaving {
         let name = try PropSaving.name(typed)
         guard let url = file.url else { throw Refusal(message: "The scene has no file, so there is no `props/` beside it to save into.") }
         let values = file.values
-        let shapes = values["shape"] as? [[String: Any]] ?? []
+        // The selection is of one list, the scene's own or a shot's, whose shapes and groups it is saved from.
+        let lists = Set(selection.compactMap(ShapeList.list(of:)))
+        guard lists.count <= 1 else { throw Refusal(message: Arranging.acrossShots) }
+        let list = lists.first ?? .root
+        let shapes = list.shapes(in: file)
         let templates = values["template"] as? [String: Any] ?? [:]
-        let groups = values["group"] as? [String: Any] ?? [:]
+        let groups = Dictionary(uniqueKeysWithValues: list.groups(in: file).map { ($0, file.value(at: list.group($0)) as Any) })
         let beats = values["beats"] as? [String: Any] ?? [:]
         func merged(_ i: Int) -> [String: Any] {
             guard let like = shapes[i]["like"] as? String, let base = templates[like] as? [String: Any] else { return shapes[i] }
             return deepMerge(base, shapes[i])
         }
-        func address(_ i: Int) -> SceneFile.Address { SceneFile.Address([.key("shape"), .index(i)]) }
+        func address(_ i: Int) -> SceneFile.Address { list.entry(i) }
 
         // What is selected: shapes in no group, or one group.
         var picked: [Int] = [], group: String?
         for a in selection {
-            if a.steps.count == 2, case .key("shape") = a.steps[0], case .index(let i) = a.steps[1], shapes.indices.contains(i) {
+            if let (_, i) = ShapeList.of(a), shapes.indices.contains(i) {
                 if !picked.contains(i) { picked.append(i) }
-            } else if a.steps.count == 2, case .key("group") = a.steps[0], case .key(let g) = a.steps[1], groups[g] != nil, group == nil {
+            } else if let (_, g) = ShapeList.groupName(a), groups[g] != nil, group == nil {
                 group = g
             } else {
                 throw Refusal(message: "A cast member is saved from shapes that are in no group, or from one group by itself.")
@@ -264,7 +268,7 @@ public struct PropSaving {
             for key in PropSaving.groupKeys + table.keys.filter({ !PropSaving.groupKeys.contains($0) }).sorted() {
                 if let v = table[key] { pairs.append((key, v)) }
             }
-            note = file.note(at: SceneFile.Address([.key("group"), .key(group)]))
+            note = file.note(at: list.group(group))
         } else {
             pairs.append(("at", [whole(center.x), whole(center.y)]))
             if !with.isEmpty { pairs.append(("with", with)) }
@@ -274,11 +278,11 @@ public struct PropSaving {
         let removed = group
         let made = pairs
         self.edit = Edit("Save Selection as Cast Member", needs: selection) { file in
-            try file.append(made, to: "shape")
-            try file.move(SceneFile.Address([.key("shape"), .index(count)]), to: last + 1)
-            if let note { try file.setNote(note, at: SceneFile.Address([.key("shape"), .index(last + 1)])) }
-            for i in gone.sorted().reversed() { try file.delete(at: SceneFile.Address([.key("shape"), .index(i)])) }
-            if let removed { try PropSaving.erase(SceneFile.Address([.key("group"), .key(removed)]), in: &file) }
+            try file.append(made, to: list.address)
+            try file.move(list.entry(count), to: last + 1)
+            if let note { try file.setNote(note, at: list.entry(last + 1)) }
+            for i in gone.sorted().reversed() { try file.delete(at: list.entry(i)) }
+            if let removed { try PropSaving.erase(list.group(removed), in: &file) }
         }
         self.use = address(last + 1 - members.count)
         self.notice = last - members.min()! + 1 == members.count ? nil

@@ -127,7 +127,7 @@ public extension PropDocument {
     internal static func renamedUses(of name: String, _ old: String, _ new: String, in url: URL) throws -> FileChange? {
         if url.pathExtension.lowercased() == "json" {
             let values = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any] ?? [:]
-            let shapes = (values["shape"] as? [[String: Any]]) ?? []
+            let shapes = ShapeList.all(in: values).flatMap(\.shapes)
             if shapes.contains(where: { $0["prop"] as? String == name && ($0["with"] as? [String: Any])?[old] != nil }) {
                 throw Placing.Refusal(message: "\(url.lastPathComponent) sets `\(old)`, and a `.json` scene cannot be edited here. Rename it there by hand first.")
             }
@@ -136,9 +136,11 @@ public extension PropDocument {
         var file = try SceneFile(contentsOf: url)
         let before = file.text
         var places: [SceneFile.Address] = []
-        for (i, value) in ((file.value(at: "shape") as? [Any]) ?? []).enumerated() {
-            guard let shape = value as? [String: Any], shape["prop"] as? String == name, (shape["with"] as? [String: Any])?[old] != nil else { continue }
-            places.append(SceneFile.Address([.key("shape"), .index(i), .key("with"), .key(old)]))
+        for list in ShapeList.all(in: file) {
+            for (i, shape) in list.shapes(in: file).enumerated() {
+                guard shape["prop"] as? String == name, (shape["with"] as? [String: Any])?[old] != nil else { continue }
+                places.append(SceneFile.Address(list.entry(i).steps + [.key("with"), .key(old)]))
+            }
         }
         for place in places {
             do { try file.rename(at: place, to: new) }

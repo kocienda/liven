@@ -244,7 +244,7 @@ final class TimelineView: NSView {
             case .beat(let name)?: self.editName(of: .beat(name))
             case .still(let name)?: self.editName(of: .still(name))
             case .go(let k)?: self.onGoChosen(k)
-            case .end?: return
+            case .end?, .shot?: return
             case nil: self.onAddBeat(max(self.scale.time(at: Double(x - self.rulerLeft) + self.rulerOffset), 0))
             }
         }
@@ -313,11 +313,43 @@ final class TimelineView: NSView {
         set {
             allRows = newValue
             graphCache = [:]
-            let folds = TimelineRows.foldedAtFirst(newValue).subtracting(seenFolds)
+            let folds = TimelineRows.foldedAtFirst(newValue, chosen: chosenShot).subtracting(seenFolds)
             closed.formUnion(folds)
             seenFolds.formUnion(folds)
             showRows()
         }
+    }
+
+    /// The chosen shot, whose row stands open while every other shot's is one row.
+    private var chosenShot: String?
+
+    /// The chosen shot changed: its row is opened and the other shots' rows closed. With none chosen the rows stay
+    /// as they are.
+    func open(shot: String?) {
+        chosenShot = shot
+        ruler.selectedShot = shot
+        guard let shot else { return }
+        for row in allRows where row.shot != nil {
+            if row.name == shot { closed.remove(row.address) } else if row.opens { closed.insert(row.address) }
+            seenFolds.insert(row.address)
+        }
+        showRows()
+    }
+
+    /// A breakdown's shots, each a stretch of the ruler's band with its marker at its start; none for any other scene.
+    var shots: [TimelineShots.Stretch] = [] {
+        didSet {
+            guard shots != oldValue else { return }
+            let banded = ruler.band
+            ruler.shots = shots
+            if ruler.band != banded { needsLayout = true }
+        }
+    }
+
+    /// The take's time for each of the video's, by which the Sound channel draws the take's waveform.
+    var takeMap: TakeMap {
+        get { narrationLane.map }
+        set { narrationLane.map = newValue }
     }
 
     /// The scene's narration, as the lane under the ruler draws it while the rows show; nil for none, and no lane.
@@ -579,7 +611,9 @@ final class TimelineView: NSView {
     override func layout() {
         super.layout()
         let w = bounds.width
-        let strip = CGFloat(TimelineHeights.strip), ruler = CGFloat(TimelineHeights.ruler)
+        // The ruler is taller by its shots' band where the scene is a breakdown and the rows show.
+        self.ruler.banded = !folded
+        let strip = CGFloat(TimelineHeights.strip), ruler = CGFloat(TimelineHeights.ruler) + self.ruler.band
         self.strip.frame = NSRect(x: 0, y: 0, width: w, height: strip)
         // As wide as the end's text, the widest the time can be in digits of one width, so a frame number gaining a
         // digit as the scene plays is never cut.
@@ -721,12 +755,14 @@ extension TimelineView: NSTextFieldDelegate {
 /// double-click on a beat's or a still's names it anew, and one on empty ruler adds a beat there.
 final class TimelineRulerView: NSView {
     enum Phase { case down, drag, up }
-    /// A marker on the ruler: a beat or a still, by name, or the end.
+    /// A marker on the ruler: a beat or a still, by name, a breakdown's shot, by name, or the end.
     enum Marker: Equatable {
         case beat(String)
         case still(String)
         /// A `go`, by its place among the gos.
         case go(Int)
+        /// A shot's start, which drags onto a word.
+        case shot(String)
         case end
     }
     var onPress: (CGFloat, Phase) -> Void = { _, _ in }
@@ -772,6 +808,16 @@ final class TimelineRulerView: NSView {
     var beats: [SceneSchedule.Beat] = [] { didSet { needsDisplay = true } }
     /// The beat selected, whose marker is filled.
     var selectedBeat: String? { didSet { if selectedBeat != oldValue { needsDisplay = true } } }
+    /// A breakdown's shots, in order: each a stretch of the band at the ruler's top, alternately tinted, with its
+    /// number, name and kind where they fit, and that tag the marker of its start.
+    var shots: [TimelineShots.Stretch] = [] { didSet { needsDisplay = true } }
+    /// The chosen shot, whose stretch is filled.
+    var selectedShot: String? { didSet { if selectedShot != oldValue { needsDisplay = true } } }
+    /// Whether the ruler has room for the shots' band: not while it is the folded track.
+    var banded = true { didSet { if banded != oldValue { needsDisplay = true } } }
+    /// The shots' band's height: none for a scene with no shots.
+    static let shotBand: CGFloat = 18
+    var band: CGFloat { banded && !shots.isEmpty ? Self.shotBand : 0 }
     /// The scene's stills, earliest first.
     var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { needsDisplay = true } } }
     /// The still selected, whose marker is filled.
@@ -809,7 +855,7 @@ final class TimelineRulerView: NSView {
             var still = false
             if case .still = m { still = true }
             if case .go = m { still = true }
-            return (m, name, x, NSRect(x: x, y: CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 15))
+            return (m, name, x, NSRect(x: x, y: band + CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 15))
         }
         var placed = beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
         // A go is often timed to a beat or a still: its tag stands after any tag it would cover, so both can be
@@ -819,7 +865,13 @@ final class TimelineRulerView: NSView {
             while let under = placed.first(where: { $0.tag.intersects(m.tag) }) { m.tag.origin.x = under.tag.maxX + 2 }
             placed.append(m)
         }
-        return placed + (endMarker ? [marker(.end, "end", length)] : [])
+        // A shot's marker is its stretch's tag in the band on top, no wider than the stretch.
+        let tags = band == 0 ? [] : shots.map { s -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) in
+            let x0 = self.x(of: s.start).rounded() + 0.5, x1 = self.x(of: s.end).rounded() + 0.5
+            let w = min(Self.width(ofName: s.label).rounded(.up) + 10, max(x1 - x0 - 1, 0))
+            return (.shot(s.name), s.label, x0, NSRect(x: x0, y: 1, width: w, height: band - 2))
+        }
+        return tags + placed + (endMarker ? [marker(.end, "end", length)] : [])
     }
 
     override var isFlipped: Bool { true }
@@ -859,8 +911,30 @@ final class TimelineRulerView: NSView {
         }
 
         // The time band on top: its ticks stand on the band's foot, its labels over them; the markers' band under it.
-        let timeTop = CGFloat(TimelineHeights.timeBandTop)
+        // Over both, in a breakdown, the shots' band: each shot's stretch, alternately tinted, and its name.
+        let timeTop = band + CGFloat(TimelineHeights.timeBandTop)
         let timeFoot = timeTop + CGFloat(TimelineHeights.timeBand)
+        if band > 0 {
+            for (i, s) in shots.enumerated() {
+                let x0 = x(of: s.start).rounded(), x1 = x(of: s.end).rounded()
+                let stretch = NSRect(x: x0, y: 0, width: max(x1 - x0, 0), height: band)
+                guard stretch.intersects(dirtyRect) else { continue }
+                let chosen = s.name == selectedShot
+                (chosen ? NSColor.controlAccentColor.withAlphaComponent(grayed ? 0.4 : 0.85)
+                        : NSColor.labelColor.withAlphaComponent(i % 2 == 0 ? 0.11 : 0.04)).setFill()
+                stretch.fill()
+                NSColor.separatorColor.setFill()
+                NSRect(x: x0, y: 0, width: 1, height: band).fill()
+                let color = (chosen ? NSColor.white : NSColor.labelColor).withAlphaComponent(grayed ? 0.4 : 1)
+                let label = NSAttributedString(string: s.label, attributes: [.font: Self.beatFont, .foregroundColor: color])
+                NSGraphicsContext.saveGraphicsState()
+                stretch.insetBy(dx: 1, dy: 0).clip()
+                label.draw(at: NSPoint(x: x0 + 5, y: (band - label.size().height) / 2))
+                NSGraphicsContext.restoreGraphicsState()
+            }
+            NSColor.separatorColor.withAlphaComponent(0.5).setFill()
+            NSRect(x: left, y: band - 1, width: field.width, height: 1).fill()
+        }
         NSColor.separatorColor.withAlphaComponent(0.5).setFill()
         NSRect(x: left, y: timeFoot - 1, width: field.width, height: 1).fill()
         let (minor, major) = scale.ticks(in: units, fps: fps)
@@ -894,6 +968,13 @@ final class TimelineRulerView: NSView {
         // names clear.
         NSGraphicsContext.current?.cgContext.setAlpha(grayed ? 0.4 : 1)
         for m in markers() {
+            if case .shot(let name) = m.marker {
+                // A cut: a line from the shots' band down to the rows, at every shot's start but the first's.
+                guard name != shots.first?.name else { continue }
+                NSColor.secondaryLabelColor.setFill()
+                NSRect(x: m.x - 0.5, y: band, width: 1, height: field.height - band).fill()
+                continue
+            }
             var still = false
             if case .still = m.marker { still = true }
             var go = false
@@ -1129,7 +1210,7 @@ final class TimelineNamesView: NSView {
             let room = (graphs ? flags - Self.flag : flags) - 4 - x
             // A thing worked out in each frame carries its `frame` keys after its name, in caption type; where the
             // name, the keys and the address do not all fit, the address gives way, since the keys say more.
-            let shown = NSMutableAttributedString(string: row.name, attributes: name)
+            let shown = NSMutableAttributedString(string: row.shown, attributes: name)
             if !row.framed.isEmpty { shown.append(NSAttributedString(string: "  = " + row.framed.joined(separator: ", "), attributes: caption)) }
             let fitsCaption = row.framed.isEmpty ? room - capWidth - 6 > 40 : room - capWidth - 6 >= shown.size().width
             let nameRect = NSRect(x: x, y: y + (h - shown.size().height) / 2, width: max(fitsCaption ? room - capWidth - 6 : room, 0), height: shown.size().height)

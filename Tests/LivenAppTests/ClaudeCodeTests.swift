@@ -49,7 +49,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) sheet *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) behaviors),Bash(\(liven) behaviors *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *),Bash(\(liven) words *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) sheet *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) behaviors),Bash(\(liven) behaviors *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *),Bash(\(liven) words *),Bash(\(liven) breakdown *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
@@ -486,6 +486,39 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Settings(defaults).claudePath, "/opt/tools/claude")
         settings.claudePath = ""
         XCTAssertNil(Settings(defaults).claudePath)
+    }
+
+    /// The instructions say how a script is broken down, with the five house rules, and how a thing is drawn in a
+    /// shot, by the checker's commands where there is one; and `liven breakdown` is a command a run may make.
+    func testTheInstructionsSayHowToBreakAScriptDownAndWorkInAShot() {
+        let liven = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"), scene = URL(fileURLWithPath: "/work/talk.liven")
+        for rule in ["A named thing, number or process gets a `scene`.", "Opinion, story and transitions stay on `camera`.",
+                     "A list or comparison talked through gets a `split`.", "A title or a name over the speaker gets an `overlay`.",
+                     "No cut inside a sentence, and no shot under about three seconds."] {
+            XCTAssertTrue(ClaudeCode.breakingDown.contains(rule), rule)
+        }
+        XCTAssertTrue(ClaudeCode.breakingDown.contains("never a time typed in"))
+        let working = ClaudeCode.shotWorking(listing: "LISTING", cards: "CARDS")
+        XCTAssertTrue(working.contains("To see the shots, LISTING; to see a shot as it will sit with the speaker, CARDS."))
+        XCTAssertTrue(working.contains("`[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`"))
+        XCTAssertTrue(working.contains("`cut` is its end"))
+        XCTAssertTrue(working.contains("`<shot>/<name>` from outside it"))
+        XCTAssertTrue(ClaudeCode.shotWorking(listing: "LISTING", cards: nil).hasSuffix("To see the shots, LISTING."))
+        // With no folder to draw a still into, no still is named.
+        XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven)
+            .contains(ClaudeCode.shotWorking(listing: "`\(liven.path) breakdown /work/talk.liven` prints the shots", cards: nil)))
+        let run = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/work/pictures"))
+        XCTAssertTrue(run.contains(ClaudeCode.breakingDown))
+        XCTAssertTrue(run.contains(ClaudeCode.shotWorking(listing: "`\(liven.path) breakdown /work/talk.liven` prints the shots",
+                                                          cards: "add `--cards` to `\(liven.path) still` to draw the camera's cards as the Stage does")))
+        XCTAssertTrue(run.contains("`\(liven.path) breakdown /work/talk.liven` prints a breakdown's shots"))
+        // With no checker to run, the shots are the list each message carries.
+        let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
+        XCTAssertTrue(bare.contains(ClaudeCode.breakingDown))
+        XCTAssertTrue(bare.contains(ClaudeCode.shotWorking(listing: ClaudeCode.shotsListed, cards: ClaudeCode.cardsDrawn)))
+        let allowed = ClaudeCode.arguments(session: UUID(), resuming: true, systemPrompt: "S", checker: liven)
+        XCTAssertTrue(allowed[allowed.firstIndex(of: "--allowedTools")! + 1].components(separatedBy: ",").contains("Bash(\(liven.path) breakdown *)"))
+        XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: true, systemPrompt: "S", checker: nil).joined().contains("breakdown"))
     }
 
     func testTakeIsAllowedForTheLibraryAndTheSceneAlone() {

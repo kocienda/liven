@@ -27,10 +27,11 @@ public enum SceneLoad {
     /// scene is refused here, by the engine, with the key it does not know; a prop is drawn by `draw`, which knows
     /// one from its place or its `params` (`PropFile.isProp`).
     /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
-    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+    /// `cards` draws a breakdown's camera shots as cards, as the Stage shows them and an export does not.
+    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
         do {
             let file = url.pathExtension.lowercased() == "json" ? nil : try SceneFile(contentsOf: url)
-            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: lenient, bake: bake)
+            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: lenient, bake: bake, cards: cards)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -40,15 +41,15 @@ public enum SceneLoad {
     /// The scene at `url` as the app opens it: leniently, as `liven check` does, so a cell the bindings do not name
     /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
     /// not read refuses the open, in its own words.
-    public static func open(_ url: URL, with options: OpenOptions, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, bake: bake) }
+    public static func open(_ url: URL, with options: OpenOptions, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
+        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, bake: bake, cards: cards) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
     /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
     /// With a `picture`, the scene as it stands in that state, with no timing. A prop file is drawn standing alone,
     /// as `liven check` draws one, in the built-in look or the style it is given; it has no states for a `picture`.
-    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
             if PropFile.isProp(url) {
@@ -56,7 +57,7 @@ public enum SceneLoad {
                 let drawing = try loadDrawing(prop: url, text: file.text, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bake: bake)
                 return .success(LoadedScene(file: file, drawing: drawing))
             }
-            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake)
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake, cards: cards)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))

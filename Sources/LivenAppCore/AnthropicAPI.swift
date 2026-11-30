@@ -303,6 +303,10 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.referring)
 
+            \(ClaudeCode.breakingDown)
+
+            \(ClaudeCode.shotWorking(listing: ClaudeCode.shotsListed, cards: ClaudeCode.cardsDrawn))
+
             \(ClaudeCode.arrangingStates)
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
@@ -723,7 +727,7 @@ public struct SceneTools {
             return ("The scene in the state `\(state)`:", false, png)
         }
         let drawing: Drawing
-        switch SceneLoad.draw(file, with: options) {
+        switch SceneLoad.draw(file, with: options, cards: true) {
         case .success(let loaded): drawing = loaded.drawing
         case .failure(let refused): return ("Not drawn: the engine refuses the scene: \(refused.description)", true, nil)
         }

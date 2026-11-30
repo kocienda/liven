@@ -77,6 +77,43 @@ final class NarrationLaneTests: XCTestCase {
         XCTAssertNil(NarrationLane.read(scene: scene, file: try file), "no words, no lane")
     }
 
+    /// In a breakdown whose shots add time, the words stand at the video's times, and each shot that starts on a cue
+    /// is tied to its word beside the cued beats.
+    func testABreakdownsWordsStandAtTheVideosTimesAndItsCuedShotsAreTied() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let url = package.appendingPathComponent("Examples/breakdown.liven")
+        let breakdown = try XCTUnwrap(try loadDrawing(scene: url).breakdown)
+        let file = try SceneFile(contentsOf: url)
+        let taken = try XCTUnwrap(NarrationLane.read(scene: url, file: file))
+        let lane = try XCTUnwrap(NarrationLane.read(scene: url, file: file, map: TakeMap(breakdown)))
+        // The words file starts at 0; the title's two and a half seconds put every word that much later.
+        XCTAssertEqual(taken.words[0].start, 0)
+        XCTAssertEqual(lane.words[0].start, 2.5)
+        for (video, take) in zip(lane.words, taken.words) {
+            XCTAssertEqual(video.start, take.start + 2.5, accuracy: 1e-9)
+            XCTAssertEqual(video.end, take.end + 2.5, accuracy: 1e-9)
+        }
+        // The last word ends where the end card begins, not after the three seconds it adds.
+        XCTAssertEqual(try XCTUnwrap(lane.words.last).end, breakdown.shots[5].start, accuracy: 1e-9)
+        XCTAssertEqual(lane.targets, lane.words.map(\.start))
+        // The four cued shots, each on the first word of its cue, which is where the shot starts.
+        let shots = lane.ties.filter(\.shot)
+        XCTAssertEqual(shots.map(\.beat), ["hello", "numbers", "quiet", "back"])
+        for tie in shots {
+            let shot = try XCTUnwrap(breakdown.shots.first { $0.name == tie.beat })
+            XCTAssertEqual(try XCTUnwrap(lane.time(of: tie)), shot.start, accuracy: 1e-9, tie.beat)
+        }
+        XCTAssertEqual(lane.words[shots[0].word].text, "Every")
+        XCTAssertEqual(lane.words[shots[3].word].text, "Back")
+        // The three beats' ties stand beside them, unmarked.
+        XCTAssertEqual(Set(lane.ties.filter { !$0.shot }.map(\.beat)), ["hundred", "forty", "six"])
+        // A word's click puts the playhead on the video's frame, not the take's.
+        let narration = try XCTUnwrap(NarrationBlock.read(scene: url, sceneText: file.text).narration)
+        let timeline = Timeline(fps: 30, frames: 2000)
+        XCTAssertEqual(WordSelection.playhead(onWord: 0, of: narration, in: timeline), 0)
+        XCTAssertEqual(WordSelection.playhead(onWord: 0, of: narration, in: timeline, map: TakeMap(breakdown)), 75)
+    }
+
     func testABeatIsOverAWordOnlyWhileThePointerIsOnTheLane() throws {
         let lane = try lane()
         XCTAssertEqual(lane.word(at: 1.2), 2)

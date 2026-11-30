@@ -349,11 +349,11 @@ public enum FieldValue {
 
     /// The `id`s of the shapes a key may name for their outline, in file order: every `path`, `rect`, `disc` and `text`
     /// with an `id` but the thing itself, as a `clip`, a `trace` or a boolean's `of` names them; with `kinds`, only
-    /// those, as a move's `along` names a `path` or a `text`.
+    /// those, as a move's `along` names a `path` or a `text`. The shapes are those of the thing's own list, the
+    /// scene's or its shot's, since a name is its list's own.
     public static func outlines(in file: SceneFile, except thing: SceneFile.Address? = nil, kinds: [String] = Acting.outlined) -> [String] {
-        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
-        return (0..<count).compactMap { i in
-            let shape = SceneFile.Address([.key("shape"), .index(i)])
+        let list = thing.flatMap(ShapeList.list(of:)) ?? .root
+        return list.entries(in: file).compactMap { shape in
             guard shape != thing, let id = file.value(at: shape + "id") as? String, kinds.contains(kind(of: shape, in: file) ?? "") else { return nil }
             return id
         }

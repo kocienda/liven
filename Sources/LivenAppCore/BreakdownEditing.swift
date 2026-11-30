@@ -1,0 +1,268 @@
+// What the Breakdown tab's edits write. Each is one `Edit`, so one undo step, on the shot's own `[shot.<name>]` table
+// or on its whole section of the file: its kind, its note, a split's side and the length of a shot that adds time;
+// its name, carried to everything that reads it; a shot added, removed, split at a word, and moved up or down.
+//
+// The shots run in the file's order and each starts on its words, so the order is not the tables' alone. Moving a
+// shot exchanges two neighbors' places and leaves the starts where they stand: the tables change places and the two
+// exchange their start keys, so each place keeps its start and the shot's name, kind, note and things move. The first
+// shot starts at 0 and says no cue, so the shot that follows a removed first shot gives up its own. A split keeps the
+// shot's things in its first half, and a new shot holds nothing.
+
+import Foundation
+import LivenKit
+
+public enum BreakdownEditing {
+    /// The keys that say where a shot starts: the words it quotes, or the time it adds.
+    static let startKeys = ["cue", "on", "edge", "nth", "length"]
+    /// Those of them a first shot may not say.
+    static let cueKeys = ["cue", "on", "edge", "nth"]
+    /// The seconds a new silent shot adds.
+    public static let newLength = 3
+
+    static func address(_ shot: String) -> SceneFile.Address { SceneFile.Address([.key("shot"), .key(shot)]) }
+
+    /// The shots' names, in the file's order.
+    public static func names(in file: SceneFile) -> [String] { file.keys(at: "shot") ?? [] }
+
+    private static func missing(_ shot: String) -> Placing.Refusal { Placing.Refusal(message: "The file has no shot `\(shot)`") }
+
+    private static func has(_ shot: String, in file: SceneFile) -> Bool { file.value(at: address(shot)) is [String: Any] }
+
+    // MARK: a shot's own keys
+
+    /// Shot Kind: the shot's `kind`, less the keys the new kind may not say, a split's `side` and an overlay's
+    /// `scrim`.
+    public static func setKind(_ kind: Breakdown.Kind, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard has(shot, in: file) else { return .failure(missing(shot)) }
+        let at = address(shot)
+        return .success(Edit("Shot Kind", needs: [at]) { file in
+            try file.set(kind.rawValue, at: at + "kind")
+            if kind != .split, file.value(at: at + "side") != nil { try file.remove(at: at + "side") }
+            if kind != .overlay, file.value(at: at + "scrim") != nil { try file.remove(at: at + "scrim") }
+        })
+    }
+
+    /// Shot Note: what the shot shows, taken out where nothing is typed.
+    public static func setNote(_ note: String, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard has(shot, in: file) else { return .failure(missing(shot)) }
+        let at = address(shot), text = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .success(Edit("Shot Note", needs: [at]) { file in
+            if !text.isEmpty {
+                try file.set(text, at: at + "note")
+            } else if file.value(at: at + "note") != nil {
+                try file.remove(at: at + "note")
+            }
+        })
+    }
+
+    /// Shot Side: a split's half, written only where it is not the one `[breakdown]` gives every split.
+    public static func setSide(_ side: Breakdown.Side, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard has(shot, in: file) else { return .failure(missing(shot)) }
+        let at = address(shot)
+        guard file.value(at: at + "kind") as? String == Breakdown.Kind.split.rawValue else {
+            return .failure(Placing.Refusal(message: "Only a split shot has a side"))
+        }
+        return .success(Edit("Shot Side", needs: [at]) { file in
+            let given = (file.value(at: "breakdown.side") as? String).flatMap(Breakdown.Side.init(rawValue:)) ?? .right
+            if side != given {
+                try file.set(side.rawValue, at: at + "side")
+            } else if file.value(at: at + "side") != nil {
+                try file.remove(at: at + "side")
+            }
+        })
+    }
+
+    /// Shot Length: the seconds a shot adds, to two places, for a shot that writes a `length`. Any other shot runs
+    /// from its words to the next shot's, which is not a number to type.
+    public static func setLength(_ seconds: Double, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard has(shot, in: file) else { return .failure(missing(shot)) }
+        let at = address(shot)
+        guard file.value(at: at + "length") != nil else {
+            return .failure(Placing.Refusal(message: "`\(shot)` runs from its words to the next shot's: drag its marker on the Score"))
+        }
+        guard seconds.isFinite, (seconds * 100).rounded() > 0 else {
+            return .failure(Placing.Refusal(message: "A shot's length is seconds above 0"))
+        }
+        return .success(Edit("Shot Length", needs: [at]) { file in
+            try file.set(Placing.hundredths(seconds), at: at + "length")
+        })
+    }
+
+    // MARK: names
+
+    /// Why `name` cannot name a shot, or nil: it is empty, holds something other than letters, digits, `_` and `-`,
+    /// is `cut`, which is a shot's end inside it, or is another shot's or a marker's.
+    public static func refusal(ofName name: String, in file: SceneFile, renaming old: String? = nil) -> Placing.Refusal? {
+        if name.isEmpty { return Placing.Refusal(message: "A shot needs a name") }
+        if !name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }) {
+            return Placing.Refusal(message: "A shot's name is letters, digits, `_` and `-`")
+        }
+        if name == "cut" { return Placing.Refusal(message: "`cut` is a shot's end inside it: name the shot otherwise") }
+        if name != old, file.value(at: address(name)) != nil {
+            return Placing.Refusal(message: "There is a shot named `\(name)` already")
+        }
+        if file.value(at: TimelineBeats.address(name)) != nil {
+            return Placing.Refusal(message: "There is a marker named `\(name)` already, and a shot's start is a marker of its name")
+        }
+        return nil
+    }
+
+    /// The name a new shot is given: `shot1`, `shot2` and so on, the first that is no shot's and no marker's.
+    public static func freshName(in file: SceneFile) -> String {
+        var n = 1
+        while file.value(at: address("shot\(n)")) != nil || file.value(at: TimelineBeats.address("shot\(n)")) != nil { n += 1 }
+        return "shot\(n)"
+    }
+
+    /// Rename Shot: the table's key through every header under it, and with it everything that reads the name: each
+    /// time that names the shot's marker (`"old"`, `"old+0.5"`), `end` among them, and each quoted name a formula
+    /// reads (`shot_length('old')`, `'old/title'`). A formula that reads the marker as a bare word is left, and the
+    /// scene then says where it is. Answers with the name to select.
+    public static func rename(_ old: String, to typed: String, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        guard has(old, in: file) else { return .failure(missing(old)) }
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let refusal = refusal(ofName: name, in: file, renaming: old) { return .failure(refusal) }
+        let edit = Edit("Rename Shot", needs: [address(old)]) { file in
+            if name == old { return }
+            if let refusal = refusal(ofName: name, in: file, renaming: old) { throw refusal }
+            for at in TimelineBeats.times(in: file) {
+                guard case .beat(let beat, let offset)? = TimelineTime(file.value(at: at)), beat == old else { continue }
+                try file.set(TimelineTime.beat(name, offset: offset).written, at: at)
+            }
+            try Renaming.carry(old, to: name, in: &file, shots: true)
+            try file.renameEverywhere(at: address(old), to: name)
+        }
+        return .success((edit, name))
+    }
+
+    // MARK: adding, removing, splitting
+
+    /// Add Shot: a silent shot after `after`, or after the last, of the kind the shoot draws by default (`camera`, or
+    /// `scene` where there is no camera), adding three seconds. In a file with no shots it is the first: it runs to
+    /// the words' end where the scene has words (`hasWords`) or writes `end`, and so says no `length`, and adds its
+    /// three seconds otherwise. Answers with the name to select.
+    public static func add(after: String?, hasWords: Bool, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        let shots = names(in: file)
+        if let after, !shots.contains(after) { return .failure(missing(after)) }
+        let name = freshName(in: file)
+        let voiceOver = file.value(at: "breakdown.shoot") as? String == Breakdown.Shoot.voiceOver.rawValue
+        var pairs: [(String, Any)] = [("kind", (voiceOver ? Breakdown.Kind.scene : .camera).rawValue)]
+        let runsToEnd = shots.isEmpty && (hasWords || file.value(at: "end") != nil)
+        if !runsToEnd { pairs.append(("length", newLength)) }
+        let before = after ?? shots.last
+        let edit = Edit("Add Shot", needs: before.map { [address($0)] } ?? []) { file in
+            try file.insertTable(address(name), pairs: pairs, after: before.map(address))
+        }
+        return .success((edit, name))
+    }
+
+    /// How many sprites the shots named hold: their shapes.
+    public static func sprites(in shots: [String], of file: SceneFile) -> Int {
+        shots.reduce(0) { $0 + ((file.value(at: address($1) + "shape") as? [Any])?.count ?? 0) }
+    }
+
+    /// What Remove asks before it takes sprites with it, or nil where the shots hold none.
+    public static func question(removing shots: [String], in file: SceneFile) -> String? {
+        let n = sprites(in: shots, of: file)
+        guard n > 0, let first = shots.first else { return nil }
+        let sprites = n == 1 ? "the sprite" : "the \(n) sprites"
+        return shots.count == 1 ? "Remove “\(first)” and \(sprites) in it?" : "Remove \(shots.count) shots and \(sprites) in them?"
+    }
+
+    /// Remove Shot: each shot's whole section. Where the first shot goes, the shot that is first after it gives up
+    /// its cue, since the first shot starts at 0.
+    public static func remove(_ shots: [String], in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard !shots.isEmpty else { return .failure(Placing.Refusal(message: "Select a shot to remove")) }
+        if let gone = shots.first(where: { !has($0, in: file) }) { return .failure(missing(gone)) }
+        return .success(Edit(shots.count == 1 ? "Remove Shot" : "Remove Shots", needs: shots.map(address)) { file in
+            let first = names(in: file).first
+            for shot in shots { try file.removeTable(at: address(shot)) }
+            if let first, shots.contains(first), let next = names(in: file).first {
+                for key in cueKeys where file.value(at: address(next) + key) != nil { try file.remove(at: address(next) + key) }
+            }
+        })
+    }
+
+    /// The word a split at `time` starts its new shot on: the first of the lane that starts at or after it inside
+    /// `shot`. Refused where no word of the shot starts there, and where that word is the shot's first, since the
+    /// shot starts on it already.
+    public static func word(at time: Double, in shot: Breakdown.Shot, lane: NarrationLane?) -> Result<Int, Placing.Refusal> {
+        guard let lane else {
+            return .failure(Placing.Refusal(message: "A shot is split at a word of the Sound channel, and this scene has no words yet"))
+        }
+        let inside = lane.words.indices.filter { lane.words[$0].start >= shot.start - 1e-9 && lane.words[$0].start < shot.end - 1e-9 }
+        guard let word = inside.first(where: { lane.words[$0].start >= time - 1e-9 }) else {
+            return .failure(Placing.Refusal(message: "No word of `\(shot.name)` starts at or after the playhead"))
+        }
+        if word == inside.first {
+            return .failure(Placing.Refusal(message: "`\(shot.name)` starts on that word: move the playhead later in the shot"))
+        }
+        return .success(word)
+    }
+
+    /// Split Shot: a new shot after `shot`, of its kind, cued on word `word` of the lane and holding nothing; the
+    /// shot's things stay in its first half. Answers with the name to select.
+    public static func split(_ shot: String, atWord word: Int, lane: NarrationLane, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        guard has(shot, in: file) else { return .failure(missing(shot)) }
+        guard lane.words.indices.contains(word) else { return .failure(Placing.Refusal(message: "There is no word there")) }
+        guard let quote = lane.quote(of: word) else {
+            return .failure(Placing.Refusal(message: "“\(lane.words[word].text)” has no letters or digits for a shot to quote"))
+        }
+        let name = freshName(in: file)
+        let kind = (file.value(at: address(shot) + "kind") as? String) ?? Breakdown.Kind.scene.rawValue
+        var pairs: [(String, Any)] = [("kind", kind), ("cue", quote.cue)]
+        if let on = quote.on { pairs.append(("on", on)) }
+        if let nth = quote.nth { pairs.append(("nth", nth)) }
+        let edit = Edit("Split Shot", needs: [address(shot)]) { file in
+            try file.insertTable(address(name), pairs: pairs, after: address(shot))
+        }
+        return .success((edit, name))
+    }
+
+    // MARK: moving
+
+    /// Whether the shots named can move by `by` places, -1 up or 1 down: there are some, and none of them is at that
+    /// end of the list.
+    public static func canMove(_ shots: [String], by: Int, in file: SceneFile) -> Bool {
+        let order = names(in: file)
+        guard !shots.isEmpty, let edge = by < 0 ? order.first : order.last else { return false }
+        return shots.allSatisfy(order.contains) && !shots.contains(edge)
+    }
+
+    /// Move Shot Up, Move Shot Down: each shot named changes places with its neighbor, `by` -1 up or 1 down, and the
+    /// two exchange their start keys, so each place keeps its start. Several move together, each past the same
+    /// neighbor.
+    public static func move(_ shots: [String], by: Int, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        let up = by < 0
+        guard canMove(shots, by: by, in: file) else {
+            if let gone = shots.first(where: { !has($0, in: file) }) { return .failure(missing(gone)) }
+            return .failure(Placing.Refusal(message: up ? "The first shot cannot move up" : "The last shot cannot move down"))
+        }
+        return .success(Edit(up ? "Move Shot Up" : "Move Shot Down", needs: shots.map(address)) { file in
+            // In the list's order going up and against it going down, so each of a run moves past the same neighbor.
+            let order = names(in: file)
+            let moving = order.filter(shots.contains)
+            for shot in up ? moving : moving.reversed() {
+                let now = names(in: file)
+                guard let i = now.firstIndex(of: shot), now.indices.contains(i + (up ? -1 : 1)) else { continue }
+                try exchange(shot, with: now[i + (up ? -1 : 1)], before: up, in: &file)
+            }
+        })
+    }
+
+    /// `shot` moved before or after its neighbor `other`, and the two shots' start keys exchanged.
+    private static func exchange(_ shot: String, with other: String, before: Bool, in file: inout SceneFile) throws {
+        let a = address(shot), b = address(other)
+        let mine = startKeys.map { file.value(at: a + $0) }, theirs = startKeys.map { file.value(at: b + $0) }
+        if before { try file.moveTable(at: a, before: b) } else { try file.moveTable(at: a, after: b) }
+        for (i, key) in startKeys.enumerated() {
+            for (at, had, takes) in [(a, mine[i], theirs[i]), (b, theirs[i], mine[i])] {
+                if let takes {
+                    try file.set(takes, at: at + key)
+                } else if had != nil {
+                    try file.remove(at: at + key)
+                }
+            }
+        }
+    }
+}

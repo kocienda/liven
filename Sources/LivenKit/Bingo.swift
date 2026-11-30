@@ -407,8 +407,8 @@ public enum Bingo {
     /// is, whatever the things are called. A name is renamed whole, or by the part before its first `/` (a prop use's
     /// shape keeps its tail). The text is read by the evaluator's own tokenizer, so only a quoted name is touched; in
     /// a block, `block` reads each line only to its `#`, so a comment is never touched. A line that does not read is
-    /// left as it is.
-    public static func renamingQuoted(in text: String, block: Bool = false, _ renamed: (String) -> String?) -> String? {
+    /// left as it is. With `shots`, the names are shots', so the one `shot_length` reads is a name too.
+    public static func renamingQuoted(in text: String, block: Bool = false, shots: Bool = false, _ renamed: (String) -> String?) -> String? {
         func name(_ q: String) -> String? {
             if let new = renamed(q) { return new }
             guard let slash = q.firstIndex(of: "/"), let new = renamed(String(q[..<slash])) else { return nil }
@@ -433,7 +433,7 @@ public enum Bingo {
                 guard j >= 1, let reader = tokens[j - 1].name else { continue }
                 // A reader's first value is a name; a two-name reader's every quoted value is one.
                 let first = j == k - 1
-                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.outlineReaders.contains(reader)) && first) || Bingo.pairReaders.contains(reader),
+                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.outlineReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
                       let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true

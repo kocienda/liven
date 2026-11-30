@@ -78,18 +78,19 @@ public enum Dropping {
     /// the use will be written. `until`, `frames` and `still` are the scene as it is drawn now, as Insert takes
     /// them, and `motion` is what `motion(of:in:styles:)` says of the prop. `end` is written by Insert's rule where
     /// the file has none: nothing into a still the prop leaves one, the scene's length into a scene that moves, and
-    /// into a still the prop sets moving, 4 seconds or the prop's own length where that is longer.
+    /// into a still the prop sets moving, 4 seconds or the prop's own length where that is longer. The use goes into
+    /// `list`, the scene's own or a shot's, where `point` is in the shot's space and no `end` is written.
     public static func use(of name: String, at point: (x: Double, y: Double), in file: SceneFile, until: Double, frames: Int,
-                           still: Bool, motion: Double?) -> (Edit, SceneFile.Address) {
-        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
+                           still: Bool, motion: Double?, list: ShapeList = .root) -> (Edit, SceneFile.Address) {
+        let count = list.count(in: file)
         let keys: [(String, Any)] = [("prop", name), ("at", [Int(point.x.rounded()), Int(point.y.rounded())])]
         let end = still ? Inserting.end(until: max(4, motion ?? 0), frames: 2) : Inserting.end(until: until, frames: frames)
-        let stays = still && motion == nil
+        let stays = list.shot != nil || (still && motion == nil)
         let edit = Edit("Insert Cast Member") { file in
             if !stays, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            try file.append(keys, to: "shape")
+            try file.append(keys, to: list.address)
         }
-        return (edit, SceneFile.Address([.key("shape"), .index(count)]))
+        return (edit, list.entry(count))
     }
 
     /// The edit a dropped style makes: the Style pop-up's, naming the style by its bare name where it is in the
@@ -130,12 +131,13 @@ public enum Dropping {
     /// drawing's center) at a point of the frame, named "Import SVG"; the group's address, which the window selects;
     /// and the line to show. The group is named after the file, and a clipping outline's `id` after the group, so
     /// neither meets a name the scene has. `end` is written as Insert writes it, where the file has none and the
-    /// scene moves.
+    /// scene moves. In a shot's `list` the shapes and the group are the shot's, the point is in the shot's space and
+    /// no `end` is written.
     public static func use(ofDrawing drawing: URL, at point: (x: Double, y: Double), in file: SceneFile, until: Double, frames: Int,
-                           still: Bool) throws -> (Edit, SceneFile.Address, String) {
+                           still: Bool, list: ShapeList = .root) throws -> (Edit, SceneFile.Address, String) {
         let imported = try SVGImport(contentsOf: drawing)
-        let groups = Set(((file.value(at: "group") as? [String: Any]) ?? [:]).keys)
-        let ids = Set(((file.value(at: "shape") as? [[String: Any]]) ?? []).compactMap { $0["id"] as? String })
+        let groups = Set(list.groups(in: file))
+        let ids = Set(list.shapes(in: file).compactMap { $0["id"] as? String })
         let clips = Set(imported.entries.compactMap { e in e.first { $0.0 == "id" }?.1 as? String })
         // The group's name, and every clipping outline's `id` made from it, each a name the scene does not have.
         var taken = groups.union(ids)
@@ -154,13 +156,19 @@ public enum Dropping {
         }
         let at = [Int(point.x.rounded()), Int(point.y.rounded())]
         let end = Inserting.end(until: until, frames: frames)
+        let stays = still || list.shot != nil
         let edit = Edit("Import SVG") { file in
-            if !still, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            for e in entries { try file.append(e, to: "shape") }
+            if !stays, file.value(at: "end") == nil { try file.set(end, at: "end") }
+            for e in entries { try file.append(e, to: list.address) }
+            // A shot's group is written with the shot, after everything it holds, so its section stays in one piece.
+            if let shot = list.shot {
+                try file.insertTable(list.group(group), pairs: [("at", at)], after: SceneFile.Address([.key("shot"), .key(shot)]))
+                return
+            }
             let text = file.text
             try file.setText(text + (text.hasSuffix("\n") ? "\n" : "\n\n") + "[group.\(group)]\nat = [\(at[0]), \(at[1])]\n")
         }
-        return (edit, SceneFile.Address([.key("group"), .key(group)]), report(of: imported, from: drawing, as: "the group `\(group)`"))
+        return (edit, list.group(group), report(of: imported, from: drawing, as: "the group `\(group)`"))
     }
 
     /// What an SVG drawing dropped on a part of the Cast panel writes.
@@ -222,9 +230,10 @@ public enum Dropping {
     /// Picture", and where it will be written: Insert's picture, with its size from `pixels`, the image's width,
     /// standing where it was dropped. `until`, `frames` and `still` are the scene as it is drawn now.
     public static func use(ofPicture image: URL, pixels: Double?, at point: (x: Double, y: Double), in file: SceneFile, scene: URL,
-                           width: Double, height: Double, until: Double, frames: Int, still: Bool) -> (Edit, SceneFile.Address)? {
+                           width: Double, height: Double, until: Double, frames: Int, still: Bool, list: ShapeList = .root) -> (Edit, SceneFile.Address)? {
         let given = Inserting.Given(path: FieldValue.path(to: image, fromSceneAt: scene), pixels: pixels, at: point)
-        return Inserting.edit("picture", in: file, width: width, height: height, until: until, frames: frames, still: still, given: given)
+        return Inserting.edit("picture", in: file, width: width, height: height, until: until, frames: frames, still: still, given: given,
+                              list: list, center: list.shot == nil ? nil : point)
     }
 
     /// What a file dropped on a part of the Cast panel does.
@@ -264,8 +273,9 @@ public enum Dropping {
     /// The edit that adds one `text` shape set in the face named `font` at a point of the frame or its center, named
     /// "Insert Text", and where it will be written. `until`, `frames` and `still` are the scene as it is drawn now.
     public static func use(ofFont font: String, at point: (x: Double, y: Double)?, in file: SceneFile, width: Double, height: Double,
-                           until: Double, frames: Int, still: Bool) -> (Edit, SceneFile.Address)? {
-        Inserting.edit("text", in: file, width: width, height: height, until: until, frames: frames, still: still, given: Inserting.Given(font: font, at: point))
+                           until: Double, frames: Int, still: Bool, list: ShapeList = .root) -> (Edit, SceneFile.Address)? {
+        Inserting.edit("text", in: file, width: width, height: height, until: until, frames: frames, still: still, given: Inserting.Given(font: font, at: point),
+                       list: list, center: list.shot == nil ? nil : point)
     }
 
     /// The line the bar shows once a font file has joined a part: that it did, and the names its faces go by.

@@ -16,6 +16,29 @@ final class SceneLoadTests: XCTestCase {
         XCTAssertEqual(loaded.drawing.env.height, 1080)
     }
 
+    func testCardsDrawTheCamerasShotsAndLeaveTheOthersAsTheyAre() throws {
+        let url = package.appendingPathComponent("Examples/breakdown.liven")
+        let options = OpenOptions()
+        let plain = try SceneLoad.open(url, with: options).get().drawing
+        let carded = try SceneLoad.open(url, with: options, cards: true).get().drawing
+        let breakdown = try XCTUnwrap(plain.breakdown)
+        func pixels(_ drawing: Drawing, _ t: Double) throws -> Data {
+            try XCTUnwrap(try drawing.image(at: t, scale: 0.25, ground: true).dataProvider?.data as Data?)
+        }
+        // A second into `hello`, a camera shot: the card is drawn only where it is asked for.
+        let hello = breakdown.shots[1]
+        XCTAssertEqual(hello.kind, .camera)
+        XCTAssertNotEqual(try pixels(plain, hello.start + 1), try pixels(carded, hello.start + 1))
+        // A second into `open`, a scene shot, which has no camera to stand in for.
+        XCTAssertEqual(breakdown.shots[0].kind, .scene)
+        XCTAssertEqual(try pixels(plain, 1), try pixels(carded, 1))
+        // The file in hand drawn again answers the same way, and without the word it draws none.
+        let file = try SceneFile(contentsOf: url)
+        XCTAssertEqual(try pixels(try SceneLoad.draw(file, with: options, cards: true).get().drawing, hello.start + 1), try pixels(carded, hello.start + 1))
+        XCTAssertEqual(try pixels(try SceneLoad.draw(file, with: options).get().drawing, hello.start + 1), try pixels(plain, hello.start + 1))
+        XCTAssertEqual(try pixels(try SceneLoad.load(url).get().drawing, hello.start + 1), try pixels(plain, hello.start + 1))
+    }
+
     func testAJSONSceneOpensWithNoSceneFile() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("liven-app-\(UUID().uuidString).json")
         try Data(#"{"size": [200, 100], "end": 1, "shape": [{"kind": "rect", "color": "blue", "at": [100, 50], "size": [40, 40]}]}"#.utf8).write(to: url)

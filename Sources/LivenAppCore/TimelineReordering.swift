@@ -24,7 +24,8 @@ public enum TimelineReordering {
     /// sibling under the gap, or the sibling the gap closes, which may be a group open above it. Nil where the gap is
     /// outside the row's group, the row is locked, or the drop would leave it where it is.
     public static func place(of dragged: TimelineRow, at gap: Int, in rows: [TimelineRow]) -> Place? {
-        guard !dragged.locked, dragged.copy == nil, gap >= 0, gap <= rows.count else { return nil }
+        // A shot's row does not drag: the shots' order is the Breakdown's list's.
+        guard !dragged.locked, dragged.copy == nil, dragged.shot == nil, gap >= 0, gap <= rows.count else { return nil }
         let siblings = rows.filter { $0.parent == dragged.parent }.map(\.address)
         guard let mine = siblings.firstIndex(of: dragged.address) else { return nil }
         var found: Place?
@@ -47,8 +48,8 @@ public enum TimelineReordering {
         }
     }
 
-    /// The `[[shape]]` entries a row stands for, in the file's order: a shape's or a prop's use's own; a group's, every
-    /// shape in it at any depth. `rows` are all the rows, in their order.
+    /// The shape entries a row stands for, as places in their list, in the file's order: a shape's or a prop's use's
+    /// own; a group's, every shape in it at any depth. `rows` are all the rows, in their order.
     public static func entries(of row: TimelineRow, in rows: [TimelineRow]) -> [Int] {
         guard let i = rows.firstIndex(of: row) else { return [] }
         if let n = Arranging.entries([row.address]) { return n }
@@ -72,10 +73,15 @@ public enum TimelineReordering {
             return .failure(Placing.Refusal(message: "`\(dragged.address)` moves among the rows of its own group: its `in` puts it in another"))
         }
         let moving = entries(of: dragged, in: rows), by = entries(of: target, in: rows)
-        guard !moving.isEmpty, !by.isEmpty, let count = (file.value(at: "shape") as? [Any])?.count else {
+        // Draw order is an order within one list: the scene's own shapes, or one shot's.
+        guard let shapes = ShapeList.list(of: dragged.address), ShapeList.list(of: target.address) == shapes else {
+            return .failure(Placing.Refusal(message: Arranging.acrossShots))
+        }
+        guard !moving.isEmpty, !by.isEmpty, file.value(at: shapes.address) is [Any] else {
             let empty = moving.isEmpty ? dragged.address : target.address
             return .failure(Placing.Refusal(message: "`\(empty)` has no shapes in it, so it has no place in the draw order"))
         }
+        let count = shapes.count(in: file)
         // The order wanted: the dragged entries taken out, and put back together before the target's first entry,
         // or before the next sibling's first entry after the target, else after the target's last.
         let taken = Set(moving)
@@ -102,9 +108,9 @@ public enum TimelineReordering {
             steps.append((from, p))
             list.insert(list.remove(at: from), at: p)
         }
-        let after = Arranging.entries([dragged.address]) != nil ? Arranging.address(goal.firstIndex(of: moving[0])!) : dragged.address
+        let after = Arranging.entries([dragged.address]) != nil ? shapes.entry(goal.firstIndex(of: moving[0])!) : dragged.address
         let edit = Edit("Reorder", needs: [dragged.address]) { file in
-            for m in steps { try file.move(Arranging.address(m.from), to: m.to) }
+            for m in steps { try file.move(shapes.entry(m.from), to: m.to) }
         }
         return .success((edit, after))
     }

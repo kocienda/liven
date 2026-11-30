@@ -467,10 +467,10 @@ public enum Placing {
     /// say it, the template's.
     static func current(_ address: SceneFile.Address, _ file: SceneFile) -> Any? {
         if let v = file.value(at: address) { return v }
-        let s = address.steps
-        guard s.count > 2, s[0] == .key("shape"), case .index = s[1],
-              let like = file.value(at: SceneFile.Address(Array(s[0...1]) + [.key("like")])) as? String else { return nil }
-        return file.value(at: SceneFile.Address([.key("template"), .key(like)] + s[2...]))
+        // A shape of the scene's own list or of a shot's.
+        guard let (list, i, rest) = ShapeList.under(address), !rest.isEmpty,
+              let like = file.value(at: list.entry(i) + "like") as? String else { return nil }
+        return file.value(at: SceneFile.Address([.key("template"), .key(like)] + rest))
     }
 
     static func number(_ any: Any?) -> Double? {

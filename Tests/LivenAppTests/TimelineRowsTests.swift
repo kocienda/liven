@@ -212,6 +212,76 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(rows.last?.name, "phone")
     }
 
+    // MARK: A breakdown's shots
+
+    /// A shot is a row in no group, in the shots' order, whether it holds things, is a camera shot or is still empty.
+    func testABreakdownsRowsAreItsShotsInOrder() throws {
+        let url = package.appendingPathComponent("Examples/breakdown.liven")
+        let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let breakdown = try XCTUnwrap(scene.breakdown)
+        let file = try SceneFile(contentsOf: url)
+        let rows = TimelineRows.make(scene.schedule, file: file, breakdown: breakdown)
+        let top = rows.filter { $0.depth == 0 }
+        XCTAssertEqual(top.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
+        XCTAssertEqual(top.map(\.address.description), ["shot.open", "shot.hello", "shot.numbers", "shot.quiet", "shot.back", "shot.close"])
+        XCTAssertEqual(top.map { $0.shot?.number }, [1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(top.map { $0.shot?.kind }, [.scene, .camera, .split, .overlay, .camera, .scene])
+        XCTAssertEqual(top.map(\.shown), ["1 open", "2 hello", "3 numbers", "4 quiet", "5 back", "6 close"])
+        XCTAssertEqual(top.map(\.caption), ["scene", "camera", "split", "overlay", "camera", "scene"])
+        // Each stands for its shot's whole stretch.
+        XCTAssertEqual(top.map(\.arrives), breakdown.shots.map(\.start))
+        XCTAssertEqual(top.map(\.leaves), breakdown.shots.map(\.end))
+        // A camera shot's row is made from the shot alone: nothing on its lane and nothing under it.
+        for row in top where row.shot?.kind == .camera {
+            XCTAssertFalse(row.opens, row.name)
+            XCTAssertTrue(row.bars.isEmpty && row.gates.isEmpty, row.name)
+            XCTAssertNil(row.clock, row.name)
+        }
+        // A shot that holds things opens, and its clock, which the file does not write, has no handle to drag.
+        for row in top where row.shot?.kind != .camera {
+            XCTAssertTrue(row.opens, row.name)
+            XCTAssertEqual(row.clock?.hasHandle, false, row.name)
+        }
+        // A shot's things stand under it in the order its own list writes them, a group where its first shape is.
+        XCTAssertEqual(rows.map(\.address.description), [
+            "shot.open", "shot.open.shape[0]", "shot.open.shape[1]",
+            "shot.hello",
+            "shot.numbers", "shot.numbers.group.column", "shot.numbers.shape[0]", "shot.numbers.shape[1]", "shot.numbers.shape[2]",
+            "shot.quiet", "shot.quiet.shape[0]",
+            "shot.back",
+            "shot.close", "shot.close.shape[0]",
+        ])
+        XCTAssertEqual(rows.map(\.depth), [0, 1, 1, 0, 0, 1, 2, 2, 2, 0, 1, 0, 0, 1])
+        XCTAssertTrue(rows.filter { $0.depth > 0 }.allSatisfy { $0.shot == nil })
+        // A shot's row does not drag among the rows: the shots' order is the list's.
+        XCTAssertNil(TimelineReordering.place(of: top[2], at: 0, in: rows))
+    }
+
+    func testEveryShotsRowStartsClosedButTheChosenShots() throws {
+        let url = package.appendingPathComponent("Examples/breakdown.liven")
+        let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let rows = TimelineRows.make(scene.schedule, file: try SceneFile(contentsOf: url), breakdown: scene.breakdown)
+        let all: Set<SceneFile.Address> = ["shot.open", "shot.hello", "shot.numbers", "shot.quiet", "shot.back", "shot.close"]
+        XCTAssertEqual(TimelineRows.foldedAtFirst(rows), all)
+        XCTAssertEqual(TimelineRows.foldedAtFirst(rows, chosen: "numbers"), all.subtracting(["shot.numbers"]))
+        // Closed, the Score is one row a shot; with a shot chosen, its things show under it and no other's.
+        XCTAssertEqual(TimelineRows.visible(rows, closed: TimelineRows.foldedAtFirst(rows)).count, 6)
+        XCTAssertEqual(TimelineRows.visible(rows, closed: TimelineRows.foldedAtFirst(rows, chosen: "numbers")).count, 10)
+    }
+
+    /// With no breakdown the rows are what they were, and so are the rows that start closed.
+    func testWithNoBreakdownTheRowsAreUnchanged() throws {
+        let url = package.appendingPathComponent("Examples/chirp.toml")
+        let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        XCTAssertNil(scene.breakdown)
+        let file = try SceneFile(contentsOf: url)
+        let rows = TimelineRows.make(scene.schedule, file: file)
+        XCTAssertEqual(TimelineRows.make(scene.schedule, file: file, breakdown: nil), rows)
+        XCTAssertTrue(rows.allSatisfy { $0.shot == nil })
+        XCTAssertEqual(TimelineRows.foldedAtFirst(rows, chosen: "numbers"), TimelineRows.foldedAtFirst(rows))
+        XCTAssertEqual(rows.map(\.shown), rows.map(\.name))
+    }
+
     /// A thing worked out in each frame says which keys after its name, and each copy of it says the same.
     func testARowCarriesItsFrameKeys() throws {
         let rows = try rows("end = 2\n\n[[shape]]\nkind = \"disc\"\nid = \"spark\"\nsize = 10\neach = 2\nat = \"= [100 + 100 * i, 100]\"\nframe = { tilt = \"= t * 90\", at = \"= pose + [t, 0]\" }\n\n[[shape]]\nkind = \"disc\"\nsize = 10\nat = [0, 0]\n")

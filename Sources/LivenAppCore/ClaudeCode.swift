@@ -108,6 +108,7 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) style)")
             allowed.append("Bash(\(checker.path) style *)")
             allowed.append("Bash(\(checker.path) words *)")
+            allowed.append("Bash(\(checker.path) breakdown *)")
             if let take { allowed.append(takeRule(checker: checker, library: take.library, scene: take.scene)) }
         }
         for rule in scene where !allowed.contains(rule) { allowed.append(rule) }
@@ -225,6 +226,11 @@ public enum ClaudeCode {
         lines.append(scripting)
         lines.append(behaving)
         lines.append(treating(treatment: "write that file and nothing else", script: "write the scene's script"))
+        lines.append(breakingDown)
+        // A still is drawn only where there is a folder to draw it into, so only there is its `--cards` told.
+        lines.append(checker.map { shotWorking(listing: "`\($0.path) breakdown \(scene.path)` prints the shots",
+                                               cards: pictures == nil ? nil : "add `--cards` to `\($0.path) still` to draw the camera's cards as the Stage does") }
+                     ?? shotWorking(listing: shotsListed, cards: cardsDrawn))
         if checker != nil { lines.append(editing) }
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
@@ -486,6 +492,29 @@ public enum ClaudeCode {
     /// and a prompt sent while one is chosen names it.
     public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the app's State control and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
 
+    /// How a script is broken down into shots: what a breakdown writes and the house rules for choosing each shot's
+    /// kind and where it cuts. The format itself is in the reference; this is what to choose.
+    public static let breakingDown = "A breakdown holds a whole video in the scene file: `[breakdown]` and one `[shot.<name>]` a shot, in the script's order. Each shot has a `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on, never a time typed in; a shot with no spoken words gives a `length` instead. A shot's name is a short lowercase word, or a few joined by hyphens. Where a message carries the breakdown's `about`, that is this video's own line, and it comes before the house rules. The house rules for breaking a script down: \(shotRules.joined(separator: " "))"
+
+    /// The house rules of a breakdown, one sentence each.
+    public static let shotRules = [
+        "A named thing, number or process gets a `scene`.",
+        "Opinion, story and transitions stay on `camera`.",
+        "A list or comparison talked through gets a `split`.",
+        "A title or a name over the speaker gets an `overlay`.",
+        "No cut inside a sentence, and no shot under about three seconds.",
+    ]
+
+    /// How a thing is drawn in a shot, with each connection's own words for how the shots are listed and how the
+    /// camera's cards are seen, where it has a way to see them.
+    public static func shotWorking(listing: String, cards: String?) -> String {
+        "In a breakdown every thing is drawn inside a shot's own table, as `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, never as a `[[shape]]` of the scene. A shot runs on its own time: 0 is its marker, where it starts, and `cut` is its end, so time a thing from 0 and nothing past `cut`. A `split` shot's things are placed in its half's own space, whose corner is the half's top left and whose width is half the frame's. A name is bare inside its shot and `<shot>/<name>` from outside it. A `camera` shot draws nothing. To see the shots, \(listing)\(cards.map { "; to see a shot as it will sit with the speaker, \($0)" } ?? "")."
+    }
+
+    /// How the shots are listed and the cards seen where there is no command to run.
+    public static let shotsListed = "the shots are listed with each message"
+    public static let cardsDrawn = "`draw_frame` draws the camera's cards as the Stage does"
+
     /// How the AI is told of a scene's `refer`, the same through either connection: the files a series shares, the
     /// castings they give, `take`, and that a referred file is read and never changed.
     public static let referring = "A scene's top-level `refer` names other scene files it shares with the rest of its series; they give it their size, rate, style, physics, templates, data, cells and `bingo` block below its own values. A `[template.<name>]` holding `prop` is a casting: a person or thing of the series. To put one a casting names on the Stage, write a `[[shape]]` with `like = \"<name>\"` and its own `at`, and a `with` of only what this scene changes, before casting anyone anew. To use a group or a shape a referred file draws, write a `[[shape]]` with `take = \"<name>\"` and its `at`. Never change a file the scene refers to, since other scenes read it too: to change what it gives, write the scene's own value over it in the scene."
@@ -581,7 +610,7 @@ public enum ClaudeCode {
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String, fonts: String = "") -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the ones built in, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colors among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `default`. `\(checker.path) words \(scene.path)` prints the scene's narration as lines with their times, and `\(checker.path) words \(scene.path) --find \"<phrase>\"` each place a phrase is spoken, with its time and its line. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the ones built in, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colors among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `default`. `\(checker.path) words \(scene.path)` prints the scene's narration as lines with their times, and `\(checker.path) words \(scene.path) --find \"<phrase>\"` each place a phrase is spoken, with its time and its line. `\(checker.path) breakdown \(scene.path)` prints a breakdown's shots, one line each with its kind, its span and its note. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames

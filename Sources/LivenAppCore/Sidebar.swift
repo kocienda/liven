@@ -1,19 +1,40 @@
 // The sidebar down a document window's left, the full height: the assistant, which is the transcript, the status bar
-// and the prompt entry, and the Cast, its second tab. Whether it shows and which tab are kept for every window and
-// the next launch, and so are the assistant's text sizes and the face the prompt is typed in, which Settings ▸
+// and the prompt entry, the Cast, its second tab, and the Breakdown, its third, a scene's shots in order. Whether it
+// shows and which tab are kept for every window and the next launch, and so are the assistant's text sizes and the face the prompt is typed in, which Settings ▸
 // Assistant sets. How wide it was dragged is kept by its own window alone.
 import Underling
 import Foundation
 
-/// The sidebar's two tabs, in the order its segmented control shows them.
+/// The sidebar's tabs, in the order its segmented control shows them. The Breakdown is last, so the tab a user's
+/// settings kept as a number is the tab it was.
 public enum SidebarTab: Int, CaseIterable {
-    case assistant, cast
+    case assistant, cast, breakdown
 
     public var title: String {
         switch self {
         case .assistant: return "Assistant"
         case .cast: return "Cast"
+        case .breakdown: return "Breakdown"
         }
+    }
+
+    /// The key View's item for it takes, with Option and Command.
+    public var key: String {
+        switch self {
+        case .assistant: return "k"
+        case .cast: return "l"
+        case .breakdown: return "b"
+        }
+    }
+
+    /// The tabs a window shows: a cast member's has no Breakdown, since a cast member has no shots.
+    public static func shown(prop: Bool) -> [SidebarTab] {
+        prop ? [.assistant, .cast] : allCases
+    }
+
+    /// The tab a window shows for the one the settings keep: the assistant where the window does not show that one.
+    public func shown(prop: Bool) -> SidebarTab {
+        SidebarTab.shown(prop: prop).contains(self) ? self : .assistant
     }
 }
 

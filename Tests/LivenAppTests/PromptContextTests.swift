@@ -5,6 +5,55 @@ import LivenKit
 import XCTest
 
 final class PromptContextTests: XCTestCase {
+    /// A breakdown's prompt carries its shots: with one chosen, that it is the shot worked in, with its kind, its
+    /// span in the video's seconds and its words, then every shot's line, the video's own line and the line on the
+    /// two clocks; with none chosen, the shots alone; and a scene with no shots carries nothing of them.
+    func testABreakdownsPromptCarriesItsShotsAndTheOneWorkedIn() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let scene = package.appendingPathComponent("Examples/breakdown.liven")
+        var breakdown = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
+        breakdown.about = " Mostly to camera. "
+        let words = try NarrationWords.read(FolderExport.wordsFile(for: scene))
+        let numbers = try XCTUnwrap(breakdown.shots.first { $0.name == "numbers" })
+
+        let list = ShotList(breakdown, chosen: "numbers", narration: words)
+        XCTAssertEqual(list.chosen, "numbers")
+        XCTAssertTrue(list.hasGaps)
+        let spoken = words.words[try XCTUnwrap(numbers.words)].map(\.text).joined(separator: " ")
+        XCTAssertEqual(list.chosenWords, spoken)
+        let text = list.text
+        XCTAssertTrue(text.hasPrefix("You are working in shot `numbers` (`split`), from \(NarrationWords.time(numbers.start)) to \(NarrationWords.time(numbers.end)) of the video: \(numbers.note ?? "")"))
+        XCTAssertTrue(text.contains("\(numbers.note ?? ""). \"This shot\" in the request means it"), "the note is closed before the next sentence")
+        XCTAssertTrue(text.contains("The words spoken in it: \"\(spoken)\""))
+        XCTAssertTrue(text.contains("The scene is a breakdown, shot to camera, of 6 shots:"))
+        for shot in breakdown.shots {
+            XCTAssertTrue(text.contains("\n\(shot.number). `\(shot.name)` (\(shot.kind.rawValue)): \(shot.note ?? "")"), shot.name)
+        }
+        XCTAssertTrue(text.contains("This video's own line, which comes before the house rules: Mostly to camera."))
+        XCTAssertTrue(text.contains("The narration's times above are the take's."))
+
+        // A shot that adds its own time says no words.
+        XCTAssertTrue(ShotList(breakdown, chosen: "open", narration: words).text.contains("No words are spoken in it."))
+        // With none chosen, or a name that is no shot, the shots are listed and none is worked in.
+        for chosen in [nil, "gone"] as [String?] {
+            let plain = ShotList(breakdown, chosen: chosen, narration: words)
+            XCTAssertNil(plain.chosen)
+            XCTAssertTrue(plain.text.hasPrefix("The scene is a breakdown, shot to camera, of 6 shots:\n1. `open` (scene)"))
+            XCTAssertFalse(plain.text.contains("You are working in"))
+        }
+        // The shots follow the narration's lines, and a scene with no shots says what it always did.
+        let narration = NarrationList(words, name: "breakdown.words.json")
+        let with = PromptContext(time: 1, narration: narration, shots: list).lines()
+        let without = PromptContext(time: 1, narration: narration).lines()
+        XCTAssertEqual(with, without + [text])
+        // A long shot's words are cut.
+        let many = NarrationWords(words: (0..<(ShotList.wordLimit + 30)).map { NarrationWords.Word("w\($0)", Double($0), Double($0) + 0.5) })
+        var long = breakdown
+        long.shots[1].words = 0..<many.words.count
+        let cut = ShotList(long, chosen: long.shots[1].name, narration: many).chosenWords
+        XCTAssertTrue(cut.hasPrefix("w0 w1 ") && cut.hasSuffix("w\(ShotList.wordLimit - 1) …"))
+    }
+
     func testTheContextSaysThePlayheadAndTheSelection() {
         let none = PromptContext(time: 2.5)
         XCTAssertEqual(none.lines(), ["The playhead is at 2.5 s.", "Nothing is selected on the Stage."])

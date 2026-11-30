@@ -3,7 +3,9 @@
 // on. A beat dragged on the ruler snaps to the words' starts; carried down onto a word on the lane, it is written as a
 // cue of that word,
 // quoting as few words as say it once (`cue`, with `on` for a word inside the quote, or `nth` where no short quote is
-// said once); a cued beat dropped on no word stays as it was, since its time is its word's.
+// said once); a cued beat dropped on no word stays as it was, since its time is its word's. The words stand at the
+// video's times, which in a breakdown whose shots add time are later than the take's (`TakeMap`), and each shot that
+// starts on a cue is tied to its word as a cued beat is.
 import Foundation
 import LivenKit
 import Underling
@@ -21,16 +23,18 @@ public struct NarrationLane: Equatable {
     }
 
     /// A beat that quotes the narration, by name, the place of the word it lands on, and whether on the word's end,
-    /// as `edge = "end"` says, rather than its start.
+    /// as `edge = "end"` says, rather than its start; or a shot that starts on a cue, by its name, marked `shot`.
     public struct Tie: Equatable {
         public var beat: String
         public var word: Int
         public var atEnd: Bool
+        public var shot: Bool
 
-        public init(beat: String, word: Int, atEnd: Bool = false) {
+        public init(beat: String, word: Int, atEnd: Bool = false, shot: Bool = false) {
             self.beat = beat
             self.word = word
             self.atEnd = atEnd
+            self.shot = shot
         }
     }
 
@@ -45,18 +49,32 @@ public struct NarrationLane: Equatable {
         self.take = take
     }
 
-    /// The lane of the scene at `scene`, whose text is `file`'s: nil where it has no words file that reads.
-    public static func read(scene: URL, file: SceneFile?) -> NarrationLane? {
+    /// The lane of the scene at `scene`, whose text is `file`'s: nil where it has no words file that reads. Each
+    /// word stands at the video's time `map` gives its take's.
+    public static func read(scene: URL, file: SceneFile?, map: TakeMap = TakeMap(nil)) -> NarrationLane? {
         let block = NarrationBlock.read(scene: scene, sceneText: file?.text)
         guard let narration = block.narration else { return nil }
         let marks = NarrationBlock.beats(on: narration, sceneText: file?.text)
-        let ties = marks.flatMap { word, beats in
+        var ties = marks.flatMap { word, beats in
             beats.map { name in
                 let edge = (file?.value(at: TimelineBeats.address(name)) as? [String: Any])?["edge"] as? String
                 return Tie(beat: name, word: word, atEnd: edge == "end")
             }
-        }.sorted { ($0.word, $0.beat) < ($1.word, $1.beat) }
-        return NarrationLane(words: narration.words.map { Word(text: $0.text, start: $0.start, end: $0.end, heard: $0.heard) },
+        }
+        // Each shot that starts on a cue, tied to the word it lands on; a cue that lands nowhere makes no tie.
+        let spoken = NarrationWords(words: narration.words.map { NarrationWords.Word($0.text, $0.start, $0.end) })
+        for name in file?.keys(at: "shot") ?? [] {
+            guard let shot = file?.value(at: TimelineShots.address(name)) as? [String: Any], shot["cue"] != nil else { continue }
+            let cue = shot.filter { ["cue", "on", "edge", "nth"].contains($0.key) }
+            guard let word = try? spoken.landing(ofBeat: name, cue: cue) else { continue }
+            ties.append(Tie(beat: name, word: word, atEnd: cue["edge"] as? String == "end", shot: true))
+        }
+        ties.sort { ($0.word, $0.beat) < ($1.word, $1.beat) }
+        let words = narration.words.map {
+            // A word ends before time a shot adds at its end, and never before it starts.
+            Word(text: $0.text, start: map.video(take: $0.start), end: max(map.video(take: $0.start), map.video(takeEnd: $0.end)), heard: $0.heard)
+        }
+        return NarrationLane(words: words,
                              ties: ties, take: block.take)
     }
 
