@@ -4592,6 +4592,38 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   own file is never changed by the job; the members are used in the scene
   afterward, by hand or by a sentence. It is not offered in a cast member's
   window.
+
+  A script may say its own cast in HTML comments, which the narration never
+  speaks and a rendered script never shows. A comment that begins with the
+  word `cast` or `not cast` is an annotation; any other is left alone.
+
+  | Written | Means |
+  |---|---|
+  | `<!-- cast: crow, fence-post -->` | These are members, named exactly as written |
+  | `<!-- cast: red-bicycle = a child's bike with a basket -->` | A note on how to draw it |
+  | `<!-- cast: maya as woman-2 -->` | Use the member the cast already has; nothing is drawn |
+  | `<!-- not cast: sun, hills -->` | Leave these out though the script names them |
+  | `<!-- cast only -->` | The list is the annotations alone; nothing is inferred |
+
+  Names are separated by commas; a note runs from its `=` to the end of
+  the comment, commas and all, so a noted member is the last of its
+  comment. A name is a member's name as the cast spells one, lowercase
+  words joined by hyphens, and may be annotated on any number of lines,
+  beside the line the thing appears in. A comment inside a fenced code
+  block is not a comment, as the narration reads it. The app reads the
+  annotations before anything is sent and looks each name, or each `as`
+  member, up in the Internal, External and Built-In Cast in that order,
+  the first part that has it the one said; the prompt then carries a fixed
+  list, each member as written, in the cast with its part or missing, with
+  its note, each `as` with the member it is drawn as and each name left
+  out, which the assistant keeps unchanged, adding what else it finds in
+  the script, or nothing under `cast only`. The script still goes whole,
+  its comments in place. A wrong annotation sends nothing: a `cast` comment
+  of no form, a name not spelled as a member's (`Red Bicycle` is refused,
+  never respelled), an `as` naming a member no part has, a name both cast
+  and not cast, or one name given two notes or two `as` members. Every
+  problem is said at once, each with its line. A script with no annotation
+  sends the prompt as it always was.
 - **Make Treatment from Reference.** File, "Make Treatment from
   Reference…", beside Make Cast for Script… and hidden where it is, asks
   for an image or a movie and reads it with no model, the reading's lines
@@ -4612,8 +4644,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   marks as to be made, first, one at a time, as Make Cast for Script…
   makes them; then, where the reference has speech, the treatment's words
   as the scene's script, `<scene>.script.md`, named in `[narration]` with
-  the reference's measured rate, and the scene shot by shot, its things
-  timed to markers that quote those words; with no speech, a marker at
+  the reference's measured rate and written with the treatment's casting
+  as cast annotations, beside the line that first speaks of each role:
+  `cast: <role> as <member>` for a role cast as a member the cast has,
+  `cast: <member> = <note>` for one made for the scene, the note what it
+  is in the story and never how the reference drew it, and `cast only` at
+  the end where the casting covers every role, so Make Cast for Script…
+  run later lists the same members by the same names; and the scene shot
+  by shot, its things timed to markers that quote those words; with no
+  speech, a marker at
   each shot's start. The reference's sound is never copied beside the
   scene or named as its take, so the scene is narrated later by its own
   take, which moves every quoted marker. The app, never the assistant,

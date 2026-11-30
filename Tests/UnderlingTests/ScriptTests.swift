@@ -48,4 +48,42 @@ final class ScriptTests: XCTestCase {
         XCTAssertEqual(spoken.words, ["It", "draws—", "then", "it", "stops.", "#1", "hit|", "maybe"])
         XCTAssertEqual(spoken.linesLeftOut, 0)
     }
+
+    func testCommentsAreReadWithTheLineEachStartsOn() {
+        let script = """
+        # Heading <!-- in a heading -->
+        The crow lands. <!-- cast: crow --> It looks <!-- second -->round.
+        <!-- cast: red-bicycle = a child's bike,
+
+        with a basket -->
+        ```
+        <!-- in a fence, not a comment -->
+        ```
+        ~~~
+        <!-- nor here -->
+        ~~~
+        <!-- ``` a fence mark inside a comment
+        opens no fence -->
+        Done. <!-- left open
+        to the end
+        """
+        XCTAssertEqual(Narration.comments(script: script), [
+            .init(text: " in a heading ", line: 1),
+            .init(text: " cast: crow ", line: 2),
+            .init(text: " second ", line: 2),
+            .init(text: " cast: red-bicycle = a child's bike,\n\nwith a basket ", line: 3),
+            .init(text: " ``` a fence mark inside a comment\nopens no fence ", line: 12),
+            .init(text: " left open\nto the end", line: 14),
+        ])
+    }
+
+    func testTheCommentsAndTheSpokenWordsAgree() {
+        // The words around each comment are spoken and nothing inside one is; a blank line inside a comment is a blank
+        // line, not one left out.
+        let script = "One <!-- a -->two\n<!-- b\n\nc -->\nthree"
+        XCTAssertEqual(Narration.spoken(script: script).words, ["One", "two", "three"])
+        XCTAssertEqual(Narration.spoken(script: script).linesLeftOut, 2)
+        XCTAssertEqual(Narration.comments(script: script).map(\.text), [" a ", " b\n\nc "])
+        XCTAssertTrue(Narration.comments(script: "No comment here.\n```\n<!-- x -->\n```").isEmpty)
+    }
 }

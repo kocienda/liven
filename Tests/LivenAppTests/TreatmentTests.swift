@@ -76,6 +76,7 @@ final class TreatmentTests: XCTestCase {
         XCTAssertTrue(told.contains("When I confirm the treatment"))
         XCTAssertTrue(told.contains("in `props/`, one at a time"))
         XCTAssertTrue(told.contains("as the scene's script, `ad.script.md` beside the scene, and name it in the scene's `[narration]` as `script`, with `rate = 143`"))
+        XCTAssertTrue(told.contains("the rate the reference is spoken at. " + ClaudeCode.annotatingScript))
         XCTAssertTrue(told.contains("Liven makes the words file from them"))
         XCTAssertTrue(told.contains("never write the words file"))
         XCTAssertTrue(told.contains("Never copy the reference's sound beside the scene and never name it as the scene's `audio`"))
@@ -91,6 +92,7 @@ final class TreatmentTests: XCTestCase {
         XCTAssertTrue(told.contains("- Shot 2, 2 s to 5 s, `shot-2.png`; no words spoken."))
         XCTAssertFalse(told.contains("[narration]"))
         XCTAssertFalse(told.contains("script.md"))
+        XCTAssertFalse(told.contains("`cast:` annotations"), "a silent reference writes no script, so no annotations")
         XCTAssertTrue(told.contains("give each shot a marker in `[beats]` at the time it starts in the treatment"))
         XCTAssertTrue(told.contains("write the treatment and stop"))
     }
@@ -196,6 +198,25 @@ final class TreatmentTests: XCTestCase {
         XCTAssertTrue(said.contains("Asked for a treatment, T and stop"))
         XCTAssertTrue(said.contains("Liven makes the words file from them"))
         XCTAssertTrue(said.contains("never copied beside the scene or named as its `audio`"))
+        XCTAssertTrue(said.contains("so name the script before any marker quotes it. " + ClaudeCode.annotatingScript))
+        let tool = try? XCTUnwrap(AnthropicAPI.tools.first { $0["name"] as? String == "write_script" })
+        XCTAssertTrue((tool?["description"] as? String)?.hasSuffix(ClaudeCode.annotatingScript) == true)
+        let text = ((tool?["input_schema"] as? [String: Any])?["properties"] as? [String: [String: String]])?["text"]?["description"]
+        XCTAssertEqual(text, "The whole script: the words to be spoken, as prose, with the cast annotations in HTML comments.")
+    }
+
+    /// A script written as the treatment's casting is told to be is one Make Cast for Script… reads: a role cast as a
+    /// member the cast has, one made with its note, and `cast only`.
+    func testAnAnnotatedScriptFromATreatmentIsReadBack() throws {
+        let script = "Meet Pip. <!-- cast: pip as man-1 -->\nHe drives the van. <!-- cast: delivery-van = the van Pip drives his round in -->\nHe delivers.\n<!-- cast only -->\n"
+        let cast = CastList([.init(name: "man-1", kind: .prop, part: .builtIn)])
+        let read = try CastForScript.annotations(in: script, cast: cast)
+        XCTAssertEqual(read.members, [
+            .init(name: "pip", uses: "man-1", part: .builtIn, line: 1),
+            .init(name: "delivery-van", note: "the van Pip drives his round in", line: 2),
+        ])
+        XCTAssertTrue(read.only)
+        XCTAssertEqual(Narration.spoken(script: script).words, ["Meet", "Pip.", "He", "drives", "the", "van.", "He", "delivers."])
     }
 
     /// The API writes the treatment and the script beside the scene through its two tools; the script, once the scene

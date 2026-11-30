@@ -1904,10 +1904,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Make Cast for Script…: one prepared prompt sent in this scene's own conversation, over the scene's script or
     /// narration, or over a text file chosen here when it has neither, which changes nothing in its `[narration]`.
     /// The assistant lists what the script names and draws the missing members only once the list is confirmed.
+    /// The cast annotations in the script are read against the cast first, and a script with a wrong one is sent
+    /// nowhere: its problems are said, each with its line.
     @objc func makeCastForScript(_ sender: Any?) {
         guard !doc.isProp, let scene = doc.fileURL, let window else { return }
+        let cast = CastList.read(scene: scene, library: Settings().library, styles: Settings().stylesFolder)
+        func send(_ script: CastForScript.Script) throws {
+            sendPrompt(CastForScript.prompt(script, annotations: try CastForScript.annotations(in: script.text, cast: cast)))
+        }
         do {
-            if let script = try CastForScript.script(for: scene) { return sendPrompt(CastForScript.prompt(script)) }
+            if let script = try CastForScript.script(for: scene) { return try send(script) }
         } catch {
             return say("\(error)")
         }
@@ -1917,7 +1923,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         panel.canChooseDirectories = false
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let file = panel.url else { return }
-            do { self.sendPrompt(CastForScript.prompt(try CastForScript.script(chosen: file))) } catch { self.say("\(error)") }
+            do { try send(try CastForScript.script(chosen: file)) } catch { self.say("\(error)") }
         }
     }
 

@@ -70,4 +70,118 @@ final class CastForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("Never change the scene's own file in this job"))
         XCTAssertEqual(CastForScript.title, "Make Cast for Script…")
     }
+
+    /// A cast with `crow` in two parts, `woman-2` built in and `post` in the External Cast.
+    private let cast = CastList([
+        .init(name: "crow", kind: .prop, part: .builtIn),
+        .init(name: "crow", kind: .prop, part: .shared),
+        .init(name: "woman-2", kind: .prop, part: .builtIn),
+        .init(name: "post", kind: .prop, part: .shared),
+    ])
+
+    /// The five forms are read from a script's comments, each name looked up in the cast's parts in the order
+    /// Internal, External, Built-In; other comments, and comments in a fence, are passed over.
+    func testTheFiveFormsAreReadAndLookedUp() throws {
+        let script = """
+        # Morning <!-- cast only -->
+        A crow lands on a post. <!-- cast: crow, post -->
+        Maya rides by on her bike. <!-- cast: maya as woman-2 -->
+        <!-- cast: red-bicycle = a child's bike, with a basket
+        on the front -->
+        The sun comes up over the hills. <!-- not cast: sun, hills -->
+        <!-- a note to myself, not cast -->
+        <!-- castle walls to come -->
+        ```
+        <!-- cast: in-a-fence -->
+        ```
+        The crow again. <!-- cast: crow -->
+        """
+        let annotations = try CastForScript.annotations(in: script, cast: cast)
+        XCTAssertEqual(annotations.members, [
+            .init(name: "crow", part: .shared, line: 2),
+            .init(name: "post", part: .shared, line: 2),
+            .init(name: "maya", uses: "woman-2", part: .builtIn, line: 3),
+            .init(name: "red-bicycle", note: "a child's bike, with a basket\non the front", line: 4),
+        ])
+        XCTAssertEqual(annotations.leftOut, [.init(name: "sun", line: 6), .init(name: "hills", line: 6)])
+        XCTAssertTrue(annotations.only)
+        XCTAssertFalse(annotations.isEmpty)
+    }
+
+    /// A script with no annotation says nothing of its cast.
+    func testAScriptWithNoAnnotationIsEmpty() throws {
+        XCTAssertTrue(try CastForScript.annotations(in: "A crow. <!-- tighten this -->\nThe end.", cast: cast).isEmpty)
+        XCTAssertTrue(try CastForScript.annotations(in: "The owl waits.\nDawn comes.", cast: cast).isEmpty)
+    }
+
+    /// Every problem is found in one pass, each with its line, and a name is refused rather than respelled.
+    func testEveryProblemIsFoundWithItsLine() {
+        let script = """
+        <!-- cast crow -->
+        <!-- cast: Red Bicycle -->
+        <!-- cast: maya as nobody -->
+        <!-- cast: dog --> and <!-- not cast: dog -->
+        <!-- cast: bike = red --> <!-- cast: bike = blue -->
+        <!-- cast: kid as woman-2 --> <!-- cast: kid as crow -->
+        <!-- cast: , post -->
+        <!-- not cast: sun = bright -->
+        <!-- not castable -->
+        <!-- cast: -->
+        """
+        XCTAssertThrowsError(try CastForScript.annotations(in: script, cast: cast)) { error in
+            let problems = (error as? CastForScript.AnnotationProblems)?.problems ?? []
+            XCTAssertEqual(problems.map(\.line), [1, 2, 3, 4, 5, 6, 7, 8, 10])
+            XCTAssertTrue(problems[1].text.contains("`Red Bicycle` is not written as a member's name"))
+            XCTAssertTrue(problems[2].text.contains("no part of the cast has a member `nobody`"))
+            XCTAssertTrue(problems[3].text.contains("`dog` is both cast and not cast"))
+            XCTAssertTrue(problems[4].text.contains("`bike` is given two notes"))
+            XCTAssertTrue(problems[5].text.contains("`kid` is cast as both `woman-2` and `crow`"))
+            let said = String(describing: error)
+            XCTAssertTrue(said.hasPrefix("The script's cast annotations have 9 problems, so nothing was sent:"))
+            XCTAssertTrue(said.contains("line 2: `Red Bicycle`"))
+        }
+    }
+
+    /// An `as` naming a member no part has is reported on the line the `as` is written on, not the line the name was
+    /// first cast on.
+    func testAnUnknownAsIsReportedOnItsOwnLine() {
+        let script = "Maya waves. <!-- cast: maya -->\nShe rides off. <!-- cast: maya as nobody -->"
+        XCTAssertThrowsError(try CastForScript.annotations(in: script, cast: cast)) { error in
+            XCTAssertEqual((error as? CastForScript.AnnotationProblems)?.problems.map(\.line), [2])
+        }
+    }
+
+    /// A script that says its cast sends the fixed list beside the script, whole with its comments; the assistant
+    /// keeps the list and adds what else it finds, or nothing under `cast only`.
+    func testAnAnnotatedScriptSendsItsFixedList() throws {
+        let text = """
+        A crow lands. <!-- cast: crow, maya as woman-2 -->
+        <!-- cast: red-bicycle = a child's bike,
+        with a basket -->
+        The sun rises. <!-- not cast: sun -->
+        """
+        let script = CastForScript.Script(text: text, source: .narration("talk.md"))
+        let annotations = try CastForScript.annotations(in: text, cast: cast)
+        let told = CastForScript.prompt(script, annotations: annotations)
+        XCTAssertTrue(told.contains("Carry these members into your list unchanged"))
+        XCTAssertTrue(told.contains("- `crow`: in the cast, External Cast\n- `maya`: drawn as `woman-2`, in the cast, Built-In Cast; nothing to draw\n- `red-bicycle`: missing; note: a child's bike, with a basket"))
+        XCTAssertTrue(told.contains("list none of these: `sun`."))
+        XCTAssertTrue(told.contains("Then add what else the script names"))
+        XCTAssertFalse(told.contains("cast only"))
+        XCTAssertTrue(told.hasSuffix("The script:\n\n" + text))
+
+        var only = annotations
+        only.only = true
+        let closed = CastForScript.prompt(script, annotations: only)
+        XCTAssertTrue(closed.contains("The script says `cast only`: these members are the whole of the list. Add nothing to it."))
+        XCTAssertFalse(closed.contains("Then add what else"))
+    }
+
+    /// A script with no annotation sends the prompt as it always was.
+    func testAScriptWithNoAnnotationSendsTheSamePrompt() throws {
+        let script = CastForScript.Script(text: "A baker. <!-- tighten -->", source: .words)
+        let annotations = try CastForScript.annotations(in: script.text, cast: cast)
+        XCTAssertEqual(CastForScript.prompt(script, annotations: annotations), CastForScript.prompt(script))
+        XCTAssertFalse(CastForScript.prompt(script).contains("cast:"))
+    }
 }

@@ -198,10 +198,10 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_script",
-            "description": "Write the scene's script, `<scene>.script.md` beside the scene, as a whole file in place of any there: the narration's spoken words. Name it in the scene's `[narration]` as `script`, with its `rate`; the app makes the words file from it, estimated at that rate, whenever the scene names it and no take. The scene file is not changed by this tool.",
+            "description": "Write the scene's script, `<scene>.script.md` beside the scene, as a whole file in place of any there: the narration's spoken words. Name it in the scene's `[narration]` as `script`, with its `rate`; the app makes the words file from it, estimated at that rate, whenever the scene names it and no take. The scene file is not changed by this tool. \(ClaudeCode.annotatingScript)",
             "input_schema": [
                 "type": "object",
-                "properties": ["text": ["type": "string", "description": "The whole script: the words to be spoken, as prose."]],
+                "properties": ["text": ["type": "string", "description": "The whole script: the words to be spoken, as prose, with the cast annotations in HTML comments."]],
                 "required": ["text"],
                 "additionalProperties": false,
             ] as [String: Any],
