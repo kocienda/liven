@@ -139,6 +139,20 @@ public enum ClaudeCode {
     /// so a permission mode that approves calls by itself (Auto, Bypass) cannot let one through.
     public static let shellEditors = ["python", "python3", "perl", "ruby", "node", "bun", "sed", "awk", "tee"]
 
+    /// The line that heads every prompt of a conversation that has left a scene by Save As…: the file the prompt is
+    /// about, and the file it left. The system prompt says the same, but the conversation before the move names the
+    /// left file at every turn and the new one never, and a model goes by the conversation: it reaches for the left
+    /// file and is refused (`denied`). Said in the prompt itself, the new path is the latest thing the conversation
+    /// says. Nil where it has left none.
+    public static func moved(to scene: URL, from former: [URL], prop: Bool = false) -> String? {
+        guard !former.isEmpty else { return nil }
+        let thing = prop ? "cast member" : "scene"
+        let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
+        return "This window's \(thing) is `\(scene.path)`: read, change and check that file. "
+            + "\(names) \(former.count == 1 ? "is the file" : "are the files") it was saved from with Save As…; "
+            + "every write to \(former.count == 1 ? "it" : "them") is refused, so do any work that names \(former.count == 1 ? "it" : "them") on `\(scene.path)`."
+    }
+
     /// `--disallowedTools` for the scene files a conversation has left (`Conversation.formerScenes`): every edit of
     /// each refused outright (an `Edit` rule covers Write too), by its path as written and as resolved, since one file
     /// has several paths here (`/u` is a link). A deny rule holds over the allow rules, so a conversation that goes on
@@ -1045,7 +1059,8 @@ public final class ClaudeCodeConnection: Connection {
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
             take: request.prop ? nil : settings.libraryFolder.map { ($0, request.scene) })
-        let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members)
+        let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, prop: request.prop)].compactMap { $0 }
+            + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
         let run = try ControlChannel(claude, arguments, directory: ClaudeCode.workFolder,

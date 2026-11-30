@@ -68,6 +68,10 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains("The scene is now `/s/copy.liven`, and only that file. The file `/s/hello.liven`"))
         XCTAssertTrue(prompt.contains("never read, change, check or draw it again"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("new name"))
+        // Every prompt names the file too, since the conversation before the move names only the left one.
+        XCTAssertEqual(ClaudeCode.moved(to: scene, from: [left]), "This window's scene is `/s/copy.liven`: read, change and check that file. "
+            + "`/s/hello.liven` is the file it was saved from with Save As…; every write to it is refused, so do any work that names it on `/s/copy.liven`.")
+        XCTAssertNil(ClaudeCode.moved(to: scene, from: []))
     }
 
     /// A run with a shell changes files with Edit and Write alone: the interpreters and stream editors are refused
