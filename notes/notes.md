@@ -6,6 +6,9 @@
 
 ## Changes
 
+I also want to be able to *refer* to other liven files so that scenes can be related, use the same content and cast members in the same way. Add this into the mix.
+
+
 I want to do more complicated multiphase projects in AI coding tools. For me, it's not enough to say /plan for one line of work, and then do another/plan after that. So, I’ve been trying to add richer tools to Tug.
 
 Here's how. A sketch is an idea. From a sketch, you can make a brief and then an arc, which represents one block of work. Multiple sketches, briefs, and arcs on the same topic join up to make a cycle, which these interfaces allow me to see and explore. 
