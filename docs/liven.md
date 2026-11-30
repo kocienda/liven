@@ -2786,6 +2786,27 @@ swift run liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakd
 
 `liven breakdown <scene>` loads the scene as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's that holds nothing. Its first line says how many shots, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a scene with no shots. `liven check` carries one line of the same, the shots counted by kind.
 
+#### Exporting the shots for an editor
+
+Liven stops at its own pictures: it writes the shots it draws, a list of every shot and a guide of the whole video, and the editing, the camera's footage cut in, is done in an editor. `liven export-shots` writes all three into one folder, and the app's File, "Export Shots…" does the same:
+
+```bash
+swift run liven export-shots Examples/breakdown.liven --out "/tmp/breakdown shots"
+swift run liven export-shots Examples/breakdown.liven --out /tmp/list --no-movies --no-animatic
+swift run liven export-shots Examples/breakdown.liven --out /tmp/shots --codec hevc --no-animatic
+```
+
+The folder holds:
+
+- **A movie for each shot Liven draws**, at the scene's full frame, so it drops onto the editor's timeline in place, with no card and no slate: a `scene` shot is the whole frame on the style's ground, a `split` its half with the camera's half transparent, and an `overlay` its scrim and content with the scrim's opacity in the alpha. A `camera` shot has no movie, and nor has a drawn shot that holds nothing yet or one too short to hold a frame; the report names each. Every frame of the video belongs to exactly one shot, the one whose stretch holds the frame's time, so the movies and the camera's shots laid end to end are the video, no frame dropped or doubled. The movies are ProRes 4444 with alpha unless `--codec` says otherwise.
+- **The names.** A movie is `<number>-<name>`, the number its shot's place among all the shots, camera shots counted, with as many digits as the last shot's number needs and at least two: `01-open.mov`, `03-numbers.mov`. So the folder sorts in the shots' order, the gaps in the numbers are the camera's shots, and a movie's name matches its row in the list.
+- **The shot list**, `shots.md` to read and `shots.json` for a program: one row a shot, camera shots included, with its number, kind, name, note, its in, out and length, its movie's name, and the lines spoken in it. For a camera shot the lines are what is said to camera, so the list is the shooting script too. An in is a shot's first frame and an out the frame after its last, written as non-drop frame timecode at the rate rounded to whole frames and as seconds, the exact time a movie at that rate stamps the frame. Where the words are estimated from a speaking rate, the list says so at its head.
+- **The animatic**, `animatic.mp4`, the whole video as one H.264 movie with the camera's cards on, to lay on a track as a guide: a camera shot is its card, a split shows the card on the camera's half, an overlay its scrim and content over the card, and a drawn shot that holds nothing yet a card with its note. Before every shot stands a one-second slate: the cast's `clapperboard` in the scene's manner on the style's ground, clapping once, with the shot's number, kind, name and note set under it. Where `[narration]` names a take and the words were heard from it, the take is its sound, silent under each slate and under the time a `length` shot adds and taking up where it left off; with no take, or words that are an estimate, the animatic is silent and the report says why.
+
+**Two timelines.** The slates make the animatic a second longer for every shot, so the list writes each shot's in, out and length twice: on the video's own timeline, which the shots' movies are cut on, and on the animatic's, where shot number `n` starts `n` slates later and its slate one slate before that.
+
+`--no-movies`, `--no-list` and `--no-animatic` leave a part out. The command takes the load options `render` does: `--style`, `--styles`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. Everything is read and planned before anything is written, so these are refused with nothing written: a scene that is not a breakdown, nothing chosen, H.264 for the movies where a split or an overlay is to be written, since H.264 has no alpha and would fill what must be transparent with the ground, and `--codec` with `--no-movies`. A failure part way removes what the export wrote. It ends on a report: the movies in their format, the camera's shots with no movie, each shot left out and why, the list, the animatic and whether it carries its take, and whether the times are estimated.
+
 ### Physics
 
 A thing may be simulated from a moment on: from then its place is worked out
@@ -5022,6 +5043,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Cancel removes the file under way and keeps the scenes already finished.
   It ends in a list: each file written, each file passed over with why,
   each scene that failed in the engine's words, with Show in Finder.
+- **Export Shots.** File, "Export Shots…" writes a breakdown out for an
+  editor, as `liven export-shots` does ("Exporting the shots for an
+  editor"): a movie for each shot Liven draws, the shot list and the
+  animatic, into a folder the panel offers as `<scene> shots`. Under the
+  panel are three checkboxes, the shots' movies, the shot list and the
+  animatic, and the movies' Format, which is grayed with no movies; what
+  was chosen is kept for the next time. It exports the scene as edited,
+  with the styles, library and bindings the window draws with. The engine's
+  refusals come before anything is written, each in an alert: a scene with
+  no shots, nothing chosen, and H.264 for a split or an overlay. Where names
+  it would write are taken, it asks once, saying how many files it would
+  replace.
+  It runs under a sheet with one bar across every movie and the animatic,
+  and Cancel, which removes everything it wrote. It ends in the engine's
+  report, the same lines the command prints, with Show in Finder. The menu
+  item is enabled only for a breakdown.
 - **The assistant.** The sidebar's Assistant tab is the transcript, a
   status bar and the prompt entry, top to bottom, drawn by Underling
   (`Sources/Underling/`), the foundational framework the app is built on,

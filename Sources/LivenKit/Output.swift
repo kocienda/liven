@@ -7,23 +7,28 @@ public typealias WriteProgress = (_ done: Int, _ total: Int) -> Bool
 
 /// Every frame of a drawing as `frame-0000.png` onward in `dir`, for a composer to lay over a movie.
 ///
+/// `frames`, when given, is a stretch of the drawing's frame numbers to write in its place: each is drawn at the
+/// drawing's own time for it, `f / fps`, and the files are numbered from `frame-0000.png` in the stretch's order,
+/// so a stretch's files are, byte for byte, the same frames of the whole drawing. It is clamped to the drawing.
+///
 /// `progress`, when given, is called once per frame, after the frame is written. When it answers `false` the writer
 /// stops, removes the frames it wrote (a file that was in `dir` before the call is left alone, and `dir` itself goes
 /// if this call made it), and throws `CancellationError`. With no `progress` it writes every frame.
-public func writeFrames(_ drawing: Drawing, to dir: URL, progress: WriteProgress? = nil) throws {
+public func writeFrames(_ drawing: Drawing, to dir: URL, frames: Range<Int>? = nil, progress: WriteProgress? = nil) throws {
     let fm = FileManager.default
     let madeDir = !fm.fileExists(atPath: dir.path)
     try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-    let total = drawing.frames
+    let stretch = drawing.stretch(frames)
+    let total = stretch.count
     var written: [URL] = []
-    for f in 0..<total {
-        let url = dir.appendingPathComponent(String(format: "frame-%04d.png", f))
+    for (n, f) in stretch.enumerated() {
+        let url = dir.appendingPathComponent(String(format: "frame-%04d.png", n))
         let fresh = !fm.fileExists(atPath: url.path)
         try autoreleasepool {
             try drawing.writeFrame(at: Double(f) / drawing.env.fps, to: url)
         }
         if fresh { written.append(url) }
-        if let progress, !progress(f + 1, total) {
+        if let progress, !progress(n + 1, total) {
             if madeDir {
                 try? fm.removeItem(at: dir)
             } else {
@@ -120,6 +125,11 @@ public struct MovieTimebase: Equatable, Sendable {
         CMTime(value: CMTimeValue(f) * ticksPerFrame, timescale: scale)
     }
 
+    /// When frame `f` is shown, in seconds.
+    public func seconds(ofFrame f: Int) -> Double {
+        Double(CMTimeValue(f) * ticksPerFrame) / Double(scale)
+    }
+
     /// The timescale the movie and its track are told to keep, where the writer's own would round the stamps: a
     /// fractional rate's, since the writer's default of 600 ticks a second holds no multiple of 1001. Every other
     /// rate leaves the writer to its default, as it always has.
@@ -137,9 +147,29 @@ public struct MovieTimebase: Equatable, Sendable {
 /// `progress`, when given, is called once per frame, after the frame is appended. When it answers `false` the
 /// writer is canceled rather than finished, the movie file is removed, and `CancellationError` is thrown. With no
 /// `progress` it writes the whole movie.
-public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil) throws {
+///
+/// `frames`, when given, is a stretch of the drawing's frame numbers to write in its place, as `writeFrames` takes
+/// one: each frame is drawn at the drawing's own time for it, `f / fps`, and stamped in the movie from zero, so the
+/// movie is that stretch alone, starting at its first frame.
+public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .prores, frames: Range<Int>? = nil, progress: WriteProgress? = nil) throws {
     let env = drawing.env
-    let width = Int(env.width), height = Int(env.height)
+    let stretch = drawing.stretch(frames)
+    try writeMovie(width: Int(env.width), height: Int(env.height), fps: env.fps, ground: env.style.ground.color, frames: stretch.count, to: url, format: format, progress: progress) { n in
+        let t = Double(stretch.lowerBound + n) / env.fps
+        let image = try drawing.image(at: t, panels: [])
+        guard let fade = drawing.fadeOut else { return (image, 1) }
+        return (image, 1 - clamp((t - fade.at) / fade.dur))
+    }
+}
+
+/// One frame a movie is written from: its picture, and the opacity it is laid down at over the movie's ground.
+public typealias MovieFrame = (image: CGImage, alpha: Double)
+
+/// A movie of `frames` frames at `fps`, each the picture `frame(n)` answers for its place `n` from zero, the one
+/// encoding path every movie is written by. `ground`, a hex color, is laid under each frame where the format has no
+/// alpha. `sound`, where given, is written beside the picture as AAC, fed as the picture is so the writer can lay the
+/// two together. Refusals, progress and cancellation are `writeMovie(_:to:format:frames:progress:)`'s.
+public func writeMovie(width: Int, height: Int, fps: Double, ground: String, frames count: Int, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil, sound: MovieSound? = nil, frame: (Int) throws -> MovieFrame) throws {
     if format != .prores, width % 2 != 0 || height % 2 != 0 {
         throw LivenError("\(format == .h264 ? "an H.264" : "an HEVC") movie needs a frame with even sides, and this one is \(width) × \(height): change the scene's `size`, or write ProRes")
     }
@@ -155,7 +185,7 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
         ],
     ]) { _, new in new })
     input.expectsMediaDataInRealTime = false
-    let timebase = MovieTimebase(fps: env.fps)
+    let timebase = MovieTimebase(fps: fps)
     if let kept = timebase.fileTimescale {
         writer.movieTimeScale = kept
         input.mediaTimeScale = kept
@@ -166,46 +196,81 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
         kCVPixelBufferHeightKey as String: height,
     ])
     writer.add(input)
+    var audio: AVAssetWriterInput?
+    if let sound, sound.frames > 0 {
+        let a = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: MovieSound.rate,
+            AVNumberOfChannelsKey: MovieSound.channels,
+            AVEncoderBitRateKey: 192_000,
+        ])
+        a.expectsMediaDataInRealTime = false
+        writer.add(a)
+        audio = a
+    }
+    // The sound's frames appended so far. Sound is fed up to a time only while its input will take it, so neither
+    // input waits on the other: the writer says when it wants more of each.
+    var fed = 0
+    func feed(until t: Double) throws {
+        guard let sound, let audio else { return }
+        while fed < sound.frames, Double(fed) / Double(MovieSound.rate) < t, audio.isReadyForMoreMediaData {
+            let n = min(MovieSound.rate / 10, sound.frames - fed)
+            guard audio.append(try sound.sampleBuffer(from: fed, count: n)) else {
+                throw LivenError("cannot write the sound of \(url.path): \(writer.error?.localizedDescription ?? "unknown")")
+            }
+            fed += n
+        }
+    }
     guard writer.startWriting() else { throw LivenError("cannot write \(url.path): \(writer.error?.localizedDescription ?? "unknown")") }
     writer.startSession(atSourceTime: .zero)
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    let under = format.hasAlpha ? nil : rgb(env.style.ground.color)
-    for f in 0..<drawing.frames {
+    let under = format.hasAlpha ? nil : rgb(ground)
+    for n in 0..<count {
         try autoreleasepool {
-            let t = Double(f) / env.fps
-            let image = try drawing.image(at: t, panels: [])
+            let (image, alpha) = try frame(n)
             guard let pool = adaptor.pixelBufferPool else { throw LivenError("no pixel buffers to write \(url.path)") }
             var made: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(nil, pool, &made)
-            guard let buffer = made else { throw LivenError("no pixel buffer for frame \(f)") }
+            guard let buffer = made else { throw LivenError("no pixel buffer for frame \(n)") }
             CVPixelBufferLockBaseAddress(buffer, [])
             defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
             guard let ctx = CGContext(
                 data: CVPixelBufferGetBaseAddress(buffer), width: width, height: height, bitsPerComponent: 8,
                 bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: space,
                 bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else {
-                throw LivenError("no context for frame \(f)")
+                throw LivenError("no context for frame \(n)")
             }
             ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
             if let under {
                 ctx.setFillColor(under)
                 ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
             }
-            if let fade = drawing.fadeOut { ctx.setAlpha(1 - clamp((t - fade.at) / fade.dur)) }
+            if alpha != 1 { ctx.setAlpha(alpha) }
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.005) }
-            guard adaptor.append(buffer, withPresentationTime: timebase.time(ofFrame: f)) else {
-                throw LivenError("cannot write frame \(f): \(writer.error?.localizedDescription ?? "unknown")")
+            try feed(until: timebase.seconds(ofFrame: n + 1))
+            while !input.isReadyForMoreMediaData {
+                try feed(until: .infinity)
+                Thread.sleep(forTimeInterval: 0.005)
+            }
+            guard adaptor.append(buffer, withPresentationTime: timebase.time(ofFrame: n)) else {
+                throw LivenError("cannot write frame \(n): \(writer.error?.localizedDescription ?? "unknown")")
             }
         }
-        if let progress, !progress(f + 1, drawing.frames) {
+        if let progress, !progress(n + 1, count) {
             writer.cancelWriting()
             try? FileManager.default.removeItem(at: url)
             throw CancellationError()
         }
     }
     input.markAsFinished()
-    writer.endSession(atSourceTime: timebase.time(ofFrame: drawing.frames))
+    if let sound, let audio {
+        while fed < sound.frames {
+            try feed(until: .infinity)
+            if fed < sound.frames { Thread.sleep(forTimeInterval: 0.005) }
+        }
+        audio.markAsFinished()
+    }
+    writer.endSession(atSourceTime: timebase.time(ofFrame: count))
     let done = DispatchSemaphore(value: 0)
     writer.finishWriting { done.signal() }
     done.wait()

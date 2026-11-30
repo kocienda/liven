@@ -96,9 +96,9 @@ final class ReferenceWordsTests: XCTestCase {
     }
 
     func testSoundWithNoWordsHeardSaysSo() async throws {
-        let heard = try await ReferenceReading.words(of: Self.take) { url, _ in
+        let heard = try await ReferenceReading.words(of: Self.take, hear: { url, _ in
             Narration(source: url.path, duration: 2, locale: "en-US", words: [])
-        }
+        })
         XCTAssertEqual(heard.words, [])
         XCTAssertNil(heard.rate)
         XCTAssertEqual(heard.line, "no words were heard in example.wav")
@@ -107,7 +107,7 @@ final class ReferenceWordsTests: XCTestCase {
     func testSoundThatCannotBeHeardIsRefusedAsATakeIs() async throws {
         struct Deaf: Error, CustomStringConvertible { var description: String { "no speech model" } }
         do {
-            _ = try await ReferenceReading.words(of: Self.take) { _, _ in throw Deaf() }
+            _ = try await ReferenceReading.words(of: Self.take, hear: { _, _ in throw Deaf() })
             XCTFail("a reference that could not be heard was read as heard")
         } catch {
             XCTAssertEqual("\(error)", "example.wav could not be heard: no speech model")

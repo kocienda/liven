@@ -1,0 +1,185 @@
+import AVFoundation
+import XCTest
+@testable import LivenKit
+
+/// A breakdown's animatic: its frames where the shot list says, its slates drawn with the clapperboard in the scene's
+/// manner, each shot's frames the cards-on drawing's own, and the movie it writes.
+final class AnimaticTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    var scratch: URL!
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-animatic-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    var example: URL { package.appendingPathComponent("Examples/breakdown.liven") }
+
+    /// The example's animatic.
+    func animatic() throws -> Animatic { try Animatic(scene: example) }
+
+    func bytes(_ image: CGImage) throws -> Data {
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return Data(bytes: try XCTUnwrap(ctx.data), count: image.width * image.height * 4)
+    }
+
+    /// The hex color at a pixel, counted from the top left.
+    func color(_ image: CGImage, _ x: Int, _ y: Int) throws -> String {
+        let data = try bytes(image)
+        let i = (y * image.width + x) * 4
+        return String(format: "#%02x%02x%02x", data[i], data[i + 1], data[i + 2])
+    }
+
+    func testFramesStandWhereTheShotListSays() throws {
+        let a = try animatic()
+        let list = try ShotList(try loadDrawing(scene: example), movies: .prores)
+        XCTAssertEqual(a.slateFrames, list.slateFrames)
+        XCTAssertEqual(a.frames, list.animatic.frame)
+        XCTAssertEqual(a.frames, a.drawing.frames + 30 * 6)
+        for (i, row) in list.rows.enumerated() {
+            XCTAssertEqual(a.part(row.slate.frame), .slate(shot: i, frame: 0))
+            XCTAssertEqual(a.part(row.animatic.in.frame - 1), .slate(shot: i, frame: 29))
+            XCTAssertEqual(a.part(row.animatic.in.frame), .shot(shot: i, frame: row.video.in.frame))
+            XCTAssertEqual(a.part(row.animatic.out.frame - 1), .shot(shot: i, frame: row.video.out.frame - 1))
+        }
+    }
+
+    func testAShotsFramesAreTheCardsOnDrawings() throws {
+        let a = try animatic()
+        let cards = try loadDrawing(scene: example, cards: true)
+        let list = try ShotList(cards, movies: nil)
+        for i in [1, 2, 3] {
+            let row = list.rows[i]
+            let t = Double(row.video.in.frame) / cards.env.fps
+            XCTAssertEqual(try bytes(try a.image(row.animatic.in.frame)), try bytes(try cards.image(at: t, panels: [])), "shot \(row.name)")
+        }
+    }
+
+    func testASlateDrawsTheClapperboardAndClaps() throws {
+        let a = try animatic()
+        let ground = try a.drawing.env.style.hex(a.drawing.env.style.ground.color).lowercased()
+        let open = try a.slateImage(shot: 2, frame: 0)
+        XCTAssertEqual(open.width, 1080)
+        XCTAssertEqual(open.height, 1920)
+        // The corner is the ground; the clapperboard's middle is not.
+        XCTAssertEqual(try color(open, 4, 4), ground)
+        XCTAssertNotEqual(try color(open, 540, 960 - 173), ground)
+        // Half a second in, the stick is down: the frame is not the open one.
+        let shut = try a.slateImage(shot: 2, frame: 15)
+        XCTAssertNotEqual(try bytes(shut), try bytes(open))
+        // Each shot's slate has its own words.
+        XCTAssertNotEqual(try bytes(try a.slateImage(shot: 3, frame: 0)), try bytes(open))
+    }
+
+    func testTheSlateCarriesTheScenesStyle() throws {
+        XCTAssertNoThrow(try Animatic.slateScene(width: 200, height: 200, fps: 10, frames: 10, style: nil))
+        let text = try Animatic.slateScene(width: 200, height: 200, fps: 10, frames: 10, style: ["name": "tooled", "ground": ["color": "#123456"]])
+        let values = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        let style = try XCTUnwrap(values["style"] as? [String: Any])
+        XCTAssertEqual(style["name"] as? String, "tooled")
+        XCTAssertEqual((style["ground"] as? [String: Any])?["color"] as? String, "#123456")
+        XCTAssertEqual(values["end"] as? Double, 1)
+    }
+
+    func testSlatesInEachManner() throws {
+        // One slate in each manner, kept where it can be looked at by eye.
+        let keep = FileManager.default.temporaryDirectory.appendingPathComponent("liven-slates")
+        try FileManager.default.createDirectory(at: keep, withIntermediateDirectories: true)
+        for style in ["default", "tooled", "neomod"] {
+            let text = try String(contentsOf: example, encoding: .utf8).replacingOccurrences(of: "name = \"default\"", with: "name = \"\(style)\"")
+            let a = try Animatic(text: text, at: example)
+            XCTAssertEqual(a.slate.env.style.ground.color, a.drawing.env.style.ground.color, style)
+            let ground = try a.drawing.env.style.hex(a.drawing.env.style.ground.color).lowercased()
+            let slate = try a.slateImage(shot: 2, frame: 0)
+            XCTAssertNotEqual(try color(slate, 540, 960 - 173), ground, style)
+            XCTAssertNotEqual(try bytes(try a.slateImage(shot: 2, frame: 15)), try bytes(slate), style)
+            try writePNG(slate, to: keep.appendingPathComponent("slate-\(style).png"))
+            try writePNG(try a.slateImage(shot: 2, frame: 15), to: keep.appendingPathComponent("slate-\(style)-shut.png"))
+        }
+    }
+
+    /// Five shots of a second each at 10 frames a second, the last a scene that holds nothing.
+    func five() throws -> URL {
+        let url = scratch.appendingPathComponent("five.liven")
+        try """
+        size = [200, 200]
+        fps = 10
+
+        [style]
+        name = "default"
+
+        [shot.hello]
+        kind = "camera"
+        length = 1
+
+        [shot.title]
+        kind = "scene"
+        length = 1
+
+          [[shot.title.shape]]
+          kind = "disc"
+          id = "dot"
+          color = "#ff0000"
+          at = [100, 100]
+          size = 60
+
+        [shot.later]
+        kind = "scene"
+        note = "The logo, to be drawn"
+        length = 1
+        """.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    func testAnEmptyShotIsItsNoteOnACard() throws {
+        let a = try Animatic(scene: try five())
+        let ranges = a.ranges
+        let n = ranges[2].lowerBound + 3 * a.slateFrames
+        XCTAssertEqual(a.part(n), .shot(shot: 2, frame: ranges[2].lowerBound))
+        let card = try a.image(n)
+        // The card's fill is the style's second ground where it has one, and the card has type on it.
+        let style = a.drawing.env.style
+        let fill = try style.hex(style.ground.second ?? style.ground.color).lowercased()
+        XCTAssertEqual(try color(card, 40, 40), fill)
+        XCTAssertNotEqual(try bytes(card), try bytes(try a.drawing.image(at: Double(ranges[2].lowerBound) / 10, panels: [])))
+    }
+
+    func testTheMovieHoldsEveryFrame() async throws {
+        let a = try Animatic(scene: try five())
+        XCTAssertEqual(a.frames, 3 * 10 + 3 * 10 + 1)
+        let url = scratch.appendingPathComponent("animatic.mp4")
+        var seen = 0
+        try a.write(to: url) { done, total in
+            XCTAssertEqual(total, a.frames)
+            seen = done
+            return true
+        }
+        XCTAssertEqual(seen, a.frames)
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var count = 0
+        while let sample = output.copyNextSampleBuffer() {
+            if CMSampleBufferGetNumSamples(sample) > 0 { count += 1 }
+        }
+        XCTAssertEqual(count, a.frames)
+    }
+
+    func testRefusesAPlainScene() throws {
+        let url = scratch.appendingPathComponent("plain.liven")
+        try "size = [200, 200]\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try Animatic(scene: url)) {
+            XCTAssertEqual("\($0)", "the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
+        }
+    }
+}

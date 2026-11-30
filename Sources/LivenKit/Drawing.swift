@@ -58,6 +58,14 @@ public extension Drawing {
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
     var breakdown: Breakdown? { nil }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
+    /// The frame numbers a writer draws: `frames` clamped to the drawing's, or every frame where nil.
+    func stretch(_ frames: Range<Int>?) -> Range<Int> {
+        guard let frames else { return 0..<self.frames }
+        return frames.clamped(to: 0..<self.frames)
+    }
+    /// The frames of each shot of a breakdown, in the shots' order (`Breakdown.frames(fps:count:)`); nil for a
+    /// drawing that is not one.
+    var shotFrames: [Range<Int>]? { breakdown?.frames(fps: env.fps, count: frames) }
     /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
     func writeFrame(at t: Double, to url: URL) throws { try writePNG(try image(at: t, panels: []), to: url) }

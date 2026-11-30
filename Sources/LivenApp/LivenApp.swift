@@ -323,6 +323,7 @@ enum MainMenu {
         m.addItem(item("Export Frame…", #selector(DocumentWindowController.exportFrame(_:)), "e", [.command, .option]))
         m.addItem(item("Export Stills…", #selector(DocumentWindowController.exportStills(_:))))
         m.addItem(item("Export Folder…", #selector(AppDelegate.exportFolder(_:))))
+        m.addItem(item(ExportShots.title, #selector(DocumentWindowController.exportShots(_:))))
         m.addItem(.separator())
         m.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
         return m

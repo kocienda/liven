@@ -23,6 +23,11 @@
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
 //                          --height …] [--no-ground])
 //                                             every scene of a folder: a movie, the frames, or the stills of each
+//     liven export-shots <scene> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec …]
+//                                             a breakdown for an editor: a movie for each shot Liven draws, in
+//                                             ProRes 4444 unless --codec says, the shot list as shots.md and
+//                                             shots.json, and animatic.mp4, the whole video with the camera's cards
+//                                             and a slate before every shot; then what it wrote and left out
 //     liven shapes                            the vocabulary
 //     liven curves                            the curves an act's `ease` can name
 //     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or prop
@@ -141,6 +146,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
+       liven export-shots <scene> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven shapes
        liven curves
        liven bingo
@@ -189,6 +195,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (["check", "still", "render"].contains(command) ? ["--size", "--with"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
+    + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -276,7 +283,7 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots", "breakdown"].contains(command),
+guard ["render", "still", "check", "export", "export-shots", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots", "breakdown"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
@@ -586,6 +593,35 @@ if command == "export" {
         let result = export.run()
         for line in result.lines { print(line) }
         exit(result.failed.isEmpty ? 0 : 1)
+    } catch {
+        fail("\(error)")
+    }
+}
+// `export-shots` writes a breakdown for an editor into a folder: the shots' movies, the shot list and the animatic,
+// each of which can be left out, and ends on the engine's report of what it wrote and left out.
+if command == "export-shots" {
+    guard let out = options["--out"]?.last else { fail("export-shots needs --out <dir>", code: 2) }
+    let drawn = ["--frames", "--movie", "--stills", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--no-ground"]
+    if let one = drawn.first(where: { options[$0] != nil }) { fail("\(one) is not for export-shots: it writes the shots' movies, the list and the animatic", code: 2) }
+    if options["--no-movies"] != nil, options["--codec"] != nil { fail("--codec is for the shots' movies, which --no-movies leaves out", code: 2) }
+    let choices = ShotsExport.Choices(movies: options["--no-movies"] == nil, list: options["--no-list"] == nil, animatic: options["--no-animatic"] == nil, format: movieFormat())
+    let scene = URL(fileURLWithPath: positional[0])
+    do {
+        var bindings = Bindings()
+        if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+        let style = options["--style"]?.last, data = given()
+        // The breakdown with its bindings, data and words; a slate is the engine's own small scene beside it, which
+        // takes none of them.
+        let load: Animatic.Loader = { text, url, cards in
+            url.standardizedFileURL == scene.standardizedFileURL
+                ? try loadDrawing(text: text, at: url, style: style, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: wordsGiven, cards: cards)
+                : try loadDrawing(text: text, at: url, style: style, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, cards: cards)
+        }
+        let export = try ShotsExport(scene: scene, into: URL(fileURLWithPath: out, isDirectory: true), choices: choices, load: load)
+        let report = try export.run()
+        print("\(report.summary) of \(positional[0]) into \(out)")
+        for line in report.lines { print(line) }
+        exit(0)
     } catch {
         fail("\(error)")
     }

@@ -74,7 +74,7 @@ public final class FontCatalog {
         _ = FontCatalog.builtIn
         var faces: [Face] = []
         var seen: Set<String> = []
-        for (folder, place) in [(beside, Place.scene)] + also.map { ($0, Place.scene) } + [(library, Place.library)] {
+        for (folder, place) in [(beside, Place.scene)] + also.map({ ($0, Place.scene) }) + [(library, Place.library)] {
             guard let folder else { continue }
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
             for name in names.sorted() where FontCatalog.extensions.contains((name as NSString).pathExtension.lowercased()) {

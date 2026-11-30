@@ -2485,7 +2485,8 @@ public final class Scene: Drawing {
     /// A shot's card in `rect`: the style's second ground where it has one, else its ground, a rule inset 24 px in
     /// the label's color at 0.4, and three lines centered about the rect's middle in the style's face and the label's
     /// color: `<number> · <NAME>`, the first words in quotation marks where there are any, and the length.
-    func paintCard(_ ctx: CGContext, _ shot: Breakdown.Shot, in rect: CGRect) {
+    /// With `note`, the card of a drawn shot that holds nothing yet, its note stands in the first words' place.
+    func paintCard(_ ctx: CGContext, _ shot: Breakdown.Shot, in rect: CGRect, note: Bool = false) {
         let style = env.style
         let onSecond = style.ground.second != nil
         let fill = (try? style.hex(style.ground.second ?? style.ground.color)) ?? style.ground.color
@@ -2501,10 +2502,20 @@ public final class Scene: Drawing {
 
         let m = min(rect.width, rect.height)
         var lines = [("\(shot.number) · \(shot.name.uppercased())", m / 14)]
-        if !shot.firstWords.isEmpty { lines.append(("\u{201C}\(shot.firstWords)\u{201D}", m / 24)) }
+        if note {
+            if let text = shot.note, !text.isEmpty { lines.append((text, m / 24)) }
+        } else if !shot.firstWords.isEmpty {
+            lines.append(("\u{201C}\(shot.firstWords)\u{201D}", m / 24))
+        }
         lines.append((NarrationWords.time(shot.length), m / 24))
-        // A line wider than the room inside the rule, a long quote on a split's half, is set smaller to fit.
-        let room = Double(rect.width) - 2 * (24 + m / 28)
+        setLines(ctx, lines, ink: ink, centeredIn: rect, room: Double(rect.width) - 2 * (24 + m / 28), gap: m / 28)
+    }
+
+    /// Lines of type, each `(text, size)`, in the style's face and `ink`, each centered on `rect`'s middle line and
+    /// the block centered about its middle, on a canvas that counts down from the top. A line wider than `room`, a
+    /// long quote on a split's half, is set smaller to fit; each line's box is its ascent and descent, with `gap`
+    /// between lines.
+    func setLines(_ ctx: CGContext, _ lines: [(String, CGFloat)], ink: String, centeredIn rect: CGRect, room: Double, gap: Double) {
         let set = lines.map { text, size -> (CTLine, Double, Double, Double, Double) in
             let font = env.type(size) as CTFont
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
@@ -2516,8 +2527,6 @@ public final class Scene: Drawing {
             let fit = width > room ? room / width : 1
             return (line, width * fit, Double(ascent) * fit, Double(descent) * fit, fit)
         }
-        // Each line's box is its ascent and descent, with a gap of the card's 1/28 between lines.
-        let gap = m / 28
         let total = set.reduce(0) { $0 + $1.2 + $1.3 } + gap * Double(set.count - 1)
         var top = rect.midY - total / 2
         ctx.textMatrix = .identity

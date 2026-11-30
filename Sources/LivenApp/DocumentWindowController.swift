@@ -130,6 +130,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private static let fillers = min(8, max(1, ProcessInfo.processInfo.activeProcessorCount - 2))
     /// The sheet of the export under way, if one is.
     private var exporting: ExportSheet?
+    /// The report the last Export Shots… ended in, kept while it shows.
+    private var shotsReport: NSWindow?
     /// What is selected on the canvas, by address; resolved again against every new drawing.
     private var selection = Selection()
     /// The words of the narration selected in a block or on the lane, kept beside the canvas's selection.
@@ -2623,6 +2625,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return drawing.map(Exporting.moves) ?? false
         case #selector(exportStills(_:)):
             return drawing.map { !Exporting.stills(of: $0).isEmpty } ?? false
+        case #selector(exportShots(_:)):
+            return drawing?.breakdown != nil && doc.scene?.file?.url != nil && exporting == nil
         case #selector(insertShape(_:)):
             guard doc.failure == nil, doc.scene?.file != nil, let drawing, drawing is Scene else { return false }
             let kind = item.representedObject as? String ?? ""
@@ -2746,8 +2750,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             do { written = try self.exportDrawing() } catch { return self.alert("The frame was not exported.", error) }
             self.drawQueue.async {
                 let result = Result { try autoreleasepool { try Exporting.write(written, at: t, options: options, to: url) } }
-                DispatchQueue.main.async { [weak self] in
-                    if case .failure(let error) = result { self?.alert("The frame was not exported.", error) }
+                DispatchQueue.main.async {
+                    if case .failure(let error) = result { self.alert("The frame was not exported.", error) }
                 }
             }
         }
@@ -2775,6 +2779,77 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             Settings().exportOptions = options
             self?.export(to: url, heading: "Exporting the stills to \(url.lastPathComponent)", counting: "still") { drawing, url, progress in
                 try Exporting.writeStills(drawing, scene: scene, options: options, to: url, progress: progress)
+            }
+        }
+    }
+
+    /// A breakdown written out for an editor into a folder: the shots' movies, the shot list and the animatic, as
+    /// the panel's checkboxes choose, read from the scene as edited. Asks once before replacing files, writes on the
+    /// draw queue under a sheet with a bar and Cancel, and ends on the engine's report.
+    @objc func exportShots(_ sender: Any?) {
+        guard drawing?.breakdown != nil, let file = doc.scene?.file, let scene = file.url, let window, exporting == nil else { return }
+        pause()
+        let settings = Settings()
+        let panel = savePanel()
+        panel.nameFieldStringValue = ExportShots.folderName(scene: sceneName)
+        panel.message = "The shots are written into a folder of this name."
+        let choices = ShotsOptionsView(settings.shotsChoices)
+        panel.accessoryView = choices
+        panel.delegate = choices
+        let text = file.text, options = doc.options, name = sceneName
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let folder = panel.url, let self else { return }
+            let chosen = choices.choices
+            settings.shotsChoices = chosen
+            let sheet = ExportSheet(heading: ExportShots.heading(scene: name))
+            self.exporting = sheet
+            window.beginSheet(sheet)
+            let flag = sheet.flag
+            func ended(_ error: Error?) {
+                window.endSheet(sheet)
+                self.exporting = nil
+                if let error, !(error is CancellationError) { self.alert("The shots were not exported.", error) }
+            }
+            // Reading the breakdown and its slates takes a moment too, so it is done under the sheet.
+            self.drawQueue.async {
+                let made = Result { try ExportShots.export(text: text, at: scene, into: folder, choices: chosen, options: options) }
+                DispatchQueue.main.async {
+                    let export: ShotsExport
+                    switch made {
+                    case .failure(let error): return ended(error)
+                    case .success(let made): export = made
+                    }
+                    if flag.stopped { return ended(nil) }
+                    if let question = ExportShots.question(export) {
+                        let alert = NSAlert()
+                        alert.messageText = question.message
+                        alert.informativeText = question.detail
+                        alert.addButton(withTitle: "Replace")
+                        alert.addButton(withTitle: "Cancel")
+                        guard alert.runModal() == .alertFirstButtonReturn else { return ended(nil) }
+                    }
+                    self.drawQueue.async {
+                        let result = Result {
+                            try autoreleasepool {
+                                try export.run { done, total in
+                                    DispatchQueue.main.async { sheet.progress(done: done, total: total) }
+                                    return !flag.stopped
+                                }
+                            }
+                        }
+                        DispatchQueue.main.async {
+                            switch result {
+                            case .failure(let error): ended(error)
+                            case .success(let report):
+                                ended(nil)
+                                let shown = BatchReportWindow(title: "Export Shots", heading: report.summary, lines: report.lines, out: folder)
+                                shown.center()
+                                shown.makeKeyAndOrderFront(nil)
+                                self.shotsReport = shown
+                            }
+                        }
+                    }
+                }
             }
         }
     }

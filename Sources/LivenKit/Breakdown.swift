@@ -86,6 +86,19 @@ public struct Breakdown: Equatable, Sendable {
     /// A time of the take as a time of the video: later by every `length` shot's time inserted at or before it.
     public func videoTime(take x: Double) -> Double { x + shift(x) }
 
+    /// The frames of each shot, in the shots' order, for a video of `count` frames at `fps`. Frame `f` is shown at
+    /// `f / fps` and belongs to the shot whose stretch holds that time (`shot(at:)`), so the ranges tile
+    /// `0..<count`, none dropped or doubled, at the fractional rates as at the whole ones. A shot's first frame may
+    /// fall a fraction of a frame after its marker; a shot shorter than a frame has none.
+    public func frames(fps: Double, count: Int) -> [Range<Int>] {
+        var firsts = Array(repeating: count, count: shots.count)
+        for f in (0..<max(0, count)).reversed() { firsts[shot(at: Double(f) / fps)] = f }
+        // A shot with no frame of its own starts where the next shot does, so every range is empty or in place.
+        for i in firsts.indices.reversed() where i + 1 < firsts.count { firsts[i] = min(firsts[i], firsts[i + 1]) }
+        if !firsts.isEmpty { firsts[0] = 0 }
+        return firsts.indices.map { firsts[$0]..<(($0 + 1) < firsts.count ? firsts[$0 + 1] : max(0, count)) }
+    }
+
     /// A stretch of the video a `length` shot adds, in which the take says nothing: `length` seconds from `start`
     /// of the video, inserted at `take` of the take.
     public struct Gap: Equatable, Sendable {
