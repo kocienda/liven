@@ -61,7 +61,7 @@ like = "leg-cut"
 [[shape]]                  # the right leg
 in = "mark"
 like = "leg-cut"
-at = [134, 0]
+d = "M 174 200 H 200 L 194 230 H 180 Z"
 
 [[shape]]                  # the headboard
 id = "headboard"
@@ -119,11 +119,11 @@ clip = "blanket"
 at = [0, 70]
 size = [220, 28]
 
-[[shape]]                  # the sheet, turned down over the blanket's top edge
+[[shape]]                  # the sheet, turned down over the blanket's top edge, putty against the cream pillows
 id = "sheet"
 in = "mark"
 like = "part"
-color = "cream"
+color = "plate"
 radius = 9
 at = [0, 22]
 size = [216, 22]
@@ -185,7 +185,7 @@ size = [220, 30]
 [[form.small.shape]]
 like = "part"
 shadow = false
-color = "cream"
+color = "plate"
 radius = 12
 at = [0, 24]
 size = [224, 30]
@@ -244,7 +244,7 @@ size = [220, 30]
 [[form.mark.shape]]
 like = "part"
 shadow = false
-color = "cream"
+color = "plate"
 radius = 12
 at = [0, 24]
 size = [224, 30]

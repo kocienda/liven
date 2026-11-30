@@ -72,16 +72,35 @@ like = "foot-cut"
 [[shape]]                  # the right foot
 in = "mark"
 like = "foot-cut"
-at = [140, 0]
+d = "M 178 202 H 202 L 196 230 H 184 Z"
 
-[[shape]]                  # the left back cushion
+[[shape]]                  # the back, a tone darker, which shows over and between the cushions
+id = "back"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 18
+at = [0, -8]
+size = [180, 132]
+
+[[shape]]                  # the back's shade
+in = "mark"
+like = "part"
+shadow = false
+color = "black"
+opacity = 0.3
+radius = 18
+at = [0, -8]
+size = [180, 132]
+
+[[shape]]                  # the left back cushion, a gap from the right one
 id = "back-left"
 in = "mark"
 like = "part"
 color = "$paint"
 radius = 16
-at = [-41, -18]
-size = [84, 104]
+at = [-42, -10]
+size = [76, 92]
 
 [[shape]]                  # the right back cushion
 id = "back-right"
@@ -89,8 +108,8 @@ in = "mark"
 like = "part"
 color = "$paint"
 radius = 16
-at = [41, -18]
-size = [84, 104]
+at = [42, -10]
+size = [76, 92]
 
 [[shape]]                  # the base
 id = "base"
@@ -103,14 +122,43 @@ like = "veil"
 radius = 6
 d = "M 26 168 H 214 L 208 206 H 32 Z"
 
-[[shape]]                  # the seat cushion
-id = "seat"
+[[shape]]                  # the left seat cushion, a tone lighter where the light falls on its top
+id = "seat-left"
 in = "mark"
 like = "part"
 color = "$paint"
 radius = 12
-at = [0, 38]
-size = [156, 36]
+at = [-40, 38]
+size = [76, 36]
+
+[[shape]]                  # its light
+in = "mark"
+like = "part"
+shadow = false
+color = "cream"
+opacity = 0.3
+radius = 12
+at = [-40, 38]
+size = [76, 36]
+
+[[shape]]                  # the right seat cushion
+id = "seat-right"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 12
+at = [40, 38]
+size = [76, 36]
+
+[[shape]]                  # its light
+in = "mark"
+like = "part"
+shadow = false
+color = "cream"
+opacity = 0.3
+radius = 12
+at = [40, 38]
+size = [76, 36]
 
 [[shape]]                  # the left arm
 id = "arm-left"
