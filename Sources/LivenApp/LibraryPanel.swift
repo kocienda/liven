@@ -53,8 +53,9 @@ final class LibraryPanel: NSView {
         }
     }
 
-    /// A line for the window's bar: what a copy left behind, or that there was nothing to do.
-    var onNotice: (String) -> Void = { _ in }
+    /// A message for the window's bar, of its kind: what a copy did or left behind, that there was nothing to do,
+    /// a refusal or a failure.
+    var onNotice: (BarMessage) -> Void = { _ in }
     /// A cast member to add to the scene at the center of its frame: a double-click on one of Shared or Built In, or Insert
     /// in Scene.
     var onInsert: (URL) -> Void = { _ in }
@@ -496,17 +497,17 @@ final class LibraryPanel: NSView {
     private func importDrawing(_ file: URL, into props: URL, part: Part) -> Bool {
         switch Dropping.onPanel(drawing: file, intoProps: props, part: part.title) {
         case .nothing(let why):
-            onNotice(why)
+            onNotice(.refusal(why))
             return false
         case .castMember(let text, let to, let report):
             do {
                 try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
                 try text.write(to: to, atomically: true, encoding: .utf8)
-                onNotice(report)
+                onNotice(.done(report, partial: report.contains("not carried:")))
                 filesChanged()
                 return true
             } catch {
-                onNotice("\(error)")
+                onNotice(.failure("\(error)"))
                 return false
             }
         }
@@ -536,17 +537,17 @@ final class LibraryPanel: NSView {
         guard let folder = font ? fontsFolder(of: part) : picturesFolder(of: part) else { return false }
         switch font ? Dropping.onPanel(font: file, into: folder, part: part.title) : Dropping.onPanel(file, into: folder, part: part.title) {
         case .nothing(let why):
-            onNotice(why)
+            onNotice(.refusal(why))
             return false
         case .copy(let copy):
             guard Asking.replace("Replace `\(copy.name)` in the \(part.title)?", copy.differing) else { return false }
             do {
                 try copy.perform()
-                onNotice(font ? Dropping.added(font: copy, to: part.title) : "Added `\(copy.name)` to the \(part.title).")
+                onNotice(.done(font ? Dropping.added(font: copy, to: part.title) : "Added `\(copy.name)` to the \(part.title)."))
                 filesChanged()
                 return true
             } catch {
-                onNotice("\(error)")
+                onNotice(.failure("\(error)"))
                 return false
             }
         }
@@ -614,7 +615,7 @@ final class LibraryPanel: NSView {
             onRename(try PictureRename(member, to: typed, in: item.part == .scene ? scene : nil))
             filesChanged()
         } catch {
-            onNotice("\(error)")
+            onNotice(.failure("\(error)"))
         }
     }
 
@@ -628,7 +629,7 @@ final class LibraryPanel: NSView {
             guard !change.isEmpty else { return }
             write(change)
         } catch {
-            onNotice("\(error)")
+            onNotice(.failure("\(error)"))
         }
     }
 
@@ -637,7 +638,7 @@ final class LibraryPanel: NSView {
         do {
             try change.apply()
         } catch {
-            onNotice("\(error)")
+            onNotice(.failure("\(error)"))
             return
         }
         if let undo = undoManager {
@@ -663,10 +664,10 @@ final class LibraryPanel: NSView {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             try removal.perform()
-            onNotice("Moved `\(item.member.name)` to the Trash.")
+            onNotice(.done("Moved `\(item.member.name)` to the Trash."))
             filesChanged()
         } catch {
-            onNotice("\(error)")
+            onNotice(.failure("\(error)"))
         }
     }
 
@@ -725,12 +726,12 @@ final class LibraryPanel: NSView {
     private func copy(named name: String, current: String, question: String, done: String, _ make: () throws -> Copying?) {
         do {
             guard let copy = try make(), !copy.isCurrent else {
-                onNotice(String(format: current, name))
+                onNotice(.note(String(format: current, name)))
                 return
             }
             guard Asking.replace(String(format: question, name), copy.differing) else { return }
             try copy.perform()
-            onNotice(String(format: done, name) + (copy.left.isEmpty ? "." : ", without: " + copy.left.joined(separator: "; ") + "."))
+            onNotice(.done(String(format: done, name) + (copy.left.isEmpty ? "." : ", without: " + copy.left.joined(separator: "; ") + "."), partial: !copy.left.isEmpty))
             filesChanged()
         } catch {
             NSAlert(error: error).runModal()

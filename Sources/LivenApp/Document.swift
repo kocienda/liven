@@ -61,8 +61,9 @@ final class Document: NSDocument {
     /// What the cast members about to be opened by Edit Cast Member or from the library panel are to be drawn in, by path: each
     /// is taken by its document as it first reads.
     static var opening: [String: CastMemberDocument.Setting] = [:]
-    /// Why the last change was not saved, for the window's bar; nil once a change saves or the file is read again.
-    private(set) var notice: String?
+    /// Why the last change was not saved, or was refused, for the window's bar; nil once a change saves or the file
+    /// is read again.
+    private(set) var notice: BarMessage?
     /// One step per saved change. It is the document's own, not NSDocument's, so a change never marks the document
     /// edited: there is nothing unsaved to mark. The window hands it to the Edit menu.
     let undoer = UndoManager()
@@ -375,7 +376,7 @@ final class Document: NSDocument {
     func perform(_ edit: Edit, atRest: Bool = false) {
         guard failure == nil, pendingUpgrade == nil, let held = scene?.file else { return }
         if let formReadOnly {
-            notice = formReadOnly
+            notice = .refusal(formReadOnly)
             return changed()
         }
         var drawn: LoadedScene?
@@ -390,7 +391,7 @@ final class Document: NSDocument {
         do {
             try copy.perform()
         } catch {
-            notice = "\(edit.name): \(error)"
+            notice = .failure("\(edit.name): \(error)")
             return changed()
         }
         alongside = copy
@@ -433,12 +434,12 @@ final class Document: NSDocument {
             record(step)
         case .dropped(_, let why):
             clearUndo()
-            notice = why
+            notice = .failure(why)
             if let url = fileURL { load(url) }
         case .unchanged:
             return
         case .refused(let why):
-            notice = why
+            notice = .refusal(why)
         }
         changed()
     }
@@ -490,7 +491,7 @@ final class Document: NSDocument {
             let rename: ParamRename
             do { rename = try CastMemberDocument.rename(old, to: field.stringValue, in: url, library: Settings().libraryFolder.map(Library.init)) }
             catch {
-                self.notice = "\(error)"
+                self.notice = .failure("\(error)")
                 self.changed()
                 return
             }
@@ -538,7 +539,7 @@ final class Document: NSDocument {
             changed()
             return true
         } catch {
-            notice = "\(rename.name): \(error)"
+            notice = .failure("\(rename.name): \(error)")
             changed()
             return false
         }
@@ -595,7 +596,7 @@ final class Document: NSDocument {
             changed()
             return true
         } catch {
-            notice = "\(name): \(error)"
+            notice = .failure("\(name): \(error)")
             changed()
             return false
         }
@@ -667,7 +668,7 @@ final class Document: NSDocument {
             narrate(attachments, at: url) { [weak self] made in
                 guard let self else { return }
                 if made, !prompt.isEmpty || referring != .none { return self.refer(referring, prompt, at: url, context: context, update: update) }
-                self.endTurn(made ? .finished : .failed(self.notice ?? "The narration was not set."), at: url, update: update)
+                self.endTurn(made ? .finished : .failed(self.notice?.text ?? "The narration was not set."), at: url, update: update)
             }
             return update()
         }
@@ -790,7 +791,7 @@ final class Document: NSDocument {
     /// that quotes a narration the scene does not have yet is the very thing a narration mends.
     private func narrate(_ attachments: [Attachment], at url: URL, done: @escaping (Bool) -> Void) {
         guard let text = failure == nil ? scene?.file?.text : try? String(contentsOf: url, encoding: .utf8) else {
-            notice = "The narration was not set: the scene file could not be read."
+            notice = .failure("The narration was not set: the scene file could not be read.")
             return done(false)
         }
         prompting = Task { [weak self] in
@@ -819,7 +820,7 @@ final class Document: NSDocument {
                     self.transcript.apply(.text(NarrationReport.text(change) + "\n\n"))
                     done(true)
                 case .failure(let error):
-                    self.notice = "The narration was not set: \(error)"
+                    self.notice = .failure("The narration was not set: \(error)")
                     done(false)
                 }
             }
@@ -854,7 +855,7 @@ final class Document: NSDocument {
             changed()
             return true
         } catch {
-            notice = "\(change.name): \(error)"
+            notice = .failure("\(change.name): \(error)")
             changed()
             return false
         }
@@ -893,7 +894,7 @@ final class Document: NSDocument {
             recordCorrection(correction, forward: true)
             return true
         } catch {
-            notice = "\(edit.name): \(error)"
+            notice = .failure("\(edit.name): \(error)")
             changed()
             return false
         }
@@ -908,7 +909,7 @@ final class Document: NSDocument {
             reload()
             return true
         } catch {
-            notice = "\(correction.name): \(error)"
+            notice = .failure("\(correction.name): \(error)")
             changed()
             return false
         }
@@ -1041,7 +1042,7 @@ final class Document: NSDocument {
             notice = nil
             record(step)
         } else if failure != nil, (try? String(contentsOf: url, encoding: .utf8)) != before.before {
-            notice = "The scene the AI left does not read; fix it or send another prompt."
+            notice = .failure("The scene the AI left does not read; fix it or send another prompt.")
         }
         changed()
     }
@@ -1159,7 +1160,7 @@ final class Document: NSDocument {
             changed()
         } catch {
             reload()
-            notice = "The new names were not saved: \(error)"
+            notice = .failure("The new names were not saved: \(error)")
             changed()
         }
     }
