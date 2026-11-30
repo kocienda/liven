@@ -32,6 +32,7 @@
 		B1000001000000000000A032 /* SharedPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F032 /* SharedPanes.swift */; };
 		B1000001000000000000A033 /* StylePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F033 /* StylePane.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
+		B1000001000000000000A061 /* AppIcon-debug.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F061 /* AppIcon-debug.icns */; };
 		B1000001000000000000A060 /* DocumentIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F060 /* DocumentIcon.icns */; };
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
 		B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */; };
@@ -72,6 +73,9 @@
 		B1000001000000000000F032 /* SharedPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPanes.swift; sourceTree = "<group>"; };
 		B1000001000000000000F033 /* StylePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StylePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F010 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		B1000001000000000000F061 /* AppIcon-debug.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "AppIcon-debug.icns"; sourceTree = "<group>"; };
+		B1000001000000000000F062 /* Info-debug.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-debug.plist"; sourceTree = "<group>"; };
+		B1000001000000000000F063 /* icon-debug.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = "icon-debug.toml"; sourceTree = "<group>"; };
 		B1000001000000000000F060 /* DocumentIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = DocumentIcon.icns; sourceTree = "<group>"; };
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
@@ -115,9 +119,12 @@
 			isa = PBXGroup;
 			children = (
 				B1000001000000000000F011 /* Info.plist */,
+				B1000001000000000000F062 /* Info-debug.plist */,
 				B1000001000000000000F010 /* AppIcon.icns */,
+				B1000001000000000000F061 /* AppIcon-debug.icns */,
 				B1000001000000000000F060 /* DocumentIcon.icns */,
 				B1000001000000000000F012 /* icon.toml */,
+				B1000001000000000000F063 /* icon-debug.toml */,
 				B1000001000000000000F013 /* liven.md */,
 				B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */,
 			);
@@ -237,6 +244,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1000001000000000000A010 /* AppIcon.icns in Resources */,
+				B1000001000000000000A061 /* AppIcon-debug.icns in Resources */,
 				B1000001000000000000A060 /* DocumentIcon.icns in Resources */,
 				B1000001000000000000A011 /* liven.md in Resources */,
 				B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */,
@@ -362,15 +370,17 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = AppIcon.icns;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_FILE = "App/Info-debug.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LIVEN_APP_ICON = "AppIcon-debug";
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.kocienda.liven;
-				PRODUCT_NAME = Liven;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kocienda.liven.debug;
+				PRODUCT_NAME = "Liven-debug";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -385,12 +395,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = "AppIcon-debug.icns";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LIVEN_APP_ICON = AppIcon;
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kocienda.liven;
 				PRODUCT_NAME = Liven;

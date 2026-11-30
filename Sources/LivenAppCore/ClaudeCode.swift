@@ -48,15 +48,18 @@ public enum ClaudeCode {
     /// git status is read either. The login is not a setting, so it still holds.
     public static let isolation = ["--setting-sources", "", "--settings", "{\"autoMemoryEnabled\":false}"]
 
-    /// The folder every run works in: Liven's own, under Application Support, holding nothing, so nothing is
-    /// discovered from it; the scene's folder is added beside it with `--add-dir`. Its sessions are kept by Claude
-    /// Code under this folder, apart from the user's own projects.
+    /// The folder every run works in: the running app's own, under its Application Support folder (`Product`),
+    /// holding nothing, so nothing is discovered from it; the scene's folder is added beside it with `--add-dir`.
+    /// Its sessions are kept by Claude Code under this folder, apart from the user's own projects.
     public static var workFolder: URL {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let folder = support.appendingPathComponent("Liven/Claude", isDirectory: true)
+        let folder = workFolder()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
+    }
+
+    /// Where the app named `product` has its runs work, whether or not the folder is there yet.
+    public static func workFolder(product: String = Product.name) -> URL {
+        Product.support(product: product).appendingPathComponent("Claude", isDirectory: true)
     }
 
     /// The arguments of one prompt: print mode with stream-json progress in and out, the model, effort and permission
@@ -582,16 +585,18 @@ public enum ClaudeCode {
     /// What a request still waiting is answered with when the turn is stopped.
     public static let stopped = ToolPresenting.Refusal.deniedMessage + " The turn was stopped."
 
-    /// The folder a session's frames are written to: in the temporary folder, under the session's id, so it is never
-    /// beside the scene and never mistaken for part of it.
-    public static func pictures(session: UUID, in temporary: URL = FileManager.default.temporaryDirectory) -> URL {
-        temporary.appendingPathComponent("Liven", isDirectory: true).appendingPathComponent(session.uuidString.lowercased(), isDirectory: true)
+    /// The folder a session's frames are written to: in the temporary folder, under the running app's name and the
+    /// session's id, so it is never beside the scene and never mistaken for part of it.
+    public static func pictures(session: UUID, in temporary: URL = FileManager.default.temporaryDirectory,
+                                product: String = Product.name) -> URL {
+        temporary.appendingPathComponent(product, isDirectory: true).appendingPathComponent(session.uuidString.lowercased(), isDirectory: true)
     }
 
-    /// Removes every session's frames, those of any other Liven running among them: nothing in the app calls it, since
-    /// a quitting app discards its own documents' sessions alone (`Document.discardPictures`).
-    public static func discardAllPictures(in temporary: URL = FileManager.default.temporaryDirectory) {
-        try? FileManager.default.removeItem(at: temporary.appendingPathComponent("Liven", isDirectory: true))
+    /// Removes every session's frames, those of any other copy of this app running among them: nothing in the app
+    /// calls it, since a quitting app discards its own documents' sessions alone (`Document.discardPictures`).
+    public static func discardAllPictures(in temporary: URL = FileManager.default.temporaryDirectory,
+                                          product: String = Product.name) {
+        try? FileManager.default.removeItem(at: temporary.appendingPathComponent(product, isDirectory: true))
     }
 
     /// Whether a run failed because Claude Code no longer has the session it was asked to resume.

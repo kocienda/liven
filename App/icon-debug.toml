@@ -1,0 +1,68 @@
+# The debug app's icon, Liven-debug's: the shapes of `App/icon.toml` in black and white, which
+# `Scripts/make-icon.sh` draws and packs as `App/AppIcon-debug.icns`. The tiles step evenly from dark to light
+# rather than each taking its color's own lightness, by which the second and third would nearly merge. A change
+# to the mark is made in both files.
+
+size = [1024, 1024]
+fps = 30
+end = 0
+
+[style]
+name = "tug"
+ground = { pattern = "none" }
+
+[style.palette]
+plate = "#161616"
+t1 = "#3d3d3d"
+t2 = "#666666"
+t3 = "#909090"
+t4 = "#c0c0c0"
+t5 = "#f2f2f2"
+
+[[shape]]
+kind = "rect"
+color = "plate"
+radius = 186
+size = [824, 824]
+at = [512, 512]
+
+[[shape]]
+kind = "rect"
+color = "t1"
+radius = 34
+size = [130, 130]
+at = [262, 730]
+tilt = -44
+
+[[shape]]
+kind = "rect"
+color = "t2"
+radius = 44
+size = [170, 170]
+at = [340, 640]
+tilt = -32
+
+[[shape]]
+kind = "rect"
+color = "t3"
+radius = 56
+size = [220, 220]
+at = [436, 556]
+tilt = -20
+
+[[shape]]
+kind = "rect"
+color = "t4"
+radius = 70
+size = [280, 280]
+at = [548, 484]
+tilt = -8
+
+[[shape]]
+kind = "rect"
+color = "t5"
+radius = 88
+size = [350, 350]
+at = [668, 424]
+tilt = 6
+

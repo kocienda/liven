@@ -277,8 +277,10 @@ enum MainMenu {
     }
 
     @MainActor private static func appMenu() -> NSMenu {
-        let m = NSMenu(title: "Liven")
-        m.addItem(item("About Liven", #selector(AppDelegate.showAbout(_:))))
+        // The app's own name, which a debug build's bundle gives as Liven-debug.
+        let name = Product.name
+        let m = NSMenu(title: name)
+        m.addItem(item("About \(name)", #selector(AppDelegate.showAbout(_:))))
         m.addItem(.separator())
         m.addItem(item("Settings…", #selector(AppDelegate.showSettings(_:)), ","))
         m.addItem(.separator())
@@ -286,11 +288,11 @@ enum MainMenu {
         m.addItem(submenu(services))
         NSApp.servicesMenu = services
         m.addItem(.separator())
-        m.addItem(item("Hide Liven", #selector(NSApplication.hide(_:)), "h"))
+        m.addItem(item("Hide \(name)", #selector(NSApplication.hide(_:)), "h"))
         m.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         m.addItem(item("Show All", #selector(NSApplication.unhideAllApplications(_:))))
         m.addItem(.separator())
-        m.addItem(item("Quit Liven", #selector(NSApplication.terminate(_:)), "q"))
+        m.addItem(item("Quit \(name)", #selector(NSApplication.terminate(_:)), "q"))
         return m
     }
 

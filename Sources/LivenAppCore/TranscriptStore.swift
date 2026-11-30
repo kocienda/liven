@@ -20,11 +20,12 @@ public struct TranscriptStore {
         self.root = root
     }
 
-    /// `~/Library/Application Support/Liven/Transcripts`.
-    public static var standardRoot: URL {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return support.appendingPathComponent("Liven/Transcripts", isDirectory: true)
+    /// `~/Library/Application Support/Liven/Transcripts`, the folder named for the running app (`Product`).
+    public static var standardRoot: URL { standardRoot() }
+
+    /// The transcripts folder of the app named `product`.
+    public static func standardRoot(product: String = Product.name) -> URL {
+        Product.support(product: product).appendingPathComponent("Transcripts", isDirectory: true)
     }
 
     static let transcriptName = "transcript.json"

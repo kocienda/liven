@@ -1,17 +1,25 @@
 #!/bin/sh
-# build — build Liven.app and the liven command, and reopen the app if it was running.
+# build — build Liven.app or Liven-debug.app and the liven command, and reopen the app if it was running.
 #
 #   ./build              optimized incremental build; if Liven is running from this bundle, quit it and open the new one
 #   ./build --full       full release build, whole-module optimized, as check-frames and Xcode's Release build it
-#   ./build --debug      debug build (faster to compile)
+#   ./build --debug      debug build (faster to compile), which is Liven-debug.app in .build/Debug
 #   ./build --no-launch  build and bundle only, leaving a running Liven alone
-#   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of ./Liven.app
+#   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of where its identity puts it
 #
 # One `swift build` builds both products. By default it is optimized (-O) but compiled file by file rather than whole
 # module, so a change recompiles the files it touches instead of every file of LivenKit. Swift Build (SwiftPM's build
 # system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
 # debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
 # invalidate .build/debug or the whole-module build in .build/release, which --full, check-frames and Xcode share.
+#
+# A build is one of two apps, by its profile: `--debug` is the debug profile and everything else the release one.
+# Scripts/build-identity.sh says what each is, its bundle id, its name and its icon, and nothing here spells one:
+# the release app is Liven.app, written to ./Liven.app, and the debug app is Liven-debug.app, written to
+# .build/Debug/, so the two stand side by side as two apps with their own settings. Scripts/stamp-identity.sh fills
+# the identity into the bundle's Info.plist, App/Info.plist or, for the debug app, App/Info-debug.plist, which
+# leaves only the release app the owner of the `.liven` type.
+#
 # The bundle carries the app, the icons and Info.plist from App/ (the same ones
 # Liven.xcodeproj uses), and in Contents/Resources what the AI reads and runs: docs/liven.md and the liven command,
 # with the engine's resource bundle, liven_LivenKit.bundle, the built-in IBM Plex faces and their license, which the
@@ -22,12 +30,12 @@
 # every build keeps the same designated requirement and macOS's folder grants hold across rebuilds. Without one it
 # signs ad hoc, and macOS asks again after each build.
 #
-# The running Liven is found by the folder its executable runs from, never by bundle id, so a Liven running from
-# another checkout or worktree (same bundle id) is left alone.
+# The running Liven is found by its identity's executable name and then by the folder its executable runs from, never
+# by bundle id alone, so the same build running from another checkout or worktree (same bundle id) is left alone.
 set -e
 cd "$(dirname "$0")"
 CONFIG=incremental
-OUT="$PWD/Liven.app"
+OUT=
 LAUNCH=1
 usage() { sed -n '4,8s/^# //p' "$0" >&2; exit 2; }
 while [ $# -gt 0 ]; do
@@ -45,6 +53,14 @@ done
 
 if [ -t 1 ]; then step() { printf '\033[1m==> %s\033[0m\n' "$*"; }; else step() { echo "==> $*"; }; fi
 
+# The identity: who this build is. Only --debug is the debug app; both optimized builds are Liven.
+if [ "$CONFIG" = debug ]; then PROFILE=debug; else PROFILE=release; fi
+NAME="$(Scripts/build-identity.sh "$PROFILE" product-name)"
+ICON="$(Scripts/build-identity.sh "$PROFILE" icon-name)"
+if [ -z "$OUT" ]; then
+  if [ "$PROFILE" = debug ]; then OUT="$PWD/.build/Debug/$NAME.app"; else OUT="$PWD/$NAME.app"; fi
+fi
+
 case "$CONFIG" in
   incremental) LABEL="optimized, incremental"; set -- -c debug --scratch-path .build/incremental -Xswiftc -O ;;
   full) LABEL="release, whole module"; set -- -c release ;;
@@ -55,10 +71,10 @@ swift build "$@"
 BIN="$(swift build "$@" --show-bin-path)"
 [ -x "$BIN/LivenApp" ] && [ -x "$BIN/liven" ] && [ -d "$BIN/liven_LivenKit.bundle" ] || { echo "build: products missing from $BIN" >&2; exit 1; }
 
-# The pid of the Liven running from $OUT, if any. ps prints the executable's path; compare its folder with -ef, since
-# one folder has several paths here (/u links to the Mounts folder).
+# The pid of this identity's app running from $OUT, if any. ps prints the executable's path; compare its folder with
+# -ef, since one folder has several paths here (/u links to the Mounts folder).
 ours() {
-  for pid in $(pgrep -x Liven 2>/dev/null); do
+  for pid in $(pgrep -x "$NAME" 2>/dev/null); do
     exe="$(ps -o comm= -p "$pid" 2>/dev/null)"
     if [ -n "$exe" ] && [ "$(dirname "$exe")" -ef "$OUT/Contents/MacOS" ]; then echo "$pid"; return 0; fi
   done
@@ -67,7 +83,7 @@ ours() {
 RUNNING=0
 if [ "$LAUNCH" = 1 ] && PID="$(ours)"; then
   RUNNING=1
-  step "quitting Liven (pid $PID)"
+  step "quitting $NAME (pid $PID)"
   kill -TERM "$PID" 2>/dev/null || true
   i=0
   while kill -0 "$PID" 2>/dev/null; do
@@ -80,12 +96,11 @@ fi
 step "bundling $OUT"
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
-cp "$BIN/LivenApp" "$OUT/Contents/MacOS/Liven"
+cp "$BIN/LivenApp" "$OUT/Contents/MacOS/$NAME"
 cp "$BIN/liven" "$OUT/Contents/Resources/liven"
-cp App/AppIcon.icns App/DocumentIcon.icns docs/liven.md THIRD-PARTY-NOTICES.md "$OUT/Contents/Resources/"
+cp "App/$ICON.icns" App/DocumentIcon.icns docs/liven.md THIRD-PARTY-NOTICES.md "$OUT/Contents/Resources/"
 cp -R "$BIN/liven_LivenKit.bundle" "$OUT/Contents/Resources/"
-sed -e 's/\$(PRODUCT_BUNDLE_IDENTIFIER)/com.kocienda.liven/' -e 's/\$(EXECUTABLE_NAME)/Liven/' \
-    App/Info.plist > "$OUT/Contents/Info.plist"
+Scripts/stamp-identity.sh "$PROFILE" "$OUT/Contents/Info.plist"
 
 IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application:/ {print $2; exit}')"
 step "signing (${IDENTITY:-ad hoc})"
@@ -94,7 +109,7 @@ codesign --force --sign "$IDENTITY" "$OUT/Contents/Resources/liven"
 codesign --force --sign "$IDENTITY" "$OUT"
 
 if [ "$LAUNCH" = 1 ] && [ "$RUNNING" = 1 ]; then
-  step "opening Liven"
+  step "opening $NAME"
   open -n "$OUT"
 fi
 echo "$OUT"

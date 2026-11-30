@@ -7,17 +7,16 @@ import Foundation
 import LivenKit
 
 public struct Drafts {
-    /// `~/Library/Application Support/Liven/Drafts`.
+    /// `~/Library/Application Support/Liven/Drafts`, the folder named for the running app (`Product`).
     public let root: URL
 
     public init(root: URL? = nil) {
-        if let root {
-            self.root = root
-            return
-        }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        self.root = support.appendingPathComponent("Liven/Drafts", isDirectory: true)
+        self.root = root ?? Drafts.standardRoot()
+    }
+
+    /// The drafts folder of the app named `product`.
+    public static func standardRoot(product: String = Product.name) -> URL {
+        Product.support(product: product).appendingPathComponent("Drafts", isDirectory: true)
     }
 
     /// Whether `scene` is a draft: a file in a folder of its own directly under the root.

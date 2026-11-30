@@ -1,7 +1,7 @@
 #!/bin/sh
-# Draw the app icon and the scene files' document icon with Liven itself (frame 0 of App/icon.toml and
-# App/document.toml) and pack them as App/AppIcon.icns and App/DocumentIcon.icns, which the bundle script and the
-# Xcode project both ship.
+# Draw the app icon, the debug app's icon and the scene files' document icon with Liven itself (frame 0 of
+# App/icon.toml, App/icon-debug.toml and App/document.toml) and pack them as App/AppIcon.icns,
+# App/AppIcon-debug.icns and App/DocumentIcon.icns, which the bundle script and the Xcode project both ship.
 #
 #   Scripts/make-icon.sh
 set -e
@@ -25,4 +25,5 @@ pack() {
 }
 
 pack App/icon.toml App/AppIcon.icns
+pack App/icon-debug.toml App/AppIcon-debug.icns
 pack App/document.toml App/DocumentIcon.icns
