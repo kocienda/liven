@@ -1,0 +1,187 @@
+about = "a data cable in the Tooled manner: a cord, a tube with a walnut core, in one swoop between two cobalt plugs each on a coal collar, the near one lying level with its bare metal tongue to the left, the far one standing with its tongue straight up"
+category = "tech"
+label = "data-cable"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cord]            # the cord, a tube, in the prop's own space: one swoop from the near collar round into the far one
+kind = "path"
+box = [240, 200]
+d = "M 48 66 C 130 66, 212 200, 212 103"
+fill = false
+cap = "round"
+stroke = "line"
+core = "walnut"
+at = [0, 0]
+
+[template.part]            # a plug's part, cut and lined
+kind = "rect"
+stroke = "line"
+stroke_width = 2           # a line of its own, finer than the style's: a plug's parts are too small to hold that one
+
+[template.bit]             # a plug's part in a smaller form, in the style's line
+kind = "rect"
+stroke = "line"
+stroke_width = "line"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord stands; each plug is a
+# part about its body's middle, and `seat` pushes each home along its tongue.
+
+[group.cord]               # the cord, about the middle of its swoop
+joint = [10, 8]
+
+[group.near]               # the near plug, lying level, about its body's middle
+joint = [-94, -34]
+
+[group.far]                # the far plug, standing, about its body's middle
+joint = [92, -19]
+
+[gesture.seat]             # each plug pushes home into its port and settles
+span = 0.4
+near = { at = 0, dur = 0.4, by = [-3, 0] }
+far = { at = 0, dur = 0.4, by = [0, -3] }
+
+# ---- the cord, under both plugs
+
+[[shape]]
+id = "lead"
+in = "cord"
+like = "cord"
+size = [240, 200]
+stroke_width = 8
+core_width = 4
+
+# ---- the near plug, lying level: its bare tongue, its collar and its body, cobalt, with the light edge
+
+[[shape]]
+id = "near-tongue"
+in = "near"
+like = "part"
+radius = 2
+color = "hide"
+at = [-115, -34]
+size = [14, 11]
+
+[[shape]]
+id = "near-collar"
+in = "near"
+like = "part"
+radius = 2
+color = "coal"
+at = [-74, -34]
+size = [10, 14]
+
+[[shape]]
+id = "near-body"
+in = "near"
+like = "part"
+radius = 5
+color = "cobalt"
+edge = true
+at = [-94, -34]
+size = [32, 22]
+
+# ---- the far plug, standing: its tongue straight up, its collar under it, and its body
+
+[[shape]]
+id = "far-tongue"
+in = "far"
+like = "part"
+radius = 2
+color = "hide"
+at = [92, -40]
+size = [11, 14]
+
+[[shape]]
+id = "far-collar"
+in = "far"
+like = "part"
+radius = 2
+color = "coal"
+at = [92, 1]
+size = [14, 10]
+
+[[shape]]
+id = "far-body"
+in = "far"
+like = "part"
+radius = 5
+color = "cobalt"
+edge = true
+at = [92, -19]
+size = [22, 32]
+
+[form.small]               # for a use under 80 px: the cord and the two plugs, heavier
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cord"
+size = [48, 40]
+stroke_width = 3.6
+core_width = 1.4
+
+[[form.small.shape]]
+like = "bit"
+radius = 0.5
+color = "hide"
+at = [-23.2, -6.8]
+size = [2.8, 3.2]
+
+[[form.small.shape]]
+like = "bit"
+radius = 1.4
+color = "cobalt"
+edge = true
+at = [-18, -6.8]
+size = [8.8, 6.4]
+
+[[form.small.shape]]
+like = "bit"
+radius = 0.5
+color = "hide"
+at = [18.4, -9.2]
+size = [3.2, 2.8]
+
+[[form.small.shape]]
+like = "bit"
+radius = 1.4
+color = "cobalt"
+edge = true
+at = [18.4, -3.6]
+size = [6.4, 8.8]
+
+[form.mark]                # for a use under 32 px: the near plug and a stub of its cord
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [24, 24]
+d = "M 16 12 H 22"
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = 3.4
+core = "walnut"
+core_width = 1.4
+at = [0, 0]
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "bit"
+radius = 0.6
+color = "hide"
+at = [-8.8, 0]
+size = [4, 4.4]
+
+[[form.mark.shape]]
+like = "bit"
+radius = 2
+color = "cobalt"
+edge = true
+at = [-1, 0]
+size = [12, 8.4]

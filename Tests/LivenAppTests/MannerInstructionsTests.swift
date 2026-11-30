@@ -136,6 +136,8 @@ final class MannerInstructionsTests: XCTestCase {
         ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"), ""),
         // Both connections were told of a scene's `refer`: the files a series shares, its castings and `take`.
         ("\n\n" + ClaudeCode.referring, ""),
+        // A breakdown's shots gave Bingo `shot_length`, which `liven bingo`'s list names.
+        ("  shot_length('name')      the length in seconds of the breakdown's shot `name`; inside a shot, `cut` is its own\n", ""),
     ]
 
     /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions

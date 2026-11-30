@@ -1,0 +1,6 @@
+# The power cable: its `cord` in one swoop from a wall plug, `near`, lying level with its two prongs to the left, to
+# the plug at a thing's foot, `far`, standing with its tongue straight up; `seat` pushes each plug home.
+kind = "Device"
+parts = ["cord", "near", "far"]
+gestures = ["seat"]
+own_words = ["cord", "near", "far"]

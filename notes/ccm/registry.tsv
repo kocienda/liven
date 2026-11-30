@@ -1095,6 +1095,7 @@ crosshair	m3			crosshair		0	0
 cuboid	m3			cuboid	cube	9	2
 cylinder	m3			cylinder	cylinder	3	0
 dam	m3			dam		0	0
+data-cable	m3	tech				0	0
 delete	m3			delete		8	0
 diagram-flow-horizontal	m3			diagram-flow-horizontal		0	0
 diagram-flow-vertical	m3			diagram-flow-vertical		0	0
@@ -1219,6 +1220,7 @@ pocket-knife	m3			pocket-knife		0	0
 podium	m3			podium		0	0
 popsicle	m3			popsicle		0	0
 power	m3			power	power	13	0
+power-cable	m3	tech				0	0
 presentation	m3			presentation		0	0
 pyramid	m3			pyramid	pyramid	1	0
 qr-code	m3			qr-code	qrcode	1	0

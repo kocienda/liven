@@ -1,0 +1,169 @@
+about = "a power cable in the Default manner: a thick graphite cord in one swoop from a blue wall plug lying level, its two flat steel prongs to the left, to a paper plug standing with its steel tongue straight up"
+category = "tech"
+label = "power-cable"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.tile]
+kind = "rect"
+radius = 4
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cable is one body: the cord
+# touches each plug under its collar. Each plug is a part about its body's middle, and `seat` pushes each home, the
+# wall plug along its prongs.
+
+[group.cord]               # the cord, about the middle of its swoop
+joint = [10, 8]
+
+[group.near]               # the wall plug, lying level, about its head's middle
+joint = [-92, -34]
+
+[group.far]                # the far plug, standing, about its body's middle
+joint = [92, -19]
+
+[gesture.seat]             # each plug pushes home and settles
+span = 0.4
+near = { at = 0, dur = 0.4, by = [-3, 0] }
+far = { at = 0, dur = 0.4, by = [0, -3] }
+
+# ---- the cord, a band with square ends under the collars: level out of the wall plug, down across, and round up
+# into the far one
+
+[[shape]]
+id = "lead"
+in = "cord"
+like = "piece"
+color = "graphite"
+d = "M 44 80 H 56 A 46 46 0 0 1 83.6 89.2 L 158 145 A 30 30 0 0 0 206 121 V 118 H 218 V 121 A 42 42 0 0 1 150.8 154.6 L 76.4 98.8 A 34 34 0 0 0 56 92 H 44 Z"
+
+# ---- the wall plug, lying level: its two prongs, its head, the signal, and its collar
+
+[[shape]]
+id = "prongs"
+in = "near"
+like = "tile"
+radius = 2
+color = "steel"
+each = 2
+at = [-116, "= -43 + i * 18"]
+size = [16, 7]
+
+[[shape]]
+id = "near-body"
+in = "near"
+like = "tile"
+radius = 7
+color = "blue"
+at = [-92, -34]
+size = [34, 36]
+
+[[shape]]
+id = "near-collar"
+in = "near"
+like = "tile"
+radius = 3
+color = "blue-dark"
+at = [-72, -34]
+size = [10, 20]
+
+# ---- the far plug, standing: its tongue straight up, its body and its collar under it
+
+[[shape]]
+id = "far-tongue"
+in = "far"
+like = "tile"
+radius = 2
+color = "steel"
+at = [92, -40]
+size = [12, 14]
+
+[[shape]]
+id = "far-body"
+in = "far"
+like = "tile"
+radius = 5
+color = "paper"
+at = [92, -19]
+size = [22, 32]
+
+[[shape]]
+id = "far-collar"
+in = "far"
+like = "tile"
+radius = 2
+color = "blue-dark"
+at = [92, 1]
+size = [18, 10]
+
+[form.small]               # the cord, the wall plug with its prongs, and the far plug, heavier, the collars gone
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "graphite"
+d = "M 40 77 H 56 A 49 49 0 0 1 85.4 86.8 L 159.8 142.6 A 27 27 0 0 0 203 121 V 114 H 221 V 121 A 45 45 0 0 1 149 157 L 74.6 101.2 A 31 31 0 0 0 56 95 H 40 Z"
+
+[[form.small.shape]]
+like = "tile"
+radius = 3
+color = "steel"
+each = 2
+at = [-116, "= -46 + i * 24"]
+size = [16, 10]
+
+[[form.small.shape]]
+like = "tile"
+radius = 9
+color = "blue"
+at = [-88, -34]
+size = [44, 46]
+
+[[form.small.shape]]
+like = "tile"
+color = "steel"
+at = [92, -46]
+size = [16, 14]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "paper"
+at = [92, -18]
+size = [32, 44]
+
+[form.mark]                # the wall plug with its prongs and a stub of its cord, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 17
+color = "graphite"
+at = [74, 0]
+size = [68, 34]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 6
+color = "steel"
+each = 2
+at = [-90, "= -26 + i * 52"]
+size = [40, 22]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 22
+color = "blue"
+at = [-14, 0]
+size = [112, 104]
