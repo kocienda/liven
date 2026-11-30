@@ -97,6 +97,28 @@ public enum Narrating {
         scene.deletingPathExtension().appendingPathExtension("script.md")
     }
 
+    /// The words file a scene's script alone makes, where the one there is missing or out of step: for a scene whose
+    /// `[narration]` names a script and no take, the script's words estimated at `[narration]`'s rate, keeping the card
+    /// breaks of the words already there. Nil where there is nothing to write: no `[narration]`, a take named, no
+    /// script, a script with no spoken word, a words file already the estimate, or one heard from a take, which an
+    /// estimate never replaces. Liven makes these words, never the assistant, so a script it writes is narrated as
+    /// soon as the scene names it. A script named but not there is refused.
+    public static func estimate(scene: URL) throws -> FileWrite? {
+        guard let settings = try NarrationSettings.read(scene: scene), settings.audio == nil, let path = settings.script else { return nil }
+        let url = scene.deletingLastPathComponent().appendingPathComponent(path)
+        guard FileManager.default.fileExists(atPath: url.path) else { throw LivenError("`narration.script` names \(path), which is not there") }
+        let text = try String(contentsOf: url, encoding: .utf8)
+        guard !Narration.spoken(script: text).words.isEmpty else { return nil }
+        let wordsFile = FolderExport.wordsFile(for: scene)
+        let present = Transcribing.present(at: wordsFile)
+        if let present, !present.estimated { return nil }
+        var narration = Narration.estimated(script: text, rate: settings.rate ?? Narration.defaultRate, source: path)
+        if let present, !present.words.isEmpty { narration.words = Transcribing.keepingBreaks(of: present, in: narration.words) }
+        guard let json = String(data: try narration.encoded(), encoding: .utf8) else { throw LivenError("the words did not encode") }
+        let write = FileWrite(file: wordsFile, before: try? String(contentsOf: wordsFile, encoding: .utf8), after: json)
+        return write.isEmpty ? nil : write
+    }
+
     /// The folder beside a scene its takes are copied into.
     public static func audioFolder(for scene: URL) -> URL {
         scene.deletingLastPathComponent().appendingPathComponent("audio", isDirectory: true)

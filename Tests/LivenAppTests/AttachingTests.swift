@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 @testable import LivenAppCore
 import Underling
@@ -48,6 +49,19 @@ final class AttachingTests: XCTestCase {
         XCTAssertEqual(unnamed?.kind, .audio)
     }
 
+    /// A picture ImageIO reads is taken as an image, which goes with the prompt as a reference.
+    func testAPictureIsTakenAsAReference() async throws {
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 4, height: 3, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let png = try XCTUnwrap(ctx.makeImage().flatMap { PromptFrame.png($0) })
+        let url = folder.appendingPathComponent("board.png")
+        try png.write(to: url)
+        let attachment = await Attaching.attachment(for: url)
+        XCTAssertEqual(attachment?.kind, .image)
+        XCTAssertEqual(attachment?.name, "board.png")
+        XCTAssertFalse(Narrating.narrates([try XCTUnwrap(attachment)]), "a picture never becomes the narration")
+    }
+
     func testWhatHasNoWordsAndNoSoundIsRefused() async throws {
         let noise = try write("take.wav", "not a recording")
         let picture = try write("still.png", "not a picture either")
@@ -57,6 +71,6 @@ final class AttachingTests: XCTestCase {
             XCTAssertNil(attachment, url.lastPathComponent)
         }
         XCTAssertEqual(Attaching.refusal(picture),
-                       "still.png can’t be attached: the prompt takes a script as a text file, or a take as a recording or a movie with sound.")
+                       "still.png can’t be attached: the prompt takes a script as a text file, a take as a recording or a movie with sound, or a picture as a reference.")
     }
 }

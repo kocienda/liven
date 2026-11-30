@@ -8,17 +8,44 @@ import Foundation
 /// its time, with 8 px gutters on a mid-gray sheet. With `guides`, each frame has its guides over it.
 public extension Drawing {
     /// The longer side of each frame in a strip, in pixels.
-    static var stripCell: Double { 360 }
+    static var stripCell: Double { StripSheet.side }
 
     func strip(from: Double, to: Double, count: Int = 8, guides: Bool = false) throws -> CGImage {
         guard (2...24).contains(count) else { throw LivenError("a strip is 2 to 24 frames, not \(count)") }
         guard to > from else { throw LivenError("a strip runs from an earlier time to a later one, not \(from) to \(to)") }
-        let long = max(env.width, env.height), short = min(env.width, env.height)
-        let scale = Self.stripCell / long
-        let other = Int((Self.stripCell * short / long).rounded(.up))
-        let cellW = env.width >= env.height ? Int(Self.stripCell) : other
-        let cellH = env.width >= env.height ? other : Int(Self.stripCell)
-        let columns = min(count, env.width > env.height ? 3 : 6)
+        let times = (0..<count).map { k in from + (to - from) * Double(k) / Double(count - 1) }
+        return try StripSheet.draw(width: env.width, height: env.height, times: times) { k, scale in
+            try image(at: times[k], scale: scale, ground: true, guides: guides)
+        }
+    }
+}
+
+/// The sheet a strip is laid out on, shared by a drawing's strip and by anything else that shows frames of a stretch
+/// of time with their times: one cell a frame, each with the longer side `side`, in a grid of up to six
+/// columns for a frame that is tall or square and up to three for a wide one, each over a band that says its time,
+/// with 8 px gutters on a mid-gray sheet.
+public enum StripSheet {
+    /// The longer side of each frame on a sheet, in pixels.
+    public static let side: Double = 360
+
+    /// The size of one cell for frames `width` × `height`, and the scale a frame is drawn at to fill it.
+    public static func cell(width: Double, height: Double) -> (width: Int, height: Int, scale: Double) {
+        let long = max(width, height), short = min(width, height)
+        let scale = side / long
+        let other = Int((side * short / long).rounded(.up))
+        let cellW = width >= height ? Int(side) : other
+        let cellH = width >= height ? other : Int(side)
+        return (cellW, cellH, scale)
+    }
+
+    /// A sheet of `times.count` frames, at least one, of a picture `width` × `height`. `frame(k, scale)` gives the
+    /// frame at `times[k]` drawn at `scale`, which is centered in its cell at its own size, and its time is written
+    /// under it.
+    public static func draw(width: Double, height: Double, times: [Double], frame: (Int, Double) throws -> CGImage) throws -> CGImage {
+        let count = times.count
+        guard count > 0 else { throw LivenError("a strip needs at least one frame") }
+        let (cellW, cellH, scale) = cell(width: width, height: height)
+        let columns = min(count, width > height ? 3 : 6)
         let rows = (count + columns - 1) / columns
         let gutter = 8, band = 24
         let sheetW = columns * cellW + (columns + 1) * gutter
@@ -36,15 +63,15 @@ public extension Drawing {
         let ink = CGColor(srgbRed: 0.08, green: 0.08, blue: 0.08, alpha: 1)
 
         for k in 0..<count {
-            let t = from + (to - from) * Double(k) / Double(count - 1)
+            let t = times[k]
             let column = k % columns, row = k / columns
             // Core Graphics counts up from the bottom; rows are laid from the top.
             let left = gutter + column * (cellW + gutter)
             let top = sheetH - gutter - row * (cellH + band + gutter)
-            let frame = try image(at: t, scale: scale, ground: true, guides: guides)
-            let fx = Double(left) + (Double(cellW) - Double(frame.width)) / 2
-            let fy = Double(top - cellH) + (Double(cellH) - Double(frame.height)) / 2
-            ctx.draw(frame, in: CGRect(x: fx, y: fy, width: Double(frame.width), height: Double(frame.height)))
+            let picture = try frame(k, scale)
+            let fx = Double(left) + (Double(cellW) - Double(picture.width)) / 2
+            let fy = Double(top - cellH) + (Double(cellH) - Double(picture.height)) / 2
+            ctx.draw(picture, in: CGRect(x: fx, y: fy, width: Double(picture.width), height: Double(picture.height)))
 
             let label = NSAttributedString(string: Strip.label(t), attributes: [
                 NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -60,9 +87,9 @@ public extension Drawing {
     }
 }
 
-enum Strip {
+public enum Strip {
     /// A frame's time as the strip writes it under the frame: `1.25 s`, `2 s`.
-    static func label(_ t: Double) -> String {
+    public static func label(_ t: Double) -> String {
         let hundredths = (t * 100).rounded() / 100
         return "\(Props.written(hundredths)) s"
     }

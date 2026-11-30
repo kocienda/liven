@@ -250,7 +250,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_prop"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_prop", "write_treatment", "write_script"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.

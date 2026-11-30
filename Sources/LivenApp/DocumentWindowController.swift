@@ -1921,6 +1921,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    /// Make Treatment from Reference…: an image or a movie chosen here, read off the main thread with each line of the
+    /// reading shown in the turn, and the prepared prompt sent in this scene's own conversation with the strips. The
+    /// assistant writes `<scene>.treatment.md` and stops; nothing is drawn until the user confirms it.
+    @objc func makeTreatmentFromReference(_ sender: Any?) {
+        guard !doc.isProp, doc.fileURL != nil, !doc.isPrompting, let window else { return }
+        let panel = NSOpenPanel()
+        panel.message = "Choose the image or movie to make a treatment from. Its story is read; its pictures and sound never reach the scene."
+        panel.allowedContentTypes = [.image, .movie]
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK, let file = panel.url else { return }
+            guard !self.doc.isPrompting else { return self.say("A treatment is asked for once the request running now has ended.") }
+            self.sendPrompt("", attachments: [Treatment.attachment(for: file)])
+        }
+    }
+
     /// One use of the prop at `prop`, at a point of the frame or its center, selected. The scene's own copy is
     /// made first where it has none; where it has one of that name, that is the one used, and the bar says so. A
     /// built-in is used by name, with nothing copied.
@@ -2297,7 +2313,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(propsMenu(_:)):
             item.isHidden = doc.isProp
             return takesDrops
-        case #selector(makeCastForScript(_:)):
+        case #selector(makeCastForScript(_:)), #selector(makeTreatmentFromReference(_:)):
             item.isHidden = doc.isProp
             return !doc.isProp && doc.fileURL != nil && doc.failure == nil && !doc.isPrompting
         case #selector(editProp(_:)):

@@ -130,6 +130,9 @@ final class MannerInstructionsTests: XCTestCase {
          "The rest are drawn the same way: `arrow`, `baker`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `face`,"),
         // The assistant was given `liven sheet`, to see members of the cast together, beside `liven still`.
         ("\n\n" + ClaudeCode.sheeting(checker: URL(fileURLWithPath: "/fixed/liven"), pictures: URL(fileURLWithPath: "/fixed/pictures"), styles: ""), ""),
+        // Both connections were told what a treatment is, read from a reference, and how each writes its two files.
+        ("\n\n" + ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the scene's script"), ""),
+        ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"), ""),
     ]
 
     /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions

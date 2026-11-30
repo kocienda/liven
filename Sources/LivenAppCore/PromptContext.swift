@@ -36,6 +36,20 @@ public struct PromptContext: Equatable, Sendable {
     public var wordsSelected: ClosedRange<Int>?
     /// The state the canvas shows, chosen in the State control; none at Rest. The frame is then the state's picture.
     public var state: String?
+    /// The pictures of a reference the prompt carries, in order: an image on the prompt, or a movie's strips, read
+    /// for its story and never its look (`Treatment`).
+    public var references: [Reference]
+
+    /// A picture of a reference, a PNG, and the name the prompt calls it by.
+    public struct Reference: Equatable, Sendable {
+        public let name: String
+        public let picture: Data
+
+        public init(name: String, picture: Data) {
+            self.name = name
+            self.picture = picture
+        }
+    }
 
     /// A member the sentence names, and its picture as the Cast panel draws it, a PNG; none where it does not draw.
     public struct Named: Equatable, Sendable {
@@ -69,7 +83,7 @@ public struct PromptContext: Equatable, Sendable {
     }
 
     public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = [],
-                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil, state: String? = nil) {
+                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil, state: String? = nil, references: [Reference] = []) {
         self.time = time
         self.selection = selection
         self.frame = frame
@@ -80,6 +94,7 @@ public struct PromptContext: Equatable, Sendable {
         self.narration = narration
         self.wordsSelected = wordsSelected
         self.state = state
+        self.references = references
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -90,8 +105,9 @@ public struct PromptContext: Equatable, Sendable {
 
     /// The lines that go before the prompt: the playhead, the selection, the words selected, where the frame is, if
     /// one goes, the cast, where it has a member, the narration, where there is one, and a line for each member named,
-    /// with how its picture reaches the model, by `members`, one a named member, nil for one that goes without.
-    public func lines(picture: Picture? = nil, members: [MemberPicture?] = []) -> [String] {
+    /// with how its picture reaches the model, by `members`, one a named member, nil for one that goes without, and
+    /// the reference's pictures, by `references`, one each.
+    public func lines(picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
         // A prop's prompt is about a member at rest: it names the playhead only where the prop has a time to be at,
         // and never calls what the canvas shows a scene.
@@ -130,15 +146,29 @@ public struct PromptContext: Equatable, Sendable {
         if let cast = cast.text { lines.append(cast) }
         if let narration = narration?.text { lines.append(narration) }
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
+        if let line = Self.referenceLine(self.references, references) { lines.append(line) }
         return lines
+    }
+
+    /// The line that says how the reference's pictures reach the model, each by its name; nil where none reaches it.
+    static func referenceLine(_ references: [Reference], _ pictures: [MemberPicture?]) -> String? {
+        let each = zip(references, pictures).compactMap { reference, picture -> String? in
+            switch picture {
+            case .image(let n): return "`\(reference.name)` is image \(n)"
+            case .file(let url): return "`\(reference.name)` is `\(url.path)`, which you read to see it"
+            case nil: return nil
+            }
+        }
+        guard !each.isEmpty else { return nil }
+        return "The reference's pictures, read for its story and never its look: " + each.joined(separator: "; ") + "."
     }
 
     /// The prompt as the model gets it: the context, a blank line, then what the user typed, as typed, and after it
     /// what each motion and each font it names means.
-    public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = []) -> String {
+    public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = []) -> String {
         let motion = motions.isEmpty ? [] : ["Motion named in this prompt:\n\n" + motions.joined(separator: "\n\n")]
         let font = fonts.isEmpty ? [] : ["Fonts named in this prompt:\n\n" + fonts.joined(separator: "\n\n")]
-        return (lines(picture: picture, members: members) + [prompt] + motion + font).joined(separator: "\n\n")
+        return (lines(picture: picture, members: members, references: references) + [prompt] + motion + font).joined(separator: "\n\n")
     }
 
     /// A time in seconds as a person writes it: `0`, `2.5`, `1.25`.

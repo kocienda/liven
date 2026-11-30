@@ -54,6 +54,8 @@ public enum ToolPresenting {
             // The member's prop file beside the scene, as the tool writes it; none for a name it refuses.
             guard let name = try? PropSaving.name(input["name"] as? String ?? "") else { return nil }
             return Library.propsFolder(of: place.scene).appendingPathComponent(name).appendingPathExtension("toml")
+        case "write_treatment": return Treatment.file(for: place.scene)
+        case "write_script": return Narrating.scriptFile(for: place.scene)
         default: return nil
         }
     }
@@ -76,7 +78,7 @@ public enum ToolPresenting {
                 shown.result = changes(old: old, new: new)
             }
             return shown
-        case "Write", "write_scene", "write_prop", "write_member":
+        case "Write", "write_scene", "write_prop", "write_member", "write_treatment", "write_script":
             let file = changedFile(call.name, input, place: place) ?? place.scene
             var shown = named("Write", file, place: place)
             if call.failed { shown.body = .text(call.result ?? ""); return shown }

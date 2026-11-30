@@ -319,8 +319,18 @@ final class Document: NSDocument {
             // The AI writing the file while a prompt runs is the prompt's own change, undone as one step at its end.
             if prompting == nil { undoer.removeAllActions() }
             notice = nil
+            estimateWords(at: url)
             reload()
         }
+    }
+
+    /// The narration's words made from its script where the scene names a script and no take and its words file is
+    /// missing or out of step (`Narrating.estimate`): a script the assistant wrote and named is narrated as the API's
+    /// own changes are. A words file heard from a take is never touched; a script named and not there is left to the
+    /// scene's own refusal.
+    private func estimateWords(at url: URL) {
+        guard !isProp, let write = try? Narrating.estimate(scene: url) else { return }
+        try? write.apply()
     }
 
     /// What the scene opens with changed, or one of its files did: read the scene again, watch what it is now made
@@ -627,19 +637,71 @@ final class Document: NSDocument {
     /// transcript takes what comes back as it arrives; `update` is told each time it changes. However it ends, the file
     /// it left is read and the prompt is one undo step. A script or a take attached to it makes the scene's narration
     /// first, as an undo step of its own; with nothing typed, that is all the prompt does, and the model is not asked.
+    /// A picture attached goes with what was typed as a reference; one sent with nothing typed, or the file Make
+    /// Treatment from Reference… chose, is read and sent as the treatment's prepared prompt (`Treatment.referring`).
     func send(_ prompt: String, attachments: [Attachment] = [], context: PromptContext, update: @escaping () -> Void) {
         guard prompting == nil, let url = fileURL else { return }
         transcript.begin(prompt, attachments: attachments)
         promptUpdate = update
+        let referring = Treatment.referring(prompt, attachments)
         if Narrating.narrates(attachments) {
             narrate(attachments, at: url) { [weak self] made in
                 guard let self else { return }
-                if made, !prompt.isEmpty { return self.ask(prompt, at: url, context: context, update: update) }
+                if made, !prompt.isEmpty || referring != .none { return self.refer(referring, prompt, at: url, context: context, update: update) }
                 self.endTurn(made ? .finished : .failed(self.notice ?? "The narration was not set."), at: url, update: update)
             }
             return update()
         }
-        ask(prompt, at: url, context: context, update: update)
+        refer(referring, prompt, at: url, context: context, update: update)
+    }
+
+    /// The prompt asked with its references: none, the pictures read and sent with what was typed, or a treatment's
+    /// reference read off the main thread, each line of the reading the running turn's text, and its prepared prompt
+    /// asked with the strips. Stop cancels the reading before anything is asked; a reference that cannot be read
+    /// ends the turn saying why.
+    private func refer(_ referring: Treatment.Referring, _ prompt: String, at url: URL, context given: PromptContext, update: @escaping () -> Void) {
+        var context = given
+        switch referring {
+        case .none:
+            ask(prompt, at: url, context: context, update: update)
+        case .pictures(let pictures):
+            do { context.references = try pictures.map(Treatment.picture) } catch {
+                return endTurn(.failed("\(error)"), at: url, update: update)
+            }
+            ask(prompt, at: url, context: context, update: update)
+        case .treatment(let reference, let pictures):
+            prompting = Task { [weak self] in
+                let status: ReferenceReading.Status = { [weak self] line in
+                    DispatchQueue.main.async {
+                        guard let self, self.prompting != nil else { return }
+                        self.transcript.apply(.text(line.prefix(1).uppercased() + line.dropFirst() + "…\n\n"))
+                        update()
+                    }
+                }
+                let result: Result<Treatment.Prepared, Error>
+                do {
+                    let prepared = try await Treatment.prepare(reference, scene: url, status: status)
+                    let extra = try pictures.map(Treatment.picture)
+                    result = .success(Treatment.Prepared(prompt: prepared.prompt, references: prepared.references + extra))
+                } catch {
+                    result = .failure(error)
+                }
+                let cancelled = Task.isCancelled
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if cancelled { return self.endTurn(.stopped, at: url, update: update) }
+                    switch result {
+                    case .success(let prepared):
+                        var context = given
+                        context.references = prepared.references
+                        self.ask(prepared.prompt, at: url, context: context, update: update)
+                    case .failure(let error):
+                        self.endTurn(.failed("The treatment was not asked for: \(error)"), at: url, update: update)
+                    }
+                }
+            }
+            update()
+        }
     }
 
     /// The turn running ended without the model: what a prompt of attachments alone, or one whose narration failed,
@@ -954,6 +1016,7 @@ final class Document: NSDocument {
 
     /// The file as the prompt left it, read and taken as the scene, with one undo step back to `before`.
     private func promptEnded(_ before: PromptUndo, at url: URL) {
+        estimateWords(at: url)
         load(url)
         if failure == nil, let after = scene?.file?.text, let step = before.step(after: after) {
             notice = nil

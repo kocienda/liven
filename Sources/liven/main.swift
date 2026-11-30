@@ -61,6 +61,10 @@
 //                                             the take cannot be heard
 //     liven words <scene> [--find "<phrase>"] the scene's narration as lines with their times; with `--find`, each
 //                                             place the phrase is spoken, as a beat's `cue` matches it
+//     liven shots <movie | image> --out <dir> a reference read for a treatment, with no model: each shot's strip as
+//                                             `shot-<n>.png`, the cut times and each shot's span in `shots.json`,
+//                                             and the words heard in `words.json` where it has speech. A movie is
+//                                             read up to 3 minutes. It writes no treatment
 //     liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>]
 //                                             members of the built-in cast drawn together as one labeled picture, on
 //                                             each style's ground: every member, a category's, or those named. With
@@ -149,6 +153,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        liven transcribe <scene> [--words <file>]
        liven words <scene> [--find "<phrase>"] [--words <file>]
+       liven shots <movie | image> --out <dir>
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
@@ -270,7 +275,7 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words"].contains(command),
+guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
@@ -323,6 +328,32 @@ func waitFor<T>(_ work: @escaping @Sendable () async throws -> T) throws -> T {
     }
     done.wait()
     return try outcome.result!.get()
+}
+
+// `shots` reads a reference as Make Treatment from Reference… does, with no model: its shots' strips, its cut times
+// and its words go into a folder, and no treatment is written. A movie past the reading's limit is refused before
+// anything is written.
+if command == "shots" {
+    guard positional.count == 1, let out = options["--out"], out.count == 1 else { fail(usage, code: 2) }
+    if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for shots: it reads a reference into a folder and draws nothing", code: 2) }
+    let reference = URL(fileURLWithPath: positional[0])
+    guard FileManager.default.fileExists(atPath: reference.path) else { fail("\(positional[0]) is not there") }
+    let folder = URL(fileURLWithPath: out[0], isDirectory: true)
+    do {
+        _ = try ReferenceFolder.check(folder)
+        let read = try waitFor { () -> (ReferenceReading.Reading, ReferenceReading.Heard) in
+            let status: ReferenceReading.Status = { complain("liven: \($0)") }
+            let reading = try await ReferenceReading.read(reference, status: status)
+            let heard = try await ReferenceReading.words(of: reference, status: status)
+            return (reading, heard)
+        }
+        for line in try ReferenceFolder.write(read.0, heard: read.1, reference: reference, to: folder) {
+            print(line)
+        }
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
 }
 
 // `transcribe` makes a scene's words file from its `[narration]`, and draws nothing: a take alone is heard, a script

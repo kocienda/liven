@@ -220,6 +220,7 @@ public enum ClaudeCode {
         lines.append(drawing(manner, own: own))
         lines.append(scripting)
         lines.append(behaving)
+        lines.append(treating(treatment: "write that file and nothing else", script: "write the scene's script"))
         if checker != nil { lines.append(editing) }
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
@@ -433,6 +434,14 @@ public enum ClaudeCode {
 
         Asked to pace a scene to its narration, work in one pass, then check. Read the lines; give each idea a marker cued to its key word; time the things already in the scene to those markers; then \(check), and read each landing back as a number, never by eye: where each marker's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which marker stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
         """
+    }
+
+    /// How the AI is told what a treatment is, the same through either connection but for how it writes the two files
+    /// beside the scene: `treatment` writes `<scene>.treatment.md`, `script` the scene's script. A treatment is a
+    /// reference's story, never its art, written and then stopped on until the user confirms it; a confirmed one's words
+    /// become the scene's script, whose words file Liven makes; and the reference's sound never reaches the scene.
+    public static func treating(treatment: String, script: String) -> String {
+        "A treatment is the story of a reference, an image or a movie the user gave, told shot by shot so the scene can tell it in its own style and with its own cast: `<scene>.treatment.md` beside the scene, `<scene>` the scene file's name without its extension. It names roles and what they do, never how anything looks: no color, palette, layout or likeness is taken from the reference, and nothing of its pictures is traced, placed or sampled in the scene. Asked for a treatment, \(treatment) and stop: draw nothing and change nothing else until the user confirms it. Making a scene from a confirmed treatment, \(script), `<scene>.script.md`, from its spoken words, and name it in `[narration]` as `script` with the `rate` the treatment's prompt gave; Liven makes the words file from them, so name the script before any marker quotes it. The reference's own sound is never copied beside the scene or named as its `audio`."
     }
 
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
@@ -1008,7 +1017,7 @@ public final class ClaudeCodeConnection: Connection {
         try? FileManager.default.removeItem(at: pictures)
     }
 
-    /// Writes a prompt's frame, or a named member's picture, into the session's folder and returns where; nil if it
+    /// Writes a prompt's frame, a named member's picture or a reference's, into the session's folder and returns where; nil if it
     /// cannot be written, and the prompt then goes without it.
     private func write(_ frame: Data, name: String = "canvas") -> URL? {
         frames += 1
@@ -1029,19 +1038,22 @@ public final class ClaudeCodeConnection: Connection {
         let members = request.context.named.map { named in
             named.picture.flatMap { write($0, name: "member-" + named.entry.name) }.map(PromptContext.MemberPicture.file)
         }
+        let references = request.context.references.map { reference in
+            write(reference.picture, name: "reference-" + (reference.name as NSString).deletingPathExtension).map(PromptContext.MemberPicture.file)
+        }
         // The folder is there before the session runs, so a still it draws has somewhere to land.
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         do {
-            try await run(claude, request, picture: picture, members: members, report: report)
+            try await run(claude, request, picture: picture, members: members, references: references, report: report)
         } catch let failure as ConnectionFailure where (begun || forking != nil) && ClaudeCode.lostSession(failure.description) {
             // The session kept is gone from Claude Code: the prompt begins a new one, and says so.
             forget()
             report(.text(ClaudeCode.forgotten))
-            try await run(claude, request, picture: picture, members: members, report: report)
+            try await run(claude, request, picture: picture, members: members, references: references, report: report)
         }
     }
 
-    private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, members: [PromptContext.MemberPicture?],
+    private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, members: [PromptContext.MemberPicture?], references: [PromptContext.MemberPicture?],
                      report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         // The manner the scene's style draws in, its own or the fallback's, read this turn.
         let manner = Manner.resolve(scene: request.scene, styles: settings.stylesFolder)
@@ -1060,7 +1072,7 @@ public final class ClaudeCodeConnection: Connection {
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
             take: request.prop ? nil : settings.libraryFolder.map { ($0, request.scene) })
         let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, prop: request.prop)].compactMap { $0 }
-            + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members)]).joined(separator: "\n\n")
+            + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
         let run = try ControlChannel(claude, arguments, directory: ClaudeCode.workFolder,

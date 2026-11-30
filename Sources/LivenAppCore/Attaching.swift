@@ -1,6 +1,10 @@
-// What Liven takes on the prompt as an attachment: a script, as text, and a take, as anything with sound in it that
-// AVFoundation reads, a recording or a movie's audio track. Anything else is refused, with the words that say why.
+// What Liven takes on the prompt as an attachment: a script, as text, a take, as anything with sound in it that
+// AVFoundation reads, a recording or a movie's audio track, and a picture, as an image ImageIO reads, which goes with
+// the prompt as a reference, read for its story and never its look (`Treatment`). A movie on the prompt stays a take;
+// one is read as a reference only through Make Treatment from Reference…. Anything else is refused, with the words
+// that say why.
 import AVFoundation
+import ImageIO
 import Foundation
 import Underling
 
@@ -16,7 +20,8 @@ public enum Attaching {
         case .audio, .file:
             return await hasSound(url) ? Attachment(kind: .audio, url: url) : nil
         case .image:
-            return nil
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else { return nil }
+            return Attachment(kind: .image, url: url)
         }
     }
 
@@ -30,6 +35,6 @@ public enum Attaching {
 
     /// What is said of a file Liven refused.
     public static func refusal(_ url: URL) -> String {
-        "\(url.lastPathComponent) can’t be attached: the prompt takes a script as a text file, or a take as a recording or a movie with sound."
+        "\(url.lastPathComponent) can’t be attached: the prompt takes a script as a text file, a take as a recording or a movie with sound, or a picture as a reference."
     }
 }

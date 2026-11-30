@@ -49,7 +49,7 @@ public enum AnthropicAPI {
         return headers
     }
 
-    /// The five tools, streamed as the model writes them; their input is checked here before it is used.
+    /// The scene's tools, streamed as the model writes them; their input is checked here before it is used.
     public static let tools: [[String: Any]] = [
         [
             "name": "replace_in_scene",
@@ -185,6 +185,28 @@ public enum AnthropicAPI {
             ] as [String: Any],
             "eager_input_streaming": true,
         ],
+        [
+            "name": "write_treatment",
+            "description": "Write the scene's treatment, `<scene>.treatment.md` beside the scene, as a whole file in place of any there: the story of a reference the user gave, shot by shot, in markdown. The engine never reads it. The scene file is not changed.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["text": ["type": "string", "description": "The whole treatment, in markdown."]],
+                "required": ["text"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "write_script",
+            "description": "Write the scene's script, `<scene>.script.md` beside the scene, as a whole file in place of any there: the narration's spoken words. Name it in the scene's `[narration]` as `script`, with its `rate`; the app makes the words file from it, estimated at that rate, whenever the scene names it and no take. The scene file is not changed by this tool.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["text": ["type": "string", "description": "The whole script: the words to be spoken, as prose."]],
+                "required": ["text"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
     ]
 
     /// A prop's tools: the two that change the prop file, the one that draws it standing alone on a ground at a size
@@ -272,6 +294,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.scripting)
 
             \(ClaudeCode.behaving)
+
+            \(ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"))
 
             \(ClaudeCode.casting(manner))
             To take a member of the External Cast, call take_member with its name.
@@ -366,10 +390,12 @@ public enum AnthropicAPI {
             content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": png.base64EncodedString()]])
             return content.count
         }
-        // The canvas first, then each member the sentence names, numbered as the request holds them.
+        // The canvas first, then each member the sentence names, then the reference's pictures, numbered as the request
+        // holds them.
         if let frame = context.frame { _ = image(frame) }
         let members = context.named.map { $0.picture.map { PromptContext.MemberPicture.image(image($0)) } }
-        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members)
+        let references = context.references.map { PromptContext.MemberPicture.image(image($0.picture)) }
+        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members, references: references)
         content.append(["type": "text", "text": "The \(prop ? "member's" : "scene") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
         return ["role": "user", "content": content]
     }
@@ -592,6 +618,7 @@ public struct SceneTools {
         guard offered.contains(where: { $0["name"] as? String == name }) else { return ("There is no tool `\(name)`.", true, nil) }
         if name == "draw_prop" { return prop ? drawProp(input) : drawMember(input) }
         if name == "write_member" { return writeMember(input) }
+        if name == "write_treatment" || name == "write_script" { return writeBeside(name, input) }
         if name == "draw_frame" { return drawFrame(input) }
         if name == "take_member" { return takeMember(input) }
         if name == "list_fonts" { return listFonts(input) }
@@ -911,7 +938,30 @@ public struct SceneTools {
             return ("Not saved: \(error)", true)
         }
         file = next
-        return ("Saved. The checker reads it as:\n" + summary.joined(separator: "\n"), false)
+        return ("Saved. The checker reads it as:\n" + summary.joined(separator: "\n") + estimated(), false)
+    }
+
+    /// The treatment or the script written whole beside the scene; for the script, the words the scene's narration
+    /// then makes. The scene file is not changed.
+    func writeBeside(_ name: String, _ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        guard let scene = file.url else { return ("\(name) needs a scene saved as a file.", true, nil) }
+        guard let text = input["text"] as? String else { return ("\(name) takes `text`, the whole file.", true, nil) }
+        let url = name == "write_treatment" ? Treatment.file(for: scene) : Narrating.scriptFile(for: scene)
+        do { try Data(text.utf8).write(to: url, options: .atomic) } catch { return ("Not saved: \(error)", true, nil) }
+        return ("Saved `\(url.lastPathComponent)` beside the scene." + (name == "write_script" ? estimated() : ""), false, nil)
+    }
+
+    /// The words a scene's script alone makes, written where the words file is missing or out of step
+    /// (`Narrating.estimate`), and the line that says so; nothing for a prop, or where nothing was written.
+    func estimated() -> String {
+        guard !prop, let scene = file.url else { return "" }
+        do {
+            guard let write = try Narrating.estimate(scene: scene) else { return "" }
+            try write.apply()
+            return "\nThe app wrote `\(write.file.lastPathComponent)`, the narration's words estimated from its script."
+        } catch {
+            return "\nThe narration's words were not made: \(error)"
+        }
     }
 }
 

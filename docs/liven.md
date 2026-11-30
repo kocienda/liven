@@ -378,6 +378,25 @@ command the assistant takes a member with, and names `--library` once.
 swift run liven take Examples/chirp.toml badge --library ~/Liven
 ```
 
+`liven shots <movie | image> --out <dir>` reads a reference as the app's
+Make Treatment from Reference… reads it ("The app"), with no model, and
+writes what it read into a folder: each shot's strip as `shot-<n>.png`, a
+labeled grid of its frames; `shots.json`, with the reference's kind and
+size, a movie's length and cut times, and each shot's strip with a movie's
+span and frame times, kept to the thousandth of a second, and what was
+heard with the rate it was spoken at; and `words.json`, the words as heard
+in the words file's form, where the reference has speech. An image is one
+shot with no span and no words. It writes no treatment, since writing one
+needs a model; the folder is what a person or an assistant reads to write
+one. It prints a line for what it wrote, one for each shot and one for what
+was heard. It writes into a new or empty folder, or one it wrote before,
+whose strips it clears first; a folder holding anything else is refused
+before the reference is read, as is a movie longer than three minutes.
+
+```sh
+swift run liven shots ad.mov --out /tmp/ad-shots
+```
+
 ### Style folders
 
 A style may be a folder rather than one file: its looks, the cast drawn in
@@ -4391,9 +4410,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   held. Past the take's end the clock goes on as it does with no take. A
   scrub pauses both; a loop starts both again at the start. Settings ▸
   Score ▸ Sound mutes it.
-- **A script or a take on the prompt.** A text file or a sound file (or a
-  movie's sound) dropped or pasted onto the prompt entry, or chosen with its
-  paperclip, stands as a
+- **A script, a take or a picture on the prompt.** A text file, a sound
+  file (or a movie's sound) or a picture dropped or pasted onto the prompt
+  entry, or chosen with its paperclip, stands as a
   chip above the text, with its name, its kind and a button to take it off.
   Sending it makes it the scene's narration, as one undo step: a take is
   copied into `audio/` beside the scene (as `<name> 2` where a different
@@ -4408,7 +4427,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   with its attachments asks the assistant once the narration is set; with
   nothing typed, it sets the narration and asks nothing. A second take or
   script takes the place of the first, and the older file is left in the
-  folder.
+  folder. A picture is a reference, never the narration: sent with nothing
+  typed, it makes a treatment, as Make Treatment from Reference… does; sent
+  with words, it goes with them as a picture read for its story and never
+  its look. A movie on the prompt is always a take; a movie is read as a
+  reference only through the menu.
 - **The narration block.** Under the prompt that sent it, a script or a
   take shows the scene's narration as the words file stands now, never a
   copy: a line with the take's name and length, or the script's and that
@@ -4737,6 +4760,36 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   own file is never changed by the job; the members are used in the scene
   afterward, by hand or by a sentence. It is not offered in a cast member's
   window.
+- **Make Treatment from Reference.** File, "Make Treatment from
+  Reference…", beside Make Cast for Script… and hidden where it is, asks
+  for an image or a movie and reads it with no model, the reading's lines
+  in the turn as it goes: a movie is cut into shots where its picture
+  changes, each shot drawn as a strip of up to eight frames with each
+  frame's time under it, and its sound heard for its words and the rate
+  they are spoken at, as a take is heard; an image is one shot. A movie
+  longer than three minutes is refused with the reason, and stopping the
+  turn stops the reading. It then sends one prepared prompt in the scene's
+  own conversation, with each shot's strip as a picture: the reference's
+  shots with their spans and spoken words, and the ask for a treatment,
+  the reference's story told shot by shot, a logline and for each shot its
+  roles, action, words, point and casting against the cast's three parts,
+  taking the narrative and never the art (no color, palette, layout,
+  framing or likeness). The assistant writes it to `<scene>.treatment.md`
+  beside the scene and stops, changing nothing else. Confirmed, or
+  confirmed with changes, it makes the scene: each member the treatment
+  marks as to be made, first, one at a time, as Make Cast for Script…
+  makes them; then, where the reference has speech, the treatment's words
+  as the scene's script, `<scene>.script.md`, named in `[narration]` with
+  the reference's measured rate, and the scene shot by shot, its things
+  timed to markers that quote those words; with no speech, a marker at
+  each shot's start. The reference's sound is never copied beside the
+  scene or named as its take, so the scene is narrated later by its own
+  take, which moves every quoted marker. The app, never the assistant,
+  makes the words file: whenever `[narration]` names a script and no take,
+  and the words file is missing or an estimate out of step with that
+  script and rate, the app writes the words estimated from the script, as
+  `liven transcribe` would, and a words file heard from a take is never
+  replaced.
 - **Cast members and bindings.** Cast members are `props/` beside the scene. A scene is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<scene>.bind.json` beside it, which the
@@ -5028,7 +5081,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     marker on the last word's end plus 0.5 s); and, asked to pace a scene to
     its narration, to do it in one pass, check it, read the landings back
     with `liven words --find` and `liven trace`, and say which marker stands
-    on which word. It is told to run
+    on which word. It is told what a treatment is, as the API is: a
+    reference's story shot by shot, never its look, written beside the scene
+    and stopped on until the user confirms it, its words then the scene's
+    script with the words file left to the app, and the reference's sound
+    never the scene's. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its
@@ -5063,7 +5120,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     told to read a value with them as Claude Code is; neither changes the
     scene; an eighth, `read_narration`, reads the scene's narration as
     `liven words` prints it, whole or where a phrase is spoken, and it is
-    told to pace to it as Claude Code is;
+    told to pace to it as Claude Code is; a ninth, `write_treatment`,
+    writes `<scene>.treatment.md` whole, and a tenth, `write_script`,
+    writes `<scene>.script.md` whole and answers with the words the app
+    then estimates from it; neither changes the scene file, and both are
+    for a treatment and the scene made from it;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers

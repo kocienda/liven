@@ -302,6 +302,7 @@ enum MainMenu {
         m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
         m.addItem(item("New Cast Member…", #selector(AppDelegate.newProp(_:))))
         m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
+        m.addItem(item(Treatment.title, #selector(DocumentWindowController.makeTreatmentFromReference(_:))))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
         m.addItem(item("Save…", #selector(NSDocument.save(_:)), "s"))
         m.addItem(item("Save As…", #selector(Document.saveSceneAs(_:)), "s", [.command, .shift]))

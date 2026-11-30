@@ -1,0 +1,148 @@
+// Make Treatment from Reference…: an image or a movie read for its story, never its art. The Mac reads it
+// (`ReferenceReading`: the shots as strips with their cut times, and its words as heard), and one prepared prompt sent
+// in the scene's own conversation asks the assistant to write a treatment from that reading, `<scene>.treatment.md`
+// beside the scene, and stop. The user corrects the treatment there; once they confirm it, the same conversation makes
+// the scene from it: the missing cast members drawn beside the scene, the heard words written as the scene's script at
+// the reference's measured rate, and the shots written as markers, shapes and acts in the scene's own style and cast.
+// The engine never reads the treatment, and the reference's look and sound never reach the scene.
+
+import CoreGraphics
+import Foundation
+import LivenKit
+import Underling
+
+public enum Treatment {
+    public static let title = "Make Treatment from Reference…"
+
+    /// Where a scene's treatment is written: `<scene>.treatment.md` beside it.
+    public static func file(for scene: URL) -> URL {
+        scene.deletingPathExtension().appendingPathExtension("treatment.md")
+    }
+
+    /// The name a shot's strip is sent under, counting from 1.
+    public static func stripName(_ shot: Int) -> String { "shot-\(shot + 1).png" }
+
+    /// The words spoken in each shot, by when each word starts: a word belongs to the shot it starts in, and one
+    /// starting at or past the last shot's end to the last shot.
+    public static func words(of heard: ReferenceReading.Heard, in shots: [ReferenceReading.Shot]) -> [[Narration.Word]] {
+        var out = Array(repeating: [Narration.Word](), count: shots.count)
+        guard !shots.isEmpty else { return out }
+        for word in heard.words {
+            let k = shots.lastIndex { $0.start <= word.start } ?? 0
+            out[k].append(word)
+        }
+        return out
+    }
+
+    /// The longest side a strip is sent at: a strip holds up to eight frames, so it goes larger than a Stage frame.
+    public static let stripLongest = 1568
+
+    /// The prompt and the pictures that go with it: what `prepare` makes of a reference.
+    public struct Prepared: Equatable, Sendable {
+        public let prompt: String
+        public let references: [PromptContext.Reference]
+
+        public init(prompt: String, references: [PromptContext.Reference]) {
+            self.prompt = prompt
+            self.references = references
+        }
+    }
+
+    /// A reference made ready to send: read for its shots and heard for its words off the main thread, each line of
+    /// progress passed to `status`, then the prepared prompt and each shot's strip as a PNG named for the shot.
+    public static func prepare(_ url: URL, scene: URL, status: @escaping ReferenceReading.Status = { _ in },
+                               hear: @escaping Transcribing.Hear = Transcribing.recognizer) async throws -> Prepared {
+        let reading = try await ReferenceReading.read(url, status: status)
+        let heard = try await ReferenceReading.words(of: url, status: status, hear: hear)
+        return Prepared(prompt: prompt(reference: url.lastPathComponent, reading: reading, heard: heard, scene: scene),
+                        references: references(of: reading))
+    }
+
+    /// Each shot's strip as a PNG at the size it is sent, named for its shot; a strip that cannot be written is left out.
+    public static func references(of reading: ReferenceReading.Reading) -> [PromptContext.Reference] {
+        reading.shots.indices.compactMap { k in
+            PromptFrame.png(reading.shots[k].strip, longest: stripLongest).map { PromptContext.Reference(name: stripName(k), picture: $0) }
+        }
+    }
+
+    /// An image on the prompt sent with what was typed: the one picture, named by its file, read for its story.
+    public static func picture(_ url: URL) throws -> PromptContext.Reference {
+        let reading = try ReferenceReading.image(url)
+        guard let strip = reading.shots.first?.strip, let png = PromptFrame.png(strip) else {
+            throw LivenError("\(url.lastPathComponent) could not be sent as a picture")
+        }
+        return PromptContext.Reference(name: url.lastPathComponent, picture: png)
+    }
+
+    /// What a prompt's references come to: none; a treatment made from the first, sent with nothing typed (an image
+    /// on the prompt, or the movie or image Make Treatment from Reference… chose), the other pictures going with it;
+    /// or, with something typed, the pictures going with what was typed.
+    public enum Referring: Equatable {
+        case none
+        case treatment(URL, pictures: [URL])
+        case pictures([URL])
+    }
+
+    /// The references among a prompt's attachments: a picture, or the file Make Treatment from Reference… chose. A
+    /// script or a take is the narration's, never a reference.
+    public static func referring(_ prompt: String, _ attachments: [Attachment]) -> Referring {
+        let references = attachments.filter { $0.kind == .image || $0.kind == .file }.map(\.url)
+        guard let first = references.first else { return .none }
+        let pictures = attachments.filter { $0.kind == .image }.map(\.url)
+        if prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return .treatment(first, pictures: pictures.filter { $0 != first })
+        }
+        return pictures.isEmpty ? .none : .pictures(pictures)
+    }
+
+    /// What the transcript shows the user sent for a treatment: the file it is made from goes as the attachment.
+    public static func attachment(for reference: URL) -> Attachment {
+        Attachment(kind: ReferenceReading.isImage(reference) ? .image : .file, url: reference)
+    }
+
+    /// The prepared prompt: what the reference is and how it was read, each shot's span with its strip's name and
+    /// its spoken words, the measured rate, the treatment's shape and rules, the stop, and what a confirmed treatment
+    /// becomes. `reference` is the reference's file name; the strips go with the prompt as pictures, in order.
+    public static func prompt(reference: String, reading: ReferenceReading.Reading, heard: ReferenceReading.Heard, scene: URL) -> String {
+        let treatment = file(for: scene).lastPathComponent
+        let script = Narrating.scriptFile(for: scene).lastPathComponent
+        let image = reading.kind == .image
+        let spoken = !heard.words.isEmpty
+        let rate = heard.rate.map { Int($0.rounded()) }
+
+        var reads: [String] = []
+        if image {
+            reads.append("The reference is `\(reference)`, a picture. It comes with this message as `\(stripName(0))`; read it as one shot.")
+        } else {
+            let shots = reading.shots.count == 1 ? "1 shot" : "\(reading.shots.count) shots"
+            reads.append("The reference is `\(reference)`, a movie \(UnderlingFormat.duration(reading.duration)) long, read as \(shots), cut where its picture changes. Each shot comes with this message as one picture, a strip of its frames with each frame's time under it, named for the shot in order. A cut found by the reading may be wrong: two shots that are one, or one that is two. Say so in the treatment and keep the shots as they tell the story.")
+            let lines = zip(reading.shots.indices, words(of: heard, in: reading.shots)).map { k, said -> String in
+                let shot = reading.shots[k]
+                let words = said.isEmpty ? "no words spoken" : "spoken: \u{201C}\(said.map(\.text).joined(separator: " "))\u{201D}"
+                return "- Shot \(k + 1), \(Strip.label(shot.start)) to \(Strip.label(shot.end)), `\(stripName(k))`; \(words)."
+            }
+            reads.append("The shots:\n\n" + lines.joined(separator: "\n"))
+        }
+        reads.append(spoken
+            ? "The reference's words were heard by the Mac's recognizer: \(heard.line). A heard word may be wrong; keep it as heard and mark it where it reads wrongly, for me to correct."
+            : "\(heard.line.prefix(1).uppercased() + heard.line.dropFirst()). The treatment's words are only what is written on screen.")
+
+        let narration = spoken
+            ? "Then the narration: write the treatment's spoken words, as the confirmed treatment has them, as the scene's script, `\(script)` beside the scene, and name it in the scene's `[narration]` as `script`, with `rate = \(rate ?? Int(Narration.defaultRate))`, the rate the reference is spoken at. Liven makes the words file from them, estimated at that rate, so write the script and `[narration]` before any marker that quotes the narration, and never write the words file. Never copy the reference's sound beside the scene and never name it as the scene's `audio`: the scene is narrated later by its own take, which moves every marker that quotes the words. Then the scene: write it shot by shot, each shot's things timed to markers in `[beats]` that quote the narration's words, never a word's time typed in."
+            : "Then the scene: the reference has no spoken words, so give each shot a marker in `[beats]` at the time it starts in the treatment, and write the scene shot by shot, each shot's things timed to its marker."
+
+        return """
+        Make a treatment from a reference. This message holds a reading of the reference and asks only for the treatment; the scene comes after I confirm it.
+
+        A treatment is the reference's story, shot by shot, so this scene can tell the same story in its own style and with its own cast. What carries over is the narrative, never the art: who is in each shot, what they do, what is said, in what order and at what pace. Name each role by what it is in the story, such as "the customer" or "a delivery van", never by how it looks: take no color, palette, layout, framing or likeness from the reference, and describe nothing that is only its look.
+
+        \(reads.joined(separator: "\n\n"))
+
+        Write the treatment as markdown: first a logline, one sentence that says what the reference tells; then one entry for each shot, headed by its number and span, holding its roles (who and what is in it), its action (what each role does, in verbs), its words (what is said, as heard and never paraphrased, and what text is on screen), its point (what the shot is for in the story) and its casting (each role tied to a member of the cast by name, from the cast listed with this message in its three parts, Internal Cast, External Cast and Built-In Cast, or marked as to be made, and each action tied to a named move or behavior where one fits).
+
+        Write the treatment to `\(treatment)` beside the scene, in place of any treatment there. Draw nothing yet, and change nothing in the scene or beside it but that file: write the treatment and stop.
+
+        When I confirm the treatment, or confirm it with changes, make the scene from it. First the cast: make each member the treatment marks as to be made as its own cast member beside the scene, in `props/`, one at a time: draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. \(narration) Draw every shot in the scene's own manner, from its cast, and never from the reference's pictures.
+        """
+    }
+}
