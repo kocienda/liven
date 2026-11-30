@@ -240,6 +240,14 @@ enum Props {
     /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of the prop's own ids,
     /// named as the scene knows them; and its `frame` and `physics.step` formulas read the names of its own use's prop.
     static func scoping(_ shape: inout [String: Any], ids: Set<String>, group: String) {
+        scopingNames(&shape, ids: ids, group: group)
+        namespacing(&shape, group: group)
+    }
+
+    /// A thing's own `id`, and its `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of
+    /// `ids`, named as the scene knows them: `<group>/<name>`. A breakdown's shot scopes its things' names this way
+    /// before anything reads them, as a prop's use does its shapes'.
+    static func scopingNames(_ shape: inout [String: Any], ids: Set<String>, group: String) {
         func scope(_ v: Any?) -> Any? {
             guard let s = v as? String, ids.contains(s) else { return v }
             return scoped(s, in: group)
@@ -254,6 +262,15 @@ enum Props {
             return t
         }
         if let m = shape["move"] as? [Any] { shape["move"] = m.map(along) } else if let m = shape["move"] { shape["move"] = along(m) }
+        if var physics = shape["physics"] as? [String: Any], let spring = physics["spring"] {
+            physics["spring"] = Physics.renamingSprings(spring) { scope($0) ?? $0 }
+            shape["physics"] = physics
+        }
+    }
+
+    /// A thing's `frame` and `physics.step` formulas, each made to read the names of `group`: a prop's use's, or a
+    /// breakdown's shot's.
+    static func namespacing(_ shape: inout [String: Any], group: String) {
         func namespaced(_ formulas: [String: Any]) -> [String: Any] {
             formulas.mapValues { v -> Any in
                 // A chain under `frame`: every link reads the names of the use's prop.
@@ -270,7 +287,6 @@ enum Props {
             }
         }
         if var physics = shape["physics"] as? [String: Any] {
-            if let spring = physics["spring"] { physics["spring"] = Physics.renamingSprings(spring) { scope($0) ?? $0 } }
             if let step = physics["step"] as? [String: Any] { physics["step"] = namespaced(step) }
             shape["physics"] = physics
         }
@@ -320,6 +336,7 @@ enum Props {
     /// `groups` are the scene's own groups by name, as written: a use inside one that is scaled is drawn that much
     /// smaller or larger, which counts toward the height that chooses its form.
     static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:]) throws -> Expanded {
+        let sceneBeats = beats
         var out = Expanded()
         var shapes = shapes
         var copies = copies.isEmpty ? shapes.map { _ in nil } : copies
@@ -357,6 +374,8 @@ enum Props {
                 out.copies.append(copies[u])
                 continue
             }
+            // A use in a breakdown's shot reads its markers in the shot's own time.
+            let beats = env.breakdown?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
             try use.only(useKeys)
             let labeled = try use.bool("label")
             if name.isEmpty || name.contains("/") || name.contains(".") {
@@ -537,10 +556,13 @@ enum Props {
             // A prop's formulas see its own block, the scene's beats and the frame; drawn alone, a beat its host
             // did not supply reads as 0 and is noted, as a written beat is.
             let scope = programs[name].map { program in
-                Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
+                var scope = Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
                     env.miss(beat)
                     return 0
                 }, lists: lists, style: env.style)
+                // A cast member used in a breakdown's shot reads the shots' lengths as the scene does.
+                scope.shots = env.breakdown?.lengths
+                return scope
             }
             // The prop's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
             // in, or in the use. Made in every form, so every address a scene writes resolves; in a smaller form

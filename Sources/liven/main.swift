@@ -134,8 +134,8 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …] [--data …] [--words …]
+usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--cards] [--style …] [--bind …] [--data …] [--words …]
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
@@ -153,6 +153,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        liven transcribe <scene> [--words <file>]
        liven words <scene> [--find "<phrase>"] [--words <file>]
+       liven breakdown <scene> [--words <file>]
        liven shots <movie | image> --out <dir>
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
@@ -187,7 +188,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
     + (["check", "still", "render"].contains(command) ? ["--size", "--with"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : [])
-let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "sheet" ? ["--sizes"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
+let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -275,7 +276,7 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots"].contains(command),
+guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots", "breakdown"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
@@ -399,6 +400,23 @@ let moves = options["--moves"]?.last.map { URL(fileURLWithPath: $0) } ?? options
 let fonts = options["--fonts"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("fonts") }
 let behaviors = options["--behaviors"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("behaviors") }
 let bingo = options["--bingo"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("bingo") }
+
+// `breakdown` prints a scene's shot list, read as `check` reads the scene, and draws nothing.
+if command == "breakdown" {
+    if let one = options.keys.sorted().first(where: { $0 != "--words" }) {
+        fail("\(one) is not for breakdown: it prints a scene's shots and draws nothing", code: 2)
+    }
+    do {
+        let drawing = try loadDrawing(scene: URL(fileURLWithPath: positional[0]), styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, words: wordsGiven, lenient: true)
+        guard let breakdown = drawing.breakdown else {
+            fail("`\(positional[0])` has no breakdown: add `[shot.<name>]` tables")
+        }
+        for line in breakdown.listing() { print(line) }
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
 
 // `moves` lists the moves a scene may name, and draws nothing: with a scene, its own `moves/` comes first.
 if command == "moves" {
@@ -618,9 +636,11 @@ do {
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
+    // `--cards` draws a breakdown's camera shots as placeholder cards; a member drawn alone has no shots.
+    if isProp, options["--cards"] != nil { fail("--cards is for a scene written as a breakdown: a cast member has no shots", code: 2) }
     let drawing: Drawing = isProp
         ? try loadDrawing(prop: builtInProp ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), pose: state, bake: command == "still" ? .later : .whole)
-        : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
+        : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }

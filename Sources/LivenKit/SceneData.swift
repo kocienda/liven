@@ -544,6 +544,14 @@ public enum JSONOrder {
         return s.find(path[...])
     }
 
+    /// The keys of the object at `path` in `text`, in written order: `["shot"]` for the object under a top-level
+    /// key. Nil where there is no such object or the text does not scan.
+    public static func objectKeys(in text: String, path: [String]) -> [String]? {
+        var s = Scan(bytes: Array(text.utf8))
+        for key in path { guard s.object(want: key) != nil else { return nil } }
+        return s.object(want: nil)
+    }
+
     struct Scan {
         let bytes: [UInt8]
         var i = 0

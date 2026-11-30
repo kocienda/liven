@@ -497,7 +497,8 @@ enum BingoValues {
                 : beats[name] != nil ? "a beat" : nil
             if let taken { throw LivenError("`data.\(name)`: `\(name)` is \(taken)") }
         }
-        let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
+        var scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
+        scope.shots = env.breakdown?.lengths
         for key in ["end", "clear", "stills", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
@@ -521,7 +522,9 @@ enum BingoValues {
         // The shapes as written, a shape's template merged in first, since what it writes is worked out for it: a
         // prop's use as well, so a template that carries a cast use (a casting) is laid under the use.
         let templates = values["template"] as? [String: Any]
-        let entries = try top.tables("shape").map { raw -> Table in
+        let entries = try top.tables("shape").enumerated().map { index, entry -> Table in
+            // A shape a breakdown's shot lifted is read, and refused, at its place in the file.
+            let raw = env.breakdown?.trued(shape: entry, at: index) ?? entry
             var d = raw.values
             if let like = d["like"] as? String {
                 let named = templates.map { Table($0, path: "template") }
@@ -570,13 +573,23 @@ enum BingoValues {
         /// suffix the copies above it give its id, its scope, and the ids copied with those groups, renamed.
         /// `fields` are what the copies over lists around it know, the innermost winning, and `from` the lists'
         /// names, outermost first.
-        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Filler.Value] = [:]; var from: [String] = [] }
+        /// `namespace` is the breakdown's shot the thing is in, whose names its formulas read bare.
+        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Filler.Value] = [:]; var from: [String] = []; var namespace: String? }
         /// A list named as a refusal names it: `` `team` (from team.csv) ``.
         func named(_ list: String?, or path: String) -> String {
             guard let list else { return "`\(path)`" }
             return "`\(list)`" + (env.data.entries.first { $0.name == list }.map { " (\($0.source.described))" } ?? "")
         }
         let root = Context(group: nil, scope: scope)
+        /// A breakdown's shot's own group stands at the root on its own time: its markers read in the shot's time,
+        /// and its things' formulas read the shot's names.
+        func rootOf(_ group: String) -> Context {
+            guard let breakdown = env.breakdown, let k = breakdown.shotIndex(ofGroup: group) else { return root }
+            var c = root
+            c.scope.beats = breakdown.beats(at: "shot.\(breakdown.shots[k].name)", scene: scope.beats)
+            c.namespace = breakdown.shots[k].name
+            return c
+        }
 
         // Each written group's copies, each with the context its children are read in.
         var contexts: [String: [Context]] = [:]
@@ -588,11 +601,11 @@ enum BingoValues {
             let up = busy.contains(name) ? nil : parent(g, self: name)
             busy.insert(name)
             defer { busy.remove(name) }
-            let above = try up.map { try copies(of: $0) } ?? [root]
+            let above = try up.map { try copies(of: $0) } ?? [rootOf(name)]
             var out: [Context] = []
             for c in above {
                 var each: Repeat?
-                let path = "group.\(name)"
+                let path = env.breakdown?.path(ofGroup: name) ?? "group.\(name)"
                 try literal(g, at: path)
                 if let v = g["each"] {
                     let filled = c.fields.isEmpty ? v : try fill(v, fields: c.fields, from: c.from, at: "\(path).each")
@@ -617,12 +630,13 @@ enum BingoValues {
                     d["each"] = nil
                     if !inner.fields.isEmpty { d = try fill(d, fields: inner.fields, from: inner.from, at: path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
-                    try keepBehaviors(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 }, env: env, beats: beats, group: true)
+                    try keepBehaviors(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 }, env: env, beats: inner.scope.beats, group: true)
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
                     try make()
                     try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepClock(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepStep(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
+                    if let ns = inner.namespace { Props.namespacing(&d, group: ns) }
                     read.groups[known] = try table(d, at: path, in: inner.scope)
                     read.groupWritten[known] = name
                     if let copy { read.groupCopies[known] = copy }
@@ -661,13 +675,14 @@ enum BingoValues {
                     // A copy over a list has its row filled in before anything else reads it.
                     if !fields.isEmpty { d = try fill(d, fields: fields, from: from, at: e.path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
-                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: beats, group: d["prop"] != nil || d["take"] != nil)
+                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: scope.beats, group: d["prop"] != nil || d["take"] != nil)
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()
                     try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
                     try keepClock(&d, at: e.path, in: scope, renames: c.renames)
                     try keepStep(&d, at: e.path, in: scope, renames: c.renames)
+                    if let ns = c.namespace { Props.namespacing(&d, group: ns) }
                     read.shapes.append(try table(d, at: e.path, in: scope))
                     read.copies.append(copy)
                 }

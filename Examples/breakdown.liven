@@ -1,0 +1,137 @@
+# A breakdown: one scene file holding a whole video as six shots, shot to camera. Each `[shot.<name>]` starts on
+# the words its `cue` quotes, or adds its own `length` of time where it has none, and runs until the next shot
+# starts. A `camera` shot draws nothing, so the speaker shows through; a `scene` shot is the whole frame; a `split`
+# draws on one half beside the speaker; an `overlay` draws over the speaker under a scrim. A shot's things are
+# written in its own time: `0` is its start, a marker reads from its start, and `cut` is its end.
+#
+#     liven transcribe Examples/breakdown.liven
+#     liven breakdown Examples/breakdown.liven
+#     liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakdown.png
+
+size = [1080, 1920]
+fps = 30
+
+[style]
+name = "default"
+
+[narration]
+script = "breakdown.txt"
+rate = 150
+
+[breakdown]
+shoot = "camera"
+scrim = { color = "graphite", opacity = 0.6 }
+about = "Mostly to camera, a title before and an end card after, and a picture where the words want one."
+
+[beats]
+hundred = { cue = "a hundred words" }
+forty = { cue = "forty seconds" }
+six = { cue = "six shots" }
+
+# The title, held for two and a half seconds before the speaker says a word.
+[shot.open]
+kind = "scene"
+note = "The title over a held beat"
+length = 2.5
+
+  [[shot.open.shape]]
+  kind = "text"
+  id = "title"
+  color = "paper"
+  text = "Breakdowns"
+  at = [540, 900]
+  size = [900, 140]
+  appear = { at = 0.2 }
+  exit = { at = "cut-0.5", dur = 0.4, by = [0, -60] }
+
+  [[shot.open.shape]]
+  kind = "text"
+  id = "subtitle"
+  color = "signal"
+  text = "a video as shots"
+  at = [540, 1040]
+  size = [700, 64]
+  appear = { at = 0.6 }
+  exit = { at = "cut-0.5", dur = 0.4, by = [0, -60] }
+
+[shot.hello]
+kind = "camera"
+note = "Hello to camera"
+cue = "Every video starts"
+
+# The numbers stand on the left half, each landing on the words that say it; the speaker is on the right.
+[shot.numbers]
+kind = "split"
+note = "The three numbers beside the speaker"
+cue = "three numbers tell"
+side = "left"
+
+  [shot.numbers.group.column]
+  at = [270, 960]
+
+  [[shot.numbers.shape]]
+  kind = "text"
+  id = "words"
+  in = "column"
+  color = "paper"
+  text = "100 words"
+  at = [0, -300]
+  size = [440, 80]
+  appear = { at = "hundred" }
+
+  [[shot.numbers.shape]]
+  kind = "text"
+  id = "seconds"
+  in = "column"
+  color = "paper"
+  text = "40 seconds"
+  at = [0, 0]
+  size = [440, 80]
+  appear = { at = "forty" }
+
+  [[shot.numbers.shape]]
+  kind = "text"
+  id = "shots"
+  in = "column"
+  color = "signal"
+  text = "6 shots"
+  at = [0, 300]
+  size = [440, 80]
+  appear = { at = "six" }
+
+# A line over the speaker, under the scrim `[breakdown]` gives, gone just before the shot is cut.
+[shot.quiet]
+kind = "overlay"
+note = "A thought over the speaker"
+cue = "a thought worth stopping"
+
+  [[shot.quiet.shape]]
+  kind = "text"
+  id = "thought"
+  color = "paper"
+  text = "Stop here."
+  at = [540, 1500]
+  size = [800, 140]
+  appear = { at = 0.3 }
+  exit = { at = "cut-0.4", dur = 0.3, by = [0, 0] }
+
+[shot.back]
+kind = "camera"
+note = "Back to camera to wrap up"
+cue = "Back to camera"
+
+# The end card, three seconds after the last word.
+[shot.close]
+kind = "scene"
+note = "The end card"
+length = 3
+
+  [[shot.close.shape]]
+  kind = "text"
+  id = "command"
+  color = "paper"
+  text = "liven breakdown"
+  at = [540, 960]
+  size = [900, 100]
+  font = "IBMPlexMono-Bold"
+  appear = { at = 0.3 }

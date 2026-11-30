@@ -262,15 +262,18 @@ enum Cues {
         var words: NarrationWords?
     }
 
-    /// `values` with every beat that quotes the narration replaced by its time. `words` is asked for only where a
-    /// beat quotes, so a scene with none never opens the words file; it gives nil where there are no words.
-    static func resolve(_ values: inout [String: Any], words: () throws -> NarrationWords?) throws -> Resolved {
-        guard var beats = values["beats"] as? [String: Any], beats.values.contains(where: { $0 is [String: Any] }) else {
-            return Resolved()
-        }
+    /// `values` with every beat that quotes the narration replaced by its time, in the take's time. `words` is asked
+    /// for only where a beat quotes or a breakdown's shots need the words (`Breakdown.needsWords`), so a scene with
+    /// neither never opens the words file; it gives nil where there are no words.
+    static func resolve(_ values: inout [String: Any], breakdown: Breakdown? = nil, words: () throws -> NarrationWords?) throws -> Resolved {
+        var beats = values["beats"] as? [String: Any] ?? [:]
+        let quotes = beats.values.contains(where: { $0 is [String: Any] })
+        guard quotes || (breakdown?.needsWords(values) ?? false) else { return Resolved() }
         let table = Table(beats, path: "beats")
         var resolved = Resolved()
         let narration = try words()
+        resolved.words = narration
+        guard quotes else { return resolved }
         for name in beats.keys.sorted() {
             guard let cue = try? table.table(name) else { continue }
             guard let narration else {

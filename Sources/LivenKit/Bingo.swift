@@ -653,6 +653,8 @@ public enum Bingo {
         /// The style a color word is read in, as a paint key reads it: a role of its palette, with Tooled's under it.
         /// Nil where no scene is read, where `mix` takes hex colors alone.
         public var style: Style? = nil
+        /// A breakdown's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
+        public var shots: [String: Double]? = nil
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
@@ -1119,6 +1121,7 @@ public enum Bingo {
             if Bingo.outlineReaders.contains(f) { return try readOutline(f, args, at: offset) }
             if f == "ease" { return try ease(args, at: offset) }
             if f == "format" { return try format(args, at: offset) }
+            if f == "shot_length" { return try shotLength(args, at: offset) }
             if f == "sum" {
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
             }
@@ -1295,6 +1298,22 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a curve's name in quotes and a number, not a point")
             }
             return .number(curve.value(f))
+        }
+
+        /// `shot_length('name')`: the length in seconds of a breakdown's shot. Its value is a shot's name in quotes,
+        /// read as `ease`'s curve is; a scene with no shots, and a name that is no shot, are refused.
+        mutating func shotLength(_ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions["shot_length"]!.signature
+            guard args.count == 1, case .quoted(let name) = args[0].kind else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a shot's name in quotes, as `shot_length('intro')`")
+            }
+            guard let shots = scope.shots else {
+                throw Failure(offset: offset, expected: "`\(signature)` reads a breakdown's shots, and this scene has no `[shot.<name>]`")
+            }
+            guard let length = shots[name] else {
+                throw Failure(offset: offset, expected: "`\(signature)`: no shot `\(name)` (there are: \(shots.keys.sorted().joined(separator: ", ")))")
+            }
+            return .number(length)
         }
 
         /// `format(x, 'name')`: the number `x` written as a word in the format `name` names. The name is in quotes and
@@ -1662,6 +1681,10 @@ public enum Bingo {
             ("format", Function(signature: "format(x, 'name')", gives: "the number `x` as a word: `count` (1,204), `percent` (times 100, with %), `whole` (rounded), `fixed1` and `fixed2` (one and two decimals)") { _, _ in
                 throw Refusal(text: "takes a number and a format's name in quotes")
             }),
+            // `shot_length` takes a shot's name in quotes, read as `ease`'s is (`Context.shotLength`).
+            ("shot_length", Function(signature: "shot_length('name')", gives: "the length in seconds of the breakdown's shot `name`; inside a shot, `cut` is its own") { _, _ in
+                throw Refusal(text: "takes a shot's name in quotes")
+            }),
             // The list functions take a list, which is not a value, so `Context.call` reads them before any value
             // is worked out (`Context.listCall`); their rows are here for the listing and the names a refusal offers.
             ("count", Function(signature: "count(list)", gives: "the number of items or rows of a list") { _, _ in throw Refusal(text: "takes a list's name") }),
@@ -1771,7 +1794,7 @@ public enum Bingo {
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
                                 "x", "y", "angle", "unit", "dot", "dist", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
-                                "join", "format", "count", "item", "total", "most", "least", "column"]
+                                "join", "format", "shot_length", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
 

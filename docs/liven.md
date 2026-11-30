@@ -2660,6 +2660,132 @@ swift run liven check Examples/narration.liven --words other-take.words.json
 
 `--words <file>` on `render`, `still`, `check`, `bingo --eval`, `trace` and `outline` reads the scene's narration from that file in place of the one beside it. `liven export` takes none: each scene of the folder reads its own.
 
+### Breakdown: a whole video as shots
+
+A breakdown is one scene file that holds a whole video as a list of shots, each starting on the words that open it. It is written before anything is shot: the script says what is said, and the breakdown says what is seen while it is said. Most of a talking video is the speaker to camera; a breakdown says where a picture takes over, beside the speaker, over the speaker, or in place of the speaker, and holds that picture's things under its shot.
+
+```toml
+size = [1080, 1920]
+
+[narration]
+script = "breakdown.txt"
+
+[breakdown]
+shoot = "camera"            # "camera" (the default) or "voice-over"
+side = "right"              # the half a split's picture takes: "right" (the default) or "left"
+scrim = { color = "graphite", opacity = 0.6 }   # an overlay's scrim: a role or hex, 0 to 1
+about = "Mostly to camera; a picture where the words want one."
+
+[shot.open]
+kind = "scene"
+note = "The title over a held beat"
+length = 2.5
+
+  [[shot.open.shape]]
+  kind = "text"
+  id = "title"
+  text = "Breakdowns"
+  at = [540, 900]
+  size = [900, 140]
+  appear = { at = 0.2 }
+  exit = { at = "cut-0.5" }
+
+[shot.hello]
+kind = "camera"
+note = "Hello to camera"
+cue = "Every video starts"
+
+[shot.numbers]
+kind = "split"
+note = "The three numbers beside the speaker"
+cue = "three numbers tell"
+side = "left"
+
+  [shot.numbers.group.column]
+  at = [270, 960]
+
+  [[shot.numbers.shape]]
+  kind = "text"
+  in = "column"
+  text = "100 words"
+  at = [0, -300]
+  size = [440, 80]
+  appear = { at = "hundred" }
+```
+
+`Examples/breakdown.liven` is the whole of it, six shots over a script of about forty seconds.
+
+#### The two tables
+
+`[breakdown]` says how the video is shot. Every key is optional, and a file with `[shot]` tables and no `[breakdown]` is a breakdown with every default.
+
+| Key | Value | Default |
+|---|---|---|
+| `shoot` | `"camera"`, a speaker on camera between the pictures, or `"voice-over"`, pictures alone under a voice | `"camera"` |
+| `side` | the half a split's picture takes, `"right"` or `"left"` | `"right"` |
+| `scrim` | `{ color, opacity }`, the veil an overlay draws over the speaker; `color` a role of the style or hex, `opacity` 0 to 1 | the style's ground color at 0.5 |
+| `about` | a note on the whole video | none |
+
+Each `[shot.<name>]` is one shot, and the shots run in the order the file writes them. A shot's name is letters, digits, `_` and `-`, and is not `cut`.
+
+| Key | Value |
+|---|---|
+| `kind` | `"camera"`, `"scene"`, `"split"` or `"overlay"`; required when shot to camera, and only `"scene"` (its default) under a voice-over |
+| `note` | what the shot is, in a few words |
+| `cue`, `on`, `edge`, `nth` | where it starts: the words it opens on, as a quoted marker takes them ("Narration", above) |
+| `length` | in place of a `cue`: seconds the shot adds to the video, above 0 |
+| `side` | a split's own half, over `[breakdown].side` |
+| `scrim` | an overlay's own scrim, merged over `[breakdown].scrim` key by key |
+| `shape`, `group` | its things: `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, written as a scene's own are |
+
+#### The four kinds
+
+- **`camera`**: the speaker. Liven draws nothing, and the frame is transparent, so the footage shows through. It holds no things.
+- **`scene`**: a picture over the whole frame, on the style's ground.
+- **`split`**: a picture on one half, on the style's ground there, beside the speaker on the other half, which is transparent. Its things are written in the half's own space, `width / 2` wide from its top-left corner, and nothing it draws strays onto the other half. On a tall frame it is the same left or right half.
+- **`overlay`**: a picture over the speaker, on its scrim, which is drawn even with the ground left out, since it is the shot's own.
+
+In a breakdown every thing is in a shot: a top-level `[[shape]]` or `[group.<g>]` is refused, as are `clear` and a `choreography` other than `"scene"`.
+
+#### A shot's own time
+
+A shot is written as a small scene of its own. Its things run on its time: `0` is the moment it starts, every marker it names reads from that moment, and the marker `cut` is its end, its length in its own time. `exit = { at = "cut-0.5" }` leaves half a second before the next shot, whatever the words make its length. From outside a shot, the Bingo function `shot_length("<name>")` gives a shot's length in seconds.
+
+A shot's names are its own, so two shots may each have a `title`. Inside the shot a name is written bare, and its `in`, `clip`, `trace`, `of`, a move's `along` and a formula all read it so; from outside, the scene knows it as `<shot>/<name>`, as it knows a cast member's parts. A thing in a shot may not stand `on` an anchor, since it is already in the shot's group.
+
+A shot is cut hard: an act still running when the next shot starts is not drawn from then on. A clock on a group inside a shot runs as any clock does, and what a clock refuses, such as a `[[go]]` that changes a thing under it, is refused inside a shot too.
+
+#### When a shot starts
+
+A shot with a `cue` starts when its words are spoken. The first shot starts at 0 and takes no `cue`. A shot with a `length` adds that much time to the video, at the place it stands: before the next shot with a `cue`, or after the last word where none follows. Everything after it, every word and every quoted marker, is that much later than the words file says. Each shot ends where the next starts; the last ends at the scene's `end` where written, else after its `length`, else at the last word's end.
+
+So, with shots `a` cued at 10.0 s, `l` with `length = 2` and `b` cued at 20.0 s: `a` runs from 10.0 to 20.0, `l` from 20.0 to 22.0, `b` from 22.0, and a marker quoting a word spoken at 25.0 lands at 27.0. A shot's name is a marker at its start, for anything that wants to name it.
+
+A `length` belongs to a pause the take does not hold: a title before the first word, an end card after the last. Where the words are heard from a take rather than estimated, the take may already hold the pause, and the shot would count it twice, so `liven check` notes each `length` shot then; write such a shot with a `cue` and `edge = "end"` on the last word before the pause. The scene draws as it is.
+
+It is refused, naming the shot and what it found:
+
+- a shot whose words come before the previous shot's ("the shots run in the order the file writes them");
+- a shot with no words after it and no `length`;
+- a `cue` on the first shot, and a `cue` beside a `length`;
+- a `side` on a shot that is not a split, a `scrim` on one that is not an overlay, and things on a camera shot;
+- a shot's name that is also a `[beats]` name, and `cut` as a `[beats]` name;
+- an unknown key in either table, and `[breakdown]` with no `[shot]` table.
+
+#### The camera's cards
+
+Where the speaker will be, a still or a render with `--cards` draws a card in place of the transparent frame: the style's second ground (else its ground) with a rule inset from its edges, the shot's number and name, its first words in quotes and its length. A camera shot has its card over the whole frame, a split on the speaker's half, and an overlay under its scrim and its things. It is off by default, so a shot's picture is written clean; the app turns it on where the video is watched.
+
+#### The commands
+
+```bash
+swift run liven transcribe Examples/breakdown.liven
+swift run liven breakdown Examples/breakdown.liven
+swift run liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakdown.png
+```
+
+`liven breakdown <scene>` loads the scene as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's that holds nothing. Its first line says how many shots, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a scene with no shots. `liven check` carries one line of the same, the shots counted by kind.
+
 ### Physics
 
 A thing may be simulated from a moment on: from then its place is worked out
@@ -5158,6 +5284,8 @@ across it at each frame, and a ring where it is at that moment.
 ```bash
 liven still <scene> --at 1 --guides --out /tmp/points.png
 ```
+
+`--cards` draws a breakdown's camera cards (see "Breakdown"), on a still and on `render`; a scene with no shots draws as ever.
 
 ## The cast seen together
 

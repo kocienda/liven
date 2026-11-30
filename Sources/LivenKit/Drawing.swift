@@ -43,6 +43,8 @@ public protocol Drawing {
     func runKeys(of thing: RunThing) -> RunKeys?
     /// A thing's value at every frame (`Runs.swift`); nil for a drawing with no such thing or key.
     func run(of thing: RunThing, key: String) -> ValueRun?
+    /// The shot list of a scene written as a breakdown; nil for any other drawing.
+    var breakdown: Breakdown? { get }
 }
 
 public extension Drawing {
@@ -54,6 +56,7 @@ public extension Drawing {
     var bakeSize: Int { 0 }
     func runKeys(of thing: RunThing) -> RunKeys? { nil }
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
+    var breakdown: Breakdown? { nil }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
@@ -87,9 +90,9 @@ public extension Drawing {
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces. `bingo` is a library's
 /// `bingo/` folder, whose shared `let` and `fn` lines are read after those of `bingo/` beside the scene file, and
 /// `behaviors` a library's behaviors folder, looked in after `behaviors/` beside the scene file and before the built-ins.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
@@ -97,12 +100,17 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// With a `picture`, a scene is drawn as it stands in that state, or as written for `rest`, with no acts: one frame.
 /// `bake` is how far a simulation is worked out before it returns: all of it by default. `data` stands in for the
 /// scene's own `[data]` and the `<scene>.data.json` beside it, name by name. `words` is a words file that stands in
-/// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
+/// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration. `cards`
+/// draws a breakdown's camera shots as placeholder cards where the camera's picture will go.
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) throws -> Drawing {
     let referred = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url)
     var values = referred.values
-    let cues = try Cues.resolve(&values, words: sceneWords(handed: words, scene: url))
-    let t = Table(values, path: "")
+    // A breakdown's shots are read first, so their cues land on the words with the beats', and every time is then
+    // moved into the video's time before anything else reads a marker.
+    var breakdown = try Breakdown.read(values, text: text, at: url)
+    let cues = try Cues.resolve(&values, breakdown: breakdown, words: sceneWords(handed: words, scene: url))
+    try breakdown?.time(&values, words: cues.words, cued: cues.cued)
+    var t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
     var bound = bindings
@@ -117,6 +125,15 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     env.referredFolders = referred.referral?.folders ?? []
     env.narration = cues.words
     env.cuedBeats = cues.cued
+    if var breakdown {
+        try breakdown.resolveScrims(style)
+        // A shot's things are the scene's own from here on, each at its place in the file; the split needs the
+        // frame's width to place its half.
+        try breakdown.lift(&values, width: size[0])
+        t = Table(values, path: "")
+        env.breakdown = breakdown
+        env.cards = cards
+    }
     env.data = try SceneData.read(values["data"], order: dataOrder(values, text: text, at: url).merging(referred.dataOrder) { own, _ in own }, folder: env.folder, beside: FolderExport.dataFile(for: url), given: data, sources: &env.sources)
     // A font file carried beside the scene or in the library is registered before anything is drawn, so a style's
     // face may be one of them.

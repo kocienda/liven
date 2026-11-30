@@ -1,0 +1,531 @@
+import Foundation
+
+/// A whole video written as one scene file: its `[breakdown]` table, what holds for every shot, and its
+/// `[shot.<name>]` tables, one a shot, each a stretch of the video between two markers on the spoken words, of one
+/// of four kinds. It is read once, when the scene is, and is the one shot list everything after reads: the drawing,
+/// `liven breakdown`, `liven check`, the app and the export. A scene with no `[shot]` table has none, and never
+/// enters any of this.
+public struct Breakdown: Equatable, Sendable {
+    /// How the video is shot: mostly to camera, or as a voice-over, where every shot is a scene.
+    public enum Shoot: String, Sendable { case camera, voiceOver = "voice-over" }
+    /// What a shot is: the speaker to camera, a full-frame scene, half of each, or an overlay over the speaker.
+    public enum Kind: String, Sendable, CaseIterable { case camera, scene, split, overlay }
+    /// The half of the frame a split's scene takes.
+    public enum Side: String, Sendable { case left, right }
+    /// What an overlay lays over the camera under its content: a color, a role of the style or hex, at an opacity.
+    /// The color is as written until the style is known, and then the hex it resolves to (`resolveScrims`).
+    public struct Scrim: Equatable, Sendable {
+        public var color: String
+        public var opacity: Double
+    }
+
+    public struct Shot: Equatable, Sendable {
+        /// Its place among all the shots, from 1.
+        public var number: Int
+        public var name: String
+        public var kind: Kind
+        public var note: String?
+        /// A split's side, its own or the video's.
+        public var side: Side?
+        /// An overlay's scrim, its own merged over the video's key by key.
+        public var scrim: Scrim?
+        /// Where it starts and ends, in the video's seconds.
+        public var start: Double = 0
+        public var end: Double = 0
+        public var length: Double { end - start }
+        /// Its written `length`, for a shot that adds time to the video.
+        public var given: Double?
+        /// Whether its start is from a cue on the words.
+        public var cued: Bool
+        /// The narration's words that start within it.
+        public var words: Range<Int>?
+        /// Up to the first eight of them, joined with spaces; empty for none.
+        public var firstWords: String = ""
+        /// Whether it holds any thing.
+        public var holds: Bool
+        /// Whether the narration is estimated and its start or end is from the words.
+        public var estimated: Bool = false
+        /// Where the file writes it: `shot.<name>`.
+        public var address: SceneFile.Address
+    }
+
+    public var shoot: Shoot
+    public var side: Side
+    public var scrim: Scrim
+    public var about: String?
+    public var shots: [Shot]
+    /// The video's end: the scene's `until`.
+    public var end: Double = 0
+    /// Whether the narration's words are estimated from a speaking rate rather than heard from a take.
+    public var estimated: Bool = false
+    /// The time each `length` shot adds, and where in the take's time it adds it.
+    var inserts: [Insert] = []
+    /// Where the file writes each shape the shots lifted into the scene, by its place in the scene's `shape` list:
+    /// `shot.<name>.shape[<i>]`.
+    var shapePaths: [String] = []
+    /// Where the file writes each group the shots lifted, by the name the scene knows it by:
+    /// `shot.<name>.group.<g>`, or `shot.<name>` for the shot's own group.
+    var groupPaths: [String: String] = [:]
+
+    /// A `length` shot's inserted time: `length` seconds added at `anchor`, a time of the take, by the shot `shot`.
+    struct Insert: Equatable, Sendable {
+        var shot: Int
+        var anchor: Double
+        var length: Double
+    }
+
+    /// The shot whose stretch holds `t`: the first below 0, the last at and past the video's end.
+    public func shot(at t: Double) -> Int {
+        guard let k = shots.lastIndex(where: { $0.start <= t }) else { return 0 }
+        return k
+    }
+
+    /// A time of the take as a time of the video: later by every `length` shot's time inserted at or before it.
+    public func videoTime(take x: Double) -> Double { x + shift(x) }
+
+    /// The time inserted at or before `x` of the take, by the `length` shots before shot `before`, or by all.
+    func shift(_ x: Double, before: Int? = nil) -> Double {
+        inserts.filter { $0.anchor <= x && $0.shot < (before ?? Int.max) }.reduce(0) { $0 + $1.length }
+    }
+
+    /// The color a scrim is written with when none is: the style's ground's.
+    static let groundColor = ""
+
+    /// The keys of `[breakdown]`, and of a `[shot.<name>]` table.
+    static let breakdownKeys = ["shoot", "side", "scrim", "about"]
+    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "shape", "group"]
+
+    /// The breakdown a scene's values write, or nil where they write no `[shot]` table. `text` is the file's text,
+    /// from which the shots' order is read: the values are dictionaries and keep none. Every refusal names the place
+    /// the file writes, as `shot.numbers.side`. The shots' times are not worked out here.
+    static func read(_ values: [String: Any], text: String, at url: URL) throws -> Breakdown? {
+        guard let written = values["shot"] else {
+            if values["breakdown"] != nil { throw LivenError("`breakdown` holds its shots: add a `[shot.<name>]` table") }
+            return nil
+        }
+        let file = Table(values, path: "")
+        guard let shotTable = written as? [String: Any], !shotTable.isEmpty else {
+            throw LivenError("`shot` is a table of shots, one `[shot.<name>]` table a shot")
+        }
+
+        // What holds for the whole video.
+        let top = try file.table("breakdown") ?? Table([:], path: "breakdown")
+        try top.only(breakdownKeys)
+        let shoot = try choice(top, "shoot", Shoot.self) ?? .camera
+        let side = try choice(top, "side", Side.self) ?? .right
+        let scrim = try readScrim(top, over: Scrim(color: groundColor, opacity: 0.5))
+        let about = try top.string("about")
+
+        // What a breakdown file may not write outside its shots.
+        for key in ["shape", "group"] where values[key] != nil {
+            throw LivenError("\(file.here(key)) is outside every shot: in a breakdown every thing is in a shot, so write it under a `[shot.<name>]` table, as `[[shot.<name>.\(key)]]`" + (key == "group" ? " or `[shot.<name>.group.<g>]`" : ""))
+        }
+        if values["clear"] != nil {
+            throw LivenError("`clear` is not in a breakdown: the ground is drawn shot by shot, so there is no one ground to clear")
+        }
+        if let c = try file.string("choreography"), c != "scene" {
+            throw LivenError("`choreography` is \"\(c)\", but a breakdown is a scene: leave `choreography` out")
+        }
+        let beats = (values["beats"] as? [String: Any]) ?? [:]
+        if beats["cut"] != nil {
+            throw LivenError("`beats.cut` is a name a breakdown keeps: inside a shot, `cut` is the shot's end. Name the marker otherwise")
+        }
+
+        let order = shotOrder(shotTable, text: text, at: url)
+        let shots = Table(shotTable, path: "shot")
+        var out: [Shot] = []
+        for (i, name) in order.enumerated() {
+            try checkName(name, beats: beats)
+            guard let s = try? shots.table(name) else {
+                throw LivenError("`shot.\(name)` is a shot, so a table: `[shot.\(name)]`")
+            }
+            try s.only(shotKeys)
+            let kind: Kind
+            switch (try choice(s, "kind", Kind.self), shoot) {
+            case (nil, .camera):
+                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"scene\", \"split\" or \"overlay\"")
+            case (nil, .voiceOver): kind = .scene
+            case (let k?, .voiceOver) where k != .scene:
+                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `breakdown.shoot = \"voice-over\"` every shot is a scene: there is no camera")
+            case (let k?, _): kind = k
+            }
+            let note = try s.string("note")
+            let cueKeys = ["cue", "on", "edge", "nth"].filter { s.has($0) }
+            if let first = cueKeys.first, i == 0 {
+                throw LivenError("\(s.here(first)) is on the first shot, which starts at 0: it needs no cue")
+            }
+            var given: Double?
+            if s.has("length") {
+                guard let l = try s.number("length"), l > 0 else {
+                    throw LivenError("\(s.here("length")) is the shot's seconds, a number above 0")
+                }
+                if let c = cueKeys.first {
+                    throw LivenError("\(s.here("length")) is beside \(s.here(c)): a shot starts on its words or adds its own length, not both")
+                }
+                given = l
+            }
+            var shotSide: Side?
+            if s.has("side") {
+                guard kind == .split else {
+                    throw LivenError("\(s.here("side")) is a split's: `shot.\(name)` is a \(kind.rawValue)")
+                }
+                shotSide = try choice(s, "side", Side.self)
+            }
+            if kind == .split { shotSide = shotSide ?? side }
+            var shotScrim: Scrim?
+            if s.has("scrim"), kind != .overlay {
+                throw LivenError("\(s.here("scrim")) is an overlay's: `shot.\(name)` is a \(kind.rawValue)")
+            }
+            if kind == .overlay { shotScrim = try readScrim(s, over: scrim) }
+            if kind == .camera {
+                for key in ["shape", "group"] where s.has(key) {
+                    throw LivenError("\(s.here(key)) is in a camera shot, which Liven draws nothing for: make it a \"scene\", \"split\" or \"overlay\"")
+                }
+            }
+            let holds = try checkThings(s)
+            out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, given: given, cued: !cueKeys.isEmpty, holds: holds, address: SceneFile.Address([.key("shot"), .key(name)])))
+        }
+        return Breakdown(shoot: shoot, side: side, scrim: scrim, about: about, shots: out)
+    }
+
+    /// Whether the shots' times need the narration's words: a shot starts on its words, a `length` shot after the
+    /// first adds its time where the words after it start or end, or the last shot ends with the words.
+    func needsWords(_ values: [String: Any]) -> Bool {
+        if shots.contains(where: \.cued) { return true }
+        if shots.indices.dropFirst().contains(where: { shots[$0].given != nil }) { return true }
+        return shots.last?.given == nil && values["end"] == nil
+    }
+
+    /// Works out every shot's start and end on the narration's words in the take's time, the time each `length` shot
+    /// inserts, and the video's end, then writes the video's times into `values["beats"]`: each beat `cued` (already
+    /// its word's time in the take) moved by the time inserted before it, and each shot's name a marker at its start.
+    mutating func time(_ values: inout [String: Any], words narration: NarrationWords?, cued: [String]) throws {
+        let words = narration?.words ?? []
+        let lastWordEnd = words.last?.end ?? 0
+        // 1. Each cued shot's start in the take.
+        var take: [Double?] = Array(repeating: nil, count: shots.count)
+        let written = (values["shot"] as? [String: Any]) ?? [:]
+        for (i, s) in shots.enumerated() where s.cued {
+            let all = (written[s.name] as? [String: Any]) ?? [:]
+            let cue = Table(all.filter { ["cue", "on", "edge", "nth"].contains($0.key) }, path: "shot.\(s.name)")
+            guard let narration else {
+                throw LivenError("\(cue.here("cue")) quotes the narration, but the scene has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
+            }
+            take[i] = try Cues.time(of: cue, in: narration)
+        }
+        // 2. Where each `length` shot adds its time: the take start of the next cued shot, else the words' end.
+        inserts = []
+        for (i, s) in shots.enumerated() {
+            guard let length = s.given else { continue }
+            let anchor = i == 0 ? 0 : ((i + 1)..<shots.count).lazy.compactMap { take[$0] }.first ?? lastWordEnd
+            inserts.append(Insert(shot: i, anchor: anchor, length: length))
+        }
+        // 3, 4. Each shot's start in the video.
+        for (i, s) in shots.enumerated() {
+            if let x = take[i] {
+                shots[i].start = videoTime(take: x)
+            } else if let insert = inserts.first(where: { $0.shot == i }) {
+                shots[i].start = insert.anchor + shift(insert.anchor, before: i)
+            } else if i == 0 {
+                shots[i].start = 0
+            } else {
+                throw LivenError("`shot.\(s.name)` has no `cue` and no `length`: a shot after the first starts on its words (`cue`) or adds its own time (`length`)")
+            }
+        }
+        // 7. The markers the end may name: the beats as numbers, the cued ones in the video's time, and the shots'.
+        var beats = (values["beats"] as? [String: Any]) ?? [:]
+        for name in cued { if let x = Table.double(beats[name]) { beats[name] = videoTime(take: x) } }
+        for s in shots { beats[s.name] = s.start }
+        values["beats"] = beats
+        // 5. Each shot's end: the next one's start, and for the last, `end`, its `length` or the words' end.
+        let last = shots.count - 1
+        for i in 0..<last { shots[i].end = shots[i + 1].start }
+        var endFromWords = false
+        if let e = values["end"] {
+            let known = beats.compactMapValues { Table.double($0) }
+            if let d = Table.double(e) {
+                shots[last].end = d
+            } else if let s = e as? String, !s.hasPrefix("=") {
+                shots[last].end = try Scene.seconds(s, beats: known, at: "`end`")
+            } else {
+                throw LivenError("`end` is \(BingoValues.shown(e)): in a breakdown it is a number or a marker with an offset, as `end = \"\(shots[last].name)+4\"`, not worked out by a formula")
+            }
+            if shots[last].end <= shots[last].start {
+                throw LivenError("`end` is at \(NarrationWords.time(shots[last].end)), not after `shot.\(shots[last].name)` starts at \(NarrationWords.time(shots[last].start))")
+            }
+        } else if let l = shots[last].given {
+            shots[last].end = shots[last].start + l
+        } else {
+            guard !words.isEmpty else {
+                throw LivenError("`shot.\(shots[last].name)` has no words after it and no `length`: give it a `length`, or write `end`")
+            }
+            shots[last].end = videoTime(take: lastWordEnd)
+            endFromWords = true
+        }
+        // 6. A shot that does not run forward is refused, naming why.
+        for i in 0..<last where shots[i].end <= shots[i].start {
+            let next = shots[i + 1]
+            if next.cued {
+                throw LivenError("`shot.\(next.name).cue` lands at \(NarrationWords.time(next.start)), \(next.start == shots[i].start ? "as" : "before") `shot.\(shots[i].name)` starts at \(NarrationWords.time(shots[i].start)): the shots run in the order the file writes them")
+            }
+            if shots[i].given == nil {
+                // It ends where the `length` shot after it adds its time, which is where it starts: it has no words.
+                throw LivenError("`shot.\(shots[i].name)` has no `cue` words after it and no `length`: give it a `length`, or a `cue` to the shot after it")
+            }
+            throw LivenError("`shot.\(next.name)` starts at \(NarrationWords.time(next.start)), not after `shot.\(shots[i].name)` starts at \(NarrationWords.time(shots[i].start)): the shots run in the order the file writes them")
+        }
+        if shots[last].end <= shots[last].start {
+            throw LivenError("`shot.\(shots[last].name)` has no words after it and no `length`: give it a `length`, or write `end`")
+        }
+        end = shots[last].end
+        // What each shot says of the words.
+        estimated = narration?.estimated ?? false
+        let videoStarts = words.map { videoTime(take: $0.start) }
+        for i in shots.indices {
+            let inside = videoStarts.indices.filter { videoStarts[$0] >= shots[i].start && videoStarts[$0] < shots[i].end }
+            if let a = inside.first, let b = inside.last {
+                shots[i].words = a..<(b + 1)
+                shots[i].firstWords = words[a..<min(b + 1, a + 8)].map(\.text).joined(separator: " ")
+            }
+            let anchoredOnWords = shots[i].given != nil && i > 0
+            let endOnWords = i < last ? shots[i + 1].cued || (shots[i + 1].given != nil) : endFromWords
+            shots[i].estimated = estimated && (shots[i].cued || anchoredOnWords || endOnWords)
+        }
+    }
+
+    /// Writes each shot's things into the scene's own `shape` list and `group` table, before anything reads them:
+    /// each name scoped as `<shot>/<name>`, each thing with no `in` put in the shot's own group, which stands at the
+    /// frame's corner (a split on the right at its middle) on a clock started at the shot's marker, so everything in
+    /// it runs on the shot's own time. A shot that holds nothing makes no group. The file's own places of what it
+    /// lifted are kept in `shapePaths` and `groupPaths`, and `values["shot"]` is taken out: nothing reads it again.
+    mutating func lift(_ values: inout [String: Any], width: Double) throws {
+        var shapes = (values["shape"] as? [Any]) ?? []
+        var groups = (values["group"] as? [String: Any]) ?? [:]
+        let written = (values["shot"] as? [String: Any]) ?? [:]
+        shapePaths = shapes.indices.map { "shape[\($0)]" }
+        groupPaths = [:]
+        for shot in shots {
+            let table = (written[shot.name] as? [String: Any]) ?? [:]
+            let own: [Any] = (table["shape"] as? [Any]) ?? (table["shape"].map { [$0] } ?? [])
+            let ownGroups = (table["group"] as? [String: Any]) ?? [:]
+            guard !own.isEmpty || !ownGroups.isEmpty else { continue }
+            var names = Set(ownGroups.keys)
+            for e in own { if let id = (e as? [String: Any])?["id"] as? String { names.insert(id) } }
+            for name in names where name.contains("/") || name.contains(".") {
+                throw LivenError("`shot.\(shot.name)` holds `\(name)`: a name in a shot has no `/` or `.`, since the shot's things are known as `\(shot.name)/<name>`")
+            }
+            func lifted(_ d: [String: Any]) -> [String: Any] {
+                var d = d
+                Props.scopingNames(&d, ids: names, group: shot.name)
+                if let up = d["in"] as? String {
+                    if names.contains(up) { d["in"] = Props.scoped(up, in: shot.name) }
+                } else {
+                    d["in"] = shot.name
+                }
+                return d
+            }
+            if groups[shot.name] != nil {
+                throw LivenError("`shot.\(shot.name)` makes a group of its name, which the scene already has")
+            }
+            for name in ownGroups.keys.sorted() {
+                guard let g = ownGroups[name] as? [String: Any] else {
+                    throw LivenError("`shot.\(shot.name).group.\(name)` is a group, so a table")
+                }
+                let key = Props.scoped(name, in: shot.name)
+                if groups[key] != nil { throw LivenError("`shot.\(shot.name).group.\(name)` is known as `\(key)`, which is already a group's name") }
+                groups[key] = lifted(g)
+                groupPaths[key] = "shot.\(shot.name).group.\(name)"
+            }
+            for (i, e) in own.enumerated() {
+                guard let d = e as? [String: Any] else {
+                    throw LivenError("`shot.\(shot.name).shape[\(i)]` is a shape, so a table")
+                }
+                shapes.append(lifted(d))
+                shapePaths.append("shot.\(shot.name).shape[\(i)]")
+            }
+            let origin = shot.kind == .split && shot.side == .right ? [width / 2, 0] : [0.0, 0]
+            groups[shot.name] = ["at": origin, "clock": ["start": shot.start]] as [String: Any]
+            groupPaths[shot.name] = "shot.\(shot.name)"
+        }
+        if !shapes.isEmpty { values["shape"] = shapes }
+        if !groups.isEmpty { values["group"] = groups }
+        values["shot"] = nil
+    }
+
+    /// A scene `shape` entry's table at the place the file writes it, where a shot lifted it there.
+    func trued(shape t: Table, at index: Int) -> Table {
+        guard index < shapePaths.count, shapePaths[index] != t.path else { return t }
+        return Table(t.values, path: shapePaths[index], written: t.written)
+    }
+
+    /// Where the file writes the group the scene knows as `name`, where a shot lifted it; nil for any other.
+    func path(ofGroup name: String) -> String? { groupPaths[name] }
+
+    /// The shot whose table `path` is under, as `shot.<name>…`; nil for any other path.
+    func shotIndex(ofPath path: String) -> Int? {
+        guard path.hasPrefix("shot.") else { return nil }
+        let rest = path.dropFirst("shot.".count)
+        let name = rest.prefix { $0 != "." && $0 != "[" }
+        return shots.firstIndex { $0.name == name }
+    }
+
+    /// The beats a time written at `path` reads: inside a shot, every marker in the shot's own time and `cut` its
+    /// length; elsewhere the scene's as they are.
+    func beats(at path: String, scene: [String: Double]) -> [String: Double] {
+        guard let k = shotIndex(ofPath: path) else { return scene }
+        return beats(ofShot: k, scene: scene)
+    }
+
+    /// The beats a time inside shot `k` reads: every marker in the shot's own time, and `cut` its length.
+    func beats(ofShot k: Int, scene: [String: Double]) -> [String: Double] {
+        let start = shots[k].start
+        var out = scene.mapValues { $0 - start }
+        out["cut"] = shots[k].length
+        return out
+    }
+
+    /// Whether a shot is a scene, a split or an overlay with nothing in it: one still to be drawn.
+    static func isEmpty(_ shot: Shot) -> Bool { shot.kind != .camera && !shot.holds }
+
+    /// "6 shots", "1 shot".
+    static func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
+
+    /// The line `liven check` adds after its first: how many shots of each kind, how many are empty, and the end.
+    public var summaryLine: String {
+        let kinds = Kind.allCases.compactMap { kind -> String? in
+            let n = shots.filter { $0.kind == kind }.count
+            return n == 0 ? nil : "\(n) \(kind.rawValue)"
+        }
+        let empty = shots.filter(Breakdown.isEmpty).count
+        return "breakdown: \(Breakdown.count(shots.count, "shot")) (\(kinds.joined(separator: ", ")))"
+            + (empty > 0 ? ", \(empty) empty" : "") + ", to \(String(format: "%.2f", end)) s"
+    }
+
+    /// What `liven breakdown` prints: a header, then a line a shot with its number, kind, name, start, end and
+    /// length, whether it adds time, its first words in quotes (its note where it has none) and whether it is empty.
+    public func listing() -> [String] {
+        let header = "breakdown: \(Breakdown.count(shots.count, "shot")), shoot \(shoot.rawValue), to \(String(format: "%.2f", end)) s"
+            + (estimated ? ", estimated from a speaking rate" : "")
+        let width = shots.map(\.name.count).max() ?? 0
+        func padded(_ s: String, _ n: Int) -> String { s + String(repeating: " ", count: max(0, n - s.count)) }
+        let lines = shots.map { s -> String in
+            var line = String(format: "%4d", s.number) + "  " + padded(s.kind.rawValue, 8) + " " + padded(s.name, width)
+                + " " + NarrationWords.spokenAt(s.start) + " – " + String(format: "%5.2f s", s.end) + "  " + String(format: "%5.2f s", s.length)
+            if s.given != nil { line += "  (adds time)" }
+            if let said = s.firstWords.isEmpty ? s.note : s.firstWords { line += "  \"\(said)\"" }
+            if Breakdown.isEmpty(s) { line += "  empty" }
+            return line
+        }
+        return [header] + lines
+    }
+
+    /// Each shot's length in seconds by its name, which `shot_length` reads.
+    public var lengths: [String: Double] { Dictionary(uniqueKeysWithValues: shots.map { ($0.name, $0.length) }) }
+
+    /// The shot `name` is the made group of, where it is one.
+    func shotIndex(ofGroup name: String) -> Int? { shots.firstIndex { $0.name == name && groupPaths[name] != nil } }
+
+    /// A shot's name is letters, digits, `_` and `-`, so it can be a marker and stand before a `/`; it is not
+    /// `cut`, which is a shot's end inside it, nor a `[beats]` name, since it is a marker of its own.
+    static func checkName(_ name: String, beats: [String: Any]) throws {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_-"))
+        guard !name.isEmpty, name.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
+            throw LivenError("`shot.\(name)` is not a shot's name: a name is letters, digits, `_` and `-`")
+        }
+        if name == "cut" {
+            throw LivenError("`shot.cut` is not a shot's name: inside a shot, `cut` is the shot's end")
+        }
+        if beats[name] != nil {
+            throw LivenError("`shot.\(name)` and `beats.\(name)` are both markers of one name: a shot's start is a marker of its name, so rename one")
+        }
+    }
+
+    /// Refuses what a shot's things may not say, and says whether it holds any: its `shape` a list of tables and
+    /// its `group` a table of groups, none of them standing `on` an anchor, since each is in the shot's group.
+    static func checkThings(_ s: Table) throws -> Bool {
+        var holds = false
+        for shape in try s.tables("shape") {
+            holds = true
+            if shape.has("on") {
+                throw LivenError("\(shape.here("on")) stands a thing on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
+            }
+        }
+        if let groups = try s.table("group") {
+            for name in groups.values.keys.sorted() {
+                holds = true
+                guard let g = try? groups.table(name) else { throw LivenError("\(groups.here(name)) is a group, so a table") }
+                if g.has("on") {
+                    throw LivenError("\(g.here("on")) stands a group on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
+                }
+            }
+        }
+        return holds
+    }
+
+    /// A word of `table` that must be one of `T`'s, nil where it is not written.
+    static func choice<T: RawRepresentable & CaseIterableName>(_ table: Table, _ key: String, _ type: T.Type) throws -> T? where T.RawValue == String {
+        guard let word = try table.string(key) else { return nil }
+        guard let v = T(rawValue: word) else {
+            throw LivenError("\(table.here(key)) is \"\(word)\": it is \(T.names.map { "\"\($0)\"" }.joined(separator: " or "))")
+        }
+        return v
+    }
+
+    /// The `scrim` of `table` merged over `base` key by key, or `base` where it writes none.
+    static func readScrim(_ table: Table, over base: Scrim) throws -> Scrim {
+        guard let s = try table.table("scrim") else { return base }
+        try s.only(["color", "opacity"])
+        var out = base
+        if let c = try s.string("color") { out.color = c }
+        if s.has("opacity") {
+            guard let o = try s.number("opacity"), (0...1).contains(o) else {
+                throw LivenError("\(s.here("opacity")) is a number from 0 to 1")
+            }
+            out.opacity = o
+        }
+        return out
+    }
+
+    /// The shots' names in the order the file writes them, from its text; sorted where the text cannot say.
+    static func shotOrder(_ shots: [String: Any], text: String, at url: URL) -> [String] {
+        let written: [String]?
+        if url.pathExtension == "json" {
+            written = JSONOrder.objectKeys(in: text, path: ["shot"])
+        } else {
+            written = (try? SceneFile(text: text))?.keys(at: SceneFile.Address([.key("shot")]))
+        }
+        guard let written, Set(written) == Set(shots.keys) else { return shots.keys.sorted() }
+        return written
+    }
+
+    /// Each scrim's color made the hex the style gives it: the style's ground where none was written, else a
+    /// role of the style or hex, refused where it is neither.
+    mutating func resolveScrims(_ style: Style) throws {
+        func resolve(_ scrim: inout Scrim, at path: String) throws {
+            if scrim.color == Breakdown.groundColor { scrim.color = style.ground.color; return }
+            guard scrim.color.hasPrefix("#") || style.has(scrim.color) else {
+                throw LivenError("`\(path).scrim.color` is \"\(scrim.color)\", which is neither hex nor a color of style `\(style.name)`")
+            }
+            scrim.color = try style.hex(scrim.color)
+        }
+        let written = scrim.color
+        try resolve(&scrim, at: "breakdown")
+        for i in shots.indices {
+            guard var s = shots[i].scrim else { continue }
+            // A shot that wrote no color of its own has the video's, already resolved.
+            if s.color == written { s.color = scrim.color } else { try resolve(&s, at: "shot.\(shots[i].name)") }
+            shots[i].scrim = s
+        }
+    }
+}
+
+/// An enum whose words a refusal can list.
+protocol CaseIterableName {
+    static var names: [String] { get }
+}
+
+extension Breakdown.Shoot: CaseIterableName { static var names: [String] { ["camera", "voice-over"] } }
+extension Breakdown.Side: CaseIterableName { static var names: [String] { ["right", "left"] } }
+extension Breakdown.Kind: CaseIterableName { static var names: [String] { allCases.map(\.rawValue) } }
+
+extension SceneFile.Address: @unchecked Sendable {}

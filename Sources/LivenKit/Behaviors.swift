@@ -443,7 +443,8 @@ public final class BehaviorCatalog {
         } catch let e as LivenError {
             throw LivenError("\(here): \(e.description)")
         }
-        let inner = Bingo.Scope(program: own, each: scope.each, beats: [:], frame: scope.frame, missing: scope.missing, style: scope.style)
+        var inner = Bingo.Scope(program: own, each: scope.each, beats: [:], frame: scope.frame, missing: scope.missing, style: scope.style)
+        inner.shots = scope.shots
 
         var out = Expanded(source: behavior.source)
         if group, behavior.frame["size"] != nil {

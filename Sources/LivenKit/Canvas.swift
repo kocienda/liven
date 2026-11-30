@@ -103,6 +103,11 @@ public final class Env {
     public internal(set) var narration: NarrationWords?
     /// The beats that quoted the narration, by name, each worked out to its word's time.
     public internal(set) var cuedBeats: [String] = []
+    /// The scene's shot list, where it is written as a breakdown (`[shot.<name>]` tables); nil for any other scene.
+    public internal(set) var breakdown: Breakdown?
+    /// Whether a breakdown's camera shots are drawn as placeholder cards, its number, name, first words and length,
+    /// where the camera's picture will go: on where the video is watched, off where a shot's movie is written.
+    public internal(set) var cards = false
     /// Set for a prop drawn alone (`loadDrawing(prop:)`): the prop's name, and its text, which is read in the
     /// place of the file of that name. Its shapes then take the prop file's own addresses, and a time that names
     /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.
@@ -222,6 +227,14 @@ public func writePNG(_ image: CGImage, to url: URL) throws {
 }
 
 /// The ground: the style's color and pattern over the whole frame, at `alpha`.
+/// The ground drawn into `rect` alone, as the whole frame's would be there: a breakdown's split draws it on its half.
+public func drawGround(_ ctx: CGContext, _ env: Env, _ alpha: Double, in rect: CGRect) {
+    ctx.saveGState()
+    defer { ctx.restoreGState() }
+    ctx.clip(to: rect)
+    drawGround(ctx, env, alpha)
+}
+
 public func drawGround(_ ctx: CGContext, _ env: Env, _ alpha: Double) {
     let g = env.style.ground
     if alpha <= 0 || g.pattern == "none" { return }
