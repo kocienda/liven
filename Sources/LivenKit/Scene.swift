@@ -754,7 +754,7 @@ public final class Scene: Drawing {
 
         // A prop's use becomes a group and the prop's shapes, where the use stood.
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
-        let written = try read.map { $0.shapes } ?? t.tables("shape")
+        let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape"), templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
         let expanded = try Props.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats)
 
@@ -807,12 +807,18 @@ public final class Scene: Drawing {
                 // A part of a prop is the prop file's: written nowhere in the scene, and drawn alone, its own table.
                 let rig = expanded.rigs[name]
                 let address: SceneFile.Address?
-                if let rig {
+                if expanded.takes[name] != nil {
+                    // A take is its entry, and edited there; what it takes is the referred file's.
+                    address = env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
+                } else if expanded.taken.contains(name) {
+                    address = nil
+                } else if let rig {
                     address = env.alone == nil ? nil : SceneFile.Address([.key("group"), .key(rig.name)])
                 } else {
                     address = expanded.props[name] == nil ? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 }
-                let label = expanded.props[name] == nil && rig == nil ? "group.\(writtenName)" : g.path
+                let fromTake = expanded.takes[name] != nil || expanded.taken.contains(name)
+                let label = expanded.props[name] == nil && rig == nil && !fromTake ? "group.\(writtenName)" : g.path
                 groupRest.append(Rest(table: g, label: label, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1], copy: read?.groupCopies[name] ?? expanded.groupCopies[name]))
                 groupNames.append(name)
                 groupProps.append(expanded.props[name])
@@ -822,7 +828,10 @@ public final class Scene: Drawing {
         }
         /// Whether the shape `n` is the prop file's: one of a use's shapes, or its label. A scene's own shape is the
         /// scene's wherever it is held, in a part or in a slot of a use.
-        func ofProp(_ n: Int, parent: Int?) -> Bool { expanded.indices[n] != nil || parent.flatMap({ groupProps[$0] }) != nil }
+        func ofProp(_ n: Int, parent: Int?) -> Bool {
+            expanded.indices[n] != nil || parent.flatMap({ groupProps[$0] }) != nil
+                || parent.map { expanded.takes[groupNames[$0]] != nil || expanded.taken.contains(groupNames[$0]) } == true
+        }
         func group(_ table: Table) throws -> Int? {
             guard let name = try table.string("in") else { return nil }
             guard let i = groupNames.firstIndex(of: name) else {
@@ -920,7 +929,7 @@ public final class Scene: Drawing {
                 address = try SceneFile.Address(parsing: raw.path)
             } else {
                 let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
-                address = env.alone == nil ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
+                address = env.alone == nil || expanded.takenShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
             }
             shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n]))
         }
@@ -2433,6 +2442,7 @@ public final class Scene: Drawing {
     public var summary: [String] {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
+        if let line = env.referral?.summary { out.append(line) }
         if !beats.isEmpty {
             let cued = Set(env.cuedBeats)
             out.append("markers: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))\(cued.contains($0.key) ? " (cued)" : "")" }.joined(separator: ", "))

@@ -84,7 +84,8 @@ public enum ClaudeCode {
     /// run can copy a member of Shared beside this scene and can reach the library no other way.
     public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
                                  ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
-                                 checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = [], take: (library: URL, scene: URL)? = nil) -> [String] {
+                                 checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = [], referred: [URL] = [],
+                                 take: (library: URL, scene: URL)? = nil) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
@@ -121,7 +122,7 @@ public enum ClaudeCode {
         ] + isolation + (room.map { ["--add-dir", $0.path] } ?? []) + [
             "--tools", tools.joined(separator: ","),
             "--allowedTools", allowed.joined(separator: ","),
-        ] + denied(former, shell: checker != nil) + [
+        ] + denied(former + referred, shell: checker != nil) + [
             "--append-system-prompt", systemPrompt,
         ]
         if resuming {
@@ -153,10 +154,12 @@ public enum ClaudeCode {
             + "every write to \(former.count == 1 ? "it" : "them") is refused, so do any work that names \(former.count == 1 ? "it" : "them") on `\(scene.path)`."
     }
 
-    /// `--disallowedTools` for the scene files a conversation has left (`Conversation.formerScenes`): every edit of
-    /// each refused outright (an `Edit` rule covers Write too), by its path as written and as resolved, since one file
+    /// `--disallowedTools` for the scene files a conversation has left (`Conversation.formerScenes`) and those the scene
+    /// refers to: every edit of each refused outright (an `Edit` rule covers Write too), by its path as written and as
+    /// resolved, since one file
     /// has several paths here (`/u` is a link). A deny rule holds over the allow rules, so a conversation that goes on
-    /// after Save As… cannot change the scene it was saved from, however much of what came before names it.
+    /// after Save As… cannot change the scene it was saved from, however much of what came before names it. The files
+    /// the scene refers to (`referred` in `arguments`) are refused the same way, since other scenes read them too.
     /// With `shell`, when the run has `Bash`, each of `shellEditors` is refused too, run bare or with arguments.
     /// Nothing for none.
     static func denied(_ former: [URL], shell: Bool = false) -> [String] {
@@ -215,6 +218,7 @@ public enum ClaudeCode {
             naming,
         ]
         lines.append(casting(manner))
+        lines.append(referring)
         lines.append(arrangingStates)
         lines.append(lettering)
         lines.append(drawing(manner, own: own))
@@ -481,6 +485,10 @@ public enum ClaudeCode {
     /// What both connections are told of the State control: the user can choose a state and arrange it on the canvas,
     /// and a prompt sent while one is chosen names it.
     public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the app's State control and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
+
+    /// How the AI is told of a scene's `refer`, the same through either connection: the files a series shares, the
+    /// castings they give, `take`, and that a referred file is read and never changed.
+    public static let referring = "A scene's top-level `refer` names other scene files it shares with the rest of its series; they give it their size, rate, style, physics, templates, data, cells and `bingo` block below its own values. A `[template.<name>]` holding `prop` is a casting: a person or thing of the series. To put one a casting names on the Stage, write a `[[shape]]` with `like = \"<name>\"` and its own `at`, and a `with` of only what this scene changes, before casting anyone anew. To use a group or a shape a referred file draws, write a `[[shape]]` with `take = \"<name>\"` and its `at`. Never change a file the scene refers to, since other scenes read it too: to change what it gives, write the scene's own value over it in the scene."
 
     /// How the AI is told to use the cast the prompt lists, the same through either connection: a member that fits is
     /// used, and one that no part of the cast has is made first as a prop beside the scene, by the loop a prop's own
@@ -1074,6 +1082,7 @@ public final class ClaudeCodeConnection: Connection {
                                                   behaviorCatalog: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? []))),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
+            referred: request.context.referred?.files ?? [],
             take: request.prop ? nil : settings.libraryFolder.map { ($0, request.scene) })
         let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, prop: request.prop)].compactMap { $0 }
             + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references)]).joined(separator: "\n\n")

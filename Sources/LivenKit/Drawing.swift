@@ -99,7 +99,8 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// scene's own `[data]` and the `<scene>.data.json` beside it, name by name. `words` is a words file that stands in
 /// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration.
 public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
-    var values = try sceneValues(text, at: url)
+    let referred = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url)
+    var values = referred.values
     let cues = try Cues.resolve(&values, words: sceneWords(handed: words, scene: url))
     let t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
@@ -111,10 +112,12 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
         }
     }
     let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
-    env.sources = [url] + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
+    env.sources = [url] + (referred.referral?.files ?? []) + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
+    env.referral = referred.referral
+    env.referredFolders = referred.referral?.folders ?? []
     env.narration = cues.words
     env.cuedBeats = cues.cued
-    env.data = try SceneData.read(values["data"], order: dataOrder(values, text: text, at: url), folder: env.folder, beside: FolderExport.dataFile(for: url), given: data, sources: &env.sources)
+    env.data = try SceneData.read(values["data"], order: dataOrder(values, text: text, at: url).merging(referred.dataOrder) { own, _ in own }, folder: env.folder, beside: FolderExport.dataFile(for: url), given: data, sources: &env.sources)
     // A font file carried beside the scene or in the library is registered before anything is drawn, so a style's
     // face may be one of them.
     _ = env.fontCatalog

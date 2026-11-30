@@ -209,10 +209,10 @@ public struct StyleCast {
         (try? Style.load(name: look, dir: styles, overrides: [:], folder: folder)).map(StyleCast.init(style:)) ?? fallback
     }
 
-    /// The cast the scene at `scene` draws from: the look its `[style] name` names (`tug` where it names none),
-    /// read with the scene's folder for a path, as the scene is drawn.
+    /// The cast the scene at `scene` draws from: the look its `[style] name` names, its own or one a file it refers
+    /// to gives (`tug` where none names one), read with the scene's folder for a path, as the scene is drawn.
     public static func of(scene: URL, styles: URL?) -> StyleCast {
-        let named = ((try? SceneFile(contentsOf: scene))?.values["style"] as? [String: Any])?["name"] as? String
+        let named = Refer.styleName(ofScene: scene)
         return of(look: named ?? "tug", styles: styles, folder: scene.deletingLastPathComponent())
     }
 }
@@ -275,11 +275,12 @@ public struct Manner: Equatable {
         return fallback.map { ($0, false) }
     }
 
-    /// The manner of the scene at `scene`, by the look its `[style] name` names (`tug` where it names none), read with
-    /// the scene's folder for a path; with no scene, the fallback's, which is no scene's own.
+    /// The manner of the scene at `scene`, by the look its `[style] name` names, its own or one a file it refers to
+    /// gives (`tug` where none names one), read with the scene's folder for a path; with no scene, the fallback's,
+    /// which is no scene's own.
     public static func resolve(scene: URL?, styles: URL?) -> (manner: Manner, own: Bool)? {
         guard let scene else { return fallback.map { ($0, false) } }
-        let named = ((try? SceneFile(contentsOf: scene))?.values["style"] as? [String: Any])?["name"] as? String
+        let named = Refer.styleName(ofScene: scene)
         return resolve(style: named ?? "tug", styles: styles, folder: scene.deletingLastPathComponent())
     }
 

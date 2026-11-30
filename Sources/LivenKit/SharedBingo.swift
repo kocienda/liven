@@ -9,10 +9,13 @@ import Foundation
 /// naming both, since nothing says which of them is meant. A folder that is not there gives nothing.
 public final class SharedBingo {
     public let folders: [URL]
+    /// The `bingo` blocks of the files a scene refers to, read before the folders, an earlier block winning a name.
+    public let blocks: [(source: String, text: String)]
     private var read: Result<(program: Bingo.Program, files: [URL]), Error>?
     private let lock = NSLock()
 
-    public init(folders: [URL]) {
+    public init(blocks: [(source: String, text: String)] = [], folders: [URL]) {
+        self.blocks = blocks
         self.folders = folders
     }
 
@@ -33,7 +36,13 @@ public final class SharedBingo {
         lock.lock()
         defer { lock.unlock() }
         if let read { return try read.get() }
-        let result = Result { try SharedBingo.read(folders) }
+        let result = Result {
+            guard !blocks.isEmpty else { return try SharedBingo.read(folders) }
+            var program = Bingo.Program()
+            for b in blocks { program = try program.over(try Bingo.Program(parsing: b.text, source: b.source)) }
+            let folders = try SharedBingo.read(folders)
+            return (try program.over(folders.program), folders.files)
+        }
         read = result
         return try result.get()
     }

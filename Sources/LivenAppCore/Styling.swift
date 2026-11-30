@@ -162,14 +162,18 @@ public enum Styling {
     }
 
     /// The style the scene names: `style.name`, or `tug` where it names none.
-    public static func current(in file: SceneFile) -> String {
-        file.value(at: "style.name") as? String ?? "tug"
+    public static func current(in file: SceneFile, drawing: Drawing? = nil) -> String {
+        if let own = file.value(at: "style.name") as? String { return own }
+        // A style a referred file gives is the one the scene is drawn in.
+        if let drawing, drawing.env.referral?.given["style.name"] != nil { return drawing.env.style.name }
+        return "tug"
     }
 
-    /// Choosing a style: `style.name`, and nothing where the scene is drawn in that one already.
-    public static func choose(_ name: String) -> Edit {
+    /// Choosing a style: `style.name`, and nothing where the scene is drawn in that one already. A style the scene
+    /// takes from a referred file (`taken`) is written as its own whatever it is, so the choice holds.
+    public static func choose(_ name: String, taken: Bool = false) -> Edit {
         Edit("Style") { file in
-            if current(in: file) != name { try file.set(name, at: "style.name") }
+            if taken || current(in: file) != name { try file.set(name, at: "style.name") }
         }
     }
 
@@ -520,11 +524,7 @@ public enum Styling {
            held.url.deletingLastPathComponent().path == styles.standardizedFileURL.path, let look = held.look(ofFile: file) {
             return look
         }
-        let to = file.pathComponents, from = scene.standardizedFileURL.deletingLastPathComponent().pathComponents
-        var shared = 0
-        while shared < min(to.count - 1, from.count), to[shared] == from[shared] { shared += 1 }
-        guard shared > 1 else { return file.path }
-        return (Array(repeating: "..", count: from.count - shared) + to[shared...]).joined(separator: "/")
+        return FilePaths.path(to: file, from: scene)
     }
 
     /// The one edit that follows the save: the scene names the new style, and every override it held, which the new

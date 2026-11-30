@@ -50,23 +50,23 @@ public final class Env {
     /// scene it is in.
     var movesBeside: URL?
     /// The moves this scene may name, each folder's read as it is first asked for.
-    public private(set) lazy var catalog = MotionCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("moves", isDirectory: true)] + (moves.map { [$0] } ?? []))
+    public private(set) lazy var catalog = MotionCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("moves", isDirectory: true)] + referred("moves") + (moves.map { [$0] } ?? []))
     /// The library's fonts folder, when the caller says: fonts are looked for in `fonts/` beside the scene first,
     /// then here, then among the Mac's.
     public let fonts: URL?
     /// The fonts this scene may name. Making it registers the two folders' font files for the process, so it is
     /// made before a frame is drawn.
-    public private(set) lazy var fontCatalog = FontCatalog(beside: (movesBeside ?? folder).appendingPathComponent("fonts", isDirectory: true), library: fonts)
+    public private(set) lazy var fontCatalog = FontCatalog(beside: (movesBeside ?? folder).appendingPathComponent("fonts", isDirectory: true), also: referred("fonts"), library: fonts)
     /// The library's `behaviors/` folder, when the caller says: behaviors are looked for in `behaviors/` beside the
     /// scene first, then here, then among the built-ins.
     public let behaviors: URL?
     /// The behaviors this scene may name, each folder's read as it is first asked for.
-    public private(set) lazy var behaviorCatalog = BehaviorCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("behaviors", isDirectory: true)] + (behaviors.map { [$0] } ?? []))
+    public private(set) lazy var behaviorCatalog = BehaviorCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("behaviors", isDirectory: true)] + referred("behaviors") + (behaviors.map { [$0] } ?? []))
     /// The library's `bingo/` folder, when the caller says: shared `let` and `fn` lines are read from `bingo/`
     /// beside the scene first, then here.
     public let bingo: URL?
     /// The shared `let`s and `fn`s every file under this scene gets below its own, each folder read once.
-    public private(set) lazy var shared = SharedBingo(folders: [(movesBeside ?? folder).appendingPathComponent("bingo", isDirectory: true)] + (bingo.map { [$0] } ?? []))
+    public private(set) lazy var shared = SharedBingo(blocks: referral?.blocks ?? [], folders: [(movesBeside ?? folder).appendingPathComponent("bingo", isDirectory: true)] + referred("bingo") + (bingo.map { [$0] } ?? []))
     private var sharedListed = false
     /// The shared program, its files added to `sources` the first time it is asked for, so a viewer redraws when
     /// one of them changes.
@@ -87,6 +87,14 @@ public final class Env {
     /// The files the drawing was made from, in the order they were read: the scene file, the style file it resolved
     /// (none for the built-in look), then each prop file and picture. A viewer watches these to redraw on a change.
     public internal(set) var sources: [URL] = []
+    /// Where the scene's shared values came from, when it names other scene files with `refer`; nil when it names none.
+    public internal(set) var referral: Referral?
+    /// The folders of the files the scene refers to, looked in after the scene's own for the files it names.
+    var referredFolders: [URL] = []
+    /// The folder `name` beside each file the scene refers to, nearer first.
+    func referred(_ name: String) -> [URL] {
+        referredFolders.map { $0.appendingPathComponent(name, isDirectory: true) }
+    }
     /// The scene's data: its `[data]`, the `<scene>.data.json` beside it and what was handed in, read once by
     /// `loadDrawing` before the scene is.
     public internal(set) var data = SceneData()

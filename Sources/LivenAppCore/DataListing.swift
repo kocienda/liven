@@ -14,7 +14,13 @@ public enum DataListing {
     /// The scene's lists, by name; none for a drawing that has no data, a pile among them.
     public static func rows(of drawing: Drawing) -> [Row] {
         guard drawing is Scene else { return [] }
-        return drawing.env.data.entries.map { Row(name: $0.name, detail: "\(counted($0.list)) · \(source($0.source))") }
+        let given = drawing.env.referral?.given ?? [:]
+        return drawing.env.data.entries.map { entry in
+            // A list a referred file gives says which file it is in.
+            let from: String
+            if case .scene = entry.source, let url = given["data.\(entry.name)"] { from = "in \(url.lastPathComponent)" } else { from = source(entry.source) }
+            return Row(name: entry.name, detail: "\(counted(entry.list)) · \(from)")
+        }
     }
 
     /// How many items of which kind: `4 rows`, `1 number`, `0 items` for an empty list of no kind.

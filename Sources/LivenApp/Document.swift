@@ -284,10 +284,11 @@ final class Document: NSDocument {
         return baking.playWaits
     }
 
-    /// The files to watch now: the scene and what its last good drawing was made from.
+    /// The files to watch now: the scene, what its last good drawing was made from, and the files its `refer` names,
+    /// which a scene that has not opened may be waiting on.
     private var watched: [URL] {
         guard let url = fileURL else { return [] }
-        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (prop?.watched ?? []))
+        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (prop?.watched ?? []) + (isProp ? [] : Referring.named(by: url)))
     }
 
     private var watchedOthers: [URL] {

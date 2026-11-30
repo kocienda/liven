@@ -1,0 +1,17 @@
+# The series' closing shot: Maya in a green blouse for the finale, the one param it changes of her casting, and the
+# series' title taken from `../show.liven` and dropped in from above.
+
+refer = "../show.liven"
+end = 2
+
+[[shape]]
+take = "title"
+id = "title"
+at = [960, 180]
+fly = { land = 0.5, from = [0, -400] }
+
+[[shape]]
+like = "maya"
+id = "maya"
+at = [1300, 640]
+with = { blouse = "green" }

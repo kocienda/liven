@@ -66,13 +66,15 @@ public final class FontCatalog {
     /// The faces of the two folders' files, the scene's first, each PostScript name once.
     public let carried: [Face]
 
-    public init(beside: URL? = nil, library: URL? = nil) {
+    /// `also` are folders read after `beside` and counted as the scene's own: the `fonts/` beside each file a scene
+    /// refers to.
+    public init(beside: URL? = nil, also: [URL] = [], library: URL? = nil) {
         self.beside = beside
         self.library = library
         _ = FontCatalog.builtIn
         var faces: [Face] = []
         var seen: Set<String> = []
-        for (folder, place) in [(beside, Place.scene), (library, Place.library)] {
+        for (folder, place) in [(beside, Place.scene)] + also.map { ($0, Place.scene) } + [(library, Place.library)] {
             guard let folder else { continue }
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
             for name in names.sorted() where FontCatalog.extensions.contains((name as NSString).pathExtension.lowercased()) {

@@ -22,9 +22,24 @@ public enum Params {
         }
     }
 
-    /// The prop a use is of; nil for a thing that is no prop's use.
-    public static func prop(of use: SceneFile.Address, in file: SceneFile) -> String? {
-        file.value(at: use + "prop") as? String
+    /// The prop a use is of, its own or its casting's (`like`); nil for a thing that is no prop's use.
+    public static func prop(of use: SceneFile.Address, in file: SceneFile, drawing: Drawing? = nil) -> String? {
+        file.value(at: use + "prop") as? String ?? Referring.casting(of: use, in: file, drawing: drawing)?.prop
+    }
+
+    /// What a use's casting gives a param the use does not write, as its field's placeholder shows it; nil where
+    /// the use writes it or no casting gives it.
+    public static func cast(_ name: String, of use: SceneFile.Address, in file: SceneFile, drawing: Drawing?) -> String? {
+        guard file.value(at: use + "with" + name) == nil, let casting = Referring.casting(of: use, in: file, drawing: drawing),
+              let value = casting.with[name] else { return nil }
+        return text(value)
+    }
+
+    /// The caption under a param a casting gives: "From maya", or "From maya in show.liven" for one a referred file
+    /// gives; nil where the use writes the param or no casting gives it.
+    public static func taken(_ name: String, of use: SceneFile.Address, in file: SceneFile, drawing: Drawing?, scene: URL?) -> String? {
+        guard cast(name, of: use, in: file, drawing: drawing) != nil, let casting = Referring.casting(of: use, in: file, drawing: drawing) else { return nil }
+        return "From \(casting.name)" + (casting.file.map { " in \(Referring.name(of: $0, scene: scene))" } ?? "")
     }
 
     /// Where a prop's file is: in the props folder the caller gave, else `props/` beside the scene.

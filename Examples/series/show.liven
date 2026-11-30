@@ -1,0 +1,47 @@
+# A series' shared file: what every shot of the series refers to. It draws only its title, and gives each shot that
+# names it with `refer` its frame, its rate, its style, its casting of Maya, its data and its `bingo` block, below
+# whatever the shot writes itself. The shots are in `shots/`, one folder down.
+#
+#     liven check Examples/series/shots/opening.liven
+#     liven still Examples/series/shots/closing.liven --out /tmp/closing.png --at 1.5
+
+size = [1920, 1080]
+fps = 30
+bingo = """
+# The margin every shot keeps from the frame's left edge.
+let margin = 240
+"""
+
+[style]
+name = "default"
+
+[data]
+episodes = ["pilot", "the move", "the party"]
+
+# Maya, the neighbor of the series: the built-in neighbor woman in the gray skin and an orange blouse, 480 px tall.
+# A shot puts her on the Stage with `like = "maya"` and its own `at`.
+[template.maya]
+prop = "neighbor-woman"
+with = { skin = "skin-gray", blouse = "orange" }
+size = 480
+
+# The series' title, which a shot takes with `take = "title"`.
+[group.title]
+at = [960, 160]
+
+[[shape]]
+in = "title"
+kind = "rect"
+color = "signal"
+radius = 12
+at = [0, 0]
+size = [720, 120]
+
+[[shape]]
+in = "title"
+kind = "text"
+text = "The Neighbors"
+color = "paper"
+shadow = false
+at = [0, 0]
+size = [640, 80]

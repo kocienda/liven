@@ -301,6 +301,8 @@ public enum AnthropicAPI {
             To take a member of the External Cast, call take_member with its name.
             To make a member, call write_member with its name and the cast member's whole file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_prop with its name and `ground` `day`, then `night`, and look at both" : "call draw_prop with its name, which draws it on its manner's one ground, and look at it").
 
+            \(ClaudeCode.referring)
+
             \(ClaudeCode.arrangingStates)
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.

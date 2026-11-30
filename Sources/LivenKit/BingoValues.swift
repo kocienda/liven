@@ -60,7 +60,7 @@ enum BingoValues {
             guard let s = v as? String, isExpression(s) else { return }
             throw LivenError("`\(at)` is `\(s)`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
         }
-        for key in ["id", "in", "on", "clip", "trace", "prop"] { try refuse(values[key], "\(path).\(key)", key) }
+        for key in ["id", "in", "on", "clip", "trace", "prop", "take"] { try refuse(values[key], "\(path).\(key)", key) }
         if let of = values["of"] as? [Any] {
             for (i, v) in of.enumerated() { try refuse(v, "\(path).of[\(i)]", "of") }
         } else {
@@ -518,14 +518,25 @@ enum BingoValues {
         if let table = try top.table("group") {
             for name in table.values.keys { writtenGroups[name] = try table.require(name, try table.table(name)).values }
         }
-        // The shapes as written, a shape's template merged in first, since what it writes is worked out for it.
+        // The shapes as written, a shape's template merged in first, since what it writes is worked out for it: a
+        // prop's use as well, so a template that carries a cast use (a casting) is laid under the use.
         let templates = values["template"] as? [String: Any]
         let entries = try top.tables("shape").map { raw -> Table in
             var d = raw.values
-            if d["prop"] == nil, let like = d["like"] as? String,
-               let base = try? Templates.resolve(like, in: templates.map { Table($0, path: "template") }, missing: { LivenError("") }) {
-                d = deepMerge(base, d)
-                d["like"] = nil
+            if let like = d["like"] as? String {
+                let named = templates.map { Table($0, path: "template") }
+                // A shape's template that is not there is refused where the shape is read. A use is read by its keys,
+                // which `like` is not one of, so its template is refused here, in the words a shape's is.
+                var base: [String: Any]?
+                if d["prop"] != nil {
+                    base = try Templates.resolve(like, in: named) { LivenError("\(raw.here("like")) names the template `\(like)`, which `[template]` does not have") }
+                } else {
+                    base = try? Templates.resolve(like, in: named, missing: { LivenError("") })
+                }
+                if let base {
+                    d = deepMerge(base, d)
+                    d["like"] = nil
+                }
             }
             return Table(d, path: raw.path)
         }
@@ -650,7 +661,7 @@ enum BingoValues {
                     // A copy over a list has its row filled in before anything else reads it.
                     if !fields.isEmpty { d = try fill(d, fields: fields, from: from, at: e.path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
-                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: beats, group: d["prop"] != nil)
+                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: beats, group: d["prop"] != nil || d["take"] != nil)
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()

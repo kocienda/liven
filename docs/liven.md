@@ -1264,6 +1264,28 @@ param's value with its type (a number, a color's name, a marker's name), and
 `"$lit+0.15"` is that marker or that second plus 0.15. A `$` no name follows is
 a `$`, so a terminal line `"$ ls"` is itself.
 
+**A casting.** A template that holds `prop` is a casting: a cast member with its
+params set, under a name a scene places it by. A `[[shape]]` entry whose `like`
+names one is a sprite of that member, the template's keys merged under the
+entry's own before the use is read, `with` table into table, so the entry
+writes only what it changes:
+
+```toml
+[template.maya]
+prop = "neighbor-woman"
+with = { skin = "skin-gray", blouse = "orange" }
+size = 480
+
+[[shape]]
+like = "maya"
+at = [600, 620]
+with = { blouse = "green" }   # her casting's skin, her own blouse
+```
+
+A casting holds only what a sprite holds, and `like`. It is how a series keeps
+its people the same from shot to shot: written once in a file every shot
+refers to ("Referring to another scene" below), and placed in each shot by name.
+
 Times inside a cast member are seconds, or the scene's markers. A cast member is best written
 from 0, the moment it starts, and placed in the scene with its sprite's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
@@ -3628,6 +3650,80 @@ written in Bingo in `Examples/nudge.liven`: six windows that fly in, five
 of them pushed by `frame` formulas that read where the next ones stand and
 when they land. Tests compare it with the pile frame by frame. The pile
 itself, its snap and its losers thrown clear, stays in code.
+
+### Referring to another scene
+
+A series of scenes shares a frame, a rate, a look and a cast. Each scene names
+the files it shares with a top-level `refer`, one path or a list, read from the
+scene's own folder:
+
+```toml
+refer = "../show.liven"           # or a list: ["../show.liven", "../look.liven"]
+end = 2
+
+[[shape]]
+like = "maya"                     # a casting the shared file gives
+at = [480, 620]
+```
+
+A referred file is an ordinary scene: it opens, checks, draws what it draws
+and exports like any other, so the series' shared values are changed by
+opening it. What it gives a scene that refers to it, laid under the scene's
+own values:
+
+- `size` and `fps`, where the scene writes none;
+- `[style]` and `[physics]`, table into table, so a scene that changes one
+  setting keeps the rest;
+- `[template.<name>]`, `[data].<name>` and `[cells].<name>`, by name: the
+  scene's own of a name wins whole;
+- its `bingo` block, whose `let` and `fn` names the scene reads below its own
+  block and above `bingo/` beside it.
+
+Nothing else is given: the picture and its timing (`[[shape]]`, `[group]`,
+`[beats]`, `[stills]`, `[state]`, `go`, `[narration]`, `end`, `clear` and
+`choreography`) are each scene's own. A referred file may refer in turn. The
+nearer file wins: the scene's own values over what it refers to, an earlier
+file of a list over a later one, and a file over what it refers to itself. A
+`refer` that comes back round to a file on its way is refused when the scene is
+read, naming the loop, and so is a file that is not there, a prop, and a file
+that does not parse. A scene whose `choreography` is `pile` takes only `size`,
+`fps`, `[style]` and `[cells]`, since a pile reads nothing else.
+
+A path a referred file writes in what it gives, a style named by its `.toml`
+or a data list's `file`, is read from that file's folder. Each referred file's
+folder is looked in after the scene's own and before the library, for props,
+moves, behaviors, Bingo files, fonts and pictures, so a member in `props/`
+beside the shared file serves every shot.
+
+**Taking a group or a shape.** A scene draws a group or a shape a referred file
+draws with `take`, which names a `[group.<name>]` or a shape's `id`:
+
+```toml
+[[shape]]
+take = "title"
+id = "title"                      # the group's name; `title#1` without it
+at = [960, 180]
+fly = { land = 0.5, from = [0, -400] }
+```
+
+The entry becomes a group at its own place, with what the group holds, as it
+stands in the referred file, inside it; a taken shape stands at the entry's
+`at`. Beside `take` and `id` the entry takes a group's keys. The taken group's
+own place, scale and acts are not carried, and what is taken reads its times
+from the taking scene's markers. A thing that moves by `each`, `on`, `tuck`,
+`frame`, `behave`, `physics` or a formula is refused, and so is a `clip`,
+`trace`, `of` or `along` that names a thing outside what is taken.
+
+`liven check` says what a scene was given:
+`refers to: ../show.liven (gives size, fps, style, 1 template, 1 data list, bingo)`.
+In the app the Document pane lists the scene's references, with Open, Remove
+and Add…, and shows a value the scene takes with the file it came from under
+it. Every edit writes the scene's own file: changing a taken value writes the
+scene's own over it, and the shared file is changed by opening it. What is
+taken is not the scene's to edit on the Stage. The assistant reads a referred
+file and never writes one. A copy of the scene, by Save As… or a template,
+names the same files from its new place, and the referred files are never
+copied. `Examples/series/` is a series: `show.liven` and two shots in `shots/`.
 
 ## Bindings
 

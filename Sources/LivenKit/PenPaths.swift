@@ -114,7 +114,7 @@ public struct PenPaths {
 
         // The keys as the engine read them: a template's under the shape's own.
         var base: [String: Any] = [:]
-        if let like = raw["like"] as? String, let templates = file.value(at: "template") as? [String: Any],
+        if let like = raw["like"] as? String, let templates = drawing.env.referral?.templates ?? file.value(at: "template") as? [String: Any],
            let t = try? Templates.resolve(like, in: Table(templates, path: "template"), missing: { LivenError("") }) { base = t }
         let values = deepMerge(base, raw)
 

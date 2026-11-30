@@ -134,6 +134,8 @@ final class MannerInstructionsTests: XCTestCase {
         // Both connections were told what a treatment is, read from a reference, and how each writes its two files.
         ("\n\n" + ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the scene's script"), ""),
         ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"), ""),
+        // Both connections were told of a scene's `refer`: the files a series shares, its castings and `take`.
+        ("\n\n" + ClaudeCode.referring, ""),
     ]
 
     /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions

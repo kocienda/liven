@@ -1,0 +1,11 @@
+# The series' opening shot. Its frame, rate, style and Maya come from `../show.liven`; it writes only its length and
+# where Maya stands, kept from the left edge by the series' `margin`.
+
+refer = "../show.liven"
+end = 2
+
+[[shape]]
+like = "maya"
+id = "maya"
+at = "= [margin + 240, 620]"
+fly = { land = 0.6, from = [-900, 0] }

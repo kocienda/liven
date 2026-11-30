@@ -21,7 +21,7 @@ import LivenKit
         guard let file = try? Params.read(at) else {
             return PaneStack("Params", [paneNote("`\(at.lastPathComponent)` does not read, so its params are not shown.")])
         }
-        let rows = Params.declared(in: file).map { param -> NSView in
+        func control(_ param: Params.Param, fallback: @escaping () -> String) -> NSView {
             // A color param is a pop-up of the colors it is chosen from, with Custom… for any other and Default back.
             if let roles = Params.colors(for: param, in: ctx.env?.style) {
                 let written = { [weak ctx] () -> String in
@@ -31,7 +31,7 @@ import LivenKit
                 let pop = ColorChoice(width: ShapePane.control, style: { [weak ctx] in ctx?.env?.style }, roles: { roles }, reset: { [weak ctx] in
                     guard let ctx, let one = ctx.one else { return }
                     ctx.edit(Params.set(param.name, to: "", of: one))
-                }, get: { written().isEmpty ? param.fallback : written() }, set: { [weak ctx] role in
+                }, get: { written().isEmpty ? fallback() : written() }, set: { [weak ctx] role in
                     guard let ctx, let one = ctx.one else { return }
                     ctx.edit(Params.set(param.name, to: role, of: one))
                 })
@@ -43,12 +43,28 @@ import LivenKit
             let entry = TextEntry(width: ShapePane.control, get: { [weak ctx] in
                 guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
                 return Params.text(param.name, of: one, in: file)
-            }, placeholder: { param.fallback }, set: { [weak ctx] typed in
+            }, placeholder: fallback, set: { [weak ctx] typed in
                 guard let ctx, let one = ctx.one else { return }
                 ctx.edit(Params.set(param.name, to: typed, of: one))
             })
             entry.setAccessibilityLabel(param.name)
             return LabelRow(param.name, entry)
+        }
+        let rows = Params.declared(in: file).map { param -> NSView in
+            // What the use's casting gives a param it does not write, which its field shows in the default's place.
+            let fallback = { [weak ctx] () -> String in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return param.fallback }
+                return Params.cast(param.name, of: one, in: file, drawing: ctx.drawing) ?? param.fallback
+            }
+            let row = control(param, fallback: fallback)
+            guard let one = ctx.one, let file = ctx.file,
+                  Params.taken(param.name, of: one, in: file, drawing: ctx.drawing, scene: scene) != nil else { return row }
+            let caption = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak ctx] in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
+                return Params.taken(param.name, of: one, in: file, drawing: ctx.drawing, scene: scene) ?? ""
+            }
+            sized(caption, Pane.content, 14)
+            return PaneStack(nil, gap: 2, [row, caption])
         }
         return rows.isEmpty ? nil : PaneStack("Params", rows)
     }

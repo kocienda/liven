@@ -17,6 +17,9 @@
 // `props/` beside the copy, its own pictures, bindings, data and narration (the words file, the take and the script)
 // beside it, and a style named by a path named from the new place, so the copy draws as the scene did. A `.toml` scene saved as `.liven` is the same text under the new name.
 //
+// A scene's `refer` is named from the new place, so every copy refers to the same files the scene did; a referred
+// file is never copied, since it is shared, and one named by a whole path is left as written.
+//
 // Either says first which files it would replace that differ, and which things it could not carry.
 
 import Foundation
@@ -74,6 +77,19 @@ public struct TemplateCopy {
         for shape in shapes {
             guard let name = shape["prop"] as? String else { continue }
             for one in filled(name, shape) where !props.contains(one) { props.append(one) }
+        }
+        // And the member each casting names: a `[template.<name>]` holding `prop`, itself or up its `like` chain.
+        let castings = values["template"] as? [String: Any] ?? [:]
+        for name in castings.keys.sorted() {
+            var at = castings[name] as? [String: Any], seen: Set<String> = [name]
+            while let t = at {
+                if let prop = t["prop"] as? String {
+                    if !prop.contains("$"), !props.contains(prop) { props.append(prop) }
+                    break
+                }
+                guard let up = t["like"] as? String, seen.insert(up).inserted else { break }
+                at = castings[up] as? [String: Any]
+            }
         }
         let cast = StyleCast.of(scene: source, styles: styles)
         for name in props {
@@ -158,6 +174,27 @@ public struct TemplateCopy {
         } else if let unnamed, var file {
             try file.set(unnamed, at: "style.name")
             text = file.text
+        }
+
+        // The files `refer` names, each named from the copy's place; whole paths, and a copy beside the scene, are
+        // left as written.
+        let referred: Any? = file?.value(at: "refer") ?? values["refer"]
+        let written: [String] = (referred as? String).map { [$0] } ?? (referred as? [Any] ?? []).compactMap { $0 as? String }
+        let renamed = written.map { path -> String in
+            guard !path.hasPrefix("/") else { return path }
+            return FilePaths.path(to: source.deletingLastPathComponent().appendingPathComponent(path), from: scene)
+        }
+        if renamed != written {
+            let value: Any = referred is String ? renamed[0] : renamed
+            if var edited = file {
+                if let text { edited = try SceneFile(text: text) }
+                try edited.set(value, at: "refer")
+                text = edited.text
+            } else {
+                var object = values
+                object["refer"] = value
+                text = String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]), as: UTF8.self) + "\n"
+            }
         }
 
         var differing = PropCopy.differing(files)

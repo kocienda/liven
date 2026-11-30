@@ -247,7 +247,7 @@ final class InspectorView: NSView {
             show(PropParamsPane.panes(context, why: why))
         case .document(let why, _):
             show([tabRow, DocumentPane.make(document, why: why) { [weak self] in self?.edit($0) }]
-                 + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }, DocumentPane.dataPane(document), DocumentPane.cellsPane(document)].compactMap { $0 })
+                 + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }, DocumentPane.dataPane(document), DocumentPane.referencesPane(document) { [weak self] in self?.edit($0) }, DocumentPane.cellsPane(document)].compactMap { $0 })
         case .style(let why, _):
             show([tabRow] + StylePane.panes(document, why: why, edit: { [weak self] in self?.edit($0) }, track: { [weak self] in self?.track($0) }))
         case .things(let kinds, let locked, let state), .acts(let kinds, let locked, let state):

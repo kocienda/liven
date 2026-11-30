@@ -39,6 +39,8 @@ public struct PromptContext: Equatable, Sendable {
     /// The pictures of a reference the prompt carries, in order: an image on the prompt, or a movie's strips, read
     /// for its story and never its look (`Treatment`).
     public var references: [Reference]
+    /// The files the scene refers to and the castings they give; nil for a scene that refers to nothing.
+    public var referred: ReferredList?
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {
@@ -83,7 +85,8 @@ public struct PromptContext: Equatable, Sendable {
     }
 
     public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = [],
-                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil, state: String? = nil, references: [Reference] = []) {
+                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil, state: String? = nil, references: [Reference] = [],
+                referred: ReferredList? = nil) {
         self.time = time
         self.selection = selection
         self.frame = frame
@@ -95,6 +98,7 @@ public struct PromptContext: Equatable, Sendable {
         self.wordsSelected = wordsSelected
         self.state = state
         self.references = references
+        self.referred = referred
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -144,6 +148,7 @@ public struct PromptContext: Equatable, Sendable {
             break
         }
         if let cast = cast.text { lines.append(cast) }
+        if let referred { lines.append(referred.text) }
         if let narration = narration?.text { lines.append(narration) }
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         if let line = Self.referenceLine(self.references, references) { lines.append(line) }

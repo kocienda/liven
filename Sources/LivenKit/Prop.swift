@@ -305,6 +305,12 @@ enum Props {
         var poses: [UsePoses] = []
         /// The plays asked of uses drawn in a smaller form, which rests: one line each for `liven check`'s note.
         var notes: [String] = []
+        /// For a group a take made, the name it takes, by the group's name.
+        var takes: [String: String] = [:]
+        /// Every group unfolded from inside a take: a taken group's groups, and its prop uses' groups.
+        var taken: Set<String> = []
+        /// The places among `shapes` of everything a take carried, which has no address in the scene.
+        var takenShapes: Set<Int> = []
     }
 
     /// `beats` are the scene's, which a prop's formulas may name whether or not the scene itself uses Bingo.
@@ -315,14 +321,22 @@ enum Props {
     /// smaller or larger, which counts toward the height that chooses its form.
     static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:]) throws -> Expanded {
         var out = Expanded()
-        let copies = copies.isEmpty ? shapes.map { _ in nil } : copies
+        var shapes = shapes
+        var copies = copies.isEmpty ? shapes.map { _ in nil } : copies
+        // A take is its group and the things it takes, in its place, before the uses among them are expanded.
+        var takenFrom: [Int?] = shapes.map { _ in nil }
+        if shapes.contains(where: { $0.has("take") }) {
+            (shapes, copies, takenFrom) = try unfoldTakes(shapes, copies: copies, into: &out, env: env)
+            out.takenShapes = Set(takenFrom.indices.filter { takenFrom[$0] != nil })
+        }
         guard shapes.contains(where: { $0.has("prop") }) else {
             out.shapes = shapes
-            out.indices = shapes.map { _ in nil }
+            out.indices = takenFrom
             out.forms = shapes.map { _ in nil }
             out.copies = copies
             return out
         }
+        out.takenShapes = []
         let folder = env.props ?? env.folder.appendingPathComponent("props")
         // The cast a use's member is found in after the scene's own: the style's, then the fallback chain's.
         let cast = StyleCast(style: env.style)
@@ -335,9 +349,10 @@ enum Props {
         var blocks: [Block] = []
         for (u, use) in shapes.enumerated() {
             guard let name = try use.string("prop") else {
+                if takenFrom[u] != nil { out.takenShapes.insert(out.shapes.count) }
                 blocks.append(Block(items: [.entry(out.shapes.count)], within: try use.string("in"), path: use.path))
                 out.shapes.append(use)
-                out.indices.append(nil)
+                out.indices.append(takenFrom[u])
                 out.forms.append(nil)
                 out.copies.append(copies[u])
                 continue
@@ -355,6 +370,11 @@ enum Props {
                 } else if let read = try? String(contentsOf: url, encoding: .utf8) {
                     text = read
                     env.sources.append(url)
+                } else if let near = env.referred("props").map({ $0.appendingPathComponent("\(name).toml") }).first(where: { FileManager.default.fileExists(atPath: $0.path) }),
+                          let read = try? String(contentsOf: near, encoding: .utf8) {
+                    // Beside a file the scene refers to, after the scene's own and before the cast.
+                    text = read
+                    env.sources.append(near)
                 } else if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
                     // The scene's own of the name wins; with none, the member of the scene's style's cast, else of
                     // the fallback's. A member of a library's style is a source the app watches, as a prop beside the
@@ -362,7 +382,7 @@ enum Props {
                     text = read
                     if !StyleFolder.isCarried(member) { env.sources.append(member) }
                 } else {
-                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
+                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(([url] + env.referred("props").map { $0.appendingPathComponent("\(name).toml") }).map(\.path).joined(separator: ", ")), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
                 }
                 let values: [String: Any]
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
@@ -507,6 +527,7 @@ enum Props {
             }
             out.groups[group] = Table(groupValues, path: use.path, written: use.written)
             out.props[group] = name
+            if takenFrom[u] != nil { out.taken.insert(group) }
             var lines = PropFile.lines(files[name]!)
             lines?.height = designHeight
             if let lines { out.lines[group] = lines }
@@ -808,6 +829,7 @@ enum Props {
                     }
                 }
                 block.items.append(.entry(out.shapes.count))
+                if takenFrom[u] != nil { out.takenShapes.insert(out.shapes.count) }
                 out.shapes.append(Table(shape, path: m.place, written: m.written))
                 out.indices.append(m.index)
                 out.forms.append(form?.name)

@@ -250,9 +250,9 @@ public struct FolderExport {
     }
 
     /// Why a `.toml` or `.json` file is no scene, or nil for one that is: it parses, is not a `.bind.json`, has no
-    /// `[params]`, and says at least one of `size`, `shape` and `choreography`. A prop of bare `[[shape]]` entries
-    /// is a scene by this, which it also is. A `.data.json` is a scene's data, a `.words.json` its narration, and a
-    /// `.json` that is an array is data.
+    /// `[params]`, and says at least one of `size`, `shape`, `choreography` and `refer`, whose file may give its
+    /// size. A prop of bare `[[shape]]` entries is a scene by this, which it also is. A `.data.json` is a scene's
+    /// data, a `.words.json` its narration, and a `.json` that is an array is data.
     public static func notAScene(_ file: URL) -> String? {
         if file.lastPathComponent.hasSuffix(".bind.json") { return "it is a scene's bindings" }
         if file.lastPathComponent.lowercased().hasSuffix(".data.json") { return "it is a scene's data" }
@@ -265,7 +265,7 @@ public struct FolderExport {
             return "it does not read: \(error is LivenError ? "\(error)" : error.localizedDescription)"
         }
         if values["params"] != nil { return "it is a prop" }
-        if values["size"] == nil, values["shape"] == nil, values["choreography"] == nil { return "it is not a scene: it has no `size` and no shapes" }
+        if values["size"] == nil, values["shape"] == nil, values["choreography"] == nil, values["refer"] == nil { return "it is not a scene: it has no `size` and no shapes" }
         return nil
     }
 

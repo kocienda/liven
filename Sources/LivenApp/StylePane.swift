@@ -175,7 +175,7 @@ import UniformTypeIdentifiers
     static func saveAsNewStyle(_ doc: Document, in window: NSWindow, edit: @escaping (Edit) -> Void) {
         guard let style = doc.scene?.drawing.env.style, let file = doc.scene?.file, let scene = doc.fileURL else { return }
         let styles = Settings().stylesFolder
-        let current = Styling.current(in: file)
+        let current = Styling.current(in: file, drawing: doc.scene?.drawing)
         let stem = URL(fileURLWithPath: current).deletingPathExtension().lastPathComponent
         let panel = NSSavePanel()
         panel.directoryURL = styles ?? scene.deletingLastPathComponent()

@@ -7,6 +7,7 @@
 // with where it comes from.
 
 import AppKit
+import UniformTypeIdentifiers
 import LivenAppCore
 import LivenKit
 
@@ -51,8 +52,10 @@ import LivenKit
         sized(length, Pane.content, 14)
 
         let style = StylePopUp(current: { [weak doc] in
-            doc?.scene?.file.map(Styling.current(in:)) ?? drawing()?.env.style.name ?? "tug"
-        }, set: { edit(Styling.choose($0)) })
+            doc?.scene?.file.map { Styling.current(in: $0, drawing: drawing()) } ?? drawing()?.env.style.name ?? "tug"
+        }, set: { [weak doc] in
+            edit(Styling.choose($0, taken: Referring.taken("style.name", file: doc?.scene?.file, drawing: drawing()) != nil))
+        })
 
         // A pile's length is its `until` and fade, which the timeline's markers drag; it writes no `end`.
         let isPile = drawing()?.pileSchedule != nil
@@ -60,7 +63,18 @@ import LivenKit
         // A long pop-up takes the pane's width on a row of its own under its label, as Keynote's Color Fill does.
         let styleLabel = paneLabel("Style")
         style.setAccessibilityLabel("Style")
-        var rows: [NSView] = [canvasLabel, canvas, dimensions, LabelRow("Tempo", rate)] + (isPile ? [] : [endRow]) + [length, styleLabel, style]
+        // A value the scene takes from a file it refers to says so under it; writing it writes the scene's own.
+        func from(_ key: String) -> [NSView] {
+            guard Referring.caption(key, file: doc.scene?.file, drawing: drawing(), scene: doc.fileURL) != nil else { return [] }
+            let caption = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak doc] in
+                Referring.caption(key, file: doc?.scene?.file, drawing: doc?.scene?.drawing, scene: doc?.fileURL) ?? ""
+            }
+            caption.setAccessibilityLabel("\(key) taken")
+            sized(caption, Pane.content, 14)
+            return [caption]
+        }
+        var rows: [NSView] = [canvasLabel, canvas, dimensions] + from("size") + [LabelRow("Tempo", rate)] + from("fps")
+            + (isPile ? [] : [endRow]) + [length, styleLabel, style] + from("style.name")
         if let why {
             rows.forEach(dim)
             rows.insert(paneNote(why), at: 0)
@@ -105,6 +119,49 @@ import LivenKit
             return Between(name, detail, height: 18)
         }
         return PaneStack("Data", gap: 4, rows)
+    }
+
+    /// The References pane: a row a file the scene's `refer` names, with Open and Remove, and Add… at its foot; a
+    /// file that is not there says so in the caution color. Shown for every scene that opened, a pile's too.
+    static func referencesPane(_ doc: Document, edit: @escaping (Edit) -> Void) -> NSView? {
+        guard doc.scene != nil, let scene = doc.fileURL else { return nil }
+        let rows: [NSView] = Referring.rows(file: doc.scene?.file, scene: scene).map { row in
+            let name = NSTextField(labelWithString: row.written)
+            name.font = .monospacedSystemFont(ofSize: Pane.captionSize, weight: .regular)
+            name.lineBreakMode = .byTruncatingMiddle
+            let trailing: NSView
+            if row.missing {
+                let gone = NSTextField(labelWithString: "not found")
+                gone.font = Pane.caption
+                gone.textColor = .systemOrange
+                let remove = LiveButton("Remove", enabled: { true }) { edit(Referring.remove(row.written)) }
+                remove.controlSize = .small
+                trailing = NSStackView(views: [gone, remove])
+            } else {
+                let open = LiveButton("Open", enabled: { true }) {
+                    NSDocumentController.shared.openDocument(withContentsOf: row.url, display: true) { _, _, _ in }
+                }
+                open.controlSize = .small
+                let remove = LiveButton("Remove", enabled: { true }) { edit(Referring.remove(row.written)) }
+                remove.controlSize = .small
+                trailing = NSStackView(views: [open, remove])
+            }
+            return Between(name, trailing, height: 24)
+        }
+        let add = LiveButton("Add…", enabled: { true }) { [weak doc] in
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = SceneFiles.extensions.compactMap { UTType(filenameExtension: $0) }
+            panel.directoryURL = scene.deletingLastPathComponent()
+            panel.message = "Choose a scene file this scene shares with."
+            guard let window = doc?.windowControllers.first?.window else { return }
+            panel.beginSheetModal(for: window) { answer in
+                guard answer == .OK, let url = panel.url else { return }
+                edit(Referring.add(url, to: scene))
+            }
+        }
+        add.setAccessibilityLabel("Add Reference")
+        let empty = rows.isEmpty ? [paneNote("The scene refers to no other scene file.")] : []
+        return PaneStack("References", gap: 4, rows + empty + [sized(add, nil, nil)])
     }
 
     /// The scene's stills, earliest first; none for a pile or a scene that did not open.

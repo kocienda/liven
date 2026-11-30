@@ -532,7 +532,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The library panel is told whose `props/` are "This Scene" and which style its props are pictured in.
     private func tellLibrary() {
         // A prop's window has no scene of its own: the panel lists the library alone.
-        libraryPanel.show(scene: doc.isProp ? nil : doc.fileURL, style: doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0) })
+        libraryPanel.show(scene: doc.isProp ? nil : doc.fileURL, style: doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) })
     }
 
     /// A still's window has no timeline: the view is out of the layout and the canvas has its room. A scene that
@@ -1871,7 +1871,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// which has no file to edit.
     private var propOfSelection: (file: URL, use: SceneFile.Address)? {
         guard !doc.isProp, selection.addresses.count == 1, let scene = doc.fileURL, let file = doc.scene?.file,
-              let name = Params.prop(of: selection.addresses[0], in: file) else { return nil }
+              let name = Params.prop(of: selection.addresses[0], in: file, drawing: drawing) else { return nil }
         let source = Params.source(of: name, sceneAt: scene, props: drawing?.env.props, styles: Settings().stylesFolder)
         return Cast.builtInName(of: source) == nil ? (source, selection.addresses[0]) : nil
     }
@@ -2595,7 +2595,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                                           behaviorsFolder: behaviorsFolder, bingo: bingo)
         motionCompletion = completion
         prompt.completion = completion
-        let cast = CastCompletion(scene: scene, library: Settings().library, style: scene == nil ? nil : doc.scene?.file.map { Styling.current(in: $0) },
+        let cast = CastCompletion(scene: scene, library: Settings().library, style: scene == nil ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) },
                                   styles: Settings().stylesFolder)
         castCompletion = cast
         prompt.castCompletion = cast
@@ -2622,15 +2622,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let drawing else {
             return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named, narration: narration, wordsSelected: words.range, state: doc.state)
         }
+        // The files the scene refers to, read only, and the castings they give.
+        let referred = doc.isProp ? nil : doc.fileURL.flatMap { ReferredList.read(drawing: drawing, scene: $0) }
         // In a state the frame is the state's picture, as the canvas shows it.
         if let state = doc.state {
             return PromptContext(time: 0, selection: selection.addresses.map(\.description), frame: stateImage.flatMap { PromptFrame.png($0) },
-                                 cast: cast, named: named, narration: narration, wordsSelected: words.range, state: state)
+                                 cast: cast, named: named, narration: narration, wordsSelected: words.range, state: state, referred: referred)
         }
         let t = timeline.time(of: playhead)
         let image = cache[playhead] ?? (try? drawing.image(at: t, panels: []))
         return PromptContext(time: t, selection: selection.addresses.map(\.description), frame: image.flatMap { PromptFrame.png($0) },
-                             cast: cast, named: named, narration: narration, wordsSelected: words.range)
+                             cast: cast, named: named, narration: narration, wordsSelected: words.range, referred: referred)
     }
 
     /// A named member's picture as the Cast panel draws it: a prop in the scene's style, or in a prop's prompt in
@@ -2640,7 +2642,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let image: CGImage?
         switch entry.kind {
         case .prop:
-            let style = doc.isProp ? Manner.fallback?.day : doc.scene?.file.map { Styling.current(in: $0) }
+            let style = doc.isProp ? Manner.fallback?.day : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) }
             let settings = Settings()
             image = LibraryPictures.prop(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
         case .picture:

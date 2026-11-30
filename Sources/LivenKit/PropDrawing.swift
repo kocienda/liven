@@ -50,10 +50,15 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var sources = [url]
     // The host's data, which a use's `with` may name for a list param.
     var data = SceneData()
+    // What the host refers to, so the prop stands in the frame, look and names the scene has.
+    var referral: Referral?
     if let scene {
         let hostText = try String(contentsOf: scene, encoding: .utf8)
         // A beat of the host that quotes its narration is worked out to its word's time, as the scene does.
-        var hostValues = try sceneValues(hostText, at: scene)
+        let referred = try Refer.resolve(try sceneValues(hostText, at: scene), text: hostText, at: scene)
+        referral = referred.referral
+        sources += referred.referral?.files ?? []
+        var hostValues = referred.values
         let cues = try Cues.resolve(&hostValues, words: sceneWords(handed: nil, scene: scene))
         if let file = cues.words?.file { sources.append(file) }
         let host = Table(hostValues, path: "")
@@ -67,7 +72,8 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             block = host.values["bingo"]
             if let written = host.values["end"] as? String, BingoValues.isExpression(written) { end = written }
         }
-        let entries = try host.tables("shape")
+        // A use may be cast by a template, so its `prop` is read with its template laid under it.
+        let entries = try Templates.castings(host.tables("shape"), templates: host.table("template"))
         let entry: Table?
         if let use {
             guard use.steps.count == 2, case .key("shape") = use.steps[0], case .index(let n) = use.steps[1], entries.indices.contains(n), try entries[n].string("prop") == name else {
@@ -79,13 +85,13 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         }
         with = try entry?.table("with")?.values ?? [:]
         clock = entry?.values["clock"]
-        data = try SceneData.read(host.values["data"], order: dataOrder(host.values, text: hostText, at: scene), folder: scene.deletingLastPathComponent(), beside: FolderExport.dataFile(for: scene), sources: &sources)
+        data = try SceneData.read(host.values["data"], order: dataOrder(host.values, text: hostText, at: scene).merging(referred.dataOrder) { own, _ in own }, folder: scene.deletingLastPathComponent(), beside: FolderExport.dataFile(for: scene), sources: &sources)
         // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`, and
         // over a list, filled with the first row's fields. An empty list has no first copy, so the prop is drawn
         // with its own defaults.
         if let entry, let each = entry.values["each"] {
             let frame = (w: size![0], h: size![1])
-            let shared = try SharedBingo(folders: [scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true)] + (bingo.map { [$0] } ?? [])).program()
+            let shared = try SharedBingo(blocks: referral?.blocks ?? [], folders: ([scene.deletingLastPathComponent()] + (referral?.folders ?? [])).map { $0.appendingPathComponent("bingo", isDirectory: true) } + (bingo.map { [$0] } ?? [])).program()
             let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame, shared: shared)
             var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame, lists: data.lists, style: style)
             let repeats = try BingoValues.repeats(each, at: "\(entry.path).each", in: scope)
@@ -125,6 +131,8 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         if let physics { values["physics"] = physics }
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
         env.data = data
+        env.referral = referral
+        env.referredFolders = referral?.folders ?? []
         env.alone = (name, text)
         env.movesBeside = scene?.deletingLastPathComponent()
         env.sources = sources

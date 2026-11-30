@@ -411,9 +411,11 @@ struct Picture: Shape {
 
     init(_ t: Table, _ env: Env) throws {
         let path = try t.require("path", try t.string("path"))
-        let url = path.hasPrefix("/") ? URL(fileURLWithPath: path) : env.folder.appendingPathComponent(path)
+        // A relative path is read from the scene's folder, then from beside each file the scene refers to.
+        let places = path.hasPrefix("/") ? [URL(fileURLWithPath: path)] : [env.folder.appendingPathComponent(path)] + env.referredFolders.map { $0.appendingPathComponent(path) }
+        let url = places.first { FileManager.default.fileExists(atPath: $0.path) } ?? places[0]
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
-            throw LivenError("cannot read the picture \(url.path)")
+            throw LivenError("cannot read the picture \(places.map(\.path).joined(separator: ", "))")
         }
         image = img
         env.sources.append(url)
