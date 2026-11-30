@@ -72,7 +72,7 @@ in = "tail"
 like = "part"
 d = "M 58 110 C 42 94 26 82 14 82 C 7 82 4 89 8 98 C 14 109 16 116 16 121 C 16 126 14 134 8 145 C 4 154 7 160 14 160 C 26 160 42 148 58 132 Z"
 radius = 2
-color = "orange"
+color = "#f2531a"
 
 [[shape]]
 id = "tail-shade"
@@ -80,7 +80,7 @@ in = "tail"
 like = "part"
 shadow = false
 d = "M 16 121 C 16 126 14 134 8 145 C 4 154 7 160 14 160 C 26 160 42 148 58 132 V 121 Z"
-color = "orange-shade"
+color = "#bf3a0c"
 
 [[shape]]
 id = "dorsal"
@@ -88,7 +88,7 @@ in = "body"
 like = "part"
 d = "M 70 100 C 78 66 104 42 136 42 C 160 42 174 54 176 74 L 110 86 Z"
 radius = 2
-color = "orange"
+color = "#f2531a"
 
 [[shape]]
 id = "anal"
@@ -96,7 +96,7 @@ in = "body"
 like = "part"
 d = "M 82 150 C 84 178 98 196 116 196 C 129 196 136 187 136 172 L 108 160 Z"
 radius = 2
-color = "orange-shade"
+color = "#bf3a0c"
 
 [[shape]]
 id = "pelvic"
@@ -104,7 +104,7 @@ in = "body"
 like = "part"
 d = "M 150 168 C 148 188 156 201 166 201 C 174 199 177 186 173 168 Z"
 radius = 2
-color = "orange-shade"
+color = "#bf3a0c"
 
 # ---- the body, its stripes cut to it, the shade along its belly, and the face
 
@@ -114,7 +114,7 @@ in = "body"
 like = "part"
 d = "M 214 122 C 214 88 184 62 140 62 C 100 62 72 84 54 108 L 44 110 V 132 L 54 134 C 72 158 100 180 140 180 C 184 180 214 156 214 122 Z"
 radius = 2
-color = "orange"
+color = "#f2531a"
 
 [[shape]]
 id = "stripes"
@@ -160,7 +160,7 @@ id = "lid"
 in = "body"
 like = "part"
 shadow = false
-color = "orange"
+color = "#f2531a"
 d = "M 180 92 H 208 V 105 H 180 Z"
 
 # ---- the pectoral fin, laid on the side
@@ -184,14 +184,14 @@ under = 80
 like = "part"
 shadow = false
 d = "M 58 108 C 42 92 26 80 14 80 C 7 80 4 87 8 96 C 14 108 16 116 16 121 C 16 126 14 134 8 146 C 4 155 7 162 14 162 C 26 162 42 150 58 134 Z M 70 100 C 78 66 104 42 136 42 C 160 42 174 54 176 74 L 110 86 Z"
-color = "orange"
+color = "#f2531a"
 
 [[form.small.shape]]
 id = "small-body"
 like = "part"
 shadow = false
 d = "M 214 122 C 214 88 184 62 140 62 C 100 62 72 84 54 108 L 44 110 V 132 L 54 134 C 72 158 100 180 140 180 C 184 180 214 156 214 122 Z"
-color = "orange"
+color = "#f2531a"
 
 [[form.small.shape]]
 like = "part"
@@ -232,7 +232,7 @@ id = "mark-body"
 like = "part"
 shadow = false
 d = "M 214 122 C 214 88 184 62 140 62 C 100 62 72 84 54 108 L 14 78 V 164 L 54 134 C 72 158 100 180 140 180 C 184 180 214 156 214 122 Z"
-color = "orange"
+color = "#f2531a"
 
 [[form.mark.shape]]
 like = "part"

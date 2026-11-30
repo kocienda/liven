@@ -71,7 +71,7 @@ in = "tail"
 like = "cut"
 d = "M 58 114 C 46 104 34 94 24 92 C 17 91 14 96 16 101 C 20 110 22 116 22 120 C 22 124 20 130 16 139 C 14 144 17 149 24 148 C 34 146 46 136 58 126 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 
 [[shape]]
 id = "dorsal"
@@ -79,7 +79,7 @@ in = "body"
 like = "cut"
 d = "M 76 106 C 82 82 102 68 124 68 C 142 68 152 78 154 92 L 100 98 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 
 [[shape]]
 id = "anal"
@@ -87,7 +87,7 @@ in = "body"
 like = "cut"
 d = "M 84 138 C 86 154 96 166 108 166 C 117 166 122 160 122 150 L 104 144 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 
 [[shape]]
 id = "pelvic"
@@ -95,7 +95,7 @@ in = "body"
 like = "cut"
 d = "M 140 148 C 139 160 144 170 151 171 C 157 170 158 160 156 148 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 
 # ---- the body, its stripes cut to it, and the face
 
@@ -105,7 +105,7 @@ in = "body"
 like = "cut"
 d = "M 188 118 C 188 98 166 86 132 86 C 100 86 80 98 64 110 L 52 112 V 128 L 64 130 C 80 142 100 154 132 154 C 166 154 188 142 188 118 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 
 [[shape]]
 id = "stripes"
@@ -154,7 +154,7 @@ id = "tail-fin"
 like = "cut"
 d = "M 58 114 C 46 104 34 94 24 92 C 17 91 14 96 16 101 C 20 110 22 116 22 120 C 22 124 20 130 16 139 C 14 144 17 149 24 148 C 34 146 46 136 58 126 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.small.shape]]                  # dorsal
@@ -162,7 +162,7 @@ id = "dorsal"
 like = "cut"
 d = "M 76 106 C 82 82 102 68 124 68 C 142 68 152 78 154 92 L 100 98 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.small.shape]]                  # anal
@@ -170,7 +170,7 @@ id = "anal"
 like = "cut"
 d = "M 84 138 C 86 154 96 166 108 166 C 117 166 122 160 122 150 L 104 144 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.small.shape]]                  # pelvic
@@ -178,7 +178,7 @@ id = "pelvic"
 like = "cut"
 d = "M 140 148 C 139 160 144 170 151 171 C 157 170 158 160 156 148 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.small.shape]]                  # body-piece
@@ -186,7 +186,7 @@ id = "body-piece"
 like = "cut"
 d = "M 188 118 C 188 98 166 86 132 86 C 100 86 80 98 64 110 L 52 112 V 128 L 64 130 C 80 142 100 154 132 154 C 166 154 188 142 188 118 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.small.shape]]                  # stripes
@@ -230,7 +230,7 @@ id = "tail-fin"
 like = "cut"
 d = "M 58 114 C 46 104 34 94 24 92 C 17 91 14 96 16 101 C 20 110 22 116 22 120 C 22 124 20 130 16 139 C 14 144 17 149 24 148 C 34 146 46 136 58 126 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.mark.shape]]                  # dorsal
@@ -238,7 +238,7 @@ id = "dorsal"
 like = "cut"
 d = "M 76 106 C 82 82 102 68 124 68 C 142 68 152 78 154 92 L 100 98 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.mark.shape]]                  # anal
@@ -246,7 +246,7 @@ id = "anal"
 like = "cut"
 d = "M 84 138 C 86 154 96 166 108 166 C 117 166 122 160 122 150 L 104 144 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.mark.shape]]                  # body-piece
@@ -254,7 +254,7 @@ id = "body-piece"
 like = "cut"
 d = "M 188 118 C 188 98 166 86 132 86 C 100 86 80 98 64 110 L 52 112 V 128 L 64 130 C 80 142 100 154 132 154 C 166 154 188 142 188 118 Z"
 radius = 2
-color = "orange"
+color = "#f0531a"
 shadow = false
 
 [[form.mark.shape]]                  # stripes
