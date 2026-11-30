@@ -37,6 +37,7 @@
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
 		B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */; };
 		B1000001000000000000A040 /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F040 /* LibraryPanel.swift */; };
+		B1000001000000000000A064 /* BreakdownPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F064 /* BreakdownPanel.swift */; };
 		B1000001000000000000A041 /* LibraryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F041 /* LibraryActions.swift */; };
 		B1000001000000000000A042 /* PropPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F042 /* PropPanes.swift */; };
 		B1000001000000000000A043 /* ExportFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F043 /* ExportFolder.swift */; };
@@ -82,6 +83,7 @@
 		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "THIRD-PARTY-NOTICES.md"; path = "THIRD-PARTY-NOTICES.md"; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F040 /* LibraryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPanel.swift; sourceTree = "<group>"; };
+		B1000001000000000000F064 /* BreakdownPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakdownPanel.swift; sourceTree = "<group>"; };
 		B1000001000000000000F041 /* LibraryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryActions.swift; sourceTree = "<group>"; };
 		B1000001000000000000F042 /* PropPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PropPanes.swift; sourceTree = "<group>"; };
 		B1000001000000000000F043 /* ExportFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFolder.swift; sourceTree = "<group>"; };
@@ -148,6 +150,7 @@
 				B1000001000000000000F00B /* PaneViews.swift */,
 				B1000001000000000000F00C /* InspectorView.swift */,
 				B1000001000000000000F040 /* LibraryPanel.swift */,
+				B1000001000000000000F064 /* BreakdownPanel.swift */,
 				B1000001000000000000F041 /* LibraryActions.swift */,
 				B1000001000000000000F042 /* PropPanes.swift */,
 				B1000001000000000000F043 /* ExportFolder.swift */,
@@ -291,6 +294,7 @@
 				B1000001000000000000A00B /* PaneViews.swift in Sources */,
 				B1000001000000000000A00C /* InspectorView.swift in Sources */,
 				B1000001000000000000A040 /* LibraryPanel.swift in Sources */,
+				B1000001000000000000A064 /* BreakdownPanel.swift in Sources */,
 				B1000001000000000000A041 /* LibraryActions.swift in Sources */,
 				B1000001000000000000A042 /* PropPanes.swift in Sources */,
 				B1000001000000000000A043 /* ExportFolder.swift in Sources */,
