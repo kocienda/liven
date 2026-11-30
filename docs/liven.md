@@ -4551,7 +4551,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   window looks a style's name up; with no library a scene gets a built-in
   look, and a scene naming any other style says it cannot find it. The open
   panel can make a new folder, and the app makes nothing in a library until
-  something is saved into it. "Use No Library" goes back to the built-in
+  something is saved into it. "Close Current Library" goes back to the built-in
   look. A styles folder chosen before there was a Library setting keeps
   working until a library is chosen.
 - **Presets.** A preset is a folder of library files with a `preset.toml`
@@ -5205,7 +5205,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *General:* the Appearance, System, Light or Dark (Light and Dark hold the app to
     that look whatever the Mac is set to); the library folder, as a pop-up
     showing the folder with
-    Choose…, Reveal in Finder and No Library; and New scenes, the Stage
+    Choose…, Reveal in Finder and Close Current Library; and New scenes, the Stage
     size, tempo and look File, "New" starts on; and Presets, the
     preset folders added, each with Install or Remove (and Forget), and
     Add Preset….

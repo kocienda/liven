@@ -344,7 +344,7 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         reveal.target = self
         reveal.isEnabled = settings.libraryFolder != nil
         menu.addItem(reveal)
-        let none = NSMenuItem(title: "No Library", action: #selector(AppDelegate.clearLibrary(_:)), keyEquivalent: "")
+        let none = NSMenuItem(title: "Close Current Library", action: #selector(AppDelegate.clearLibrary(_:)), keyEquivalent: "")
         none.isEnabled = settings.stylesFolder != nil
         menu.addItem(none)
     }

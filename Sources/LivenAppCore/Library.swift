@@ -311,7 +311,7 @@ public extension Settings {
     /// The library, where one is chosen.
     var library: Library? { libraryFolder.map(Library.init) }
 
-    /// Use No Library: no library folder, and no styles folder from before there was one either, so every scene
+    /// Close Current Library: no library folder, and no styles folder from before there was one either, so every scene
     /// is back to the built-in look.
     func clearLibrary() {
         libraryFolder = nil

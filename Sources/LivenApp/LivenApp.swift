@@ -310,7 +310,7 @@ enum MainMenu {
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.
         m.addItem(.separator())
         m.addItem(item("Choose Library Folder…", #selector(AppDelegate.chooseLibraryFolder(_:))))
-        m.addItem(item("Use No Library", #selector(AppDelegate.clearLibrary(_:))))
+        m.addItem(item("Close Current Library", #selector(AppDelegate.clearLibrary(_:))))
         m.addItem(item("Save as Template…", #selector(DocumentWindowController.saveAsTemplate(_:))))
         m.addItem(.separator())
         m.addItem(item("Import SVG…", #selector(DocumentWindowController.importSVG(_:)), "i", [.command, .shift]))
