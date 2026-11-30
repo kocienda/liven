@@ -46,3 +46,34 @@ final class MomentMemo {
         return try body()
     }
 }
+
+/// Each group's pose in the frame by group and exact time, kept for one `paint` on one thread. Every shape asks where
+/// each group above it stands, more than once, and a group moved by `frame` formulas works them out at each asking:
+/// in a scene of many shapes under such groups that is nearly all of a frame's time. Within a paint the pose is a
+/// function of the group and the time, as a formula's value is (`MomentMemo`), so it is worked out once. Kept per
+/// thread, so frames drawn at once never share it or wait on it, and dropped when the paint ends.
+final class PoseMemo {
+    struct Key: Hashable {
+        let scene: ObjectIdentifier
+        let group: Int
+        /// The time, by its bits: a pose is kept for that exact time and no other.
+        let t: UInt64
+    }
+
+    /// A group's pose as `Scene.framePose` answered it: nil inside while the group is not in the frame.
+    var poses: [Key: (Scene.Pose, Double?)?] = [:]
+
+    private static let slot = "liven.pose-memo"
+
+    /// The memo of the paint this thread is in; nil outside one.
+    static var current: PoseMemo? { Thread.current.threadDictionary[slot] as? PoseMemo }
+
+    /// Runs `body` with a memo installed, the one already there when the thread is in a paint.
+    static func during<T>(_ body: () throws -> T) rethrows -> T {
+        let dictionary = Thread.current.threadDictionary
+        if dictionary[slot] != nil { return try body() }
+        dictionary[slot] = PoseMemo()
+        defer { dictionary.removeObject(forKey: slot) }
+        return try body()
+    }
+}

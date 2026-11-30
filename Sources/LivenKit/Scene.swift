@@ -1884,7 +1884,7 @@ public final class Scene: Drawing {
     func framePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
         guard let (l, since) = pose(a, t) else { return nil }
         guard let i = a.parent else { return (l, since) }
-        guard let (g, groupSince) = framePose(groups[i], t) else { return nil }
+        guard let (g, groupSince) = groupPose(i, t) else { return nil }
         // A path built by `op` stands where its operands do, already in the frame: its group adds its fade alone.
         if (a.shape as? PathShape)?.op != nil {
             var p = l
@@ -1892,6 +1892,16 @@ public final class Scene: Drawing {
             return (p, groupSince == nil ? nil : since)
         }
         return (Scene.mapped(l, through: g, group: a.shape == nil), groupSince == nil ? nil : since)
+    }
+
+    /// Group `i`'s pose in the frame at `t`, worked out once in a paint (`PoseMemo`) however many shapes under it ask.
+    func groupPose(_ i: Int, _ t: Double) -> (Pose, Double?)? {
+        guard let memo = PoseMemo.current else { return framePose(groups[i], t) }
+        let key = PoseMemo.Key(scene: ObjectIdentifier(self), group: i, t: t.bitPattern)
+        if let known = memo.poses[key] { return known }
+        let pose = framePose(groups[i], t)
+        memo.poses[key] = .some(pose)
+        return pose
     }
 
     /// A pose in a group's space, taken into the space the group stands in by the group's pose there. `group` says
@@ -2048,7 +2058,7 @@ public final class Scene: Drawing {
     func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double, scale: Double = 1) throws {
         // One memo of the things' motion for this frame, made here and never shared with another frame's drawing.
         let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
-        try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
+        try PoseMemo.during { try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
             // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
@@ -2083,7 +2093,7 @@ public final class Scene: Drawing {
                 }
             }
             try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
-        } }
+        } } }
     }
 
     /// Shape `n`'s light edge at `t`: its outline as it stands in the frame, cut to what its `draw` has revealed,
@@ -2249,7 +2259,7 @@ public final class Scene: Drawing {
     /// How many times its own size group `g` stands in the frame at `t`: its width's scale where it is a similarity,
     /// else the square root of its matrix's area; 1 while it is not in the frame.
     func frameScale(ofGroup g: Int, at t: Double) -> Double {
-        guard let (u, _) = framePose(groups[g], t) else { return 1 }
+        guard let (u, _) = groupPose(g, t) else { return 1 }
         if Scene.similarity(u) { return u.w }
         let m = u.frameMatrix(group: true)
         return sqrt(abs(Double(m.a * m.d - m.b * m.c)))

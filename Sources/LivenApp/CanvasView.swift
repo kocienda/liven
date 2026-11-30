@@ -4,43 +4,56 @@
 // hands the mouse and the keys to the window, in the scene's own pixels (from the top left).
 
 import AppKit
+import IOSurface
 import LivenAppCore
 import LivenKit
 
 final class CanvasView: NSView {
     /// The frame shown.
-    var image: CGImage? { didSet { needsDisplay = true } }
+    var image: CGImage? {
+        didSet {
+            // The frame is a layer's contents, scaled by the window server: a played frame draws nothing here.
+            frameView.image = image
+            if hasOver { redrawOver() }
+        }
+    }
     /// The ink the selection was last drawn in, and the frame it was chosen against.
     private var ink: (image: CGImage?, dark: Bool, accent: SelectionInk.RGB, color: CGColor)?
     /// The scene's size in pixels, which sets the aspect the frame is fitted at.
-    var sceneSize = CGSize(width: 1920, height: 1080) { didSet { needsDisplay = true } }
+    var sceneSize = CGSize(width: 1920, height: 1080) {
+        didSet {
+            needsDisplay = true
+            place()
+            redrawOver()
+        }
+    }
     /// What is selected, as it stands in the frame shown.
-    var outlines: [SceneLayout.Outline] = [] { didSet { needsDisplay = true } }
+    var outlines: [SceneLayout.Outline] = [] { didSet { redrawOver() } }
     /// The rectangle being dragged out on empty canvas, in scene pixels.
-    var marquee: CGRect? { didSet { needsDisplay = true } }
+    var marquee: CGRect? { didSet { redrawOver() } }
     /// The outline whose handles are drawn: a lone selected thing that stands still.
-    var handles: SceneLayout.Outline? { didSet { needsDisplay = true } }
+    var handles: SceneLayout.Outline? { didSet { redrawOver() } }
     /// Onion skin: the frame shown drawn without its ground, `top`, over its ghosts, nearest first on each side, also
     /// without the ground; all of it over the frame, so the ghosts are behind its things and in front of its ground.
-    var onion: (top: CGImage, before: [CGImage], after: [CGImage], count: Int)? { didSet { needsDisplay = true } }
+    var onion: (top: CGImage, before: [CGImage], after: [CGImage], count: Int)? { didSet { redrawOver() } }
     /// The lines a drag has snapped to, drawn across the frame.
-    var guides: [Snapping.Guide] = [] { didSet { needsDisplay = true } }
+    var guides: [Snapping.Guide] = [] { didSet { redrawOver() } }
     /// A path in point editing: its anchors and handles where they stand in the frame, drawn as `--guides` draws
     /// them, and the anchors selected, filled.
-    var points: (paths: [[Guides.Point]], selected: Set<PointEditing.Ref>)? { didSet { needsDisplay = true } }
+    var points: (paths: [[Guides.Point]], selected: Set<PointEditing.Ref>)? { didSet { redrawOver() } }
     /// The path the pen is drawing, in scene pixels, drawn as a line in the guides' color.
-    var sketch: CGPath? { didSet { needsDisplay = true } }
+    var sketch: CGPath? { didSet { redrawOver() } }
     /// A selected text written by hand: its pen path's strokes in scene pixels, drawn as `--guides` draws them.
-    var penPath: [[CGPoint]]? { didSet { needsDisplay = true } }
+    var penPath: [[CGPoint]]? { didSet { redrawOver() } }
     /// Where the selected thing goes over the scene, when a `frame` formula or a simulation moves it: one course for
     /// each copy, drawn as `--guides` draws it.
-    var courses: [Guides.Course] = [] { didSet { if courses != oldValue { needsDisplay = true } } }
+    var courses: [Guides.Course] = [] { didSet { if courses != oldValue { redrawOver() } } }
     /// Whether a state's picture is shown, not the scene in time: the frame then wears a border in the go markers'
     /// tint, so a thing is never dragged in the belief that it moved for the whole scene.
-    var inState = false { didSet { if inState != oldValue { needsDisplay = true } } }
+    var inState = false { didSet { if inState != oldValue { redrawOver() } } }
     /// Whether the chosen state holds a value for the thing whose handles are drawn: the handles are then filled in
     /// the go markers' tint, so it shows that a drag changes what the state already says of it.
-    var handlesOverridden = false { didSet { if handlesOverridden != oldValue { needsDisplay = true } } }
+    var handlesOverridden = false { didSet { if handlesOverridden != oldValue { redrawOver() } } }
 
     /// A press at a point of the scene: how many clicks it is, and the keys held (Shift adds, Option adds a point in
     /// point editing); and a drag, with the keys held (Shift keeps the aspect or steps the turn, Command stops
@@ -64,6 +77,54 @@ final class CanvasView: NSView {
     static let tiltLift: CGFloat = 22
     /// How near a line a dragged edge or center comes before it snaps onto it, in points.
     static let snapReach: CGFloat = 5
+
+    /// The frame, a layer of its own over the checks, and over it whatever is drawn on the frame: onion skin's
+    /// ghosts, a state's border, the selection. The canvas itself draws only what is behind the frame, so showing
+    /// the next frame of a playing scene is one layer's contents changed and nothing drawn.
+    private let frameView = FrameView()
+    private let over = OverView()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        over.draw = { [unowned self] ctx in self.drawOver(ctx) }
+        addSubview(frameView)
+        addSubview(over)
+        place()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func redrawOver() { over.needsDisplay = true }
+
+    /// Whether anything is drawn over the frame, which a new frame would have to be drawn over again.
+    private var hasOver: Bool {
+        onion != nil || !outlines.isEmpty || marquee != nil || handles != nil || !guides.isEmpty || points != nil || sketch != nil
+    }
+
+    /// The frame's layer on the frame's rect, and the layer over it on the whole canvas.
+    private func place() {
+        if frameView.frame != frameRect { frameView.frame = frameRect }
+        if over.frame != bounds {
+            over.frame = bounds
+            redrawOver()
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        place()
+    }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        place()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        redrawOver()
+    }
 
     override var isOpaque: Bool { true }
 
@@ -99,12 +160,20 @@ final class CanvasView: NSView {
             y += s
             row += 1
         }
-        if let image {
-            ctx.interpolationQuality = .high
-            ctx.draw(image, in: r)
-            if let onion { drawOnion(onion, in: r, ctx) }
-        }
         ctx.restoreGState()
+    }
+
+    /// What stands over the frame: onion skin's ghosts, a state's border and the selection.
+    private func drawOver(_ ctx: CGContext) {
+        let r = frameRect
+        guard !r.isEmpty else { return }
+        if image != nil, let onion {
+            ctx.saveGState()
+            ctx.clip(to: r)
+            ctx.interpolationQuality = .high
+            drawOnion(onion, in: r, ctx)
+            ctx.restoreGState()
+        }
         if inState {
             ctx.setStrokeColor(TimelineRulerView.goTint.cgColor)
             ctx.setLineWidth(3)
@@ -360,4 +429,87 @@ final class CanvasView: NSView {
         default: super.keyDown(with: event)
         }
     }
+}
+
+/// The frame shown, as its layer's contents: the window server scales it to the view, so a new frame costs the main
+/// thread nothing to draw.
+private final class FrameView: NSView {
+    var image: CGImage? { didSet { needsDisplay = true } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        guard let layer else { return }
+        layer.contentsGravity = .resize
+        layer.minificationFilter = .trilinear
+        layer.magnificationFilter = .linear
+        // A frame that has a surface is shown by it, which the window server reads as it is; any other image is
+        // converted for the display here, on the main thread, as it is committed.
+        layer.contents = image.flatMap(FrameSurface.surface(of:)) ?? image
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// A drawn frame on an `IOSurface`. A layer whose contents are a `CGImage` has the image converted for the display
+/// when it is committed, on the main thread: 30 ms for a 1080 by 1080 frame, which is all of a played frame's time.
+/// A surface is read by the window server as it is, so a frame drawn ahead is copied onto one where it was drawn,
+/// off the main thread, and the image kept for it is an image of that same memory with the surface attached.
+enum FrameSurface {
+    private static var key = 0
+
+    /// `image` on a surface: the same picture, its pixels the surface's. Nil where no surface can be made, and the
+    /// frame is then shown as the image it is.
+    static func surfaced(_ image: CGImage) -> CGImage? {
+        let width = image.width, height = image.height
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let surface = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: kCVPixelFormatType_32BGRA]) else { return nil }
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        surface.lock(options: [], seed: nil)
+        let ctx = CGContext(data: surface.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: surface.bytesPerRow, space: space, bitmapInfo: info)
+        ctx?.setBlendMode(.copy)
+        ctx?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        surface.unlock(options: [], seed: nil)
+        guard ctx != nil else { return nil }
+        if let name = space.copyPropertyList() { surface.setAttachment(name, forKey: kIOSurfaceColorSpace as String) }
+        // The image reads the surface's own memory, which stays where it is while the surface lives and is not
+        // written again; the provider holds the surface for as long as the image does.
+        let held = Unmanaged.passRetained(surface)
+        guard let provider = CGDataProvider(dataInfo: held.toOpaque(), data: surface.baseAddress, size: surface.bytesPerRow * height,
+                                            releaseData: { info, _, _ in info.map { Unmanaged<IOSurface>.fromOpaque($0).release() } }) else {
+            held.release()
+            return nil
+        }
+        guard let over = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: surface.bytesPerRow, space: space,
+                                 bitmapInfo: CGBitmapInfo(rawValue: info), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        objc_setAssociatedObject(over, &key, surface, .OBJC_ASSOCIATION_RETAIN)
+        return over
+    }
+
+    /// The surface `image` was made on, if it was.
+    static func surface(of image: CGImage) -> IOSurface? {
+        objc_getAssociatedObject(image, &key) as? IOSurface
+    }
+}
+
+/// What the canvas draws over the frame, clear elsewhere; the mouse goes through it to the canvas.
+private final class OverView: NSView {
+    var draw: ((CGContext) -> Void)?
+
+    override var isOpaque: Bool { false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        draw?(ctx)
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

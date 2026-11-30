@@ -100,6 +100,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var sound: AVAudioPlayer?
     private var soundStart: Double?
     private var timer: Timer?
+    /// The display's link while playing, on macOS 14 and later, where the timer is not used; whether its first
+    /// refresh has set the clock; and half a refresh, which the clock is set back by.
+    private var link: AnyObject?
+    private var anchored = false
+    private var phase: CFTimeInterval = 0
     /// Space, caught before the window has it: plays and pauses wherever the keyboard is, but in text.
     private var spaceMonitor: Any?
     /// Bumped whenever the drawing goes, so a draw still in flight for it lands nowhere.
@@ -577,7 +582,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Puts the playhead on frame `f` and shows it: at once if it is drawn, else as soon as it is.
     private func go(to f: Int) {
         playhead = timeline.clamp(f)
-        updateTransport()
+        showTransport()
         showSelection()
         // A state's picture stands whatever the playhead says.
         if let image = stateImage {
@@ -614,7 +619,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             filling.insert(f)
             let t = timeline.time(of: f)
             fillQueue.async { [weak self] in
-                let result = Result { try autoreleasepool { try drawing.image(at: t, panels: []) } }
+                let result = Result { try autoreleasepool { try Self.frame(of: drawing, at: t) } }
                 DispatchQueue.main.async { [weak self] in self?.filled(f, result, generation: gen) }
             }
         }
@@ -693,11 +698,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         pump()
     }
 
+    /// A frame of the scene as the canvas shows it: drawn, and put on a surface the window server reads as it is
+    /// (`FrameSurface`), all of it off the main thread.
+    private static func frame(of drawing: Drawing, at t: Double) throws -> CGImage {
+        let image = try drawing.image(at: t, panels: [])
+        return FrameSurface.surfaced(image) ?? image
+    }
+
     private func draw(_ f: Int, ghost: Bool = false) {
         guard let drawing else { return }
         let t = timeline.time(of: f), gen = generation
         drawQueue.async { [weak self] in
-            let result = Result { try autoreleasepool { try ghost ? drawing.image(at: t, scale: 1, ground: false) : drawing.image(at: t, panels: []) } }
+            let result = Result { try autoreleasepool { try ghost ? drawing.image(at: t, scale: 1, ground: false) : Self.frame(of: drawing, at: t) } }
             DispatchQueue.main.async { [weak self] in self?.drew(f, result, ghost: ghost, generation: gen) }
         }
     }
@@ -733,9 +745,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func updateTransport() {
-        timelineView.update(frame: playhead, timeline: timeline, length: drawing?.until ?? 0, playing: playing, looping: loop, enabled: drawing != nil)
+        showTransport()
         // Play's item in the toolbar says Pause while playing, and playing can end with no event to validate it.
         window?.toolbar?.validateVisibleItems()
+    }
+
+    /// The playhead on the Score: what a frame of a playing scene costs here, which is why it validates nothing.
+    private func showTransport() {
+        timelineView.update(frame: playhead, timeline: timeline, length: drawing?.until ?? 0, playing: playing, looping: loop, enabled: drawing != nil)
     }
 
     // MARK: selecting
@@ -861,6 +878,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func showSelection() {
+        // A playing scene with nothing selected has nothing to outline, so nothing of it is measured: a layout is
+        // every shape's place worked out on the main thread, which a frame of playback has no time for.
+        if playing, selection.isEmpty, editing == nil, pen == nil, part == nil { return }
         let layout = self.layout
         refreshEditing(layout)
         tellInspector(layout)
@@ -2082,10 +2102,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if !loop && playhead == timeline.last { go(to: 0) }
         clock = PlayClock(timeline: timeline, start: playhead, loop: loop)
         clockStart = CACurrentMediaTime()
+        anchored = false
         startSound()
-        let timer = Timer(timeInterval: Self.tick, repeats: true) { [weak self] _ in self?.advance() }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        // The clock is looked at once for each refresh of the display, in step with it, so every frame is up for
+        // the same number of refreshes; a timer of its own drifts across the refreshes and now and then is not.
+        if #available(macOS 14, *) {
+            let link = canvas.displayLink(target: self, selector: #selector(refreshed(_:)))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        } else {
+            let timer = Timer(timeInterval: Self.tick, repeats: true) { [weak self] _ in self?.advance(now: CACurrentMediaTime()) }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
         canvas.onion = nil
         updateTransport()
     }
@@ -2094,6 +2123,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let wasPlaying = playing
         timer?.invalidate()
         timer = nil
+        if #available(macOS 14, *) { (link as? CADisplayLink)?.invalidate() }
+        link = nil
         clock = nil
         stopSound()
         updateTransport()
@@ -2108,15 +2139,28 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// One look at the clock while playing.
-    private func advance() {
+    /// A refresh of the display while playing: the frame for the moment it will be on the glass. The clock is set at
+    /// the first refresh so that the scene's frames turn over midway between refreshes, never at one, where the same
+    /// frame would be up for one refresh and then for three.
+    @available(macOS 14, *)
+    @objc private func refreshed(_ link: CADisplayLink) {
+        phase = max(link.targetTimestamp - link.timestamp, 0) / 2
+        if !anchored {
+            anchored = true
+            clockStart = link.targetTimestamp - phase
+        }
+        advance(now: link.targetTimestamp)
+    }
+
+    /// One look at the clock while playing, at `now`.
+    private func advance(now: CFTimeInterval) {
         guard let clock else { return }
         let playing = sound?.isPlaying == true ? sound?.currentTime : nil
-        let (f, ended) = SoundClock(clock: clock, takeStart: soundStart).frame(takeTime: playing, wall: CACurrentMediaTime() - clockStart)
+        let (f, ended) = SoundClock(clock: clock, takeStart: soundStart).frame(takeTime: playing, wall: now - clockStart)
         if loop, f < playhead {
             // Round to the start again: the clock and the take begin there afresh.
             self.clock = PlayClock(timeline: clock.timeline, start: f, loop: loop)
-            clockStart = CACurrentMediaTime()
+            clockStart = now - phase
             go(to: f)
             return startSound()
         }

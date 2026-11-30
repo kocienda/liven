@@ -202,6 +202,11 @@ extension Scene {
 
     /// Where every shape and group stands at `t`.
     public func layout(at t: Double) -> SceneLayout {
+        // Every shape asks where the groups above it stand: each is worked out once (`PoseMemo`), as in a paint.
+        PoseMemo.during { measured(at: t) }
+    }
+
+    private func measured(at t: Double) -> SceneLayout {
         var items: [SceneLayout.Item] = []
 
         // A prop drawn alone: its shapes are the file's, in no group a file writes, measured from the prop's origin.

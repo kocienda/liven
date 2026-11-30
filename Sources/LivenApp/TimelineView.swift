@@ -284,9 +284,16 @@ final class TimelineView: NSView {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     /// Shows the playhead at frame `f` of a scene `length` seconds long.
+    /// Whether Play's button shows Pause; nil until it has been told.
+    private var shownPlaying: Bool?
+
     func update(frame f: Int, timeline: Timeline, length: Double, playing: Bool, looping: Bool, enabled: Bool) {
-        play.image = NSImage(systemSymbolName: playing ? "pause.fill" : "play.fill", accessibilityDescription: playing ? "Pause" : "Play")
-        play.toolTip = playing ? "Pause" : "Play"
+        // Asked at every frame of a playing scene: Play's picture is made only when it changes.
+        if playing != shownPlaying {
+            shownPlaying = playing
+            play.image = NSImage(systemSymbolName: playing ? "pause.fill" : "play.fill", accessibilityDescription: playing ? "Pause" : "Play")
+            play.toolTip = playing ? "Pause" : "Play"
+        }
         loop.state = looping ? .on : .off
         readout.stringValue = units.readout(frame: f, timeline: timeline)
         endReadout.stringValue = units.end(timeline: timeline)
@@ -744,7 +751,15 @@ final class TimelineRulerView: NSView {
     var fps = 30.0 { didSet { if fps != oldValue { needsDisplay = true } } }
     /// What the time band counts in.
     var units = RulerUnits.seconds { didSet { if units != oldValue { needsDisplay = true } } }
-    var playhead = 0.0 { didSet { if playhead != oldValue { needsDisplay = true } } }
+    /// The playhead moves at every frame of a playing scene: only the strip it crossed is drawn again, its line and
+    /// head where they were and where they are, and the track's wash between.
+    var playhead = 0.0 {
+        didSet {
+            guard playhead != oldValue else { return }
+            let a = x(of: oldValue), b = x(of: playhead)
+            setNeedsDisplay(NSRect(x: min(a, b) - 8, y: 0, width: abs(b - a) + 16, height: bounds.height))
+        }
+    }
     var offset = 0.0 { didSet { if offset != oldValue { needsDisplay = true } } }
     /// Where the lanes begin, past the names' column.
     var left: CGFloat = 0 { didSet { needsDisplay = true } }
@@ -775,13 +790,22 @@ final class TimelineRulerView: NSView {
     static let stillTint = NSColor.systemOrange
     static let goTint = NSColor.systemPurple
 
+    /// A marker's name's width in `beatFont`, measured once: the markers are placed at every draw and every press.
+    private static var nameWidths: [String: CGFloat] = [:]
+    private static func width(ofName name: String) -> CGFloat {
+        if let known = nameWidths[name] { return known }
+        let w = NSAttributedString(string: name, attributes: [.font: beatFont]).size().width
+        nameWidths[name] = w
+        return w
+    }
+
     /// Each marker: its line's x and its name's tag beside it, in the markers' band under the time; the beats, the
     /// stills, the gos, then the end. A still's or a go's tag leaves room for its diamond.
     func markers() -> [(marker: Marker, name: String, x: CGFloat, tag: NSRect)] {
         guard scale != nil else { return [] }
         func marker(_ m: Marker, _ name: String, _ t: Double) -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) {
             let x = self.x(of: t).rounded() + 0.5
-            let w = NSAttributedString(string: name, attributes: [.font: Self.beatFont]).size().width
+            let w = Self.width(ofName: name)
             var still = false
             if case .still = m { still = true }
             if case .go = m { still = true }
@@ -852,7 +876,8 @@ final class TimelineRulerView: NSView {
             NSColor.tertiaryLabelColor.setFill()
             let h: CGFloat = isMajor ? 8 : 4
             NSRect(x: px - 0.5, y: timeFoot - 1 - h, width: 1, height: h).fill()
-            if isMajor {
+            // A label out of what is being drawn again is not set: the playhead's strip holds one at most.
+            if isMajor, NSRect(x: px, y: timeTop, width: 120, height: timeFoot - timeTop).intersects(dirtyRect) {
                 NSAttributedString(string: units.label(t, step: major, fps: fps), attributes: attrs).draw(at: NSPoint(x: px + 3, y: timeTop + 3))
             }
             i += 1
@@ -879,6 +904,7 @@ final class TimelineRulerView: NSView {
                 : go ? Self.goTint : still ? Self.stillTint : Self.beatTint
             tint.setFill()
             NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: field.height - (timeFoot - 9)).fill()
+            guard m.tag.insetBy(dx: -2, dy: -2).intersects(dirtyRect) else { continue }
             let color = selected ? NSColor.white : NSColor.labelColor
             if still {
                 // A still: the window's own ground under an outline, and a diamond before the name.
