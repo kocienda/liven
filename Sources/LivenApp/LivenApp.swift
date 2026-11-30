@@ -93,7 +93,7 @@ final class LivenDocumentController: NSDocumentController {
         let chooser = NewChooser(openPanel)
         openPanel.accessoryView = chooser.view
         openPanel.isAccessoryViewDisclosed = true
-        let response = withExtendedLifetime(chooser) { super.runModalOpenPanel(openPanel, forTypes: types) }
+        let response = withExtendedLifetime(chooser) { asked(openPanel) { super.runModalOpenPanel(openPanel, forTypes: types) } }
         chooser.finish()
         return response
     }
@@ -103,10 +103,46 @@ final class LivenDocumentController: NSDocumentController {
         let chooser = NewChooser(openPanel)
         openPanel.accessoryView = chooser.view
         openPanel.isAccessoryViewDisclosed = true
+        let asking = askingForScene
+        askingForScene = false
+        if asking { askingPanel = openPanel }
         super.beginOpenPanel(openPanel, forTypes: inTypes) { response in
+            if asking { self.askingPanel = nil }
             completionHandler(response)
             chooser.finish()
         }
+    }
+
+    /// The panel that asks for a scene when the app has no document open, the launch's or an activation's: up
+    /// until it is answered, so it is never asked twice, and closed if a scene opens some other way meanwhile, from
+    /// the Finder or Open Recent.
+    private(set) weak var askingPanel: NSOpenPanel?
+
+    /// Set by `askForScene` for the one Open panel it is about to begin.
+    private var askingForScene = false
+
+    /// The Open panel, as the panel that asks for a scene, unless one is already up.
+    func askForScene() {
+        guard askingPanel == nil, NSApp.modalWindow == nil,
+              !NSApp.windows.contains(where: { $0 is NSOpenPanel && $0.isVisible }) else { return }
+        askingForScene = true
+        openDocument(nil)
+        askingForScene = false
+    }
+
+    /// A modal Open panel run while asking is the asking panel too.
+    private func asked(_ panel: NSOpenPanel, _ run: () -> Int) -> Int {
+        guard askingForScene else { return run() }
+        askingForScene = false
+        askingPanel = panel
+        defer { askingPanel = nil }
+        return run()
+    }
+
+    /// A scene that opens while the asking panel is up answers it: the panel goes.
+    override func addDocument(_ document: NSDocument) {
+        super.addDocument(document)
+        askingPanel?.cancel(nil)
     }
 
     /// The accessory: one button, which ends the Open panel and says New was chosen.
@@ -209,29 +245,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var lookedForDrafts = false
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { !hasVisibleWindows }
+    /// A click on the Dock icon, the app already active or not: with no document open it asks for a scene, whatever
+    /// other window (Settings, About) is showing; with one, AppKit brings a minimized window back as usual.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard Self.hasDocument else {
+            askForScene()
+            return false
+        }
+        return !hasVisibleWindows
+    }
 
-    /// Made active with no window open, by the Dock, the app switcher or anything else: it asks for a scene to open,
-    /// as a launch with nothing to open does. Asked a turn later, so a window being restored or unhidden is counted.
-    func applicationDidBecomeActive(_ note: Notification) {
+    /// Made active, or unhidden, with no document open, by the Dock, the app switcher, another app or anything
+    /// else: it asks for a scene to open, as a launch with nothing to open does. Asked a turn later, so a document
+    /// being restored or opened from the Finder is counted.
+    func applicationDidBecomeActive(_ note: Notification) { askSoonIfEmpty() }
+
+    func applicationDidUnhide(_ note: Notification) { askSoonIfEmpty() }
+
+    private func askSoonIfEmpty() {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
-                guard !NSApp.isHidden, !Self.hasOpenWindow else { return }
+                guard NSApp.isActive, !NSApp.isHidden, !Self.hasDocument else { return }
                 self?.askForScene()
             }
         }
     }
 
-    /// Whether a window of the app's own is open: shown or in the Dock. Panels (the open panel, Fonts, Colors) are not.
-    private static var hasOpenWindow: Bool {
-        NSApp.windows.contains { !($0 is NSPanel) && ($0.isVisible || $0.isMiniaturized) }
-    }
+    /// Whether any document is open: a scene or a cast member, shown, minimized or behind another.
+    private static var hasDocument: Bool { !NSDocumentController.shared.documents.isEmpty }
 
-    /// The open panel, unless it, or any other panel run modally, is already up: activation and a reopen can both
-    /// ask at once.
+    /// The open panel with its New Document button, unless it, or any other panel run modally, is already up:
+    /// activation and a reopen can both ask at once.
     private func askForScene() {
-        guard NSApp.modalWindow == nil, !NSApp.windows.contains(where: { $0 is NSOpenPanel && $0.isVisible }) else { return }
-        NSDocumentController.shared.openDocument(nil)
+        (NSDocumentController.shared as? LivenDocumentController)?.askForScene()
     }
 
     /// File ▸ New: an untitled scene at the size and rate Settings gives new scenes, opened at once with no panel.
