@@ -1,0 +1,4 @@
+# The bed is a double bed from the front, a headboard behind two pillows and a mattress under a blanket
+# painted by `paint`, on two short legs, the whole of it the `mark`.
+kind = "Sign"
+params = ["paint"]

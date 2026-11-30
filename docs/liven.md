@@ -438,11 +438,11 @@ that is found nowhere is refused.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 164 built-in members, so a scene in a
+that has the name. Both carry the same built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 164 names,
+the cast it draws from. `neomod/` has a cast of its own, the same names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1527,21 +1527,14 @@ cast members' files in the `props/` of the carried style folders `default/` and
 cast is, `default`'s first in the fallback chain, drawn in the Default
 manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
-everyday things (`document`, `folder`, `clock`, `lock`, `file-stack`,
-`clipboard`, `photo`, `notebook`, `book`, `archive`, `trash`, `rocket`), people
-in five pairs of a man and a woman (the kids `boy` and `girl`, the young
-`dude` and `gal`, the adults `gent` and `lady`, the elders `grandpa` and
-`grandma`, and the neighbors `neighbor-man` and `neighbor-woman`) and five
-drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
-and uncle's age, `elder` and `neighbor`), each wearing
-one color through its clothes' param and taking its skin through a `skin`
-param, three members built from them (`bust`, the adult's head and shoulders,
-`crowd`, the adult, the neighbor and the relative from the shoulders up, and
-`desk-worker`, the adult at a desk behind a laptop) and two hands in the same
-skin (`waving-hand` and `thumbs-up`), animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), the plants `sunflower`, `tree`, `pine`, `palm`, `bush`, `cactus`, `seaweed`, `flower`, `tulip`, `rose`, `grass`, `fern`, `leaf`, `sprout`, `potted-plant` and `mushroom`, tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`), the things of a home (`bed`, `lamp`, `sofa`, `fireplace`) and glyphs (`arrow`,
-`check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
-param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
+everyday things, people in five pairs of a man and a woman and five drawn as
+neither, one at each age, each wearing one color through its clothes' param and
+taking its skin through a `skin` param, members built from them and hands in
+the same skin, animals, plants, tech, devices, hardware, the interface, the
+things of a conversation, of making, of ideas and of a home, and glyphs, each
+glyph taking its paint through a `paint` param. `liven sheet` draws them
+together, or those of one `--category`, and `ls` on a cast's `props/` names
+them. A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
 alone by its bare name where no file has that name. Each has its full form
 at its `height`, which is the one form a member must have; a `[form.small]`
@@ -1856,9 +1849,9 @@ its own text (`docs/tooled.md`, `docs/default.md`, `docs/neomod.md`).
 
 A part that no kind's list names takes a plain word for the thing it is: a
 clock's `hour` and `minute`, a lock's `shackle`, a robot's `antenna`, a code
-window's `cursor`, a sign's or a screen's `content`. Each member's own words
-are listed with its rig in the table below, so a scene's writer need not guess
-them.
+window's `cursor`, a sign's or a screen's `content`. A built-in member's own
+words are in its rig ("The built-in cast's rigs", below), so a scene's writer
+need not guess them.
 
 **The built-in cast's contract.** The built-in cast is drawn in more than one
 manner, and a scene switched from one style to another draws each member in
@@ -1880,176 +1873,15 @@ the slot writes `with = { stand_in = 0 }`. A sprite drawn in a smaller form draw
 a slot's content at `opacity = 0`, so the small and mark forms keep their
 stand-in whatever `stand_in` says.
 
-**The built-in cast's rigs.** "Parts" are the member's parts, sockets among
-them; a word in *italics* is the member's own. "Poses" and "Gestures" list the
-names beside `rest`. Every member's `label` is its file's name.
 
-| Member | Kind | Parts | Slots | Poses | Gestures | Params |
-|---|---|---|---|---|---|---|
-| `folder` | Container | `flap` | `inside` | `open` | `take` | — |
-| `lock` | Container | *`shackle`* | — | `open` | `shake` | — |
-| `document` | Sign | `mark` (the seal), *`content`* (the lines) | `face` | — | `pulse`, `shake` | `stand_in` |
-| `clock` | Sign | `board`, *`hour`*, *`minute`* | — | — | `pulse`, `shake` | — |
-| `arrow` | Sign | `mark` | — | — | `pulse`, `shake` | `paint` |
-| `check` | Sign | `board` (the ring), `mark` | — | — | `pulse`, `shake` | `paint` |
-| `cross` | Sign | `board` (the ring), `mark` | — | — | `pulse`, `shake` | `paint` |
-| `heart` | Sign | `mark` | — | — | `pulse`, `shake` | `paint` |
-| `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
-| `file-stack` | Sign | `mark` (the front sheet), *`sheet-2`*, *`sheet-3`* | — | — | `pulse`, `shake`, `fan` | — |
-| `clipboard` | Sign | `board`, `mark` (the clip), *`content`* (the ticked lines) | `face` | — | `pulse`, `shake` | `stand_in` |
-| `photo` | Sign | `board` (the print), *`content`* (the picture) | `face` | — | `pulse`, `shake` | `stand_in` |
-| `notebook` | Sign | `board` (the cover and rings), `mark` (the label) | — | — | `pulse`, `shake` | — |
-| `book` | Container | `back`, `flap` (the front cover, hinged at the spine) | `inside` | `open` | `shake` | — |
-| `archive` | Container | `back`, `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
-| `trash` | Container | `back`, `flap` (the lid, hinged at the rim's right end) | `inside` | `open` | `shake`, `take` | — |
-| `table` | Sign | `board` (the grid), *`pick`* (one body row) | — | — | `pulse`, `shake`, `scan` | — |
-| `database` | Sign | *`disc-1`*, *`disc-2`*, *`disc-3`*, top to bottom | — | — | `pulse`, `shake`, `stack` | — |
-| `cloud` | Sign | `mark` | — | — | `pulse`, `shake`, `drift` | — |
-| `rocket` | Sign | `mark` (the whole rocket, heading up and to the right), *`flame`* | — | *`off`* (the flame out) | `pulse`, `shake`, *`flicker`* | — |
-| `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
-| `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
-| `phone` | Device | `case`, *`content`* | `screen` | — | `ring` | `stand_in` |
-| `tablet` | Device | `case`, *`content`* | `screen` | — | `pulse` | `stand_in` |
-| `desktop` | Device | `base`, `case`, *`content`*, `keys` | `screen` | — | `type` | `stand_in` |
-| `display` | Device | `base`, `case`, *`content`* | `screen` | — | `pulse` | `stand_in` |
-| `keyboard` | Device | `base`, `keys` | — | — | `type` | — |
-| `mouse` | Device | `case`, *`button`* | — | — | `click` | — |
-| `watch` | Device | *`band`*, `case`, *`content`* | `screen` | — | `buzz` | `stand_in` |
-| `earbuds` | Device | `case`, `lid`, *`bud-left`*, *`bud-right`* | — | `closed` | `pulse` | — |
-| `headphones` | Device | *`band`*, *`cup-left`*, *`cup-right`* | — | — | `beat` | — |
-| `speaker` | Device | `case`, *`cone`*, *`waves`* | — | — | `beat` | — |
-| `server` | Device | `case`, *`lamp-1`*, *`lamp-2`*, *`lamp-3`* | — | — | `blink` | — |
-| `camera` | Device | `case`, *`lens`*, *`shutter`* | — | — | `snap` (the shutter pressed, the lens flashing once) | — |
-| `webcam` | Device | `case`, *`lens`*, *`lamp`* | — | `lit` (the lamp on) | `pulse` | — |
-| `printer` | Device | `case`, *`paper`* (the sheet half out of its slot) | — | — | `print` | — |
-| `router` | Device | `case`, *`lamp-1`*, *`lamp-2`*, *`lamp-3`* | — | — | `blink` | — |
-| `plug` | Sign | `mark` (the head and prongs), *`cord`* | — | — | `pulse`, `shake` | — |
-| `memory-stick` | Device | `case`, *`cap`* (lying beside it at rest), *`lamp`* | — | `capped` | `blink` | — |
-| `battery` | Sign | `board` (the cell and its nub), *`fill`* (three quarters at rest) | — | `low`, `full` | `pulse`, `shake`, `charge` | — |
-| `controller` | Device | `case`, *`pad`* (the d-pad), *`buttons`* | — | — | `press` (the d-pad, then each button in turn) | — |
-| `goggles` | Device | `case` (one visor and its glass), *`strap`* | — | `lit` (the glass glowing) | `pulse` | — |
-| `window` | Device | `case`, *`content`* | `screen` | — | `pulse` | `stand_in` |
-| `browser` | Device | `case`, *`content`*, *`bar`* (the loading line) | `screen` | — | `load` | `stand_in` |
-| `terminal` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
-| `chat` | Sign | `board` (the bubble), *`content`* (the stand-in), *`dot-1`*, *`dot-2`*, *`dot-3`* | `face` | — | `pulse`, `shake`, `type` (the dots lifted in turn) | `stand_in` |
-| `thought` | Sign | `board` (the cloud), *`content`*, *`trail`* (the puffs) | `face` | — | `pulse`, `shake` | `stand_in` |
-| `thread` | Sign | `board`, *`reply`* (the second bubble) | — | — | `pulse`, `shake`, *`reply`* (pops it in) | — |
-| `envelope` | Container | `back`, `flap` | `inside` | `open` | `shake`, `take` | — |
-| `bell` | Sign | `mark`, *`clapper`* | — | — | `pulse`, `shake`, `ring` | — |
-| `megaphone` | Sign | `mark` (facing right), *`waves`* | — | — | `pulse`, `shake`, `call` | — |
-| `microphone` | Sign | `mark`, `stand` | — | `lit` (on air) | `pulse`, `shake` | — |
-| `handset` | Sign | `mark` | — | — | `pulse`, `shake`, `ring` | — |
-| `paper-plane` | Sign | `mark` (nose up and to the right) | — | — | `pulse`, `shake` | — |
-| `notification` | Sign | `board` (the banner), `mark` (the sender's tile), *`content`* | `face` | — | `pulse`, `shake` | `stand_in` |
-| `text-field` | Sign | `board`, *`content`*, *`cursor`* | `face` | — | `pulse`, `shake`, `type`, `blink` | `stand_in` |
-| `button` | Sign | `board`, *`content`* | `face` | — | `pulse`, `shake`, `press` | `stand_in` |
-| `switch` | Sign | `board` (the track), *`knob`* | — | `on` | `pulse`, `shake` | — |
-| `progress` | Sign | `board` (the track), *`fill`* | — | `empty`, `full` | `pulse`, `shake` | — |
-| `menu` | Sign | `board` (the panel), *`pick`* | — | — | `pulse`, `shake`, `choose` | — |
-| `app-tile` | Sign | `board`, *`content`* (a plain glyph) | `face` | — | `pulse`, `shake`, `launch` | `stand_in` |
-| `cursor` | Sign | `mark` (the pointer, jointed at its tip) | — | — | `pulse`, `shake`, `click` | — |
-| `pointing-hand` | Sign | `mark` (jointed at the fingertip) | — | — | `pulse`, `shake`, `click` | `skin` |
-| `braces` | Sign | `mark`, *`left`*, *`right`* (each brace about its middle point) | — | — | `pulse`, `shake`, *`spread`* (the braces apart and back) | — |
-| `branch` | Sign | `mark` (the trunk and its two nodes), *`fork`* (jointed where it leaves the trunk) | — | — | `pulse`, `shake`, *`grow`* (the fork in to the trunk and out) | — |
-| `bug` | Sign | `mark`, *`feelers`* | — | — | `pulse`, `shake`, *`twitch`* | — |
-| `wrench` | Sign | `mark` (a combination wrench on a slant, jointed at the open end's center) | — | — | `pulse`, `shake`, `turn` (a short turn, as on a nut, and back) | — |
-| `hammer` | Sign | `mark` (on a slant, jointed at the handle's end) | — | — | `pulse`, `shake`, *`strike`* | — |
-| `gear` | Sign | `mark`, *`wheel`* (the teeth, about the center; the hub stands still) | — | — | `pulse`, `shake`, `turn` (one tooth on and back) | — |
-| `crate` | Container | `back` (the box, seen from an angle), `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
-| `key` | Sign | `mark` (resting on a slant) | — | — | `pulse`, `shake`, `turn` (a twist about the shaft and back) | — |
-| `puzzle` | Sign | `mark` (leaning a little) | — | — | `pulse`, `shake`, *`fit`* (a short slide and back) | — |
-| `bulb` | Sign | `mark` (the glass, on at rest, its filament and base), *`rays`* (clear at rest) | — | `lit` (at full, the rays out round the glass) | `pulse`, `shake` | — |
-| `sparkle` | Sign | `mark` (the large star), *`small`* (the two little ones) | — | — | `pulse`, `shake`, *`twinkle`* (the large star in as the little ones grow, and back) | — |
-| `brain` | Sign | `mark` (in profile) | — | `lit` (the folds in the lit color) | `pulse`, `shake` | — |
-| `wand` | Sign | `mark` (on a slant, jointed at the stick's end), *`sparks`* (about the tip) | — | — | `pulse`, `shake`, *`flick`* (a short flick, the sparks swelling one after another) | — |
-| `eye` | Sign | `mark` (the white), *`iris`*, *`eyelid`* (clipped to the white) | — | `closed` | `pulse`, `shake`, `blink` | — |
-| `target` | Sign | `board` (the rings), *`arrow`* (its point in the center) | — | — | `pulse`, `shake`, `strike` (the arrow drawn back and landed, the board giving) | — |
-| `magnifier` | Sign | `mark` (on a slant, the lens to the upper left) | — | — | `pulse`, `shake`, *`scan`* (a short sweep to the side and back) | — |
-| `plus` | Sign | `board` (the round), `mark` (two bars crossed upright) | — | — | `pulse`, `shake` | `paint` |
-| `question` | Sign | `board` (the round), `mark` (the hook and the dot) | — | — | `pulse`, `shake` | `paint` |
-| `warning` | Sign | `board` (the triangle), `mark` (the bar over the dot) | — | — | `pulse`, `shake` | — |
-| `star` | Sign | `mark` (five points, one up) | — | — | `pulse`, `shake` | `paint` |
-| `flag` | Sign | `mark` (the pole and its knob), *`cloth`* (swallow-tailed, jointed at the pole) | — | — | `pulse`, `shake`, *`flutter`* (the cloth swings at the pole) | `paint` |
-| `pin` | Sign | `mark` (standing on its point) | — | — | `pulse`, `shake`, *`plant`* (a lift and a drive down onto its point) | `paint` |
-| `link` | Sign | `mark` (on a slant), *`left`*, *`right`* (the two loops, one through the other) | — | `broken` (the loops a short way apart) | `pulse`, `shake` | — |
-| `shield` | Sign | `mark` (halved down the middle) | — | — | `pulse`, `shake`, *`guard`* (raised and braced) | — |
-| `calendar` | Sign | `board` (the sheet), `mark` (the header band and rings), *`page`* (jointed at the rings, the day's number real `text`) | — | — | `pulse`, `shake`, *`flip`* (the page lifted off the rings and a fresh one fallen in its place) | `day` (`"17"`) |
-| `hourglass` | Sign | `mark` (the plates, posts and glass), *`sand`* (both bulbs and the stream) | — | `empty` (all the sand in the bottom bulb, the stream gone) | `pulse`, `shake`, *`turn`* (over end for end about the waist, and back) | — |
-| `stopwatch` | Sign | `board` (the case and dial), *`hand`* (the one sweep hand, at 10:10's minute place), *`crown`* (jointed at its stem) | — | — | `pulse`, `shake`, *`tick`* (the crown pressed once, the hand flicked on three times about the dial's center; a gesture returns to rest, so the hand does not hold a new place) | — |
-| `coin` | Sign | `mark` | — | — | `pulse`, `shake`, *`spin`* (narrowed to its edge on its upright axis and back) | `paint` |
-| `card` | Sign | `board` (the card), `mark` (its stripe, chip, number groups and name) | — | — | `pulse`, `shake`, *`swipe`* (a short way across and back on a slight tilt) | `paint` |
-| `cart` | Container | `back` (the basket, handle and frame), *`wheels`* | `inside` (in the basket, behind its front wires) | — | `shake`, *`roll`* (a short way forward and back, each wheel turning) | — |
-| `bar-chart` | Sign | `board` (the axes and baseline), *`bars`* (four, each standing on its foot) | — | `empty` (every bar sunk to the baseline) | `pulse`, `shake`, *`grow`* (each bar sinks to the baseline and rises again, one after another; from `empty`, a go back to rest raises them) | — |
-| `line-chart` | Sign | `board` (the axes and baseline), *`line`* (four runs through the points, its last point marked) | — | `empty` (the line drawn back to its first point) | `pulse`, `shake`, *`draw`* (each run drawn back to its start and out again, the later runs longer, each point arriving as the line reaches it) | — |
-| `play` | Sign | `board` (the round cap on its side), `mark` (the triangle), *`bars`* (two, clear until `paused`) | — | `paused` (the bars in the triangle's place) | `pulse`, `shake`, `press` (the cap sinks onto its side and comes back) | `paint` |
-| `music-note` | Sign | `mark` (two notes under one beam, jointed at its foot) | — | — | `pulse`, `shake`, *`sway`* (tipped a few degrees each way about its foot, in time) | `paint` |
-| `clapperboard` | Sign | `board` (the slate, its band and rules), *`stick`* (jointed at its hinge, resting open) | — | `closed` (the stick down over the band) | `pulse`, `shake`, *`clap`* (the stick snapped shut and sprung open again, the slate giving) | — |
-| `sun` | Sign | `mark` (the disc), *`rays`* (eight about it) | — | — | `pulse`, `shake`, *`shine`* (the rays turned half the way to the next and swelled, and back) | — |
-| `moon` | Sign | `mark` (a crescent, its horns to the right) | — | — | `pulse`, `shake`, *`rock`* (tipped each way about its center) | — |
-| `bolt` | Sign | `mark` (one zigzag, wider at its head) | — | — | `pulse`, `shake`, *`strike`* (a short drop with a flash of scale, and back) | `paint` |
-| `flame` | Sign | `mark` (the outer flame, jointed at its foot), *`inner`* (the lighter flame inside it, jointed at the same foot) | — | — | `pulse`, `shake`, *`flicker`* (the tip leaning each way and the inner flame stretching up three times, as the rocket's) | — |
-| `coffee` | Sign | `mark` (the cup, its handle and the saucer), *`steam`* (two thin curls, jointed at their foot over the cup) | — | — | `pulse`, `shake`, *`waft`* (the steam lifted a little, wavering, and back) | — |
-| `globe` | Sign | `mark` (the ball, tilted in its half ring), *`continents`* (clipped to the ball), `stand` (the stem and plinth) | — | — | `pulse`, `shake`, *`spin`* (the land slid across the ball inside its outline, and back) | — |
-| `house` | Sign | `mark` (the front, the pitched roof, the chimney on its right slope, the window and the doorway), *`door`* (jointed at its hinge, its left side) | — | `open` (the door swung in, the doorway dark beside it) | `pulse`, `shake` | `paint` |
-| `building` | Sign | `mark` (a tall flat-roofed block, its parapet, a grid of windows three across and five up and the door at its foot), *`lights`* (seven of the windows, clear at rest) | — | `lit` (the seven windows lit) | `pulse`, `shake` | — |
-| `bed` | Sign | `mark` (a double bed from the front: the headboard, two pillows, the mattress under its blanket and two short legs) | — | — | `pulse`, `shake` | `paint` (the blanket) |
-| `lamp` | Sign | `mark` (a floor lamp: a tapered shade on a slim pole on a round foot), *`glow`* (the light it throws, clear at rest) | — | `lit` (the glow shown and the shade lit) | `pulse`, `shake` | — |
-| `sofa` | Sign | `mark` (a sofa for two, front on: two back cushions between two arms, the seat and short feet) | — | — | `pulse`, `shake` | `paint` (the upholstery) |
-| `fireplace` | Sign | `mark` (the mantel shelf, the surround, the dark firebox and the hearth), *`flame`* (the fire in the firebox, jointed at its foot) | — | `off` (the fire out) | `pulse`, `shake`, *`flicker`* (the fire leaping and settling) | — |
-| `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
-| `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
-| `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
-| `gal` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `top`, `skin` |
-| `gent` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
-| `lady` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
-| `grandpa` | Person | as `boy`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest`, `skin` |
-| `grandma` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `cardigan`, `skin` |
-| `neighbor-man` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
-| `neighbor-woman` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `blouse`, `skin` |
-| `kid` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `hoodie`, `skin` |
-| `adult` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `pullover`, `skin` |
-| `relative` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `coat`, `skin` |
-| `elder` | Person | as `boy`, the stick in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
-| `neighbor` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `overalls`, `skin` |
-| `robot` | Person | as `boy`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
-| `waving-hand` | Sign | `mark` (the open hand, jointed at the wrist, tipped as a wave starts) | — | — | `pulse`, `shake`, `wave` | `skin` |
-| `thumbs-up` | Sign | `mark` (the fist from its thumb side, its forearm leaving behind, jointed at its middle, so it turns half round inside its box) | — | `down` (the whole hand turned half round) | `pulse`, `shake` | `skin` |
-| `bust` | Person | `head` (the adult's, at the neck), `eyes` | — | — | `blink`, `nod` | `pullover`, `skin` |
-| `crowd` | Person | `head`, `eyes` (the adult's, in front), *`back-left`* (the neighbor behind at the left, whole), *`back-right`* (the relative behind at the right, whole) | — | — | `blink`, `nod`, `bob` (the two behind, one after the other) | `skin` |
-| `desk-worker` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right` (the adult's from the chest up, the forearms come in to the keys), `lid` (the laptop's, its back toward us) | — | — | `blink`, `nod`, `type` (the forearms struck, one after the other) | `pullover`, `skin` |
-| `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
-| `flamingo` | Animal | `body`, `head`, `eyes`, `mouth`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `rooster` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `dog` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` (and `sit` in `neomod`) | `blink`, `nod`, `wag`, `walk` | — |
-| `cat` | Animal | `body`, `head`, `eyes`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` (and `sit` in `neomod`) | `blink`, `nod`, `wag`, `walk` | — |
-| `clownfish` | Animal | `body`, `eyes`, `tail`, `fin` | — | `alert` | `blink`, `nod`, `swim` | — |
-| `wallaby` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `hop` | — |
-| `rabbit` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far`, `leg-front-near`, `leg-front-far` | — | `alert` | `blink`, `nod`, `hop` | — |
-| `horse` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `walk`, `gallop` | — |
-| `frog` | Animal | `body`, `eyes`, `leg-near`, `shin-near`, `leg-far`, `shin-far`, `leg-front-near`, `leg-front-far` | — | `alert` | `blink`, `nod`, `leap` | — |
-| `turtle` | Animal | `body`, `head`, `eyes`, `tail`, `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` | — | `alert` | `blink`, `nod`, `walk` | — |
-| `snake` | Animal | `body`, `head`, `eyes`, *`segment-1`* to *`segment-20`*, head to tail | — | `alert` | `blink`, `nod`, `slither` | — |
-| `butterfly` | Animal | `body`, `head`, `eyes`, `wing`, `wing-far` | — | `closed` (the wings pressed together over its back) | `blink`, `nod`, `fly` | — |
-| `crow` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `owl` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `hummingbird` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `duck` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `swim`, `fly`, `take-off`, `land`, `sing` | — |
-| `sunflower` | Plant | `stem` (the whole plant, at its foot), `leaf-1`, `leaf-2`, `bloom` (the head, at its neck) | — | `bud` (the head shut in its sepals), `wilt` (the head hung face down) | `sway`, `grow` | — |
-| `tree` | Plant | `stem` (the trunk, at its foot), `branch-1`, `branch-2` (the limbs, at the fork), `crown` (at the fork), `crown-1`, `crown-2`, `crown-3` (its three lobed masses, each jointed low on it), `leaf` (the few leaves `shed` drops) | socket `perch` (on `branch-2`) | `bare`, `autumn`, `blossom` | `sway`, `grow`, `shed` | — |
-| `pine` | Plant | `stem` (the trunk, at its foot), `crown` (the three tiers, where they meet the trunk) | socket `perch` (on the lowest tier's hem) | — | `sway`, `grow` | — |
-| `palm` | Plant | `stem` (the trunk, at its foot), `crown` (the fronds, at the one point they leave), `fruit` (the coconuts, at the same point) | socket `perch` (on the trunk's bend) | — | `sway`, `grow` | — |
-| `bush` | Plant | `crown` (the mound, and the whole bush, at its base), `fruit` (the berries, on its front) | — | — | `sway`, `grow` | — |
-| `cactus` | Plant | `stem` (the column, at its foot), `branch-1`, `branch-2` (the arms, where each leaves the column), `bloom` (on the crown) | — | — | `sway`, `grow` | — |
-| `seaweed` | Plant | `root` (the holdfast, on the sea floor), `stem-1`, `stem-2`, `stem-3` (the ribbons, each at the holdfast) | — | — | `sway`, `grow` | — |
-| `flower` | Plant | `stem` (the whole plant, at its foot), `leaf-1`, `leaf-2`, `bloom` (the head, at its neck) | — | `bud` (the head shut and bowed), `wilt` (the head hung face down, the stem bent over) | `sway`, `grow` | `paint` (the petals, white) |
-| `tulip` | Plant | `stem` (the whole plant, at its foot), `leaf-1`, `leaf-2` (the blades, at the foot), `bloom` (the cup, at its base) | — | `bud` (a narrow shut bud), `wilt` (the cup hung over, its petals parted) | `sway`, `grow` | `paint` (the cup, pink) |
-| `rose` | Plant | `stem` (the whole plant, at its foot), `leaf-1`, `leaf-2`, `bloom` (the head, at its neck) | — | `bud` (a closed pointed bud), `wilt` (the head hung, its outer petals dropped) | `sway`, `grow` | `paint` (the head, red) |
-| `grass` | Plant | `leaf-1` to `leaf-5` (the blades, each at the one point they leave the ground) | — | — | `sway`, `grow` | — |
-| `fern` | Plant | `leaf-1` to `leaf-5` (the fronds, each at the one foot) | — | — | `sway`, `grow` | — |
-| `leaf` | Plant | `stem` (the stalk and the whole leaf, at its foot), `leaf` (the blade, where it meets the stalk) | — | `autumn` (the blade turned to its fall color, its tip folded down) | `sway`, `grow` | — |
-| `sprout` | Plant | `stem` (the stem and its leaves, at the foot line under the soil), `leaf-1`, `leaf-2` (the seed leaves, at the stem's top) | — | — | `sway`, `grow` | — |
-| `potted-plant` | Plant | `stem` (the plant above the soil, at the pot's mouth; the pot stands in no part), `leaf-1`, `leaf-2`, `leaf-3` (each where it meets its stalk) | — | — | `sway`, `grow` | — |
-| `mushroom` | Plant | `stem` (the stalk and the whole mushroom, at its foot), `crown` (the cap, at the stalk's top) | — | — | `sway`, `grow` | — |
+**The built-in cast's rigs.** A built-in member's rig is what `liven check
+<name>` prints as its `rig:` line: its parts, sockets and its own words among
+them, its slots, its poses and gestures beside `rest`, and its gaits. It is
+held as the member's contract, `Tests/LivenKitTests/Fixtures/cast/<name>.toml`,
+which gives the member's kind from the table of kinds above and only what it
+adds to or changes in the names its kind fills in, and which the member is held
+to in every style. What each part draws is said in the member's own file, its
+`about` and its comments. Every member's `label` is its file's name.
 
 The rigs hold in `neomod` too, for every built-in name, so a scene that rigs a
 member plays the same in all three styles.

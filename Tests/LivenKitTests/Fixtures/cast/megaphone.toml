@@ -1,0 +1,5 @@
+# The megaphone faces right; its `waves` are the arcs off its mouth, drawn at rest, which `call` sends out and back.
+kind = "Sign"
+more_parts = ["waves"]
+more_gestures = ["call"]
+own_words = ["waves"]

@@ -1,0 +1,7 @@
+# The webcam, one round `lens` in a small housing, its `case`, with a `lamp` beside it, on a neck and foot;
+# `lit` is the lamp on, and `pulse` swells the housing.
+kind = "Device"
+parts = ["case", "lens", "lamp"]
+poses = ["lit"]
+gestures = ["pulse"]
+own_words = ["lens", "lamp"]

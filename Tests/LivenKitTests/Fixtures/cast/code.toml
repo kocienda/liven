@@ -1,0 +1,6 @@
+kind = "Device"
+parts = ["case", "content", "cursor"]
+slots = ["screen"]
+gestures = ["type", "blink"]
+params = ["stand_in"]
+own_words = ["content", "cursor"]

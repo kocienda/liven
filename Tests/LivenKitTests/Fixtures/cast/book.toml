@@ -1,0 +1,7 @@
+# The book rests closed, its body and page block the `back` and its front cover the `flap`, hinged at the
+# spine; at `open` it lies open to two pages, the slot `inside`.
+kind = "Container"
+parts = ["back", "flap"]
+slots = ["inside"]
+poses = ["open"]
+gestures = ["shake"]

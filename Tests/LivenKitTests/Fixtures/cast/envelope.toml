@@ -1,0 +1,6 @@
+# The envelope's flap is hinged along its top edge; at `open` it lifts away and its lining shows behind the inside.
+kind = "Container"
+parts = ["back", "flap"]
+slots = ["inside"]
+poses = ["open"]
+gestures = ["shake", "take"]

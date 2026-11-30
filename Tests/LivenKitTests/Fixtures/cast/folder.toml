@@ -1,0 +1,5 @@
+kind = "Container"
+parts = ["flap"]
+slots = ["inside"]
+poses = ["open"]
+gestures = ["take"]

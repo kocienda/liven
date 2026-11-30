@@ -1,0 +1,8 @@
+# The fireplace is a mantel shelf over a surround with a dark firebox, on a hearth, the `mark`, and the fire
+# in the firebox its `flame`, jointed at its foot: `off` puts it out and `flicker` makes it leap, as the
+# rocket's does.
+kind = "Sign"
+more_parts = ["flame"]
+poses = ["off"]
+more_gestures = ["flicker"]
+own_words = ["flame"]

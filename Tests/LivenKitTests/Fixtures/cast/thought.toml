@@ -1,0 +1,6 @@
+# The thought's `trail` is the puffs leading down to its cloud.
+kind = "Sign"
+parts = ["board", "content", "trail"]
+slots = ["face"]
+params = ["stand_in"]
+own_words = ["content", "trail"]

@@ -53,7 +53,7 @@ sprout	m1	plants	seedling	sprout		0	0
 potted-plant	m1	plants	potted plant	plant-pot		0	0
 mushroom	m1	plants	mushroom			1	0
 archive	m1	things		archive	archivebox	4	2
-book	m1	things	closed book	book	book	23	19
+book	m1	things	closed book	book	book	23	24
 clipboard	m1	things	clipboard	clipboard	clipboard	5	7
 clock	m1	things		clock	clock	38	28
 crate	m1	tech	package	package	shippingbox	10	5
@@ -78,8 +78,8 @@ coffee	m1	things	hot beverage	coffee	cup.and.saucer	5	0
 clapperboard	m1	things	clapper board	clapperboard	movieclapper	1	0
 music-note	m1	things	musical note	eighth-note	music.note	14	0
 globe	m1	things		earth; globe	globe	19	9
-house	m1	things	house	house	house	11	14
-building	m1	things	office building	building	building	12	2
+house	m1	things	house	house	house	13	15
+building	m1	things	office building	building	building	13	2
 sun	m1	things	sun	sun		10	3
 moon	m1	things		moon	moon	47	1
 flame	m1	things	fire	flame	flame	4	1
@@ -149,47 +149,37 @@ check	m1	signs	check mark	check	checkmark	46	10
 cross	m1	signs	cross mark	cross; x	cross; xmark	43	2
 face	m1	signs			face.smiling; smiley	122	0
 flag	m1	signs	triangular flag	flag	flag	292	5
-heart	m1	signs		heart	heart	40	8
+heart	m1	signs		heart	heart	45	8
 link	m1	signs	link	link	link	12	1
 pin	m1	signs	round pushpin		mappin; pin	28	3
 plus	m1	signs	plus	plus	plus	39	0
 question	m1	signs	red question mark	question-mark	questionmark	51	0
 shield	m1	signs	shield	shield	shield	19	10
-star	m1	signs	star	star	star	28	0
+star	m1	signs	star	star	star	29	0
 warning	m1	signs	warning			2	0
 play	m1	things	play button	play	play	35	1
 bolt	m1	things	high voltage	bolt; zap	bolt	34	10
 skull	m2	face-negative	skull	skull		0	0
-skull-and-crossbones	m2	face-negative	skull and crossbones			0	0
-pile-of-poo	m2	face-costume	pile of poo			0	0
-clown-face	m2	face-costume	clown face			0	0
+crossbones	m2	face-negative	skull and crossbones			0	0
+poo	m2	face-costume	pile of poo			0	0
+clown	m2	face-costume	clown face			0	0
 ogre	m2	face-costume	ogre			0	0
 goblin	m2	face-costume	goblin			0	0
 ghost	m2	face-costume	ghost	ghost		0	0
 alien	m2	face-costume	alien			0	0
-alien-monster	m2	face-costume	alien monster			0	0
-see-no-evil-monkey	m2	monkey-face	see-no-evil monkey			0	0
-hear-no-evil-monkey	m2	monkey-face	hear-no-evil monkey			0	0
-speak-no-evil-monkey	m2	monkey-face	speak-no-evil monkey			0	0
-heart-with-arrow	m2	heart	heart with arrow			0	0
-heart-with-ribbon	m2	heart	heart with ribbon			0	0
+pixel-alien	m2	face-costume	alien monster			0	0
 exclamation	m2	heart	red exclamation mark	exclamation-mark	exclamationmark	42	2
-broken-heart	m2	heart	broken heart			0	0
-heart-on-fire	m2	heart	heart on fire			0	0
-mending-heart	m2	heart	mending heart			0	0
 kiss-mark	m2	emotion	kiss mark			0	0
 hundred	m2	emotion	hundred points			0	0
-anger-symbol	m2	emotion	anger symbol			0	0
+anger-mark	m2	emotion	anger symbol			0	0
 fight-cloud	m2	emotion	fight cloud			0	0
 collision	m2	emotion	collision			0	0
 dizzy	m2	emotion	dizzy			0	0
-sweat-droplets	m2	emotion	sweat droplets	droplets		0	0
-dashing-away	m2	emotion	dashing away			0	0
+sweat	m2	emotion	sweat droplets	droplets		0	0
+dash	m2	emotion	dashing away			0	0
 hole	m2	emotion	hole	hole		0	0
 zzz	m2	emotion	ZZZ		zzz	0	0
-raised-back-of-hand	m2	hand-fingers-open	raised back of hand			0	0
-hand-with-fingers-splayed	m2	hand-fingers-open	hand with fingers splayed			0	0
-raised-hand	m2	hand-fingers-open	raised hand	hand	hand.raised	17	8
+raised-hand	m2	hand-fingers-open	raised hand	hand	hand.raised	19	8
 vulcan-salute	m2	hand-fingers-open	vulcan salute			0	0
 side-hand	m2	hand-fingers-open	leftwards hand			1	0
 palm-hand	m2	hand-fingers-open	palm down hand			1	0
@@ -199,38 +189,35 @@ pinched-fingers	m2	hand-fingers-partial	pinched fingers			0	0
 pinching-hand	m2	hand-fingers-partial	pinching hand			0	0
 victory-hand	m2	hand-fingers-partial	victory hand			0	0
 crossed-fingers	m2	hand-fingers-partial	crossed fingers			0	0
-hand-with-index-finger-and-thumb-crossed	m2	hand-fingers-partial	hand with index finger and thumb crossed			0	0
-love-you-gesture	m2	hand-fingers-partial	love-you gesture			0	0
-sign-of-the-horns	m2	hand-fingers-partial	sign of the horns			0	0
-call-me-hand	m2	hand-fingers-partial	call me hand			0	0
+finger-heart	m2	hand-fingers-partial	hand with index finger and thumb crossed			0	0
+love-you-hand	m2	hand-fingers-partial	love-you gesture			0	0
+horns-hand	m2	hand-fingers-partial	sign of the horns			0	0
+shaka	m2	hand-fingers-partial	call me hand			0	0
 middle-finger	m2	hand-single-finger	middle finger			0	0
-raised-fist	m2	hand-fingers-closed	raised fist			0	0
-fist	m2	hand-fingers-closed	left-facing fist			2	0
+fist	m2	hand-fingers-closed	left-facing fist			3	0
 clapping-hands	m2	hands	clapping hands		hands.clap	1	0
 raising-hands	m2	hands	raising hands			0	0
 heart-hands	m2	hands	heart hands			0	0
 open-hands	m2	hands	open hands			0	0
-palms-up-together	m2	hands	palms up together			0	0
+cupped-hands	m2	hands	palms up together			0	0
 handshake	m2	hands	handshake	handshake		0	0
 folded-hands	m2	hands	folded hands			0	0
 writing-hand	m2	hand-prop	writing hand			0	0
 nail-polish	m2	hand-prop	nail polish			0	0
 selfie	m2	hand-prop	selfie			0	0
-flexed-biceps	m2	body-parts	flexed biceps	biceps-flexed		0	0
-mechanical-arm	m2	body-parts	mechanical arm			0	0
-mechanical-leg	m2	body-parts	mechanical leg			0	0
+biceps	m2	body-parts	flexed biceps	biceps-flexed		0	0
+prosthetic-arm	m2	body-parts	mechanical arm			0	0
+prosthetic-leg	m2	body-parts	mechanical leg			0	0
 leg	m2	body-parts	leg			0	0
 foot	m2	body-parts	foot			0	0
-ear	m2	body-parts	ear	ear	ear	3	3
-ear-with-hearing-aid	m2	body-parts	ear with hearing aid		hearingdevice.ear	2	0
+ear	m2	body-parts	ear	ear	ear	7	3
 nose	m2	body-parts	nose		nose	1	0
 anatomical-heart	m2	body-parts	anatomical heart			0	0
 lungs	m2	body-parts	lungs		lungs	1	0
 tooth	m2	body-parts	tooth			0	0
 bone	m2	body-parts	bone	bone		0	1
 tongue	m2	body-parts	tongue			0	0
-mouth	m2	body-parts	mouth	mouth	mouth	2	0
-biting-lip	m2	body-parts	biting lip			0	0
+mouth	m2	body-parts	mouth	mouth	mouth	3	0
 baby	m2	person	baby	baby		0	0
 health-worker	m2	person-role	health worker			2	0
 student	m2	person-role	student			2	0
@@ -253,15 +240,14 @@ detective	m2	person-role	detective			2	0
 guard	m2	person-role	guard			2	0
 ninja	m2	person-role	ninja			0	0
 construction-worker	m2	person-role	construction worker			2	0
-person-with-crown	m2	person-role	person with crown			2	0
-person-wearing-turban	m2	person-role	person wearing turban			2	0
-person-with-skullcap	m2	person-role	person with skullcap			0	0
-person-in-tuxedo	m2	person-role	person in tuxedo			2	0
-person-with-veil	m2	person-role	person with veil			2	0
+turban	m2	person-role	person wearing turban			2	0
+skullcap	m2	person-role	person with skullcap			0	0
+tuxedo	m2	person-role	person in tuxedo			2	0
+veil	m2	person-role	person with veil			2	0
 pregnant-person	m2	person-role	pregnant woman			2	0
 feeding-baby	m2	person-role	person feeding baby			3	0
-baby-angel	m2	person-fantasy	baby angel			0	0
-santa-claus	m2	person-fantasy	Santa Claus			2	0
+cherub	m2	person-fantasy	baby angel			0	0
+santa	m2	person-fantasy	Santa Claus			2	0
 superhero	m2	person-fantasy	superhero			2	0
 supervillain	m2	person-fantasy	supervillain			2	0
 mage	m2	person-fantasy	mage			2	0
@@ -272,45 +258,41 @@ elf	m2	person-fantasy	elf			2	0
 genie	m2	person-fantasy	genie			2	0
 zombie	m2	person-fantasy	zombie			2	0
 troll	m2	person-fantasy	troll			0	0
-hairy-creature	m2	person-fantasy	hairy creature			0	0
-getting-massage	m2	person-activity	person getting massage			2	0
-getting-haircut	m2	person-activity	person getting haircut			2	0
-person-with-white-cane	m2	person-activity	person with white cane			5	0
-wheelchair-user	m2	person-activity	person in manual wheelchair			13	0
+bigfoot	m2	person-fantasy	hairy creature			0	0
+massage	m2	person-activity	person getting massage			2	0
+haircut	m2	person-activity	person getting haircut			2	0
 ballet-dancer	m2	person-activity	ballet dancer			0	0
-person-in-suit-levitating	m2	person-activity	person in suit levitating			0	0
-person-with-bunny-ears	m2	person-activity	people with bunny ears			2	0
-person-in-steamy-room	m2	person-activity	person in steamy room			2	0
-climbing	m2	person-activity	person climbing			2	0
-fencing	m2	person-sport	person fencing			0	0
-horse-racing	m2	person-sport	horse racing			0	0
+floating-man	m2	person-activity	person in suit levitating			0	0
+bunny-dancers	m2	person-activity	people with bunny ears			2	0
+sauna	m2	person-activity	person in steamy room			2	0
+climber	m2	person-activity	person climbing			2	0
+fencer	m2	person-sport	person fencing			0	0
+jockey	m2	person-sport	horse racing			0	0
 skier	m2	person-sport	skier			0	0
 snowboarder	m2	person-sport	snowboarder			0	0
-golfing	m2	person-sport	person golfing			2	0
-surfing	m2	person-sport	person surfing			2	0
-rowing-boat	m2	person-sport	person rowing boat			2	0
-swimming	m2	person-sport	person swimming			2	0
-bouncing-ball	m2	person-sport	person bouncing ball			2	0
-lifting-weights	m2	person-sport	person lifting weights			2	0
-biking	m2	person-sport	person biking			2	0
-mountain-biking	m2	person-sport	person mountain biking			2	0
-cartwheeling	m2	person-sport	person cartwheeling			2	0
-wrestling	m2	person-sport	people wrestling			2	0
-playing-water-polo	m2	person-sport	person playing water polo			2	0
-playing-handball	m2	person-sport	person playing handball			2	0
-juggling	m2	person-sport	person juggling			2	0
-person-in-lotus-position	m2	person-resting	person in lotus position			2	0
-taking-bath	m2	person-resting	person taking bath			0	0
-person-in-bed	m2	person-resting	person in bed			0	0
+golfer	m2	person-sport	person golfing			2	0
+surfer	m2	person-sport	person surfing			2	0
+rower	m2	person-sport	person rowing boat			2	0
+swimmer	m2	person-sport	person swimming			2	0
+dribbler	m2	person-sport	person bouncing ball			2	0
+weightlifter	m2	person-sport	person lifting weights			2	0
+cyclist	m2	person-sport	person biking			2	0
+mountain-biker	m2	person-sport	person mountain biking			2	0
+cartwheel	m2	person-sport	person cartwheeling			2	0
+wrestlers	m2	person-sport	people wrestling			2	0
+water-polo	m2	person-sport	person playing water polo			2	0
+handball	m2	person-sport	person playing handball			2	0
+juggler	m2	person-sport	person juggling			2	0
+lotus-pose	m2	person-resting	person in lotus position			2	0
 holding-hands	m2	family	people holding hands			3	0
 kiss	m2	family	kiss			3	0
-couple-with-heart	m2	family	couple with heart			3	0
+couple	m2	family	couple with heart			3	0
 speaking-head	m2	person-symbol	speaking head			0	0
-hugging	m2	person-symbol	people hugging			0	0
+hug	m2	person-symbol	people hugging			0	0
 family	m2	person-symbol	family			29	0
-footprints	m2	person-symbol	footprints	footprints		0	0
+footprint	m2	person-symbol	footprints	footprints		0	0
 fingerprint	m2	person-symbol	fingerprint	fingerprint-pattern		0	0
-monkey	m2	animal-mammal	monkey			1	0
+monkey	m2	animal-mammal	monkey			4	0
 gorilla	m2	animal-mammal	gorilla			0	0
 orangutan	m2	animal-mammal	orangutan			0	0
 poodle	m2	animal-mammal	poodle			0	0
@@ -327,11 +309,10 @@ zebra	m2	animal-mammal	zebra			0	0
 deer	m2	animal-mammal	deer			0	0
 bison	m2	animal-mammal	bison			0	0
 ox	m2	animal-mammal	ox			0	0
-water-buffalo	m2	animal-mammal	water buffalo			0	0
+buffalo	m2	animal-mammal	water buffalo			0	0
 cow	m2	animal-mammal	cow			1	0
-pig	m2	animal-mammal	pig			1	0
+pig	m2	animal-mammal	pig			2	0
 boar	m2	animal-mammal	boar			0	0
-pig-nose	m2	animal-mammal	pig nose			0	0
 ram	m2	animal-mammal	ram			0	0
 ewe	m2	animal-mammal	ewe			0	0
 goat	m2	animal-mammal	goat			0	0
@@ -358,11 +339,10 @@ otter	m2	animal-mammal	otter			0	0
 skunk	m2	animal-mammal	skunk			0	0
 kangaroo	m2	animal-mammal	kangaroo			0	0
 badger	m2	animal-mammal	badger			0	0
-paw-prints	m2	animal-mammal	paw prints	paw-print	pawprint	3	0
+pawprint	m2	animal-mammal	paw prints	paw-print	pawprint	3	0
 turkey	m2	animal-bird	turkey			0	0
 chicken	m2	animal-bird	chicken			0	0
-hatching-chick	m2	animal-bird	hatching chick			0	0
-baby-chick	m2	animal-bird	baby chick			1	0
+chick	m2	animal-bird	baby chick			2	0
 bird	m2	animal-bird	bird	bird	bird	3	0
 penguin	m2	animal-bird	penguin			0	0
 dove	m2	animal-bird	dove			0	0
@@ -388,7 +368,7 @@ fish	m2	animal-marine	fish	fish	fish	4	1
 blowfish	m2	animal-marine	blowfish			0	0
 shark	m2	animal-marine	shark			0	0
 octopus	m2	animal-marine	octopus			0	0
-spiral-shell	m2	animal-marine	spiral shell	shell		0	0
+shell	m2	animal-marine	spiral shell	shell		0	0
 coral	m2	animal-marine	coral			0	0
 jellyfish	m2	animal-marine	jellyfish			0	0
 crab	m2	animal-marine	crab			0	0
@@ -416,13 +396,11 @@ lotus	m2	plant-flower	lotus			0	0
 rosette	m2	plant-flower	rosette		rosette	0	0
 hibiscus	m2	plant-flower	hibiscus			0	0
 hyacinth	m2	plant-flower	hyacinth			0	0
-sheaf-of-rice	m2	plant-other	sheaf of rice	wheat		1	0
+sheaf	m2	plant-other	sheaf of rice	wheat		1	0
 herb	m2	plant-other	herb			0	0
-shamrock	m2	plant-other	shamrock			0	0
-four-leaf-clover	m2	plant-other	four leaf clover	clover		0	0
+shamrock	m2	plant-other	shamrock			2	0
 maple-leaf	m2	plant-other	maple leaf			0	0
-empty-nest	m2	plant-other	empty nest			0	0
-nest-with-eggs	m2	plant-other	nest with eggs			0	0
+nest	m2	plant-other	nest with eggs			1	0
 grapes	m2	food-fruit	grapes	grape		0	0
 melon	m2	food-fruit	melon			0	0
 watermelon	m2	food-fruit	watermelon			0	0
@@ -438,7 +416,7 @@ peach	m2	food-fruit	peach			0	0
 cherries	m2	food-fruit	cherries	cherry		0	0
 strawberry	m2	food-fruit	strawberry			0	0
 blueberries	m2	food-fruit	blueberries			0	0
-kiwi-fruit	m2	food-fruit	kiwi fruit			0	0
+kiwi	m2	food-fruit	kiwi fruit			0	0
 tomato	m2	food-fruit	tomato			0	0
 olive	m2	food-fruit	olive			0	0
 coconut	m2	food-fruit	coconut			0	0
@@ -447,20 +425,20 @@ eggplant	m2	food-vegetable	eggplant			0	0
 potato	m2	food-vegetable	potato			0	0
 carrot	m2	food-vegetable	carrot	carrot	carrot	1	0
 corn	m2	food-vegetable	ear of corn			0	0
-hot-pepper	m2	food-vegetable	hot pepper			0	0
+chili	m2	food-vegetable	hot pepper			0	0
 bell-pepper	m2	food-vegetable	bell pepper			0	0
 cucumber	m2	food-vegetable	cucumber			0	0
 pickle	m2	food-vegetable	pickle			0	0
-leafy-green	m2	food-vegetable	leafy green	leafy-green		0	0
+lettuce	m2	food-vegetable	leafy green	leafy-green		0	0
 broccoli	m2	food-vegetable	broccoli	broccoli		0	0
 garlic	m2	food-vegetable	garlic			0	0
 onion	m2	food-vegetable	onion			0	0
 peanuts	m2	food-vegetable	peanuts			0	0
 beans	m2	food-vegetable	beans	bean		1	0
 chestnut	m2	food-vegetable	chestnut			0	0
-ginger-root	m2	food-vegetable	ginger root			0	0
+ginger	m2	food-vegetable	ginger root			0	0
 pea-pod	m2	food-vegetable	pea pod			0	0
-root-vegetable	m2	food-vegetable	root vegetable			0	0
+radish	m2	food-vegetable	root vegetable			0	0
 bread	m2	food-prepared	bread			0	0
 croissant	m2	food-prepared	croissant	croissant		0	0
 baguette	m2	food-prepared	baguette bread			0	0
@@ -470,54 +448,54 @@ bagel	m2	food-prepared	bagel			0	0
 pancakes	m2	food-prepared	pancakes			0	0
 waffle	m2	food-prepared	waffle			0	0
 cheese	m2	food-prepared	cheese wedge	cheese		0	0
-meat-on-bone	m2	food-prepared	meat on bone	ham		0	0
-poultry-leg	m2	food-prepared	poultry leg	drumstick		0	0
-cut-of-meat	m2	food-prepared	cut of meat	beef		1	0
+shank	m2	food-prepared	meat on bone	ham		0	0
+drumstick	m2	food-prepared	poultry leg	drumstick		0	0
+steak	m2	food-prepared	cut of meat	beef		1	0
 bacon	m2	food-prepared	bacon	bacon		0	0
 hamburger	m2	food-prepared	hamburger	hamburger		0	0
-french-fries	m2	food-prepared	french fries			0	0
+fries	m2	food-prepared	french fries			0	0
 pizza	m2	food-prepared	pizza	pizza	pizza.slice	1	0
 hot-dog	m2	food-prepared	hot dog			0	0
 sandwich	m2	food-prepared	sandwich	sandwich		0	0
 taco	m2	food-prepared	taco			0	0
 burrito	m2	food-prepared	burrito			0	0
 tamale	m2	food-prepared	tamale			0	0
-stuffed-flatbread	m2	food-prepared	stuffed flatbread			0	0
+gyro	m2	food-prepared	stuffed flatbread			0	0
 falafel	m2	food-prepared	falafel			0	0
 egg	m2	food-prepared	egg	egg		1	1
 frying-pan	m2	food-prepared	cooking		frying.pan	1	0
-shallow-pan-of-food	m2	food-prepared	shallow pan of food			0	0
-pot-of-food	m2	food-prepared	pot of food	cooking-pot		0	0
+paella	m2	food-prepared	shallow pan of food			0	0
+stew	m2	food-prepared	pot of food	cooking-pot		0	0
 fondue	m2	food-prepared	fondue			0	0
-bowl-with-spoon	m2	food-prepared	bowl with spoon			0	0
-green-salad	m2	food-prepared	green salad	salad		0	0
+bowl	m2	food-prepared	bowl with spoon			0	0
+salad	m2	food-prepared	green salad	salad		0	0
 popcorn	m2	food-prepared	popcorn	popcorn	popcorn	3	0
 butter	m2	food-prepared	butter			0	0
 salt	m2	food-prepared	salt			0	0
-canned-food	m2	food-prepared	canned food			0	0
-bento-box	m2	food-asian	bento box			0	0
+can	m2	food-prepared	canned food	can		0	1
+bento	m2	food-asian	bento box			0	0
 rice-cracker	m2	food-asian	rice cracker			0	0
 rice-ball	m2	food-asian	rice ball			0	0
-cooked-rice	m2	food-asian	cooked rice			0	0
-curry-rice	m2	food-asian	curry rice			0	0
-steaming-bowl	m2	food-asian	steaming bowl			0	0
+rice	m2	food-asian	cooked rice			0	0
+curry	m2	food-asian	curry rice			0	0
+ramen	m2	food-asian	steaming bowl			0	0
 spaghetti	m2	food-asian	spaghetti			0	0
-roasted-sweet-potato	m2	food-asian	roasted sweet potato			0	0
+sweet-potato	m2	food-asian	roasted sweet potato			0	0
 oden	m2	food-asian	oden			0	0
 sushi	m2	food-asian	sushi			0	0
-fried-shrimp	m2	food-asian	fried shrimp			0	0
-fish-cake-with-swirl	m2	food-asian	fish cake with swirl			0	0
-moon-cake	m2	food-asian	moon cake			0	0
+tempura	m2	food-asian	fried shrimp			0	0
+fish-cake	m2	food-asian	fish cake with swirl			0	0
+mooncake	m2	food-asian	moon cake			0	0
 dango	m2	food-asian	dango			0	0
 dumpling	m2	food-asian	dumpling			0	0
 fortune-cookie	m2	food-asian	fortune cookie			0	0
 takeout-box	m2	food-asian	takeout box			0	0
-soft-ice-cream	m2	food-sweet	soft ice cream			0	0
+soft-serve	m2	food-sweet	soft ice cream			0	0
 shaved-ice	m2	food-sweet	shaved ice			0	0
 ice-cream	m2	food-sweet	ice cream			0	0
 doughnut	m2	food-sweet	doughnut	donut		0	0
 cookie	m2	food-sweet	cookie	cookie		0	0
-birthday-cake	m2	food-sweet	birthday cake	cake	birthday.cake	1	1
+cake	m2	food-sweet	birthday cake	cake	birthday.cake	1	1
 shortcake	m2	food-sweet	shortcake			0	0
 cupcake	m2	food-sweet	cupcake	cupcake		0	0
 pie	m2	food-sweet	pie			0	0
@@ -527,88 +505,72 @@ lollipop	m2	food-sweet	lollipop	lollipop		0	0
 custard	m2	food-sweet	custard	dessert		0	0
 honey-pot	m2	food-sweet	honey pot			0	0
 baby-bottle	m2	drink	baby bottle			0	0
-glass-of-milk	m2	drink	glass of milk	milk		1	0
+milk	m2	drink	glass of milk	milk		1	0
 teapot	m2	drink	teapot			0	0
-teacup-without-handle	m2	drink	teacup without handle			0	0
+teacup	m2	drink	teacup without handle			0	0
 sake	m2	drink	sake			0	0
-bottle-with-popping-cork	m2	drink	bottle with popping cork			0	0
-wine-glass	m2	drink	wine glass	wine	wineglass	2	0
-cocktail-glass	m2	drink	cocktail glass	martini		0	0
+champagne	m2	drink	bottle with popping cork			0	0
+wine-glass	m2	drink	wine glass	wine	wineglass	2	1
+cocktail	m2	drink	cocktail glass	martini		0	0
 tropical-drink	m2	drink	tropical drink			0	0
-beer-mug	m2	drink	beer mug	beer		1	0
-clinking-beer-mugs	m2	drink	clinking beer mugs			0	0
-clinking-glasses	m2	drink	clinking glasses			0	0
-tumbler-glass	m2	drink	tumbler glass			0	0
-pouring-liquid	m2	drink	pouring liquid			0	0
-cup-with-straw	m2	drink	cup with straw	cup-soda		0	0
+beer	m2	drink	beer mug	beer		1	1
+tumbler	m2	drink	tumbler glass			1	0
+soda	m2	drink	cup with straw	cup-soda		0	0
 bubble-tea	m2	drink	bubble tea			0	0
-beverage-box	m2	drink	beverage box			0	0
+juice-box	m2	drink	beverage box			0	0
 mate	m2	drink	mate			0	0
 ice	m2	drink	ice			0	0
 chopsticks	m2	dishware	chopsticks			0	0
-fork-and-knife-with-plate	m2	dishware	fork and knife with plate			0	0
-fork-and-knife	m2	dishware	fork and knife	utensils	fork.knife	2	1
+place-setting	m2	dishware	fork and knife with plate			0	0
+cutlery	m2	dishware	fork and knife	utensils	fork.knife	2	1
 spoon	m2	dishware	spoon			0	0
-kitchen-knife	m2	dishware	kitchen knife			0	0
+knife	m2	dishware	kitchen knife			0	0
 jar	m2	dishware	jar			0	0
 amphora	m2	dishware	amphora	amphora		0	0
 world-map	m2	place-map	world map	map	map	5	0
-map-of-japan	m2	place-map	map of Japan			0	0
 compass	m2	place-map	compass	compass		0	0
-snow-capped-mountain	m2	place-geographic	snow-capped mountain			0	0
-mountain	m2	place-geographic	mountain	mountain		4	1
+mountain	m2	place-geographic	mountain	mountain		5	1
 landslide	m2	place-geographic	landslide			0	0
 volcano	m2	place-geographic	volcano			0	0
 mount-fuji	m2	place-geographic	mount fuji			0	0
-camping	m2	place-geographic	camping			0	0
-beach-with-umbrella	m2	place-geographic	beach with umbrella			0	0
+campsite	m2	place-geographic	camping			0	0
+beach	m2	place-geographic	beach with umbrella			0	0
 desert	m2	place-geographic	desert			0	0
-desert-island	m2	place-geographic	desert island			0	0
-national-park	m2	place-geographic	national park			0	0
+island	m2	place-geographic	desert island			0	0
+park	m2	place-geographic	national park	park		0	0
 stadium	m2	place-building	stadium			0	0
 classical-building	m2	place-building	classical building	landmark		1	0
-building-construction	m2	place-building	building construction			0	0
 brick	m2	place-building	brick	brick-wall		0	2
 rock	m2	place-building	rock	stone		0	0
 wood	m2	place-building	wood			0	0
 hut	m2	place-building	hut			0	0
-houses	m2	place-building	houses			0	0
-derelict-house	m2	place-building	derelict house			0	0
-house-with-garden	m2	place-building	house with garden			0	0
-japanese-post-office	m2	place-building	Japanese post office			0	0
-post-office	m2	place-building	post office			0	0
+post-office	m2	place-building	post office			1	0
 hospital	m2	place-building	hospital	hospital		0	0
 bank	m2	place-building	bank			0	0
-hotel	m2	place-building	hotel	hotel		0	0
-love-hotel	m2	place-building	love hotel			0	0
+hotel	m2	place-building	hotel	hotel		1	0
 convenience-store	m2	place-building	convenience store	store	storefront	3	0
 school	m2	place-building	school	school		0	0
 department-store	m2	place-building	department store			0	0
 factory	m2	place-building	factory	factory		0	0
-japanese-castle	m2	place-building	Japanese castle			0	0
-castle	m2	place-building	castle	castle		0	0
-wedding	m2	place-building	wedding			0	0
+castle	m2	place-building	castle	castle		1	0
+chapel	m2	place-building	wedding			0	0
 tokyo-tower	m2	place-building	Tokyo tower			0	0
-statue-of-liberty	m2	place-building	Statue of Liberty			0	0
+lady-liberty	m2	place-building	Statue of Liberty			0	0
 church	m2	place-religious	church	church		0	0
 mosque	m2	place-religious	mosque	mosque		0	0
-hindu-temple	m2	place-religious	hindu temple			0	0
+temple	m2	place-religious	hindu temple			0	0
 synagogue	m2	place-religious	synagogue			0	0
-shinto-shrine	m2	place-religious	shinto shrine			0	0
+shrine	m2	place-religious	shinto shrine			0	0
 kaaba	m2	place-religious	kaaba		mecca	0	0
 fountain	m2	place-other	fountain			0	0
 tent	m2	place-other	tent	tent	tent	7	1
-foggy	m2	place-other	foggy			0	0
-night-with-stars	m2	place-other	night with stars			0	0
-cityscape	m2	place-other	cityscape			0	0
-sunrise-over-mountains	m2	place-other	sunrise over mountains			0	0
-sunrise	m2	place-other	sunrise	sunrise	sunrise	3	0
-cityscape-at-dusk	m2	place-other	cityscape at dusk			0	0
-sunset	m2	place-other	sunset	sunset	sunset	3	0
-bridge-at-night	m2	place-other	bridge at night			0	0
-hot-springs	m2	place-other	hot springs			0	0
+night-sky	m2	place-other	night with stars			0	0
+cityscape	m2	place-other	cityscape			1	0
+sunrise	m2	place-other	sunrise	sunrise	sunrise	10	0
+bridge	m2	place-other	bridge at night	bridge		1	0
+hot-spring	m2	place-other	hot springs			0	0
 carousel-horse	m2	place-other	carousel horse			0	0
-playground-slide	m2	place-other	playground slide			0	0
+slide	m2	place-other	playground slide			0	0
 ferris-wheel	m2	place-other	ferris wheel	ferris-wheel		0	0
 roller-coaster	m2	place-other	roller coaster	roller-coaster		0	0
 barber-pole	m2	place-other	barber pole			0	0
@@ -620,51 +582,50 @@ train	m2	transport-ground	train	train-front		0	1
 metro	m2	transport-ground	metro			0	0
 light-rail	m2	transport-ground	light rail		lightrail	1	0
 station	m2	transport-ground	station			0	0
-tram	m2	transport-ground	tram	tram-front	tram	7	0
+tram	m2	transport-ground	tram	tram-front	tram	8	0
 monorail	m2	transport-ground	monorail			0	0
-mountain-railway	m2	transport-ground	mountain railway			0	0
-tram-car	m2	transport-ground	tram car			0	0
+cog-railway	m2	transport-ground	mountain railway			0	0
 bus	m2	transport-ground	bus	bus	bus	4	1
 trolleybus	m2	transport-ground	trolleybus			0	0
 minibus	m2	transport-ground	minibus	van		0	0
 ambulance	m2	transport-ground	ambulance	ambulance		0	0
-fire-engine	m2	transport-ground	fire engine			0	0
+fire-truck	m2	transport-ground	fire engine			0	0
 police-car	m2	transport-ground	police car			1	0
 taxi	m2	transport-ground	taxi			1	0
 car	m2	transport-ground	automobile	car	car	186	17
 suv	m2	transport-ground	sport utility vehicle			0	0
 pickup-truck	m2	transport-ground	pickup truck			0	0
 delivery-truck	m2	transport-ground	delivery truck	truck		0	1
-lorry	m2	transport-ground	articulated lorry			0	0
+semi-truck	m2	transport-ground	articulated lorry			0	0
 tractor	m2	transport-ground	tractor	tractor		0	0
-racing-car	m2	transport-ground	racing car			0	0
+race-car	m2	transport-ground	racing car			0	0
 motorcycle	m2	transport-ground	motorcycle	motorbike	motorcycle	1	0
-motor-scooter	m2	transport-ground	motor scooter	moped	moped	1	0
-wheelchair	m2	transport-ground	manual wheelchair		wheelchair	1	0
+scooter	m2	transport-ground	motor scooter	moped	moped	1	0
+wheelchair	m2	transport-ground	manual wheelchair		wheelchair	1	14
 auto-rickshaw	m2	transport-ground	auto rickshaw			0	0
 bicycle	m2	transport-ground	bicycle	bike	bicycle	4	1
 kick-scooter	m2	transport-ground	kick scooter	scooter	scooter	0	0
 skateboard	m2	transport-ground	skateboard		skateboard	1	0
 roller-skate	m2	transport-ground	roller skate			0	0
 bus-stop	m2	transport-ground	bus stop			0	0
-motorway	m2	transport-ground	motorway	road		0	0
-railway-track	m2	transport-ground	railway track	train-track		0	0
+highway	m2	transport-ground	motorway	road		0	0
+railroad-track	m2	transport-ground	railway track	train-track		0	0
 oil-drum	m2	transport-ground	oil drum	barrel		0	0
-fuel-pump	m2	transport-ground	fuel pump	fuel	fuelpump	14	1
+gas-pump	m2	transport-ground	fuel pump	fuel	fuelpump	14	1
 wheel	m2	transport-ground	wheel		tire	0	1
-police-car-light	m2	transport-ground	police car light	siren		1	0
+police-light	m2	transport-ground	police car light	siren		1	0
 traffic-light	m2	transport-ground	vertical traffic light			1	0
 stop-sign	m2	transport-ground	stop sign			0	0
-construction	m2	transport-ground	construction	construction		0	0
+barricade	m2	transport-ground	construction	construction		0	0
 lighthouse	m2	transport-water	lighthouse	lighthouse		0	0
 anchor	m2	transport-water	anchor	anchor		0	0
-ring-buoy	m2	transport-water	ring buoy	life-buoy	lifepreserver	1	0
+life-ring	m2	transport-water	ring buoy	life-buoy	lifepreserver	1	0
 sailboat	m2	transport-water	sailboat	sailboat	sailboat	3	0
 canoe	m2	transport-water	canoe	kayak		0	0
 speedboat	m2	transport-water	speedboat			0	0
-passenger-ship	m2	transport-water	passenger ship			0	0
+cruise-ship	m2	transport-water	passenger ship			0	0
 ferry	m2	transport-water	ferry		ferry	1	0
-motor-boat	m2	transport-water	motor boat			0	0
+motorboat	m2	transport-water	motor boat			0	0
 ship	m2	transport-water	ship	ship		0	2
 airplane	m2	transport-air	airplane	plane	airplane	18	2
 small-airplane	m2	transport-air	small airplane			0	0
@@ -672,22 +633,22 @@ parachute	m2	transport-air	parachute			0	0
 seat	m2	transport-air	seat			0	0
 helicopter	m2	transport-air	helicopter	helicopter		0	0
 suspension-railway	m2	transport-air	suspension railway			0	0
-mountain-cableway	m2	transport-air	mountain cableway		cablecar	1	0
-aerial-tramway	m2	transport-air	aerial tramway			0	0
+gondola	m2	transport-air	mountain cableway		cablecar	1	0
+cable-car	m2	transport-air	aerial tramway			0	0
 satellite	m2	transport-air	satellite	satellite		0	1
-flying-saucer	m2	transport-air	flying saucer			0	0
+ufo	m2	transport-air	flying saucer			0	0
 bellhop-bell	m2	hotel	bellhop bell	concierge-bell		0	0
 luggage	m2	hotel	luggage	luggage	suitcase	17	0
 alarm-clock	m2	time	alarm clock	alarm-clock		4	0
 timer	m2	time	timer clock	timer	timer	4	1
 mantel-clock	m2	time	mantelpiece clock		deskclock	1	0
 thermometer	m2	sky & weather	thermometer	thermometer	medical.thermometer; thermometer	20	8
-ringed-planet	m2	sky & weather	ringed planet			0	0
+planet	m2	sky & weather	ringed planet			0	0
 shooting-star	m2	sky & weather	shooting star			0	0
 milky-way	m2	sky & weather	milky way			0	0
 tornado	m2	sky & weather	tornado	tornado	tornado	2	0
 fog	m2	sky & weather	fog			0	0
-wind-face	m2	sky & weather	wind face			0	0
+wind	m2	sky & weather	wind face	wind	wind	5	2
 cyclone	m2	sky & weather	cyclone		hurricane	5	0
 rainbow	m2	sky & weather	rainbow	rainbow	rainbow	0	0
 umbrella	m2	sky & weather	umbrella	umbrella	umbrella	13	0
@@ -696,7 +657,7 @@ snowflake	m2	sky & weather	snowflake	snowflake	snowflake	6	0
 snowman	m2	sky & weather	snowman without snow			1	0
 comet	m2	sky & weather	comet			0	0
 meteor	m2	sky & weather	meteor			0	0
-droplet	m2	sky & weather	droplet	droplet	drop	16	0
+droplet	m2	sky & weather	droplet	droplet	drop	17	0
 water-wave	m2	sky & weather	water wave			0	0
 jack-o-lantern	m2	event	jack-o-lantern			0	0
 christmas-tree	m2	event	Christmas tree			0	0
@@ -707,17 +668,16 @@ balloon	m2	event	balloon	balloon	balloon	3	0
 party-popper	m2	event	party popper	party-popper	party.popper	1	0
 confetti-ball	m2	event	confetti ball			0	0
 tanabata-tree	m2	event	tanabata tree			0	0
-pine-decoration	m2	event	pine decoration			0	0
-japanese-dolls	m2	event	Japanese dolls			0	0
+kadomatsu	m2	event	pine decoration			0	0
+hina-dolls	m2	event	Japanese dolls			0	0
 carp-streamer	m2	event	carp streamer			0	0
 wind-chime	m2	event	wind chime			0	0
-moon-viewing-ceremony	m2	event	moon viewing ceremony			0	0
+tsukimi	m2	event	moon viewing ceremony			0	0
 red-envelope	m2	event	red envelope			0	0
 ribbon	m2	event	ribbon	ribbon		0	0
-wrapped-gift	m2	event	wrapped gift	gift	gift	3	0
-reminder-ribbon	m2	event	reminder ribbon			0	0
-admission-tickets	m2	event	admission tickets			0	0
-ticket	m2	event	ticket	ticket	ticket	10	1
+gift	m2	event	wrapped gift	gift	gift	3	0
+awareness-ribbon	m2	event	reminder ribbon			0	0
+ticket	m2	event	ticket	ticket	ticket	11	1
 military-medal	m2	award-medal	military medal			0	0
 trophy	m2	award-medal	trophy	trophy	trophy	3	0
 sports-medal	m2	award-medal	sports medal	medal	medal	3	0
@@ -728,51 +688,51 @@ softball	m2	sport	softball			0	0
 basketball	m2	sport	basketball		basketball	3	0
 volleyball	m2	sport	volleyball	volleyball	volleyball	3	0
 american-football	m2	sport	american football		american.football; football	10	0
-rugby-football	m2	sport	rugby football	rugby-ball	rugbyball	3	0
-tennis	m2	sport	tennis		tennisball	3	0
+rugby-ball	m2	sport	rugby football	rugby-ball	rugbyball	3	0
+tennis-ball	m2	sport	tennis		tennisball	3	0
 flying-disc	m2	sport	flying disc			0	0
-bowling	m2	sport	bowling			0	0
-cricket-game	m2	sport	cricket game		cricket.ball	3	0
-field-hockey	m2	sport	field hockey			0	0
-ice-hockey	m2	sport	ice hockey		hockey.puck	3	0
-lacrosse	m2	sport	lacrosse			0	0
-ping-pong	m2	sport	ping pong			0	0
-badminton	m2	sport	badminton			0	0
+bowling-pins	m2	sport	bowling			0	0
+cricket-bat	m2	sport	cricket game		cricket.ball	3	0
+hockey-stick	m2	sport	field hockey	hockey-stick		0	0
+hockey-puck	m2	sport	ice hockey		hockey.puck	3	0
+lacrosse-stick	m2	sport	lacrosse			0	0
+paddle	m2	sport	ping pong			0	0
+shuttlecock	m2	sport	badminton			0	0
 boxing-glove	m2	sport	boxing glove	boxing-glove		0	0
-martial-arts-uniform	m2	sport	martial arts uniform			0	0
+gi	m2	sport	martial arts uniform			0	0
 goal-net	m2	sport	goal net			0	0
-flag-in-hole	m2	sport	flag in hole			0	0
+golf-flag	m2	sport	flag in hole			0	0
 ice-skate	m2	sport	ice skate			0	0
-fishing-pole	m2	sport	fishing pole	fishing-rod		0	0
+fishing-rod	m2	sport	fishing pole	fishing-rod		0	0
 diving-mask	m2	sport	diving mask			0	0
-running-shirt	m2	sport	running shirt			0	0
+jersey	m2	sport	running shirt			0	0
 skis	m2	sport	skis		skis	1	0
 sled	m2	sport	sled			0	0
 curling-stone	m2	sport	curling stone			0	0
 yo-yo	m2	game	yo-yo			0	0
 kite	m2	game	kite			0	0
 water-pistol	m2	game	water pistol			0	0
-pool-8-ball	m2	game	pool 8 ball			0	0
+eight-ball	m2	game	pool 8 ball			0	0
 crystal-ball	m2	game	crystal ball			0	0
 joystick	m2	game	joystick	joystick		0	0
 slot-machine	m2	game	slot machine			0	0
-game-die	m2	game	game die			0	0
+die	m2	game	game die		dice	20	0
 teddy-bear	m2	game	teddy bear		teddybear	1	0
 pinata	m2	game	piñata			0	0
-mirror-ball	m2	game	mirror ball			0	0
-nesting-dolls	m2	game	nesting dolls			0	0
-spade-suit	m2	game	spade suit	spade	suit.spade	1	0
+disco-ball	m2	game	mirror ball			0	0
+nesting-doll	m2	game	nesting dolls			0	0
+spade	m2	game	spade suit	spade	suit.spade	1	0
 diamond-suit	m2	game	diamond suit		suit.diamond	1	0
-club-suit	m2	game	club suit	club	suit.club	1	0
-chess-pawn	m2	game	chess pawn	chess-pawn		0	0
+club	m2	game	club suit	club	suit.club	1	0
+pawn	m2	game	chess pawn	chess-pawn		0	0
 joker	m2	game	joker			0	0
-mahjong-red-dragon	m2	game	mahjong red dragon			0	0
-flower-playing-cards	m2	game	flower playing cards			0	0
-performing-arts	m2	arts & crafts	performing arts	drama	theatermasks	3	0
-framed-picture	m2	arts & crafts	framed picture			0	0
-artist-palette	m2	arts & crafts	artist palette	palette	paintpalette	1	0
+mahjong-tile	m2	game	mahjong red dragon			0	0
+hanafuda	m2	game	flower playing cards			0	0
+theater-masks	m2	arts & crafts	performing arts	drama	theatermasks	3	0
+picture-frame	m2	arts & crafts	framed picture			0	0
+palette	m2	arts & crafts	artist palette	palette	paintpalette	1	0
 spool	m2	arts & crafts	thread	spool		0	0
-sewing-needle	m2	arts & crafts	sewing needle			0	0
+needle	m2	arts & crafts	sewing needle			0	0
 yarn	m2	arts & crafts	yarn			0	0
 knot	m2	arts & crafts	knot			0	0
 glasses	m2	clothing	glasses	glasses	eyeglasses	1	0
@@ -789,42 +749,42 @@ socks	m2	clothing	socks			0	0
 dress	m2	clothing	dress			0	0
 kimono	m2	clothing	kimono			0	0
 sari	m2	clothing	sari			0	0
-one-piece-swimsuit	m2	clothing	one-piece swimsuit			0	0
+swimsuit	m2	clothing	one-piece swimsuit			0	0
 briefs	m2	clothing	briefs			0	0
 shorts	m2	clothing	shorts			0	0
 bikini	m2	clothing	bikini			0	0
-womans-clothes	m2	clothing	woman’s clothes			0	0
-folding-hand-fan	m2	clothing	folding hand fan			0	0
+blouse	m2	clothing	woman’s clothes			0	0
+hand-fan	m2	clothing	folding hand fan			0	0
 purse	m2	clothing	purse			0	0
 handbag	m2	clothing	handbag	handbag	handbag	5	0
-clutch-bag	m2	clothing	clutch bag			0	0
-shopping-bags	m2	clothing	shopping bags	shopping-bag	bag	3	8
+clutch	m2	clothing	clutch bag			0	0
+shopping-bag	m2	clothing	shopping bags	shopping-bag	bag	3	8
 backpack	m2	clothing	backpack	backpack	backpack	5	0
-thong-sandal	m2	clothing	thong sandal			0	0
-mans-shoe	m2	clothing	man’s shoe			0	0
-running-shoe	m2	clothing	running shoe	sport-shoe	shoe	12	0
+flip-flop	m2	clothing	thong sandal			0	0
+dress-shoe	m2	clothing	man’s shoe			0	0
+sneaker	m2	clothing	running shoe	sport-shoe	shoe	12	0
 hiking-boot	m2	clothing	hiking boot			0	0
 flat-shoe	m2	clothing	flat shoe			0	0
-high-heeled-shoe	m2	clothing	high-heeled shoe			0	0
-womans-sandal	m2	clothing	woman’s sandal			0	0
-ballet-shoes	m2	clothing	ballet shoes			0	0
-womans-boot	m2	clothing	woman’s boot			0	0
+high-heel	m2	clothing	high-heeled shoe			0	0
+sandal	m2	clothing	woman’s sandal			0	0
+ballet-shoe	m2	clothing	ballet shoes			0	0
+boot	m2	clothing	woman’s boot			0	0
 hair-pick	m2	clothing	hair pick			0	0
-crown	m2	clothing	crown	crown	crown	1	0
-womans-hat	m2	clothing	woman’s hat		hat.widebrim	1	0
+crown	m2	clothing	crown	crown	crown	1	3
+sun-hat	m2	clothing	woman’s hat		hat.widebrim	1	0
 top-hat	m2	clothing	top hat			0	0
 graduation-cap	m2	clothing	graduation cap	graduation-cap	graduationcap	3	0
-billed-cap	m2	clothing	billed cap	cap	hat.cap	1	0
-military-helmet	m2	clothing	military helmet			0	0
-rescue-workers-helmet	m2	clothing	rescue worker’s helmet	hard-hat		0	0
+baseball-cap	m2	clothing	billed cap	cap	hat.cap	1	0
+helmet	m2	clothing	military helmet		helmet	1	0
+rescue-helmet	m2	clothing	rescue worker’s helmet	hard-hat		0	0
 prayer-beads	m2	clothing	prayer beads			0	0
 lipstick	m2	clothing	lipstick			0	0
 ring	m2	clothing	ring		ring	2	0
 gem	m2	clothing	gem stone	gem		0	0
 loudspeaker	m2	sound	loudspeaker			0	0
 postal-horn	m2	sound	postal horn			0	0
-musical-score	m2	music	musical score			0	0
-level-slider	m2	music	level slider			0	0
+sheet-music	m2	music	musical score			0	0
+fader	m2	music	level slider			0	0
 control-knobs	m2	music	control knobs			0	0
 radio	m2	music	radio	radio	radio	2	2
 saxophone	m2	musical-instrument	saxophone			0	0
@@ -832,38 +792,35 @@ trumpet	m2	musical-instrument	trumpet			0	0
 trombone	m2	musical-instrument	trombone			0	0
 accordion	m2	musical-instrument	accordion			0	0
 guitar	m2	musical-instrument	guitar	guitar	guitars	1	1
-musical-keyboard	m2	musical-instrument	musical keyboard	piano	pianokeys	1	0
+piano	m2	musical-instrument	musical keyboard	piano	pianokeys	1	0
 violin	m2	musical-instrument	violin			0	0
 banjo	m2	musical-instrument	banjo			0	0
 drum	m2	musical-instrument	drum	drum		0	0
-long-drum	m2	musical-instrument	long drum			0	0
+conga	m2	musical-instrument	long drum			0	0
 maracas	m2	musical-instrument	maracas			0	0
 flute	m2	musical-instrument	flute			0	0
 harp	m2	musical-instrument	harp			0	0
 telephone	m2	phone	telephone			0	0
 pager	m2	phone	pager			0	0
-fax-machine	m2	phone	fax machine		faxmachine	1	0
+fax	m2	phone	fax machine		faxmachine	1	0
 trackball	m2	computer	trackball			0	0
-computer-disk	m2	computer	computer disk			0	0
-floppy-disk	m2	computer	floppy disk	save		3	2
-optical-disk	m2	computer	optical disk	disc	opticaldisc	3	1
-dvd	m2	computer	dvd			0	0
+minidisc	m2	computer	computer disk			0	0
+floppy	m2	computer	floppy disk	save		3	2
+disc	m2	computer	optical disk	disc	opticaldisc	4	1
 abacus	m2	computer	abacus			0	0
 movie-camera	m2	light & video	movie camera			0	0
-film-frames	m2	light & video	film frames	film	film	5	0
-film-projector	m2	light & video	film projector	projector	videoprojector	1	0
+film-strip	m2	light & video	film frames	film	film	5	0
+projector	m2	light & video	film projector	projector	videoprojector	1	0
 television	m2	light & video	television	tv	tv	8	7
-video-camera	m2	light & video	video camera	video	video	18	17
+camcorder	m2	light & video	video camera	video	video	18	17
 videocassette	m2	light & video	videocassette	videotape		0	0
 candle	m2	light & video	candle			0	0
 flashlight	m2	light & video	flashlight	flashlight		10	0
-red-paper-lantern	m2	light & video	red paper lantern			0	0
-diya-lamp	m2	light & video	diya lamp			0	0
-books	m2	book-paper	books			4	0
+paper-lantern	m2	light & video	red paper lantern			0	0
+diya	m2	light & video	diya lamp			0	0
 ledger	m2	book-paper	ledger			0	0
 scroll	m2	book-paper	scroll	scroll	scroll	1	1
-newspaper	m2	book-paper	newspaper	newspaper	newspaper	3	0
-rolled-up-newspaper	m2	book-paper	rolled-up newspaper			0	0
+newspaper	m2	book-paper	newspaper	newspaper	newspaper	4	0
 bookmark-tabs	m2	book-paper	bookmark tabs			0	0
 bookmark	m2	book-paper	bookmark	bookmark	bookmark	13	0
 tag	m2	book-paper	label	tag	tag	10	0
@@ -871,13 +828,13 @@ money-bag	m2	money	money bag			0	0
 treasure-chest	m2	money	treasure chest			0	0
 banknote	m2	money	dollar banknote	banknote	banknote	7	2
 receipt	m2	money	receipt	receipt	receipt	1	9
-outbox-tray	m2	mail	outbox tray			0	0
-inbox-tray	m2	mail	inbox tray	inbox	tray	7	6
+outbox	m2	mail	outbox tray			0	0
+inbox	m2	mail	inbox tray	inbox	tray	7	6
 mailbox	m2	mail	closed mailbox with raised flag	mailbox		3	0
 postbox	m2	mail	postbox			0	0
-ballot-box-with-ballot	m2	mail	ballot box with ballot			0	0
+ballot-box	m2	mail	ballot box with ballot			0	0
 pencil	m2	writing	pencil	pencil	pencil	9	15
-black-nib	m2	writing	black nib			0	0
+nib	m2	writing	black nib			0	0
 fountain-pen	m2	writing	fountain pen			0	0
 pen	m2	writing	pen	pen		3	1
 paintbrush	m2	writing	paintbrush	paintbrush	paintbrush	6	0
@@ -885,32 +842,31 @@ crayon	m2	writing	crayon			0	0
 memo	m2	writing	memo			0	0
 eraser	m2	writing	eraser	eraser	eraser	7	2
 briefcase	m2	office	briefcase	briefcase	briefcase	6	3
-card-index-dividers	m2	office	card index dividers			0	0
+index-dividers	m2	office	card index dividers			0	0
 card-index	m2	office	card index			0	0
 pushpin	m2	office	pushpin	pin		1	0
 paperclip	m2	office	paperclip	paperclip	paperclip	2	1
 linked-paperclips	m2	office	linked paperclips			0	0
-straight-ruler	m2	office	straight ruler	ruler	ruler	1	1
-triangular-ruler	m2	office	triangular ruler			0	0
+ruler	m2	office	straight ruler	ruler	ruler	1	1
+set-square	m2	office	triangular ruler			0	0
 scissors	m2	office	scissors	scissors	scissors	5	1
-card-file-box	m2	office	card file box			0	0
+file-box	m2	office	card file box			0	0
 file-cabinet	m2	office	file cabinet		cabinet	1	0
-net-with-handle	m2	tool	net with handle			0	0
+net	m2	tool	net with handle			0	0
 axe	m2	tool	axe	axe		0	0
 pick	m2	tool	pick	pickaxe		0	0
 dagger	m2	tool	dagger			0	0
-crossed-swords	m2	tool	crossed swords	swords		0	0
+sword	m2	tool	crossed swords	swords; sword		0	0
 bomb	m2	tool	bomb	bomb		0	0
 boomerang	m2	tool	boomerang			0	0
-bow-and-arrow	m2	tool	bow and arrow	bow-arrow		0	0
-carpentry-saw	m2	tool	carpentry saw			0	0
+bow	m2	tool	bow and arrow	bow-arrow		0	0
+saw	m2	tool	carpentry saw			0	0
 screwdriver	m2	tool	screwdriver	screwdriver	screwdriver	1	0
-nut-and-bolt	m2	tool	nut and bolt			0	0
+hex-bolt	m2	tool	nut and bolt			0	0
 clamp	m2	tool	clamp			0	0
 balance-scale	m2	tool	balance scale	scale		0	1
-white-cane	m2	tool	white cane			0	0
-broken-chain	m2	tool	broken chain			0	0
-chains	m2	tool	chains			0	0
+white-cane	m2	tool	white cane			0	6
+chain	m2	tool	chains			1	0
 hook	m2	tool	hook			0	0
 toolbox	m2	tool	toolbox	toolbox		0	0
 magnet	m2	tool	magnet	magnet		0	0
@@ -922,11 +878,10 @@ petri-dish	m2	science	petri dish			0	0
 dna	m2	science	dna	dna		1	0
 microscope	m2	science	microscope	microscope		0	0
 telescope	m2	science	telescope	telescope		0	0
-dish	m2	science	satellite antenna			0	0
+satellite-dish	m2	science	satellite antenna			0	0
 syringe	m2	medical	syringe	syringe	syringe	1	0
-drop-of-blood	m2	medical	drop of blood			0	0
 pill	m2	medical	pill	pill; tablets	pill	7	1
-adhesive-bandage	m2	medical	adhesive bandage	bandage	bandage	1	0
+bandage	m2	medical	adhesive bandage	bandage	bandage	1	0
 crutch	m2	medical	crutch			0	0
 stethoscope	m2	medical	stethoscope	stethoscope	stethoscope	2	0
 x-ray	m2	medical	x-ray			0	0
@@ -934,20 +889,19 @@ door	m2	household	door	door-closed		19	3
 elevator	m2	household	elevator	elevator		0	0
 mirror	m2	household	mirror			0	0
 window-pane	m2	household	window			12	0
-bed	m2	household	bed	bed	bed.double	4	3
-couch-and-lamp	m2	household	couch and lamp			0	0
+bed	m2	household	bed	bed	bed.double	4	4
 chair	m2	household	chair		chair	3	0
 toilet	m2	household	toilet	toilet	toilet	3	0
 plunger	m2	household	plunger			0	0
 shower	m2	household	shower		shower	5	0
-bathtub	m2	household	bathtub	bath	bathtub	1	0
-mouse-trap	m2	household	mouse trap			0	0
+bathtub	m2	household	bathtub	bath	bathtub	1	1
+mousetrap	m2	household	mouse trap			0	0
 razor	m2	household	razor			0	0
-lotion-bottle	m2	household	lotion bottle	tube-lotion		0	0
+lotion	m2	household	lotion bottle	tube-lotion		0	0
 safety-pin	m2	household	safety pin			0	0
 broom	m2	household	broom	broom		0	1
 basket	m2	household	basket		basket	1	0
-roll-of-paper	m2	household	roll of paper			0	0
+toilet-paper	m2	household	roll of paper			0	0
 bucket	m2	household	bucket			0	0
 soap	m2	household	soap			0	0
 bubbles	m2	household	bubbles	bubbles		0	0
@@ -957,20 +911,20 @@ fire-extinguisher	m2	household	fire extinguisher	fire-extinguisher	fire.extingui
 cigarette	m2	other-object	cigarette	cigarette		1	1
 coffin	m2	other-object	coffin			0	0
 headstone	m2	other-object	headstone	tombstone		0	0
-funeral-urn	m2	other-object	funeral urn			0	0
-nazar-amulet	m2	other-object	nazar amulet			0	0
+urn	m2	other-object	funeral urn			0	0
+nazar	m2	other-object	nazar amulet			0	0
 hamsa	m2	other-object	hamsa			0	0
 moai	m2	other-object	moai			0	0
 placard	m2	other-object	placard			0	0
-identification-card	m2	other-object	identification card	id-card	lanyardcard	1	1
-atm-sign	m2	transport-sign	ATM sign			0	0
-litter-in-bin-sign	m2	transport-sign	litter in bin sign			0	0
+id-card	m2	other-object	identification card	id-card	lanyardcard	1	1
+atm	m2	transport-sign	ATM sign			0	0
+litter-sign	m2	transport-sign	litter in bin sign			0	0
 potable-water	m2	transport-sign	potable water			0	1
-mens-room	m2	transport-sign	men’s room			0	0
-womens-room	m2	transport-sign	women’s room			0	0
+men-sign	m2	transport-sign	men’s room			0	0
+women-sign	m2	transport-sign	women’s room			0	0
 restroom	m2	transport-sign	restroom			0	0
-baby-symbol	m2	transport-sign	baby symbol			0	0
-water-closet	m2	transport-sign	water closet			0	0
+baby-sign	m2	transport-sign	baby symbol			0	0
+wc	m2	transport-sign	water closet			0	0
 passport-control	m2	transport-sign	passport control			0	0
 customs	m2	transport-sign	customs			0	0
 baggage-claim	m2	transport-sign	baggage claim	baggage-claim		0	0
@@ -978,23 +932,23 @@ left-luggage	m2	transport-sign	left luggage			0	0
 children-crossing	m2	warning	children crossing			0	0
 no-entry	m2	warning	no entry		wrongwaysign	1	0
 prohibited	m2	warning	prohibited	ban	nosign	2	3
-no-one-under-eighteen	m2	warning	no one under eighteen			0	0
+eighteen-plus	m2	warning	no one under eighteen			0	0
 radioactive	m2	warning	radioactive	radiation		0	0
 biohazard	m2	warning	biohazard	biohazard		0	0
 turn-arrow	m2	arrow	right arrow curving left			62	0
 refresh	m2	arrow	clockwise vertical arrows	refresh-cw	arrow.2.circlepath; arrow.circlepath; arrow.clockwise; arrow.counterclockwise; arrow.triangle.2.circlepath; arrow.trianglehead.2.clockwise; arrow.trianglehead.2.counterclockwise; arrow.trianglehead.clockwise; arrow.trianglehead.counterclockwise	44	0
-place-of-worship	m2	religion	place of worship			0	0
-atom-symbol	m2	religion	atom symbol			0	0
+worship-sign	m2	religion	place of worship			0	0
+atom	m2	religion	atom symbol	atom	atom	0	0
 om	m2	religion	om			0	0
-star-of-david	m2	religion	star of David			0	0
-wheel-of-dharma	m2	religion	wheel of dharma			0	0
+magen-david	m2	religion	star of David			0	0
+dharma-wheel	m2	religion	wheel of dharma			0	0
 yin-yang	m2	religion	yin yang			0	0
 latin-cross	m2	religion	latin cross			0	0
 orthodox-cross	m2	religion	orthodox cross			0	0
-star-and-crescent	m2	religion	star and crescent			0	0
-peace-symbol	m2	religion	peace symbol		peacesign	0	0
+crescent-star	m2	religion	star and crescent			0	0
+peace-sign	m2	religion	peace symbol		peacesign	0	0
 menorah	m2	religion	menorah			0	0
-dotted-six-pointed-star	m2	religion	dotted six-pointed star			0	0
+hexagram	m2	religion	dotted six-pointed star			0	0
 khanda	m2	religion	khanda			0	0
 aries	m2	zodiac	Aries	zodiac-aries		0	0
 taurus	m2	zodiac	Taurus	zodiac-taurus		0	0
@@ -1019,11 +973,11 @@ record	m2	av-symbol	record button			2	0
 eject	m2	av-symbol	eject button	eject	eject	3	0
 cinema	m2	av-symbol	cinema	cinema		0	0
 brightness	m2	av-symbol	dim button			1	0
-antenna-bars	m2	av-symbol	antenna bars	signal	cellularbars	6	1
+signal-bars	m2	av-symbol	antenna bars	signal	cellularbars	6	1
 wireless	m2	av-symbol	wireless	wifi	wifi	13	6
 female-sign	m2	gender	female sign	venus		0	1
 male-sign	m2	gender	male sign	mars		0	1
-transgender-symbol	m2	gender	transgender symbol	transgender		0	0
+transgender-sign	m2	gender	transgender symbol	transgender		0	0
 multiply	m2	math	multiply		multiply	4	0
 minus	m2	math	minus	minus	minus	38	0
 divide	m2	math	divide	divide	divide	6	0
@@ -1033,28 +987,25 @@ wavy-dash	m2	punctuation	wavy dash			0	0
 currency-exchange	m2	currency	currency exchange			0	0
 dollar	m2	currency	heavy dollar sign	dollar-sign	dollarsign	16	0
 medical-symbol	m2	other-symbol	medical symbol		staroflife	5	0
-recycling-symbol	m2	other-symbol	recycling symbol	recycle		0	0
+recycling	m2	other-symbol	recycling symbol	recycle		0	0
 fleur-de-lis	m2	other-symbol	fleur-de-lis			0	0
-trident-emblem	m2	other-symbol	trident emblem			0	0
+trident	m2	other-symbol	trident emblem			0	0
 name-badge	m2	other-symbol	name badge			0	0
-japanese-symbol-for-beginner	m2	other-symbol	Japanese symbol for beginner			0	0
+beginner-mark	m2	other-symbol	Japanese symbol for beginner			0	0
 circle	m2	other-symbol		circle	circle	95	16
 curly-loop	m2	other-symbol	curly loop			1	0
-part-alternation-mark	m2	other-symbol	part alternation mark			0	0
-eight-spoked-asterisk	m2	other-symbol	eight-spoked asterisk			0	0
-eight-pointed-star	m2	other-symbol	eight-pointed star			0	0
-sparkle-sign	m2	other-symbol	sparkle			0	0
+alternation-mark	m2	other-symbol	part alternation mark			0	0
+asterisk	m2	other-symbol	eight-spoked asterisk	asterisk	asterisk	3	0
 copyright	m2	other-symbol	copyright			0	0
 registered	m2	other-symbol	registered			0	0
-trade-mark	m2	other-symbol	trade mark			0	0
+trademark	m2	other-symbol	trade mark			0	0
 splatter	m2	other-symbol	splatter			0	0
-diamond-with-a-dot	m2	geometric	diamond with a dot			0	0
-chequered-flag	m2	flag	chequered flag			0	0
-person-with-headscarf	m2	person-role				1	0
+checkered-flag	m2	flag	chequered flag			0	0
+headscarf	m2	person-role				1	0
 dancer	m2	person-activity				2	0
 keycap	m2	keycap				13	0
 square	m2	geometric		square	square; squareshape	165	19
-diamond	m2	geometric		diamond	diamond; rhombus	13	0
+diamond	m2	geometric		diamond	diamond; rhombus	14	0
 triangle	m2	geometric		triangle	triangle; triangleshape	76	0
 activity	m3			activity		1	0
 ad	m3			ad		0	0
@@ -1068,11 +1019,9 @@ anvil	m3			anvil		0	0
 aperture	m3			aperture		0	0
 armchair	m3			armchair		0	0
 currency	m3			currency		659	0
-asterisk	m3			asterisk	asterisk	3	0
 asterism	m3			asterism		0	0
 astroid	m3			astroid		0	0
 at-sign	m3			at-sign	at	2	2
-atom	m3			atom	atom	0	0
 audio-lines	m3			audio-lines		2	0
 audio-waveform	m3			audio-waveform	waveform	20	14
 award	m3			award		0	0
@@ -1095,11 +1044,9 @@ bottle-wine	m3			bottle-wine		0	0
 bowl-chopsticks	m3			bowl-chopsticks		0	0
 box	m3			box		3	0
 brackets	m3			brackets		0	0
-bridge	m3			bridge		0	0
 brush	m3			brush		0	1
 cable	m3			cable		0	1
 calculator	m3			calculator		0	0
-can	m3			can		0	1
 cannabis	m3			cannabis		1	0
 captions	m3			captions		1	0
 caravan	m3			caravan		0	0
@@ -1153,7 +1100,6 @@ diagram-flow-horizontal	m3			diagram-flow-horizontal		0	0
 diagram-flow-vertical	m3			diagram-flow-vertical		0	0
 diagram-sankey	m3			diagram-sankey		0	0
 diameter	m3			diameter		0	0
-die	m3				dice	20	0
 diff	m3			diff		0	0
 doghouse	m3			doghouse		0	0
 dome	m3			dome		0	0
@@ -1208,7 +1154,6 @@ heater	m3			heater		2	0
 hexagon	m3			hexagon	hexagon	5	0
 highlighter	m3			highlighter	highlighter	0	1
 hiking-stick	m3			hiking-stick		0	0
-hockey-stick	m3			hockey-stick		0	0
 hop	m3			hop		1	0
 hot-air-balloon	m3			hot-air-balloon		0	0
 ice-cream-bowl	m3			ice-cream-bowl		0	0
@@ -1260,7 +1205,6 @@ paint-gun	m3			paint-gun		0	0
 paint-roller	m3			paint-roller		0	0
 paper-bag	m3			paper-bag		0	0
 parentheses	m3			parentheses	parentheses	0	0
-park	m3			park		0	0
 parking-meter	m3			parking-meter		0	0
 pc-case	m3			pc-case		0	0
 pentagon	m3			pentagon	pentagon	5	0
@@ -1309,7 +1253,7 @@ slice	m3			slice		0	0
 sliders-horizontal	m3			sliders-horizontal		19	0
 sliders-vertical	m3			sliders-vertical		0	0
 soap-dispenser-droplet	m3			soap-dispenser-droplet		0	0
-couch	m3			sofa	sofa	1	0
+sofa	m3			sofa	sofa	1	1
 solar-panel	m3			solar-panel		0	0
 soup	m3			soup		0	0
 speech	m3			speech		0	0
@@ -1324,7 +1268,6 @@ sticker	m3			sticker		0	0
 sticky-note	m3			sticky-note	note	7	1
 swatch-book	m3			swatch-book		0	0
 switch-camera	m3			switch-camera		0	0
-sword	m3			sword		0	0
 tally	m3					5	0
 theater	m3			theater		0	0
 tic-tac-toe	m3			tic-tac-toe		0	0
@@ -1363,7 +1306,6 @@ waypoints	m3			waypoints		0	0
 webhook	m3			webhook		1	0
 weight	m3			weight	scalemass	1	1
 whistle	m3			whistle		0	0
-wind	m3			wind	wind	5	2
 workflow	m3			workflow		0	0
 zoom-in	m3			zoom-in		0	0
 zoom-out	m3			zoom-out		0	0
@@ -1473,7 +1415,6 @@ hanger	m4	objectsandtools			hanger	0	0
 hearingdevice-and-signal-meter	m4	accessibility,devices,health,human,variable			hearingdevice.and.signal.meter	1	0
 heat-waves	m4	arrows,automotive			heat.waves	3	1
 helm	m4				helm	0	0
-helmet	m4	objectsandtools			helmet	1	0
 hifireceiver	m4	home,objectsandtools			hifireceiver	1	0
 hifispeaker	m4	devices			hifispeaker	5	50
 horn	m4	automotive,objectsandtools			horn	3	0

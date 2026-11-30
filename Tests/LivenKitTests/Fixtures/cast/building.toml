@@ -1,0 +1,7 @@
+# The building is a tall flat-roofed block with its grid of windows, three across and five up, and a door at
+# its foot, the `mark`, and its `lights`, the lit panes of seven of its windows, clear at rest; `lit` shows
+# them, the same seven in every style.
+kind = "Sign"
+more_parts = ["lights"]
+poses = ["lit"]
+own_words = ["lights"]

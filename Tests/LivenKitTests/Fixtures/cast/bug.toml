@@ -1,0 +1,6 @@
+# The bug is a beetle seen from above, its round shell split down its back, a head, six thin legs, all in the
+# `mark`, and two `feelers` jointed where they leave the head; `twitch` flicks the feelers side to side.
+kind = "Sign"
+more_parts = ["feelers"]
+more_gestures = ["twitch"]
+own_words = ["feelers"]

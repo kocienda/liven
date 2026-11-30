@@ -1,0 +1,5 @@
+# The mouse is seen from above, its shell and its cord the `case` and its front the `button`, which `click` presses.
+kind = "Device"
+parts = ["button", "case"]
+gestures = ["click"]
+own_words = ["button"]

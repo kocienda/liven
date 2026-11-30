@@ -1,0 +1,4 @@
+# The magnifier is all `mark`: a large lens in a rim with a glint on its glass, on a stout handle set on a
+# slant; `scan` sweeps it a short way to the side and back.
+kind = "Sign"
+more_gestures = ["scan"]

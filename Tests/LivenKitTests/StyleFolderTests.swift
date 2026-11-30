@@ -15,11 +15,14 @@ final class StyleFolderTests: XCTestCase {
 
     func text(_ url: URL) throws -> String { try String(contentsOf: url, encoding: .utf8) }
 
-    /// The carried cast is the built-in members, each a file of `tooled`'s `props/`.
+    /// The carried cast is the built-in members, each a file of `default`'s `props/` and of `tooled`'s, and the
+    /// built-in names are those files' names, in order.
     func testTheCarriedCastIsItsFiles() throws {
         let props = try styles().appendingPathComponent("tooled/props", isDirectory: true)
         let files = try FileManager.default.contentsOfDirectory(atPath: props.path).sorted()
-        let names = ["adult", "app-tile", "archive", "arrow", "bar-chart", "battery", "bed", "bell", "bolt", "book", "boy", "braces", "brain", "branch", "browser", "bug", "building", "bulb", "bush", "bust", "butterfly", "button", "cactus", "calendar", "camera", "card", "cart", "cat", "chat", "check", "chip", "clapperboard", "clipboard", "clock", "cloud", "clownfish", "code", "coffee", "coin", "controller", "crate", "cross", "crow", "crowd", "cursor", "database", "desk-worker", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "eye", "face", "fern", "file-stack", "fireplace", "flag", "flame", "flamingo", "flower", "folder", "frog", "gal", "gear", "gent", "girl", "globe", "goggles", "grandma", "grandpa", "grass", "hammer", "handset", "headphones", "heart", "horse", "hourglass", "house", "hummingbird", "key", "keyboard", "kid", "lady", "lamp", "laptop", "leaf", "line-chart", "link", "lock", "magnifier", "megaphone", "memory-stick", "menu", "microphone", "moon", "mouse", "mushroom", "music-note", "neighbor", "neighbor-man", "neighbor-woman", "notebook", "notification", "owl", "palm", "paper-plane", "phone", "photo", "pin", "pine", "play", "plug", "plus", "pointing-hand", "potted-plant", "printer", "progress", "puzzle", "question", "rabbit", "relative", "robot", "rocket", "rooster", "rose", "router", "seaweed", "server", "shield", "snake", "sofa", "sparkle", "speaker", "sprout", "star", "stopwatch", "sun", "sunflower", "switch", "table", "tablet", "target", "terminal", "text-field", "thought", "thread", "thumbs-up", "trash", "tree", "tulip", "turtle", "wallaby", "wand", "warning", "watch", "waving-hand", "webcam", "window", "wrench"]
+        let names = try FileManager.default.contentsOfDirectory(atPath: styles().appendingPathComponent("default/props").path)
+            .filter { $0.hasSuffix(".toml") }.map { String($0.dropLast(5)) }.sorted()
+        XCTAssertFalse(names.isEmpty)
         XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
         XCTAssertEqual(BuiltInProps.names, names)
     }

@@ -1,0 +1,8 @@
+# The window, flat from the front: its frame and bar are the `case`, its pane the slot `screen`, and `pulse`
+# swells the whole of it.
+kind = "Device"
+parts = ["case", "content"]
+slots = ["screen"]
+gestures = ["pulse"]
+params = ["stand_in"]
+own_words = ["content"]

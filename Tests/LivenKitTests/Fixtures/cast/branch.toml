@@ -1,0 +1,6 @@
+# The branch is a straight trunk with a node at each end, the `mark`, and one line that leaves it low down and
+# rises to a third node, the `fork`, jointed where it leaves; `grow` draws the fork in to the trunk and out.
+kind = "Sign"
+more_parts = ["fork"]
+more_gestures = ["grow"]
+own_words = ["fork"]

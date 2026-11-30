@@ -1,0 +1,5 @@
+# The bolt is one zigzag, all `mark`, `paint` its paint; `strike` drops it a short way with a quick flash of
+# scale and returns it, inside its box.
+kind = "Sign"
+more_gestures = ["strike"]
+params = ["paint"]

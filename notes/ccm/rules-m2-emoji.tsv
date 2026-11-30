@@ -3,6 +3,7 @@ mobile-phone	=	phone
 mobile-phone-with-arrow	v	phone	receiving a call
 mobile-phone-off	v	phone	off
 no-mobile-phones	c	phone	phone under `prohibited`
+couch-and-lamp	c	sofa	`sofa` beside `lamp`
 vibration-mode	v	phone	gesture: vibrating
 telephone-receiver	=	handset
 desktop-computer	=	desktop
@@ -73,7 +74,6 @@ glowing-star	v	star	glowing
 tropical-fish	=	clownfish
 black-bird	=	crow
 sparkles	=	sparkle
-sparkle	=	sparkle-sign
 check-mark	=	check
 check-mark-button	v	check	on a tile
 check-box-with-check	v	check	in a box
@@ -146,10 +146,10 @@ running	v	adult	pose: running
 standing	v	adult	pose: standing
 kneeling	v	adult	pose: kneeling
 dancing	=	dancer
-prince	v	person-with-crown	as a man
-princess	v	person-with-crown	as a woman
-mrs-claus	v	santa-claus	as a woman
-mx-claus	v	santa-claus	as neither
+prince	v	crown	a person wearing `crown`; as a man
+princess	v	crown	a person wearing `crown`; as a woman
+mrs-claus	v	santa	as a woman
+mx-claus	v	santa	as neither
 merman	v	merperson	as a man
 mermaid	v	merperson	as a woman
 pregnant-woman	=	pregnant-person
@@ -188,7 +188,7 @@ top-arrow	v	arrow	up, with the word TOP
 gem-stone	=	gem
 label	=	tag
 television	=	television
-satellite-antenna	=	dish
+satellite-antenna	=	satellite-dish
 zzz	=	zzz
 hundred-points	=	hundred
 kangaroo	=	kangaroo
@@ -210,7 +210,7 @@ green-apple	v	apple	color
 cooking	=	frying-pan
 automobile	=	car
 sport-utility-vehicle	=	suv
-articulated-lorry	=	lorry
+articulated-lorry	=	semi-truck
 bicycle	=	bicycle
 no-bicycles	c	bicycle	`bicycle` under `prohibited`
 no-smoking	c	cigarette	`cigarette` under `prohibited`
@@ -219,9 +219,9 @@ no-pedestrians	c	prohibited	a walker under `prohibited`
 non-potable-water	c	potable-water	`potable-water` under `prohibited`
 manual-wheelchair	=	wheelchair
 motorized-wheelchair	v	wheelchair	motorized
-person-in-manual-wheelchair	=	wheelchair-user
-person-in-motorized-wheelchair	v	wheelchair-user	motorized
-wheelchair-symbol	v	wheelchair-user	as the access sign
+person-in-manual-wheelchair	c	wheelchair	a person in `wheelchair`
+person-in-motorized-wheelchair	v	wheelchair	a person in `wheelchair`; motorized
+wheelchair-symbol	v	wheelchair	a person in `wheelchair`; as the access sign
 umbrella-with-rain-drops	v	umbrella	in rain
 closed-umbrella	v	umbrella	pose: closed
 umbrella-on-ground	=	beach-umbrella
@@ -256,7 +256,7 @@ open-mailbox-with-lowered-flag	v	mailbox	open, flag down
 horizontal-traffic-light	v	traffic-light	on its side
 vertical-traffic-light	=	traffic-light
 two-hump-camel	v	camel	two humps
-front-facing-baby-chick	v	baby-chick	facing us
+front-facing-baby-chick	v	chick	facing us
 high-speed-train	=	bullet-train
 bullet-train	v	bullet-train	rounder nose
 fast-forward-button	=	fast-forward
@@ -279,7 +279,6 @@ red-triangle-pointed-up	=	triangle
 airplane-departure	v	airplane	taking off
 airplane-arrival	v	airplane	landing
 small-airplane	=	small-airplane
-books	=	books
 eyes	v	eye	a pair
 spouting-whale	v	whale	spouting
 monarch-butterfly	v	butterfly	monarch's markings
@@ -295,3 +294,276 @@ baguette-bread	=	baguette
 cheese-wedge	=	cheese
 ear-of-corn	=	corn
 soccer-ball	=	soccer-ball
+kiwi-fruit	=	kiwi
+hot-pepper	=	chili
+leafy-green	=	lettuce
+ginger-root	=	ginger
+root-vegetable	=	radish	the emoji draws a radish
+meat-on-bone	=	shank
+poultry-leg	=	drumstick
+cut-of-meat	=	steak
+french-fries	=	fries
+stuffed-flatbread	=	gyro
+shallow-pan-of-food	=	paella
+pot-of-food	=	stew
+bowl-with-spoon	=	bowl
+green-salad	=	salad
+canned-food	=	can	takes in m3's `can`, the same thing
+bento-box	=	bento
+cooked-rice	=	rice
+curry-rice	=	curry
+steaming-bowl	=	ramen
+roasted-sweet-potato	=	sweet-potato	`sweet` parts it from `potato`
+fried-shrimp	=	tempura	`shrimp` is the animal
+fish-cake-with-swirl	=	fish-cake
+moon-cake	=	mooncake
+soft-ice-cream	=	soft-serve	a cone, not the cup of `ice-cream`
+birthday-cake	=	cake
+glass-of-milk	=	milk
+teacup-without-handle	=	teacup
+bottle-with-popping-cork	=	champagne
+cocktail-glass	=	cocktail
+beer-mug	=	beer
+clinking-beer-mugs	c	beer	two `beer` touching
+clinking-glasses	c	wine-glass	two flutes touching; a flute is a shape of `wine-glass`
+tumbler-glass	=	tumbler
+pouring-liquid	v	tumbler	pose `pouring`
+cup-with-straw	=	soda
+beverage-box	=	juice-box
+fork-and-knife-with-plate	=	place-setting
+fork-and-knife	=	cutlery
+kitchen-knife	=	knife
+water-buffalo	=	buffalo
+pig-nose	v	pig	its snout alone, a small form
+paw-prints	=	pawprint	singular
+baby-chick	=	chick
+hatching-chick	v	chick	pose `hatching`
+spiral-shell	=	shell
+raised-back-of-hand	v	raised-hand	the back turned
+hand-with-fingers-splayed	v	raised-hand	fingers splayed
+hand-with-index-finger-and-thumb-crossed	=	finger-heart
+love-you-gesture	=	love-you-hand	the sign is named by its phrase; `love-hand` reads as `heart-hands`
+sign-of-the-horns	=	horns-hand
+call-me-hand	=	shaka
+raised-fist	v	fist	pose `raised`
+palms-up-together	=	cupped-hands
+flexed-biceps	=	biceps
+mechanical-arm	=	prosthetic-arm
+mechanical-leg	=	prosthetic-leg
+ear-with-hearing-aid	v	ear	`aid = true`
+biting-lip	v	mouth	pose `biting`
+one-piece-swimsuit	=	swimsuit
+womans-clothes	=	blouse
+folding-hand-fan	=	hand-fan	m4 has the electric `fan`
+clutch-bag	=	clutch
+shopping-bags	=	shopping-bag	singular
+thong-sandal	=	flip-flop
+mans-shoe	=	dress-shoe
+running-shoe	=	sneaker
+high-heeled-shoe	=	high-heel
+womans-sandal	=	sandal
+ballet-shoes	=	ballet-shoe	singular
+womans-boot	=	boot
+womans-hat	=	sun-hat
+billed-cap	=	baseball-cap
+military-helmet	=	helmet	takes in m4's `helmet`, the same thing
+rescue-workers-helmet	=	rescue-helmet
+mouse-trap	=	mousetrap
+lotion-bottle	=	lotion
+roll-of-paper	=	toilet-paper
+performing-arts	=	theater-masks	the thing, not the meaning
+framed-picture	=	picture-frame
+artist-palette	=	palette
+sewing-needle	=	needle
+musical-score	=	sheet-music
+level-slider	=	fader
+musical-keyboard	=	piano	m1's `keyboard` is the computer's
+long-drum	=	conga
+film-frames	=	film-strip
+film-projector	=	projector
+video-camera	=	camcorder
+red-paper-lantern	=	paper-lantern
+diya-lamp	=	diya
+sheaf-of-rice	=	sheaf
+four-leaf-clover	v	shamrock	`leaves = 4`
+nest-with-eggs	=	nest
+empty-nest	v	nest	`eggs = 0`
+snow-capped-mountain	v	mountain	`snow = true`
+camping	=	campsite	the thing, not the act
+beach-with-umbrella	=	beach
+desert-island	=	island
+national-park	=	park	takes in m3's `park`, the same thing
+ringed-planet	=	planet
+wind-face	=	wind	the thing, not a face; takes in m3's `wind`, the same thing
+skull-and-crossbones	=	crossbones
+pile-of-poo	=	poo
+clown-face	=	clown
+alien-monster	=	pixel-alien
+see-no-evil-monkey	v	monkey	pose `see-no-evil`
+hear-no-evil-monkey	v	monkey	pose `hear-no-evil`
+speak-no-evil-monkey	v	monkey	pose `speak-no-evil`
+person-with-crown	c	crown	a person wearing `crown`
+person-wearing-turban	=	turban	the thing worn; a person wearing it is a composition
+person-with-skullcap	=	skullcap	the thing worn; a person wearing it is a composition
+person-in-tuxedo	=	tuxedo	the thing worn; a person wearing it is a composition
+person-with-veil	=	veil	the thing worn; a person wearing it is a composition
+person-with-headscarf	=	headscarf	the thing worn; a person wearing it is a composition
+baby-angel	=	cherub
+santa-claus	=	santa
+hairy-creature	=	bigfoot
+getting-massage	=	massage
+getting-haircut	=	haircut
+person-with-white-cane	c	white-cane	a person holding `white-cane`
+wheelchair-user	c	wheelchair	a person in `wheelchair`
+person-in-suit-levitating	=	floating-man
+person-with-bunny-ears	=	bunny-dancers
+person-in-steamy-room	=	sauna
+climbing	=	climber	the person, not the act
+fencing	=	fencer	the person, not the act
+horse-racing	=	jockey	the person, not the act
+golfing	=	golfer	the person, not the act
+surfing	=	surfer	the person, not the act
+rowing-boat	=	rower	the person, not the act
+swimming	=	swimmer	the person, not the act
+bouncing-ball	=	dribbler	the person, not the act
+lifting-weights	=	weightlifter	the person, not the act
+biking	=	cyclist	the person, not the act
+mountain-biking	=	mountain-biker	the person, not the act
+cartwheeling	=	cartwheel
+wrestling	=	wrestlers
+playing-water-polo	=	water-polo
+playing-handball	=	handball
+juggling	=	juggler	the person, not the act
+person-in-lotus-position	=	lotus-pose
+taking-bath	c	bathtub	a person in `bathtub`
+person-in-bed	c	bed	a person in `bed`
+couple-with-heart	=	couple
+hugging	=	hug
+footprints	=	footprint	singular
+map-of-japan	x		m5's `map` draws Japan
+building-construction	v	building	pose `scaffolded`, on m1's `building`
+houses	c	house	two of m1's `house`
+derelict-house	v	house	`state = derelict`
+house-with-garden	v	house	`garden = true`
+japanese-post-office	v	post-office	the Japanese mark on its sign
+love-hotel	v	hotel	a heart on its sign
+japanese-castle	v	castle
+wedding	=	chapel	the thing, not the event
+statue-of-liberty	=	lady-liberty
+hindu-temple	=	temple
+shinto-shrine	=	shrine
+bridge-at-night	=	bridge	takes in m3's `bridge`, the same thing
+foggy	v	bridge	in fog
+night-with-stars	=	night-sky
+cityscape-at-dusk	v	cityscape	`time = dusk`
+sunrise-over-mountains	v	sunrise	over `mountain`
+sunset	v	sunrise	`time = evening`; one sun on one horizon
+hot-springs	=	hot-spring	singular
+playground-slide	=	slide
+pine-decoration	=	kadomatsu
+japanese-dolls	=	hina-dolls
+moon-viewing-ceremony	=	tsukimi
+wrapped-gift	=	gift
+reminder-ribbon	=	awareness-ribbon
+admission-tickets	v	ticket
+rugby-football	=	rugby-ball
+tennis	=	tennis-ball	the thing, not the game
+bowling	=	bowling-pins	the thing, not the game
+cricket-game	=	cricket-bat	the thing, not the game
+field-hockey	=	hockey-stick	the thing, not the game; takes in m3's `hockey-stick`, the same thing
+ice-hockey	=	hockey-puck	the thing, not the game
+lacrosse	=	lacrosse-stick	the thing, not the game
+ping-pong	=	paddle	the thing, not the game
+badminton	=	shuttlecock	the thing, not the game
+martial-arts-uniform	=	gi
+flag-in-hole	=	golf-flag
+fishing-pole	=	fishing-rod
+running-shirt	=	jersey
+pool-8-ball	=	eight-ball
+game-die	=	die	takes in m3's `die`, the same thing
+mirror-ball	=	disco-ball
+nesting-dolls	=	nesting-doll	singular
+spade-suit	=	spade
+club-suit	=	club
+chess-pawn	=	pawn
+mahjong-red-dragon	=	mahjong-tile
+flower-playing-cards	=	hanafuda
+heart-with-arrow	v	heart	on m1's `heart`
+heart-with-ribbon	v	heart	on m1's `heart`
+broken-heart	v	heart	pose `broken`
+heart-on-fire	v	heart	on m1's `heart`
+mending-heart	v	heart	bandaged
+anger-symbol	=	anger-mark
+sweat-droplets	=	sweat
+dashing-away	=	dash
+atm-sign	=	atm
+litter-in-bin-sign	=	litter-sign
+mens-room	=	men-sign
+womens-room	=	women-sign
+baby-symbol	=	baby-sign
+water-closet	=	wc
+no-one-under-eighteen	=	eighteen-plus
+place-of-worship	=	worship-sign
+atom-symbol	=	atom	takes in m3's `atom`, the same thing
+star-of-david	=	magen-david
+wheel-of-dharma	=	dharma-wheel
+star-and-crescent	=	crescent-star
+peace-symbol	=	peace-sign
+dotted-six-pointed-star	=	hexagram
+antenna-bars	=	signal-bars
+transgender-symbol	=	transgender-sign
+recycling-symbol	=	recycling
+trident-emblem	=	trident
+japanese-symbol-for-beginner	=	beginner-mark
+part-alternation-mark	=	alternation-mark
+eight-spoked-asterisk	=	asterisk	takes in m3's `asterisk`, the same thing
+eight-pointed-star	v	star	`points = 8`, on m1's `star`
+sparkle-sign	=	sparkle
+trade-mark	=	trademark
+diamond-with-a-dot	v	diamond	a dot at its center
+chequered-flag	=	checkered-flag	American spelling
+mountain-railway	=	cog-railway
+tram-car	v	tram
+fire-engine	=	fire-truck	American word
+lorry	=	semi-truck	American word
+racing-car	=	race-car
+motor-scooter	=	scooter
+motorway	=	highway	American word
+railway-track	=	railroad-track	American word
+fuel-pump	=	gas-pump	American word
+police-car-light	=	police-light
+construction	=	barricade	the thing, not the meaning
+ring-buoy	=	life-ring
+passenger-ship	=	cruise-ship
+motor-boat	=	motorboat
+mountain-cableway	=	gondola
+aerial-tramway	=	cable-car
+flying-saucer	=	ufo
+fax-machine	=	fax
+computer-disk	=	minidisc
+floppy-disk	=	floppy
+optical-disk	=	disc
+dvd	v	disc	a label on it
+books	c	book	a stack of m1's `book`
+rolled-up-newspaper	v	newspaper	pose `rolled`
+outbox-tray	=	outbox
+inbox-tray	=	inbox
+ballot-box-with-ballot	=	ballot-box
+black-nib	=	nib
+card-index-dividers	=	index-dividers
+straight-ruler	=	ruler
+triangular-ruler	=	set-square
+card-file-box	=	file-box
+net-with-handle	=	net
+crossed-swords	=	sword	two crossed is a composition of `sword`; takes in m3's `sword`, the same thing
+bow-and-arrow	=	bow
+carpentry-saw	=	saw
+nut-and-bolt	=	hex-bolt	m1's `bolt` is lightning
+chains	=	chain	singular
+broken-chain	v	chain	pose `broken`
+drop-of-blood	v	droplet	`color = blood`
+adhesive-bandage	=	bandage
+funeral-urn	=	urn
+nazar-amulet	=	nazar
+identification-card	=	id-card
+dish	=	satellite-dish	the emoji's satellite antenna; `dish` reads as food

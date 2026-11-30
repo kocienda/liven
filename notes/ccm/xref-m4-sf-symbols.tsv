@@ -1814,15 +1814,15 @@ arrowtriangle.up.square	arrows	variant	triangle	m2	up.square
 arrowtriangle.up.square.fill	arrows,multicolor	variant	triangle	m2	up.square.fill
 aspectratio	editing	excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `aspectratio`
 aspectratio.fill	editing	excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `aspectratio`
-asterisk		same	asterisk	m3	
-asterisk.circle	variable	variant	asterisk	m3	circle
-asterisk.circle.fill	multicolor	variant	asterisk	m3	circle; filled
+asterisk		same	asterisk	m2	
+asterisk.circle	variable	variant	asterisk	m2	circle
+asterisk.circle.fill	multicolor	variant	asterisk	m2	circle; filled
 at	multicolor	same	at-sign	m3	
 at.badge.minus	multicolor	composition	at-sign	m3	`at` badge-minus
 at.badge.plus	multicolor	composition	at-sign	m3	`at` badge-plus
 at.circle	multicolor,variable	variant	at-sign	m3	circle
 at.circle.fill	multicolor	variant	at-sign	m3	circle; filled
-atom	nature	same	atom	m3	
+atom	nature	same	atom	m2	
 audio.jack.mono	devices	member	audio-jack-mono	m4	
 audio.jack.stereo	devices	member	audio-jack-stereo	m4	
 australian.football	fitness,objectsandtools	member	australian-football	m4	
@@ -1914,18 +1914,18 @@ backward.frame	media	variant	fast-forward	m2	pointing left; frame
 backward.frame.fill	media	variant	fast-forward	m2	pointing left; frame; filled
 badge.plus.radiowaves.forward	multicolor,variable	variant	badge-plus-radiowaves	m4	forward
 badge.plus.radiowaves.right	multicolor,variable	variant	badge-plus-radiowaves	m4	right
-bag	commerce,objectsandtools	same	shopping-bags	m2	
-bag.badge.minus	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-minus
-bag.badge.plus	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-plus
-bag.badge.questionmark	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-questionmark
-bag.badge.questionmark.ar	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-questionmark; localized: ar
-bag.circle	commerce,objectsandtools,variable	variant	shopping-bags	m2	circle
-bag.circle.fill	commerce,multicolor,objectsandtools	variant	shopping-bags	m2	circle; filled
-bag.fill	commerce,objectsandtools	variant	shopping-bags	m2	filled
-bag.fill.badge.minus	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-minus; filled
-bag.fill.badge.plus	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-plus; filled
-bag.fill.badge.questionmark	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-questionmark; filled
-bag.fill.badge.questionmark.ar	commerce,multicolor,objectsandtools	composition	shopping-bags	m2	`bag` badge-questionmark; filled; localized: ar
+bag	commerce,objectsandtools	same	shopping-bag	m2	
+bag.badge.minus	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-minus
+bag.badge.plus	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-plus
+bag.badge.questionmark	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-questionmark
+bag.badge.questionmark.ar	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-questionmark; localized: ar
+bag.circle	commerce,objectsandtools,variable	variant	shopping-bag	m2	circle
+bag.circle.fill	commerce,multicolor,objectsandtools	variant	shopping-bag	m2	circle; filled
+bag.fill	commerce,objectsandtools	variant	shopping-bag	m2	filled
+bag.fill.badge.minus	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-minus; filled
+bag.fill.badge.plus	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-plus; filled
+bag.fill.badge.questionmark	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-questionmark; filled
+bag.fill.badge.questionmark.ar	commerce,multicolor,objectsandtools	composition	shopping-bag	m2	`bag` badge-questionmark; filled; localized: ar
 bahtsign	commerce,indices	variant	currency	m3	sign: bahtsign
 bahtsign.arrow.circlepath		variant	currency	m3	sign: bahtsign; arrow-circlepath
 bahtsign.arrow.trianglehead.counterclockwise.rotate.90	arrows,commerce	variant	currency	m3	sign: bahtsign; arrow-trianglehead-counterclockwise-rotate-90
@@ -1945,8 +1945,8 @@ balloon	home,objectsandtools	same	balloon	m2
 balloon.2	home,objectsandtools	variant	balloon	m2	2
 balloon.2.fill	home,objectsandtools	variant	balloon	m2	2; filled
 balloon.fill	home,objectsandtools	variant	balloon	m2	filled
-bandage	editing,health,objectsandtools	same	adhesive-bandage	m2	
-bandage.fill	editing,health,objectsandtools	variant	adhesive-bandage	m2	filled
+bandage	editing,health,objectsandtools	same	bandage	m2	
+bandage.fill	editing,health,objectsandtools	variant	bandage	m2	filled
 banknote	commerce	same	banknote	m2	
 banknote.fill	commerce	variant	banknote	m2	filled
 barcode		same	barcode	m3	
@@ -2102,8 +2102,8 @@ bird	nature	same	bird	m2
 bird.circle	nature,variable	variant	bird	m2	circle
 bird.circle.fill	multicolor,nature	variant	bird	m2	circle; filled
 bird.fill	nature	variant	bird	m2	filled
-birthday.cake	objectsandtools	same	birthday-cake	m2	
-birthday.cake.fill	objectsandtools	variant	birthday-cake	m2	filled
+birthday.cake	objectsandtools	same	cake	m2	
+birthday.cake.fill	objectsandtools	variant	cake	m2	filled
 bitcoinsign	commerce,indices	variant	currency	m3	sign: bitcoinsign
 bitcoinsign.arrow.circlepath		variant	currency	m3	sign: bitcoinsign; arrow-circlepath
 bitcoinsign.arrow.trianglehead.counterclockwise.rotate.90	arrows,commerce	variant	currency	m3	sign: bitcoinsign; arrow-trianglehead-counterclockwise-rotate-90
@@ -2197,10 +2197,10 @@ bookmark.slash	multicolor,objectsandtools	variant	bookmark	m2	slash
 bookmark.slash.fill	multicolor,objectsandtools	variant	bookmark	m2	slash; filled
 bookmark.square	multicolor,objectsandtools	variant	bookmark	m2	square
 bookmark.square.fill	multicolor,objectsandtools	variant	bookmark	m2	square; filled
-books.vertical	objectsandtools	variant	books	m2	vertical
-books.vertical.circle	objectsandtools,variable	variant	books	m2	vertical; circle
-books.vertical.circle.fill	multicolor,objectsandtools	variant	books	m2	vertical; circle; filled
-books.vertical.fill	objectsandtools	variant	books	m2	vertical; filled
+books.vertical	objectsandtools	composition	book	m1	a stack of m1's `book`; vertical
+books.vertical.circle	objectsandtools,variable	composition	book	m1	a stack of m1's `book`; vertical; circle
+books.vertical.circle.fill	multicolor,objectsandtools	composition	book	m1	a stack of m1's `book`; vertical; circle; filled
+books.vertical.fill	objectsandtools	composition	book	m1	a stack of m1's `book`; vertical; filled
 box.truck		member	box-truck	m4	
 box.truck.badge.clock		composition	box-truck	m4	`box-truck` badge-clock
 box.truck.badge.clock.fill		composition	box-truck	m4	`box-truck` badge-clock; filled
@@ -2325,8 +2325,8 @@ cable.connector	devices	member	cable-connector	m4
 cable.connector.horizontal	devices	variant	cable-connector	m4	horizontal
 cable.connector.slash	devices	variant	cable-connector	m4	slash
 cable.connector.video	devices	variant	cable-connector	m4	video
-cablecar	transportation	same	mountain-cableway	m2	
-cablecar.fill	transportation	variant	mountain-cableway	m2	filled
+cablecar	transportation	same	gondola	m2	
+cablecar.fill	transportation	variant	gondola	m2	filled
 calendar	multicolor,objectsandtools	same	calendar	m1	
 calendar.and.person	human,multicolor,objectsandtools	composition	calendar	m1	`calendar` and-person
 calendar.badge	multicolor,objectsandtools	composition	calendar	m1	`calendar` badge
@@ -2699,10 +2699,10 @@ cedisign.ring	commerce,home	variant	currency	m3	sign: cedisign; ring
 cedisign.ring.dashed	commerce,home,variable	variant	currency	m3	sign: cedisign; ring-dashed
 cedisign.square	commerce,indices	variant	currency	m3	sign: cedisign; square
 cedisign.square.fill	commerce,indices,multicolor	variant	currency	m3	sign: cedisign; square; filled
-cellularbars	connectivity,variable	same	antenna-bars	m2	
-cellularbars.circle	connectivity,variable	variant	antenna-bars	m2	circle
-cellularbars.circle.fill	connectivity,multicolor,variable	variant	antenna-bars	m2	circle; filled
-cellularbars.short.cellularbars	connectivity,whatsnew	variant	antenna-bars	m2	short-cellularbars
+cellularbars	connectivity,variable	same	signal-bars	m2	
+cellularbars.circle	connectivity,variable	variant	signal-bars	m2	circle
+cellularbars.circle.fill	connectivity,multicolor,variable	variant	signal-bars	m2	circle; filled
+cellularbars.short.cellularbars	connectivity,whatsnew	variant	signal-bars	m2	short-cellularbars
 centsign	commerce,indices	variant	currency	m3	sign: centsign
 centsign.arrow.circlepath		variant	currency	m3	sign: centsign; arrow-circlepath
 centsign.arrow.trianglehead.counterclockwise.rotate.90	arrows,commerce	variant	currency	m3	sign: centsign; arrow-trianglehead-counterclockwise-rotate-90
@@ -3471,10 +3471,10 @@ creditcard.rewards.fill	commerce	variant	card	m1	rewards; filled
 creditcard.trianglebadge.exclamationmark	commerce,multicolor	variant	card	m1	trianglebadge-exclamationmark
 creditcard.trianglebadge.exclamationmark.fill	commerce,multicolor	variant	card	m1	trianglebadge-exclamationmark; filled
 creditcard.viewfinder	objectsandtools	variant	card	m1	viewfinder
-cricket.ball	fitness,objectsandtools	same	cricket-game	m2	
-cricket.ball.circle	fitness,objectsandtools,variable	variant	cricket-game	m2	circle
-cricket.ball.circle.fill	fitness,multicolor,objectsandtools	variant	cricket-game	m2	circle; filled
-cricket.ball.fill	fitness,objectsandtools	variant	cricket-game	m2	filled
+cricket.ball	fitness,objectsandtools	same	cricket-bat	m2	
+cricket.ball.circle	fitness,objectsandtools,variable	variant	cricket-bat	m2	circle
+cricket.ball.circle.fill	fitness,multicolor,objectsandtools	variant	cricket-bat	m2	circle; filled
+cricket.ball.fill	fitness,objectsandtools	variant	cricket-bat	m2	filled
 crop	editing,objectsandtools	same	crop	m3	
 crop.rotate	editing,objectsandtools	variant	crop	m3	rotate
 cross	health,multicolor	same	cross	m1	
@@ -3608,20 +3608,20 @@ diamond.inset.filled		variant	diamond	m2	inset-filled
 diamond.lefthalf.filled		variant	diamond	m2	lefthalf-filled
 diamond.righthalf.filled		variant	diamond	m2	righthalf-filled
 diamond.tophalf.filled		variant	diamond	m2	tophalf-filled
-dice	objectsandtools	same	die	m3	
-dice.fill	objectsandtools	variant	die	m3	filled
-die.face.1	objectsandtools	variant	die	m3	face shown; 1
-die.face.1.fill	multicolor,objectsandtools	variant	die	m3	face shown; 1; filled
-die.face.2	objectsandtools	variant	die	m3	face shown; 2
-die.face.2.fill	multicolor,objectsandtools	variant	die	m3	face shown; 2; filled
-die.face.3	objectsandtools	variant	die	m3	face shown; 3
-die.face.3.fill	multicolor,objectsandtools	variant	die	m3	face shown; 3; filled
-die.face.4	objectsandtools	variant	die	m3	face shown; 4
-die.face.4.fill	multicolor,objectsandtools	variant	die	m3	face shown; 4; filled
-die.face.5	objectsandtools	variant	die	m3	face shown; 5
-die.face.5.fill	multicolor,objectsandtools	variant	die	m3	face shown; 5; filled
-die.face.6	objectsandtools	variant	die	m3	face shown; 6
-die.face.6.fill	multicolor,objectsandtools	variant	die	m3	face shown; 6; filled
+dice	objectsandtools	same	die	m2	
+dice.fill	objectsandtools	variant	die	m2	filled
+die.face.1	objectsandtools	variant	die	m2	face shown; 1
+die.face.1.fill	multicolor,objectsandtools	variant	die	m2	face shown; 1; filled
+die.face.2	objectsandtools	variant	die	m2	face shown; 2
+die.face.2.fill	multicolor,objectsandtools	variant	die	m2	face shown; 2; filled
+die.face.3	objectsandtools	variant	die	m2	face shown; 3
+die.face.3.fill	multicolor,objectsandtools	variant	die	m2	face shown; 3; filled
+die.face.4	objectsandtools	variant	die	m2	face shown; 4
+die.face.4.fill	multicolor,objectsandtools	variant	die	m2	face shown; 4; filled
+die.face.5	objectsandtools	variant	die	m2	face shown; 5
+die.face.5.fill	multicolor,objectsandtools	variant	die	m2	face shown; 5; filled
+die.face.6	objectsandtools	variant	die	m2	face shown; 6
+die.face.6.fill	multicolor,objectsandtools	variant	die	m2	face shown; 6; filled
 digitalcrown	accessibility,devices|restricted	excluded			Apple restricts this symbol to its own product or feature
 digitalcrown.arrow.clockwise	accessibility,devices|restricted	excluded			Apple restricts this symbol to its own product or feature
 digitalcrown.arrow.clockwise.fill	accessibility,devices|restricted	excluded			Apple restricts this symbol to its own product or feature
@@ -4183,8 +4183,8 @@ fanblades		same	fan	m3
 fanblades.fill		variant	fan	m3	filled
 fanblades.slash		variant	fan	m3	slash
 fanblades.slash.fill		variant	fan	m3	slash; filled
-faxmachine	devices,objectsandtools	same	fax-machine	m2	
-faxmachine.fill	devices,objectsandtools	variant	fax-machine	m2	filled
+faxmachine	devices,objectsandtools	same	fax	m2	
+faxmachine.fill	devices,objectsandtools	variant	fax	m2	filled
 ferry	transportation	same	ferry	m2	
 ferry.fill	transportation	variant	ferry	m2	filled
 fiberchannel		member	fiberchannel	m4	
@@ -4612,12 +4612,12 @@ filemenu.and.cursorarrow.rtl		excluded			cut in 0.2 as interface vocabulary (lay
 filemenu.and.pointer.arrow	accessibility	excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `filemenu-and-pointer-arrow`
 filemenu.and.pointer.arrow.rtl	accessibility	excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `filemenu-and-pointer-arrow`
 filemenu.and.selection	multicolor	excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `filemenu-and-selection`
-film	objectsandtools	same	film-frames	m2	
-film.circle	objectsandtools,variable	variant	film-frames	m2	circle
-film.circle.fill	multicolor,objectsandtools	variant	film-frames	m2	circle; filled
-film.fill	objectsandtools	variant	film-frames	m2	filled
-film.stack	objectsandtools	variant	film-frames	m2	stack
-film.stack.fill	objectsandtools	variant	film-frames	m2	stack; filled
+film	objectsandtools	same	film-strip	m2	
+film.circle	objectsandtools,variable	variant	film-strip	m2	circle
+film.circle.fill	multicolor,objectsandtools	variant	film-strip	m2	circle; filled
+film.fill	objectsandtools	variant	film-strip	m2	filled
+film.stack	objectsandtools	variant	film-strip	m2	stack
+film.stack.fill	objectsandtools	variant	film-strip	m2	stack; filled
 finder	|restricted	excluded			a brand's or product's own mark; not ours to redraw
 fire.extinguisher	objectsandtools	same	fire-extinguisher	m2	
 fire.extinguisher.fill	objectsandtools	variant	fire-extinguisher	m2	filled
@@ -4724,9 +4724,9 @@ football		same	american-football	m2
 football.circle		variant	american-football	m2	circle
 football.circle.fill		variant	american-football	m2	circle; filled
 football.fill		variant	american-football	m2	filled
-fork.knife	multicolor,objectsandtools	same	fork-and-knife	m2	
-fork.knife.circle	multicolor,objectsandtools,variable	variant	fork-and-knife	m2	circle
-fork.knife.circle.fill	multicolor,objectsandtools	variant	fork-and-knife	m2	circle; filled
+fork.knife	multicolor,objectsandtools	same	cutlery	m2	
+fork.knife.circle	multicolor,objectsandtools,variable	variant	cutlery	m2	circle
+fork.knife.circle.fill	multicolor,objectsandtools	variant	cutlery	m2	circle; filled
 formfitting.gamecontroller	gaming	variant	controller	m1	form-fitting
 formfitting.gamecontroller.fill	gaming	variant	controller	m1	form-fitting; filled
 forward	media	same	fast-forward	m2	
@@ -4761,22 +4761,22 @@ francsign.square.fill	commerce,indices,multicolor	variant	currency	m3	sign: fran
 frying.pan	home,objectsandtools	same	frying-pan	m2	
 frying.pan.fill	home,objectsandtools	variant	frying-pan	m2	filled
 fuel.filter.water	automotive	member	fuel-filter-water	m4	
-fuelpump	automotive,maps,objectsandtools,transportation	same	fuel-pump	m2	
-fuelpump.and.filter	automotive,objectsandtools,transportation	composition	fuel-pump	m2	`fuelpump` and-filter
-fuelpump.arrowtriangle.left	automotive,objectsandtools,transportation	variant	fuel-pump	m2	arrowtriangle-left
-fuelpump.arrowtriangle.left.fill	automotive,objectsandtools,transportation	variant	fuel-pump	m2	arrowtriangle-left; filled
-fuelpump.arrowtriangle.right	automotive,objectsandtools,transportation	variant	fuel-pump	m2	arrowtriangle-right
-fuelpump.arrowtriangle.right.fill	automotive,objectsandtools,transportation	variant	fuel-pump	m2	arrowtriangle-right; filled
-fuelpump.circle	automotive,maps,objectsandtools,transportation,variable	variant	fuel-pump	m2	circle
-fuelpump.circle.fill	automotive,maps,multicolor,objectsandtools,transportation	variant	fuel-pump	m2	circle; filled
-fuelpump.exclamationmark	automotive,objectsandtools,transportation	variant	fuel-pump	m2	exclamationmark
-fuelpump.exclamationmark.fill	automotive,objectsandtools,transportation	variant	fuel-pump	m2	exclamationmark; filled
-fuelpump.fill	automotive,maps,objectsandtools,transportation	variant	fuel-pump	m2	filled
-fuelpump.nozzle.and.drop	automotive,whatsnew	variant	fuel-pump	m2	nozzle-and-drop
-fuelpump.slash	automotive,objectsandtools,transportation	variant	fuel-pump	m2	slash
-fuelpump.slash.fill	automotive,objectsandtools,transportation	variant	fuel-pump	m2	slash; filled
-fuelpump.thermometer	automotive,objectsandtools,transportation	variant	fuel-pump	m2	thermometer
-fuelpump.thermometer.fill	automotive,objectsandtools,transportation	variant	fuel-pump	m2	thermometer; filled
+fuelpump	automotive,maps,objectsandtools,transportation	same	gas-pump	m2	
+fuelpump.and.filter	automotive,objectsandtools,transportation	composition	gas-pump	m2	`fuelpump` and-filter
+fuelpump.arrowtriangle.left	automotive,objectsandtools,transportation	variant	gas-pump	m2	arrowtriangle-left
+fuelpump.arrowtriangle.left.fill	automotive,objectsandtools,transportation	variant	gas-pump	m2	arrowtriangle-left; filled
+fuelpump.arrowtriangle.right	automotive,objectsandtools,transportation	variant	gas-pump	m2	arrowtriangle-right
+fuelpump.arrowtriangle.right.fill	automotive,objectsandtools,transportation	variant	gas-pump	m2	arrowtriangle-right; filled
+fuelpump.circle	automotive,maps,objectsandtools,transportation,variable	variant	gas-pump	m2	circle
+fuelpump.circle.fill	automotive,maps,multicolor,objectsandtools,transportation	variant	gas-pump	m2	circle; filled
+fuelpump.exclamationmark	automotive,objectsandtools,transportation	variant	gas-pump	m2	exclamationmark
+fuelpump.exclamationmark.fill	automotive,objectsandtools,transportation	variant	gas-pump	m2	exclamationmark; filled
+fuelpump.fill	automotive,maps,objectsandtools,transportation	variant	gas-pump	m2	filled
+fuelpump.nozzle.and.drop	automotive,whatsnew	variant	gas-pump	m2	nozzle-and-drop
+fuelpump.slash	automotive,objectsandtools,transportation	variant	gas-pump	m2	slash
+fuelpump.slash.fill	automotive,objectsandtools,transportation	variant	gas-pump	m2	slash; filled
+fuelpump.thermometer	automotive,objectsandtools,transportation	variant	gas-pump	m2	thermometer
+fuelpump.thermometer.fill	automotive,objectsandtools,transportation	variant	gas-pump	m2	thermometer; filled
 function	math	same	function	m3	
 function.ar	math	variant	function	m3	localized: ar
 fx		member	fx	m4	
@@ -4837,10 +4837,10 @@ gearshape.circle	variable	variant	gear	m1	circle
 gearshape.circle.fill	multicolor	variant	gear	m1	circle; filled
 gearshape.fill	objectsandtools	variant	gear	m1	filled
 gearshift.layout.sixspeed	gaming	member	gearshift-layout-sixspeed	m4	
-gift	multicolor,objectsandtools	same	wrapped-gift	m2	
-gift.circle	objectsandtools,variable	variant	wrapped-gift	m2	circle
-gift.circle.fill	multicolor,objectsandtools	variant	wrapped-gift	m2	circle; filled
-gift.fill	multicolor,objectsandtools	variant	wrapped-gift	m2	filled
+gift	multicolor,objectsandtools	same	gift	m2	
+gift.circle	objectsandtools,variable	variant	gift	m2	circle
+gift.circle.fill	multicolor,objectsandtools	variant	gift	m2	circle; filled
+gift.fill	multicolor,objectsandtools	variant	gift	m2	filled
 giftcard	commerce	member	giftcard	m4	
 giftcard.fill	commerce	variant	giftcard	m4	filled
 globe	keyboard	same	globe	m1	
@@ -5053,10 +5053,10 @@ hare	accessibility,nature	same	rabbit	m1
 hare.circle	accessibility,nature,variable	variant	rabbit	m1	circle
 hare.circle.fill	accessibility,multicolor,nature	variant	rabbit	m1	circle; filled
 hare.fill	accessibility,nature	variant	rabbit	m1	filled
-hat.cap	objectsandtools	same	billed-cap	m2	
-hat.cap.fill	objectsandtools	variant	billed-cap	m2	filled
-hat.widebrim	objectsandtools	same	womans-hat	m2	
-hat.widebrim.fill	objectsandtools	variant	womans-hat	m2	filled
+hat.cap	objectsandtools	same	baseball-cap	m2	
+hat.cap.fill	objectsandtools	variant	baseball-cap	m2	filled
+hat.widebrim	objectsandtools	same	sun-hat	m2	
+hat.widebrim.fill	objectsandtools	variant	sun-hat	m2	filled
 hazardsign	automotive,multicolor	variant	warning	m1	hazard triangle
 hazardsign.fill	automotive,multicolor	variant	warning	m1	hazard triangle; filled
 head.profile.arrow.forward.and.vision.pro		excluded			Apple restricts this symbol, or it names an Apple or Beats product
@@ -5081,11 +5081,11 @@ headphones.slash	devices,objectsandtools	variant	headphones	m1	slash
 headset	automotive,devices,objectsandtools	same	headset	m3	
 headset.circle	automotive,devices,objectsandtools,variable	variant	headset	m3	circle
 headset.circle.fill	automotive,devices,multicolor,objectsandtools	variant	headset	m3	circle; filled
-hearingaid.ear		variant	ear-with-hearing-aid	m2	in the ear
+hearingaid.ear		variant	ear	m2	`aid = true`; in the ear
 hearingdevice.and.signal.meter	accessibility,devices,health,human,variable	member	hearingdevice-and-signal-meter	m4	
 hearingdevice.and.signal.meter.fill	accessibility,devices,health,human,variable	variant	hearingdevice-and-signal-meter	m4	filled
-hearingdevice.ear	accessibility,devices,health,human	same	ear-with-hearing-aid	m2	
-hearingdevice.ear.fill	accessibility,devices,health,human	variant	ear-with-hearing-aid	m2	filled
+hearingdevice.ear	accessibility,devices,health,human	variant	ear	m2	`aid = true`
+hearingdevice.ear.fill	accessibility,devices,health,human	variant	ear	m2	`aid = true`; filled
 heart	health,multicolor,variable	same	heart	m1	
 heart.badge.bolt	health	composition	heart	m1	`heart` badge-bolt
 heart.badge.bolt.fill	health	composition	heart	m1	`heart` badge-bolt; filled
@@ -5116,8 +5116,8 @@ heat.waves.gauge.open	variable	variant	heat-waves	m4	gauge-open
 heater.vertical	home,objectsandtools	variant	heater	m3	vertical
 heater.vertical.fill	home,objectsandtools	variant	heater	m3	vertical; filled
 helm		member	helm	m4	
-helmet	objectsandtools	member	helmet	m4	
-helmet.fill	objectsandtools	variant	helmet	m4	filled
+helmet	objectsandtools	same	helmet	m2	
+helmet.fill	objectsandtools	variant	helmet	m2	filled
 hexagon	shapes	same	hexagon	m3	
 hexagon.bottomhalf.filled		variant	hexagon	m3	bottomhalf-filled
 hexagon.fill	shapes	variant	hexagon	m3	filled
@@ -5184,10 +5184,10 @@ hifispeaker.badge.plus.fill	devices,multicolor	composition	hifispeaker	m4	`hifis
 hifispeaker.fill	devices	variant	hifispeaker	m4	filled
 highlighter	editing,objectsandtools	same	highlighter	m3	
 highlighter.badge.ellipsis	editing,multicolor,objectsandtools	composition	highlighter	m3	`highlighter` badge-ellipsis
-hockey.puck	fitness,objectsandtools	same	ice-hockey	m2	
-hockey.puck.circle	fitness,objectsandtools,variable	variant	ice-hockey	m2	circle
-hockey.puck.circle.fill	fitness,multicolor,objectsandtools	variant	ice-hockey	m2	circle; filled
-hockey.puck.fill	fitness,objectsandtools	variant	ice-hockey	m2	filled
+hockey.puck	fitness,objectsandtools	same	hockey-puck	m2	
+hockey.puck.circle	fitness,objectsandtools,variable	variant	hockey-puck	m2	circle
+hockey.puck.circle.fill	fitness,multicolor,objectsandtools	variant	hockey-puck	m2	circle; filled
+hockey.puck.fill	fitness,objectsandtools	variant	hockey-puck	m2	filled
 hold.brakesignal	automotive	same	dashboard-light	m4	
 homekit		excluded			a brand's or product's own mark; not ours to redraw
 homepod	devices|restricted	excluded			Apple restricts this symbol, or it names an Apple or Beats product
@@ -5831,8 +5831,8 @@ lamp.floor.fill	home,objectsandtools	variant	lamp	m3	floor.fill
 lamp.table	home,objectsandtools	variant	lamp	m3	table
 lamp.table.fill	home,objectsandtools	variant	lamp	m3	table.fill
 lane	fitness	member	lane	m4	
-lanyardcard	objectsandtools	same	identification-card	m2	
-lanyardcard.fill	objectsandtools	variant	identification-card	m2	filled
+lanyardcard	objectsandtools	same	id-card	m2	
+lanyardcard.fill	objectsandtools	variant	id-card	m2	filled
 laptopcomputer	devices	same	laptop	m1	
 laptopcomputer.and.arrow.down	devices	composition	laptop	m1	`laptopcomputer` and-arrow-down
 laptopcomputer.and.ipad		composition	laptop	m1	`laptopcomputer` and-ipad
@@ -5897,8 +5897,8 @@ level	objectsandtools	member	level	m4
 level.fill	objectsandtools	variant	level	m4	filled
 licenseplate	automotive,maps,objectsandtools	member	licenseplate	m4	
 licenseplate.fill	automotive,maps,multicolor,objectsandtools	variant	licenseplate	m4	filled
-lifepreserver	objectsandtools	same	ring-buoy	m2	
-lifepreserver.fill	objectsandtools	variant	ring-buoy	m2	filled
+lifepreserver	objectsandtools	same	life-ring	m2	
+lifepreserver.fill	objectsandtools	variant	life-ring	m2	filled
 light.beacon.max	home,multicolor,objectsandtools	variant	light-fixture	m4	beacon.max
 light.beacon.max.fill	home,multicolor,objectsandtools	variant	light-fixture	m4	beacon.max.fill
 light.beacon.min	home,multicolor,objectsandtools	variant	light-fixture	m4	beacon.min
@@ -6444,8 +6444,8 @@ moonset		member	moonset	m4
 moonset.circle	variable	variant	moonset	m4	circle
 moonset.circle.fill	multicolor	variant	moonset	m4	circle; filled
 moonset.fill	multicolor	variant	moonset	m4	filled
-moped	transportation	same	motor-scooter	m2	
-moped.fill	transportation	variant	motor-scooter	m2	filled
+moped	transportation	same	scooter	m2	
+moped.fill	transportation	variant	scooter	m2	filled
 mosaic		member	mosaic	m4	
 mosaic.fill		variant	mosaic	m4	filled
 motor.electric.vehicle	automotive,whatsnew	member	motor-electric-vehicle	m4	
@@ -6600,8 +6600,8 @@ oilcan	automotive,multicolor,objectsandtools	member	oilcan	m4
 oilcan.and.thermometer	automotive,objectsandtools	composition	oilcan	m4	`oilcan` and-thermometer
 oilcan.and.thermometer.fill	automotive,objectsandtools	composition	oilcan	m4	`oilcan` and-thermometer; filled
 oilcan.fill	automotive,multicolor,objectsandtools	variant	oilcan	m4	filled
-opticaldisc	objectsandtools	same	optical-disk	m2	
-opticaldisc.fill	objectsandtools	variant	optical-disk	m2	filled
+opticaldisc	objectsandtools	same	disc	m2	
+opticaldisc.fill	objectsandtools	variant	disc	m2	filled
 opticaldiscdrive	objectsandtools	member	opticaldiscdrive	m4	
 opticaldiscdrive.fill	objectsandtools	variant	opticaldiscdrive	m4	filled
 opticid	variable|restricted	excluded			Apple restricts this symbol to its own product or feature
@@ -6647,8 +6647,8 @@ paintbrush.pointed	editing,objectsandtools	variant	paintbrush	m2	pointed
 paintbrush.pointed.fill	editing,objectsandtools	variant	paintbrush	m2	pointed; filled
 paintbrush.slash	editing,objectsandtools,whatsnew	variant	paintbrush	m2	slash
 paintbrush.slash.fill	editing,objectsandtools,whatsnew	variant	paintbrush	m2	slash; filled
-paintpalette	multicolor,objectsandtools	same	artist-palette	m2	
-paintpalette.fill	multicolor,objectsandtools	variant	artist-palette	m2	filled
+paintpalette	multicolor,objectsandtools	same	palette	m2	
+paintpalette.fill	multicolor,objectsandtools	variant	palette	m2	filled
 pano		member	pano	m4	
 pano.badge.play	multicolor	composition	pano	m4	`pano` badge-play
 pano.badge.play.fill	multicolor	composition	pano	m4	`pano` badge-play; filled
@@ -6686,12 +6686,12 @@ pause.circle.fill	media,multicolor	variant	pause	m2	circle; filled
 pause.fill	media	variant	pause	m2	filled
 pause.rectangle	media	variant	pause	m2	rectangle
 pause.rectangle.fill	media,multicolor	variant	pause	m2	rectangle; filled
-pawprint	nature	same	paw-prints	m2	
-pawprint.circle	nature,variable	variant	paw-prints	m2	circle
-pawprint.circle.fill	multicolor,nature	variant	paw-prints	m2	circle; filled
-pawprint.fill	nature	variant	paw-prints	m2	filled
+pawprint	nature	same	pawprint	m2	
+pawprint.circle	nature,variable	variant	pawprint	m2	circle
+pawprint.circle.fill	multicolor,nature	variant	pawprint	m2	circle; filled
+pawprint.fill	nature	variant	pawprint	m2	filled
 pc	devices,multicolor	member	pc	m4	
-peacesign		same	peace-symbol	m2	
+peacesign		same	peace-sign	m2	
 pedal.accelerator	gaming	member	pedal-accelerator	m4	
 pedal.accelerator.fill	gaming	variant	pedal-accelerator	m4	filled
 pedal.brake	gaming	member	pedal-brake	m4	
@@ -7027,8 +7027,8 @@ pi.circle	math,variable	variant	pi	m3	circle
 pi.circle.fill	math,multicolor	variant	pi	m3	circle; filled
 pi.square	math	variant	pi	m3	square
 pi.square.fill	math,multicolor	variant	pi	m3	square; filled
-pianokeys	objectsandtools	same	musical-keyboard	m2	
-pianokeys.inverse	objectsandtools	variant	musical-keyboard	m2	inverse
+pianokeys	objectsandtools	same	piano	m2	
+pianokeys.inverse	objectsandtools	variant	piano	m2	inverse
 pill	health,objectsandtools	same	pill	m2	
 pill.circle	health,objectsandtools,variable	variant	pill	m2	circle
 pill.circle.fill	health,multicolor,objectsandtools	variant	pill	m2	circle; filled
@@ -7771,12 +7771,12 @@ rublesign.ring	commerce,home	variant	currency	m3	sign: rublesign; ring
 rublesign.ring.dashed	commerce,home,variable	variant	currency	m3	sign: rublesign; ring-dashed
 rublesign.square	commerce,indices	variant	currency	m3	sign: rublesign; square
 rublesign.square.fill	commerce,indices,multicolor	variant	currency	m3	sign: rublesign; square; filled
-rugbyball	fitness,objectsandtools	same	rugby-football	m2	
-rugbyball.circle	fitness,objectsandtools,variable	variant	rugby-football	m2	circle
-rugbyball.circle.fill	fitness,multicolor,objectsandtools	variant	rugby-football	m2	circle; filled
-rugbyball.fill	fitness,objectsandtools	variant	rugby-football	m2	filled
-ruler	objectsandtools	same	straight-ruler	m2	
-ruler.fill	objectsandtools	variant	straight-ruler	m2	filled
+rugbyball	fitness,objectsandtools	same	rugby-ball	m2	
+rugbyball.circle	fitness,objectsandtools,variable	variant	rugby-ball	m2	circle
+rugbyball.circle.fill	fitness,multicolor,objectsandtools	variant	rugby-ball	m2	circle; filled
+rugbyball.fill	fitness,objectsandtools	variant	rugby-ball	m2	filled
+ruler	objectsandtools	same	ruler	m2	
+ruler.fill	objectsandtools	variant	ruler	m2	filled
 rupeesign	commerce,indices	variant	currency	m3	sign: rupeesign
 rupeesign.arrow.circlepath		variant	currency	m3	sign: rupeesign; arrow-circlepath
 rupeesign.arrow.trianglehead.counterclockwise.rotate.90	arrows,commerce	variant	currency	m3	sign: rupeesign; arrow-trianglehead-counterclockwise-rotate-90
@@ -7888,19 +7888,19 @@ shippingbox.and.arrow.backward.fill	objectsandtools	composition	crate	m1	`shippi
 shippingbox.circle	objectsandtools,variable	variant	crate	m1	circle
 shippingbox.circle.fill	multicolor,objectsandtools	variant	crate	m1	circle; filled
 shippingbox.fill	objectsandtools	variant	crate	m1	filled
-shoe	objectsandtools	same	running-shoe	m2	
-shoe.2	objectsandtools	variant	running-shoe	m2	2
-shoe.2.fill	objectsandtools	variant	running-shoe	m2	2; filled
-shoe.arrow.trianglehead.up.and.down	automotive,objectsandtools	variant	running-shoe	m2	arrow-trianglehead-up-and-down
-shoe.arrow.trianglehead.up.and.down.fill	automotive,objectsandtools	variant	running-shoe	m2	arrow-trianglehead-up-and-down; filled
-shoe.arrow.trianglehead.up.right	automotive,objectsandtools	variant	running-shoe	m2	arrow-trianglehead-up-right
-shoe.arrow.trianglehead.up.right.circle	automotive,objectsandtools,variable	variant	running-shoe	m2	arrow-trianglehead-up-right-circle
-shoe.arrow.trianglehead.up.right.circle.fill	automotive,multicolor,objectsandtools	variant	running-shoe	m2	arrow-trianglehead-up-right-circle; filled
-shoe.arrow.trianglehead.up.right.fill	automotive,objectsandtools	variant	running-shoe	m2	arrow-trianglehead-up-right; filled
-shoe.circle	objectsandtools,variable	variant	running-shoe	m2	circle
-shoe.circle.fill	multicolor,objectsandtools	variant	running-shoe	m2	circle; filled
-shoe.fill	objectsandtools	variant	running-shoe	m2	filled
-shoe.running.and.shadow.fill	fitness,objectsandtools,whatsnew	variant	running-shoe	m2	running-and-shadow
+shoe	objectsandtools	same	sneaker	m2	
+shoe.2	objectsandtools	variant	sneaker	m2	2
+shoe.2.fill	objectsandtools	variant	sneaker	m2	2; filled
+shoe.arrow.trianglehead.up.and.down	automotive,objectsandtools	variant	sneaker	m2	arrow-trianglehead-up-and-down
+shoe.arrow.trianglehead.up.and.down.fill	automotive,objectsandtools	variant	sneaker	m2	arrow-trianglehead-up-and-down; filled
+shoe.arrow.trianglehead.up.right	automotive,objectsandtools	variant	sneaker	m2	arrow-trianglehead-up-right
+shoe.arrow.trianglehead.up.right.circle	automotive,objectsandtools,variable	variant	sneaker	m2	arrow-trianglehead-up-right-circle
+shoe.arrow.trianglehead.up.right.circle.fill	automotive,multicolor,objectsandtools	variant	sneaker	m2	arrow-trianglehead-up-right-circle; filled
+shoe.arrow.trianglehead.up.right.fill	automotive,objectsandtools	variant	sneaker	m2	arrow-trianglehead-up-right; filled
+shoe.circle	objectsandtools,variable	variant	sneaker	m2	circle
+shoe.circle.fill	multicolor,objectsandtools	variant	sneaker	m2	circle; filled
+shoe.fill	objectsandtools	variant	sneaker	m2	filled
+shoe.running.and.shadow.fill	fitness,objectsandtools,whatsnew	variant	sneaker	m2	running-and-shadow
 shoeprints.fill	human	member	shoeprints	m4	
 shower	home,objectsandtools,variable	same	shower	m2	
 shower.fill	home,objectsandtools,variable	variant	shower	m2	filled
@@ -8022,8 +8022,8 @@ soccerball.circle.fill	fitness,multicolor,objectsandtools	variant	soccer-ball	m2
 soccerball.circle.fill.inverse	fitness,multicolor,objectsandtools	variant	soccer-ball	m2	circle-inverse; filled
 soccerball.circle.inverse	fitness,objectsandtools	variant	soccer-ball	m2	circle-inverse
 soccerball.inverse	fitness,objectsandtools	variant	soccer-ball	m2	inverse
-sofa	home,objectsandtools	same	couch	m3	
-sofa.fill	home,objectsandtools	variant	couch	m3	filled
+sofa	home,objectsandtools	same	sofa	m3	
+sofa.fill	home,objectsandtools	variant	sofa	m3	filled
 sos	connectivity	member	sos	m4	
 sos.circle	connectivity,variable	variant	sos	m4	circle
 sos.circle.fill	connectivity,multicolor	variant	sos	m4	circle; filled
@@ -8382,14 +8382,14 @@ stroke.line.diagonal.slash	communication	excluded			cut in 0.2 as interface voca
 stroller	objectsandtools	member	stroller	m4	
 stroller.fill	objectsandtools	variant	stroller	m4	filled
 studentdesk	objectsandtools	member	studentdesk	m4	
-suit.club	multicolor	same	club-suit	m2	
-suit.club.fill	multicolor	variant	club-suit	m2	filled
+suit.club	multicolor	same	club	m2	
+suit.club.fill	multicolor	variant	club	m2	filled
 suit.diamond	multicolor	same	diamond-suit	m2	
 suit.diamond.fill	multicolor	variant	diamond-suit	m2	filled
 suit.heart	multicolor	variant	heart	m1	as a card suit
 suit.heart.fill	multicolor	variant	heart	m1	as a card suit; filled
-suit.spade	multicolor	same	spade-suit	m2	
-suit.spade.fill	multicolor	variant	spade-suit	m2	filled
+suit.spade	multicolor	same	spade	m2	
+suit.spade.fill	multicolor	variant	spade	m2	filled
 suitcase	objectsandtools	same	luggage	m2	
 suitcase.cart	objectsandtools	variant	luggage	m2	cart
 suitcase.cart.fill	objectsandtools	variant	luggage	m2	cart; filled
@@ -8450,10 +8450,10 @@ sunrise	nature,weather	same	sunrise	m2
 sunrise.circle	nature,variable,weather	variant	sunrise	m2	circle
 sunrise.circle.fill	multicolor,nature,weather	variant	sunrise	m2	circle; filled
 sunrise.fill	multicolor,nature,weather	variant	sunrise	m2	filled
-sunset	nature,weather	same	sunset	m2	
-sunset.circle	nature,variable,weather	variant	sunset	m2	circle
-sunset.circle.fill	multicolor,nature,weather	variant	sunset	m2	circle; filled
-sunset.fill	multicolor,nature,weather	variant	sunset	m2	filled
+sunset	nature,weather	variant	sunrise	m2	`time = evening`; one sun on one horizon
+sunset.circle	nature,variable,weather	variant	sunrise	m2	`time = evening`; one sun on one horizon; circle
+sunset.circle.fill	multicolor,nature,weather	variant	sunrise	m2	`time = evening`; one sun on one horizon; circle; filled
+sunset.fill	multicolor,nature,weather	variant	sunrise	m2	`time = evening`; one sun on one horizon; filled
 surfboard	fitness,objectsandtools	member	surfboard	m4	
 surfboard.fill	fitness,objectsandtools	variant	surfboard	m4	filled
 suspension.shock	automotive	variant	dashboard-light	m4	shock
@@ -8586,10 +8586,10 @@ tengesign.square.fill	commerce,indices,multicolor	variant	currency	m3	sign: teng
 tennis.racket	fitness,objectsandtools	member	tennis-racket	m4	
 tennis.racket.circle	fitness,objectsandtools,variable	variant	tennis-racket	m4	circle
 tennis.racket.circle.fill	fitness,multicolor,objectsandtools	variant	tennis-racket	m4	circle; filled
-tennisball	fitness,objectsandtools	same	tennis	m2	
-tennisball.circle	fitness,objectsandtools,variable	variant	tennis	m2	circle
-tennisball.circle.fill	fitness,multicolor,objectsandtools	variant	tennis	m2	circle; filled
-tennisball.fill	fitness,objectsandtools	variant	tennis	m2	filled
+tennisball	fitness,objectsandtools	same	tennis-ball	m2	
+tennisball.circle	fitness,objectsandtools,variable	variant	tennis-ball	m2	circle
+tennisball.circle.fill	fitness,multicolor,objectsandtools	variant	tennis-ball	m2	circle; filled
+tennisball.fill	fitness,objectsandtools	variant	tennis-ball	m2	filled
 tent	objectsandtools	same	tent	m2	
 tent.2	objectsandtools	variant	tent	m2	2
 tent.2.circle	objectsandtools,variable	variant	tent	m2	2-circle
@@ -8926,10 +8926,10 @@ textformat.th	textformatting	excluded			cut in 0.2 as interface vocabulary (layo
 textformat.zh	textformatting	excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-format`
 theatermask.and.paintbrush	objectsandtools	member	theatermask-and-paintbrush	m4	
 theatermask.and.paintbrush.fill	objectsandtools	variant	theatermask-and-paintbrush	m4	filled
-theatermasks	objectsandtools	same	performing-arts	m2	
-theatermasks.circle	objectsandtools,variable	variant	performing-arts	m2	circle
-theatermasks.circle.fill	multicolor,objectsandtools	variant	performing-arts	m2	circle; filled
-theatermasks.fill	objectsandtools	variant	performing-arts	m2	filled
+theatermasks	objectsandtools	same	theater-masks	m2	
+theatermasks.circle	objectsandtools,variable	variant	theater-masks	m2	circle
+theatermasks.circle.fill	multicolor,objectsandtools	variant	theater-masks	m2	circle; filled
+theatermasks.fill	objectsandtools	variant	theater-masks	m2	filled
 thermometer		same	thermometer	m2	
 thermometer.and.ellipsis	home,variable	composition	thermometer	m2	`thermometer` and-ellipsis
 thermometer.and.liquid.waves	automotive	composition	thermometer	m2	`thermometer` and-liquid-waves
@@ -9019,20 +9019,20 @@ trash.slash.square	multicolor,objectsandtools	variant	trash	m1	slash-square
 trash.slash.square.fill	multicolor,objectsandtools	variant	trash	m1	slash-square; filled
 trash.square	multicolor,objectsandtools	variant	trash	m1	square
 trash.square.fill	multicolor,objectsandtools	variant	trash	m1	square; filled
-tray	objectsandtools	same	inbox-tray	m2	
-tray.2	objectsandtools	variant	inbox-tray	m2	2
-tray.2.fill	objectsandtools	variant	inbox-tray	m2	2; filled
-tray.and.arrow.down	objectsandtools	composition	inbox-tray	m2	`tray` and-arrow-down
-tray.and.arrow.down.fill	objectsandtools	composition	inbox-tray	m2	`tray` and-arrow-down; filled
-tray.and.arrow.up	objectsandtools	composition	inbox-tray	m2	`tray` and-arrow-up
-tray.and.arrow.up.fill	objectsandtools	composition	inbox-tray	m2	`tray` and-arrow-up; filled
-tray.badge	multicolor,objectsandtools	composition	inbox-tray	m2	`tray` badge
-tray.badge.fill	multicolor,objectsandtools	composition	inbox-tray	m2	`tray` badge; filled
-tray.circle	objectsandtools,variable	variant	inbox-tray	m2	circle
-tray.circle.fill	multicolor,objectsandtools	variant	inbox-tray	m2	circle; filled
-tray.fill	objectsandtools	variant	inbox-tray	m2	filled
-tray.full	objectsandtools	variant	inbox-tray	m2	full
-tray.full.fill	objectsandtools	variant	inbox-tray	m2	full; filled
+tray	objectsandtools	same	inbox	m2	
+tray.2	objectsandtools	variant	inbox	m2	2
+tray.2.fill	objectsandtools	variant	inbox	m2	2; filled
+tray.and.arrow.down	objectsandtools	composition	inbox	m2	`tray` and-arrow-down
+tray.and.arrow.down.fill	objectsandtools	composition	inbox	m2	`tray` and-arrow-down; filled
+tray.and.arrow.up	objectsandtools	composition	inbox	m2	`tray` and-arrow-up
+tray.and.arrow.up.fill	objectsandtools	composition	inbox	m2	`tray` and-arrow-up; filled
+tray.badge	multicolor,objectsandtools	composition	inbox	m2	`tray` badge
+tray.badge.fill	multicolor,objectsandtools	composition	inbox	m2	`tray` badge; filled
+tray.circle	objectsandtools,variable	variant	inbox	m2	circle
+tray.circle.fill	multicolor,objectsandtools	variant	inbox	m2	circle; filled
+tray.fill	objectsandtools	variant	inbox	m2	filled
+tray.full	objectsandtools	variant	inbox	m2	full
+tray.full.fill	objectsandtools	variant	inbox	m2	full; filled
 tree	multicolor,nature,objectsandtools	same	tree	m1	
 tree.circle	multicolor,nature,objectsandtools,variable	variant	tree	m1	circle
 tree.circle.fill	multicolor,nature,objectsandtools	variant	tree	m1	circle; filled
@@ -9180,43 +9180,43 @@ vent.airflow.manual	automotive,whatsnew	variant	air-vent	m3	airflow.manual
 vent.airflow.oscillating	automotive,whatsnew	variant	air-vent	m3	airflow.oscillating
 vent.heat.waves.upward	arrows,automotive	variant	air-vent	m3	heat.waves.upward
 vial.viewfinder	health,objectsandtools	member	vial-viewfinder	m4	
-video	communication,multicolor|restricted	same	video-camera	m2	
-video.and.waveform		composition	video-camera	m2	`video` and-waveform
-video.and.waveform.fill		composition	video-camera	m2	`video` and-waveform; filled
-video.badge.checkmark	communication,multicolor|restricted	composition	video-camera	m2	`video` badge-checkmark
-video.badge.ellipsis	communication,multicolor|restricted	composition	video-camera	m2	`video` badge-ellipsis
-video.badge.plus	communication,multicolor|restricted	composition	video-camera	m2	`video` badge-plus
-video.badge.plus.fill		composition	video-camera	m2	`video` badge-plus; filled
-video.badge.questionmark	communication,multicolor,whatsnew|restricted	composition	video-camera	m2	`video` badge-questionmark
-video.badge.questionmark.ar	communication,multicolor,whatsnew|restricted	composition	video-camera	m2	`video` badge-questionmark; localized: ar
-video.badge.questionmark.fill	communication,multicolor,whatsnew|restricted	composition	video-camera	m2	`video` badge-questionmark; filled
-video.badge.questionmark.fill.ar	communication,multicolor,whatsnew|restricted	composition	video-camera	m2	`video` badge-questionmark; filled; localized: ar
-video.badge.shield.exclamationmark	communication,multicolor,whatsnew|restricted	composition	video-camera	m2	`video` badge-shield-exclamationmark
-video.badge.shield.exclamationmark.fill	communication,multicolor,whatsnew|restricted	composition	video-camera	m2	`video` badge-shield-exclamationmark; filled
-video.badge.waveform	communication,variable|restricted	composition	video-camera	m2	`video` badge-waveform
-video.badge.waveform.fill	communication,variable|restricted	composition	video-camera	m2	`video` badge-waveform; filled
-video.bubble	communication|restricted	variant	video-camera	m2	bubble
-video.bubble.fill	communication,multicolor|restricted	variant	video-camera	m2	bubble; filled
-video.bubble.fill.rtl	communication,multicolor|restricted	variant	video-camera	m2	bubble-rtl; filled
-video.bubble.left		variant	video-camera	m2	bubble-left
-video.bubble.left.fill		variant	video-camera	m2	bubble-left; filled
-video.bubble.rtl	communication|restricted	variant	video-camera	m2	bubble-rtl
-video.circle	communication,multicolor,variable|restricted	variant	video-camera	m2	circle
-video.circle.fill	communication,multicolor|restricted	variant	video-camera	m2	circle; filled
-video.doorbell	home,objectsandtools	variant	video-camera	m2	doorbell
-video.doorbell.fill	home,objectsandtools	variant	video-camera	m2	doorbell; filled
-video.fill	communication,multicolor|restricted	variant	video-camera	m2	filled
-video.fill.badge.checkmark	communication,multicolor|restricted	composition	video-camera	m2	`video` badge-checkmark; filled
-video.fill.badge.ellipsis	communication,multicolor|restricted	composition	video-camera	m2	`video` badge-ellipsis; filled
-video.fill.badge.plus	communication,multicolor|restricted	composition	video-camera	m2	`video` badge-plus; filled
-video.slash	communication,multicolor|restricted	variant	video-camera	m2	slash
-video.slash.circle	communication,multicolor,variable|restricted	variant	video-camera	m2	slash-circle
-video.slash.circle.fill	communication,multicolor|restricted	variant	video-camera	m2	slash-circle; filled
-video.slash.fill	communication,multicolor|restricted	variant	video-camera	m2	slash; filled
-video.square	communication,multicolor|restricted	variant	video-camera	m2	square
-video.square.fill	communication,multicolor|restricted	variant	video-camera	m2	square; filled
-videoprojector	home,objectsandtools	same	film-projector	m2	
-videoprojector.fill	home,objectsandtools	variant	film-projector	m2	filled
+video	communication,multicolor|restricted	same	camcorder	m2	
+video.and.waveform		composition	camcorder	m2	`video` and-waveform
+video.and.waveform.fill		composition	camcorder	m2	`video` and-waveform; filled
+video.badge.checkmark	communication,multicolor|restricted	composition	camcorder	m2	`video` badge-checkmark
+video.badge.ellipsis	communication,multicolor|restricted	composition	camcorder	m2	`video` badge-ellipsis
+video.badge.plus	communication,multicolor|restricted	composition	camcorder	m2	`video` badge-plus
+video.badge.plus.fill		composition	camcorder	m2	`video` badge-plus; filled
+video.badge.questionmark	communication,multicolor,whatsnew|restricted	composition	camcorder	m2	`video` badge-questionmark
+video.badge.questionmark.ar	communication,multicolor,whatsnew|restricted	composition	camcorder	m2	`video` badge-questionmark; localized: ar
+video.badge.questionmark.fill	communication,multicolor,whatsnew|restricted	composition	camcorder	m2	`video` badge-questionmark; filled
+video.badge.questionmark.fill.ar	communication,multicolor,whatsnew|restricted	composition	camcorder	m2	`video` badge-questionmark; filled; localized: ar
+video.badge.shield.exclamationmark	communication,multicolor,whatsnew|restricted	composition	camcorder	m2	`video` badge-shield-exclamationmark
+video.badge.shield.exclamationmark.fill	communication,multicolor,whatsnew|restricted	composition	camcorder	m2	`video` badge-shield-exclamationmark; filled
+video.badge.waveform	communication,variable|restricted	composition	camcorder	m2	`video` badge-waveform
+video.badge.waveform.fill	communication,variable|restricted	composition	camcorder	m2	`video` badge-waveform; filled
+video.bubble	communication|restricted	variant	camcorder	m2	bubble
+video.bubble.fill	communication,multicolor|restricted	variant	camcorder	m2	bubble; filled
+video.bubble.fill.rtl	communication,multicolor|restricted	variant	camcorder	m2	bubble-rtl; filled
+video.bubble.left		variant	camcorder	m2	bubble-left
+video.bubble.left.fill		variant	camcorder	m2	bubble-left; filled
+video.bubble.rtl	communication|restricted	variant	camcorder	m2	bubble-rtl
+video.circle	communication,multicolor,variable|restricted	variant	camcorder	m2	circle
+video.circle.fill	communication,multicolor|restricted	variant	camcorder	m2	circle; filled
+video.doorbell	home,objectsandtools	variant	camcorder	m2	doorbell
+video.doorbell.fill	home,objectsandtools	variant	camcorder	m2	doorbell; filled
+video.fill	communication,multicolor|restricted	variant	camcorder	m2	filled
+video.fill.badge.checkmark	communication,multicolor|restricted	composition	camcorder	m2	`video` badge-checkmark; filled
+video.fill.badge.ellipsis	communication,multicolor|restricted	composition	camcorder	m2	`video` badge-ellipsis; filled
+video.fill.badge.plus	communication,multicolor|restricted	composition	camcorder	m2	`video` badge-plus; filled
+video.slash	communication,multicolor|restricted	variant	camcorder	m2	slash
+video.slash.circle	communication,multicolor,variable|restricted	variant	camcorder	m2	slash-circle
+video.slash.circle.fill	communication,multicolor|restricted	variant	camcorder	m2	slash-circle; filled
+video.slash.fill	communication,multicolor|restricted	variant	camcorder	m2	slash; filled
+video.square	communication,multicolor|restricted	variant	camcorder	m2	square
+video.square.fill	communication,multicolor|restricted	variant	camcorder	m2	square; filled
+videoprojector	home,objectsandtools	same	projector	m2	
+videoprojector.fill	home,objectsandtools	variant	projector	m2	filled
 view.2d		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `view-2d`
 view.3d		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `view-3d`
 viewfinder	shapes	same	scan	m3	
@@ -9388,12 +9388,12 @@ wifi.router.fill	home,objectsandtools,variable	variant	wireless	m2	router; fille
 wifi.slash	connectivity,multicolor	variant	wireless	m2	slash
 wifi.square	connectivity,multicolor,variable	variant	wireless	m2	square
 wifi.square.fill	connectivity,multicolor,variable	variant	wireless	m2	square; filled
-wind	nature,weather	same	wind	m3	
-wind.circle	nature,variable,weather	variant	wind	m3	circle
-wind.circle.fill	multicolor,nature,weather	variant	wind	m3	circle; filled
-wind.snow	multicolor,nature,weather	variant	wind	m3	snow
-wind.snow.circle	nature,variable,weather	variant	wind	m3	snow-circle
-wind.snow.circle.fill	multicolor,nature,weather	variant	wind	m3	snow-circle; filled
+wind	nature,weather	same	wind	m2	
+wind.circle	nature,variable,weather	variant	wind	m2	circle
+wind.circle.fill	multicolor,nature,weather	variant	wind	m2	circle; filled
+wind.snow	multicolor,nature,weather	variant	wind	m2	snow
+wind.snow.circle	nature,variable,weather	variant	wind	m2	snow-circle
+wind.snow.circle.fill	multicolor,nature,weather	variant	wind	m2	snow-circle; filled
 window.awning	home	variant	window-pane	m2	awning
 window.awning.closed	home	variant	window-pane	m2	awning.closed
 window.casement	home	variant	window-pane	m2	casement

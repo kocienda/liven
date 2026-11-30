@@ -21,7 +21,7 @@ The fourteenth of the sixteen briefs that break the emoji milestone (m2 of `note
 
 **[F04] A person's small form is a bust and rests.** Under 80 px a person shows no pose, and a bust has no legs to kneel on. **(verified)**
 
-**[F05] 29 emoji names are variants of `family`, and 9 more of `kiss`, `couple-with-heart` and `holding-hands`.** A family's detail is a list of who is in it: "adult, adult, child", "man, woman, girl, boy", "woman, woman, boy, boy". The couples are "man, man", "woman, man", "woman, woman". **(verified)**
+**[F05] 29 emoji names are variants of `family`, and 9 more of `kiss`, `couple` and `holding-hands`.** A family's detail is a list of who is in it: "adult, adult, child", "man, woman, girl, boy", "woman, woman, boy, boy". The couples are "man, man", "woman, man", "woman, woman". **(verified)**
 
 **[F06] `crowd` is three people in one member**, a head and eyes in front and two more as the parts `back-left` and `back-right`. **(verified in `Tests/LivenKitTests/CastRigTests.swift`)**
 

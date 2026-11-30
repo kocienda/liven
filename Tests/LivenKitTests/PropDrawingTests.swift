@@ -155,7 +155,7 @@ final class PropDrawingTests: XCTestCase {
     }
 
     func testAFormIsAddressedInItsTable() throws {
-        let url = scratch.appendingPathComponent("props/badge.toml")
+        let url = scratch.appendingPathComponent("props/my-badge.toml")
         try write("""
         lines = "scale"
         height = 240
@@ -320,7 +320,7 @@ final class PropDrawingTests: XCTestCase {
         let badge = """
         [[shape]]
         kind = "picture"
-        path = "art/badge.png"
+        path = "art/my-badge.png"
         shadow = false
         at = [0, 0]
         size = 80
@@ -329,37 +329,37 @@ final class PropDrawingTests: XCTestCase {
         size = [200, 200]
 
         [[shape]]
-        prop = "badge"
+        prop = "my-badge"
         at = [100, 100]
         """
 
         // A props folder the caller gives, away from the scene: the picture is beside the prop there.
         let library = scratch.appendingPathComponent("library/props")
-        try write(badge, to: library.appendingPathComponent("badge.toml"))
-        try writePicture(to: library.appendingPathComponent("art/badge.png"))
+        try write(badge, to: library.appendingPathComponent("my-badge.toml"))
+        try writePicture(to: library.appendingPathComponent("art/my-badge.png"))
         let far = scratch.appendingPathComponent("scenes/far.toml")
         try write(use, to: far)
         let drawn = try loadDrawing(scene: far, props: library)
-        XCTAssertEqual(drawn.sources.map(\.path), [far.path, library.appendingPathComponent("badge.toml").path, library.appendingPathComponent("art/badge.png").path])
+        XCTAssertEqual(drawn.sources.map(\.path), [far.path, library.appendingPathComponent("my-badge.toml").path, library.appendingPathComponent("art/my-badge.png").path])
         XCTAssertNoThrow(try drawn.image(at: 0, panels: []))
 
         // `props/` beside the scene: beside the prop is `props/art`, not the scene's own `art`.
         let near = scratch.appendingPathComponent("near/scene.toml")
         try write(use, to: near)
-        try write(badge, to: scratch.appendingPathComponent("near/props/badge.toml"))
+        try write(badge, to: scratch.appendingPathComponent("near/props/my-badge.toml"))
         XCTAssertThrowsError(try loadDrawing(scene: near)) {
-            XCTAssertTrue("\($0)".contains("near/props/art/badge.png"), "\($0)")
+            XCTAssertTrue("\($0)".contains("near/props/art/my-badge.png"), "\($0)")
         }
-        try writePicture(to: scratch.appendingPathComponent("near/props/art/badge.png"))
+        try writePicture(to: scratch.appendingPathComponent("near/props/art/my-badge.png"))
         XCTAssertNoThrow(try loadDrawing(scene: near))
 
         // The prop alone finds it the same way.
-        let alone = try loadDrawing(prop: library.appendingPathComponent("badge.toml"))
-        XCTAssertEqual(alone.sources.map(\.path), [library.appendingPathComponent("badge.toml").path, library.appendingPathComponent("art/badge.png").path])
+        let alone = try loadDrawing(prop: library.appendingPathComponent("my-badge.toml"))
+        XCTAssertEqual(alone.sources.map(\.path), [library.appendingPathComponent("my-badge.toml").path, library.appendingPathComponent("art/my-badge.png").path])
 
         // A picture the scene itself names is still read from the scene's folder.
         let own = scratch.appendingPathComponent("near/own.toml")
-        try write("size = [200, 200]\n\n[[shape]]\nkind = \"picture\"\npath = \"props/art/badge.png\"\nat = [100, 100]\nsize = 80\n", to: own)
+        try write("size = [200, 200]\n\n[[shape]]\nkind = \"picture\"\npath = \"props/art/my-badge.png\"\nat = [100, 100]\nsize = 80\n", to: own)
         XCTAssertNoThrow(try loadDrawing(scene: own))
     }
 

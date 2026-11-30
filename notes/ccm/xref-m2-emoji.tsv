@@ -4,7 +4,7 @@ source name	source category	disposition	cast member	defined in	detail
 3rd place medal	award-medal	variant	place-medal	m2	third
 A button (blood type)	alphanum	variant	button	m1	text: A button (blood type)
 AB button (blood type)	alphanum	variant	button	m1	text: AB button (blood type)
-ATM sign	transport-sign	member	atm-sign	m2	
+ATM sign	transport-sign	member	atm	m2	
 Aquarius	zodiac	member	aquarius	m2	
 Aries	zodiac	member	aries	m2	
 B button (blood type)	alphanum	variant	button	m1	text: B button (blood type)
@@ -18,10 +18,10 @@ END arrow	arrow	variant	arrow	m1	left, with the word END
 FREE button	alphanum	variant	button	m1	text: FREE button
 Gemini	zodiac	member	gemini	m2	
 ID button	alphanum	variant	button	m1	text: ID button
-Japanese castle	place-building	member	japanese-castle	m2	
-Japanese dolls	event	member	japanese-dolls	m2	
-Japanese post office	place-building	member	japanese-post-office	m2	
-Japanese symbol for beginner	other-symbol	member	japanese-symbol-for-beginner	m2	
+Japanese castle	place-building	variant	castle	m2	
+Japanese dolls	event	member	hina-dolls	m2	
+Japanese post office	place-building	variant	post-office	m2	the Japanese mark on its sign
+Japanese symbol for beginner	other-symbol	member	beginner-mark	m2	
 Japanese “acceptable” button	alphanum	variant	button	m1	text: Japanese “acceptable” button
 Japanese “application” button	alphanum	variant	button	m1	text: Japanese “application” button
 Japanese “bargain” button	alphanum	variant	button	m1	text: Japanese “bargain” button
@@ -41,8 +41,8 @@ Japanese “service charge” button	alphanum	variant	button	m1	text: Japanese �
 Japanese “vacancy” button	alphanum	variant	button	m1	text: Japanese “vacancy” button
 Leo	zodiac	member	leo	m2	
 Libra	zodiac	member	libra	m2	
-Mrs. Claus	person-fantasy	variant	santa-claus	m2	as a woman
-Mx Claus	person-fantasy	variant	santa-claus	m2	as neither
+Mrs. Claus	person-fantasy	variant	santa	m2	as a woman
+Mx Claus	person-fantasy	variant	santa	m2	as neither
 NEW button	alphanum	variant	button	m1	text: NEW button
 NG button	alphanum	variant	button	m1	text: NG button
 O button (blood type)	alphanum	variant	button	m1	text: O button (blood type)
@@ -55,9 +55,9 @@ Pisces	zodiac	member	pisces	m2
 SOON arrow	arrow	variant	arrow	m1	right, with the word SOON
 SOS button	alphanum	variant	button	m1	text: SOS button
 Sagittarius	zodiac	member	sagittarius	m2	
-Santa Claus	person-fantasy	member	santa-claus	m2	
+Santa Claus	person-fantasy	member	santa	m2	
 Scorpio	zodiac	member	scorpio	m2	
-Statue of Liberty	place-building	member	statue-of-liberty	m2	
+Statue of Liberty	place-building	member	lady-liberty	m2	
 T-Rex	animal-reptile	member	t-rex	m2	
 TOP arrow	arrow	variant	arrow	m1	up, with the word TOP
 Taurus	zodiac	member	taurus	m2	
@@ -68,43 +68,43 @@ Virgo	zodiac	member	virgo	m2
 ZZZ	emotion	member	zzz	m2	
 abacus	computer	member	abacus	m2	
 accordion	musical-instrument	member	accordion	m2	
-adhesive bandage	medical	member	adhesive-bandage	m2	
-admission tickets	event	member	admission-tickets	m2	
-aerial tramway	transport-air	member	aerial-tramway	m2	
+adhesive bandage	medical	member	bandage	m2	
+admission tickets	event	variant	ticket	m2	
+aerial tramway	transport-air	member	cable-car	m2	
 airplane	transport-air	member	airplane	m2	
 airplane arrival	transport-air	variant	airplane	m2	landing
 airplane departure	transport-air	variant	airplane	m2	taking off
 alarm clock	time	member	alarm-clock	m2	
 alembic	science	member	alembic	m2	
 alien	face-costume	member	alien	m2	
-alien monster	face-costume	member	alien-monster	m2	
+alien monster	face-costume	member	pixel-alien	m2	
 ambulance	transport-ground	member	ambulance	m2	
 american football	sport	member	american-football	m2	
 amphora	dishware	member	amphora	m2	
 anatomical heart	body-parts	member	anatomical-heart	m2	
 anchor	transport-water	member	anchor	m2	
-anger symbol	emotion	member	anger-symbol	m2	
+anger symbol	emotion	member	anger-mark	m2	
 angry face	face-negative	variant	face	m1	expression: angry face
 angry face with horns	face-negative	variant	face	m1	expression: angry face with horns
 anguished face	face-concerned	variant	face	m1	expression: anguished face
 ant	animal-bug	member	ant	m2	
-antenna bars	av-symbol	member	antenna-bars	m2	
+antenna bars	av-symbol	member	signal-bars	m2	
 anxious face with sweat	face-concerned	variant	face	m1	expression: anxious face with sweat
-articulated lorry	transport-ground	member	lorry	m2	
+articulated lorry	transport-ground	member	semi-truck	m2	
 artist	person-role	member	artist	m2	
-artist palette	arts & crafts	member	artist-palette	m2	
+artist palette	arts & crafts	member	palette	m2	
 astonished face	face-concerned	variant	face	m1	expression: astonished face
 astronaut	person-role	member	astronaut	m2	
-atom symbol	religion	member	atom-symbol	m2	
+atom symbol	religion	member	atom	m2	
 auto rickshaw	transport-ground	member	auto-rickshaw	m2	
 automobile	transport-ground	member	car	m2	
 avocado	food-vegetable	member	avocado	m2	
 axe	tool	member	axe	m2	
 baby	person	member	baby	m2	
-baby angel	person-fantasy	member	baby-angel	m2	
+baby angel	person-fantasy	member	cherub	m2	
 baby bottle	drink	member	baby-bottle	m2	
-baby chick	animal-bird	member	baby-chick	m2	
-baby symbol	transport-sign	member	baby-symbol	m2	
+baby chick	animal-bird	member	chick	m2	
+baby symbol	transport-sign	member	baby-sign	m2	
 backhand index pointing down	hand-single-finger	variant	pointing-hand	m1	back of hand, down
 backhand index pointing left	hand-single-finger	variant	pointing-hand	m1	back of hand, left
 backhand index pointing right	hand-single-finger	variant	pointing-hand	m1	back of hand, right
@@ -112,15 +112,15 @@ backhand index pointing up	hand-single-finger	variant	pointing-hand	m1	back of h
 backpack	clothing	member	backpack	m2	
 bacon	food-prepared	member	bacon	m2	
 badger	animal-mammal	member	badger	m2	
-badminton	sport	member	badminton	m2	
+badminton	sport	member	shuttlecock	m2	
 bagel	food-prepared	member	bagel	m2	
 baggage claim	transport-sign	member	baggage-claim	m2	
 baguette bread	food-prepared	member	baguette	m2	
 balance scale	tool	member	balance-scale	m2	
 ballet dancer	person-activity	member	ballet-dancer	m2	
-ballet shoes	clothing	member	ballet-shoes	m2	
+ballet shoes	clothing	member	ballet-shoe	m2	
 balloon	event	member	balloon	m2	
-ballot box with ballot	mail	member	ballot-box-with-ballot	m2	
+ballot box with ballot	mail	member	ballot-box	m2	
 banana	food-fruit	member	banana	m2	
 banjo	musical-instrument	member	banjo	m2	
 bank	place-building	member	bank	m2	
@@ -132,29 +132,29 @@ basketball	sport	member	basketball	m2
 bat	animal-mammal	member	bat	m2	
 bathtub	household	member	bathtub	m2	
 battery	computer	same	battery	m1	
-beach with umbrella	place-geographic	member	beach-with-umbrella	m2	
+beach with umbrella	place-geographic	member	beach	m2	
 beaming face with smiling eyes	face-smiling	variant	face	m1	expression: beaming face with smiling eyes
 beans	food-vegetable	member	beans	m2	
 bear	animal-mammal	member	bear	m2	
 beating heart	heart	variant	heart	m1	gesture: beat
 beaver	animal-mammal	member	beaver	m2	
 bed	household	member	bed	m2	
-beer mug	drink	member	beer-mug	m2	
+beer mug	drink	member	beer	m2	
 beetle	animal-bug	same	bug	m1	
 bell	sound	same	bell	m1	
 bell pepper	food-vegetable	member	bell-pepper	m2	
 bell with slash	sound	variant	bell	m1	silenced
 bellhop bell	hotel	member	bellhop-bell	m2	
-bento box	food-asian	member	bento-box	m2	
-beverage box	drink	member	beverage-box	m2	
+bento box	food-asian	member	bento	m2	
+beverage box	drink	member	juice-box	m2	
 bicycle	transport-ground	member	bicycle	m2	
 bikini	clothing	member	bikini	m2	
-billed cap	clothing	member	billed-cap	m2	
+billed cap	clothing	member	baseball-cap	m2	
 biohazard	warning	member	biohazard	m2	
 bird	animal-bird	member	bird	m2	
-birthday cake	food-sweet	member	birthday-cake	m2	
+birthday cake	food-sweet	member	cake	m2	
 bison	animal-mammal	member	bison	m2	
-biting lip	body-parts	member	biting-lip	m2	
+biting lip	body-parts	variant	mouth	m2	pose `biting`
 black bird	animal-bird	same	crow	m1	
 black cat	animal-mammal	variant	cat	m1	color
 black circle	geometric	variant	circle	m2	black circle
@@ -163,7 +163,7 @@ black heart	heart	variant	heart	m1	color: black heart
 black large square	geometric	variant	square	m2	black large square
 black medium square	geometric	variant	square	m2	black medium square
 black medium-small square	geometric	variant	square	m2	black medium-small square
-black nib	writing	member	black-nib	m2	
+black nib	writing	member	nib	m2	
 black small square	geometric	variant	square	m2	black small square
 black square button	geometric	variant	button	m1	black square button
 blossom	plant-flower	same	flower	m1	
@@ -178,26 +178,26 @@ bomb	tool	member	bomb	m2
 bone	body-parts	member	bone	m2	
 bookmark	book-paper	member	bookmark	m2	
 bookmark tabs	book-paper	member	bookmark-tabs	m2	
-books	book-paper	member	books	m2	
+books	book-paper	composition	book	m1	a stack of m1's `book`
 boomerang	tool	member	boomerang	m2	
-bottle with popping cork	drink	member	bottle-with-popping-cork	m2	
+bottle with popping cork	drink	member	champagne	m2	
 bouquet	plant-flower	member	bouquet	m2	
-bow and arrow	tool	member	bow-and-arrow	m2	
-bowl with spoon	food-prepared	member	bowl-with-spoon	m2	
-bowling	sport	member	bowling	m2	
+bow and arrow	tool	member	bow	m2	
+bowl with spoon	food-prepared	member	bowl	m2	
+bowling	sport	member	bowling-pins	m2	
 boxing glove	sport	member	boxing-glove	m2	
 boy	person	same	boy	m1	
 brain	body-parts	same	brain	m1	
 bread	food-prepared	member	bread	m2	
 breast-feeding	person-role	variant	feeding-baby	m2	nursing
 brick	place-building	member	brick	m2	
-bridge at night	place-other	member	bridge-at-night	m2	
+bridge at night	place-other	member	bridge	m2	
 briefcase	office	member	briefcase	m2	
 briefs	clothing	member	briefs	m2	
 bright button	av-symbol	variant	brightness	m2	bright
 broccoli	food-vegetable	member	broccoli	m2	
-broken chain	tool	member	broken-chain	m2	
-broken heart	heart	member	broken-heart	m2	
+broken chain	tool	variant	chain	m2	pose `broken`
+broken heart	heart	variant	heart	m1	pose `broken`
 broom	household	member	broom	m2	
 brown circle	geometric	variant	circle	m2	brown circle
 brown heart	heart	variant	heart	m1	color: brown heart
@@ -207,7 +207,7 @@ bubble tea	drink	member	bubble-tea	m2
 bubbles	household	member	bubbles	m2	
 bucket	household	member	bucket	m2	
 bug	animal-bug	member	caterpillar	m2	
-building construction	place-building	member	building-construction	m2	
+building construction	place-building	variant	building	m1	pose `scaffolded`, on m1's `building`
 bullet train	transport-ground	variant	bullet-train	m2	rounder nose; rounder nose; rounder nose; rounder nose
 bullseye	game	same	target	m1	
 burrito	food-prepared	member	burrito	m2	
@@ -219,28 +219,28 @@ butter	food-prepared	member	butter	m2
 butterfly	animal-bug	same	butterfly	m1	
 cactus	plant-other	same	cactus	m1	
 calendar	office	same	calendar	m1	
-call me hand	hand-fingers-partial	member	call-me-hand	m2	
+call me hand	hand-fingers-partial	member	shaka	m2	
 camel	animal-mammal	member	camel	m2	
 camera	light & video	same	camera	m1	
 camera with flash	light & video	variant	camera	m1	gesture: flash
-camping	place-geographic	member	camping	m2	
+camping	place-geographic	member	campsite	m2	
 candle	light & video	member	candle	m2	
 candy	food-sweet	member	candy	m2	
-canned food	food-prepared	member	canned-food	m2	
+canned food	food-prepared	member	can	m2	
 canoe	transport-water	member	canoe	m2	
-card file box	office	member	card-file-box	m2	
+card file box	office	member	file-box	m2	
 card index	office	member	card-index	m2	
-card index dividers	office	member	card-index-dividers	m2	
+card index dividers	office	member	index-dividers	m2	
 carousel horse	place-other	member	carousel-horse	m2	
 carp streamer	event	member	carp-streamer	m2	
-carpentry saw	tool	member	carpentry-saw	m2	
+carpentry saw	tool	member	saw	m2	
 carrot	food-vegetable	member	carrot	m2	
 castle	place-building	member	castle	m2	
 cat	animal-mammal	same	cat	m1	
 cat face	animal-mammal	variant	cat	m1	head alone
 cat with tears of joy	cat-face	variant	cat	m1	head, expression: cat with tears of joy
 cat with wry smile	cat-face	variant	cat	m1	head, expression: cat with wry smile
-chains	tool	member	chains	m2	
+chains	tool	member	chain	m2	
 chair	household	member	chair	m2	
 chart decreasing	office	variant	line-chart	m1	falling
 chart increasing	office	same	line-chart	m1	
@@ -249,10 +249,10 @@ check box with check	other-symbol	variant	check	m1	in a box
 check mark	other-symbol	same	check	m1	
 check mark button	other-symbol	variant	check	m1	on a tile
 cheese wedge	food-prepared	member	cheese	m2	
-chequered flag	flag	member	chequered-flag	m2	
+chequered flag	flag	member	checkered-flag	m2	
 cherries	food-fruit	member	cherries	m2	
 cherry blossom	plant-flower	member	cherry-blossom	m2	
-chess pawn	game	member	chess-pawn	m2	
+chess pawn	game	member	pawn	m2	
 chestnut	food-vegetable	member	chestnut	m2	
 chicken	animal-bird	member	chicken	m2	
 child	person	same	kid	m1	
@@ -266,13 +266,13 @@ cinema	av-symbol	member	cinema	m2
 circled M	alphanum	variant	button	m1	text: circled M
 circus tent	place-other	member	circus-tent	m2	
 cityscape	place-other	member	cityscape	m2	
-cityscape at dusk	place-other	member	cityscape-at-dusk	m2	
+cityscape at dusk	place-other	variant	cityscape	m2	`time = dusk`
 clamp	tool	member	clamp	m2	
 clapper board	light & video	same	clapperboard	m1	
 clapping hands	hands	member	clapping-hands	m2	
 classical building	place-building	member	classical-building	m2	
-clinking beer mugs	drink	member	clinking-beer-mugs	m2	
-clinking glasses	drink	member	clinking-glasses	m2	
+clinking beer mugs	drink	composition	beer	m2	two `beer` touching
+clinking glasses	drink	composition	wine-glass	m2	two flutes touching; a flute is a shape of `wine-glass`
 clipboard	office	same	clipboard	m1	
 clockwise vertical arrows	arrow	member	refresh	m2	
 closed book	book-paper	same	book	m1	
@@ -284,12 +284,12 @@ cloud with lightning	sky & weather	composition	cloud	m1	`cloud` with `bolt`
 cloud with lightning and rain	sky & weather	composition	cloud	m1	`cloud` with `bolt`, raining
 cloud with rain	sky & weather	variant	cloud	m1	raining
 cloud with snow	sky & weather	variant	cloud	m1	snowing
-clown face	face-costume	member	clown-face	m2	
-club suit	game	member	club-suit	m2	
-clutch bag	clothing	member	clutch-bag	m2	
+clown face	face-costume	member	clown	m2	
+club suit	game	member	club	m2	
+clutch bag	clothing	member	clutch	m2	
 coat	clothing	member	coat	m2	
 cockroach	animal-bug	member	cockroach	m2	
-cocktail glass	drink	member	cocktail-glass	m2	
+cocktail glass	drink	member	cocktail	m2	
 coconut	food-fruit	member	coconut	m2	
 coffin	other-object	member	coffin	m2	
 coin	money	same	coin	m1	
@@ -297,27 +297,27 @@ cold face	face-unwell	variant	face	m1	expression: cold face
 collision	emotion	member	collision	m2	
 comet	sky & weather	member	comet	m2	
 compass	place-map	member	compass	m2	
-computer disk	computer	member	computer-disk	m2	
+computer disk	computer	member	minidisc	m2	
 computer mouse	computer	same	mouse	m1	
 confetti ball	event	member	confetti-ball	m2	
 confounded face	face-concerned	variant	face	m1	expression: confounded face
 confused face	face-concerned	variant	face	m1	expression: confused face
-construction	transport-ground	member	construction	m2	
+construction	transport-ground	member	barricade	m2	
 construction worker	person-role	member	construction-worker	m2	
 control knobs	music	member	control-knobs	m2	
 convenience store	place-building	member	convenience-store	m2	
 cook	person-role	member	cook	m2	
-cooked rice	food-asian	member	cooked-rice	m2	
+cooked rice	food-asian	member	rice	m2	
 cookie	food-sweet	member	cookie	m2	
 cooking	food-prepared	member	frying-pan	m2	
 copyright	other-symbol	member	copyright	m2	
 coral	animal-marine	member	coral	m2	
-couch and lamp	household	member	couch-and-lamp	m2	
+couch and lamp	household	composition	sofa	m3	`sofa` beside `lamp`
 counterclockwise arrows button	arrow	variant	refresh	m2	counterclockwise
-couple with heart	family	member	couple-with-heart	m2	
-couple with heart: man, man	family	variant	couple-with-heart	m2	man, man
-couple with heart: woman, man	family	variant	couple-with-heart	m2	woman, man
-couple with heart: woman, woman	family	variant	couple-with-heart	m2	woman, woman
+couple with heart	family	member	couple	m2	
+couple with heart: man, man	family	variant	couple	m2	man, man
+couple with heart: woman, man	family	variant	couple	m2	woman, man
+couple with heart: woman, woman	family	variant	couple	m2	woman, woman
 cow	animal-mammal	member	cow	m2	
 cow face	animal-mammal	variant	cow	m2	head alone
 cowboy hat face	face-hat	variant	face	m1	expression: cowboy hat face
@@ -327,33 +327,33 @@ crayon	writing	member	crayon	m2
 credit card	money	same	card	m1	
 crescent moon	sky & weather	variant	moon	m1	phase: crescent moon
 cricket	animal-bug	member	cricket	m2	
-cricket game	sport	member	cricket-game	m2	
+cricket game	sport	member	cricket-bat	m2	
 crocodile	animal-reptile	member	crocodile	m2	
 croissant	food-prepared	member	croissant	m2	
 cross mark	other-symbol	same	cross	m1	
 cross mark button	other-symbol	variant	cross	m1	on a tile
 crossed fingers	hand-fingers-partial	member	crossed-fingers	m2	
 crossed flags	flag	variant	flag	m1	two, crossed
-crossed swords	tool	member	crossed-swords	m2	
+crossed swords	tool	member	sword	m2	
 crown	clothing	member	crown	m2	
 crutch	medical	member	crutch	m2	
 crying cat	cat-face	variant	cat	m1	head, expression: crying cat
 crying face	face-concerned	variant	face	m1	expression: crying face
 crystal ball	game	member	crystal-ball	m2	
 cucumber	food-vegetable	member	cucumber	m2	
-cup with straw	drink	member	cup-with-straw	m2	
+cup with straw	drink	member	soda	m2	
 cupcake	food-sweet	member	cupcake	m2	
 curling stone	sport	member	curling-stone	m2	
 curly loop	other-symbol	member	curly-loop	m2	
 currency exchange	currency	member	currency-exchange	m2	
-curry rice	food-asian	member	curry-rice	m2	
+curry rice	food-asian	member	curry	m2	
 custard	food-sweet	member	custard	m2	
 customs	transport-sign	member	customs	m2	
-cut of meat	food-prepared	member	cut-of-meat	m2	
+cut of meat	food-prepared	member	steak	m2	
 cyclone	sky & weather	member	cyclone	m2	
 dagger	tool	member	dagger	m2	
 dango	food-asian	member	dango	m2	
-dashing away	emotion	member	dashing-away	m2	
+dashing away	emotion	member	dash	m2	
 deaf man	person-gesture	variant	adult	m1	gesture: deaf man
 deaf person	person-gesture	variant	adult	m1	gesture: deaf person
 deaf woman	person-gesture	variant	adult	m1	gesture: deaf woman
@@ -361,20 +361,20 @@ deciduous tree	plant-other	same	tree	m1
 deer	animal-mammal	member	deer	m2	
 delivery truck	transport-ground	member	delivery-truck	m2	
 department store	place-building	member	department-store	m2	
-derelict house	place-building	member	derelict-house	m2	
+derelict house	place-building	variant	house	m1	`state = derelict`
 desert	place-geographic	member	desert	m2	
-desert island	place-geographic	member	desert-island	m2	
+desert island	place-geographic	member	island	m2	
 desktop computer	computer	same	desktop	m1	
 detective	person-role	member	detective	m2	
 diamond suit	game	member	diamond-suit	m2	
-diamond with a dot	geometric	member	diamond-with-a-dot	m2	
+diamond with a dot	geometric	variant	diamond	m2	a dot at its center
 dim button	av-symbol	member	brightness	m2	
 disappointed face	face-concerned	variant	face	m1	expression: disappointed face
 disguised face	face-hat	variant	face	m1	expression: disguised face
 distorted face	face-concerned	variant	face	m1	expression: distorted face
 divide	math	member	divide	m2	
 diving mask	sport	member	diving-mask	m2	
-diya lamp	light & video	member	diya-lamp	m2	
+diya lamp	light & video	member	diya	m2	
 dizzy	emotion	member	dizzy	m2	
 dna	science	member	dna	m2	
 dodo	animal-bird	member	dodo	m2	
@@ -385,7 +385,7 @@ dolphin	animal-marine	member	dolphin	m2
 donkey	animal-mammal	member	donkey	m2	
 door	household	member	door	m2	
 dotted line face	face-neutral-skeptical	variant	face	m1	expression: dotted line face
-dotted six-pointed star	religion	member	dotted-six-pointed-star	m2	
+dotted six-pointed star	religion	member	hexagram	m2	
 double curly loop	other-symbol	variant	curly-loop	m2	doubled
 double exclamation mark	punctuation	variant	exclamation	m2	doubled
 doughnut	food-sweet	member	doughnut	m2	
@@ -399,22 +399,22 @@ dragon	animal-reptile	member	dragon	m2
 dragon face	animal-reptile	variant	dragon	m2	head alone
 dress	clothing	member	dress	m2	
 drooling face	face-sleepy	variant	face	m1	expression: drooling face
-drop of blood	medical	member	drop-of-blood	m2	
+drop of blood	medical	variant	droplet	m2	`color = blood`
 droplet	sky & weather	member	droplet	m2	
 drum	musical-instrument	member	drum	m2	
 duck	animal-bird	same	duck	m1	
 dumpling	food-asian	member	dumpling	m2	
-dvd	computer	member	dvd	m2	
+dvd	computer	variant	disc	m2	a label on it
 e-mail	mail	variant	envelope	m1	marked as e-mail
 eagle	animal-bird	member	eagle	m2	
 ear	body-parts	member	ear	m2	
 ear of corn	food-vegetable	member	corn	m2	
-ear with hearing aid	body-parts	member	ear-with-hearing-aid	m2	
+ear with hearing aid	body-parts	variant	ear	m2	`aid = true`
 egg	food-prepared	member	egg	m2	
 eggplant	food-vegetable	member	eggplant	m2	
 eight o’clock	time	variant	clock	m1	time: eight o’clock
-eight-pointed star	other-symbol	member	eight-pointed-star	m2	
-eight-spoked asterisk	other-symbol	member	eight-spoked-asterisk	m2	
+eight-pointed star	other-symbol	variant	star	m1	`points = 8`, on m1's `star`
+eight-spoked asterisk	other-symbol	member	asterisk	m2	
 eight-thirty	time	variant	clock	m1	time: eight-thirty
 eject button	av-symbol	member	eject	m2	
 electric plug	computer	same	plug	m1	
@@ -423,7 +423,7 @@ elevator	household	member	elevator	m2
 eleven o’clock	time	variant	clock	m1	time: eleven o’clock
 eleven-thirty	time	variant	clock	m1	time: eleven-thirty
 elf	person-fantasy	member	elf	m2	
-empty nest	plant-other	member	empty-nest	m2	
+empty nest	plant-other	variant	nest	m2	`eggs = 0`
 enraged face	face-negative	variant	face	m1	expression: enraged face
 envelope	mail	same	envelope	m1	
 envelope with arrow	mail	variant	envelope	m1	arrow into it
@@ -503,21 +503,21 @@ fast down button	av-symbol	variant	fast-forward	m2	pointing down
 fast reverse button	av-symbol	variant	fast-forward	m2	pointing left
 fast up button	av-symbol	variant	fast-forward	m2	pointing up
 fast-forward button	av-symbol	member	fast-forward	m2	
-fax machine	phone	member	fax-machine	m2	
+fax machine	phone	member	fax	m2	
 fearful face	face-concerned	variant	face	m1	expression: fearful face
 feather	animal-bird	member	feather	m2	
 female sign	gender	member	female-sign	m2	
 ferris wheel	place-other	member	ferris-wheel	m2	
 ferry	transport-water	member	ferry	m2	
-field hockey	sport	member	field-hockey	m2	
+field hockey	sport	member	hockey-stick	m2	
 fight cloud	emotion	member	fight-cloud	m2	
 file cabinet	office	member	file-cabinet	m2	
 file folder	office	same	folder	m1	
-film frames	light & video	member	film-frames	m2	
-film projector	light & video	member	film-projector	m2	
+film frames	light & video	member	film-strip	m2	
+film projector	light & video	member	projector	m2	
 fingerprint	person-symbol	member	fingerprint	m2	
 fire	sky & weather	same	flame	m1	
-fire engine	transport-ground	member	fire-engine	m2	
+fire engine	transport-ground	member	fire-truck	m2	
 fire extinguisher	household	member	fire-extinguisher	m2	
 firecracker	event	member	firecracker	m2	
 firefighter	person-role	member	firefighter	m2	
@@ -525,11 +525,11 @@ fireworks	event	member	fireworks	m2
 first quarter moon	sky & weather	variant	moon	m1	phase: first quarter moon
 first quarter moon face	sky & weather	variant	moon	m1	with a face: first quarter moon face
 fish	animal-marine	member	fish	m2	
-fish cake with swirl	food-asian	member	fish-cake-with-swirl	m2	
-fishing pole	sport	member	fishing-pole	m2	
+fish cake with swirl	food-asian	member	fish-cake	m2	
+fishing pole	sport	member	fishing-rod	m2	
 five o’clock	time	variant	clock	m1	time: five o’clock
 five-thirty	time	variant	clock	m1	time: five-thirty
-flag in hole	sport	member	flag-in-hole	m2	
+flag in hole	sport	member	golf-flag	m2	
 flag: Afghanistan	country-flag	variant	flag	m1	country: Afghanistan
 flag: Albania	country-flag	variant	flag	m1	country: Albania
 flag: Algeria	country-flag	variant	flag	m1	country: Algeria
@@ -797,51 +797,51 @@ flashlight	light & video	member	flashlight	m2
 flat shoe	clothing	member	flat-shoe	m2	
 flatbread	food-prepared	member	flatbread	m2	
 fleur-de-lis	other-symbol	member	fleur-de-lis	m2	
-flexed biceps	body-parts	member	flexed-biceps	m2	
-floppy disk	computer	member	floppy-disk	m2	
-flower playing cards	game	member	flower-playing-cards	m2	
+flexed biceps	body-parts	member	biceps	m2	
+floppy disk	computer	member	floppy	m2	
+flower playing cards	game	member	hanafuda	m2	
 flushed face	face-concerned	variant	face	m1	expression: flushed face
 flute	musical-instrument	member	flute	m2	
 fly	animal-bug	member	fly	m2	
 flying disc	sport	member	flying-disc	m2	
-flying saucer	transport-air	member	flying-saucer	m2	
+flying saucer	transport-air	member	ufo	m2	
 fog	sky & weather	member	fog	m2	
-foggy	place-other	member	foggy	m2	
+foggy	place-other	variant	bridge	m2	in fog
 folded hands	hands	member	folded-hands	m2	
-folding hand fan	clothing	member	folding-hand-fan	m2	
+folding hand fan	clothing	member	hand-fan	m2	
 fondue	food-prepared	member	fondue	m2	
 foot	body-parts	member	foot	m2	
-footprints	person-symbol	member	footprints	m2	
-fork and knife	dishware	member	fork-and-knife	m2	
-fork and knife with plate	dishware	member	fork-and-knife-with-plate	m2	
+footprints	person-symbol	member	footprint	m2	
+fork and knife	dishware	member	cutlery	m2	
+fork and knife with plate	dishware	member	place-setting	m2	
 fortune cookie	food-asian	member	fortune-cookie	m2	
 fountain	place-other	member	fountain	m2	
 fountain pen	writing	member	fountain-pen	m2	
-four leaf clover	plant-other	member	four-leaf-clover	m2	
+four leaf clover	plant-other	variant	shamrock	m2	`leaves = 4`
 four o’clock	time	variant	clock	m1	time: four o’clock
 four-thirty	time	variant	clock	m1	time: four-thirty
 fox	animal-mammal	member	fox	m2	
-framed picture	arts & crafts	member	framed-picture	m2	
-french fries	food-prepared	member	french-fries	m2	
-fried shrimp	food-asian	member	fried-shrimp	m2	
+framed picture	arts & crafts	member	picture-frame	m2	
+french fries	food-prepared	member	fries	m2	
+fried shrimp	food-asian	member	tempura	m2	
 frog	animal-amphibian	same	frog	m1	
-front-facing baby chick	animal-bird	variant	baby-chick	m2	facing us
+front-facing baby chick	animal-bird	variant	chick	m2	facing us
 frowning face	face-concerned	variant	face	m1	expression: frowning face
 frowning face with open mouth	face-concerned	variant	face	m1	expression: frowning face with open mouth
-fuel pump	transport-ground	member	fuel-pump	m2	
+fuel pump	transport-ground	member	gas-pump	m2	
 full moon	sky & weather	variant	moon	m1	phase: full moon
 full moon face	sky & weather	variant	moon	m1	with a face: full moon face
-funeral urn	other-object	member	funeral-urn	m2	
-game die	game	member	game-die	m2	
+funeral urn	other-object	member	urn	m2	
+game die	game	member	die	m2	
 garlic	food-vegetable	member	garlic	m2	
 gear	tool	same	gear	m1	
 gem stone	clothing	member	gem	m2	
 genie	person-fantasy	member	genie	m2	
 ghost	face-costume	member	ghost	m2	
-ginger root	food-vegetable	member	ginger-root	m2	
+ginger root	food-vegetable	member	ginger	m2	
 giraffe	animal-mammal	member	giraffe	m2	
 girl	person	same	girl	m1	
-glass of milk	drink	member	glass-of-milk	m2	
+glass of milk	drink	member	milk	m2	
 glasses	clothing	member	glasses	m2	
 globe showing Americas	place-map	variant	globe	m1	globe showing Americas
 globe showing Asia-Australia	place-map	variant	globe	m1	globe showing Asia-Australia
@@ -861,7 +861,7 @@ green apple	food-fruit	variant	apple	m2	color
 green book	book-paper	variant	book	m1	color
 green circle	geometric	variant	circle	m2	green circle
 green heart	heart	variant	heart	m1	color: green heart
-green salad	food-prepared	member	green-salad	m2	
+green salad	food-prepared	member	salad	m2	
 green square	geometric	variant	square	m2	green square
 grey heart	heart	variant	heart	m1	color: grey heart
 grimacing face	face-neutral-skeptical	variant	face	m1	expression: grimacing face
@@ -877,32 +877,32 @@ guard	person-role	member	guard	m2
 guide dog	animal-mammal	variant	dog	m1	in a harness
 guitar	musical-instrument	member	guitar	m2	
 hair pick	clothing	member	hair-pick	m2	
-hairy creature	person-fantasy	member	hairy-creature	m2	
+hairy creature	person-fantasy	member	bigfoot	m2	
 hamburger	food-prepared	member	hamburger	m2	
 hammer	tool	same	hammer	m1	
 hammer and pick	tool	composition	hammer	m1	`hammer` crossed with `pick`
 hammer and wrench	tool	composition	hammer	m1	`hammer` crossed with `wrench`
 hamsa	other-object	member	hamsa	m2	
 hamster	animal-mammal	member	hamster	m2	
-hand with fingers splayed	hand-fingers-open	member	hand-with-fingers-splayed	m2	
-hand with index finger and thumb crossed	hand-fingers-partial	member	hand-with-index-finger-and-thumb-crossed	m2	
+hand with fingers splayed	hand-fingers-open	variant	raised-hand	m2	fingers splayed
+hand with index finger and thumb crossed	hand-fingers-partial	member	finger-heart	m2	
 handbag	clothing	member	handbag	m2	
 handshake	hands	member	handshake	m2	
 harp	musical-instrument	member	harp	m2	
-hatching chick	animal-bird	member	hatching-chick	m2	
+hatching chick	animal-bird	variant	chick	m2	pose `hatching`
 head shaking horizontally	face-neutral-skeptical	variant	face	m1	expression: head shaking horizontally
 head shaking vertically	face-neutral-skeptical	variant	face	m1	expression: head shaking vertically
 headphone	music	same	headphones	m1	
 headstone	other-object	member	headstone	m2	
 health worker	person-role	member	health-worker	m2	
-hear-no-evil monkey	monkey-face	member	hear-no-evil-monkey	m2	
+hear-no-evil monkey	monkey-face	variant	monkey	m2	pose `hear-no-evil`
 heart decoration	heart	variant	heart	m1	on a tile
 heart exclamation	heart	composition	exclamation	m2	`heart` over a dot
 heart hands	hands	member	heart-hands	m2	
-heart on fire	heart	member	heart-on-fire	m2	
+heart on fire	heart	variant	heart	m1	on m1's `heart`
 heart suit	game	variant	heart	m1	as a card suit
-heart with arrow	heart	member	heart-with-arrow	m2	
-heart with ribbon	heart	member	heart-with-ribbon	m2	
+heart with arrow	heart	variant	heart	m1	on m1's `heart`
+heart with ribbon	heart	variant	heart	m1	on m1's `heart`
 heavy dollar sign	currency	member	dollar	m2	
 heavy equals sign	math	member	equals	m2	
 hedgehog	animal-mammal	member	hedgehog	m2	
@@ -910,10 +910,10 @@ helicopter	transport-air	member	helicopter	m2
 herb	plant-other	member	herb	m2	
 hibiscus	plant-flower	member	hibiscus	m2	
 high voltage	sky & weather	same	bolt	m1	
-high-heeled shoe	clothing	member	high-heeled-shoe	m2	
+high-heeled shoe	clothing	member	high-heel	m2	
 high-speed train	transport-ground	member	bullet-train	m2	
 hiking boot	clothing	member	hiking-boot	m2	
-hindu temple	place-religious	member	hindu-temple	m2	
+hindu temple	place-religious	member	temple	m2	
 hippopotamus	animal-mammal	member	hippopotamus	m2	
 hole	emotion	member	hole	m2	
 hollow red circle	other-symbol	variant	circle	m2	a ring
@@ -923,29 +923,29 @@ hook	tool	member	hook	m2
 horizontal traffic light	transport-ground	variant	traffic-light	m2	on its side
 horse	animal-mammal	same	horse	m1	
 horse face	animal-mammal	variant	horse	m1	head alone
-horse racing	person-sport	member	horse-racing	m2	
+horse racing	person-sport	member	jockey	m2	
 hospital	place-building	member	hospital	m2	
 hot beverage	drink	same	coffee	m1	
 hot dog	food-prepared	member	hot-dog	m2	
 hot face	face-unwell	variant	face	m1	expression: hot face
-hot pepper	food-vegetable	member	hot-pepper	m2	
-hot springs	place-other	member	hot-springs	m2	
+hot pepper	food-vegetable	member	chili	m2	
+hot springs	place-other	member	hot-spring	m2	
 hotel	place-building	member	hotel	m2	
 hourglass done	time	same	hourglass	m1	
 hourglass not done	time	variant	hourglass	m1	sand running
 house	place-building	same	house	m1	
-house with garden	place-building	member	house-with-garden	m2	
-houses	place-building	member	houses	m2	
+house with garden	place-building	variant	house	m1	`garden = true`
+houses	place-building	composition	house	m1	two of m1's `house`
 hundred points	emotion	member	hundred	m2	
 hushed face	face-concerned	variant	face	m1	expression: hushed face
 hut	place-building	member	hut	m2	
 hyacinth	plant-flower	member	hyacinth	m2	
 ice	drink	member	ice	m2	
 ice cream	food-sweet	member	ice-cream	m2	
-ice hockey	sport	member	ice-hockey	m2	
+ice hockey	sport	member	hockey-puck	m2	
 ice skate	sport	member	ice-skate	m2	
-identification card	other-object	member	identification-card	m2	
-inbox tray	mail	member	inbox-tray	m2	
+identification card	other-object	member	id-card	m2	
+inbox tray	mail	member	inbox	m2	
 incoming envelope	mail	variant	envelope	m1	arriving
 index pointing at the viewer	hand-single-finger	variant	pointing-hand	m1	at the viewer
 index pointing up	hand-single-finger	same	pointing-hand	m1	
@@ -992,14 +992,14 @@ kissing cat	cat-face	variant	cat	m1	head, expression: kissing cat
 kissing face	face-affection	variant	face	m1	expression: kissing face
 kissing face with closed eyes	face-affection	variant	face	m1	expression: kissing face with closed eyes
 kissing face with smiling eyes	face-affection	variant	face	m1	expression: kissing face with smiling eyes
-kitchen knife	dishware	member	kitchen-knife	m2	
+kitchen knife	dishware	member	knife	m2	
 kite	game	member	kite	m2	
-kiwi fruit	food-fruit	member	kiwi-fruit	m2	
+kiwi fruit	food-fruit	member	kiwi	m2	
 knot	arts & crafts	member	knot	m2	
 koala	animal-mammal	member	koala	m2	
 lab coat	clothing	member	lab-coat	m2	
 label	book-paper	member	tag	m2	
-lacrosse	sport	member	lacrosse	m2	
+lacrosse	sport	member	lacrosse-stick	m2	
 ladder	tool	member	ladder	m2	
 lady beetle	animal-bug	member	ladybug	m2	
 landslide	place-geographic	member	landslide	m2	
@@ -1012,7 +1012,7 @@ last track button	av-symbol	variant	next-track	m2	pointing left
 latin cross	religion	member	latin-cross	m2	
 leaf fluttering in wind	plant-other	variant	leaf	m1	gesture: flutter
 leafless tree	plant-other	variant	tree	m1	pose: bare
-leafy green	food-vegetable	member	leafy-green	m2	
+leafy green	food-vegetable	member	lettuce	m2	
 ledger	book-paper	member	ledger	m2	
 left arrow	arrow	variant	arrow	m1	left
 left arrow curving right	arrow	variant	turn-arrow	m2	mirrored
@@ -1026,7 +1026,7 @@ leftwards thumb sign	hand-fingers-closed	variant	thumbs-up	m1	turned left
 leg	body-parts	member	leg	m2	
 lemon	food-fruit	member	lemon	m2	
 leopard	animal-mammal	member	leopard	m2	
-level slider	music	member	level-slider	m2	
+level slider	music	member	fader	m2	
 light blue heart	heart	variant	heart	m1	color: light blue heart
 light bulb	light & video	same	bulb	m1	
 light rail	transport-ground	member	light-rail	m2	
@@ -1036,7 +1036,7 @@ link	tool	same	link	m1
 linked paperclips	office	member	linked-paperclips	m2	
 lion	animal-mammal	member	lion	m2	
 lipstick	clothing	member	lipstick	m2	
-litter in bin sign	transport-sign	member	litter-in-bin-sign	m2	
+litter in bin sign	transport-sign	member	litter-sign	m2	
 lizard	animal-reptile	member	lizard	m2	
 llama	animal-mammal	member	llama	m2	
 lobster	animal-marine	member	lobster	m2	
@@ -1045,14 +1045,14 @@ locked with key	lock	composition	lock	m1	`lock` with `key`
 locked with pen	lock	composition	lock	m1	`lock` with `pen`
 locomotive	transport-ground	member	locomotive	m2	
 lollipop	food-sweet	member	lollipop	m2	
-long drum	musical-instrument	member	long-drum	m2	
-lotion bottle	household	member	lotion-bottle	m2	
+long drum	musical-instrument	member	conga	m2	
+lotion bottle	household	member	lotion	m2	
 lotus	plant-flower	member	lotus	m2	
 loudly crying face	face-concerned	variant	face	m1	expression: loudly crying face
 loudspeaker	sound	member	loudspeaker	m2	
-love hotel	place-building	member	love-hotel	m2	
+love hotel	place-building	variant	hotel	m2	a heart on its sign
 love letter	heart	composition	envelope	m1	`envelope` sealed with `heart`
-love-you gesture	hand-fingers-partial	member	love-you-gesture	m2	
+love-you gesture	hand-fingers-partial	member	love-you-hand	m2	
 low battery	computer	variant	battery	m1	pose: low
 luggage	hotel	member	luggage	m2	
 lungs	body-parts	member	lungs	m2	
@@ -1062,17 +1062,17 @@ magic wand	game	same	wand	m1
 magnet	tool	member	magnet	m2	
 magnifying glass tilted left	light & video	same	magnifier	m1	
 magnifying glass tilted right	light & video	variant	magnifier	m1	tilted right
-mahjong red dragon	game	member	mahjong-red-dragon	m2	
+mahjong red dragon	game	member	mahjong-tile	m2	
 male sign	gender	member	male-sign	m2	
 mammoth	animal-mammal	member	mammoth	m2	
 man	person	same	gent	m1	
 man artist	person-role	variant	artist	m2	as a man
 man astronaut	person-role	variant	astronaut	m2	as a man
-man biking	person-sport	variant	biking	m2	as a man
-man bouncing ball	person-sport	variant	bouncing-ball	m2	as a man
+man biking	person-sport	variant	cyclist	m2	as a man
+man bouncing ball	person-sport	variant	dribbler	m2	as a man
 man bowing	person-gesture	variant	adult	m1	gesture: bowing, as a man
-man cartwheeling	person-sport	variant	cartwheeling	m2	as a man
-man climbing	person-activity	variant	climbing	m2	as a man
+man cartwheeling	person-sport	variant	cartwheel	m2	as a man
+man climbing	person-activity	variant	climber	m2	as a man
 man construction worker	person-role	variant	construction-worker	m2	as a man
 man cook	person-role	variant	cook	m2	as a man
 man dancing	person-activity	variant	dancer	m2	as a man
@@ -1088,34 +1088,34 @@ man frowning	person-gesture	variant	adult	m1	gesture: frowning, as a man
 man genie	person-fantasy	variant	genie	m2	as a man
 man gesturing NO	person-gesture	variant	adult	m1	gesture: gesturing NO, as a man
 man gesturing OK	person-gesture	variant	adult	m1	gesture: gesturing OK, as a man
-man getting haircut	person-activity	variant	getting-haircut	m2	as a man
-man getting massage	person-activity	variant	getting-massage	m2	as a man
-man golfing	person-sport	variant	golfing	m2	as a man
+man getting haircut	person-activity	variant	haircut	m2	as a man
+man getting massage	person-activity	variant	massage	m2	as a man
+man golfing	person-sport	variant	golfer	m2	as a man
 man guard	person-role	variant	guard	m2	as a man
 man health worker	person-role	variant	health-worker	m2	as a man
-man in lotus position	person-resting	variant	person-in-lotus-position	m2	as a man
-man in manual wheelchair	person-activity	variant	wheelchair-user	m2	as a man
-man in manual wheelchair facing right	person-activity	variant	wheelchair-user	m2	as a man, facing right
-man in motorized wheelchair	person-activity	variant	wheelchair-user	m2	motorized; as a man
-man in motorized wheelchair facing right	person-activity	variant	wheelchair-user	m2	motorized; as a man, facing right
-man in steamy room	person-activity	variant	person-in-steamy-room	m2	as a man
-man in tuxedo	person-role	variant	person-in-tuxedo	m2	as a man
+man in lotus position	person-resting	variant	lotus-pose	m2	as a man
+man in manual wheelchair	person-activity	composition	wheelchair	m2	a person in `wheelchair`; as a man
+man in manual wheelchair facing right	person-activity	composition	wheelchair	m2	a person in `wheelchair`; as a man, facing right
+man in motorized wheelchair	person-activity	composition	wheelchair	m2	a person in `wheelchair`; motorized; as a man
+man in motorized wheelchair facing right	person-activity	composition	wheelchair	m2	a person in `wheelchair`; motorized; as a man, facing right
+man in steamy room	person-activity	variant	sauna	m2	as a man
+man in tuxedo	person-role	variant	tuxedo	m2	as a man
 man judge	person-role	variant	judge	m2	as a man
-man juggling	person-sport	variant	juggling	m2	as a man
+man juggling	person-sport	variant	juggler	m2	as a man
 man kneeling	person-activity	variant	adult	m1	pose: kneeling; as a man
 man kneeling facing right	person-activity	variant	adult	m1	pose: kneeling; as a man, facing right
-man lifting weights	person-sport	variant	lifting-weights	m2	as a man
+man lifting weights	person-sport	variant	weightlifter	m2	as a man
 man mage	person-fantasy	variant	mage	m2	as a man
 man mechanic	person-role	variant	mechanic	m2	as a man
-man mountain biking	person-sport	variant	mountain-biking	m2	as a man
+man mountain biking	person-sport	variant	mountain-biker	m2	as a man
 man office worker	person-role	variant	office-worker	m2	as a man
 man pilot	person-role	variant	pilot	m2	as a man
-man playing handball	person-sport	variant	playing-handball	m2	as a man
-man playing water polo	person-sport	variant	playing-water-polo	m2	as a man
+man playing handball	person-sport	variant	handball	m2	as a man
+man playing water polo	person-sport	variant	water-polo	m2	as a man
 man police officer	person-role	variant	police-officer	m2	as a man
 man pouting	person-gesture	variant	adult	m1	gesture: pouting, as a man
 man raising hand	person-gesture	variant	adult	m1	gesture: raising hand, as a man
-man rowing boat	person-sport	variant	rowing-boat	m2	as a man
+man rowing boat	person-sport	variant	rower	m2	as a man
 man running	person-activity	variant	adult	m1	pose: running; as a man
 man running facing right	person-activity	variant	adult	m1	pose: running; as a man, facing right
 man scientist	person-role	variant	scientist	m2	as a man
@@ -1125,18 +1125,18 @@ man standing	person-activity	variant	adult	m1	pose: standing; as a man
 man student	person-role	variant	student	m2	as a man
 man superhero	person-fantasy	variant	superhero	m2	as a man
 man supervillain	person-fantasy	variant	supervillain	m2	as a man
-man surfing	person-sport	variant	surfing	m2	as a man
-man swimming	person-sport	variant	swimming	m2	as a man
+man surfing	person-sport	variant	surfer	m2	as a man
+man swimming	person-sport	variant	swimmer	m2	as a man
 man teacher	person-role	variant	teacher	m2	as a man
 man technologist	person-role	variant	technologist	m2	as a man
 man tipping hand	person-gesture	variant	adult	m1	gesture: tipping hand, as a man
 man vampire	person-fantasy	variant	vampire	m2	as a man
 man walking	person-activity	variant	adult	m1	pose: walking; as a man
 man walking facing right	person-activity	variant	adult	m1	pose: walking; as a man, facing right
-man wearing turban	person-role	variant	person-wearing-turban	m2	as a man
-man with veil	person-role	variant	person-with-veil	m2	as a man
-man with white cane	person-activity	variant	person-with-white-cane	m2	as a man
-man with white cane facing right	person-activity	variant	person-with-white-cane	m2	as a man, facing right
+man wearing turban	person-role	variant	turban	m2	as a man
+man with veil	person-role	variant	veil	m2	as a man
+man with white cane	person-activity	composition	white-cane	m2	a person holding `white-cane`; as a man
+man with white cane facing right	person-activity	composition	white-cane	m2	a person holding `white-cane`; as a man, facing right
 man zombie	person-fantasy	variant	zombie	m2	as a man
 man: bald	person	variant	gent	m1	bald
 man: beard	person	variant	gent	m1	beard
@@ -1147,27 +1147,27 @@ man: white hair	person	variant	gent	m1	white hair
 mango	food-fruit	member	mango	m2	
 mantelpiece clock	time	member	mantel-clock	m2	
 manual wheelchair	transport-ground	member	wheelchair	m2	
-man’s shoe	clothing	member	mans-shoe	m2	
-map of Japan	place-map	member	map-of-japan	m2	
+man’s shoe	clothing	member	dress-shoe	m2	
+map of Japan	place-map	excluded			cut in 0.5, no scene has a use for it (m5's `map` draws Japan); was `map-of-japan`
 maple leaf	plant-other	member	maple-leaf	m2	
 maracas	musical-instrument	member	maracas	m2	
-martial arts uniform	sport	member	martial-arts-uniform	m2	
+martial arts uniform	sport	member	gi	m2	
 mate	drink	member	mate	m2	
-meat on bone	food-prepared	member	meat-on-bone	m2	
+meat on bone	food-prepared	member	shank	m2	
 mechanic	person-role	member	mechanic	m2	
-mechanical arm	body-parts	member	mechanical-arm	m2	
-mechanical leg	body-parts	member	mechanical-leg	m2	
+mechanical arm	body-parts	member	prosthetic-arm	m2	
+mechanical leg	body-parts	member	prosthetic-leg	m2	
 medical symbol	other-symbol	member	medical-symbol	m2	
 megaphone	sound	same	megaphone	m1	
 melon	food-fruit	member	melon	m2	
 melting face	face-smiling	variant	face	m1	expression: melting face
 memo	writing	member	memo	m2	
 men holding hands	family	variant	holding-hands	m2	as a men
-men with bunny ears	person-activity	variant	person-with-bunny-ears	m2	as a men
-men wrestling	person-sport	variant	wrestling	m2	as a men
-mending heart	heart	member	mending-heart	m2	
+men with bunny ears	person-activity	variant	bunny-dancers	m2	as a men
+men wrestling	person-sport	variant	wrestlers	m2	as a men
+mending heart	heart	variant	heart	m1	bandaged
 menorah	religion	member	menorah	m2	
-men’s room	transport-sign	member	mens-room	m2	
+men’s room	transport-sign	member	men-sign	m2	
 mermaid	person-fantasy	variant	merperson	m2	as a woman
 merman	person-fantasy	variant	merperson	m2	as a man
 merperson	person-fantasy	member	merperson	m2	
@@ -1177,13 +1177,13 @@ microbe	animal-bug	member	microbe	m2
 microphone	music	same	microphone	m1	
 microscope	science	member	microscope	m2	
 middle finger	hand-single-finger	member	middle-finger	m2	
-military helmet	clothing	member	military-helmet	m2	
+military helmet	clothing	member	helmet	m2	
 military medal	award-medal	member	military-medal	m2	
 milky way	sky & weather	member	milky-way	m2	
 minibus	transport-ground	member	minibus	m2	
 minus	math	member	minus	m2	
 mirror	household	member	mirror	m2	
-mirror ball	game	member	mirror-ball	m2	
+mirror ball	game	member	disco-ball	m2	
 moai	other-object	member	moai	m2	
 mobile phone	phone	same	phone	m1	
 mobile phone off	av-symbol	variant	phone	m1	off
@@ -1195,48 +1195,48 @@ money-mouth face	face-tongue	variant	face	m1	expression: money-mouth face
 monkey	animal-mammal	member	monkey	m2	
 monkey face	animal-mammal	variant	monkey	m2	head alone
 monorail	transport-ground	member	monorail	m2	
-moon cake	food-asian	member	moon-cake	m2	
-moon viewing ceremony	event	member	moon-viewing-ceremony	m2	
+moon cake	food-asian	member	mooncake	m2	
+moon viewing ceremony	event	member	tsukimi	m2	
 moose	animal-mammal	member	moose	m2	
 mosque	place-religious	member	mosque	m2	
 mosquito	animal-bug	member	mosquito	m2	
-motor boat	transport-water	member	motor-boat	m2	
-motor scooter	transport-ground	member	motor-scooter	m2	
+motor boat	transport-water	member	motorboat	m2	
+motor scooter	transport-ground	member	scooter	m2	
 motorcycle	transport-ground	member	motorcycle	m2	
 motorized wheelchair	transport-ground	variant	wheelchair	m2	motorized
-motorway	transport-ground	member	motorway	m2	
+motorway	transport-ground	member	highway	m2	
 mount fuji	place-geographic	member	mount-fuji	m2	
 mountain	place-geographic	member	mountain	m2	
-mountain cableway	transport-air	member	mountain-cableway	m2	
-mountain railway	transport-ground	member	mountain-railway	m2	
+mountain cableway	transport-air	member	gondola	m2	
+mountain railway	transport-ground	member	cog-railway	m2	
 mouse	animal-mammal	member	mouse-animal	m2	
 mouse face	animal-mammal	variant	mouse-animal	m2	head alone
-mouse trap	household	member	mouse-trap	m2	
+mouse trap	household	member	mousetrap	m2	
 mouth	body-parts	member	mouth	m2	
 movie camera	light & video	member	movie-camera	m2	
 multiply	math	member	multiply	m2	
 mushroom	plant-other	same	mushroom	m1	
-musical keyboard	musical-instrument	member	musical-keyboard	m2	
+musical keyboard	musical-instrument	member	piano	m2	
 musical note	music	same	music-note	m1	
 musical notes	music	variant	music-note	m1	several notes
-musical score	music	member	musical-score	m2	
+musical score	music	member	sheet-music	m2	
 muted speaker	sound	variant	speaker	m1	muted
 nail polish	hand-prop	member	nail-polish	m2	
 name badge	other-symbol	member	name-badge	m2	
-national park	place-geographic	member	national-park	m2	
+national park	place-geographic	member	park	m2	
 nauseated face	face-unwell	variant	face	m1	expression: nauseated face
-nazar amulet	other-object	member	nazar-amulet	m2	
+nazar amulet	other-object	member	nazar	m2	
 necktie	clothing	member	necktie	m2	
 nerd face	face-glasses	variant	face	m1	expression: nerd face
-nest with eggs	plant-other	member	nest-with-eggs	m2	
-nesting dolls	game	member	nesting-dolls	m2	
-net with handle	tool	member	net-with-handle	m2	
+nest with eggs	plant-other	member	nest	m2	
+nesting dolls	game	member	nesting-doll	m2	
+net with handle	tool	member	net	m2	
 neutral face	face-neutral-skeptical	variant	face	m1	expression: neutral face
 new moon	sky & weather	variant	moon	m1	phase: new moon
 new moon face	sky & weather	variant	moon	m1	with a face: new moon face
 newspaper	book-paper	member	newspaper	m2	
 next track button	av-symbol	member	next-track	m2	
-night with stars	place-other	member	night-with-stars	m2	
+night with stars	place-other	member	night-sky	m2	
 nine o’clock	time	variant	clock	m1	time: nine o’clock
 nine-thirty	time	variant	clock	m1	time: nine-thirty
 ninja	person-role	member	ninja	m2	
@@ -1244,14 +1244,14 @@ no bicycles	warning	composition	bicycle	m2	`bicycle` under `prohibited`
 no entry	warning	member	no-entry	m2	
 no littering	warning	composition	prohibited	m2	litter under `prohibited`
 no mobile phones	warning	composition	phone	m1	phone under `prohibited`
-no one under eighteen	warning	member	no-one-under-eighteen	m2	
+no one under eighteen	warning	member	eighteen-plus	m2	
 no pedestrians	warning	composition	prohibited	m2	a walker under `prohibited`
 no smoking	warning	composition	cigarette	m2	`cigarette` under `prohibited`
 non-potable water	warning	composition	potable-water	m2	`potable-water` under `prohibited`
 nose	body-parts	member	nose	m2	
 notebook	book-paper	same	notebook	m1	
 notebook with decorative cover	book-paper	variant	notebook	m1	decorated cover
-nut and bolt	tool	member	nut-and-bolt	m2	
+nut and bolt	tool	member	hex-bolt	m2	
 octopus	animal-marine	member	octopus	m2	
 oden	food-asian	member	oden	m2	
 office building	place-building	same	building	m1	
@@ -1270,7 +1270,7 @@ oncoming fist	hand-fingers-closed	variant	fist	m2	at the viewer
 oncoming police car	transport-ground	variant	police-car	m2	seen from the front
 oncoming taxi	transport-ground	variant	taxi	m2	seen from the front
 one o’clock	time	variant	clock	m1	time: one o’clock
-one-piece swimsuit	clothing	member	one-piece-swimsuit	m2	
+one-piece swimsuit	clothing	member	swimsuit	m2	
 one-thirty	time	variant	clock	m1	time: one-thirty
 onion	food-vegetable	member	onion	m2	
 open book	book-paper	variant	book	m1	pose: open
@@ -1278,7 +1278,7 @@ open file folder	office	variant	folder	m1	pose: open
 open hands	hands	member	open-hands	m2	
 open mailbox with lowered flag	mail	variant	mailbox	m2	open, flag down
 open mailbox with raised flag	mail	variant	mailbox	m2	open, flag up
-optical disk	computer	member	optical-disk	m2	
+optical disk	computer	member	disc	m2	
 orange book	book-paper	variant	book	m1	color
 orange circle	geometric	variant	circle	m2	orange circle
 orange heart	heart	variant	heart	m1	color: orange heart
@@ -1287,7 +1287,7 @@ orangutan	animal-mammal	member	orangutan	m2
 orca	animal-marine	member	orca	m2	
 orthodox cross	religion	member	orthodox-cross	m2	
 otter	animal-mammal	member	otter	m2	
-outbox tray	mail	member	outbox-tray	m2	
+outbox tray	mail	member	outbox	m2	
 owl	animal-bird	same	owl	m1	
 ox	animal-mammal	member	ox	m2	
 oyster	animal-marine	member	oyster	m2	
@@ -1299,21 +1299,21 @@ paintbrush	writing	member	paintbrush	m2
 palm down hand	hand-fingers-open	member	palm-hand	m2	
 palm tree	plant-other	same	palm	m1	
 palm up hand	hand-fingers-open	variant	palm-hand	m2	palm up
-palms up together	hands	member	palms-up-together	m2	
+palms up together	hands	member	cupped-hands	m2	
 pancakes	food-prepared	member	pancakes	m2	
 panda	animal-mammal	member	panda	m2	
 paperclip	office	member	paperclip	m2	
 parachute	transport-air	member	parachute	m2	
 parrot	animal-bird	member	parrot	m2	
-part alternation mark	other-symbol	member	part-alternation-mark	m2	
+part alternation mark	other-symbol	member	alternation-mark	m2	
 party popper	event	member	party-popper	m2	
 partying face	face-hat	variant	face	m1	expression: partying face
-passenger ship	transport-water	member	passenger-ship	m2	
+passenger ship	transport-water	member	cruise-ship	m2	
 passport control	transport-sign	member	passport-control	m2	
 pause button	av-symbol	member	pause	m2	
-paw prints	animal-mammal	member	paw-prints	m2	
+paw prints	animal-mammal	member	pawprint	m2	
 pea pod	food-vegetable	member	pea-pod	m2	
-peace symbol	religion	member	peace-symbol	m2	
+peace symbol	religion	member	peace-sign	m2	
 peach	food-fruit	member	peach	m2	
 peacock	animal-bird	member	peacock	m2	
 peanuts	food-vegetable	member	peanuts	m2	
@@ -1323,61 +1323,61 @@ pencil	writing	member	pencil	m2
 penguin	animal-bird	member	penguin	m2	
 pensive face	face-sleepy	variant	face	m1	expression: pensive face
 people holding hands	family	member	holding-hands	m2	
-people hugging	person-symbol	member	hugging	m2	
-people with bunny ears	person-activity	member	person-with-bunny-ears	m2	
-people wrestling	person-sport	member	wrestling	m2	
-performing arts	arts & crafts	member	performing-arts	m2	
+people hugging	person-symbol	member	hug	m2	
+people with bunny ears	person-activity	member	bunny-dancers	m2	
+people wrestling	person-sport	member	wrestlers	m2	
+performing arts	arts & crafts	member	theater-masks	m2	
 persevering face	face-concerned	variant	face	m1	expression: persevering face
 person	person	same	adult	m1	
-person biking	person-sport	member	biking	m2	
-person bouncing ball	person-sport	member	bouncing-ball	m2	
+person biking	person-sport	member	cyclist	m2	
+person bouncing ball	person-sport	member	dribbler	m2	
 person bowing	person-gesture	variant	adult	m1	gesture: bowing
-person cartwheeling	person-sport	member	cartwheeling	m2	
-person climbing	person-activity	member	climbing	m2	
+person cartwheeling	person-sport	member	cartwheel	m2	
+person climbing	person-activity	member	climber	m2	
 person facepalming	person-gesture	variant	adult	m1	gesture: facepalming
 person feeding baby	person-role	same	feeding-baby	m2	
-person fencing	person-sport	member	fencing	m2	
+person fencing	person-sport	member	fencer	m2	
 person frowning	person-gesture	variant	adult	m1	gesture: frowning
 person gesturing NO	person-gesture	variant	adult	m1	gesture: gesturing NO
 person gesturing OK	person-gesture	variant	adult	m1	gesture: gesturing OK
-person getting haircut	person-activity	member	getting-haircut	m2	
-person getting massage	person-activity	member	getting-massage	m2	
-person golfing	person-sport	member	golfing	m2	
-person in bed	person-resting	member	person-in-bed	m2	
-person in lotus position	person-resting	member	person-in-lotus-position	m2	
-person in manual wheelchair	person-activity	same	wheelchair-user	m2	
-person in manual wheelchair facing right	person-activity	variant	wheelchair-user	m2	facing right
-person in motorized wheelchair	person-activity	variant	wheelchair-user	m2	motorized
-person in motorized wheelchair facing right	person-activity	variant	wheelchair-user	m2	motorized; facing right
-person in steamy room	person-activity	member	person-in-steamy-room	m2	
-person in suit levitating	person-activity	member	person-in-suit-levitating	m2	
-person in tuxedo	person-role	member	person-in-tuxedo	m2	
-person juggling	person-sport	member	juggling	m2	
+person getting haircut	person-activity	member	haircut	m2	
+person getting massage	person-activity	member	massage	m2	
+person golfing	person-sport	member	golfer	m2	
+person in bed	person-resting	composition	bed	m2	a person in `bed`
+person in lotus position	person-resting	member	lotus-pose	m2	
+person in manual wheelchair	person-activity	composition	wheelchair	m2	a person in `wheelchair`
+person in manual wheelchair facing right	person-activity	composition	wheelchair	m2	a person in `wheelchair`; facing right
+person in motorized wheelchair	person-activity	composition	wheelchair	m2	a person in `wheelchair`; motorized
+person in motorized wheelchair facing right	person-activity	composition	wheelchair	m2	a person in `wheelchair`; motorized; facing right
+person in steamy room	person-activity	member	sauna	m2	
+person in suit levitating	person-activity	member	floating-man	m2	
+person in tuxedo	person-role	member	tuxedo	m2	
+person juggling	person-sport	member	juggler	m2	
 person kneeling	person-activity	variant	adult	m1	pose: kneeling
 person kneeling facing right	person-activity	variant	adult	m1	pose: kneeling; facing right
-person lifting weights	person-sport	member	lifting-weights	m2	
-person mountain biking	person-sport	member	mountain-biking	m2	
-person playing handball	person-sport	member	playing-handball	m2	
-person playing water polo	person-sport	member	playing-water-polo	m2	
+person lifting weights	person-sport	member	weightlifter	m2	
+person mountain biking	person-sport	member	mountain-biker	m2	
+person playing handball	person-sport	member	handball	m2	
+person playing water polo	person-sport	member	water-polo	m2	
 person pouting	person-gesture	variant	adult	m1	gesture: pouting
 person raising hand	person-gesture	variant	adult	m1	gesture: raising hand
-person rowing boat	person-sport	member	rowing-boat	m2	
+person rowing boat	person-sport	member	rower	m2	
 person running	person-activity	variant	adult	m1	pose: running
 person running facing right	person-activity	variant	adult	m1	pose: running; facing right
 person shrugging	person-gesture	variant	adult	m1	gesture: shrugging
 person standing	person-activity	variant	adult	m1	pose: standing
-person surfing	person-sport	member	surfing	m2	
-person swimming	person-sport	member	swimming	m2	
-person taking bath	person-resting	member	taking-bath	m2	
+person surfing	person-sport	member	surfer	m2	
+person swimming	person-sport	member	swimmer	m2	
+person taking bath	person-resting	composition	bathtub	m2	a person in `bathtub`
 person tipping hand	person-gesture	variant	adult	m1	gesture: tipping hand
 person walking	person-activity	variant	adult	m1	pose: walking
 person walking facing right	person-activity	variant	adult	m1	pose: walking; facing right
-person wearing turban	person-role	member	person-wearing-turban	m2	
-person with crown	person-role	member	person-with-crown	m2	
-person with skullcap	person-role	member	person-with-skullcap	m2	
-person with veil	person-role	member	person-with-veil	m2	
-person with white cane	person-activity	member	person-with-white-cane	m2	
-person with white cane facing right	person-activity	variant	person-with-white-cane	m2	facing right
+person wearing turban	person-role	member	turban	m2	
+person with crown	person-role	composition	crown	m2	a person wearing `crown`
+person with skullcap	person-role	member	skullcap	m2	
+person with veil	person-role	member	veil	m2	
+person with white cane	person-activity	composition	white-cane	m2	a person holding `white-cane`
+person with white cane facing right	person-activity	composition	white-cane	m2	a person holding `white-cane`; facing right
 person: bald	person	variant	adult	m1	bald
 person: beard	person	variant	adult	m1	beard
 person: blond hair	person	variant	adult	m1	blond hair
@@ -1392,52 +1392,52 @@ pickup truck	transport-ground	member	pickup-truck	m2
 pie	food-sweet	member	pie	m2	
 pig	animal-mammal	member	pig	m2	
 pig face	animal-mammal	variant	pig	m2	head alone
-pig nose	animal-mammal	member	pig-nose	m2	
-pile of poo	face-costume	member	pile-of-poo	m2	
+pig nose	animal-mammal	variant	pig	m2	its snout alone, a small form
+pile of poo	face-costume	member	poo	m2	
 pill	medical	member	pill	m2	
 pilot	person-role	member	pilot	m2	
 pinched fingers	hand-fingers-partial	member	pinched-fingers	m2	
 pinching hand	hand-fingers-partial	member	pinching-hand	m2	
-pine decoration	event	member	pine-decoration	m2	
+pine decoration	event	member	kadomatsu	m2	
 pineapple	food-fruit	member	pineapple	m2	
-ping pong	sport	member	ping-pong	m2	
+ping pong	sport	member	paddle	m2	
 pink heart	heart	variant	heart	m1	color: pink heart
 pirate flag	flag	variant	flag	m1	design: skull and crossbones
 pizza	food-prepared	member	pizza	m2	
 piñata	game	member	pinata	m2	
 placard	other-object	member	placard	m2	
-place of worship	religion	member	place-of-worship	m2	
+place of worship	religion	member	worship-sign	m2	
 play button	av-symbol	same	play	m1	
 play or pause button	av-symbol	composition	play	m1	`play` beside `pause`
-playground slide	place-other	member	playground-slide	m2	
+playground slide	place-other	member	slide	m2	
 pleading face	face-concerned	variant	face	m1	expression: pleading face
 plunger	household	member	plunger	m2	
 plus	math	same	plus	m1	
 polar bear	animal-mammal	member	polar-bear	m2	
 police car	transport-ground	member	police-car	m2	
-police car light	transport-ground	member	police-car-light	m2	
+police car light	transport-ground	member	police-light	m2	
 police officer	person-role	member	police-officer	m2	
 poodle	animal-mammal	member	poodle	m2	
-pool 8 ball	game	member	pool-8-ball	m2	
+pool 8 ball	game	member	eight-ball	m2	
 popcorn	food-prepared	member	popcorn	m2	
 post office	place-building	member	post-office	m2	
 postal horn	sound	member	postal-horn	m2	
 postbox	mail	member	postbox	m2	
-pot of food	food-prepared	member	pot-of-food	m2	
+pot of food	food-prepared	member	stew	m2	
 potable water	transport-sign	member	potable-water	m2	
 potato	food-vegetable	member	potato	m2	
 potted plant	plant-other	same	potted-plant	m1	
-poultry leg	food-prepared	member	poultry-leg	m2	
+poultry leg	food-prepared	member	drumstick	m2	
 pound banknote	money	variant	banknote	m2	pound
-pouring liquid	drink	member	pouring-liquid	m2	
+pouring liquid	drink	variant	tumbler	m2	pose `pouring`
 pouting cat	cat-face	variant	cat	m1	head, expression: pouting cat
 prayer beads	clothing	member	prayer-beads	m2	
 pregnant man	person-role	variant	pregnant-person	m2	as neither; as neither; as neither; as a man
 pregnant person	person-role	variant	pregnant-person	m2	as neither; as neither; as neither; as neither
 pregnant woman	person-role	member	pregnant-person	m2	
 pretzel	food-prepared	member	pretzel	m2	
-prince	person-role	variant	person-with-crown	m2	as a man
-princess	person-role	variant	person-with-crown	m2	as a woman
+prince	person-role	composition	crown	m2	a person wearing `crown`; as a man
+princess	person-role	composition	crown	m2	a person wearing `crown`; as a woman
 printer	computer	same	printer	m1	
 prohibited	warning	member	prohibited	m2	
 purple circle	geometric	variant	circle	m2	purple circle
@@ -1449,16 +1449,16 @@ puzzle piece	game	same	puzzle	m1
 rabbit	animal-mammal	same	rabbit	m1	
 rabbit face	animal-mammal	variant	rabbit	m1	head alone
 raccoon	animal-mammal	member	raccoon	m2	
-racing car	transport-ground	member	racing-car	m2	
+racing car	transport-ground	member	race-car	m2	
 radio	music	member	radio	m2	
 radio button	geometric	variant	circle	m2	a ring round a dot
 radioactive	warning	member	radioactive	m2	
 railway car	transport-ground	member	railway-car	m2	
-railway track	transport-ground	member	railway-track	m2	
+railway track	transport-ground	member	railroad-track	m2	
 rainbow	sky & weather	member	rainbow	m2	
 rainbow flag	flag	variant	flag	m1	design: rainbow
-raised back of hand	hand-fingers-open	member	raised-back-of-hand	m2	
-raised fist	hand-fingers-closed	member	raised-fist	m2	
+raised back of hand	hand-fingers-open	variant	raised-hand	m2	the back turned
+raised fist	hand-fingers-closed	variant	fist	m2	pose `raised`
 raised hand	hand-fingers-open	member	raised-hand	m2	
 raising hands	hands	member	raising-hands	m2	
 ram	animal-mammal	member	ram	m2	
@@ -1466,23 +1466,23 @@ rat	animal-mammal	member	rat	m2
 razor	household	member	razor	m2	
 receipt	money	member	receipt	m2	
 record button	av-symbol	member	record	m2	
-recycling symbol	other-symbol	member	recycling-symbol	m2	
+recycling symbol	other-symbol	member	recycling	m2	
 red apple	food-fruit	member	apple	m2	
 red circle	geometric	variant	circle	m2	red circle
 red envelope	event	member	red-envelope	m2	
 red exclamation mark	punctuation	same	exclamation	m2	
 red heart	heart	variant	heart	m1	color: red heart
-red paper lantern	light & video	member	red-paper-lantern	m2	
+red paper lantern	light & video	member	paper-lantern	m2	
 red question mark	punctuation	same	question	m1	
 red square	geometric	variant	square	m2	red square
 red triangle pointed down	geometric	variant	triangle	m2	red triangle pointed down
 red triangle pointed up	geometric	variant	triangle	m2	red triangle pointed up
 registered	other-symbol	member	registered	m2	
 relieved face	face-sleepy	variant	face	m1	expression: relieved face
-reminder ribbon	event	member	reminder-ribbon	m2	
+reminder ribbon	event	member	awareness-ribbon	m2	
 repeat button	av-symbol	member	repeat	m2	
 repeat single button	av-symbol	variant	repeat	m2	once
-rescue worker’s helmet	clothing	member	rescue-workers-helmet	m2	
+rescue worker’s helmet	clothing	member	rescue-helmet	m2	
 restroom	transport-sign	member	restroom	m2	
 reverse button	av-symbol	variant	play	m1	pointing left
 revolving hearts	heart	variant	heart	m1	two, turning
@@ -1500,25 +1500,25 @@ rightwards hand	hand-fingers-open	variant	side-hand	m2	facing right
 rightwards pushing hand	hand-fingers-open	variant	pushing-hand	m2	facing right
 rightwards thumb sign	hand-fingers-closed	variant	thumbs-up	m1	turned right
 ring	clothing	member	ring	m2	
-ring buoy	transport-water	member	ring-buoy	m2	
-ringed planet	sky & weather	member	ringed-planet	m2	
-roasted sweet potato	food-asian	member	roasted-sweet-potato	m2	
+ring buoy	transport-water	member	life-ring	m2	
+ringed planet	sky & weather	member	planet	m2	
+roasted sweet potato	food-asian	member	sweet-potato	m2	
 robot	face-costume	same	robot	m1	
 rock	place-building	member	rock	m2	
 rocket	transport-air	same	rocket	m1	
-roll of paper	household	member	roll-of-paper	m2	
-rolled-up newspaper	book-paper	member	rolled-up-newspaper	m2	
+roll of paper	household	member	toilet-paper	m2	
+rolled-up newspaper	book-paper	variant	newspaper	m2	pose `rolled`
 roller coaster	place-other	member	roller-coaster	m2	
 roller skate	transport-ground	member	roller-skate	m2	
 rolling on the floor laughing	face-smiling	variant	face	m1	expression: rolling on the floor laughing
 rooster	animal-bird	same	rooster	m1	
-root vegetable	food-vegetable	member	root-vegetable	m2	
+root vegetable	food-vegetable	member	radish	m2	
 rose	plant-flower	same	rose	m1	
 rosette	plant-flower	member	rosette	m2	
 round pushpin	office	same	pin	m1	
-rugby football	sport	member	rugby-football	m2	
-running shirt	sport	member	running-shirt	m2	
-running shoe	clothing	member	running-shoe	m2	
+rugby football	sport	member	rugby-ball	m2	
+running shirt	sport	member	jersey	m2	
+running shoe	clothing	member	sneaker	m2	
 sad but relieved face	face-concerned	variant	face	m1	expression: sad but relieved face
 safety pin	household	member	safety-pin	m2	
 safety vest	clothing	member	safety-vest	m2	
@@ -1529,7 +1529,7 @@ saluting face	face-hand	variant	face	m1	expression: saluting face
 sandwich	food-prepared	member	sandwich	m2	
 sari	clothing	member	sari	m2	
 satellite	transport-air	member	satellite	m2	
-satellite antenna	science	member	dish	m2	
+satellite antenna	science	member	satellite-dish	m2	
 sauropod	animal-reptile	member	sauropod	m2	
 saxophone	musical-instrument	member	saxophone	m2	
 scarf	clothing	member	scarf	m2	
@@ -1541,24 +1541,24 @@ screwdriver	tool	member	screwdriver	m2
 scroll	book-paper	member	scroll	m2	
 seal	animal-marine	member	seal	m2	
 seat	transport-air	member	seat	m2	
-see-no-evil monkey	monkey-face	member	see-no-evil-monkey	m2	
+see-no-evil monkey	monkey-face	variant	monkey	m2	pose `see-no-evil`
 seedling	plant-other	same	sprout	m1	
 selfie	hand-prop	member	selfie	m2	
 service dog	animal-mammal	variant	dog	m1	in a vest
 seven o’clock	time	variant	clock	m1	time: seven o’clock
 seven-thirty	time	variant	clock	m1	time: seven-thirty
-sewing needle	arts & crafts	member	sewing-needle	m2	
+sewing needle	arts & crafts	member	needle	m2	
 shaking face	face-neutral-skeptical	variant	face	m1	expression: shaking face
-shallow pan of food	food-prepared	member	shallow-pan-of-food	m2	
+shallow pan of food	food-prepared	member	paella	m2	
 shamrock	plant-other	member	shamrock	m2	
 shark	animal-marine	member	shark	m2	
 shaved ice	food-sweet	member	shaved-ice	m2	
-sheaf of rice	plant-other	member	sheaf-of-rice	m2	
+sheaf of rice	plant-other	member	sheaf	m2	
 shield	tool	same	shield	m1	
-shinto shrine	place-religious	member	shinto-shrine	m2	
+shinto shrine	place-religious	member	shrine	m2	
 ship	transport-water	member	ship	m2	
 shooting star	sky & weather	member	shooting-star	m2	
-shopping bags	clothing	member	shopping-bags	m2	
+shopping bags	clothing	member	shopping-bag	m2	
 shopping cart	household	same	cart	m1	
 shortcake	food-sweet	member	shortcake	m2	
 shorts	clothing	member	shorts	m2	
@@ -1567,7 +1567,7 @@ shower	household	member	shower	m2
 shrimp	animal-marine	member	shrimp	m2	
 shuffle tracks button	av-symbol	member	shuffle	m2	
 shushing face	face-hand	variant	face	m1	expression: shushing face
-sign of the horns	hand-fingers-partial	member	sign-of-the-horns	m2	
+sign of the horns	hand-fingers-partial	member	horns-hand	m2	
 singer	person-role	member	singer	m2	
 six o’clock	time	variant	clock	m1	time: six o’clock
 six-thirty	time	variant	clock	m1	time: six-thirty
@@ -1575,7 +1575,7 @@ skateboard	transport-ground	member	skateboard	m2
 skier	person-sport	member	skier	m2	
 skis	sport	member	skis	m2	
 skull	face-negative	member	skull	m2	
-skull and crossbones	face-negative	member	skull-and-crossbones	m2	
+skull and crossbones	face-negative	member	crossbones	m2	
 skunk	animal-mammal	member	skunk	m2	
 sled	sport	member	sled	m2	
 sleeping face	face-sleepy	variant	face	m1	expression: sleeping face
@@ -1601,7 +1601,7 @@ smirking face	face-neutral-skeptical	variant	face	m1	expression: smirking face
 snail	animal-bug	member	snail	m2	
 snake	animal-reptile	same	snake	m1	
 sneezing face	face-unwell	variant	face	m1	expression: sneezing face
-snow-capped mountain	place-geographic	member	snow-capped-mountain	m2	
+snow-capped mountain	place-geographic	variant	mountain	m2	`snow = true`
 snowboarder	person-sport	member	snowboarder	m2	
 snowflake	sky & weather	member	snowflake	m2	
 snowman	sky & weather	variant	snowman	m2	in falling snow; in falling snow; in falling snow; in falling snow
@@ -1609,15 +1609,15 @@ snowman without snow	sky & weather	same	snowman	m2
 soap	household	member	soap	m2	
 soccer ball	sport	member	soccer-ball	m2	
 socks	clothing	member	socks	m2	
-soft ice cream	food-sweet	member	soft-ice-cream	m2	
+soft ice cream	food-sweet	member	soft-serve	m2	
 softball	sport	member	softball	m2	
-spade suit	game	member	spade-suit	m2	
+spade suit	game	member	spade	m2	
 spaghetti	food-asian	member	spaghetti	m2	
-sparkle	other-symbol	member	sparkle-sign	m2	
+sparkle	other-symbol	same	sparkle	m1	
 sparkler	event	member	sparkler	m2	
 sparkles	event	same	sparkle	m1	
 sparkling heart	heart	composition	heart	m1	`heart` with `sparkle`
-speak-no-evil monkey	monkey-face	member	speak-no-evil-monkey	m2	
+speak-no-evil monkey	monkey-face	variant	monkey	m2	pose `speak-no-evil`
 speaker high volume	sound	variant	speaker	m1	three waves
 speaker low volume	sound	same	speaker	m1	
 speaker medium volume	sound	variant	speaker	m1	one wave
@@ -1628,7 +1628,7 @@ spider	animal-bug	member	spider	m2
 spider web	animal-bug	member	spider-web	m2	
 spiral calendar	office	variant	calendar	m1	spiral bound
 spiral notepad	office	variant	notebook	m1	spiral bound
-spiral shell	animal-marine	member	spiral-shell	m2	
+spiral shell	animal-marine	member	shell	m2	
 splatter	other-symbol	member	splatter	m2	
 sponge	household	member	sponge	m2	
 spoon	dishware	member	spoon	m2	
@@ -1639,20 +1639,20 @@ squid	animal-marine	member	squid	m2
 squinting face with tongue	face-tongue	variant	face	m1	expression: squinting face with tongue
 stadium	place-building	member	stadium	m2	
 star	sky & weather	same	star	m1	
-star and crescent	religion	member	star-and-crescent	m2	
-star of David	religion	member	star-of-david	m2	
+star and crescent	religion	member	crescent-star	m2	
+star of David	religion	member	magen-david	m2	
 star-struck	face-affection	variant	face	m1	expression: star-struck
 station	transport-ground	member	station	m2	
-steaming bowl	food-asian	member	steaming-bowl	m2	
+steaming bowl	food-asian	member	ramen	m2	
 stethoscope	medical	member	stethoscope	m2	
 stop button	av-symbol	member	stop	m2	
 stop sign	transport-ground	member	stop-sign	m2	
 stopwatch	time	same	stopwatch	m1	
-straight ruler	office	member	straight-ruler	m2	
+straight ruler	office	member	ruler	m2	
 strawberry	food-fruit	member	strawberry	m2	
 student	person-role	member	student	m2	
 studio microphone	music	variant	microphone	m1	studio, on a shock mount
-stuffed flatbread	food-prepared	member	stuffed-flatbread	m2	
+stuffed flatbread	food-prepared	member	gyro	m2	
 sun	sky & weather	same	sun	m1	
 sun behind cloud	sky & weather	composition	cloud	m1	`sun` behind `cloud`
 sun behind large cloud	sky & weather	composition	cloud	m1	`sun` behind a large `cloud`
@@ -1662,14 +1662,14 @@ sun with face	sky & weather	variant	sun	m1	with a face
 sunflower	plant-flower	same	sunflower	m1	
 sunglasses	clothing	member	sunglasses	m2	
 sunrise	place-other	member	sunrise	m2	
-sunrise over mountains	place-other	member	sunrise-over-mountains	m2	
-sunset	place-other	member	sunset	m2	
+sunrise over mountains	place-other	variant	sunrise	m2	over `mountain`
+sunset	place-other	variant	sunrise	m2	`time = evening`; one sun on one horizon
 superhero	person-fantasy	member	superhero	m2	
 supervillain	person-fantasy	member	supervillain	m2	
 sushi	food-asian	member	sushi	m2	
 suspension railway	transport-air	member	suspension-railway	m2	
 swan	animal-bird	member	swan	m2	
-sweat droplets	emotion	member	sweat-droplets	m2	
+sweat droplets	emotion	member	sweat	m2	
 synagogue	place-religious	member	synagogue	m2	
 syringe	medical	member	syringe	m2	
 t-shirt	clothing	member	t-shirt	m2	
@@ -1680,7 +1680,7 @@ tanabata tree	event	member	tanabata-tree	m2
 tangerine	food-fruit	member	tangerine	m2	
 taxi	transport-ground	member	taxi	m2	
 teacher	person-role	member	teacher	m2	
-teacup without handle	drink	member	teacup-without-handle	m2	
+teacup without handle	drink	member	teacup	m2	
 teapot	drink	member	teapot	m2	
 tear-off calendar	office	variant	calendar	m1	tear-off pad
 technologist	person-role	member	technologist	m2	
@@ -1691,12 +1691,12 @@ telescope	science	member	telescope	m2
 television	light & video	member	television	m2	
 ten o’clock	time	variant	clock	m1	time: ten o’clock
 ten-thirty	time	variant	clock	m1	time: ten-thirty
-tennis	sport	member	tennis	m2	
+tennis	sport	member	tennis-ball	m2	
 tent	place-other	member	tent	m2	
 test tube	science	member	test-tube	m2	
 thermometer	sky & weather	member	thermometer	m2	
 thinking face	face-hand	variant	face	m1	expression: thinking face
-thong sandal	clothing	member	thong-sandal	m2	
+thong sandal	clothing	member	flip-flop	m2	
 thought balloon	emotion	same	thought	m1	
 thread	arts & crafts	member	spool	m2	
 three o’clock	time	variant	clock	m1	time: three o’clock
@@ -1718,16 +1718,16 @@ top hat	clothing	member	top-hat	m2
 tornado	sky & weather	member	tornado	m2	
 trackball	computer	member	trackball	m2	
 tractor	transport-ground	member	tractor	m2	
-trade mark	other-symbol	member	trade-mark	m2	
+trade mark	other-symbol	member	trademark	m2	
 train	transport-ground	member	train	m2	
 tram	transport-ground	member	tram	m2	
-tram car	transport-ground	member	tram-car	m2	
+tram car	transport-ground	variant	tram	m2	
 transgender flag	flag	variant	flag	m1	design: transgender pride
-transgender symbol	gender	member	transgender-symbol	m2	
+transgender symbol	gender	member	transgender-sign	m2	
 treasure chest	money	member	treasure-chest	m2	
 triangular flag	flag	same	flag	m1	
-triangular ruler	office	member	triangular-ruler	m2	
-trident emblem	other-symbol	member	trident-emblem	m2	
+triangular ruler	office	member	set-square	m2	
+trident emblem	other-symbol	member	trident	m2	
 troll	person-fantasy	member	troll	m2	
 trolleybus	transport-ground	member	trolleybus	m2	
 trombone	musical-instrument	member	trombone	m2	
@@ -1736,7 +1736,7 @@ tropical drink	drink	member	tropical-drink	m2
 tropical fish	animal-marine	same	clownfish	m1	
 trumpet	musical-instrument	member	trumpet	m2	
 tulip	plant-flower	same	tulip	m1	
-tumbler glass	drink	member	tumbler-glass	m2	
+tumbler glass	drink	member	tumbler	m2	
 turkey	animal-bird	member	turkey	m2	
 turtle	animal-reptile	same	turtle	m1	
 twelve o’clock	time	variant	clock	m1	time: twelve o’clock
@@ -1761,7 +1761,7 @@ vampire	person-fantasy	member	vampire	m2
 vertical traffic light	transport-ground	same	traffic-light	m2	
 vibration mode	av-symbol	variant	phone	m1	gesture: vibrating
 victory hand	hand-fingers-partial	member	victory-hand	m2	
-video camera	light & video	member	video-camera	m2	
+video camera	light & video	member	camcorder	m2	
 video game	game	same	controller	m1	
 videocassette	light & video	member	videocassette	m2	
 violin	musical-instrument	member	violin	m2	
@@ -1774,8 +1774,8 @@ waning gibbous moon	sky & weather	variant	moon	m1	phase: waning gibbous moon
 warning	warning	same	warning	m1	
 wastebasket	office	same	trash	m1	
 watch	time	same	watch	m1	
-water buffalo	animal-mammal	member	water-buffalo	m2	
-water closet	transport-sign	member	water-closet	m2	
+water buffalo	animal-mammal	member	buffalo	m2	
+water closet	transport-sign	member	wc	m2	
 water pistol	game	member	water-pistol	m2	
 water wave	sky & weather	member	water-wave	m2	
 watermelon	food-fruit	member	watermelon	m2	
@@ -1785,11 +1785,11 @@ waxing crescent moon	sky & weather	variant	moon	m1	phase: waxing crescent moon
 waxing gibbous moon	sky & weather	variant	moon	m1	phase: waxing gibbous moon
 weary cat	cat-face	variant	cat	m1	head, expression: weary cat
 weary face	face-concerned	variant	face	m1	expression: weary face
-wedding	place-building	member	wedding	m2	
+wedding	place-building	member	chapel	m2	
 whale	animal-marine	same	whale	m2	
 wheel	transport-ground	member	wheel	m2	
-wheel of dharma	religion	member	wheel-of-dharma	m2	
-wheelchair symbol	transport-sign	variant	wheelchair-user	m2	as the access sign
+wheel of dharma	religion	member	dharma-wheel	m2	
+wheelchair symbol	transport-sign	composition	wheelchair	m2	a person in `wheelchair`; as the access sign
 white cane	tool	member	white-cane	m2	
 white circle	geometric	variant	circle	m2	white circle
 white exclamation mark	punctuation	variant	exclamation	m2	color
@@ -1804,7 +1804,7 @@ white small square	geometric	variant	square	m2	white small square
 white square button	geometric	variant	button	m1	white square button
 wilted flower	plant-flower	variant	flower	m1	pose: wilt
 wind chime	event	member	wind-chime	m2	
-wind face	sky & weather	member	wind-face	m2	
+wind face	sky & weather	member	wind	m2	
 window	household	member	window-pane	m2	
 wine glass	drink	member	wine-glass	m2	
 wing	animal-bird	member	wing	m2	
@@ -1816,11 +1816,11 @@ woman	person	same	gal	m1
 woman and man holding hands	family	variant	holding-hands	m2	a woman and a man; as a woman
 woman artist	person-role	variant	artist	m2	as a woman
 woman astronaut	person-role	variant	astronaut	m2	as a woman
-woman biking	person-sport	variant	biking	m2	as a woman
-woman bouncing ball	person-sport	variant	bouncing-ball	m2	as a woman
+woman biking	person-sport	variant	cyclist	m2	as a woman
+woman bouncing ball	person-sport	variant	dribbler	m2	as a woman
 woman bowing	person-gesture	variant	adult	m1	gesture: bowing, as a woman
-woman cartwheeling	person-sport	variant	cartwheeling	m2	as a woman
-woman climbing	person-activity	variant	climbing	m2	as a woman
+woman cartwheeling	person-sport	variant	cartwheel	m2	as a woman
+woman climbing	person-activity	variant	climber	m2	as a woman
 woman construction worker	person-role	variant	construction-worker	m2	as a woman
 woman cook	person-role	variant	cook	m2	as a woman
 woman dancing	person-activity	variant	dancer	m2	as a woman
@@ -1836,34 +1836,34 @@ woman frowning	person-gesture	variant	adult	m1	gesture: frowning, as a woman
 woman genie	person-fantasy	variant	genie	m2	as a woman
 woman gesturing NO	person-gesture	variant	adult	m1	gesture: gesturing NO, as a woman
 woman gesturing OK	person-gesture	variant	adult	m1	gesture: gesturing OK, as a woman
-woman getting haircut	person-activity	variant	getting-haircut	m2	as a woman
-woman getting massage	person-activity	variant	getting-massage	m2	as a woman
-woman golfing	person-sport	variant	golfing	m2	as a woman
+woman getting haircut	person-activity	variant	haircut	m2	as a woman
+woman getting massage	person-activity	variant	massage	m2	as a woman
+woman golfing	person-sport	variant	golfer	m2	as a woman
 woman guard	person-role	variant	guard	m2	as a woman
 woman health worker	person-role	variant	health-worker	m2	as a woman
-woman in lotus position	person-resting	variant	person-in-lotus-position	m2	as a woman
-woman in manual wheelchair	person-activity	variant	wheelchair-user	m2	as a woman
-woman in manual wheelchair facing right	person-activity	variant	wheelchair-user	m2	as a woman, facing right
-woman in motorized wheelchair	person-activity	variant	wheelchair-user	m2	motorized; as a woman
-woman in motorized wheelchair facing right	person-activity	variant	wheelchair-user	m2	motorized; as a woman, facing right
-woman in steamy room	person-activity	variant	person-in-steamy-room	m2	as a woman
-woman in tuxedo	person-role	variant	person-in-tuxedo	m2	as a woman
+woman in lotus position	person-resting	variant	lotus-pose	m2	as a woman
+woman in manual wheelchair	person-activity	composition	wheelchair	m2	a person in `wheelchair`; as a woman
+woman in manual wheelchair facing right	person-activity	composition	wheelchair	m2	a person in `wheelchair`; as a woman, facing right
+woman in motorized wheelchair	person-activity	composition	wheelchair	m2	a person in `wheelchair`; motorized; as a woman
+woman in motorized wheelchair facing right	person-activity	composition	wheelchair	m2	a person in `wheelchair`; motorized; as a woman, facing right
+woman in steamy room	person-activity	variant	sauna	m2	as a woman
+woman in tuxedo	person-role	variant	tuxedo	m2	as a woman
 woman judge	person-role	variant	judge	m2	as a woman
-woman juggling	person-sport	variant	juggling	m2	as a woman
+woman juggling	person-sport	variant	juggler	m2	as a woman
 woman kneeling	person-activity	variant	adult	m1	pose: kneeling; as a woman
 woman kneeling facing right	person-activity	variant	adult	m1	pose: kneeling; as a woman, facing right
-woman lifting weights	person-sport	variant	lifting-weights	m2	as a woman
+woman lifting weights	person-sport	variant	weightlifter	m2	as a woman
 woman mage	person-fantasy	variant	mage	m2	as a woman
 woman mechanic	person-role	variant	mechanic	m2	as a woman
-woman mountain biking	person-sport	variant	mountain-biking	m2	as a woman
+woman mountain biking	person-sport	variant	mountain-biker	m2	as a woman
 woman office worker	person-role	variant	office-worker	m2	as a woman
 woman pilot	person-role	variant	pilot	m2	as a woman
-woman playing handball	person-sport	variant	playing-handball	m2	as a woman
-woman playing water polo	person-sport	variant	playing-water-polo	m2	as a woman
+woman playing handball	person-sport	variant	handball	m2	as a woman
+woman playing water polo	person-sport	variant	water-polo	m2	as a woman
 woman police officer	person-role	variant	police-officer	m2	as a woman
 woman pouting	person-gesture	variant	adult	m1	gesture: pouting, as a woman
 woman raising hand	person-gesture	variant	adult	m1	gesture: raising hand, as a woman
-woman rowing boat	person-sport	variant	rowing-boat	m2	as a woman
+woman rowing boat	person-sport	variant	rower	m2	as a woman
 woman running	person-activity	variant	adult	m1	pose: running; as a woman
 woman running facing right	person-activity	variant	adult	m1	pose: running; as a woman, facing right
 woman scientist	person-role	variant	scientist	m2	as a woman
@@ -1873,19 +1873,19 @@ woman standing	person-activity	variant	adult	m1	pose: standing; as a woman
 woman student	person-role	variant	student	m2	as a woman
 woman superhero	person-fantasy	variant	superhero	m2	as a woman
 woman supervillain	person-fantasy	variant	supervillain	m2	as a woman
-woman surfing	person-sport	variant	surfing	m2	as a woman
-woman swimming	person-sport	variant	swimming	m2	as a woman
+woman surfing	person-sport	variant	surfer	m2	as a woman
+woman swimming	person-sport	variant	swimmer	m2	as a woman
 woman teacher	person-role	variant	teacher	m2	as a woman
 woman technologist	person-role	variant	technologist	m2	as a woman
 woman tipping hand	person-gesture	variant	adult	m1	gesture: tipping hand, as a woman
 woman vampire	person-fantasy	variant	vampire	m2	as a woman
 woman walking	person-activity	variant	adult	m1	pose: walking; as a woman
 woman walking facing right	person-activity	variant	adult	m1	pose: walking; as a woman, facing right
-woman wearing turban	person-role	variant	person-wearing-turban	m2	as a woman
-woman with headscarf	person-role	variant	person-with-headscarf	m2	as a woman
-woman with veil	person-role	variant	person-with-veil	m2	as a woman
-woman with white cane	person-activity	variant	person-with-white-cane	m2	as a woman
-woman with white cane facing right	person-activity	variant	person-with-white-cane	m2	as a woman, facing right
+woman wearing turban	person-role	variant	turban	m2	as a woman
+woman with headscarf	person-role	variant	headscarf	m2	as a woman
+woman with veil	person-role	variant	veil	m2	as a woman
+woman with white cane	person-activity	composition	white-cane	m2	a person holding `white-cane`; as a woman
+woman with white cane facing right	person-activity	composition	white-cane	m2	a person holding `white-cane`; as a woman, facing right
 woman zombie	person-fantasy	variant	zombie	m2	as a woman
 woman: bald	person	variant	gal	m1	bald
 woman: beard	person	variant	gal	m1	beard
@@ -1893,20 +1893,20 @@ woman: blond hair	person	variant	gal	m1	blond hair
 woman: curly hair	person	variant	gal	m1	curly hair
 woman: red hair	person	variant	gal	m1	red hair
 woman: white hair	person	variant	gal	m1	white hair
-woman’s boot	clothing	member	womans-boot	m2	
-woman’s clothes	clothing	member	womans-clothes	m2	
-woman’s hat	clothing	member	womans-hat	m2	
-woman’s sandal	clothing	member	womans-sandal	m2	
+woman’s boot	clothing	member	boot	m2	
+woman’s clothes	clothing	member	blouse	m2	
+woman’s hat	clothing	member	sun-hat	m2	
+woman’s sandal	clothing	member	sandal	m2	
 women holding hands	family	variant	holding-hands	m2	as a women
-women with bunny ears	person-activity	variant	person-with-bunny-ears	m2	as a women
-women wrestling	person-sport	variant	wrestling	m2	as a women
-women’s room	transport-sign	member	womens-room	m2	
+women with bunny ears	person-activity	variant	bunny-dancers	m2	as a women
+women wrestling	person-sport	variant	wrestlers	m2	as a women
+women’s room	transport-sign	member	women-sign	m2	
 wood	place-building	member	wood	m2	
 woozy face	face-unwell	variant	face	m1	expression: woozy face
 world map	place-map	member	world-map	m2	
 worm	animal-bug	member	worm	m2	
 worried face	face-concerned	variant	face	m1	expression: worried face
-wrapped gift	event	member	wrapped-gift	m2	
+wrapped gift	event	member	gift	m2	
 wrench	tool	same	wrench	m1	
 writing hand	hand-prop	member	writing-hand	m2	
 x-ray	medical	member	x-ray	m2	

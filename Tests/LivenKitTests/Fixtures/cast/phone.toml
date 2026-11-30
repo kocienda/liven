@@ -1,0 +1,7 @@
+# The phone stands upright; its glass is the slot `screen`, and `ring` rattles the whole `case` about its middle.
+kind = "Device"
+parts = ["case", "content"]
+slots = ["screen"]
+gestures = ["ring"]
+params = ["stand_in"]
+own_words = ["content"]

@@ -1,0 +1,8 @@
+# The text field is a wide field, its `board`, a line of text, the `content`, and a `cursor` after it, over the
+# slot `face`; `type` lengthens the line in steps from its left end and `blink` puts the cursor out and back.
+kind = "Sign"
+parts = ["board", "content", "cursor"]
+slots = ["face"]
+more_gestures = ["type", "blink"]
+params = ["stand_in"]
+own_words = ["content", "cursor"]

@@ -1,0 +1,6 @@
+# The printer, its body and its tray behind the `case`, and the sheet half out of its slot the `paper`, drawn
+# behind the body, which `print` feeds out a little farther and back.
+kind = "Device"
+parts = ["case", "paper"]
+gestures = ["print"]
+own_words = ["paper"]

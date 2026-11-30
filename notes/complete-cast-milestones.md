@@ -1,15 +1,15 @@
 # The Complete Cast Milestones (CCM)
 
-**CCM 0.4, 2026-11-27.** One list for everything the built-in cast might reasonably hold, in versioned milestones.
+**CCM 0.5, 2026-11-29.** One list for everything the built-in cast might reasonably hold, in versioned milestones.
 
 The list itself is in `notes/ccm/`. This document says what the list is, how it was built, how big the work is, and what has to be decided before any of it is drawn.
 
 ## The short of it
 
-- Milestones m1 to m4 name **1,599 cast members**: 160 in m1, and 1,439 new ones in m2 to m4. m5, map outlines, adds a list of 579 that are generated from data, not drawn.
-- The three outside systems hold 13,587 names between them. Only 1,382 of those are a new member. The rest are a duplicate of a member already defined (847), a variant of one (8,140), two members put together (1,217), or excluded (2,001).
+- Milestones m1 to m4 name **1,540 cast members**: 160 in m1, and 1,380 new ones in m2 to m4. m5, map outlines, adds a list of 579 that are generated from data, not drawn.
+- The three outside systems hold 13,587 names between them. Only 1,325 of those are a new member. The rest are a duplicate of a member already defined (852), a variant of one (8,157), two members put together (1,251), or excluded (2,002).
 - Every outside name has a row that says which cast member it lands on and which milestone defines that member. That is the cross-reference.
-- At the pace of the m1 arcs, about ten members an arc in all three styles, the 1,439 new members are roughly 144 arcs. The variants are a second body of work on top, and most of it depends on engine work that does not exist yet (see "What the engine and the app need").
+- At the pace of the m1 arcs, about ten members an arc in all three styles, the 1,380 new members are roughly 138 arcs. The variants are a second body of work on top, and most of it depends on engine work that does not exist yet (see "What the engine and the app need").
 - The canonicalizing is a first pass. About 500 synonyms were written by hand; the rest matched by rule or by exact name. It has known errors, listed under "What is still wrong".
 
 ## Milestones
@@ -17,49 +17,50 @@ The list itself is in `notes/ccm/`. This document says what the list is, how it 
 | Milestone | Source | Names in the source | Members it defines |
 |---|---|---|---|
 | m1 | The cast once every arc laid out in the session `liven/rotund-plaid` has landed | 160 | 160 |
-| m2 | Unicode emoji, version 18.0 | 1,923 (3,963 with skin tones) | 897 |
-| m3 | Lucide icon names, as of 2026-11-27 | 2,140 | 321 |
-| m4 | SF Symbols names, the set shipped with macOS 27 | 9,524 | 221 |
-| | m1 to m4 | | **1,599** |
+| m2 | Unicode emoji, version 18.0 | 1,923 (3,963 with skin tones) | 848 |
+| m3 | Lucide icon names, as of 2026-11-27 | 2,140 | 312 |
+| m4 | SF Symbols names, the set shipped with macOS 27 | 9,524 | 220 |
+| | m1 to m4 | | **1,540** |
 | m5 | Map outlines, from Natural Earth | 579 | 579, generated |
 
 **A member is defined once, in the earliest milestone that names it.** A later milestone that names the same thing gets a cross-reference, never a second member. So m4 is small because m1 to m3 already hold most of what SF Symbols names, and it would be much larger if it had come first.
 
 ### m1: the cast as planned (160)
 
-`notes/ccm/m1.tsv` lists every name with its category and whether it has landed.
+`notes/ccm/m1.tsv` lists every name with its category. m1 is complete: all 160 have landed, the same 160 in `tooled`, `default` and `neomod`.
 
-- 120 have landed, the same 120 in `tooled`, `default` and `neomod`.
-- 24 are pending in `briefs/liven-rigged-cast-brief.md`, batches 9 to 12: `liven-cast-numbers` (8), `liven-cast-media` (8), `liven-cast-places` (3) and `liven-cast-people` (5).
-- 16 are pending in `briefs/liven-cast-flora-brief.md`: `liven-cast-trees` (7) and `liven-cast-flowers` (9).
+**Landed is worked out, never written.** A member has landed when it has a file in all three styles' `props/`, and no list says so by hand. `Tests/LivenKitTests/CastRegistryTests.swift` reads `registry.tsv` and the three `props/` folders, holds that every cast file is a registry row, and reports the count landed in each milestone.
+
+**A member may land ahead of its milestone, and keeps its milestone.** `bed` (m2), `sofa` (m3), `lamp` (m3) and `fireplace` (m4) have landed with the cast of 164; each counts as landed in its own milestone. The emoji "couch and lamp" is a composition of `sofa` and `lamp`, not a member.
 
 139 of the 160 are also named by at least one of the three outside systems.
 
-### m2: Unicode emoji (897 new members)
+### m2: Unicode emoji (848 new members)
 
 Source: `emoji-test.txt` for Emoji 18.0, the fully-qualified entries. Skin-tone sequences are left out, since a member takes its skin through the `skin` param. That leaves 1,923 names.
 
 | What an emoji name became | Count |
 |---|---|
-| A new member | 880 |
+| A new member | 832 |
 | A duplicate of a member already defined | 122 |
-| A variant of a member | 899 |
-| Two members put together | 22 |
+| A variant of a member | 917 |
+| Two members put together | 51 |
+| Excluded | 1 |
 
-The 897 members are the 880 plus 17 that no single emoji names but several are variants of (`banknote`, `fist`, `keycap`, `square` and so on).
+The 848 members are the 832 plus 16 that no single emoji names but several are variants of (`banknote`, `fist`, `keycap`, `square` and so on). `bed` has landed ahead of its milestone, so 847 are left to draw. The names are the naming pass's of 0.5, in `notes/ccm/renames-0.5.md`.
 
 New members by emoji group:
 
 | Group | New members |
 |---|---|
-| Objects | 187 |
-| Travel & Places | 143 |
-| Food & Drink | 129 |
-| People & Body | 119 |
-| Animals & Nature | 112 |
-| Symbols | 85 |
-| Activities | 77 |
-| Smileys & Emotion | 27 |
+| Objects | 181 |
+| Travel & Places | 129 |
+| Food & Drink | 126 |
+| People & Body | 110 |
+| Animals & Nature | 108 |
+| Symbols | 82 |
+| Activities | 76 |
+| Smileys & Emotion | 19 |
 | Flags | 1 |
 
 The large reductions, each a call of mine:
@@ -71,35 +72,35 @@ The large reductions, each a call of mine:
 - **Families, couples and kisses (38 names) are variants of three members** built from the people, as `crowd` is.
 - **Clock times, moon phases, heart colors, colored squares and circles, keycaps, arrows by direction and the lettered buttons** are each one member with a value.
 
-### m3: Lucide (321 new members)
+### m3: Lucide (312 new members)
 
 Source: the icon names in the `lucide-icons/lucide` repository on 2026-11-27, 2,140 names (the package was at 1.82.0).
 
 | What a Lucide name became | Count |
 |---|---|
-| A new member | 307 |
-| A duplicate of a member already defined | 364 |
-| A variant of a member | 668 |
-| Two members put together | 446 |
+| A new member | 299 |
+| A duplicate of a member already defined | 370 |
+| A variant of a member | 669 |
+| Two members put together | 447 |
 | Excluded, as interface vocabulary | 355 |
 
-The 321 members are the 307 plus 14 implied by their variants (`chevron`, `currency`, `clef`).
+The 312 members are the 299 plus 13 implied by their variants (`chevron`, `currency`, `clef`).
 
 Lucide is mostly families. `file-heart`, `file-lock` and 55 more are `document` with something on it; `folder-*` is 35 names; `square-*` and `circle-*` are 220 names that are another icon in a frame. Those became compositions and variants. What is new is mostly what emoji lack: charts, git, shapes, ports and cables, household and workshop things. Its layout, alignment and text-formatting marks are cut; see "The interface vocabulary is cut".
 
-### m4: SF Symbols (221 new members)
+### m4: SF Symbols (220 new members)
 
 Source: the names in `CoreGlyphs.bundle` on this Mac, 9,524 names, with Apple's own categories and its list of restricted symbols.
 
 | What an SF Symbols name became | Count |
 |---|---|
-| A new member | 195 |
-| A duplicate of a member already defined | 361 |
-| A variant of a member | 6,573 |
-| Two members put together | 749 |
+| A new member | 194 |
+| A duplicate of a member already defined | 360 |
+| A variant of a member | 6,571 |
+| Two members put together | 753 |
 | Excluded | 1,646 |
 
-The 221 members are the 195 plus 26 implied by their variants. Of the excluded, 427 are Apple's restricted names and brand marks and 1,219 are interface vocabulary.
+The 220 members are the 194 plus 26 implied by their variants. Of the excluded, 427 are Apple's restricted names and brand marks and 1,219 are interface vocabulary.
 
 SF Symbols is a small set of ideas multiplied by a grammar: `.fill`, `.circle`, `.square`, `.slash`, `.badge.plus`, and about 1,400 names that are a symbol redrawn for another script. Nearly all of it reduces:
 
@@ -110,17 +111,32 @@ SF Symbols is a small set of ideas multiplied by a grammar: `.fill`, `.circle`, 
 
 **Restricted, 427 names.** Apple marks 663 symbols as usable only to refer to its own products and features (iPhone, HomePod, AirPods, FaceTime, iCloud, Messages and so on). Where such a name is a generic thing the cast already has, it cross-references that member: `iphone` lands on `phone`, `macbook` on `laptop`, `icloud` on `cloud`. Where it is only the product, or a brand's mark (`apple.logo`, the PlayStation and Xbox logos), it is excluded and nothing is drawn for it.
 
+## How a member is named
+
+One rule governs every member's name, in this order.
+
+1. The plain noun for the thing, singular, American spelling, lowercase and hyphenated.
+2. One word where one will do and two at most. A third word needs its reason written beside it.
+3. No joining word and no possessive. A thing with a thing is a composition or a variant, never a name.
+4. The thing, not the emoji's meaning: `theater-masks`, not `performing-arts`.
+5. A qualifier only to part two members that would share a word: `polar-bear` beside `bear`.
+6. Two names merge when one drawing with one param draws both, and the lesser becomes a variant of the greater.
+7. No name starts with `my-`, which is kept for the tests' made-up props.
+
+A rename changes a member's name in `registry.tsv` and the `cast member` column of the `xref` files, and leaves the `source name` alone, so the outside system's word still finds its member. `Tests/LivenKitTests/CastRegistryTests.swift` holds the part of the rule a machine can check: every name is lowercase letters, digits and hyphens; no name appears twice; none starts with `my-`; and, for a milestone that has had its naming pass, no name has more than three words or holds `-with-`, `-and-`, `-of-`, `-in-`, `-on-` or a possessive. m1's names are settled. Each later milestone gets its pass when its turn comes.
+
 ## The list files
 
 All in `notes/ccm/`, tab-separated.
 
 | File | What it holds |
 |---|---|
-| `registry.tsv` | One row a cast member of m1 to m4, 1,599 rows: its name, the milestone that defines it, a category, the emoji, Lucide and SF Symbols names that are this member, and how many variants and compositions land on it |
-| `m1.tsv` | The 160 of m1, each with its category and landed or pending under which arc |
+| `registry.tsv` | One row a cast member of m1 to m4, 1,540 rows: its name, the milestone that defines it, a category, the emoji, Lucide and SF Symbols names that are this member, and how many variants and compositions land on it |
+| `m1.tsv` | The 160 of m1, each with its category |
 | `xref-m2-emoji.tsv` | One row an emoji name: what it became, the cast member, the milestone that defines that member, and the variant's detail |
 | `xref-m3-lucide.tsv` | The same for every Lucide name |
 | `xref-m4-sf-symbols.tsv` | The same for every SF Symbols name |
+| `renames-0.5.md` | The naming pass of 0.5: every rename, merge and cut it made in m2, old name beside new, by topic |
 | `m5-maps.tsv` | The list of map outlines, 579 rows: the member's name, its group, the place's name, what it is part of, and its flag's cross-reference |
 | `rules-m2-emoji.tsv`, `rules-m3-lucide.tsv`, `rules-m4-sf-symbols.tsv` | The hand-written judgments: each synonym, each variant, each exclusion |
 
@@ -138,7 +154,7 @@ Each `xref` row has one of five dispositions:
 
 ## Versioning
 
-- **The version is `CCM <major>.<minor>`.** This is 0.4. It becomes 1.0 when the registry has been reviewed and the open decisions below are settled.
+- **The version is `CCM <major>.<minor>`.** This is 0.5. It becomes 1.0 when the registry has been reviewed and the open decisions below are settled.
 - **A member's milestone never changes.** Once a name is defined in m2 it stays an m2 member, whatever is added later.
 - **A new source is a new milestone**, m5 and on, resolved against everything before it. It can add members and cross-references; it cannot move one.
 - **A correction is a minor version.** Merging two members that turn out to be one, splitting one, renaming one, or changing a disposition is recorded in the changelog at the foot of this document, with the names.
@@ -156,25 +172,25 @@ The reduction was done with scratch `awk` outside the repo, and the scripts were
 
 ## Scope
 
-**Members.** 1,439 new members in three styles is 4,317 cast member files, each with a full, a small and a mark form. The cast today is 360 files.
+**Members.** 1,380 new members in three styles is 4,140 cast member files, each with a full, a small and a mark form. The cast today is 492 files, 164 members in three styles.
 
 | Milestone | New members | Arcs at 10 a batch |
 |---|---|---|
-| m1, what is left | 40 | 6, already briefed |
-| m2 | 897 | about 90 |
-| m3 | 321 | about 32 |
-| m4 | 221 | about 22 |
+| m1, what is left | 0 | none: m1 is complete |
+| m2 | 848 | about 85 |
+| m3 | 312 | about 31 |
+| m4 | 220 | about 22 |
 | m5 | 579 | none: generated by a tool, in one arc that writes the tool |
 
 The m1 batches run 3 to 12 subjects an arc, one at a time, each with review rounds. Nothing in this list makes a member cheaper to draw than those were.
 
-**Variants.** 8,140 outside names are variants. Most are not drawings:
+**Variants.** 8,157 outside names are variants. Most are not drawings:
 
 - Several thousand are a fill, a frame (in a circle, in a square), a slash or a script. One rule for each covers every member.
 - About 1,100 are a character in a badge, which is one member with text.
 - The rest are real: 110 expressions of `face`, 262 flags, 86 activities and 57 postures of a person, the moon's phases, a clock's times, a battery's levels. Each is a pose or a value someone has to draw, in three styles.
 
-**Compositions.** 1,217 names. If a badge and a slot are each one convention, these cost nothing to draw. Without that, each is a member.
+**Compositions.** 1,251 names. If a badge and a slot are each one convention, these cost nothing to draw. Without that, each is a member.
 
 **The real size is set by two things**: whether expressions, activities and flags are variants or members, and whether a frame and a badge are engine features.
 
@@ -187,8 +203,8 @@ None of this is in the current engine, and each item changes the count above.
 - **A value that picks a drawing.** A flag's country, a clock's time, a moon's phase and a battery's level are a param that chooses among drawn states. Today that is a pose a sprite goes to, which is the right shape for a few states and the wrong one for 262.
 - **Text in a member.** `keycap`, `character-badge` and the lettered buttons take a character. `button` already carries a word; the rule for how a member sets text in each manner is not written.
 - **The Cast panel at 1,600 members, and 1,900 with the maps.** It has five categories and a search box. This list needs about twenty categories, and probably a second level.
-- **The assistant's cast list.** A prompt carries one line a built-in member, 120 lines now. At 1,599 it cannot; the list has to be sent by category or searched by a tool.
-- **Size and tests.** The cast is 2.2 MB of text in 360 files. At this scale it is about 29 MB in 4,700 files, before the maps, read at launch and held to a contract a member in `CastRigTests`.
+- **The assistant's cast list.** A prompt carries one line a built-in member, 164 lines now. At 1,540 it cannot; the list has to be sent by category or searched by a tool.
+- **Size and tests.** The cast is 2.9 MB of text in 492 files. At this scale it is about 29 MB in 4,700 files, before the maps, read at launch and held to a contract a member in `CastRigTests`.
 
 ## Decided
 
@@ -337,10 +353,9 @@ I chose by three things: how often the place and its parts are named in everyday
 - **Near-duplicates were not all merged.** Where two systems use different words and no rule was written, there are two members: Lucide's `box` beside `crate`, Lucide's `info` beside the emoji's "information" button. The m3 and m4 member lists need one read-through for these.
 - **Some members are implied**, named by no single source but hosting variants. Some are real (`chevron`, `currency`); some are artifacts of the reduction and should go. The cut of 0.2 took some of them.
 - **Some member names are the source's, not ours.** `chart-no-axes-combined`, `chart-line-text-clipboard` and the like are in the registry as members and need either a name of ours or cutting.
-- **The variant and composition counts in `registry.tsv`** were not recounted after the cut.
 - **Variant details are mechanical.** A detail such as "down; left" or "2; filled" is the stripped part of the name, not a described pose.
-- **Categories are the source's own** past m1: an emoji subgroup or Apple's category list. Lucide's rows have none. The cast's own categories for 1,778 members are not designed.
-- **The m1 names are settled; the rest are not.** A name in m2 to m4 is the source's word made lowercase and hyphenated, changed only where it met an m1 name (`mouse-animal`, `window-pane`, `spool` for the emoji's thread).
+- **Categories are the source's own** past m1: an emoji subgroup or Apple's category list. Lucide's rows have none. The cast's own categories for the 1,380 members past m1 are not designed.
+- **The m1 and m2 names are settled; m3's and m4's are not.** m2 has had its naming pass (see "How a member is named"). A name in m3 or m4 is still the source's word made lowercase and hyphenated, changed only where it met an earlier name.
 
 ## Changelog
 
@@ -348,3 +363,4 @@ I chose by three things: how often the place and its parts are named in everyday
 - **0.2, 2026-11-27.** Three decisions recorded: faces stay expressions of `face`; flags are their own track with each manner's own flag shape and the flag's true colors; the interface vocabulary is cut. The cut removed 179 members, 103 from m3 and 76 from m4, leaving 321 and 221, and made the 1,574 outside names on them `excluded`. m5, map outlines, added with a first list of 333 in `m5-maps.tsv`.
 - **0.3, 2026-11-27.** m5 decided: borders in the United States' view first with a `view` for other geographies, a `parts` option for far-off parts, and one `map` member over one annotated data file. Proposal added for the next first-level parts in three waves. No rows changed.
 - **0.4, 2026-11-27.** Waves 2 and 3 accepted: 246 rows added to `m5-maps.tsv`, 189 for Mexico, Brazil, India, Germany, Japan and China and 57 for France, Italy and Spain, making 579. Border views past `us` are named as possible only. Far-off parts are a param of their own on `map`.
+- **0.5, 2026-11-29.** The list made true and m2 named. Landed is worked out from the three styles' `props/` and no longer written: `m1.tsv` loses its status column, m1 is complete at 160 of 160, and `bed`, `sofa`, `lamp` and `fireplace` have landed ahead of their milestones and keep them. The registry's `couch` is `sofa`, the cast's name, and "couch and lamp" is a composition of `sofa` and `lamp`. The naming rule is written, and m2's pass under it is in `notes/ccm/renames-0.5.md`: 225 renames, 38 merges into a variant, 9 merges into a composition and the cut of `map-of-japan`, whose emoji row is `excluded`. Ten m2 names now name a member m3 or m4 had defined (`asterisk`, `atom`, `bridge`, `can`, `die`, `helmet`, `hockey-stick`, `park`, `sword`, `wind`), and each folds into the m2 member, leaving m2 848, m3 312 and m4 220. Every `variants` and `compositions` count in `registry.tsv` is recounted from the `xref` files.

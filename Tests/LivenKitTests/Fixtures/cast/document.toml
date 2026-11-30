@@ -1,0 +1,5 @@
+kind = "Sign"
+more_parts = ["content"]
+slots = ["face"]
+params = ["stand_in"]
+own_words = ["content"]

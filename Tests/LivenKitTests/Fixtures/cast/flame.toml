@@ -1,0 +1,6 @@
+# The flame is the rocket's fire stood upright, the outer flame the `mark` and the lighter `inner` flame jointed
+# at its foot; `flicker` leans the tip and stretches the inner flame and settles it, as the rocket's does.
+kind = "Sign"
+more_parts = ["inner"]
+more_gestures = ["flicker"]
+own_words = ["inner"]

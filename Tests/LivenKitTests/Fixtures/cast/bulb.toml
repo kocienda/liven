@@ -1,0 +1,6 @@
+# The bulb rests on, its glass in the style's lit color, with its filament and screw base the `mark`; at `lit`
+# it is at full, its five short `rays`, clear at rest, out round it.
+kind = "Sign"
+more_parts = ["rays"]
+poses = ["lit"]
+own_words = ["rays"]

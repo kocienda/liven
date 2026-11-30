@@ -1,0 +1,4 @@
+# The microphone stands on its `stand`; `lit` is on air, its one lamp lit.
+kind = "Sign"
+more_parts = ["stand"]
+poses = ["lit"]

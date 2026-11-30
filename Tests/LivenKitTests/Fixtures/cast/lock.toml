@@ -1,0 +1,5 @@
+kind = "Container"
+parts = ["shackle"]
+poses = ["open"]
+gestures = ["shake"]
+own_words = ["shackle"]

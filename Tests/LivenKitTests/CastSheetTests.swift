@@ -34,8 +34,8 @@ final class CastSheetTests: XCTestCase {
 
     func testNamesAreKeptInTheirOrderAndEachMustBeInEveryCast() throws {
         XCTAssertEqual(try CastSheet.select(.names(["horse", "cat"]), casts: [try cast("default"), try cast("neomod")]), ["horse", "cat"])
-        XCTAssertThrowsError(try CastSheet.select(.names(["horse", "unicorn"]), casts: [try cast("default")])) { error in
-            XCTAssertTrue("\(error)".contains("`unicorn`"), "\(error)")
+        XCTAssertThrowsError(try CastSheet.select(.names(["horse", "my-unicorn"]), casts: [try cast("default")])) { error in
+            XCTAssertTrue("\(error)".contains("`my-unicorn`"), "\(error)")
         }
     }
 

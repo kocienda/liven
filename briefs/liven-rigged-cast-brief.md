@@ -91,6 +91,8 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 **[B14] The batches run one at a time.** Each adds rows to the one contract table and the one reference table ([F04]), so two at once would meet there.
 
+*Reversed by `briefs/liven-cast-groundwork-brief.md` [B12], [B16]: the contract is now one file a member in `Tests/LivenKitTests/Fixtures/cast/`, and `docs/liven.md` lists the kinds, not the members, so batches no longer meet in a shared table and may run side by side.*
+
 **[B16] Every member is drawn in the 240 px box and names its category.** The box of [F12]. A batch's members take an existing category where one fits, `tech` for devices and hardware, `signs` for signs, `people` for hands and people, `things` for files, as `document` and `folder` are, and a batch that fits none brings one new category word, said in its record, so the Cast panel's heads stay few ([F11]).
 
 **[B17] A member is looked at on both of its style's grounds.** It is drawn and approved on the first, and checked once on the second, since a scene may be on either ([F03]).

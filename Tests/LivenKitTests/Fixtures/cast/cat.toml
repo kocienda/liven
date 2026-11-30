@@ -1,0 +1,8 @@
+# The cat stands on four legs to walk, where it sat; its `body` holds every other part, as the dog's does.
+kind = "Animal"
+parts = ["body", "head", "eyes", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"]
+more_gestures = ["wag", "walk"]
+strides = ["walk"]
+
+[own_poses]
+neomod = ["sit"]

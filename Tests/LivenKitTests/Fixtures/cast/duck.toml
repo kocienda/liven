@@ -1,0 +1,4 @@
+kind = "Animal"
+set = "bird"
+gestures = ["blink", "nod", "flap", "walk", "swim", "sing", "fly", "take-off", "land"]
+more_strides = ["swim"]

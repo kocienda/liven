@@ -1,0 +1,7 @@
+# The rocket flies up and to the right, the whole of it its `mark` on that heading, and its `flame` hangs
+# from the nozzle: `off` puts the flame out, a go back to `rest` lights it, and `flicker` makes it leap.
+kind = "Sign"
+more_parts = ["flame"]
+poses = ["off"]
+more_gestures = ["flicker"]
+own_words = ["flame"]

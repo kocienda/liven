@@ -1,25 +1,25 @@
 <!-- tug-brief: 44cfd728 -->
 # Emoji cast: food and drink
 
-**Purpose:** The built-in cast has one thing to eat or drink, `coffee`. The emoji milestone names 129 more, and its first batch is the pilot that sets how large every later batch of the milestone may be.
+**Purpose:** The built-in cast has one thing to eat or drink, `coffee`. The emoji milestone names 126 more, and its first batch is the pilot that sets how large every later batch of the milestone may be.
 
 ---
 
 ## Purpose {#purpose}
 
-The user asked for the emoji milestone (m2 of `notes/complete-cast-milestones.md`) to be broken "into manageable pieces... by emoji topic". This is the first of sixteen briefs, the twelve that draw m2's 897 members and the four that carry its variants. It holds food and drink, and it comes first for one reason beyond its size: its first batch, fruit, is the pilot.
+The user asked for the emoji milestone (m2 of `notes/complete-cast-milestones.md`) to be broken "into manageable pieces... by emoji topic". This is the first of sixteen briefs, the twelve that draw m2's 848 members and the four that carry its variants. It holds food and drink, and it comes first for one reason beyond its size: its first batch, fruit, is the pilot.
 
 ---
 
 ## Evidence {#evidence}
 
-**[F01] Food and drink is 129 members in seven emoji subgroups.** Read from `notes/ccm/registry.tsv` at CCM 0.4: fruit 19, vegetable 19, prepared 34, Asian 17, sweet 14, drink 19, dishware 7. **(verified)**
+**[F01] Food and drink is 129 members in seven emoji subgroups.** Read from `notes/ccm/registry.tsv` at CCM 0.4: fruit 19, vegetable 19, prepared 34, Asian 17, sweet 14, drink 19, dishware 7. **(verified)** At CCM 0.5, after the naming pass, the topic is 126 members.
 
 **[F02] The cast holds one of them today.** The emoji's "hot beverage" is m1's `coffee`, drawn from above with coffee in its mouth (`liven-cast-coffee`, 2026-11-27). The cast stands at 164 members, the same names in `tooled`, `default` and `neomod`, in six categories, none of them food. **(verified by listing `Sources/LivenKit/Styles/*/props/`)**
 
-**[F03] The names below are the registry's, and are not settled.** They are the emoji's words made lowercase and hyphenated: `fork-and-knife-with-plate`, `teacup-without-handle`, `bottle-with-popping-cork`. The groundwork of sketch `fce767f1` gives each the cast's own word, merges near-duplicates, cuts what no scene uses and writes `notes/ccm/m2.tsv`. **(verified)**
+**[F03] The names below are the registry's at CCM 0.5.** The naming pass of `notes/ccm/renames-0.5.md` gave each member the cast's own word, merged near-duplicates and cut what no scene uses: `fork-and-knife-with-plate` is now `place-setting`, `teacup-without-handle` is now `teacup`, `bottle-with-popping-cork` is now `champagne`. **(verified)**
 
-**[F04] m1's batches were ten members and the user's review was the limit.** The 100 members of `briefs/liven-rigged-cast-brief.md` landed in twelve arcs over about two days with about six redraw rounds among them. At ten a batch m2 is about 90 arcs. **(read from `git log`)**
+**[F04] m1's batches were ten members and the user's review was the limit.** The 100 members of `briefs/liven-rigged-cast-brief.md` landed in twelve arcs over about two days with about six redraw rounds among them. At ten a batch m2 is about 85 arcs. **(read from `git log`)**
 
 **[F05] One variant lands here.** "Green apple" is `apple` in another color. **(verified in `notes/ccm/xref-m2-emoji.tsv`)**
 
@@ -27,7 +27,7 @@ The user asked for the emoji milestone (m2 of `notes/complete-cast-milestones.md
 
 ## Decisions {#decisions}
 
-**[B01] The members are this topic's rows of `notes/ccm/m2.tsv`.** The lists in [B05] are the registry's at 0.4 and give way to that file once the groundwork has written it. A member the list pass cut is not drawn; one it renamed is drawn under its new name.
+**[B01] The members are this topic's m2 rows of `notes/ccm/registry.tsv`.** The lists in [B05] are the registry's at CCM 0.5, after the naming pass of `notes/ccm/renames-0.5.md`; a member the pass merged or cut is not drawn.
 
 **[B02] Each member is drawn in all three styles under one name, by the rules the m1 cast was drawn by.** They are `briefs/liven-rigged-cast-brief.md` [B03] (each by its manner's text), [B12] as revised (a full form always, a small form only where the full form fails at 48 px), [B16] (the 240 px box and a category) and [B18] (drawn from the feature that names it, and named at once when shown alone at 240 px with no label).
 
@@ -39,13 +39,13 @@ The user asked for the emoji milestone (m2 of `notes/complete-cast-milestones.md
 
 | Arc | Members |
 |---|---|
-| `liven-emoji-fruit` (19), the pilot | `grapes`, `melon`, `watermelon`, `tangerine`, `lemon`, `lime`, `banana`, `pineapple`, `mango`, `apple`, `pear`, `peach`, `cherries`, `strawberry`, `blueberries`, `kiwi-fruit`, `tomato`, `olive`, `coconut` |
-| `liven-emoji-vegetables` (19) | `avocado`, `eggplant`, `potato`, `carrot`, `corn`, `hot-pepper`, `bell-pepper`, `cucumber`, `pickle`, `leafy-green`, `broccoli`, `garlic`, `onion`, `peanuts`, `beans`, `chestnut`, `ginger-root`, `pea-pod`, `root-vegetable` |
-| `liven-emoji-bakery` (16) | `bread`, `croissant`, `baguette`, `flatbread`, `pretzel`, `bagel`, `pancakes`, `waffle`, `cheese`, `egg`, `frying-pan`, `butter`, `salt`, `bacon`, `popcorn`, `canned-food` |
-| `liven-emoji-meals` (18) | `meat-on-bone`, `poultry-leg`, `cut-of-meat`, `hamburger`, `french-fries`, `pizza`, `hot-dog`, `sandwich`, `taco`, `burrito`, `tamale`, `stuffed-flatbread`, `falafel`, `shallow-pan-of-food`, `pot-of-food`, `fondue`, `bowl-with-spoon`, `green-salad` |
-| `liven-emoji-asian-food` (17) | `bento-box`, `rice-cracker`, `rice-ball`, `cooked-rice`, `curry-rice`, `steaming-bowl`, `spaghetti`, `roasted-sweet-potato`, `oden`, `sushi`, `fried-shrimp`, `fish-cake-with-swirl`, `moon-cake`, `dango`, `dumpling`, `fortune-cookie`, `takeout-box` |
-| `liven-emoji-sweets` (21) | `soft-ice-cream`, `shaved-ice`, `ice-cream`, `doughnut`, `cookie`, `birthday-cake`, `shortcake`, `cupcake`, `pie`, `chocolate-bar`, `candy`, `lollipop`, `custard`, `honey-pot`, and the dishware: `chopsticks`, `fork-and-knife-with-plate`, `fork-and-knife`, `spoon`, `kitchen-knife`, `jar`, `amphora` |
-| `liven-emoji-drinks` (19) | `baby-bottle`, `glass-of-milk`, `teapot`, `teacup-without-handle`, `sake`, `bottle-with-popping-cork`, `wine-glass`, `cocktail-glass`, `tropical-drink`, `beer-mug`, `clinking-beer-mugs`, `clinking-glasses`, `tumbler-glass`, `pouring-liquid`, `cup-with-straw`, `bubble-tea`, `beverage-box`, `mate`, `ice` |
+| `liven-emoji-fruit` (19), the pilot | `grapes`, `melon`, `watermelon`, `tangerine`, `lemon`, `lime`, `banana`, `pineapple`, `mango`, `apple`, `pear`, `peach`, `cherries`, `strawberry`, `blueberries`, `kiwi`, `tomato`, `olive`, `coconut` |
+| `liven-emoji-vegetables` (19) | `avocado`, `eggplant`, `potato`, `carrot`, `corn`, `chili`, `bell-pepper`, `cucumber`, `pickle`, `lettuce`, `broccoli`, `garlic`, `onion`, `peanuts`, `beans`, `chestnut`, `ginger`, `pea-pod`, `radish` |
+| `liven-emoji-bakery` (16) | `bread`, `croissant`, `baguette`, `flatbread`, `pretzel`, `bagel`, `pancakes`, `waffle`, `cheese`, `egg`, `frying-pan`, `butter`, `salt`, `bacon`, `popcorn`, `can` |
+| `liven-emoji-meals` (18) | `shank`, `drumstick`, `steak`, `hamburger`, `fries`, `pizza`, `hot-dog`, `sandwich`, `taco`, `burrito`, `tamale`, `gyro`, `falafel`, `paella`, `stew`, `fondue`, `bowl`, `salad` |
+| `liven-emoji-asian-food` (17) | `bento`, `rice-cracker`, `rice-ball`, `rice`, `curry`, `ramen`, `spaghetti`, `sweet-potato`, `oden`, `sushi`, `tempura`, `fish-cake`, `mooncake`, `dango`, `dumpling`, `fortune-cookie`, `takeout-box` |
+| `liven-emoji-sweets` (21) | `soft-serve`, `shaved-ice`, `ice-cream`, `doughnut`, `cookie`, `cake`, `shortcake`, `cupcake`, `pie`, `chocolate-bar`, `candy`, `lollipop`, `custard`, `honey-pot`, and the dishware: `chopsticks`, `place-setting`, `cutlery`, `spoon`, `knife`, `jar`, `amphora` |
+| `liven-emoji-drinks` (16) | `baby-bottle`, `milk`, `teapot`, `teacup`, `sake`, `champagne`, `wine-glass`, `cocktail`, `tropical-drink`, `beer`, `tumbler`, `soda`, `bubble-tea`, `juice-box`, `mate`, `ice` |
 
 The batches run one at a time, in this order.
 
@@ -68,7 +68,7 @@ The batches run one at a time, in this order.
 
 ## Non-goals {#non-goals}
 
-- **Drawing before the groundwork lands.** `notes/ccm/m2.tsv` and the contract as data come from sketch `fce767f1`; this brief stands on them.
+- **Drawing before the groundwork lands.** `notes/ccm/registry.tsv` and the contract as data come from sketch `fce767f1`; this brief stands on them.
 - **Poses for food.** A bitten apple or a half-eaten pizza is a second drawing a member, and no emoji asks for one.
 - **The other fifteen briefs' members**, a `fork` at a table setting in a place scene among them.
 

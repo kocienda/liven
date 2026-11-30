@@ -129,7 +129,8 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["adult", "app-tile", "archive", "arrow", "bar-chart", "battery", "bed", "bell", "bolt", "book", "boy", "braces", "brain", "branch", "browser", "bug", "building", "bulb", "bush", "bust", "butterfly", "button", "cactus", "calendar", "camera", "card", "cart", "cat", "chat", "check", "chip", "clapperboard", "clipboard", "clock", "cloud", "clownfish", "code", "coffee", "coin", "controller", "crate", "cross", "crow", "crowd", "cursor", "database", "desk-worker", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "eye", "face", "fern", "file-stack", "fireplace", "flag", "flame", "flamingo", "flower", "folder", "frog", "gal", "gear", "gent", "girl", "globe", "goggles", "grandma", "grandpa", "grass", "hammer", "handset", "headphones", "heart", "horse", "hourglass", "house", "hummingbird", "key", "keyboard", "kid", "lady", "lamp", "laptop", "leaf", "line-chart", "link", "lock", "magnifier", "megaphone", "memory-stick", "menu", "microphone", "moon", "mouse", "mushroom", "music-note", "neighbor", "neighbor-man", "neighbor-woman", "notebook", "notification", "owl", "palm", "paper-plane", "phone", "photo", "pin", "pine", "play", "plug", "plus", "pointing-hand", "potted-plant", "printer", "progress", "puzzle", "question", "rabbit", "relative", "robot", "rocket", "rooster", "rose", "router", "seaweed", "server", "shield", "snake", "sofa", "sparkle", "speaker", "sprout", "star", "stopwatch", "sun", "sunflower", "switch", "table", "tablet", "target", "terminal", "text-field", "thought", "thread", "thumbs-up", "trash", "tree", "tulip", "turtle", "wallaby", "wand", "warning", "watch", "waving-hand", "webcam", "window", "wrench"]
+    /// The built-in cast, which Neomod holds whole.
+    static var cast: [String] { BuiltInProps.names.sorted() }
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
@@ -225,8 +226,7 @@ final class NeomodStyleTests: XCTestCase {
                 XCTAssertEqual(try use(name, in: look).actors.compactMap(\.shape).count, try use(name, in: holder).actors.compactMap(\.shape).count, "\(name) in \(look)")
             }
         }
-        // Neomod holds no member of its own: its cast is the built-in cast's names, each rigged to the contract
-        // `CastRigTests` holds in every style.
-        XCTAssertEqual(Self.cast, BuiltInProps.names.sorted(), "Neomod's cast is the built-in cast")
+        // Neomod holds no member of its own: its cast is the built-in cast's names (`testTheCastIsItsFoldersMembers`),
+        // each rigged to the contract `CastRigTests` holds in every style.
     }
 }

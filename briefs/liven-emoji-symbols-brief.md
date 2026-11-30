@@ -1,7 +1,7 @@
 <!-- tug-brief: 658fab7f -->
 # Emoji cast: symbols and signs
 
-**Purpose:** The emoji milestone names 107 symbols the built-in cast lacks: signage, warnings, playback marks, math, the zodiac, the marks of faiths, shapes, and the small marks of feeling. This brief draws them, and settles the one convention by which two members are put together.
+**Purpose:** The emoji milestone names 99 symbols the built-in cast lacks: signage, warnings, playback marks, math, the zodiac, the marks of faiths, shapes, and the small marks of feeling. This brief draws them, and settles the one convention by which two members are put together.
 
 ---
 
@@ -13,11 +13,11 @@ The third of the sixteen briefs that break the emoji milestone (m2 of `notes/com
 
 ## Evidence {#evidence}
 
-**[F01] The topic is 107 members in sixteen emoji subgroups.** Read from `notes/ccm/registry.tsv` at CCM 0.4: other-symbol 16, religion 13, zodiac 13, transport-sign 12, av-symbol 12, emotion 10, warning 6, heart 6, math 5, geometric 4, gender 3, arrow 2, currency 2, punctuation 1, keycap 1, flag 1. **(verified)**
+**[F01] The topic is 107 members in sixteen emoji subgroups.** Read from `notes/ccm/registry.tsv` at CCM 0.4: other-symbol 16, religion 13, zodiac 13, transport-sign 12, av-symbol 12, emotion 10, warning 6, heart 6, math 5, geometric 4, gender 3, arrow 2, currency 2, punctuation 1, keycap 1, flag 1. **(verified)** At CCM 0.5, after the naming pass, the topic is 99 members.
 
 **[F02] The cast's category `signs` holds 20 today**, among them `arrow`, `plus`, `question`, `warning`, `check`, `cross`, `star`, `heart`, `flag`, `play`. Each is a Sign with one `mark`, `pulse` and `shake`, and several take `paint`. **(verified in `Tests/LivenKitTests/CastRigTests.swift`)**
 
-**[F03] The names below are the registry's, and are not settled.** `japanese-symbol-for-beginner`, `part-alternation-mark` and `eight-spoked-asterisk` are the source's words. The groundwork of sketch `fce767f1` renames, merges and cuts, and writes `notes/ccm/m2.tsv`. **(verified)**
+**[F03] The names below are the registry's at CCM 0.5.** The naming pass of `notes/ccm/renames-0.5.md` gave each member the cast's own word, merged near-duplicates and cut what no scene uses: `japanese-symbol-for-beginner` is now `beginner-mark`, `part-alternation-mark` is now `alternation-mark`, `eight-spoked-asterisk` is now `asterisk`. **(verified)**
 
 **[F04] Six members here are hosts.** `square` (15 variants), `circle` (11), `keycap` (13), `diamond` (4), `triangle` (2) and `exclamation` (2) are named by no single emoji, or by one, and carry the rest as a color, a size or a character. **(verified in `notes/ccm/xref-m2-emoji.tsv`)**
 
@@ -29,7 +29,7 @@ The third of the sixteen briefs that break the emoji milestone (m2 of `notes/com
 
 ## Decisions {#decisions}
 
-**[B01] The members are this topic's rows of `notes/ccm/m2.tsv`.** The lists in [B04] are the registry's at 0.4 and give way to that file.
+**[B01] The members are this topic's m2 rows of `notes/ccm/registry.tsv`.** The lists in [B04] are the registry's at CCM 0.5, after the naming pass of `notes/ccm/renames-0.5.md`; a member the pass merged or cut is not drawn.
 
 **[B02] Each member is drawn in all three styles under one name, by the rules the m1 cast was drawn by**: `briefs/liven-rigged-cast-brief.md` [B03], [B12] as revised, [B16] and [B18]. The batch size is the one the pilot of `briefs/liven-emoji-food-brief.md` [B04] sets.
 
@@ -39,12 +39,12 @@ The third of the sixteen briefs that break the emoji milestone (m2 of `notes/com
 
 | Arc | Members |
 |---|---|
-| `liven-emoji-signage` (18) | `atm-sign`, `litter-in-bin-sign`, `potable-water`, `mens-room`, `womens-room`, `restroom`, `baby-symbol`, `water-closet`, `passport-control`, `customs`, `baggage-claim`, `left-luggage`, `children-crossing`, `no-entry`, `prohibited`, `no-one-under-eighteen`, `radioactive`, `biohazard` |
-| `liven-emoji-marks` (22) | `shuffle`, `repeat`, `fast-forward`, `next-track`, `pause`, `stop`, `record`, `eject`, `cinema`, `brightness`, `antenna-bars`, `wireless`, `multiply`, `minus`, `divide`, `equals`, `infinity`, `turn-arrow`, `refresh`, `currency-exchange`, `dollar`, `wavy-dash` |
-| `liven-emoji-zodiac` (16) | `aries`, `taurus`, `gemini`, `cancer`, `leo`, `virgo`, `libra`, `scorpio`, `sagittarius`, `capricorn`, `aquarius`, `pisces`, `ophiuchus`, `female-sign`, `male-sign`, `transgender-symbol` |
-| `liven-emoji-emblems` (19) | `place-of-worship`, `atom-symbol`, `om`, `star-of-david`, `wheel-of-dharma`, `yin-yang`, `latin-cross`, `orthodox-cross`, `star-and-crescent`, `peace-symbol`, `menorah`, `dotted-six-pointed-star`, `khanda`, `medical-symbol`, `recycling-symbol`, `fleur-de-lis`, `trident-emblem`, `name-badge`, `japanese-symbol-for-beginner` |
-| `liven-emoji-shapes` (15) | `square`, `circle`, `diamond`, `triangle`, `diamond-with-a-dot`, `keycap`, `curly-loop`, `part-alternation-mark`, `eight-spoked-asterisk`, `eight-pointed-star`, `sparkle-sign`, `copyright`, `registered`, `trade-mark`, `splatter` |
-| `liven-emoji-feelings` (17) | `kiss-mark`, `hundred`, `anger-symbol`, `fight-cloud`, `collision`, `dizzy`, `sweat-droplets`, `dashing-away`, `hole`, `zzz`, `heart-with-arrow`, `heart-with-ribbon`, `exclamation`, `broken-heart`, `heart-on-fire`, `mending-heart`, `chequered-flag` |
+| `liven-emoji-signage` (18) | `atm`, `litter-sign`, `potable-water`, `men-sign`, `women-sign`, `restroom`, `baby-sign`, `wc`, `passport-control`, `customs`, `baggage-claim`, `left-luggage`, `children-crossing`, `no-entry`, `prohibited`, `eighteen-plus`, `radioactive`, `biohazard` |
+| `liven-emoji-marks` (22) | `shuffle`, `repeat`, `fast-forward`, `next-track`, `pause`, `stop`, `record`, `eject`, `cinema`, `brightness`, `signal-bars`, `wireless`, `multiply`, `minus`, `divide`, `equals`, `infinity`, `turn-arrow`, `refresh`, `currency-exchange`, `dollar`, `wavy-dash` |
+| `liven-emoji-zodiac` (16) | `aries`, `taurus`, `gemini`, `cancer`, `leo`, `virgo`, `libra`, `scorpio`, `sagittarius`, `capricorn`, `aquarius`, `pisces`, `ophiuchus`, `female-sign`, `male-sign`, `transgender-sign` |
+| `liven-emoji-emblems` (19) | `worship-sign`, `atom`, `om`, `magen-david`, `dharma-wheel`, `yin-yang`, `latin-cross`, `orthodox-cross`, `crescent-star`, `peace-sign`, `menorah`, `hexagram`, `khanda`, `medical-symbol`, `recycling`, `fleur-de-lis`, `trident`, `name-badge`, `beginner-mark` |
+| `liven-emoji-shapes` (12) | `square`, `circle`, `diamond`, `triangle`, `keycap`, `curly-loop`, `alternation-mark`, `asterisk`, `copyright`, `registered`, `trademark`, `splatter` |
+| `liven-emoji-feelings` (12) | `kiss-mark`, `hundred`, `anger-mark`, `fight-cloud`, `collision`, `dizzy`, `sweat`, `dash`, `hole`, `zzz`, `exclamation`, `checkered-flag` |
 
 `liven-emoji-signage` comes first, since it draws `prohibited`, which [B06] needs. The batches run one at a time within this brief.
 
@@ -52,7 +52,7 @@ The third of the sixteen briefs that break the emoji milestone (m2 of `notes/com
 
 **[B06] A composition is two members named together, drawn by one of four words, and is no member.** The four are `under` (the first beneath a second, as a thing under `prohibited`), `beside`, `crossed` and `on` (the second small at the first's corner or in its slot). `liven-emoji-signage` writes the convention into `docs/liven.md` as something a scene does with two sprites and a group, with the sizes and offsets each word means, and draws the six prohibitions as its check. It adds no engine feature: if a composition cannot be said by a group of two sprites, the batch says so and it goes to the open questions. The other briefs' compositions use the same four words.
 
-**[B07] The hosts are drawn once, with what a variant needs already in them.** `square`, `circle`, `diamond` and `triangle` take `paint`, and a size is a sprite's `size`, so their 32 color and size variants need no drawing. `circle` has a pose `ring`. `keycap` is drawn as a key with a `face` slot; the character on it is `briefs/liven-emoji-values-brief.md`'s. `copyright`, `registered`, `trade-mark` and `hundred` hold fixed letters, drawn as outlines.
+**[B07] The hosts are drawn once, with what a variant needs already in them.** `square`, `circle`, `diamond` and `triangle` take `paint`, and a size is a sprite's `size`, so their 32 color and size variants need no drawing. `circle` has a pose `ring`. `keycap` is drawn as a key with a `face` slot; the character on it is `briefs/liven-emoji-values-brief.md`'s. `copyright`, `registered`, `trademark` and `hundred` hold fixed letters, drawn as outlines.
 
 **[B08] A direction is a tilt or a flip, and a small state is a pose.** The variants of [F06] that are a symbol turned are left to the scene. `repeat` gets a pose `once`, `brightness` a pose `bright`, `check` and `cross` nothing: a mark on a tile is a composition by [B06].
 
@@ -70,8 +70,8 @@ The third of the sixteen briefs that break the emoji milestone (m2 of `notes/com
 ## Non-goals {#non-goals}
 
 - **The characters on a `keycap` and the words on an `arrow` or a `button`**, which are `briefs/liven-emoji-values-brief.md`.
-- **The 18 colors and gestures of `heart`**, in the same brief.
-- **Country flags**, which are `briefs/liven-emoji-flags-brief.md`; `chequered-flag` is a member here because it is no country's.
+- **The colors, gestures and other variants of `heart`**, in the same brief.
+- **Country flags**, which are `briefs/liven-emoji-flags-brief.md`; `checkered-flag` is a member here because it is no country's.
 - **Lucide's and SF Symbols' interface marks**, cut in CCM 0.2.
 
 ---

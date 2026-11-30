@@ -19,7 +19,7 @@ The fifteenth of the sixteen briefs that break the emoji milestone (m2 of `notes
 |---|---|---|
 | `button` | 41 | the word or character on it |
 | `clock` | 24 | the time, each hour and half hour |
-| `heart` | 18 | 12 colors, 2 gestures, a pair, a pair turning, on a tile, as a card suit |
+| `heart` | 23 | 12 colors, 2 gestures, a pair, a pair turning, on a tile, as a card suit, and the five the naming pass of CCM 0.5 merged in: with an arrow, with a ribbon, on fire, broken and mending |
 | `square` | 15 | 9 colors, and black and white each in four sizes |
 | `arrow` | 14 | 8 directions, two with two heads, and five with a word (BACK, END, ON!, SOON, TOP) |
 | `keycap` | 13 | the character: 0 to 10, # and * |
@@ -27,7 +27,7 @@ The fifteenth of the sixteen briefs that break the emoji milestone (m2 of `notes
 | `circle` | 11 | 9 colors, a ring, a ring round a dot |
 | `globe` | 4 | which side of the world shows, and one with meridians |
 | `banknote` | 4 | the currency, and one with wings |
-| `diamond`, `triangle` | 6 | color, size and direction |
+| `diamond`, `triangle` | 7 | color, size and direction, and a diamond with a dot at its center, merged in at CCM 0.5 |
 
 **(verified)**
 

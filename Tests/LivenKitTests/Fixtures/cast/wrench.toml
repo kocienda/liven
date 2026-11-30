@@ -1,0 +1,5 @@
+# The wrench is a combination wrench, an open end of two jaws and a box end's ring on a long handle, on a
+# slant, the `mark`, jointed at the open end's center; `turn` turns it a short way about that end, as on a
+# nut, and back.
+kind = "Sign"
+more_gestures = ["turn"]

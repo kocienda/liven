@@ -1,0 +1,3 @@
+kind = "Animal"
+set = "bird"
+parts = ["body", "head", "eyes", "mouth", "wing", "wing-far", "leg-near", "shin-near", "leg-far", "shin-far"]

@@ -1,0 +1,4 @@
+# The moon is a crescent alone, all `mark`, its horns up and to the right; `rock` tips it a few degrees each way
+# about its center and back.
+kind = "Sign"
+more_gestures = ["rock"]

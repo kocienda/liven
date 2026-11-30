@@ -1,0 +1,6 @@
+# The sunflower stands at the plants' foot line: every part in the `stem`, jointed at its foot, the two leaves
+# where they leave it and the `bloom`, the head, at its neck; `bud` shuts the head in its sepals and `wilt`
+# hangs it face down.
+kind = "Plant"
+parts = ["stem", "leaf-1", "leaf-2", "bloom"]
+poses = ["bud", "wilt"]

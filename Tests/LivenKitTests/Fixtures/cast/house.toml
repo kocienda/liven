@@ -1,0 +1,8 @@
+# The house is a pitched roof with a chimney over a square front painted by `paint`, a window with its cross,
+# the `mark`, and its `door`, jointed at its hinge; `open` swings the door in on the hinge and shows the dark of
+# the doorway behind it.
+kind = "Sign"
+more_parts = ["door"]
+poses = ["open"]
+params = ["paint"]
+own_words = ["door"]

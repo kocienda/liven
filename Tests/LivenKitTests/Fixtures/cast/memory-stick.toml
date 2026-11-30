@@ -1,0 +1,7 @@
+# The memory stick, its body and connector the `case`, its `lamp` on the body, and its `cap` lying beside it,
+# which `capped` puts on the connector; `blink` dims and lights the lamp.
+kind = "Device"
+parts = ["case", "cap", "lamp"]
+poses = ["capped"]
+gestures = ["blink"]
+own_words = ["cap", "lamp"]

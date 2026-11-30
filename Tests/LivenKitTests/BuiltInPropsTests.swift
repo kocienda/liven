@@ -116,12 +116,13 @@ final class BuiltInPropsTests: XCTestCase {
     }
 
     func testAMissNamesBothPlaces() {
-        let text = "size = [400, 400]\nend = 1\n[[shape]]\nprop = \"unicorn\"\nat = [200, 200]\n"
+        let text = "size = [400, 400]\nend = 1\n[[shape]]\nprop = \"my-unicorn\"\nat = [200, 200]\n"
         let said = message { _ = try loadDrawing(text: text, at: self.scratch.appendingPathComponent("scene.liven")) }
-        XCTAssertTrue(said.contains("no prop `unicorn`"), said)
-        XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/unicorn.toml").path), said)
+        XCTAssertTrue(said.contains("no prop `my-unicorn`"), said)
+        XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/my-unicorn.toml").path), said)
         XCTAssertTrue(said.contains("and in the cast of style `tug` and its fallbacks: " + BuiltInProps.names.joined(separator: ", ")), said)
-        XCTAssertTrue(said.contains("flamingo, flower, folder, frog, gal, gear, gent, girl, globe, goggles, grandma, grandpa, grass, hammer, handset, headphones, heart, horse, hourglass, house, hummingbird, key, keyboard, kid, lady, lamp, laptop, leaf, line-chart, link, lock"), said)
+        // The names are listed in order.
+        XCTAssertEqual(BuiltInProps.names, BuiltInProps.names.sorted())
     }
 
     /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.
@@ -196,7 +197,7 @@ final class BuiltInPropsTests: XCTestCase {
         let file = BuiltInProps.file(named: "clock")
         XCTAssertEqual(BuiltInProps.name(of: file), "clock")
         XCTAssertNil(BuiltInProps.name(of: scratch.appendingPathComponent("props/clock.toml")))
-        XCTAssertNil(BuiltInProps.name(of: BuiltInProps.folder.appendingPathComponent("unicorn.toml")))
+        XCTAssertNil(BuiltInProps.name(of: BuiltInProps.folder.appendingPathComponent("my-unicorn.toml")))
         XCTAssertEqual(try PropFile(contentsOf: file).label, "clock")
         XCTAssertNoThrow(try loadDrawing(prop: file))
     }

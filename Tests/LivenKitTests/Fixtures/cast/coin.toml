@@ -1,0 +1,4 @@
+# The coin is all `mark`; `spin` narrows it to its edge and back, its thickness carried.
+kind = "Sign"
+more_gestures = ["spin"]
+params = ["paint"]

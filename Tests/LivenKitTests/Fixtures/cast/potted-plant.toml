@@ -1,0 +1,4 @@
+# The potted plant grows from its pot's mouth, the pot standing on the foot line in no part; the mushroom's
+# cap is its `crown`, jointed at the stalk's top.
+kind = "Plant"
+parts = ["stem", "leaf-1", "leaf-2", "leaf-3"]

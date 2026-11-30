@@ -1,0 +1,4 @@
+# The puzzle piece is one whole body, a square with two knobs out and two sockets in; `fit` slides it a short
+# way, as into its place, and back.
+kind = "Sign"
+gestures = ["fit", "pulse", "shake"]

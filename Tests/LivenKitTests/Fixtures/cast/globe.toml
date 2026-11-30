@@ -1,0 +1,7 @@
+# The globe is a desk globe: its ball, the `mark`, with its few `continents` on it, clipped by the ball, and its
+# `stand`, the half ring that holds the ball's axis tipped 23 degrees, on a stem and a foot; `spin` slides the
+# continents a way round the ball along its tipped turn and back while the stand keeps still.
+kind = "Sign"
+more_parts = ["continents", "stand"]
+more_gestures = ["spin"]
+own_words = ["continents"]

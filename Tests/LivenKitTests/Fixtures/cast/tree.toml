@@ -1,0 +1,7 @@
+# The tree: the trunk is its `stem`, forking at the two limbs; the crown, jointed at the fork, is three lobed
+# masses, each a part jointed low on it, so `sway` leans each a beat later and a little further without tearing
+# the crown; `leaf` holds the few leaves `shed` drops, and `perch` is the socket on the right limb a bird stands on.
+kind = "Plant"
+parts = ["stem", "branch-1", "branch-2", "perch", "crown", "leaf", "crown-1", "crown-2", "crown-3"]
+poses = ["bare", "autumn", "blossom"]
+more_gestures = ["shed"]

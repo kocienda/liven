@@ -1,0 +1,7 @@
+# The tablet lies wide; its glass is the slot `screen`, and `pulse` swells the whole `case`.
+kind = "Device"
+parts = ["case", "content"]
+slots = ["screen"]
+gestures = ["pulse"]
+params = ["stand_in"]
+own_words = ["content"]

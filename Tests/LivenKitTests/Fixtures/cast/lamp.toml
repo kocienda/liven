@@ -1,0 +1,6 @@
+# The lamp is a floor lamp, a tapered shade on a slim pole on a round foot, the `mark`, and the light it
+# throws, its `glow`, clear at rest; `lit` shows the glow and lights the shade in the style's lit color.
+kind = "Sign"
+more_parts = ["glow"]
+poses = ["lit"]
+own_words = ["glow"]

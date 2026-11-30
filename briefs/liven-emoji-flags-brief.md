@@ -13,7 +13,7 @@ The last of the sixteen briefs that break the emoji milestone (m2 of `notes/comp
 
 ## Evidence {#evidence}
 
-**[F01] 268 emoji names are variants of `flag`.** Read from `notes/ccm/xref-m2-emoji.tsv`: 259 country flags, 3 subdivision flags (England, Scotland, Wales), and six others: black, white, two crossed, the pirate flag, the rainbow flag and the transgender flag. `chequered-flag` is a member of its own in `briefs/liven-emoji-symbols-brief.md`. **(verified)**
+**[F01] 268 emoji names are variants of `flag`.** Read from `notes/ccm/xref-m2-emoji.tsv`: 259 country flags, 3 subdivision flags (England, Scotland, Wales), and six others: black, white, two crossed, the pirate flag, the rainbow flag and the transgender flag. `checkered-flag` is a member of its own in `briefs/liven-emoji-symbols-brief.md`. **(verified)**
 
 **[F02] The user decided the track on 2026-11-27.** `notes/complete-cast-milestones.md`, "Decided", 2: "Flags are their own track, on the one `flag` member. A manner may treat the flag's shape in its own way, the cloth, its fly and its pole, so the three styles differ. The colors and the design of the field are the flag's own and do not change." **(verified)**
 

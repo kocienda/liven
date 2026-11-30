@@ -1,0 +1,6 @@
+# The gear is a `wheel` of eight square teeth round a hub with a hole, in the `mark`, the wheel jointed at its
+# center; `turn` turns the wheel on by one tooth and lets it settle, the hub standing still.
+kind = "Sign"
+more_parts = ["wheel"]
+more_gestures = ["turn"]
+own_words = ["wheel"]

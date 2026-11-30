@@ -1,0 +1,2 @@
+kind = "Plant"
+parts = ["root", "stem-1", "stem-2", "stem-3"]

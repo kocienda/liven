@@ -293,7 +293,7 @@ final class PropSavingTests: XCTestCase {
         XCTAssertTrue(CGImageDestinationFinalize(out))
 
         try write("size = [400, 300]\n\n[[shape]]\nkind = \"picture\"\npath = \"art/logo.png\"\nat = [100, 100]\nsize = 120\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [250, 180]\nsize = [80, 80]\n")
-        let done = try saveHoldingFrames("badge", ["shape[0]", "shape[1]"])
+        let done = try saveHoldingFrames("my-badge", ["shape[0]", "shape[1]"])
         XCTAssertEqual(done.saving.pictures.map(\.to), [props.appendingPathComponent("art/logo.png")])
         XCTAssertEqual(done.saving.left, [])
         XCTAssertTrue(FileManager.default.contentsEqual(atPath: art.path, andPath: props.appendingPathComponent("art/logo.png").path))

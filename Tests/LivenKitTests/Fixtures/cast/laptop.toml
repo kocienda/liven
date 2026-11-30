@@ -1,0 +1,7 @@
+kind = "Device"
+parts = ["keys", "lid", "content"]
+slots = ["screen"]
+poses = ["closed"]
+gestures = ["type"]
+params = ["stand_in"]
+own_words = ["content"]

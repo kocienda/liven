@@ -812,11 +812,11 @@ final class LivenKitTests: XCTestCase {
     func testAMistakeInAPropIsNamed() {
         let use = "end = 5\n[[shape]]\nprop = \"lamp\"\nat = [0, 0]\n"
         let shape = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [1, 1]\n"
-        // `lantern` is a name no member of the built-in cast has, as `lamp` was before the cast had a lamp.
-        let missing = use.replacingOccurrences(of: "\"lamp\"", with: "\"lantern\"")
+        // `my-lamp` is a name no member of the built-in cast can take: a `my-` name is kept for the tests' own props.
+        let missing = use.replacingOccurrences(of: "\"lamp\"", with: "\"my-lamp\"")
         let none = message { _ = try self.staged(missing, props: ["other": self.lamp]) }
-        XCTAssertTrue(none.contains("`shape[0].prop`: no prop `lantern` (looked for /"), none)
-        XCTAssertTrue(none.contains("/props/lantern.toml, and in the cast of style `tug` and its fallbacks: "), none)
+        XCTAssertTrue(none.contains("`shape[0].prop`: no prop `my-lamp` (looked for /"), none)
+        XCTAssertTrue(none.contains("/props/my-lamp.toml, and in the cast of style `tug` and its fallbacks: "), none)
         XCTAssertTrue(message { _ = try self.staged(use + "with = { lid = 2 }\n", props: ["lamp": self.lamp]) }
             .contains("`shape[0].with.lid` is not a param of the prop `lamp` (it has: glass, lit)"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "[params]\nlit = 1\n" + shape + "color = \"$tint\"\n"]) }

@@ -1,0 +1,3 @@
+# The handset is a telephone receiver, the whole of it the `mark`, which `ring` rattles about its middle.
+kind = "Sign"
+more_gestures = ["ring"]

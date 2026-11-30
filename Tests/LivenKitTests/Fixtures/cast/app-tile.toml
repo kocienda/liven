@@ -1,0 +1,8 @@
+# The app tile is a rounded square, its `board`, whose glyph is the slot `face`, with a plain stand-in glyph,
+# `content`, that names no app; `launch` hops it twice as a tile hops in a dock.
+kind = "Sign"
+parts = ["board", "content"]
+slots = ["face"]
+more_gestures = ["launch"]
+params = ["stand_in"]
+own_words = ["content"]

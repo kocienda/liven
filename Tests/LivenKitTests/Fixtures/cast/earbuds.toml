@@ -1,0 +1,7 @@
+# The earbuds are the two buds alone, their `case` and its `lid` unseen at rest; `closed` hides the buds and
+# shows the shut case.
+kind = "Device"
+parts = ["bud-left", "bud-right", "case", "lid"]
+poses = ["closed"]
+gestures = ["pulse"]
+own_words = ["bud-left", "bud-right"]

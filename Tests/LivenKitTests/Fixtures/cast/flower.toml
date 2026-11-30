@@ -1,0 +1,8 @@
+# The three flowers stand as the sunflower does, every part in the `stem` and the `bloom` at the head's neck or
+# the cup's base, and take their petals' color by `paint`: the flower a daisy, its head a ring of eight petals;
+# the tulip a cup whose two blades leave the stem at its foot, `wilt` parting its front petals; the rose a
+# layered head about a spiral, its leaves on stalks, `wilt` dropping its outer petals to the ground.
+kind = "Plant"
+parts = ["stem", "leaf-1", "leaf-2", "bloom"]
+poses = ["bud", "wilt"]
+params = ["paint"]

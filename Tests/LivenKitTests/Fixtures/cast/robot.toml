@@ -1,0 +1,5 @@
+kind = "Person"
+more_parts = ["antenna"]
+poses = ["wave"]
+more_gestures = ["wave", "walk"]
+own_words = ["antenna"]

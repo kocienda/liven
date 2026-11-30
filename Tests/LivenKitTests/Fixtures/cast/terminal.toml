@@ -1,0 +1,8 @@
+# The terminal is the window with a dark pane: a prompt and its command, plain output with no keyword color,
+# and a prompt waiting with its `cursor`; `type` and `blink` are `code`'s.
+kind = "Device"
+parts = ["case", "content", "cursor"]
+slots = ["screen"]
+gestures = ["type", "blink"]
+params = ["stand_in"]
+own_words = ["content", "cursor"]

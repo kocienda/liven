@@ -1,0 +1,5 @@
+# The grass and the fern stand on one point at the foot line, each blade or frond a leaf jointed there, the
+# grass's plain and the fern's carrying leaflets; the leaf is one blade on its stalk, turned and folded at its tip
+# in `autumn`; the sprout's seed leaves open off a stem that rises from a mound of soil in no part.
+kind = "Plant"
+parts = ["leaf-1", "leaf-2", "leaf-3", "leaf-4", "leaf-5"]

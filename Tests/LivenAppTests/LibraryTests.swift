@@ -17,7 +17,7 @@ final class LibraryTests: XCTestCase {
 
     let badge = """
     [params]
-    art = "art/badge.png"
+    art = "art/my-badge.png"
 
     [[shape]]
     kind = "picture"
@@ -80,11 +80,11 @@ final class LibraryTests: XCTestCase {
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    /// The library's `badge` prop with its two pictures beside it.
+    /// The library's `my-badge` prop with its two pictures beside it.
     func makeBadge(in folder: URL) throws -> URL {
-        let prop = folder.appendingPathComponent("badge.toml")
+        let prop = folder.appendingPathComponent("my-badge.toml")
         try write(badge, to: prop)
-        try write("badge picture", to: folder.appendingPathComponent("art/badge.png"))
+        try write("my-badge picture", to: folder.appendingPathComponent("art/my-badge.png"))
         try write("ring picture", to: folder.appendingPathComponent("art/ring.png"))
         return prop
     }
@@ -158,7 +158,7 @@ final class LibraryTests: XCTestCase {
         try write("= =\n", to: props.appendingPathComponent("torn.toml"))
         try write("[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [0, 0]\nsize = 4\n", to: props.appendingPathComponent("a.b.toml"))
         try write("words", to: props.appendingPathComponent("notes.txt"))
-        XCTAssertEqual(library.props, [Library.Item(name: "badge", file: props.appendingPathComponent("badge.toml")), Library.Item(name: "phone", file: props.appendingPathComponent("phone.toml"))])
+        XCTAssertEqual(library.props, [Library.Item(name: "my-badge", file: props.appendingPathComponent("my-badge.toml")), Library.Item(name: "phone", file: props.appendingPathComponent("phone.toml"))])
 
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
@@ -184,10 +184,10 @@ final class LibraryTests: XCTestCase {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene)
         guard case .copy(let copy) = try Library.take(original, into: scene) else { return XCTFail("not a copy") }
-        XCTAssertEqual(copy.name, "badge")
-        XCTAssertEqual(copy.destination, own.appendingPathComponent("badge.toml"))
+        XCTAssertEqual(copy.name, "my-badge")
+        XCTAssertEqual(copy.destination, own.appendingPathComponent("my-badge.toml"))
         // The prop file, then the pictures it names: one through a param's default, one written out.
-        XCTAssertEqual(copy.files.map(\.to), [own.appendingPathComponent("badge.toml"), own.appendingPathComponent("art/badge.png"), own.appendingPathComponent("art/ring.png")])
+        XCTAssertEqual(copy.files.map(\.to), [own.appendingPathComponent("my-badge.toml"), own.appendingPathComponent("art/my-badge.png"), own.appendingPathComponent("art/ring.png")])
         XCTAssertEqual(copy.differing, [])
         XCTAssertEqual(copy.left, [])
         XCTAssertFalse(copy.isCurrent)
@@ -195,8 +195,8 @@ final class LibraryTests: XCTestCase {
         XCTAssertFalse(exists(own))
 
         try copy.perform()
-        XCTAssertEqual(try read(own.appendingPathComponent("badge.toml")), badge)
-        XCTAssertEqual(try read(own.appendingPathComponent("art/badge.png")), "badge picture")
+        XCTAssertEqual(try read(own.appendingPathComponent("my-badge.toml")), badge)
+        XCTAssertEqual(try read(own.appendingPathComponent("art/my-badge.png")), "my-badge picture")
         XCTAssertEqual(try read(own.appendingPathComponent("art/ring.png")), "ring picture")
         XCTAssertTrue(try PropCopy(of: original, into: own).isCurrent)
     }
@@ -255,10 +255,10 @@ final class LibraryTests: XCTestCase {
 
     func testASceneThatHasAPropOfTheNameUsesItsOwn() throws {
         let original = try makeBadge(in: library.folder(.props))
-        let own = Library.propsFolder(of: scene).appendingPathComponent("badge.toml")
+        let own = Library.propsFolder(of: scene).appendingPathComponent("my-badge.toml")
         try write(badge + "\n# changed here\n", to: own)
-        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: "The scene has its own `badge`, which is the one used. Update from Shared replaces it."))
-        XCTAssertEqual(try Library.take(original, into: scene).name, "badge")
+        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: "The scene has its own `my-badge`, which is the one used. Update from Shared replaces it."))
+        XCTAssertEqual(try Library.take(original, into: scene).name, "my-badge")
         XCTAssertTrue(try read(own).hasSuffix("# changed here\n"), "nothing was replaced")
 
         // The same bytes, or the scene's own file itself, is used with nothing to say.
@@ -270,9 +270,9 @@ final class LibraryTests: XCTestCase {
     func testACopyThatWouldReplaceADifferentFileSaysWhich() throws {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene)
-        // The scene has no `badge`, but a picture of its own stands where the prop's would go.
+        // The scene has no `my-badge`, but a picture of its own stands where the prop's would go.
         try write("the scene's own picture", to: own.appendingPathComponent("art/ring.png"))
-        try write("badge picture", to: own.appendingPathComponent("art/badge.png"))
+        try write("my-badge picture", to: own.appendingPathComponent("art/my-badge.png"))
         guard case .copy(let copy) = try Library.take(original, into: scene) else { return XCTFail("not a copy") }
         XCTAssertEqual(copy.differing, [own.appendingPathComponent("art/ring.png")])
         // The caller asked and was told yes.
@@ -282,15 +282,15 @@ final class LibraryTests: XCTestCase {
 
     func testAddToLibraryAndUpdateFromLibraryCopyEachWayWhenAsked() throws {
         let own = try makeBadge(in: Library.propsFolder(of: scene))
-        XCTAssertNil(library.prop(named: "badge"))
+        XCTAssertNil(library.prop(named: "my-badge"))
         XCTAssertNil(try library.update(own), "nothing to update from")
 
         // Add to Shared makes `props/` and carries the pictures.
         let add = try library.add(own)
         XCTAssertEqual(add.differing, [])
         try add.perform()
-        let original = try XCTUnwrap(library.prop(named: "badge"))
-        XCTAssertEqual(original, library.folder(.props).appendingPathComponent("badge.toml"))
+        let original = try XCTUnwrap(library.prop(named: "my-badge"))
+        XCTAssertEqual(original, library.folder(.props).appendingPathComponent("my-badge.toml"))
         XCTAssertEqual(try read(library.folder(.props).appendingPathComponent("art/ring.png")), "ring picture")
         XCTAssertNil(try library.update(own), "the two are the same")
         XCTAssertFalse(exists(library.folder(.styles)))

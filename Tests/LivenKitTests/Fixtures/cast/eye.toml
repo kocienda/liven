@@ -1,0 +1,7 @@
+# The eye is one almond with its white, the `mark`, a round `iris` jointed at its center, and an `eyelid` shown
+# only inside the almond, which comes down at `closed` and, at `blink`, down and back.
+kind = "Sign"
+more_parts = ["iris", "eyelid"]
+poses = ["closed"]
+more_gestures = ["blink"]
+own_words = ["iris", "eyelid"]

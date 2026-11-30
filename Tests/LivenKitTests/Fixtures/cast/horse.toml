@@ -1,0 +1,5 @@
+# The horse stands on four legs; `walk` is its four-beat walk and `gallop` holds all four hooves off the ground once a stride.
+kind = "Animal"
+parts = ["body", "head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"]
+more_gestures = ["walk", "gallop"]
+strides = ["walk", "gallop"]

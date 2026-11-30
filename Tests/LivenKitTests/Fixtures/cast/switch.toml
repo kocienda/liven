@@ -1,0 +1,6 @@
+# The switch is a toggle, its track the `board` and its `knob` at the left, resting off; `on` carries the knob
+# to the right and lights the track, so the knob's side tells off from on without color alone.
+kind = "Sign"
+parts = ["board", "knob"]
+poses = ["on"]
+own_words = ["knob"]

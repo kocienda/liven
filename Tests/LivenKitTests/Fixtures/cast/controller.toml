@@ -1,0 +1,6 @@
+# The controller, its body and grips the `case`, the d-pad on its left the `pad` and the four face buttons in a
+# diamond on its right the `buttons`; `press` presses the d-pad and then each button in turn.
+kind = "Device"
+parts = ["case", "pad", "buttons"]
+gestures = ["press"]
+own_words = ["pad", "buttons"]

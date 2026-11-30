@@ -1,0 +1,8 @@
+# The desk worker is the adult from the chest up behind a desk's top and a laptop's `lid`: its arms bend at
+# the elbow so the forearms come in to the keys behind the lid, which `type` strikes; its `head` nods and its
+# `eyes` blink, as the adult's do.
+kind = "Person"
+parts = ["head", "eyes", "arm-left", "forearm-left", "hand-left", "arm-right", "forearm-right", "hand-right", "lid"]
+more_gestures = ["type"]
+params = ["pullover", "skin"]
+own_words = ["lid"]

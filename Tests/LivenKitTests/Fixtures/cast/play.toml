@@ -1,0 +1,8 @@
+# The play button's `paused` hides its triangle, the `mark`, and shows its two `bars` in its place; `press`
+# sinks the round cap onto its side, as the button's does.
+kind = "Sign"
+parts = ["board", "mark", "bars"]
+poses = ["paused"]
+more_gestures = ["press"]
+params = ["paint"]
+own_words = ["bars"]

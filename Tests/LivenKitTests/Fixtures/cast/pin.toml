@@ -1,0 +1,3 @@
+kind = "Sign"
+more_gestures = ["plant"]
+params = ["paint"]

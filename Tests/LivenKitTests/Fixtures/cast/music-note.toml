@@ -1,0 +1,4 @@
+# The music note is all `mark`, jointed at its foot so `sway` tips it from there.
+kind = "Sign"
+more_gestures = ["sway"]
+params = ["paint"]

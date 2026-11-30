@@ -2,7 +2,7 @@ source name	source category	disposition	cast member	defined in	detail
 a-arrow-down		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `a-arrow-down`
 a-arrow-up		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `a-arrow-up`
 a-large-small		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `a-large-small`
-accessibility		variant	wheelchair-user	m2	as the access sign
+accessibility		composition	wheelchair	m2	a person in `wheelchair`; as the access sign
 activity		member	activity	m3	
 ad		member	ad	m3	
 air-vent		member	air-vent	m3	
@@ -108,11 +108,11 @@ arrows-to-axis-dashed-vertical		variant	arrow	m1	to-axis-dashed-vertical
 arrows-to-axis-horizontal		variant	arrow	m1	to-axis-horizontal
 arrows-to-axis-vertical		variant	arrow	m1	to-axis-vertical
 arrows-up-from-line		variant	arrow	m1	up-from-line
-asterisk		member	asterisk	m3	
+asterisk		same	asterisk	m2	
 asterism		member	asterism	m3	
 astroid		member	astroid	m3	
 at-sign		member	at-sign	m3	
-atom		member	atom	m3	
+atom		same	atom	m2	
 audio-lines		member	audio-lines	m3	
 audio-lines-off		variant	audio-lines	m3	off
 audio-lines-x		variant	audio-lines	m3	x
@@ -149,7 +149,7 @@ ball-wave		member	ball-wave	m3
 balloon		same	balloon	m2	
 ban		same	prohibited	m2	
 banana		same	banana	m2	
-bandage		same	adhesive-bandage	m2	
+bandage		same	bandage	m2	
 bangladeshi-taka		variant	currency	m3	sign: bangladeshi-taka
 banknote		same	banknote	m2	
 banknote-arrow-down		composition	banknote	m2	`banknote` with `arrow-down`
@@ -173,10 +173,10 @@ bean-off		variant	beans	m2	off
 bed		same	bed	m2	
 bed-double		variant	bed	m2	double
 bed-single		composition	bed	m2	`bed` with `single`
-beef		same	cut-of-meat	m2	
-beef-off		variant	cut-of-meat	m2	off
-beer		same	beer-mug	m2	
-beer-off		variant	beer-mug	m2	off
+beef		same	steak	m2	
+beef-off		variant	steak	m2	off
+beer		same	beer	m2	
+beer-off		variant	beer	m2	off
 belarusian-ruble		variant	currency	m3	sign: belarusian-ruble
 bell		same	bell	m1	
 bell-check		variant	bell	m1	check
@@ -190,7 +190,7 @@ between-horizontal-end		excluded			cut in 0.2 as interface vocabulary (layout, a
 between-horizontal-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
 between-vertical-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
 between-vertical-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
-biceps-flexed		same	flexed-biceps	m2	
+biceps-flexed		same	biceps	m2	
 bike		same	bicycle	m2	
 binary		member	binary	m3	
 binoculars		member	binoculars	m3	
@@ -251,7 +251,7 @@ bot-off		variant	robot	m1	off
 bot-plus		variant	robot	m1	plus
 bot-x		variant	robot	m1	x
 bottle-wine		member	bottle-wine	m3	
-bow-arrow		same	bow-and-arrow	m2	
+bow-arrow		same	bow	m2	
 bowl-chopsticks		member	bowl-chopsticks	m3	
 box		member	box	m3	
 box-dashed		variant	box	m3	dashed
@@ -268,7 +268,7 @@ brain-off		variant	brain	m1	off
 brick-wall		same	brick	m2	
 brick-wall-fire		composition	brick	m2	`brick-wall` with `fire`
 brick-wall-shield		composition	brick	m2	`brick-wall` with `shield`
-bridge		member	bridge	m3	
+bridge		same	bridge	m2	
 briefcase		same	briefcase	m2	
 briefcase-business		composition	briefcase	m2	`briefcase` with `business`
 briefcase-conveyor-belt		composition	briefcase	m2	`briefcase` with `conveyor-belt`
@@ -291,8 +291,8 @@ bus		same	bus	m2
 bus-front		composition	bus	m2	`bus` with `front`
 cable		member	cable	m3	
 cable-car		composition	cable	m3	`cable` with `car`
-cake		same	birthday-cake	m2	
-cake-slice		composition	birthday-cake	m2	`cake` with `slice`
+cake		same	cake	m2	
+cake-slice		composition	cake	m2	`cake` with `slice`
 calculator		member	calculator	m3	
 calendar		same	calendar	m1	
 calendar-1		composition	calendar	m1	`calendar` with `1`
@@ -322,14 +322,14 @@ calendar-x-2		variant	calendar	m1	x-2
 calendars		variant	calendar	m1	several
 camera		same	camera	m1	
 camera-off		variant	camera	m1	off
-can		member	can	m3	
-can-soda		composition	can	m3	`can` with `soda`
+can		same	can	m2	
+can-soda		composition	can	m2	`can` with `soda`
 candy		same	candy	m2	
 candy-cane		composition	candy	m2	`candy` with `cane`
 candy-off		variant	candy	m2	off
 cannabis		member	cannabis	m3	
 cannabis-off		variant	cannabis	m3	off
-cap		same	billed-cap	m2	
+cap		same	baseball-cap	m2	
 captions		member	captions	m3	
 captions-off		variant	captions	m3	off
 car		same	car	m2	
@@ -394,7 +394,7 @@ cherry		same	cherries	m2
 chess-bishop		member	chess-bishop	m3	
 chess-king		member	chess-king	m3	
 chess-knight		member	chess-knight	m3	
-chess-pawn		same	chess-pawn	m2	
+chess-pawn		same	pawn	m2	
 chess-queen		member	chess-queen	m3	
 chess-rook		member	chess-rook	m3	
 chevron-down		variant	chevron	m3	down
@@ -570,8 +570,8 @@ cloud-sun-rain		composition	cloud	m1	`cloud` with `sun-rain`
 cloud-sync		composition	cloud	m1	`cloud` with `sync`
 cloud-upload		composition	cloud	m1	`cloud` with `upload`
 cloudy		member	cloudy	m3	
-clover		same	four-leaf-clover	m2	
-club		same	club-suit	m2	
+clover		variant	shamrock	m2	`leaves = 4`
+club		same	club	m2	
 code		member	angle-brackets	m3	
 code-xml		composition	angle-brackets	m3	`code` with `xml`
 coffee		same	coffee	m1	
@@ -590,13 +590,13 @@ component		member	component	m3
 computer		same	desktop	m1	
 concierge-bell		same	bellhop-bell	m2	
 cone		member	cone	m3	
-construction		same	construction	m2	
+construction		same	barricade	m2	
 contact		member	contact	m3	
 contact-round		variant	contact	m3	round
 container		member	container	m3	
 contrast		member	contrast	m3	
 cookie		same	cookie	m2	
-cooking-pot		same	pot-of-food	m2	
+cooking-pot		same	stew	m2	
 copy		member	copy	m3	
 copy-check		variant	copy	m3	check
 copy-minus		variant	copy	m3	minus
@@ -627,7 +627,7 @@ cross		same	cross	m1
 crosshair		member	crosshair	m3	
 crown		same	crown	m2	
 cuboid		member	cuboid	m3	
-cup-soda		same	cup-with-straw	m2	
+cup-soda		same	soda	m2	
 cupcake		same	cupcake	m2	
 currency		same	currency	m3	
 cylinder		member	cylinder	m3	
@@ -655,18 +655,18 @@ diamond		same	diamond	m2
 diamond-minus		variant	minus	m2	in a diamond
 diamond-percent		variant	percent	m3	in a diamond
 diamond-plus		variant	plus	m1	in a diamond
-dice-1		variant	die	m3	1
-dice-2		variant	die	m3	2
-dice-3		variant	die	m3	3
-dice-4		variant	die	m3	4
-dice-5		variant	die	m3	5
-dice-6		variant	die	m3	6
-dices		variant	die	m3	a pair
+dice-1		variant	die	m2	1
+dice-2		variant	die	m2	2
+dice-3		variant	die	m2	3
+dice-4		variant	die	m2	4
+dice-5		variant	die	m2	5
+dice-6		variant	die	m2	6
+dices		variant	die	m2	a pair
 diff		member	diff	m3	
-disc		same	optical-disk	m2	
-disc-2		variant	optical-disk	m2	2
-disc-3		variant	optical-disk	m2	3
-disc-album		composition	optical-disk	m2	`disc` with `album`
+disc		same	disc	m2	
+disc-2		variant	disc	m2	2
+disc-3		variant	disc	m2	3
+disc-album		composition	disc	m2	`disc` with `album`
 divide		same	divide	m2	
 dna		same	dna	m2	
 dna-off		variant	dna	m2	off
@@ -685,14 +685,14 @@ door-stairwell		member	door-stairwell	m3
 dot		member	dot	m3	
 download		member	download	m3	
 drafting-compass		member	drafting-compass	m3	
-drama		same	performing-arts	m2	
+drama		same	theater-masks	m2	
 drill		member	drill	m3	
 drone		member	drone	m3	
 droplet		same	droplet	m2	
 droplet-off		variant	droplet	m2	off
-droplets		same	sweat-droplets	m2	
+droplets		same	sweat	m2	
 drum		same	drum	m2	
-drumstick		same	poultry-leg	m2	
+drumstick		same	drumstick	m2	
 dumbbell		member	dumbbell	m3	
 ear		same	ear	m2	
 ear-off		variant	ear	m2	off
@@ -800,14 +800,14 @@ file-volume		composition	document	m1	`file` with `volume`
 file-x		variant	document	m1	x
 file-x-corner		composition	document	m1	`file` with `x-corner`
 files		same	file-stack	m1	
-film		same	film-frames	m2	
+film		same	film-strip	m2	
 fingerprint-pattern		same	fingerprint	m2	
 fire-extinguisher		same	fire-extinguisher	m2	
 fish		same	fish	m2	
 fish-off		variant	fish	m2	off
 fish-symbol		composition	fish	m2	`fish` with `symbol`
 fishing-hook		member	fishing-hook	m3	
-fishing-rod		same	fishing-pole	m2	
+fishing-rod		same	fishing-rod	m2	
 flag		same	flag	m1	
 flag-off		variant	flag	m1	off
 flag-triangle-left		composition	flag	m1	`flag` with `triangle-left`
@@ -858,12 +858,12 @@ folder-user		composition	folder	m1	`folder` with `user`
 folder-users		composition	folder	m1	`folder` with `users`
 folder-x		variant	folder	m1	x
 folders		variant	folder	m1	several
-footprints		same	footprints	m2	
+footprints		same	footprint	m2	
 forklift		member	forklift	m3	
 form		member	form	m3	
 forward		member	forward	m3	
 frame		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `frame`
-fuel		same	fuel-pump	m2	
+fuel		same	gas-pump	m2	
 fullscreen		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `fullscreen`
 funnel		member	funnel	m3	
 funnel-plus		variant	funnel	m3	plus
@@ -886,7 +886,7 @@ georgian-lari		variant	currency	m3	sign: georgian-lari
 germ		same	microbe	m2	
 germ-off		variant	microbe	m2	off
 ghost		same	ghost	m2	
-gift		same	wrapped-gift	m2	
+gift		same	gift	m2	
 git-branch		same	branch	m1	
 git-branch-minus		variant	branch	m1	minus
 git-branch-plus		variant	branch	m1	plus
@@ -938,7 +938,7 @@ group		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text fo
 guitar		same	guitar	m2	
 guitar-electric		composition	guitar	m2	`guitar` with `electric`
 half-note		variant	music-note	m1	half note
-ham		same	meat-on-bone	m2	
+ham		same	shank	m2	
 hamburger		same	hamburger	m2	
 hammer		same	hammer	m1	
 hand		same	raised-hand	m2	
@@ -956,7 +956,7 @@ handshake		same	handshake	m2
 hard-drive		member	hard-drive	m3	
 hard-drive-download		composition	hard-drive	m3	`hard-drive` with `download`
 hard-drive-upload		composition	hard-drive	m3	`hard-drive` with `upload`
-hard-hat		same	rescue-workers-helmet	m2	
+hard-hat		same	rescue-helmet	m2	
 hash		member	number-sign	m3	
 hat-glasses		member	hat-glasses	m3	
 haze		member	haze	m3	
@@ -984,7 +984,7 @@ helicopter		same	helicopter	m2
 hexagon		member	hexagon	m3	
 highlighter		member	highlighter	m3	
 hiking-stick		member	hiking-stick	m3	
-hockey-stick		member	hockey-stick	m3	
+hockey-stick		same	hockey-stick	m2	
 hole		same	hole	m2	
 hop		member	hop	m3	
 hop-off		variant	hop	m3	off
@@ -1004,8 +1004,8 @@ house-wifi		composition	house	m1	`house` with `wifi`
 houses		variant	house	m1	several
 ice-cream-bowl		member	ice-cream-bowl	m3	
 ice-cream-cone		member	ice-cream-cone	m3	
-id-card		same	identification-card	m2	
-id-card-lanyard		composition	identification-card	m2	`id-card` with `lanyard`
+id-card		same	id-card	m2	
+id-card-lanyard		composition	id-card	m2	`id-card` with `lanyard`
 image		same	photo	m1	
 image-down		variant	photo	m1	down
 image-minus		variant	photo	m1	minus
@@ -1017,7 +1017,7 @@ image-up		variant	photo	m1	up
 image-upscale		composition	photo	m1	`image` with `upscale`
 images		variant	photo	m1	several
 import		member	import	m3	
-inbox		same	inbox-tray	m2	
+inbox		same	inbox	m2	
 indian-rupee		variant	currency	m3	sign: indian-rupee
 infinity		same	infinity	m2	
 info		member	info	m3	
@@ -1074,7 +1074,7 @@ layout-panel-left		excluded			cut in 0.2 as interface vocabulary (layout, alignm
 layout-panel-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
 layout-template		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
 leaf		same	leaf	m1	
-leafy-green		same	leafy-green	m2	
+leafy-green		same	lettuce	m2	
 lectern		member	lectern	m3	
 lens		member	lens	m3	
 lens-concave		composition	lens	m3	`lens` with `concave`
@@ -1109,7 +1109,7 @@ letter-z		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text
 letters		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letters`
 library		member	library	m3	
 library-big		variant	library	m3	big
-life-buoy		same	ring-buoy	m2	
+life-buoy		same	life-ring	m2	
 ligature		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `ligature`
 lightbulb		same	bulb	m1	
 lightbulb-off		variant	bulb	m1	off
@@ -1208,7 +1208,7 @@ margin-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, te
 margin-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
 mars		same	male-sign	m2	
 mars-stroke		composition	male-sign	m2	`mars` with `stroke`
-martini		same	cocktail-glass	m2	
+martini		same	cocktail	m2	
 maximize		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `maximize`
 maximize-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `maximize`
 medal		same	sports-medal	m2	
@@ -1261,8 +1261,8 @@ microscope		same	microscope	m2
 microwave		member	microwave	m3	
 midi-port		member	midi-port	m3	
 milestone		member	milestone	m3	
-milk		same	glass-of-milk	m2	
-milk-off		variant	glass-of-milk	m2	off
+milk		same	milk	m2	
+milk-off		variant	milk	m2	off
 minimize		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `minimize`
 minimize-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `minimize`
 minus		same	minus	m2	
@@ -1288,7 +1288,7 @@ moon		same	moon	m1
 moon-star		composition	moon	m1	`moon` with `star`
 mop		member	mop	m3	
 mop-sparkles		composition	mop	m3	`mop` with `sparkles`
-moped		same	motor-scooter	m2	
+moped		same	scooter	m2	
 mosque		same	mosque	m2	
 motorbike		same	motorcycle	m2	
 mound-shovel		member	mound-shovel	m3	
@@ -1365,7 +1365,7 @@ paint-gun		member	paint-gun	m3
 paint-roller		member	paint-roller	m3	
 paintbrush		same	paintbrush	m2	
 paintbrush-vertical		variant	paintbrush	m2	vertical
-palette		same	artist-palette	m2	
+palette		same	palette	m2	
 panda		same	panda	m2	
 panel-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
 panel-bottom-close		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
@@ -1392,11 +1392,11 @@ paper-bag		member	paper-bag	m3
 paperclip		same	paperclip	m2	
 parasol		same	beach-umbrella	m2	
 parentheses		member	parentheses	m3	
-park		member	park	m3	
+park		same	park	m2	
 parking-meter		member	parking-meter	m3	
 party-popper		same	party-popper	m2	
 pause		same	pause	m2	
-paw-print		same	paw-prints	m2	
+paw-print		same	pawprint	m2	
 pc-case		member	pc-case	m3	
 pen		same	pen	m2	
 pen-line		variant	pen	m2	line
@@ -1422,7 +1422,7 @@ phone-missed		composition	handset	m1	`phone` with `missed`
 phone-off		variant	handset	m1	off
 phone-outgoing		composition	handset	m1	`phone` with `outgoing`
 pi		member	pi	m3	
-piano		same	musical-keyboard	m2	
+piano		same	piano	m2	
 pickaxe		same	pick	m2	
 picture-in-picture		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `picture-in-picture`
 picture-in-picture-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `picture-in-picture`
@@ -1464,7 +1464,7 @@ printer		same	printer	m1
 printer-3d		composition	printer	m1	`printer` with `3d`
 printer-check		variant	printer	m1	check
 printer-x		variant	printer	m1	x
-projector		same	film-projector	m2	
+projector		same	projector	m2	
 proportions		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `proportions`
 puzzle		same	puzzle	m1	
 pyramid		member	pyramid	m3	
@@ -1500,7 +1500,7 @@ rectangle-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, ali
 rectangle-horizontal-play		variant	play	m1	horizontal; in a rectangle
 rectangle-horizontal-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rectangle`
 rectangle-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rectangle`
-recycle		same	recycling-symbol	m2	
+recycle		same	recycling	m2	
 redo		member	redo	m3	
 redo-2		variant	redo	m3	2
 redo-dot		variant	redo	m3	dot
@@ -1521,7 +1521,7 @@ reply		member	reply	m3
 reply-all		composition	reply	m3	`reply` with `all`
 rewind		variant	fast-forward	m2	pointing left
 ribbon		same	ribbon	m2	
-road		same	motorway	m2	
+road		same	highway	m2	
 robot-arm		member	robot-arm	m3	
 robot-vacuum		member	robot-vacuum	m3	
 rocket		same	rocket	m1	
@@ -1547,22 +1547,22 @@ rows-2-plus-top		excluded			cut in 0.2 as interface vocabulary (layout, alignmen
 rows-3		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
 rows-4		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
 rss		member	rss	m3	
-rugby-ball		same	rugby-football	m2	
-ruler		same	straight-ruler	m2	
-ruler-dimension-line		composition	straight-ruler	m2	`ruler` with `dimension-line`
+rugby-ball		same	rugby-ball	m2	
+ruler		same	ruler	m2	
+ruler-dimension-line		composition	ruler	m2	`ruler` with `dimension-line`
 russian-ruble		variant	currency	m3	sign: russian-ruble
 sailboat		same	sailboat	m2	
-salad		same	green-salad	m2	
+salad		same	salad	m2	
 sandwich		same	sandwich	m2	
 satellite		same	satellite	m2	
 satellite-dish		composition	satellite	m2	`satellite` with `dish`
 saudi-riyal		variant	currency	m3	sign: saudi-riyal
-save		same	floppy-disk	m2	
-save-all		composition	floppy-disk	m2	`save` with `all`
-save-check		variant	floppy-disk	m2	check
-save-off		variant	floppy-disk	m2	off
-save-pen		composition	floppy-disk	m2	`save` with `pen`
-save-plus		variant	floppy-disk	m2	plus
+save		same	floppy	m2	
+save-all		composition	floppy	m2	`save` with `all`
+save-check		variant	floppy	m2	check
+save-off		variant	floppy	m2	off
+save-pen		composition	floppy	m2	`save` with `pen`
+save-plus		variant	floppy	m2	plus
 scale		same	balance-scale	m2	
 scale-3d		composition	balance-scale	m2	`scale` with `3d`
 scaling		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `scaling`
@@ -1612,7 +1612,7 @@ shapes		member	shapes	m3
 share		member	share	m3	
 share-2		variant	share	m3	2
 sheet		member	sheet	m3	
-shell		same	spiral-shell	m2	
+shell		same	shell	m2	
 shelving-unit		member	shelving-unit	m3	
 shield		same	shield	m1	
 shield-ban		composition	shield	m1	`shield` with `ban`
@@ -1635,7 +1635,7 @@ ship		same	ship	m2
 ship-cargo		composition	ship	m2	`ship` with `cargo`
 ship-wheel		composition	ship	m2	`ship` with `wheel`
 shirt		same	t-shirt	m2	
-shopping-bag		same	shopping-bags	m2	
+shopping-bag		same	shopping-bag	m2	
 shopping-basket		member	shopping-basket	m3	
 shopping-cart		same	cart	m1	
 shopping-cart-minus		variant	cart	m1	minus
@@ -1649,16 +1649,16 @@ shrink		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text f
 shrub		same	bush	m1	
 shuffle		same	shuffle	m2	
 sigma		member	sigma	m3	
-signal		same	antenna-bars	m2	
-signal-high		variant	antenna-bars	m2	high
-signal-low		variant	antenna-bars	m2	low
-signal-medium		variant	antenna-bars	m2	medium
-signal-zero		composition	antenna-bars	m2	`signal` with `zero`
+signal		same	signal-bars	m2	
+signal-high		variant	signal-bars	m2	high
+signal-low		variant	signal-bars	m2	low
+signal-medium		variant	signal-bars	m2	medium
+signal-zero		composition	signal-bars	m2	`signal` with `zero`
 signature		member	signature	m3	
 signpost		member	signpost	m3	
 signpost-big		variant	signpost	m3	big
-siren		same	police-car-light	m2	
-siren-off		variant	police-car-light	m2	off
+siren		same	police-light	m2	
+siren-off		variant	police-light	m2	off
 sixteenth-notes		variant	music-note	m1	sixteenths
 skip-back		variant	next-track	m2	pointing left
 skip-forward		same	next-track	m2	
@@ -1674,11 +1674,11 @@ smartphone-user-round		composition	phone	m1	`smartphone` with `user-round`
 snail		same	snail	m2	
 snowflake		same	snowflake	m2	
 soap-dispenser-droplet		member	soap-dispenser-droplet	m3	
-sofa		member	couch	m3	
+sofa		member	sofa	m3	
 solar-panel		member	solar-panel	m3	
 soup		member	soup	m3	
 space		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `space`
-spade		same	spade-suit	m2	
+spade		same	spade	m2	
 sparkle		variant	sparkle	m1	one spark; one spark; one spark; one spark
 sparkles		same	sparkle	m1	
 speaker		same	speaker	m1	
@@ -1689,7 +1689,7 @@ spline		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text f
 spline-pointer		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `spline`
 split		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `split`
 spool		same	spool	m2	
-sport-shoe		same	running-shoe	m2	
+sport-shoe		same	sneaker	m2	
 spotlight		member	spotlight	m3	
 spray-can		member	spray-can	m3	
 sprout		same	sprout	m1	
@@ -1719,7 +1719,7 @@ square-arrow-up-left-exit		variant	arrow	m1	up-left-exit; in a square
 square-arrow-up-right		variant	arrow	m1	up; right; in a square
 square-arrow-up-right-enter		variant	arrow	m1	up-right-enter; in a square
 square-arrow-up-right-exit		variant	arrow	m1	up-right-exit; in a square
-square-asterisk		variant	asterisk	m3	in a square
+square-asterisk		variant	asterisk	m2	in a square
 square-axis-dashed-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
 square-axis-dashed-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
 square-axis-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
@@ -1880,13 +1880,13 @@ sun-medium		variant	sun	m1	medium
 sun-moon		composition	sun	m1	`sun` with `moon`
 sun-snow		composition	sun	m1	`sun` with `snow`
 sunrise		same	sunrise	m2	
-sunset		same	sunset	m2	
+sunset		variant	sunrise	m2	`time = evening`; one sun on one horizon
 superscript		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `superscript`
 swatch-book		member	swatch-book	m3	
 swiss-franc		variant	currency	m3	sign: swiss-franc
 switch-camera		member	switch-camera	m3	
-sword		member	sword	m3	
-swords		same	crossed-swords	m2	
+sword		same	sword	m2	
+swords		same	sword	m2	
 syringe		same	syringe	m2	
 table		same	table	m1	
 table-2		variant	table	m1	2
@@ -1972,9 +1972,9 @@ trailer		member	trailer	m3
 train-front		same	train	m2	
 train-front-tunnel		composition	train	m2	`train-front` with `tunnel`
 train-high-speed		member	train-high-speed	m3	
-train-track		same	railway-track	m2	
+train-track		same	railroad-track	m2	
 tram-front		same	tram	m2	
-transgender		same	transgender-symbol	m2	
+transgender		same	transgender-sign	m2	
 trash		same	trash	m1	
 trash-leaf		composition	trash	m1	`trash` with `leaf`
 trash-off		variant	trash	m1	off
@@ -1992,7 +1992,7 @@ triangle-right		variant	triangle	m2	right
 trophy		same	trophy	m2	
 truck		same	delivery-truck	m2	
 truck-electric		composition	delivery-truck	m2	`truck` with `electric`
-tube-lotion		same	lotion-bottle	m2	
+tube-lotion		same	lotion	m2	
 turkish-lira		variant	currency	m3	sign: turkish-lira
 turntable		member	turntable	m3	
 turtle		same	turtle	m1	
@@ -2048,8 +2048,8 @@ users		same	crowd	m1
 users-collaboration		composition	crowd	m1	`users` with `collaboration`
 users-round		variant	crowd	m1	round
 users-round-collaboration		composition	crowd	m1	`users` with `round-collaboration`
-utensils		same	fork-and-knife	m2	
-utensils-crossed		composition	fork-and-knife	m2	`utensils` with `crossed`
+utensils		same	cutlery	m2	
+utensils-crossed		composition	cutlery	m2	`utensils` with `crossed`
 utility-pole		member	utility-pole	m3	
 van		same	minibus	m2	
 variable		member	variable	m3	
@@ -2062,8 +2062,8 @@ venus		same	female-sign	m2
 venus-and-mars		composition	female-sign	m2	`venus` with `and-mars`
 vibrate		member	vibrate	m3	
 vibrate-off		variant	vibrate	m3	off
-video		same	video-camera	m2	
-video-off		variant	video-camera	m2	off
+video		same	camcorder	m2	
+video-off		variant	camcorder	m2	off
 videotape		same	videocassette	m2	
 view		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `view`
 virus		same	microbe	m2	
@@ -2098,8 +2098,8 @@ webhook		member	webhook	m3
 webhook-off		variant	webhook	m3	off
 weight		member	weight	m3	
 weight-tilde		composition	weight	m3	`weight` with `tilde`
-wheat		same	sheaf-of-rice	m2	
-wheat-off		variant	sheaf-of-rice	m2	off
+wheat		same	sheaf	m2	
+wheat-off		variant	sheaf	m2	off
 whistle		member	whistle	m3	
 whole-word		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `whole-word`
 wifi		same	wireless	m2	
@@ -2111,9 +2111,9 @@ wifi-off		variant	wireless	m2	off
 wifi-pen		composition	wireless	m2	`wifi` with `pen`
 wifi-sync		composition	wireless	m2	`wifi` with `sync`
 wifi-zero		composition	wireless	m2	`wifi` with `zero`
-wind		member	wind	m3	
-wind-arrow-down		composition	wind	m3	`wind` with `arrow-down`
-wind-arrow-up		composition	wind	m3	`wind` with `arrow-up`
+wind		same	wind	m2	
+wind-arrow-down		composition	wind	m2	`wind` with `arrow-down`
+wind-arrow-up		composition	wind	m2	`wind` with `arrow-up`
 wine		same	wine-glass	m2	
 wine-off		variant	wine-glass	m2	off
 workflow		member	workflow	m3	

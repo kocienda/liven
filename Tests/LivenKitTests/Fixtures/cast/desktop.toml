@@ -1,0 +1,7 @@
+# The desktop is the display on its foot with the keyboard in front; `type` dips four of its `keys` in turn.
+kind = "Device"
+parts = ["base", "case", "content", "keys"]
+slots = ["screen"]
+gestures = ["type"]
+params = ["stand_in"]
+own_words = ["content"]

@@ -66,7 +66,7 @@ The thirteenth of the sixteen briefs that break the emoji milestone (m2 of `note
 ## Non-goals {#non-goals}
 
 - **110 members.** Refused by the user on 2026-11-27, with the one way back that [F02] records.
-- **The creature faces.** `ghost`, `alien`, `clown-face` and the rest are members, in `briefs/liven-emoji-people-brief.md`.
+- **The creature faces.** `ghost`, `alien`, `clown` and the rest are members, in `briefs/liven-emoji-people-brief.md`.
 - **Lip sync.** A mouth that opens with the narration's words is a different feature with the same parts; it is not here.
 
 ---

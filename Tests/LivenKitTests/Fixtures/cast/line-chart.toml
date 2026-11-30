@@ -1,0 +1,5 @@
+kind = "Sign"
+parts = ["board", "line"]
+poses = ["empty"]
+gestures = ["draw", "pulse", "shake"]
+own_words = ["line"]

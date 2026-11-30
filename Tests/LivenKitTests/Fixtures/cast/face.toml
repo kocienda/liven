@@ -1,0 +1,3 @@
+kind = "Person"
+parts = ["head", "eyes"]
+params = ["paint"]

@@ -142,14 +142,14 @@ final class StateTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-states-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        try "[[shape]]\nkind = \"rect\"\nid = \"screen\"\nat = [0, 0]\nsize = [40, 40]\ncolor = \"ink\"\n".write(to: folder.appendingPathComponent("props/badge.toml"), atomically: true, encoding: .utf8)
+        try "[[shape]]\nkind = \"rect\"\nid = \"screen\"\nat = [0, 0]\nsize = [40, 40]\ncolor = \"ink\"\n".write(to: folder.appendingPathComponent("props/my-badge.toml"), atomically: true, encoding: .utf8)
         let url = folder.appendingPathComponent("scene.toml")
         try """
         size = [400, 300]
         end = 3
 
         [state.lit]
-        "badge/screen" = { color = "#00ff00" }
+        "my-badge/screen" = { color = "#00ff00" }
 
         [[go]]
         to = "lit"
@@ -157,8 +157,8 @@ final class StateTests: XCTestCase {
         dur = 0.5
 
         [[shape]]
-        prop = "badge"
-        id = "badge"
+        prop = "my-badge"
+        id = "my-badge"
         at = [200, 150]
         """.write(to: url, atomically: true, encoding: .utf8)
         let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)

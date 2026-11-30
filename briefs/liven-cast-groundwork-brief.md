@@ -84,6 +84,8 @@ The rule is written into `notes/complete-cast-milestones.md`. Illustrations, non
 
 **[B10] The whole is CCM 0.5.** The changelog entry in `notes/complete-cast-milestones.md` names every rename, merge and cut, and the corrections of [B03] and [B04].
 
+*As applied:* the answered table of 273 rows is kept whole as `notes/ccm/renames-0.5.md`, and the changelog entry gives its counts and points there, since a changelog line cannot carry 273 names and still be read. Ten new names (`asterisk`, `atom`, `bridge`, `can`, `die`, `helmet`, `hockey-stick`, `park`, `sword`, `wind`) are the names of an m3 or m4 member of the same thing; by "defined once, in the earliest milestone", each later member folds into the m2 one, and its `xref` rows now land there as `same`. The registry's `variants` and `compositions` counts were recounted from the `xref` files for every row, not only the merged ones; before the pass they already agreed with the `xref` files, so the milestones document's note that they were never recounted after the 0.2 cut is removed.
+
 **[B11] The sixteen emoji briefs are corrected to the new names in the same arc.** Each lists its members by the 0.4 names and says the list gives way to the groundwork. A brief left naming `womans-clothes` after the registry says `blouse` is a document that contradicts the list it defers to. Their counts are corrected where a merge or a cut moved them. The id line at the head of each brief stays.
 
 ### Batches side by side
@@ -99,6 +101,8 @@ The rule is written into `notes/complete-cast-milestones.md`. Illustrations, non
 **[B16] The reference lists kinds, not members.** The row a member in `docs/liven.md`'s rig table goes, and with it [B14] of `briefs/liven-rigged-cast-brief.md`, which required it: that decision is reversed here, in the open, because a table of 1,000 rows edited by every batch is neither readable nor mergeable. The table of kinds stays. A member's rig is what `liven check` on its prop prints as its `rig:` line, and its contract file. The rows' descriptions of what each part draws are not lost: each prop file's `about` and comments carry them.
 
 **[B17] The tests' made-up props are named with `my-`.** `lantern`, and any other plain noun a test uses for a user's prop or a prop that is not there, becomes `my-lamp`, `my-badge` and the like, and rule 7 of [B05] keeps the cast from ever taking such a name [F08]. No batch renames a fixture again.
+
+*As applied:* the names renamed are those a test's assertion reads against the cast: a user's prop listed or looked up beside the built-in cast (`lantern` to `my-lamp`, `badge` to `my-badge`) and a name that must be no member (`unicorn` to `my-unicorn`). A prop a test's scene writes beside itself and uses there (`dot`, `tile`, `board` and the like) keeps its name, since the scene's own prop of a name is drawn in place of the cast's, so no member a batch adds can change what such a test draws; and the instruction goldens' `/fixed/project/props/lamp.toml` stays, being a path the goldens hold and no lookup.
 
 **[B18] A batch tests its own members; the join tests the cast.** `CastRigTests` reads a list of names from an environment variable and runs its drawing loops [F09] over those alone; with the variable unset it runs the whole cast, which is what `just test` and `just ci` do. The checks that cost nothing (the folders agree, every contract parses, every part is its kind's) always run over all.
 

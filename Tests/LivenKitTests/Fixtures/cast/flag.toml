@@ -1,0 +1,5 @@
+kind = "Sign"
+more_parts = ["cloth"]
+more_gestures = ["flutter"]
+params = ["paint"]
+own_words = ["cloth"]

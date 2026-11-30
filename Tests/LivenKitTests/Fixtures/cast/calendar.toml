@@ -1,0 +1,6 @@
+# The calendar's `page` hangs from the foot of its band, the `mark`, where the rings bind it; `flip` lifts it.
+kind = "Sign"
+parts = ["board", "mark", "page"]
+more_gestures = ["flip"]
+params = ["day"]
+own_words = ["page"]

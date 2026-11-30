@@ -1,0 +1,4 @@
+# The hammer is a head with a flat face and a split claw across the top of a handle, on a slant, the `mark`,
+# jointed at the handle's end; `strike` swings it about that end, the face coming down, and back.
+kind = "Sign"
+more_gestures = ["strike"]

@@ -1,0 +1,7 @@
+# The clipboard is a board, the `board`, with a sheet on it, held by its spring clip, the `mark`; the sheet's
+# ticked rows are the `content` over the slot `face`.
+kind = "Sign"
+parts = ["board", "mark", "content"]
+slots = ["face"]
+params = ["stand_in"]
+own_words = ["content"]

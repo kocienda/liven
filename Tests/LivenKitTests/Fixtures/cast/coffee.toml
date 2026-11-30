@@ -1,0 +1,6 @@
+# The coffee is a cup with its handle on a saucer, the `mark`, and two thin curls of `steam` jointed at their
+# foot over the cup; `waft` lifts the steam a little, wavering it, and brings it back.
+kind = "Sign"
+more_parts = ["steam"]
+more_gestures = ["waft"]
+own_words = ["steam"]
