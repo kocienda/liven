@@ -75,7 +75,7 @@ final class BehaviorsList: NSStackView, Refreshing {
             guard let ctx else { return }
             // A library's behavior chosen here is copied beside the scene first, as Add Behavior does, in one undo step.
             let edit = Behaving.setBehavior(index, to: titles[i], of: thing, catalog: catalog)
-            if let copy = ctx.document?.fileURL.flatMap({ Behaving.copy(for: titles[i], scene: $0, catalog: catalog) }) {
+            if let copy = ctx.document?.sceneURL.flatMap({ Behaving.copy(for: titles[i], scene: $0, catalog: catalog) }) {
                 ctx.editCopying(edit, copy)
             } else {
                 ctx.edit(edit)
@@ -183,7 +183,7 @@ final class AddBehavior: NSPopUpButton, Refreshing {
         let catalog = BehaviorsList.catalog(ctx)
         list?.settle()
         let edit = Behaving.add(name, to: one, catalog: catalog)
-        if let copy = ctx.document?.fileURL.flatMap({ Behaving.copy(for: name, scene: $0, catalog: catalog) }) {
+        if let copy = ctx.document?.sceneURL.flatMap({ Behaving.copy(for: name, scene: $0, catalog: catalog) }) {
             ctx.editCopying(edit, copy)
         } else {
             ctx.edit(edit)

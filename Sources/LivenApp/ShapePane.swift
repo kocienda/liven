@@ -302,7 +302,7 @@ import UniformTypeIdentifiers
             let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
                                   set: { [weak ctx] in ctx?.set(field, FieldValue.word($0)) })
             let choose = PaneButton("Choose…") { [weak ctx] in
-                guard let ctx, let scene = ctx.document?.fileURL, let window = ctx.document?.windowControllers.first?.window else { return }
+                guard let ctx, let scene = ctx.document?.sceneURL, let window = ctx.document?.windowControllers.first?.window else { return }
                 let panel = NSOpenPanel()
                 panel.allowedContentTypes = [.image]
                 panel.directoryURL = scene.deletingLastPathComponent()

@@ -304,7 +304,7 @@ final class InspectorView: NSView {
                 let open = LiveButton("Edit Cast Member", enabled: { true }) {
                     NSApp.sendAction(#selector(DocumentWindowController.editCastMember(_:)), to: nil, from: nil)
                 }
-                let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: castMember, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false
+                let builtIn = context.document?.sceneURL.map { Cast.builtInName(of: Params.source(of: castMember, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false
                 show([head] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
                      + [ParamsPane.make(castMember: castMember, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) }
                      + ArrangePane.panes(context, shape: false) + rest)

@@ -122,6 +122,34 @@ final class Document: NSDocument {
     /// An edit is saved by `SceneFile` the moment it is made, so there is nothing for AppKit to autosave.
     override class var autosavesInPlace: Bool { false }
 
+    /// An untitled scene's backing file, under `Drafts`: the file its edits are written to until Save names it.
+    /// The document has no `fileURL` meanwhile, so AppKit titles it "Untitled", notes it in no list of recent
+    /// documents and asks where to save it, as it does for any untitled document.
+    private(set) var draftURL: URL?
+
+    /// The scene's file: where it is saved, or an untitled scene's backing file. Everything that reads or writes
+    /// the scene goes by this; `fileURL` is only where the user put it.
+    var sceneURL: URL? { fileURL ?? draftURL }
+
+    /// Makes this new document the untitled scene whose backing file is `url`, and reads it.
+    func adopt(draft url: URL, ofType type: String) throws {
+        draftURL = url
+        fileType = type
+        Drafts().claim(url)
+        try read(from: url, ofType: type)
+    }
+
+    /// Whether a quit has said this untitled scene is kept for the next launch, which opens it again: its close
+    /// then leaves its backing file where it is.
+    private var waits = false
+
+    /// The quit under way keeps its windows: an untitled scene is not asked about and waits on disk.
+    func waitForRelaunch() {
+        guard draftURL != nil else { return }
+        waits = true
+        updateChangeCount(.changeCleared)
+    }
+
     override init() {
         super.init()
         hasUndoManager = false
@@ -299,17 +327,19 @@ final class Document: NSDocument {
     /// The files to watch now: the scene, what its last good drawing was made from, and the files its `refer` names,
     /// which a scene that has not opened may be waiting on.
     private var watched: [URL] {
-        guard let url = fileURL else { return [] }
+        guard let url = sceneURL else { return [] }
         return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (castMember?.watched ?? []) + (isCastMember ? [] : Referring.named(by: url)))
     }
 
     private var watchedOthers: [URL] {
-        watched.filter { $0.standardizedFileURL != fileURL?.standardizedFileURL }
+        watched.filter { $0.standardizedFileURL != sceneURL?.standardizedFileURL }
     }
 
     override func makeWindowControllers() {
         let controller = DocumentWindowController(document: self)
         addWindowController(controller)
+        // An untitled scene is opened again from its backing file when the app starts, not by window restoration.
+        controller.window?.isRestorable = draftURL == nil
         watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() }
         DispatchQueue.main.async { [weak self] in
             controller.focusPromptIfBlank()
@@ -321,7 +351,7 @@ final class Document: NSDocument {
     /// One of the watched files changed. The app's own save changes nothing; a style, cast member or picture draws the
     /// scene again; the scene file changed by anybody else is read again and voids the undo steps.
     private func filesChanged() {
-        guard let url = fileURL else { return }
+        guard let url = sceneURL else { return }
         let disk = try? String(contentsOf: url, encoding: .utf8)
         let othersChanged = ChangeDetector.read(watchedOthers) != others
         // With an upgrade pending the document holds new names the disk does not: the disk is compared with the
@@ -354,7 +384,7 @@ final class Document: NSDocument {
     /// What the scene opens with changed, or one of its files did: read the scene again, watch what it is now made
     /// from, and tell the window.
     func reload() {
-        guard let url = fileURL else { return }
+        guard let url = sceneURL else { return }
         load(url)
         changed()
     }
@@ -435,7 +465,7 @@ final class Document: NSDocument {
         case .dropped(_, let why):
             clearUndo()
             notice = .failure(why)
-            if let url = fileURL { load(url) }
+            if let url = sceneURL { load(url) }
         case .unchanged:
             return
         case .refused(let why):
@@ -475,7 +505,7 @@ final class Document: NSDocument {
     /// Rename… on a param of this cast member: the new name asked for, then the files it reaches listed, and on Rename the
     /// cast member and every use that sets the param rewritten, as one undo step here.
     func renameParam(_ old: String) {
-        guard isCastMember, failure == nil, let url = fileURL else { return }
+        guard isCastMember, failure == nil, let url = sceneURL else { return }
         let window = windowControllers.first?.window
         let field = NSTextField(string: old)
         field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
@@ -562,7 +592,7 @@ final class Document: NSDocument {
 
     /// The open document of a file, where one is open.
     private static func open(_ url: URL) -> Document? {
-        NSDocumentController.shared.documents.lazy.compactMap { $0 as? Document }.first { $0.fileURL?.standardizedFileURL == url.standardizedFileURL }
+        NSDocumentController.shared.documents.lazy.compactMap { $0 as? Document }.first { $0.sceneURL?.standardizedFileURL == url.standardizedFileURL }
     }
 
     /// Changes to several files made together: every one checked first against what it was made from, an open
@@ -660,7 +690,7 @@ final class Document: NSDocument {
     /// A picture attached goes with what was typed as a reference; one sent with nothing typed, or the file Make
     /// Treatment from Reference… chose, is read and sent as the treatment's prepared prompt (`Treatment.referring`).
     func send(_ prompt: String, attachments: [Attachment] = [], context: PromptContext, update: @escaping () -> Void) {
-        guard prompting == nil, let url = fileURL else { return }
+        guard prompting == nil, let url = sceneURL else { return }
         transcript.begin(prompt, attachments: attachments)
         promptUpdate = update
         let referring = Treatment.referring(prompt, attachments)
@@ -879,7 +909,7 @@ final class Document: NSDocument {
     /// What a narration block shows now: the words file beside the scene and the beats of the scene file that land on
     /// its words, both read as they stand. Nil for a cast member.
     var narrationBlock: NarrationBlock? {
-        guard let url = fileURL, !isCastMember else { return nil }
+        guard let url = sceneURL, !isCastMember else { return nil }
         return NarrationBlock.read(scene: url, sceneText: try? String(contentsOf: url, encoding: .utf8))
     }
 
@@ -887,7 +917,7 @@ final class Document: NSDocument {
     /// scene the correction breaks, a cue whose word is gone, shows as any broken scene does, and undo mends it.
     /// Answers whether the file was written.
     func correct(_ edit: NarrationEdit) -> Bool {
-        guard let url = fileURL else { return false }
+        guard let url = sceneURL else { return false }
         do {
             guard let correction = try NarrationCorrection.make(edit, wordsFile: FolderExport.wordsFile(for: url)) else { return false }
             guard correct(correction, forward: true) else { return false }
@@ -966,7 +996,7 @@ final class Document: NSDocument {
         if !rules.isEmpty {
             rules.forEach { sceneAI.allow($0) }
             claudeCodeMade?.scene = sceneAI
-            if let url = fileURL { try? transcripts.saveSceneAI(sceneAI, for: url) }
+            if let url = sceneURL { try? transcripts.saveSceneAI(sceneAI, for: url) }
         }
         transcript.apply(.toolAsked(id: tool, nil))
         promptUpdate?()
@@ -986,7 +1016,7 @@ final class Document: NSDocument {
     /// Writes the transcript for the scene, its pictures copied in, and the conversation beside it; the transcript
     /// shown is what was written once no turn runs, so its pictures are the kept copies.
     func keepTranscript() {
-        guard let url = fileURL else { return }
+        guard let url = sceneURL else { return }
         try? transcripts.saveConversation(conversation, for: url)
         guard let saved = try? transcripts.save(transcript, for: url) else { return }
         if transcript.running == nil { transcript = saved }
@@ -1017,13 +1047,13 @@ final class Document: NSDocument {
         }
         claudeCodeMade?.scene = sceneAI
         apiMade?.scene = sceneAI.api
-        if let url = fileURL { try? transcripts.saveSceneAI(sceneAI, for: url) }
+        if let url = sceneURL { try? transcripts.saveSceneAI(sceneAI, for: url) }
     }
 
     /// Clear Transcript: the transcript emptied, the conversation forgotten, so the next prompt begins a new one, the
     /// scene back on the AI defaults, and the scene's folder of them removed.
     func clearTranscript() {
-        guard prompting == nil, let url = fileURL else { return }
+        guard prompting == nil, let url = sceneURL else { return }
         transcript = Transcript()
         kept = Conversation()
         sceneAI = SceneAI()
@@ -1050,7 +1080,7 @@ final class Document: NSDocument {
     /// Gives the scene its cells' rects and its capture: the chosen `.bind.json` is copied beside the scene as
     /// `<scene>.bind.json`, where every drawing of it reads them, asking first over bindings there that differ.
     @objc func chooseBindings(_ sender: Any?) {
-        guard let url = fileURL else { return }
+        guard let url = sceneURL else { return }
         let panel = NSOpenPanel()
         panel.message = "Choose the bindings (.bind.json) this scene's cells and capture come from."
         panel.prompt = "Choose"
@@ -1075,7 +1105,7 @@ final class Document: NSDocument {
 
     /// Deletes the scene's `<scene>.bind.json`, after asking, so its cells draw as stand-in rects.
     @objc func removeBindings(_ sender: Any?) {
-        guard let url = fileURL else { return }
+        guard let url = sceneURL else { return }
         let beside = SceneBindings.file(for: url).lastPathComponent
         confirm("Delete “\(beside)”?", "The scene's cells and capture come from this file beside it. Without it they draw as stand-in rects, and an export that needs them fails.",
                 button: "Delete", in: windowControllers.first?.window) { [weak self] in
@@ -1093,7 +1123,7 @@ final class Document: NSDocument {
     /// An older Liven remembered this scene's bindings in its defaults; offered once to copy them beside the scene,
     /// where they are found now. The memory is gone whatever is answered.
     private func offerRememberedBindings() {
-        guard castMember == nil, let url = fileURL, let old = Settings().takeRememberedBindings(for: url) else { return }
+        guard castMember == nil, let url = sceneURL, let old = Settings().takeRememberedBindings(for: url) else { return }
         let beside = SceneBindings.file(for: url).lastPathComponent
         confirm("Copy this scene's bindings beside it?",
                 "This scene was opened with “\(old.lastPathComponent)” before. A scene's bindings are now the file “\(beside)” beside it, which Export Folder… and liven export read too. This is asked only once.",
@@ -1121,7 +1151,7 @@ final class Document: NSDocument {
             if let up = upgradeSheet, let parent = up.window.sheetParent { parent.endSheet(up.window, returnCode: .abort) }
             return
         }
-        guard upgradeSheet == nil, prompting == nil, let url = fileURL, let window = windowControllers.first?.window else { return }
+        guard upgradeSheet == nil, prompting == nil, let url = sceneURL, let window = windowControllers.first?.window else { return }
         // A cast member has no Save As… in the app, and an untitled scene is given its place by Save.
         let buttons = Upgrading.buttons(saveAs: !isCastMember && !isDraft)
         let alert = NSAlert()
@@ -1168,7 +1198,7 @@ final class Document: NSDocument {
     /// Save As…: the scene copied where the panel says, as File ▸ Save As… copies it, the copy written in the new
     /// names and shown in this window's place. The old file is untouched. Canceling the panel offers the sheet again.
     private func saveUpgradeAs() {
-        guard pendingUpgrade != nil, let url = fileURL else { return }
+        guard pendingUpgrade != nil, let url = sceneURL else { return }
         let offered = TemplateCopy.saveAsExtensions(of: url)
         let panel = NSSavePanel()
         panel.title = "Save As"
@@ -1211,7 +1241,7 @@ final class Document: NSDocument {
     /// `.json` scene stays `.json`), with its cast members, pictures and bindings beside the copy, which then opens in this
     /// window's place. The scene file it was is left as it is: a `.toml` is never renamed behind the user's back.
     @objc func saveSceneAs(_ sender: Any?) {
-        guard let url = fileURL, !isCastMember, failure == nil, pendingUpgrade == nil else { return }
+        guard let url = sceneURL, !isCastMember, failure == nil, pendingUpgrade == nil else { return }
         // An untitled scene is saved where the panel says and stays in this window, as Save does.
         if isDraft { return save(sender) }
         let offered = TemplateCopy.saveAsExtensions(of: url)
@@ -1288,7 +1318,7 @@ final class Document: NSDocument {
         // Not while a prompt runs: the copy would catch the scene part way through its edit, and the run would go on
         // changing the file this window is about to leave.
         if item.action == #selector(saveSceneAs(_:)) { return failure == nil && prompting == nil && pendingUpgrade == nil }
-        if item.action == #selector(removeBindings(_:)) { return fileURL.map(SceneBindings.present(for:)) ?? false }
+        if item.action == #selector(removeBindings(_:)) { return sceneURL.map(SceneBindings.present(for:)) ?? false }
         // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
         if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }
         return super.validateMenuItem(item)
@@ -1312,7 +1342,7 @@ final class Document: NSDocument {
         watcher = nil
         undoer.removeAllActions()
         // An untitled scene closed without saving is gone, with what was kept for it.
-        if isDraft, let url = fileURL {
+        if let url = draftURL, !waits {
             transcripts.clear(for: url)
             Drafts().remove(url)
         }
@@ -1327,9 +1357,9 @@ final class Document: NSDocument {
 
     /// The untitled scene's Save panel offers what Save As… offers: `.liven`, or `.toml` typed.
     override func prepareSavePanel(_ savePanel: NSSavePanel) -> Bool {
-        guard let url = fileURL else { return true }
+        guard let url = sceneURL else { return true }
         savePanel.allowedContentTypes = TemplateCopy.saveAsExtensions(of: url).map(UTType.scene)
-        savePanel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "." + TemplateCopy.saveAsExtensions(of: url)[0]
+        savePanel.nameFieldStringValue = displayName + "." + TemplateCopy.saveAsExtensions(of: url)[0]
         return true
     }
 
@@ -1338,7 +1368,7 @@ final class Document: NSDocument {
     /// document then goes on at its new place. Nothing else is saved this way.
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
                        completionHandler: @escaping (Error?) -> Void) {
-        guard isDraft, let from = fileURL else { return completionHandler(LivenError("Liven writes a scene through its edits, not through Save")) }
+        guard let from = draftURL else { return completionHandler(LivenError("Liven writes a scene through its edits, not through Save")) }
         let to = TemplateCopy.saveAsTarget(url, from: from)
         do {
             let copy = try TemplateCopy.saveAs(from, to: to, styles: options.styles)
@@ -1359,10 +1389,13 @@ final class Document: NSDocument {
         }
         transcripts.clear(for: from)
         Drafts().remove(from)
+        draftURL = nil
         fileURL = to
         fileType = typeName
         isDraft = false
         updateChangeCount(.changeCleared)
+        windowControllers.forEach { $0.window?.isRestorable = true }
+        NSDocumentController.shared.noteNewRecentDocumentURL(to)
         reload()
         completionHandler(nil)
     }

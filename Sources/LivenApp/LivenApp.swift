@@ -9,8 +9,86 @@ import UniformTypeIdentifiers
 
 /// The document controller: AppKit's, with a New Document… button on every Open panel, the one the app shows when it
 /// opens with nothing to open as well as File ▸ Open…'s. The button closes the panel and makes a new scene as File ▸
-/// New does, untitled.
+/// New does, untitled. It is also the one way an untitled scene opens: a document with no file of its own, over a
+/// backing file in `Drafts`.
 final class LivenDocumentController: NSDocumentController {
+    /// The untitled scene whose backing file is the draft at `url`, in a window: the document already open on it,
+    /// or a new one. It has no `fileURL`, so its title, its Save and its close are an untitled document's.
+    @discardableResult
+    func openUntitled(draft url: URL) throws -> Document {
+        if let open = documents.lazy.compactMap({ $0 as? Document }).first(where: { $0.draftURL?.standardizedFileURL == url.standardizedFileURL }) {
+            open.showWindows()
+            return open
+        }
+        let document = Document()
+        try document.adopt(draft: url, ofType: (try? typeForContents(of: url)) ?? defaultType ?? "Liven Scene")
+        addDocument(document)
+        document.makeWindowControllers()
+        document.showWindows()
+        return document
+    }
+
+    /// A draft's backing file is never opened as a file of its own, whoever names it: New, a window an older build
+    /// left to be restored, or an old entry of Open Recent. It opens as the untitled scene it is.
+    override func openDocument(withContentsOf url: URL, display displayDocument: Bool,
+                               completionHandler: @escaping (NSDocument?, Bool, Error?) -> Void) {
+        guard Drafts().contains(url), FileManager.default.fileExists(atPath: url.path) else {
+            return super.openDocument(withContentsOf: url, display: displayDocument, completionHandler: completionHandler)
+        }
+        do { completionHandler(try openUntitled(draft: url), false, nil) } catch { completionHandler(nil, false, error) }
+    }
+
+    override func reopenDocument(for urlOrNil: URL?, withContentsOf contentsURL: URL, display displayDocument: Bool,
+                                 completionHandler: @escaping (NSDocument?, Bool, Error?) -> Void) {
+        guard Drafts().contains(contentsURL), FileManager.default.fileExists(atPath: contentsURL.path) else {
+            return super.reopenDocument(for: urlOrNil, withContentsOf: contentsURL, display: displayDocument, completionHandler: completionHandler)
+        }
+        do { completionHandler(try openUntitled(draft: contentsURL), false, nil) } catch { completionHandler(nil, false, error) }
+    }
+
+    /// A draft's backing file is no recent document.
+    override func noteNewRecentDocumentURL(_ url: URL) {
+        guard !Drafts().contains(url) else { return }
+        super.noteNewRecentDocumentURL(url)
+    }
+
+    /// The review a quit makes of unsaved documents. Where the Mac keeps an app's windows when it quits (Desktop &
+    /// Dock ▸ Close windows when quitting an application, off), an untitled scene is not asked about: it waits on
+    /// disk and opens again, untitled, at the next launch. Where the Mac closes them, each is asked about.
+    override func reviewUnsavedDocuments(withAlertTitle title: String?, cancellable: Bool, delegate: Any?,
+                                         didReviewAllSelector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
+        if UserDefaults.standard.bool(forKey: "NSQuitAlwaysKeepsWindows") {
+            for case let document as Document in documents { document.waitForRelaunch() }
+        }
+        super.reviewUnsavedDocuments(withAlertTitle: title, cancellable: cancellable, delegate: delegate,
+                                     didReviewAllSelector: didReviewAllSelector, contextInfo: contextInfo)
+    }
+
+    /// At launch: the list of recent documents loses every draft an older build noted there, and the drafts no
+    /// open document has are opened again, untitled, oldest first. The first launch of a build that does this
+    /// moves those drafts to the Trash instead, once: they are what older builds left behind, some of them weeks
+    /// old. It answers whether a window was opened.
+    func openWaitingDrafts() -> Bool {
+        let drafts = Drafts()
+        let recents = recentDocumentURLs
+        if recents.contains(where: drafts.contains) {
+            clearRecentDocuments(nil)
+            for url in recents.reversed() where !drafts.contains(url) { noteNewRecentDocumentURL(url) }
+        }
+        let waiting = drafts.unheld(by: documents.compactMap { ($0 as? Document)?.sceneURL })
+        guard UserDefaults.standard.bool(forKey: Self.trashedKey) else {
+            UserDefaults.standard.set(true, forKey: Self.trashedKey)
+            waiting.forEach(drafts.trash)
+            return false
+        }
+        var opened = false
+        for url in waiting where (try? openUntitled(draft: url)) != nil { opened = true }
+        return opened
+    }
+
+    /// Set once the drafts older builds left behind have gone to the Trash.
+    private static let trashedKey = "DraftsOfOlderBuildsTrashed"
+
     override func runModalOpenPanel(_ openPanel: NSOpenPanel, forTypes types: [String]?) -> Int {
         let chooser = NewChooser(openPanel)
         openPanel.accessoryView = chooser.view
@@ -111,9 +189,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        askForScene()
+        if !openDraftsOnce() { askForScene() }
         return true
     }
+
+    /// The untitled scenes the last run left are opened again, whatever else the launch opens.
+    func applicationDidFinishLaunching(_ note: Notification) {
+        openDraftsOnce()
+    }
+
+    /// The launch's one look for waiting drafts, from whichever of the two above comes first; it answers whether
+    /// it opened a window.
+    @discardableResult
+    private func openDraftsOnce() -> Bool {
+        guard !lookedForDrafts else { return false }
+        lookedForDrafts = true
+        return (NSDocumentController.shared as? LivenDocumentController)?.openWaitingDrafts() ?? false
+    }
+
+    private var lookedForDrafts = false
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { !hasVisibleWindows }
 
@@ -148,13 +242,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openDraft(SceneText.new(width: size.width, height: size.height, settings: settings))
     }
 
-    /// A new untitled scene holding `text`, written where drafts are kept (`Drafts`) and opened as a draft, named
-    /// after no open document.
+    /// A new untitled scene holding `text`, written where drafts are kept (`Drafts`) and opened untitled.
     func openDraft(_ text: String, ext: String = SceneFiles.own) {
-        let taken = NSDocumentController.shared.documents.compactMap(\.displayName)
         let url: URL
         do {
-            url = try Drafts().make(text, name: Drafts.name(taken: taken), ext: ext)
+            url = try Drafts().make(text, ext: ext)
         } catch {
             NSAlert(error: error).runModal()
             return

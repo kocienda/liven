@@ -3928,11 +3928,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **A new scene.** File, "New" (⌘N) opens an untitled scene at once, asking
   nothing: a `.liven` file holding `size` and `fps` on an empty Stage, the
   size and rate Settings' New scenes give, Vertical HD at 30 fps until they
-  are changed. Until it is saved it is kept in
+  are changed. Until it is saved it is an untitled document as any Mac
+  app's is: its window is "Untitled", then "Untitled 2", it has no file of
+  its own, and it is in no list of recent documents. Its text is kept in
   `~/Library/Application Support/Liven/Drafts/`, every edit written there as
-  usual; File, "Save…" (⌘S), or the question closing it or quitting asks,
-  copies it where the panel says with what is beside it and goes on there,
-  and closing it unsaved removes it. It writes `[style] name` too, the look Settings'
+  usual; File, "Save…" (⌘S), or the question closing it asks, copies it
+  where the panel says with what is beside it and goes on there, and
+  closing it with Delete removes it. Quitting does as the Mac is set to:
+  where it keeps an application's windows, an untitled scene is not asked
+  about and opens again, untitled, at the next launch, as it does after a
+  crash; where it closes them, each is asked about. It writes `[style] name` too, the look Settings'
   New scenes names, `default` until that is changed; a template that names no
   style is copied with `tug` written, so it keeps the look it was made in.
   Format, "Stage Size…" sets `size` on an open scene, from the standard

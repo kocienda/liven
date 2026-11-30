@@ -65,9 +65,9 @@ import LivenKit
         style.setAccessibilityLabel("Style")
         // A value the scene takes from a file it refers to says so under it; writing it writes the scene's own.
         func from(_ key: String) -> [NSView] {
-            guard Referring.caption(key, file: doc.scene?.file, drawing: drawing(), scene: doc.fileURL) != nil else { return [] }
+            guard Referring.caption(key, file: doc.scene?.file, drawing: drawing(), scene: doc.sceneURL) != nil else { return [] }
             let caption = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak doc] in
-                Referring.caption(key, file: doc?.scene?.file, drawing: doc?.scene?.drawing, scene: doc?.fileURL) ?? ""
+                Referring.caption(key, file: doc?.scene?.file, drawing: doc?.scene?.drawing, scene: doc?.sceneURL) ?? ""
             }
             caption.setAccessibilityLabel("\(key) taken")
             sized(caption, Pane.content, 14)
@@ -90,7 +90,7 @@ import LivenKit
     /// beside the scene, or the scene's own `[cells]`), and what a missing one means. Nil for a scene of shapes.
     static func cellsPane(_ doc: Document) -> NSView? {
         guard doc.scene?.drawing.pileSchedule != nil else { return nil }
-        let beside = doc.fileURL.map(SceneBindings.file(for:))
+        let beside = doc.sceneURL.map(SceneBindings.file(for:))
         let bindings = beside.flatMap { FileManager.default.fileExists(atPath: $0.path) ? try? Bindings(json: $0) : nil } ?? Bindings()
         let cells = PileTimeline.cells(in: doc.scene?.file, bindings: bindings)
         let rows: [NSView] = cells.map { cell in
@@ -124,7 +124,7 @@ import LivenKit
     /// The References pane: a row a file the scene's `refer` names, with Open and Remove, and Add… at its foot; a
     /// file that is not there says so in the caution color. Shown for every scene that opened, a pile's too.
     static func referencesPane(_ doc: Document, edit: @escaping (Edit) -> Void) -> NSView? {
-        guard doc.scene != nil, let scene = doc.fileURL else { return nil }
+        guard doc.scene != nil, let scene = doc.sceneURL else { return nil }
         let rows: [NSView] = Referring.rows(file: doc.scene?.file, scene: scene).map { row in
             let name = NSTextField(labelWithString: row.written)
             name.font = .monospacedSystemFont(ofSize: Pane.captionSize, weight: .regular)

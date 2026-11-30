@@ -173,7 +173,7 @@ import UniformTypeIdentifiers
     /// edit, the scene names that style and its overrides are removed. The panel opens in the styles folder, or
     /// beside the scene where there is none, and replacing a file is allowed only through its own confirmation.
     static func saveAsNewStyle(_ doc: Document, in window: NSWindow, edit: @escaping (Edit) -> Void) {
-        guard let style = doc.scene?.drawing.env.style, let file = doc.scene?.file, let scene = doc.fileURL else { return }
+        guard let style = doc.scene?.drawing.env.style, let file = doc.scene?.file, let scene = doc.sceneURL else { return }
         let styles = Settings().stylesFolder
         let current = Styling.current(in: file, drawing: doc.scene?.drawing)
         let stem = URL(fileURLWithPath: current).deletingPathExtension().lastPathComponent

@@ -50,7 +50,7 @@ final class CastMemberMenu: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        Self.items(for: NSDocumentController.shared.currentDocument?.fileURL).forEach(menu.addItem)
+        Self.items(for: (NSDocumentController.shared.currentDocument as? Document)?.sceneURL).forEach(menu.addItem)
     }
 
     /// The items for a scene: its own cast members, the library's it has none of by name and the built-ins it has none
@@ -153,7 +153,7 @@ extension AppDelegate {
     /// The saved scene in front: a scene document's file, or the scene a cast member in front was opened from.
     static var frontScene: URL? {
         guard let document = NSDocumentController.shared.currentDocument as? Document else { return nil }
-        return document.isCastMember ? document.castMember?.scene : document.fileURL
+        return document.isCastMember ? document.castMember?.scene : document.sceneURL
     }
 
     /// New Cast Member… into `props`, the folder of the Cast's part named `part`: a name asked for, asked again with the
@@ -205,10 +205,9 @@ extension AppDelegate {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let template = templates[max(pick.indexOfSelectedItem, 0)].file
         // A scene is a `.liven`, or a `.json` from a `.json` template, whose text it keeps.
-        let taken = NSDocumentController.shared.documents.compactMap(\.displayName)
         let url: URL
         do {
-            url = try Drafts().place(name: Drafts.name(taken: taken), ext: SceneFiles.copyExtension(of: template))
+            url = try Drafts().place(ext: SceneFiles.copyExtension(of: template))
             let copy = try library.newScene(from: template, at: url)
             try copy.perform()
             if !copy.left.isEmpty {

@@ -246,7 +246,7 @@ import LivenKit
 
         func menuNeedsUpdate(_ menu: NSMenu) {
             while menu.items.count > 1 { menu.removeItem(at: 1) }
-            let scene = (button.window?.windowController?.document as? NSDocument)?.fileURL
+            let scene = (button.window?.windowController?.document as? Document)?.sceneURL
             CastMemberMenu.items(for: scene).forEach(menu.addItem)
         }
 

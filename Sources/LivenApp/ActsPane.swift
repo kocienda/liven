@@ -298,7 +298,7 @@ final class AddAct: NSPopUpButton, Refreshing {
         }
         let edit = Acting.addMove(name, role: move.role, to: one, at: ctx.layout?.time ?? 0, cells: cells,
                                   end: Acting.end(for: ctx.document?.scene?.drawing))
-        let copy = ctx.document?.fileURL.flatMap { MoveCopy.taking(move, into: $0) }
+        let copy = ctx.document?.sceneURL.flatMap { MoveCopy.taking(move, into: $0) }
         let make = { if let copy { ctx.editCopying(edit, copy) } else { ctx.edit(edit) } }
         if let list { list.opening(make) } else { make() }
     }
