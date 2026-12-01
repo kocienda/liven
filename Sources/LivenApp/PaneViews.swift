@@ -754,3 +754,13 @@ final class FlipButton: NSButton, Refreshing {
     func refresh() { state = get() ? .on : .off }
 }
 
+
+/// The top rail's hairline: its whole 1 pt frame filled in the separator's color, as the Editor Header draws its own,
+/// so the rail's line stands on the same device pixels in every column. A separator `NSBox` draws its line half a
+/// point off its frame, a pixel away from the header's on a Retina screen.
+final class RailRule: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.separatorColor.setFill()
+        bounds.fill()
+    }
+}

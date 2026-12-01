@@ -50,8 +50,7 @@ final class SidebarView: NSView {
         tabs.setAccessibilityLabel("Sidebar")
         let line = NSBox()
         line.boxType = .separator
-        let headRule = NSBox()
-        headRule.boxType = .separator
+        let headRule = RailRule()
         edge.onDrag = { [weak self] dx, ended in
             guard let self else { return }
             self.onWidth?(self.edge.startWidth + dx, ended)

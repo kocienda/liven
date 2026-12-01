@@ -149,8 +149,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         head.edgeInsets = NSEdgeInsets(top: 0, left: Pane.margin, bottom: 0, right: Pane.margin)
         head.setAccessibilityLabel("Property Inspector")
 
-        let railRule = NSBox()
-        railRule.boxType = .separator
+        let railRule = RailRule()
         railPlace.alignment = .right
         railTitle.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         railTitle.setContentHuggingPriority(.defaultHigh, for: .horizontal)
