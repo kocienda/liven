@@ -18,6 +18,35 @@ final class SceneLoadTests: XCTestCase {
         XCTAssertEqual(loaded.drawing.env.height, 1080)
     }
 
+    /// A breakdown whose cut is broken from outside opens and draws, its broken shot holding no time, and every export
+    /// refuses it with that shot's reason; the example as written is not refused.
+    func testAnExportRefusesABrokenCutTheStageDraws() throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-broken-cut-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+            try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/\(name)"), to: scratch.appendingPathComponent(name))
+        }
+        let url = scratch.appendingPathComponent("breakdown.liven")
+        let options = OpenOptions()
+        // As written, the drawing an export writes is the drawing.
+        let whole = try SceneLoad.draw(try SceneFile(contentsOf: url), with: options).get().drawing
+        XCTAssertNil(whole.breakdown?.shots.first { $0.broken != nil })
+        XCTAssertNoThrow(try SceneLoad.exportable(whole))
+        // The quiet shot's cue edited to words the narration never says.
+        let text = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(text.contains("cue = \"a thought worth stopping\""))
+        try text.replacingOccurrences(of: "cue = \"a thought worth stopping\"", with: "cue = \"a thought nobody says\"").write(to: url, atomically: true, encoding: .utf8)
+        let drawing = try SceneLoad.draw(try SceneFile(contentsOf: url), with: options).get().drawing
+        let quiet = try XCTUnwrap(drawing.breakdown?.shots.first { $0.name == "quiet" })
+        let reason = try XCTUnwrap(quiet.broken)
+        XCTAssertEqual(quiet.start, quiet.end)
+        XCTAssertGreaterThan(drawing.frames, 0)
+        XCTAssertThrowsError(try SceneLoad.exportable(drawing)) { XCTAssertEqual("\($0)", reason) }
+        XCTAssertTrue(reason.contains("shot.quiet"), reason)
+        XCTAssertTrue(reason.contains("a thought nobody says"), reason)
+    }
+
     func testCardsDrawTheCamerasShotsAndLeaveTheOthersAsTheyAre() throws {
         let url = package.appendingPathComponent("Examples/breakdown.liven")
         let options = OpenOptions()

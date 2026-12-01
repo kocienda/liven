@@ -2932,10 +2932,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The drawing an export writes. The Stage shows a breakdown's camera shots as cards, and an export does not:
     /// a breakdown is drawn again from the file in hand without them, and any other scene is the drawing on screen.
+    /// A breakdown with a broken shot is refused with that shot's reason (`SceneLoad.exportable`).
     private func exportDrawing() throws -> Drawing {
         guard let drawing else { throw LoadFailure("there is no scene to export") }
-        guard drawing.breakdown != nil, let file = doc.scene?.file else { return drawing }
-        return try SceneLoad.draw(file, with: doc.options, cards: false).get().drawing
+        guard drawing.breakdown != nil, let file = doc.scene?.file else { return try SceneLoad.exportable(drawing) }
+        return try SceneLoad.exportable(SceneLoad.draw(file, with: doc.options, cards: false).get().drawing)
     }
 
     /// Runs `write` on the draw queue under a sheet with a bar and Cancel, for the drawing on screen now, less the

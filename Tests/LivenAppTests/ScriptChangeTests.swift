@@ -213,6 +213,76 @@ final class ScriptChangeTests: XCTestCase {
         XCTAssertEqual(drawn.shots.map(\.name), ["open", "hello", "numbers", "back", "close"])
     }
 
+    /// A rewrite of a 5,000-word script from near its start to near its end, some sentences kept, is compared word for
+    /// word: no shot is taken for emptied, every shot that starts on a kept word keeps it, one whose words were
+    /// rewritten stays inside the stretch rewritten around it, and every kept word keeps the time it was heard at.
+    func testALongRewriteKeepsItsShotsAndHeardTimes() throws {
+        var seed: UInt64 = 20261130
+        func next(_ bound: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(bound))
+        }
+        // 500 sentences of 10 words. A kept one says words no other sentence says; the rest are drawn from 300.
+        let keeps = { (s: Int) in s < 3 || s > 496 || s % 7 == 0 }
+        func own(_ s: Int) -> [String] { (0..<10).map { "s\(s)w\($0)" } }
+        func drawn() -> [String] { (0..<10).map { _ in "w\(next(300))" } }
+        func text(_ sentences: [[String]]) -> String { sentences.map { $0.joined(separator: " ") + "." }.joined(separator: "\n") + "\n" }
+        let old = (0..<500).map { keeps($0) ? own($0) : drawn() }
+        let new = (0..<500).map { keeps($0) ? old[$0] : drawn() }
+        let before = text(old), after = text(new)
+        XCTAssertEqual(Narration.words(ofScript: before).count, 5000)
+        // Heard words, each kept word's time its own.
+        var present = Narration.estimated(script: before, rate: 150, source: "long.txt")
+        present.estimated = false
+        for i in present.words.indices { present.words[i].estimated = false }
+        // A camera shot on the first words of every tenth sentence, kept or not; the first starts at 0 and needs no cue.
+        let cued = Array(stride(from: 0, to: 500, by: 10))
+        var sceneText = "size = [200, 200]\nfps = 10\n\n[narration]\nscript = \"long.txt\"\n"
+        for s in cued { sceneText += "\n[shot.s\(s)]\nkind = \"camera\"\n" + (s == 0 ? "" : "cue = \"\(old[s].prefix(3).joined(separator: " "))\"\n") }
+        let longScene = scratch.appendingPathComponent("long.liven"), longScript = scratch.appendingPathComponent("long.txt")
+        try sceneText.write(to: longScene, atomically: true, encoding: .utf8)
+        try before.write(to: longScript, atomically: true, encoding: .utf8)
+        try present.encoded().write(to: scratch.appendingPathComponent("long.words.json"))
+        let breakdown = try XCTUnwrap(try loadDrawing(scene: longScene).breakdown)
+        XCTAssertEqual(breakdown.shots.count, cued.count)
+
+        let start = Date()
+        let change = try ScriptEditing.change(scene: longScene, sceneText: sceneText, scriptFile: longScript, before: before, after: after,
+                                              present: present, breakdown: breakdown, rate: nil)
+        let took = Date().timeIntervalSince(start)
+        XCTAssertLessThan(took, 60, "the change took \(took) s")
+
+        // Each rewritten stretch still holds words, so no shot is emptied and nothing is asked.
+        XCTAssertEqual(change.removed, [])
+        XCTAssertNil(change.question)
+        // Every kept word keeps its heard time; sentences keep their places, so word i is word i.
+        let made = try newWords(change)
+        XCTAssertFalse(made.estimated)
+        XCTAssertEqual(made.words.count, 5000)
+        for s in 0..<500 where keeps(s) {
+            for w in 0..<10 {
+                let i = s * 10 + w
+                XCTAssertEqual(made.words[i].start, present.words[i].start, "sentence \(s), word \(w)")
+                XCTAssertEqual(made.words[i].end, present.words[i].end, "sentence \(s), word \(w)")
+                XCTAssertFalse(made.words[i].estimated, "sentence \(s), word \(w)")
+            }
+        }
+        // A kept shot still starts on its first word; a rewritten one between the kept sentences around it.
+        try change.apply()
+        let cut = try XCTUnwrap(try loadDrawing(scene: longScene).breakdown)
+        XCTAssertEqual(cut.shots.map(\.name), cued.map { "s\($0)" })
+        for shot in cut.shots {
+            let s = try XCTUnwrap(Int(shot.name.dropFirst()))
+            if keeps(s) {
+                XCTAssertEqual(shot.start, present.words[s * 10].start, accuracy: 1e-9, shot.name)
+            } else {
+                let after = try XCTUnwrap((0..<s).last(where: keeps)) + 1, until = try XCTUnwrap((s..<500).first(where: keeps))
+                XCTAssertGreaterThanOrEqual(shot.start, made.words[after * 10].start, shot.name)
+                XCTAssertLessThan(shot.start, made.words[until * 10].start, shot.name)
+            }
+        }
+    }
+
     func testUndoPutsBackAllThreeFiles() throws {
         let files = [script, words, scene]
         let was = try files.map { try String(contentsOf: $0, encoding: .utf8) }

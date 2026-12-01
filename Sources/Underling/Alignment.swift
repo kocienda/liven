@@ -57,6 +57,39 @@ extension Narration {
             .map { comparable(String($0)) }.filter { !$0.isEmpty }
     }
 
+    /// The words two lists share, as pairs of places in the first and in the second, each list compared under
+    /// `comparable`: the start and the end the two have in common, and between them the longest run of words both say
+    /// in order. It is a longest common subsequence at any length, with no size past which it gives up; its memory is
+    /// one row of the table for each halving, never the table, and its time the table's at most once per halving.
+    ///
+    /// Where two pairings are equally long, it takes the one a walk down the full table takes: a shared word is paired
+    /// as soon as it is met, and at a word the two do not share the first list's word is passed over before the
+    /// second's, so each pair is made on the earliest word of the second list it can, then the earliest of the first.
+    public static func pairs(_ a: [String], _ b: [String]) -> [(old: Int, new: Int)] {
+        var ids: [String: Int32] = [:]
+        func id(_ word: String) -> Int32 {
+            let key = comparable(word)
+            if let known = ids[key] { return known }
+            let next = Int32(ids.count)
+            ids[key] = next
+            return next
+        }
+        let x = a.map(id), y = b.map(id)
+        var prefix = 0
+        while prefix < min(x.count, y.count), x[prefix] == y[prefix] { prefix += 1 }
+        var suffix = 0
+        while suffix < min(x.count, y.count) - prefix, x[x.count - 1 - suffix] == y[y.count - 1 - suffix] { suffix += 1 }
+        var out: [(old: Int, new: Int)] = (0..<prefix).map { ($0, $0) }
+        let n = x.count - prefix - suffix, m = y.count - prefix - suffix
+        if n > 0, m > 0 {
+            var walk = SharedWalk(x: Array(x[prefix..<(prefix + n)]), y: Array(y[prefix..<(prefix + m)]))
+            _ = walk.solve(0, n, 0, [Int32](repeating: 0, count: m + 1))
+            out += walk.pairs.map { (prefix + $0.0, prefix + $0.1) }
+        }
+        out += (0..<suffix).map { (x.count - suffix + $0, y.count - suffix + $0) }
+        return out
+    }
+
     /// The spoken words of a script, as `spoken(script:)` reads them: headings, table rows, rules, fenced code and
     /// HTML comments left out, the rest split at whitespace and written as the script writes them, without emphasis
     /// marks at a word's ends.
@@ -237,7 +270,7 @@ extension Narration {
     /// `before` aligned against it. A card break on the last word dropped goes to the last word put in.
     public static func revised(present: Narration, before: String, after: String) -> Narration {
         let old = words(ofScript: before), new = words(ofScript: after)
-        let changes = stretches(old.map(comparable), new.map(comparable))
+        let changes = stretches(old, new)
         guard !changes.isEmpty else { return present }
         // The present words each old script word was heard as.
         var heardAs = [[Int]](repeating: [], count: old.count)
@@ -271,40 +304,12 @@ extension Narration {
         return revised
     }
 
-    /// The stretches where two lists of compared words differ, each as places in the first and in the second: the
-    /// start and the end they share kept, and between them the longest run both say in order. One too large to pair
-    /// is one stretch.
+    /// The stretches where two lists of words differ, each as places in the first and in the second: what lies
+    /// between the words `pairs` says the two share.
     static func stretches(_ x: [String], _ y: [String]) -> [(old: Range<Int>, new: Range<Int>)] {
-        var prefix = 0
-        while prefix < min(x.count, y.count), x[prefix] == y[prefix] { prefix += 1 }
-        var suffix = 0
-        while suffix < min(x.count, y.count) - prefix, x[x.count - 1 - suffix] == y[y.count - 1 - suffix] { suffix += 1 }
-        let n = x.count - prefix - suffix, m = y.count - prefix - suffix
-        guard n > 0 || m > 0 else { return [] }
-        var pairs: [(Int, Int)] = []
-        if n > 0, m > 0, n * m <= 4_000_000 {
-            var length = [[Int32]](repeating: [Int32](repeating: 0, count: m + 1), count: n + 1)
-            for i in stride(from: n - 1, through: 0, by: -1) {
-                for j in stride(from: m - 1, through: 0, by: -1) {
-                    length[i][j] = x[prefix + i] == y[prefix + j] ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
-                }
-            }
-            var i = 0, j = 0
-            while i < n, j < m {
-                if x[prefix + i] == y[prefix + j] {
-                    pairs.append((prefix + i, prefix + j))
-                    i += 1
-                    j += 1
-                } else if length[i + 1][j] >= length[i][j + 1] {
-                    i += 1
-                } else {
-                    j += 1
-                }
-            }
-        }
         var out: [(old: Range<Int>, new: Range<Int>)] = []
-        var a = prefix, b = prefix
-        for (i, j) in pairs + [(x.count - suffix, y.count - suffix)] {
+        var a = 0, b = 0
+        for (i, j) in pairs(x, y) + [(x.count, y.count)] {
             if i > a || j > b { out.append((a..<i, b..<j)) }
             a = i + 1
             b = j + 1
@@ -335,5 +340,74 @@ extension Narration {
         if ".!?…".contains(mark) { return sentencePause }
         if ",;:—–-".contains(mark) { return commaPause }
         return 0
+    }
+}
+
+/// The walk `Narration.pairs` makes over the middle of two lists of word ids, the start and end they share trimmed.
+///
+/// `B(i, j)` is the length of the longest run `x[i...]` and `y[j...]` share. The walk starts at `(0, 0)`: where
+/// `x[i] == y[j]` it pairs them and steps both on; otherwise it steps `i` on while `B(i + 1, j) >= B(i, j + 1)` and `j`
+/// on else, which is the walk down the full table. Each step reads only the rows at and below it, so the rows from
+/// `a` down are fixed by the row at `b` alone: `solve` is handed that row, works out the row halfway, walks the top
+/// half to find the column it leaves it by, then walks the bottom half from there. Every row reaches the right end,
+/// where `B` is 0, so no other boundary is needed.
+struct SharedWalk {
+    let x: [Int32]
+    let y: [Int32]
+    var pairs: [(Int, Int)] = []
+
+    init(x: [Int32], y: [Int32]) {
+        self.x = x
+        self.y = y
+    }
+
+    /// The row `B(i, c...)` from the row `B(i + 1, c...)` below it, each over the columns `c...y.count`.
+    private func row(_ i: Int, _ c: Int, below: [Int32]) -> [Int32] {
+        let w = y.count - c + 1
+        var cur = [Int32](repeating: 0, count: w)
+        let xi = x[i]
+        cur.withUnsafeMutableBufferPointer { cur in
+            below.withUnsafeBufferPointer { next in
+                y.withUnsafeBufferPointer { y in
+                    var jj = w - 2
+                    while jj >= 0 {
+                        cur[jj] = xi == y[c + jj] ? next[jj + 1] + 1 : max(next[jj], cur[jj + 1])
+                        jj -= 1
+                    }
+                }
+            }
+        }
+        return cur
+    }
+
+    /// Walks rows `a..<b` from `(a, c)`, given `bottom`, the row `B(b, c...)`, appending the pairs made, and returns
+    /// the column the walk reaches row `b` at: the right end where it ran out of `y` first.
+    mutating func solve(_ a: Int, _ b: Int, _ c: Int, _ bottom: [Int32]) -> Int {
+        if c >= y.count || a >= b { return c }
+        let w = y.count - c + 1
+        if b - a == 1 || (b - a) * w <= 1 << 16 {
+            // Small enough to hold: the rows from `b` up to `a`, then the walk down them.
+            var rows = [[Int32]](repeating: [], count: b - a + 1)
+            rows[b - a] = bottom
+            for i in stride(from: b - 1, through: a, by: -1) { rows[i - a] = row(i, c, below: rows[i - a + 1]) }
+            var i = a, j = c
+            while i < b, j < y.count {
+                if x[i] == y[j] {
+                    pairs.append((i, j))
+                    i += 1
+                    j += 1
+                } else if rows[i + 1 - a][j - c] >= rows[i - a][j + 1 - c] {
+                    i += 1
+                } else {
+                    j += 1
+                }
+            }
+            return i < b ? y.count : j
+        }
+        let mid = (a + b) / 2
+        var half = bottom
+        for i in stride(from: b - 1, through: mid, by: -1) { half = row(i, c, below: half) }
+        let k = solve(a, mid, c, half)
+        return solve(mid, b, k, Array(bottom[(k - c)...]))
     }
 }

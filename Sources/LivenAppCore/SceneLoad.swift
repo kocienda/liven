@@ -84,6 +84,15 @@ public enum SceneLoad {
         }
     }
 
+    /// `drawing` as an export may write it, or the refusal of its first broken shot. The Stage draws a breakdown
+    /// leniently, so a shot whose cue lands on no word is carried with why and holds no time; every output refuses
+    /// such a drawing with that shot's reason, as `liven render` refuses its scene, so no video is written with a shot
+    /// silently missing. Export Movie, Frames, Frame and Stills and Export Shots all ask here.
+    public static func exportable(_ drawing: Drawing) throws -> Drawing {
+        if let broken = drawing.breakdown?.shots.lazy.compactMap(\.broken).first { throw LivenError(broken) }
+        return drawing
+    }
+
     /// The bindings `options` names, read; none when it names none or there is no file there yet.
     static func bindings(_ options: OpenOptions) throws -> Bindings {
         guard let file = options.bindings, FileManager.default.fileExists(atPath: file.path) else { return Bindings() }

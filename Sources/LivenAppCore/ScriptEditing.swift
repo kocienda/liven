@@ -116,50 +116,18 @@ public enum ScriptEditing {
 
     /// Each old spoken word carried to the new list, compared as a cue compares them: a word the two share is the
     /// same word, and a word the edit changed or took out stands for the first new word of the change it is in,
-    /// marked `inside`, which may be past the last. The words shared are the start and the end the lists have in
-    /// common and, between them, the longest run of words both say in order, so two changes made at once are two.
+    /// marked `inside`, which may be past the last. The words shared are those `Narration.pairs` gives, the start and
+    /// the end the lists have in common and between them the longest run both say in order, at any length, so two
+    /// changes made at once are two.
     static func carry(_ a: [String], _ b: [String]) -> [(script: Int, inside: Bool)] {
-        let x = a.map(Narration.comparable), y = b.map(Narration.comparable)
-        var prefix = 0
-        while prefix < min(x.count, y.count), x[prefix] == y[prefix] { prefix += 1 }
-        var suffix = 0
-        while suffix < min(x.count, y.count) - prefix, x[x.count - 1 - suffix] == y[y.count - 1 - suffix] { suffix += 1 }
-        // The middle's pairs, by the longest common subsequence; one too large to pair is one change.
-        let n = x.count - prefix - suffix, m = y.count - prefix - suffix
-        var pairs: [(Int, Int)] = []
-        if n > 0, m > 0, n * m <= 4_000_000 {
-            var length = [[Int32]](repeating: [Int32](repeating: 0, count: m + 1), count: n + 1)
-            for i in stride(from: n - 1, through: 0, by: -1) {
-                for j in stride(from: m - 1, through: 0, by: -1) {
-                    length[i][j] = x[prefix + i] == y[prefix + j] ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
-                }
-            }
-            var i = 0, j = 0
-            while i < n, j < m {
-                if x[prefix + i] == y[prefix + j] {
-                    pairs.append((prefix + i, prefix + j))
-                    i += 1
-                    j += 1
-                } else if length[i + 1][j] >= length[i][j + 1] {
-                    i += 1
-                } else {
-                    j += 1
-                }
-            }
-        }
         var carried: [(script: Int, inside: Bool)] = []
-        var matched = pairs.makeIterator(), next = matched.next()
+        var matched = Narration.pairs(a, b).makeIterator(), next = matched.next()
         // The first new word after the last word the two lists share.
-        var gap = prefix
-        for s in x.indices {
-            if s < prefix {
-                carried.append((s, false))
-                gap = s + 1
-            } else if s >= x.count - suffix {
-                carried.append((s + y.count - x.count, false))
-            } else if let pair = next, pair.0 == s {
-                carried.append((pair.1, false))
-                gap = pair.1 + 1
+        var gap = 0
+        for s in a.indices {
+            if let pair = next, pair.old == s {
+                carried.append((pair.new, false))
+                gap = pair.new + 1
                 next = matched.next()
             } else {
                 carried.append((gap, true))

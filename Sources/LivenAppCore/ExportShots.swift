@@ -20,8 +20,7 @@ public enum ExportShots {
         { text, url, cards in
             let bindings = url.standardizedFileURL == scene.standardizedFileURL ? try SceneLoad.bindings(options) : Bindings()
             let drawing = try loadDrawing(text: text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: bindings, lenient: true, cards: cards)
-            if let broken = drawing.breakdown?.shots.lazy.compactMap(\.broken).first { throw LivenError(broken) }
-            return drawing
+            return try SceneLoad.exportable(drawing)
         }
     }
 
