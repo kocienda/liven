@@ -159,6 +159,106 @@ final class BreakdownTests: XCTestCase {
         XCTAssertNil(scene.env.breakdown)
     }
 
+    func testFootageUnderAVoiceOver() throws {
+        let b = try breakdown(head + """
+        [breakdown]
+        shoot = "voice-over"
+
+        [shot.a]
+        length = 1
+
+        [shot.b]
+        kind = "footage"
+        note = "The factory floor"
+        length = 1
+        """)
+        XCTAssertEqual(b.shots.map(\.kind), [.scene, .footage])
+        // Footage holds nothing and is never counted as a shot still to be drawn.
+        XCTAssertFalse(b.shots[1].holds)
+        XCTAssertFalse(Breakdown.isEmpty(b.shots[1]))
+        XCTAssertTrue(refusal(head + """
+        [breakdown]
+        shoot = "voice-over"
+
+        [shot.a]
+        kind = "pip"
+        length = 1
+        """).contains("`shot.a.kind` is \"pip\", but under `breakdown.shoot = \"voice-over\"` every shot is a scene or footage"))
+    }
+
+    func testSplitTakesFourSides() throws {
+        let b = try breakdown(head + """
+        [breakdown]
+        side = "top"
+
+        [shot.a]
+        kind = "split"
+        length = 1
+
+        [shot.b]
+        kind = "split"
+        side = "bottom"
+        length = 1
+
+        [shot.c]
+        kind = "split"
+        side = "left"
+        length = 1
+        """)
+        XCTAssertEqual(b.side, .top)
+        XCTAssertEqual(b.shots.map(\.side), [.top, .bottom, .left])
+    }
+
+    func testPipWindowKeys() throws {
+        // Each key's default, with nothing written.
+        var b = try breakdown(head + "[shot.a]\nkind = \"pip\"\nlength = 1\n")
+        XCTAssertEqual(b.pip, Breakdown.PiP(corner: .bottomRight, inset: 0.3, window: .rect))
+        XCTAssertEqual(b.shots[0].pip, b.pip)
+        // The video's value, and a shot's own winning key by key.
+        b = try breakdown(head + """
+        [breakdown]
+        corner = "top-left"
+        inset = 0.25
+        window = "disc"
+
+        [shot.a]
+        kind = "pip"
+        length = 1
+
+        [shot.b]
+        kind = "pip"
+        corner = "bottom-left"
+        inset = 0.5
+        length = 1
+
+        [shot.c]
+        kind = "scene"
+        length = 1
+        """)
+        XCTAssertEqual(b.shots[0].pip, Breakdown.PiP(corner: .topLeft, inset: 0.25, window: .disc))
+        XCTAssertEqual(b.shots[1].pip, Breakdown.PiP(corner: .bottomLeft, inset: 0.5, window: .disc))
+        XCTAssertNil(b.shots[2].pip)
+    }
+
+    func testPipWindowBox() throws {
+        func box(_ keys: String, _ w: Double = 1920, _ h: Double = 1080) throws -> CGRect? {
+            let b = try breakdown(head + "[shot.a]\nkind = \"pip\"\nlength = 1\n" + keys)
+            return Breakdown.window(of: b.shots[0], width: w, height: h)
+        }
+        // 1080 high: the margin is 0.04 of it, 43.2; a rect 0.3 of it high, 324, and 576 wide at 16:9.
+        XCTAssertEqual(try box(""), CGRect(x: 1920 - 43.2 - 576, y: 1080 - 43.2 - 324, width: 576, height: 324))
+        XCTAssertEqual(try box("corner = \"bottom-left\"\n"), CGRect(x: 43.2, y: 1080 - 43.2 - 324, width: 576, height: 324))
+        XCTAssertEqual(try box("corner = \"top-right\"\n"), CGRect(x: 1920 - 43.2 - 576, y: 43.2, width: 576, height: 324))
+        XCTAssertEqual(try box("corner = \"top-left\"\n"), CGRect(x: 43.2, y: 43.2, width: 576, height: 324))
+        // A disc is a square of the window's height.
+        XCTAssertEqual(try box("window = \"disc\"\ninset = 0.2\n"), CGRect(x: 1920 - 43.2 - 216, y: 1080 - 43.2 - 216, width: 216, height: 216))
+        // A vertical frame: the width keeps its proportions.
+        XCTAssertEqual(try box("corner = \"top-left\"\n", 1080, 1920), CGRect(x: 76.8, y: 76.8, width: 324, height: 576))
+        // A shot of another kind has no window.
+        let b = try breakdown(head + "[shot.a]\nkind = \"scene\"\nlength = 1\n")
+        XCTAssertNil(Breakdown.window(of: b.shots[0], width: 1920, height: 1080))
+    }
+
     func testCuedShotsStartOnTheirWords() throws {
         let spoken = "Every video starts with a script then three numbers tell the story".split(separator: " ").enumerated().map { (String($1), Double($0)) }
         let scene = try timed("""
@@ -663,6 +763,65 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(l(210, 200).1, 0)
     }
 
+    func testSplitTopAndBottomDrawTheirHalves() throws {
+        let top = try oneShot("split", "side = \"top\"", disc(under: "shot.a", id: "edge", at: "[200, 200]"))
+        let ground = top.env.style.ground.color.lowercased()
+        let t = try rgba(top, 1)
+        XCTAssertEqual(t(200, 100).0, ground)
+        XCTAssertEqual(t(200, 100).1, 255)
+        XCTAssertEqual(t(200, 300).1, 0)
+        // A disc across the middle is drawn on the top half alone.
+        XCTAssertEqual(t(200, 190).0, "#ff0000")
+        XCTAssertEqual(t(200, 210).1, 0)
+
+        // A bottom split's things stand at its half's corner, the frame's middle at the left.
+        let bottom = try oneShot("split", "side = \"bottom\"", disc(under: "shot.a", id: "edge", at: "[200, 0]"))
+        let b = try rgba(bottom, 1)
+        XCTAssertEqual(b(200, 300).0, ground)
+        XCTAssertEqual(b(200, 300).1, 255)
+        XCTAssertEqual(b(200, 100).1, 0)
+        XCTAssertEqual(b(200, 210).0, "#ff0000")
+        XCTAssertEqual(b(200, 190).1, 0)
+    }
+
+    func testPipDrawsTheFullFrameAndItsWindowOnlyWithCards() throws {
+        // A disc as big as the frame's corner, under where the window stands: 120 px square, 16 px in.
+        let under = disc(under: "shot.a", id: "under", at: "[300, 300]").replacingOccurrences(of: "size = 60", with: "size = 200")
+        let off = try oneShot("pip", "", under)
+        let ground = off.env.style.ground.color.lowercased()
+        let o = try rgba(off, 1)
+        // The ground is the whole frame's, as a scene's is.
+        XCTAssertEqual(o(20, 20).0, ground)
+        XCTAssertEqual(o(20, 20).1, 255)
+        XCTAssertEqual(o(380, 20).0, ground)
+        // With the cards off nothing stands in the window: the shot's things show there.
+        XCTAssertEqual(o(275, 300).0, "#ff0000")
+
+        let on = try oneShot("pip", "", under, cards: true)
+        let fill = try cardFill(on)
+        let c = try rgba(on, 1)
+        // The card is in the window, over the things, and only there.
+        XCTAssertEqual(c(275, 300).0, fill)
+        XCTAssertEqual(c(275, 300).1, 255)
+        XCTAssertEqual(c(250, 300).0, "#ff0000")
+        XCTAssertEqual(c(20, 20).0, ground)
+        // A rectangle's corner is rounded: the box's very corner is outside it.
+        XCTAssertEqual(c(265, 265).0, "#ff0000")
+        XCTAssertEqual(c(272, 272).0, fill)
+
+        // A disc window is a circle: inward of the box's corner is still the things.
+        let disc = try oneShot("pip", "window = \"disc\"", under, cards: true)
+        let d = try rgba(disc, 1)
+        XCTAssertEqual(d(272, 272).0, "#ff0000")
+        XCTAssertEqual(d(275, 324).0, fill)
+
+        // In a top-left corner the window stands there instead.
+        let corner = try oneShot("pip", "corner = \"top-left\"", "", cards: true)
+        let k = try rgba(corner, 1)
+        XCTAssertEqual(k(30, 76).0, fill)
+        XCTAssertEqual(k(330, 324).0, ground)
+    }
+
     func testOverlayScrim() throws {
         let scene = try oneShot("overlay", "scrim = { color = \"#00ff00\", opacity = 0.5 }", disc(under: "shot.a"))
         for ground in [true, false] {
@@ -724,13 +883,43 @@ final class BreakdownTests: XCTestCase {
             "breakdown: 6 shots, shoot camera, to 32.00 s",
             "   1  scene    open       0.00 s – 12.00 s  12.00 s  (adds time)  \"zero\"",
             "   2  camera   hello     12.00 s – 22.00 s  10.00 s  \"alpha\"",
-            "   3  split    numbers   22.00 s – 27.00 s   5.00 s  \"bravo\"",
+            "   3  split    numbers   22.00 s – 27.00 s   5.00 s  right half  \"bravo\"",
             "   4  scene    pause     27.00 s – 28.50 s   1.50 s  (adds time)  \"A breath\"  empty",
             "   5  overlay  over      28.50 s – 29.00 s   0.50 s  \"charlie\"  empty",
             "   6  scene    close     29.00 s – 32.00 s   3.00 s  (adds time)  \"The end card\"",
         ])
         let estimated = try timed(six, words: BreakdownTests.words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)], estimated: true))
         XCTAssertEqual(estimated.breakdown?.listing().first, "breakdown: 6 shots, shoot camera, to 32.00 s, estimated from a speaking rate")
+    }
+
+    func testListingSaysTheNewKinds() throws {
+        let b = try breakdown(head + """
+        [shot.a]
+        kind = "pip"
+        corner = "top-left"
+        window = "disc"
+        length = 1
+        \(disc(under: "shot.a"))
+        [shot.b]
+        kind = "footage"
+        note = "B-roll"
+        length = 1
+
+        [shot.c]
+        kind = "split"
+        side = "bottom"
+        length = 1
+
+        [shot.d]
+        kind = "pip"
+        length = 1
+        """)
+        let lines = b.listing()
+        XCTAssertEqual(lines[1], "   1  pip      a    0.00 s –  1.00 s   1.00 s  window top-left disc  (adds time)")
+        XCTAssertEqual(lines[2], "   2  footage  b    1.00 s –  2.00 s   1.00 s  (adds time)  \"B-roll\"")
+        XCTAssertEqual(lines[3], "   3  split    c    2.00 s –  3.00 s   1.00 s  bottom half  (adds time)  empty")
+        XCTAssertEqual(lines[4], "   4  pip      d    3.00 s –  6.00 s   3.00 s  window bottom-right  (adds time)  empty")
+        XCTAssertTrue(b.summaryLine.hasPrefix("breakdown: 4 shots (1 split, 2 pip, 1 footage), 2 empty"), b.summaryLine)
     }
 
     func testSummaryLineAndNote() throws {
@@ -760,6 +949,26 @@ final class BreakdownTests: XCTestCase {
             XCTAssertGreaterThan(shot.length, 0, shot.name)
         }
         XCTAssertEqual(drawing.summary[1].hasPrefix("breakdown: 6 shots"), true)
+    }
+
+    /// `Examples/shot-kinds.liven`: the other kinds on a vertical frame, a lower third as an overlay with a clear
+    /// scrim, a pip in a disc at the video's corner, footage holding nothing, and a split on the top and the bottom.
+    func testShotKindsExample() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shot-kinds.liven"))
+        let breakdown = try XCTUnwrap(drawing.breakdown)
+        XCTAssertEqual(breakdown.shots.map(\.kind), [.overlay, .pip, .footage, .split, .split, .camera])
+        XCTAssertEqual(breakdown.shots[0].scrim?.opacity, 0, "a lower third")
+        XCTAssertEqual(breakdown.shots[1].pip, Breakdown.PiP(corner: .topRight, inset: 0.25, window: .disc))
+        XCTAssertEqual(breakdown.shots[3].side, .top)
+        XCTAssertEqual(breakdown.shots[4].side, .bottom)
+        for shot in breakdown.shots {
+            XCTAssertEqual(shot.holds, shot.kind.drawn, shot.name)
+            XCTAssertGreaterThan(shot.length, 0, shot.name)
+        }
+        // The pip's things stand clear of its window.
+        let window = try XCTUnwrap(Breakdown.window(of: breakdown.shots[1], width: 1080, height: 1920))
+        XCTAssertLessThan(window.maxY, 900, "the bars start below the window")
     }
 
     /// The example's two `length` shots are its gaps, the title before the first word and the end card after the
@@ -908,6 +1117,22 @@ final class BreakdownTests: XCTestCase {
         let l = try rgba(left, 1, ground: false)
         XCTAssertEqual(l(360, 40).0, fill)
         XCTAssertEqual(l(40, 40).1, 0)
+        // A top split's card is on the bottom half, and a bottom split's on the top.
+        let top = try rgba(try oneShot("split", "side = \"top\"", cards: true), 1, ground: false)
+        XCTAssertEqual(top(40, 360).0, fill)
+        XCTAssertEqual(top(40, 40).1, 0)
+        let bottom = try rgba(try oneShot("split", "side = \"bottom\"", cards: true), 1, ground: false)
+        XCTAssertEqual(bottom(40, 40).0, fill)
+        XCTAssertEqual(bottom(40, 360).1, 0)
+
+        // A footage shot draws nothing with the cards off, and its card fills the frame with them on, saying
+        // Footage under its name, so it is not a camera shot's card.
+        XCTAssertEqual(try rgba(try oneShot("footage"), 1)(200, 200).1, 0)
+        let footage = try rgba(try oneShot("footage", "note = \"The factory floor\"", cards: true), 1)
+        XCTAssertEqual(footage(40, 40).0, fill)
+        XCTAssertEqual(footage(40, 40).1, 255)
+        let points = (100..<300).flatMap { x in stride(from: 150, to: 250, by: 2).map { (x, $0) } }
+        XCTAssertTrue(points.contains { footage($0.0, $0.1).0 != c($0.0, $0.1).0 }, "the footage card is the camera's")
 
         // An overlay's scrim is laid over its card.
         let overlay = try oneShot("overlay", "scrim = { color = \"#00ff00\", opacity = 0.5 }", cards: true)
@@ -998,7 +1223,7 @@ final class BreakdownTests: XCTestCase {
             // [breakdown]
             ("[breakdown]\nshoot = \"camera\"\n", "`breakdown` holds its shots: add a `[shot.<name>]` table"),
             ("[breakdown]\nshoot = \"film\"\n" + shot, "`breakdown.shoot` is \"film\""),
-            ("[breakdown]\nside = \"top\"\n" + shot, "`breakdown.side` is \"top\""),
+            ("[breakdown]\nside = \"middle\"\n" + shot, "`breakdown.side` is \"middle\": it is \"right\" or \"left\" or \"top\" or \"bottom\""),
             ("[breakdown]\nscrim = 3\n" + shot, "`breakdown.scrim` must be a table"),
             ("[breakdown]\nscrim = { tint = 1 }\n" + shot, "`breakdown.scrim.tint` is not a key here"),
             ("[breakdown]\nscrim = { opacity = 2 }\n" + shot, "`breakdown.scrim.opacity` is a number from 0 to 1"),
@@ -1006,7 +1231,7 @@ final class BreakdownTests: XCTestCase {
             ("[breakdown]\nabout = 3\n" + shot, "`breakdown.about` must be a string"),
             ("[breakdown]\ncamera = 1\n" + shot, "`breakdown.camera` is not a key here"),
             // [shot.<name>]
-            ("[shot.a]\nlength = 1\n", "`shot.a.kind` is missing"),
+            ("[shot.a]\nlength = 1\n", "`shot.a.kind` is missing: a shot is \"camera\", \"scene\", \"split\", \"overlay\", \"pip\" or \"footage\""),
             ("[shot.a]\nkind = \"wide\"\nlength = 1\n", "`shot.a.kind` is \"wide\""),
             ("[shot.a]\nkind = \"scene\"\nnote = 3\nlength = 1\n", "`shot.a.note` must be a string"),
             ("[shot.a]\nkind = \"scene\"\ncue = \"hello\"\n", "`shot.a.cue` is on the first shot, which starts at 0"),
@@ -1019,6 +1244,17 @@ final class BreakdownTests: XCTestCase {
             ("[shot.a]\nkind = \"overlay\"\nscrim = { opacity = -1 }\nlength = 1\n", "`shot.a.scrim.opacity` is a number from 0 to 1"),
             ("[shot.a]\nkind = \"camera\"\n[[shot.a.shape]]\nkind = \"disc\"\n", "`shot.a.shape` is in a camera shot"),
             ("[shot.a]\nkind = \"camera\"\n[shot.a.group.g]\nat = [0, 0]\n", "`shot.a.group` is in a camera shot"),
+            ("[shot.a]\nkind = \"footage\"\n[[shot.a.shape]]\nkind = \"disc\"\n", "`shot.a.shape` is in a footage shot, which Liven draws nothing for"),
+            ("[shot.a]\nkind = \"footage\"\n[shot.a.group.g]\nat = [0, 0]\n", "`shot.a.group` is in a footage shot"),
+            ("[shot.a]\nkind = \"scene\"\ncorner = \"top-left\"\nlength = 1\n", "`shot.a.corner` is a pip's: `shot.a` is a scene"),
+            ("[shot.a]\nkind = \"split\"\ninset = 0.2\nlength = 1\n", "`shot.a.inset` is a pip's: `shot.a` is a split"),
+            ("[shot.a]\nkind = \"overlay\"\nwindow = \"disc\"\nlength = 1\n", "`shot.a.window` is a pip's: `shot.a` is an overlay"),
+            ("[shot.a]\nkind = \"pip\"\ncorner = \"middle\"\nlength = 1\n", "`shot.a.corner` is \"middle\": it is \"bottom-right\" or \"bottom-left\" or \"top-right\" or \"top-left\""),
+            ("[shot.a]\nkind = \"pip\"\ninset = 0.6\nlength = 1\n", "`shot.a.inset` is the window's height as a share of the frame's, a number from 0.1 to 0.5"),
+            ("[shot.a]\nkind = \"pip\"\ninset = 0.05\nlength = 1\n", "`shot.a.inset` is the window's height"),
+            ("[shot.a]\nkind = \"pip\"\nwindow = \"oval\"\nlength = 1\n", "`shot.a.window` is \"oval\": it is \"rect\" or \"disc\""),
+            ("[breakdown]\ninset = 1\n" + shot, "`breakdown.inset` is the window's height"),
+            ("[breakdown]\ncorner = \"left\"\n" + shot, "`breakdown.corner` is \"left\""),
             ("[shot.a]\nkind = \"scene\"\nlength = 1\nangle = 3\n", "`shot.a.angle` is not a key here"),
             ("shot = 3\n", "`shot` is a table of shots"),
             ("[shot]\na = 3\n", "`shot.a` is a shot, so a table"),

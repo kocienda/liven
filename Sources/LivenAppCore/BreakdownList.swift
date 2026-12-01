@@ -22,6 +22,10 @@ public enum BreakdownList {
         public var note: String
         /// A split's side.
         public var side: Breakdown.Side?
+        /// A pip's window: its corner, its inset and its form, its own keys over the video's.
+        public var pip: Breakdown.PiP? = nil
+        /// An overlay's scrim's opacity, its own over the video's; 0 for a lower third.
+        public var scrim: Double? = nil
         /// The first words spoken in it; empty for a shot with none.
         public var firstWords: String
         /// Where it starts and ends, in the video's seconds.
@@ -49,17 +53,18 @@ public enum BreakdownList {
     public static func rows(of breakdown: Breakdown, wanting: [Range<Int>] = []) -> [Row] {
         breakdown.shots.map { shot in
             Row(number: shot.number, name: shot.name, kind: shot.kind, note: shot.note ?? "", side: shot.side,
+                pip: shot.pip, scrim: shot.scrim?.opacity,
                 firstWords: shot.firstWords, start: shot.start, end: shot.end, given: shot.given, holds: shot.holds,
                 stage: stage(of: shot, heard: breakdown.heard), address: shot.address, broken: shot.broken,
                 wantsTake: shot.words.map { words in wanting.contains { $0.overlaps(words) } } ?? false)
         }
     }
 
-    /// A shot's stage, from the shot and whether the words were heard from a take. A camera shot is never drawn, so it
-    /// is timed once the words are heard and proposed until then; any other is proposed while it holds nothing,
-    /// whatever the words are, then drawn, and timed once the words are heard.
+    /// A shot's stage, from the shot and whether the words were heard from a take. A camera or footage shot is never
+    /// drawn, so it is timed once the words are heard and proposed until then; any other is proposed while it holds
+    /// nothing, whatever the words are, then drawn, and timed once the words are heard.
     public static func stage(of shot: Breakdown.Shot, heard: Bool) -> Stage {
-        if shot.kind == .camera { return heard ? .timed : .proposed }
+        if !shot.kind.drawn { return heard ? .timed : .proposed }
         guard shot.holds else { return .proposed }
         return heard ? .timed : .drawn
     }
@@ -67,6 +72,7 @@ public enum BreakdownList {
     /// What a stage's tag says under the pointer.
     public static func help(for stage: Stage, kind: Breakdown.Kind) -> String {
         if kind == .camera { return "A camera shot is never drawn." }
+        if kind == .footage { return "A footage shot is never drawn: its picture comes from elsewhere." }
         switch stage {
         case .proposed: return "Proposed: nothing is drawn in this shot yet."
         case .drawn: return "Drawn, on words estimated from the script."

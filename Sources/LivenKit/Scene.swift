@@ -2449,10 +2449,12 @@ public final class Scene: Drawing {
     }
 
     /// The ground under the frame at `t`. A scene with no shots has the one ground, drawn when `ground` is on. In a
-    /// breakdown it is the shot's: nothing for a camera shot, the style's ground over the frame for a scene and over
-    /// its half for a split, both only when `ground` is on, and an overlay's scrim over the frame whether or not it
-    /// is, since the scrim is the shot's content. With the cards on, the camera's place, the whole frame for a camera
-    /// shot or an overlay and the other half for a split, holds the shot's card, under an overlay's scrim.
+    /// breakdown it is the shot's: nothing for a camera or a footage shot, the style's ground over the frame for a
+    /// scene or a pip and over its half for a split, both only when `ground` is on, and an overlay's scrim over the
+    /// frame whether or not it is, since the scrim is the shot's content. With the cards on, the camera's place, the
+    /// whole frame for a camera shot or an overlay and the other half for a split, holds the shot's card, under an
+    /// overlay's scrim; a footage shot's card fills the frame, and a pip's window is drawn over its things
+    /// (`paintWindow`).
     func paintGround(_ ctx: CGContext, _ t: Double, ground: Bool, alpha: Double) {
         guard let breakdown = env.breakdown else {
             if ground { ShadowGate.beside { drawGround(ctx, env, alpha) } }
@@ -2461,17 +2463,14 @@ public final class Scene: Drawing {
         let shot = breakdown.shots[breakdown.shot(at: t)]
         let frame = CGRect(x: 0, y: 0, width: env.width, height: env.height)
         switch shot.kind {
-        case .camera:
+        case .camera, .footage:
             if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: frame) } }
-        case .scene:
+        case .scene, .pip:
             if ground { ShadowGate.beside { drawGround(ctx, env, alpha) } }
         case .split:
-            guard let half = splitHalf(shot) else { break }
+            guard let half = splitHalf(shot), let camera = Breakdown.cameraHalf(of: shot, width: env.width, height: env.height) else { break }
             if ground { ShadowGate.beside { drawGround(ctx, env, alpha, in: half) } }
-            if env.cards {
-                let camera = CGRect(x: half.minX == 0 ? half.width : 0, y: 0, width: half.width, height: half.height)
-                ShadowGate.beside { paintCard(ctx, shot, in: camera) }
-            }
+            if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: camera) } }
         case .overlay:
             if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: frame) } }
             guard let scrim = shot.scrim, scrim.opacity > 0 else { break }
@@ -2482,27 +2481,56 @@ public final class Scene: Drawing {
         }
     }
 
+    /// A pip's window over its things at `t`, with the cards on: the shot's card in the window's box, clipped to its
+    /// rounded rectangle or circle, so the Stage and the animatic show where the speaker will be. Nothing with the
+    /// cards off, so a pip's movie is the scene alone.
+    func paintWindow(_ ctx: CGContext, _ t: Double) {
+        guard env.cards, let breakdown = env.breakdown else { return }
+        let shot = breakdown.shots[breakdown.shot(at: t)]
+        guard let box = Breakdown.window(of: shot, width: env.width, height: env.height),
+              let path = Breakdown.windowPath(of: shot, width: env.width, height: env.height) else { return }
+        ShadowGate.beside { paintCard(ctx, shot, in: box, outline: path) }
+    }
+
     /// A shot's card in `rect`: the style's second ground where it has one, else its ground, a rule inset 24 px in
     /// the label's color at 0.4, and three lines centered about the rect's middle in the style's face and the label's
     /// color: `<number> · <NAME>`, the first words in quotation marks where there are any, and the length.
-    /// With `note`, the card of a drawn shot that holds nothing yet, its note stands in the first words' place.
-    func paintCard(_ ctx: CGContext, _ shot: Breakdown.Shot, in rect: CGRect, note: Bool = false) {
+    /// With `note`, the card of a drawn shot that holds nothing yet, its note stands in the first words' place. A
+    /// footage shot's card says Footage under its name, with its note, before the first words. With `outline`, a
+    /// pip's window, the card is clipped to that path and its rule is the path's own edge.
+    func paintCard(_ ctx: CGContext, _ shot: Breakdown.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil) {
         let style = env.style
         let onSecond = style.ground.second != nil
         let fill = (try? style.hex(style.ground.second ?? style.ground.color)) ?? style.ground.color
         let ink = (try? style.hex(onSecond ? (style.label.second ?? style.label.color) : style.label.color)) ?? "#ffffff"
         ctx.saveGState()
         defer { ctx.restoreGState() }
-        ctx.clip(to: rect)
-        ctx.setFillColor(rgb(fill))
-        ctx.fill(rect)
-        ctx.setStrokeColor(rgb(ink, 0.4))
-        ctx.setLineWidth(3)
-        ctx.stroke(rect.insetBy(dx: 24, dy: 24))
+        if let outline {
+            ctx.addPath(outline)
+            ctx.clip()
+            ctx.setFillColor(rgb(fill))
+            ctx.fill(rect)
+            // Half the rule's width falls inside the clip: a 3 px edge, as the full card's rule is.
+            ctx.setStrokeColor(rgb(ink, 0.4))
+            ctx.setLineWidth(6)
+            ctx.addPath(outline)
+            ctx.strokePath()
+        } else {
+            ctx.clip(to: rect)
+            ctx.setFillColor(rgb(fill))
+            ctx.fill(rect)
+            ctx.setStrokeColor(rgb(ink, 0.4))
+            ctx.setLineWidth(3)
+            ctx.stroke(rect.insetBy(dx: 24, dy: 24))
+        }
 
         let m = min(rect.width, rect.height)
         var lines = [("\(shot.number) · \(shot.name.uppercased())", m / 14)]
-        if note {
+        if shot.kind == .footage {
+            let said = shot.note.flatMap { $0.isEmpty ? nil : $0 }
+            lines.append((said.map { "Footage: \($0)" } ?? "Footage", m / 20))
+            if !shot.firstWords.isEmpty { lines.append(("\u{201C}\(shot.firstWords)\u{201D}", m / 24)) }
+        } else if note {
             if let text = shot.note, !text.isEmpty { lines.append((text, m / 24)) }
         } else if !shot.firstWords.isEmpty {
             lines.append(("\u{201C}\(shot.firstWords)\u{201D}", m / 24))
@@ -2543,11 +2571,9 @@ public final class Scene: Drawing {
         }
     }
 
-    /// A split shot's half of the frame, `width / 2` wide and the frame's height, on its side; nil for another kind.
+    /// A split shot's half of the frame, on its side (`Breakdown.half(of:width:height:)`); nil for another kind.
     func splitHalf(_ shot: Breakdown.Shot) -> CGRect? {
-        guard shot.kind == .split else { return nil }
-        let w = env.width / 2
-        return CGRect(x: shot.side == .right ? w : 0, y: 0, width: w, height: env.height)
+        Breakdown.half(of: shot, width: env.width, height: env.height)
     }
 
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
@@ -2573,6 +2599,7 @@ public final class Scene: Drawing {
         let there = groundAlpha(t)
         paintGround(ctx, t, ground: ground, alpha: there)
         try paint(ctx, t, ground: there, shadowScale: 1, scale: scale)
+        paintWindow(ctx, t)
         guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
         return image
     }

@@ -714,6 +714,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .note(let note): perform(shots: BreakdownEditing.setNote(note, of: shot, in: file))
         case .side(let side): perform(shots: BreakdownEditing.setSide(side, of: shot, in: file))
         case .length(let seconds): perform(shots: BreakdownEditing.setLength(seconds, of: shot, in: file))
+        case .corner(let corner): perform(shots: BreakdownEditing.setCorner(corner, of: shot, in: file))
+        case .inset(let inset): perform(shots: BreakdownEditing.setInset(inset, of: shot, in: file))
+        case .window(let window): perform(shots: BreakdownEditing.setWindow(window, of: shot, in: file))
+        case .scrim(let opacity): perform(shots: BreakdownEditing.setScrim(opacity: opacity, of: shot, in: file))
         case .name(let typed):
             let renamed = BreakdownEditing.rename(shot, to: typed, in: file)
             let picked = shots.names
@@ -1241,7 +1245,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return nil
         case .success(let list):
             let shot = list.shot(in: drawing.breakdown)
-            let origin = ShapeList.origin(of: shot, width: width)
+            let origin = ShapeList.origin(of: shot, width: width, height: height)
             let at = point.map { (x: $0.x - origin.x, y: $0.y - origin.y) } ?? ShapeList.center(of: shot, width: width, height: height)
             return (list, origin, at)
         }
@@ -2299,7 +2303,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard BreakdownForScript.needsShoot(file) else { return send(BreakdownForScript.shoot(in: file) ?? .camera) }
         let alert = NSAlert()
         alert.messageText = "How is this video shot?"
-        alert.informativeText = "To camera, a shot is the speaker, a scene, a split beside the speaker or an overlay over them. A voice-over has no camera, so every shot is a scene."
+        alert.informativeText = "To camera, a shot is the speaker, a scene, a split beside the speaker, an overlay over them, a scene with the speaker in a window, or footage from elsewhere. A voice-over has no camera, so every shot is a scene or footage."
         alert.addButton(withTitle: "To Camera")
         alert.addButton(withTitle: "Voice-Over")
         alert.addButton(withTitle: "Cancel")

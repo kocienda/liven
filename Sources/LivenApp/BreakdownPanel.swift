@@ -3,7 +3,8 @@
 // spoken in it, and how far it has come: proposed, drawn or timed. Selecting a row chooses its shot, and the row of
 // the shot under the playhead carries a small mark. A scene with no shots says so in one line.
 //
-// A row's kind, name, note and side are fields, and so is the length of a shot that adds its own time; the buttons at
+// A row's kind, name and note are fields, and so are the fields its kind alone has (a split's side, a pip's corner,
+// inset and window, an overlay's scrim) and the length of a shot that adds its own time; the buttons at
 // the foot add a shot, remove the selected ones, split the chosen one at the playhead and move the selected ones up
 // or down. The rules are `BreakdownList`'s and `BreakdownEditing`'s in LivenAppCore; this view draws rows and
 // forwards the selection and each change, which the window makes.
@@ -28,6 +29,10 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         case note(String)
         case side(Breakdown.Side)
         case length(Double)
+        case corner(Breakdown.Corner)
+        case inset(Double)
+        case window(Breakdown.Window)
+        case scrim(Double)
     }
 
     /// The rows selected changed by the user's hand: the shots' names, in the list's order.
@@ -243,8 +248,9 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 }
 
-/// One shot's row: its number, kind, name and length; what it shows, and a split's side; then its first words and
-/// its stage. Its kind, name, note and side are fields, and its length where the shot adds its own time; each sends
+/// One shot's row: its number, kind, name and length; what it shows, and the fields its kind alone has; then its
+/// first words and its stage. Its kind, name, note and kind's fields take edits, and its length where the shot adds
+/// its own time; each sends
 /// its change when its edit ends and shows the file's value again, so a change that is refused leaves the row true.
 private final class ShotRowView: NSTableCellView {
     var onEdit: (String, BreakdownPanel.Change) -> Void = { _, _ in }
@@ -258,7 +264,7 @@ private final class ShotRowView: NSTableCellView {
     private let name = ShotRowView.field("Name")
     private let length = ShotRowView.field("Length")
     private let note = ShotRowView.field("Note")
-    private let side = NSSegmentedControl(labels: ["Left", "Right"], trackingMode: .selectOne, target: nil, action: nil)
+    private let side = ShotKindFields()
     private let words = NSTextField(labelWithString: "")
     private let stage = StageTag()
 
@@ -286,10 +292,7 @@ private final class ShotRowView: NSTableCellView {
         note.placeholderString = "What this shot shows"
         note.action = #selector(typedNote(_:))
         for field in [name, length, note] { field.target = self }
-        side.controlSize = .regular
-        side.setAccessibilityLabel("Side")
-        side.target = self
-        side.action = #selector(choseSide(_:))
+        side.onChange = { [weak self] change in self?.send(change) }
         words.font = Pane.caption
         words.textColor = .secondaryLabelColor
         words.lineBreakMode = .byTruncatingTail
@@ -323,7 +326,7 @@ private final class ShotRowView: NSTableCellView {
             length.widthAnchor.constraint(equalToConstant: 60),
             fill(length.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 6)),
             fill(note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m)),
-            // The second: what the shot shows, and a split's side.
+            // The second: what the shot shows, and the fields its kind alone has.
             note.leadingAnchor.constraint(equalTo: kind.leadingAnchor),
             note.topAnchor.constraint(equalTo: kind.bottomAnchor, constant: 7),
             side.leadingAnchor.constraint(greaterThanOrEqualTo: note.trailingAnchor, constant: 6),
@@ -373,8 +376,7 @@ private final class ShotRowView: NSTableCellView {
         length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
         note.stringValue = row.note
         note.toolTip = row.note.isEmpty ? nil : row.note
-        side.isHidden = row.kind != .split
-        side.selectedSegment = row.side == .left ? 0 : 1
+        side.show(row)
         if row.broken != nil {
             words.stringValue = "Its words are gone"
         } else if !row.firstWords.isEmpty {
@@ -417,12 +419,6 @@ private final class ShotRowView: NSTableCellView {
         send(.kind(chosen))
     }
 
-    @objc private func choseSide(_ sender: Any?) {
-        guard let row else { return }
-        let chosen: Breakdown.Side = side.selectedSegment == 0 ? .left : .right
-        if chosen != row.side { send(.side(chosen)) }
-    }
-
     @objc private func typedName(_ sender: Any?) {
         guard let row else { return }
         let typed = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -441,6 +437,155 @@ private final class ShotRowView: NSTableCellView {
         let text = length.stringValue.trimmingCharacters(in: CharacterSet(charactersIn: " s"))
         guard let seconds = Double(text) else { return show(row, current: !mark.isHidden) }
         if abs(seconds - given) > 0.004 { send(.length(seconds)) } else { show(row, current: !mark.isHidden) }
+    }
+}
+
+/// The fields a shot's kind alone has, side by side, each shown for its kind and no other: a split's side, Left,
+/// Right, Top or Bottom; a pip's corner, its inset, the window's height as a share of the frame's, and its window, a
+/// rounded rectangle or a disc; and an overlay's scrim, its opacity from 0 to 1, 0 for a lower third. A Breakdown row
+/// and a Script head both show them, and each sends its change as their other fields do.
+final class ShotKindFields: NSStackView {
+    var onChange: (BreakdownPanel.Change) -> Void = { _ in }
+    /// False for a list that no longer reads: the fields show and take nothing.
+    var isEnabled = true { didSet { showEnabled() } }
+
+    private static let sides: [(Breakdown.Side, String)] = [(.left, "Left"), (.right, "Right"), (.top, "Top"), (.bottom, "Bottom")]
+    private static let corners: [(Breakdown.Corner, String)] = [
+        (.bottomRight, "Bottom Right"), (.bottomLeft, "Bottom Left"), (.topRight, "Top Right"), (.topLeft, "Top Left"),
+    ]
+    private static let windows: [Breakdown.Window] = [.rect, .disc]
+
+    private var row: BreakdownList.Row?
+    private let side = NSPopUpButton()
+    private let corner = NSPopUpButton()
+    private let insetLabel = NSTextField(labelWithString: "Inset")
+    private let inset = ShotKindFields.number("Inset")
+    private let form = NSSegmentedControl()
+    private let scrimLabel = NSTextField(labelWithString: "Scrim")
+    private let scrim = ShotKindFields.number("Scrim")
+
+    init() {
+        super.init(frame: .zero)
+        orientation = .horizontal
+        alignment = .centerY
+        spacing = 6
+        side.addItems(withTitles: Self.sides.map(\.1))
+        side.setAccessibilityLabel("Side")
+        side.toolTip = "The half of the frame this split draws on; the camera takes the other."
+        side.action = #selector(choseSide(_:))
+        corner.addItems(withTitles: Self.corners.map(\.1))
+        corner.setAccessibilityLabel("Corner")
+        corner.toolTip = "The corner of the frame the speaker's window stands in."
+        corner.action = #selector(choseCorner(_:))
+        for popup in [side, corner] {
+            popup.controlSize = .regular
+            popup.font = Pane.label
+            popup.target = self
+        }
+        inset.toolTip = "The window's height as a share of the frame's, from 0.1 to 0.5."
+        inset.action = #selector(typedInset(_:))
+        form.segmentCount = 2
+        form.trackingMode = .selectOne
+        for (i, (symbol, label)) in [("rectangle", "Rectangle"), ("circle", "Disc")].enumerated() {
+            form.setImage(NSImage(systemSymbolName: symbol, accessibilityDescription: label), forSegment: i)
+            form.setToolTip(label == "Disc" ? "A disc window" : "A rounded rectangle window", forSegment: i)
+            form.setWidth(28, forSegment: i)
+        }
+        form.setAccessibilityLabel("Window")
+        form.target = self
+        form.action = #selector(choseWindow(_:))
+        scrim.toolTip = "The scrim's opacity over the speaker, from 0 to 1; 0 for a lower third."
+        scrim.action = #selector(typedScrim(_:))
+        for label in [insetLabel, scrimLabel] {
+            label.font = Pane.caption
+            label.textColor = .secondaryLabelColor
+        }
+        for v in [side, corner, insetLabel, inset, form, scrimLabel, scrim] as [NSView] {
+            v.setContentCompressionResistancePriority(.required, for: .horizontal)
+            v.setContentHuggingPriority(.required, for: .horizontal)
+            addArrangedSubview(v)
+        }
+        setHuggingPriority(.required, for: .horizontal)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    /// A number field: bordered, as small as its number, sending when its edit ends.
+    private static func number(_ label: String) -> NSTextField {
+        let field = NSTextField(string: "")
+        field.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .regular)
+        field.alignment = .right
+        field.cell?.usesSingleLineMode = true
+        field.cell?.sendsActionOnEndEditing = true
+        field.setAccessibilityLabel(label)
+        field.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        return field
+    }
+
+    /// A share as a field writes it: `0.3`, `0`, `0.25`.
+    static func text(_ x: Double) -> String {
+        var s = String(format: "%.2f", x)
+        while s.hasSuffix("0") { s.removeLast() }
+        if s.hasSuffix(".") { s.removeLast() }
+        return s
+    }
+
+    /// Shows the row's kind's fields with its values, and hides the rest; for a kind with none the whole goes.
+    func show(_ row: BreakdownList.Row) {
+        self.row = row
+        let split = row.kind == .split, pip = row.kind == .pip, overlay = row.kind == .overlay
+        side.isHidden = !split
+        for v in [corner, insetLabel, inset, form] as [NSView] { v.isHidden = !pip }
+        scrimLabel.isHidden = !overlay
+        scrim.isHidden = !overlay
+        isHidden = !(split || pip || overlay)
+        if let s = row.side, let i = Self.sides.firstIndex(where: { $0.0 == s }) { side.selectItem(at: i) }
+        let window = row.pip ?? .standard
+        if let i = Self.corners.firstIndex(where: { $0.0 == window.corner }) { corner.selectItem(at: i) }
+        if inset.currentEditor() == nil { inset.stringValue = Self.text(window.inset) }
+        form.selectedSegment = Self.windows.firstIndex(of: window.window) ?? 0
+        if scrim.currentEditor() == nil { scrim.stringValue = Self.text(row.scrim ?? 0.5) }
+        showEnabled()
+    }
+
+    private func showEnabled() {
+        for control in [side, corner, form] as [NSControl] { control.isEnabled = isEnabled }
+        for field in [inset, scrim] {
+            field.isEditable = isEnabled
+            field.isSelectable = isEnabled
+        }
+    }
+
+    /// The fields show the row's values again, then the change is sent, so a refused one leaves them true.
+    private func send(_ change: BreakdownPanel.Change) {
+        if let row { show(row) }
+        onChange(change)
+    }
+
+    @objc private func choseSide(_ sender: Any?) {
+        let chosen = Self.sides[max(0, side.indexOfSelectedItem)].0
+        if chosen != row?.side { send(.side(chosen)) }
+    }
+
+    @objc private func choseCorner(_ sender: Any?) {
+        let chosen = Self.corners[max(0, corner.indexOfSelectedItem)].0
+        if chosen != row?.pip?.corner { send(.corner(chosen)) }
+    }
+
+    @objc private func choseWindow(_ sender: Any?) {
+        let chosen = Self.windows[max(0, form.selectedSegment)]
+        if chosen != row?.pip?.window { send(.window(chosen)) }
+    }
+
+    @objc private func typedInset(_ sender: Any?) {
+        guard let row, let typed = Double(inset.stringValue.trimmingCharacters(in: .whitespaces)) else { return row.map(show) ?? () }
+        if abs(typed - (row.pip?.inset ?? 0.3)) > 0.004 { send(.inset(typed)) } else { show(row) }
+    }
+
+    @objc private func typedScrim(_ sender: Any?) {
+        guard let row, let typed = Double(scrim.stringValue.trimmingCharacters(in: .whitespaces)) else { return row.map(show) ?? () }
+        if abs(typed - (row.scrim ?? 0.5)) > 0.004 { send(.scrim(typed)) } else { show(row) }
     }
 }
 

@@ -108,6 +108,45 @@ final class BreakdownListTests: XCTestCase {
         XCTAssertEqual(BreakdownList.help(for: .proposed, kind: .camera), "A camera shot is never drawn.")
     }
 
+    func testARowCarriesAPipsWindowAnOverlaysScrimAndFootageIsNeverDrawn() throws {
+        let text = """
+        size = [400, 400]
+        [breakdown]
+        corner = "top-left"
+        scrim = { opacity = 0.4 }
+        [shot.a]
+        kind = "pip"
+        inset = 0.2
+        [[shot.a.shape]]
+        kind = "rect"
+        size = [10, 10]
+        at = [20, 20]
+        [shot.b]
+        kind = "overlay"
+        cue = "alpha"
+        scrim = { opacity = 0 }
+        [shot.c]
+        kind = "footage"
+        length = 2
+        [shot.d]
+        kind = "overlay"
+        length = 2
+
+        """
+        for estimated in [true, false] {
+            let rows = BreakdownList.rows(of: try breakdown(text, estimated: estimated))
+            XCTAssertEqual(rows[0].pip, Breakdown.PiP(corner: .topLeft, inset: 0.2, window: .rect), "its own inset over the video's corner")
+            XCTAssertNil(rows[0].scrim)
+            XCTAssertEqual(rows[1].scrim, 0, "a lower third's clear scrim")
+            XCTAssertNil(rows[1].pip)
+            XCTAssertEqual(rows[3].scrim, 0.4, "the video's scrim where the shot writes none")
+            // Footage is never drawn: proposed until the words are heard, then timed, as a camera shot is.
+            XCTAssertEqual(rows[2].stage, estimated ? .proposed : .timed)
+            XCTAssertEqual(rows[0].stage, estimated ? .drawn : .timed)
+        }
+        XCTAssertEqual(BreakdownList.help(for: .proposed, kind: .footage), "A footage shot is never drawn: its picture comes from elsewhere.")
+    }
+
     func testTheSummaryAndTheLengths() throws {
         let rows = BreakdownList.rows(of: try example())
         let end = try XCTUnwrap(rows.last).end

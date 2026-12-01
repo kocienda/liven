@@ -33,7 +33,8 @@ public struct ShotList: Equatable, Sendable, Codable {
         public var kind: String
         public var name: String
         public var note: String?
-        /// Its movie's file name; nil for a camera shot, a shot left out, or an export that writes no movies.
+        /// Its movie's file name; nil for a camera or a footage shot, a shot left out, or an export that writes no
+        /// movies.
         public var movie: String?
         /// Why it has no movie, where it is a drawn shot that has none.
         public var omitted: String?
@@ -43,6 +44,25 @@ public struct ShotList: Equatable, Sendable, Codable {
         public var slate: Time
         /// The narration spoken in it, as lines; for a camera shot, what is said to camera.
         public var lines: [String]
+        /// A pip's window, where the editor lays the speaker over its movie; nil for a shot of another kind.
+        public var window: Window?
+    }
+
+    /// A pip's window in the frame's pixels, its origin at the top left, and its form: `rect`, a rectangle with
+    /// rounded corners, or `disc`, a circle.
+    public struct Window: Equatable, Sendable, Codable {
+        public var x: Double
+        public var y: Double
+        public var width: Double
+        public var height: Double
+        public var corner: String
+        public var form: String
+
+        /// As the readable list writes it: its corner and form, then its box.
+        var readable: String {
+            func n(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v) }
+            return "\(corner), \(form == "disc" ? "a circle" : "a rounded rectangle"), \(n(width)) × \(n(height)) px at x \(n(x)), y \(n(y)) from the top left"
+        }
     }
 
     public var fps: Double
@@ -95,9 +115,14 @@ public struct ShotList: Equatable, Sendable, Codable {
             if let narration, let words = shot.words {
                 lines = NarrationWords(words: Array(narration.words[words])).lines().map(\.text)
             }
+            let box = Breakdown.window(of: shot, width: drawing.env.width, height: drawing.env.height)
+            let window = box.map { b in
+                Window(x: Double(b.minX), y: Double(b.minY), width: Double(b.width), height: Double(b.height),
+                       corner: shot.pip?.corner.rawValue ?? "", form: shot.pip?.window.rawValue ?? "")
+            }
             return Row(number: shot.number, kind: shot.kind.rawValue, name: shot.name, note: shot.note, movie: movie,
                        omitted: omission?.why, video: stretch(r.lowerBound), animatic: stretch(r.lowerBound + slateFrames * (i + 1)),
-                       slate: Time(r.lowerBound + slateFrames * i, fps: fps, nominal: nominal), lines: lines)
+                       slate: Time(r.lowerBound + slateFrames * i, fps: fps, nominal: nominal), lines: lines, window: window)
         }
     }
 
@@ -139,11 +164,14 @@ public struct ShotList: Equatable, Sendable, Codable {
                 out.append("Movie: `\(movie)`")
             } else if row.kind == "camera" {
                 out.append("Movie: none, the camera's")
+            } else if row.kind == "footage" {
+                out.append("Movie: none, footage from elsewhere")
             } else if let why = row.omitted {
                 out.append("Movie: none, it \(why)")
             } else {
                 out.append("Movie: none written")
             }
+            if let window = row.window { out.append(""); out.append("Window for the speaker: \(window.readable)") }
             out.append("")
             out.append("- Video: \(ShotList.readable(row.video.in)) to \(ShotList.readable(row.video.out)), \(String(format: "%.2f", row.video.length.seconds)) s")
             out.append("- Animatic: slate at \(row.slate.timecode), shot \(ShotList.readable(row.animatic.in)) to \(ShotList.readable(row.animatic.out))")

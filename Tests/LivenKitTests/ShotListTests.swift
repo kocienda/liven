@@ -150,6 +150,60 @@ final class ShotListTests: XCTestCase {
         XCTAssertNil(rows[1]["movie"])
     }
 
+    func testAPipsWindowAndFootageAreListed() throws {
+        let text = """
+        size = [1920, 1080]
+        fps = 30
+
+        [breakdown]
+        inset = 0.25
+
+        [shot.screen]
+        kind = "pip"
+        length = 1
+
+          [[shot.screen.shape]]
+          kind = "disc"
+          at = [960, 540]
+          size = 60
+
+        [shot.factory]
+        kind = "footage"
+        note = "The factory floor"
+        length = 1
+
+        [shot.face]
+        kind = "pip"
+        corner = "top-left"
+        window = "disc"
+        length = 1
+
+          [[shot.face.shape]]
+          kind = "disc"
+          at = [960, 540]
+          size = 60
+        """
+        let d = try loadDrawing(text: text, at: scratch.appendingPathComponent("pip.liven"))
+        let list = try ShotList(d, movies: .h264)
+        XCTAssertEqual(list.rows.map(\.kind), ["pip", "footage", "pip"])
+        XCTAssertEqual(list.rows.map(\.movie), ["01-screen.mp4", nil, "03-face.mp4"])
+        // 0.25 of 1080 high is 270, 480 wide at 16:9, 43.2 in from the bottom and the right.
+        XCTAssertEqual(list.rows[0].window, ShotList.Window(x: 1920 - 43.2 - 480, y: 1080 - 43.2 - 270, width: 480, height: 270, corner: "bottom-right", form: "rect"))
+        XCTAssertNil(list.rows[1].window)
+        XCTAssertEqual(list.rows[2].window, ShotList.Window(x: 43.2, y: 43.2, width: 270, height: 270, corner: "top-left", form: "disc"))
+
+        let md = list.markdown(title: "pip")
+        XCTAssertTrue(md.contains("## 1 · screen (pip)\n\nMovie: `01-screen.mp4`\n\nWindow for the speaker: bottom-right, a rounded rectangle, 480 × 270 px at x 1396.8, y 766.8 from the top left\n"), md)
+        XCTAssertTrue(md.contains("## 2 · factory (footage)\n\nThe factory floor\n\nMovie: none, footage from elsewhere\n"), md)
+        XCTAssertTrue(md.contains("Window for the speaker: top-left, a circle, 270 × 270 px at x 43.2, y 43.2 from the top left"), md)
+
+        // The JSON carries the window and reads back the same.
+        let back = try JSONDecoder().decode(ShotList.self, from: try list.json())
+        XCTAssertEqual(back, list)
+        let json = String(decoding: try list.json(), as: UTF8.self)
+        XCTAssertTrue(json.contains("\"form\" : \"disc\""))
+    }
+
     func testRefusesAPlainScene() throws {
         let plain = try loadDrawing(text: "size = [200, 200]\n", at: scratch.appendingPathComponent("plain.liven"))
         XCTAssertThrowsError(try ShotList(plain, movies: .prores)) {

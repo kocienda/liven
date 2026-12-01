@@ -4,8 +4,9 @@
 // Draw order is an order within one list, and a name is its list's own, so an edit that orders or names works inside
 // one list and what spans two is refused.
 //
-// A shot's things stand in the shot's own space: the frame's, or for a split on the right the right half's, whose
-// corner is the middle of the frame's top. A point of the frame is written less that origin.
+// A shot's things stand in the shot's own space: the frame's, or a split's half's, whose corner is the middle of the
+// frame's top for a split on the right and the middle of its left edge for one on the bottom. A point of the frame is
+// written less that origin.
 
 import Foundation
 import LivenKit
@@ -127,7 +128,7 @@ public struct ShapeList: Hashable, Sendable {
     public static func hasShots(_ file: SceneFile) -> Bool { !(file.keys(at: "shot") ?? []).isEmpty }
 
     /// The list a new thing goes into: the root's in a file with no shots, else the list of the shot the video is
-    /// in at `time`, which is the shot the Stage shows. Refused in a camera shot, which draws nothing.
+    /// in at `time`, which is the shot the Stage shows. Refused in a camera or footage shot, which draws nothing.
     public static func target(in file: SceneFile, breakdown: Breakdown?, at time: Double) -> Result<ShapeList, Placing.Refusal> {
         guard hasShots(file) else { return .success(.root) }
         guard let breakdown, !breakdown.shots.isEmpty else {
@@ -135,25 +136,28 @@ public struct ShapeList: Hashable, Sendable {
         }
         let shot = breakdown.shots[breakdown.shot(at: time)]
         if shot.kind == .camera {
-            return .failure(Placing.Refusal(message: "`\(shot.name)` is a camera shot, which Liven draws nothing for: make it a scene, a split or an overlay in the Breakdown."))
+            return .failure(Placing.Refusal(message: "`\(shot.name)` is a camera shot, which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown."))
+        }
+        if shot.kind == .footage {
+            return .failure(Placing.Refusal(message: "`\(shot.name)` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown."))
         }
         return .success(ShapeList(shot: shot.name))
     }
 
     // MARK: a shot's space
 
-    /// Where a shot's space starts in the frame: the middle of the top for a split on the right, the frame's corner
-    /// for any other, as the engine places the shot's own group.
-    public static func origin(of shot: Breakdown.Shot?, width: Double) -> (x: Double, y: Double) {
-        guard let shot, shot.kind == .split, shot.side == .right else { return (0, 0) }
-        return (width / 2, 0)
+    /// Where a shot's space starts in the frame: a split's half's corner, the engine's `Breakdown.half`, which is
+    /// where it places the shot's own group; the frame's corner for any other.
+    public static func origin(of shot: Breakdown.Shot?, width: Double, height: Double) -> (x: Double, y: Double) {
+        guard let shot, let half = Breakdown.half(of: shot, width: width, height: height) else { return (0, 0) }
+        return (half.minX, half.minY)
     }
 
     /// The middle of a shot's space, in that space, where Insert puts a new thing: the frame's center, or the
     /// center of a split's half.
     public static func center(of shot: Breakdown.Shot?, width: Double, height: Double) -> (x: Double, y: Double) {
-        guard let shot, shot.kind == .split else { return (width / 2, height / 2) }
-        return (width / 4, height / 2)
+        guard let shot, let half = Breakdown.half(of: shot, width: width, height: height) else { return (width / 2, height / 2) }
+        return (half.width / 2, half.height / 2)
     }
 
     /// The shot a list is, as the breakdown reads it; nil for the root's.

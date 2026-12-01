@@ -268,6 +268,9 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(said.contains(working))
         XCTAssertTrue(working.contains("the shots are listed with each message") && working.contains("`draw_frame` draws the camera's cards"))
         XCTAssertFalse(working.contains("liven"))
+        // The new kinds are told through the API in the very words Claude Code is told them.
+        XCTAssertTrue(said.contains("A lower third is an `overlay` with `scrim = { opacity = 0 }`"))
+        XCTAssertTrue(working.contains("A `pip` shot's things are drawn on the full frame") && working.contains("a `footage` shot holds nothing"))
         // So is the instruction for timing to a narration, asking through the API's tools.
         XCTAssertTrue(said.contains(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase",
                                                       check: "read the checker's summary each change answers with, its markers among it", trace: "call trace_values with the thing's name")))

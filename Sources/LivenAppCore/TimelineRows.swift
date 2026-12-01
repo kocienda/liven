@@ -197,7 +197,7 @@ public enum TimelineRows {
     /// in the same order, and a group with nothing in it comes last among its siblings. `file` names the rows; without
     /// one (a `.json` scene) a shape is named by its kind. With a `breakdown`, the rows in no group are its shots, one
     /// a shot in the shots' order: the shot's own group where it holds things, with them under it, and a row made
-    /// from the shot alone for a camera shot and one still empty.
+    /// from the shot alone for a camera or footage shot and one still empty.
     public static func make(_ schedule: SceneSchedule, file: SceneFile?, breakdown: Breakdown? = nil) -> [TimelineRow] {
         // One written row per address: the first of a thing's copies, or the thing with none. A copy of a group
         // after the first draws again what the file writes once, so nothing inside one has a row of its own.

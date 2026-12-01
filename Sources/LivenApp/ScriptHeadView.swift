@@ -1,5 +1,6 @@
 // One shot's head in the Script, standing above the line of the shot's first word: its number, kind, name and note,
-// a split's side, and its length, which a shot that adds its own time takes typed. Its fields edit the shot as the
+// the fields its kind alone has (a split's side, a pip's corner, inset and window, an overlay's scrim), and its
+// length, which a shot that adds its own time takes typed. Its fields edit the shot as the
 // Breakdown list's row does, through the same handler. A press on the head's ground selects the shot; one dragged
 // by its number, which is its grip, carries the head to another word, the ghost of where it would land drawn by the
 // Script; the first shot, which starts at 0, does not drag. A shot whose cue lands on no word says its words are
@@ -34,7 +35,7 @@ final class ScriptHeadView: NSView {
     private let kind = NSPopUpButton()
     private let name = ScriptHeadView.field("Name")
     private let note = ScriptHeadView.field("Note")
-    private let side = NSSegmentedControl(labels: ["Left", "Right"], trackingMode: .selectOne, target: nil, action: nil)
+    private let side = ShotKindFields()
     private let length = ScriptHeadView.field("Length")
     /// What a broken shot shows in its note's place: that its words are gone, and why.
     private let gone = NSTextField(labelWithString: "")
@@ -61,9 +62,7 @@ final class ScriptHeadView: NSView {
         length.alignment = .right
         length.action = #selector(typedLength(_:))
         for field in [name, note, length] { field.target = self }
-        side.setAccessibilityLabel("Side")
-        side.target = self
-        side.action = #selector(choseSide(_:))
+        side.onChange = { [weak self] change in self?.send(change) }
         gone.font = Pane.label
         gone.textColor = .systemOrange
         gone.lineBreakMode = .byTruncatingTail
@@ -129,8 +128,7 @@ final class ScriptHeadView: NSView {
         if name.currentEditor() == nil { name.stringValue = row.name }
         if note.currentEditor() == nil { note.stringValue = row.note }
         note.toolTip = row.note.isEmpty ? nil : row.note
-        side.isHidden = row.kind != .split
-        side.selectedSegment = row.side == .left ? 0 : 1
+        side.show(row)
         if length.currentEditor() == nil { length.stringValue = BreakdownList.lengthText(row.length) }
         length.isEditable = row.given != nil
         length.isSelectable = row.given != nil
@@ -215,12 +213,6 @@ final class ScriptHeadView: NSView {
     @objc private func choseKind(_ sender: Any?) {
         guard let row, let chosen = kind.titleOfSelectedItem.flatMap(Breakdown.Kind.init(rawValue:)), chosen != row.kind else { return }
         send(.kind(chosen))
-    }
-
-    @objc private func choseSide(_ sender: Any?) {
-        guard let row else { return }
-        let chosen: Breakdown.Side = side.selectedSegment == 0 ? .left : .right
-        if chosen != row.side { send(.side(chosen)) }
     }
 
     @objc private func typedName(_ sender: Any?) {

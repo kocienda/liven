@@ -1,0 +1,116 @@
+# The other shot kinds of a breakdown, on a vertical frame shot to camera. A lower third is an `overlay` whose scrim
+# is clear, so the speaker shows through above the name. A `pip` draws the scene on the full frame and leaves the
+# speaker a window in one corner, which the editor fills; its things keep clear of it. A `footage` shot is filmed
+# elsewhere and holds nothing. On a tall frame a `split` takes the `top` or the `bottom` half, and the camera has the
+# other.
+#
+#     liven transcribe Examples/shot-kinds.liven
+#     liven breakdown Examples/shot-kinds.liven
+#     liven still Examples/shot-kinds.liven --at 6 --cards --out /tmp/shot-kinds.png
+
+size = [1080, 1920]
+fps = 30
+
+[style]
+name = "neomod"
+
+[narration]
+script = "shot-kinds.txt"
+rate = 150
+
+[breakdown]
+shoot = "camera"
+corner = "top-right"
+about = "To camera on a tall frame: a name, a chart beside the speaker, the workshop's own footage and two stacked splits."
+
+[beats]
+doubled = { cue = "doubled" }
+
+# The speaker's name low in the frame, over a clear scrim.
+[shot.name]
+kind = "overlay"
+note = "Maya's name as a lower third"
+scrim = { opacity = 0 }
+
+  [[shot.name.shape]]
+  kind = "rect"
+  id = "band"
+  color = "orange"
+  at = [540, 1560]
+  size = [860, 150]
+  appear = { at = 0.3 }
+  exit = { at = "cut-0.4", dur = 0.3, by = [0, 0] }
+
+  [[shot.name.shape]]
+  kind = "text"
+  id = "label"
+  color = "cream"
+  text = "Maya, the host"
+  at = [540, 1560]
+  size = [760, 80]
+  appear = { at = 0.5 }
+  exit = { at = "cut-0.4", dur = 0.3, by = [0, 0] }
+
+# The chart on the full frame, with the speaker in a disc at the top right; the bars stand below the window.
+[shot.chart]
+kind = "pip"
+note = "Sales climbing while Maya talks it through"
+cue = "Watch the chart climb"
+window = "disc"
+inset = 0.25
+
+  [[shot.chart.shape]]
+  kind = "rect"
+  id = "before"
+  color = "cream"
+  at = [360, 1300]
+  size = [220, 400]
+  appear = { at = 0.3 }
+
+  [[shot.chart.shape]]
+  kind = "rect"
+  id = "after"
+  color = "orange"
+  at = [720, 1100]
+  size = [220, 800]
+  appear = { at = "doubled" }
+
+[shot.workshop]
+kind = "footage"
+note = "The workshop, filmed on the day"
+cue = "Here is the workshop"
+
+# The picture stands on the top half, its space the half's own: 1080 by 960.
+[shot.stacked]
+kind = "split"
+note = "A picture over the speaker"
+cue = "On a tall frame"
+side = "top"
+
+  [[shot.stacked.shape]]
+  kind = "disc"
+  id = "sun"
+  color = "orange"
+  at = [540, 480]
+  size = [360, 360]
+  appear = { at = 0.2 }
+
+# Turned over: the picture on the bottom half, in that half's own space.
+[shot.under]
+kind = "split"
+note = "The picture under the speaker"
+cue = "Or turn it over"
+side = "bottom"
+
+  [[shot.under.shape]]
+  kind = "disc"
+  id = "moon"
+  color = "cream"
+  at = [540, 480]
+  size = [360, 360]
+  appear = { at = 0.2 }
+
+[shot.wrap]
+kind = "camera"
+note = "Back to camera to close"
+cue = "That's the whole kit"

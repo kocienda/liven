@@ -101,6 +101,63 @@ final class ShotExportTests: XCTestCase {
         XCTAssertEqual(try ShotExport.plan(d, format: .h264).movies.map(\.file), ["02-title.mp4"])
     }
 
+    /// A pip, a footage shot and a scene, a second each at 10 frames a second.
+    func pipAndFootage() throws -> Drawing {
+        let text = """
+        size = [200, 200]
+        fps = 10
+
+        [shot.screen]
+        kind = "pip"
+        corner = "top-left"
+        length = 1
+        \(disc("screen"))
+        [shot.factory]
+        kind = "footage"
+        note = "The factory floor"
+        length = 1
+
+        [shot.title]
+        kind = "scene"
+        length = 1
+        \(disc("title"))
+        """
+        return try loadDrawing(text: text, at: folder.appendingPathComponent("pip.liven"))
+    }
+
+    func testAPipHasAnOpaqueMovieAndFootageNone() throws {
+        let d = try pipAndFootage()
+        // H.264 is taken: a pip's movie is the whole scene, opaque.
+        let plan = try ShotExport.plan(d, format: .h264)
+        XCTAssertEqual(plan.movies.map(\.file), ["01-screen.mp4", "03-title.mp4"])
+        XCTAssertEqual(plan.cameras, [])
+        XCTAssertEqual(plan.footage, [1])
+        XCTAssertEqual(plan.omitted, [])
+        // The report says the footage beside the camera's shots.
+        var report = ShotsExport.Report(movies: plan.movies.map(\.file), format: .h264, list: [], animatic: nil, cameras: [],
+                                        footage: ["2 `factory`"], omitted: [], estimated: false, silence: nil, take: nil)
+        XCTAssertEqual(report.lines, ["2 movies in \(MovieFormat.h264.title): 01-screen.mp4, 03-title.mp4",
+                                      "1 shot is footage from elsewhere and has no movie: 2 `factory`"])
+        report.footage = ["2 `a`", "4 `b`"]
+        XCTAssertEqual(report.lines[1], "2 shots are footage from elsewhere and have no movie: 2 `a`, 4 `b`")
+    }
+
+    func testAPipsMovieIsTheSceneWithNothingInItsWindow() throws {
+        // The window stands at the top left, over where the disc is not: the movie's frame there is the ground.
+        let d = try pipAndFootage()
+        let image = try d.image(at: 0.5, scale: 1, ground: true)
+        let w = image.width
+        var data = [UInt8](repeating: 0, count: w * image.height * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &data, width: w, height: image.height, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: image.height))
+        // Every pixel is opaque, the window's among them.
+        XCTAssertTrue(stride(from: 3, to: data.count, by: 4).allSatisfy { data[$0] == 255 })
+        let ground = d.env.style.ground.color.lowercased()
+        let i = (30 * w + 30) * 4
+        XCTAssertEqual(String(format: "#%02x%02x%02x", data[i], data[i + 1], data[i + 2]), ground)
+    }
+
     func testRefusesAPlainSceneAndTheCards() throws {
         let plain = try loadDrawing(text: "size = [200, 200]\n", at: folder.appendingPathComponent("plain.liven"))
         XCTAssertThrowsError(try ShotExport.plan(plain, format: .prores)) {

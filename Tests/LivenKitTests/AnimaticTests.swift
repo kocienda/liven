@@ -175,6 +175,41 @@ final class AnimaticTests: XCTestCase {
         XCTAssertEqual(count, a.frames)
     }
 
+    func testAPipShowsItsWindowAndFootageItsCard() throws {
+        let url = scratch.appendingPathComponent("pip.liven")
+        try """
+        size = [200, 200]
+        fps = 10
+
+        [shot.screen]
+        kind = "pip"
+        length = 1
+
+          [[shot.screen.shape]]
+          kind = "disc"
+          color = "#ff0000"
+          at = [100, 100]
+          size = 60
+
+        [shot.factory]
+        kind = "footage"
+        note = "The factory floor"
+        length = 1
+        """.write(to: url, atomically: true, encoding: .utf8)
+        let a = try Animatic(scene: url)
+        let style = a.drawing.env.style
+        let fill = try style.hex(style.ground.second ?? style.ground.color).lowercased()
+        // The pip's frame: the scene with the camera's card in its window, 60 px square 8 px in from the bottom right.
+        let pip = try a.image(a.ranges[0].lowerBound + a.slateFrames)
+        XCTAssertEqual(try color(pip, 100, 100), "#ff0000")
+        XCTAssertEqual(try color(pip, 138, 140), fill)
+        XCTAssertEqual(try color(pip, 20, 20), style.ground.color.lowercased())
+        // The footage's frame: its card fills the frame.
+        let footage = try a.image(a.ranges[1].lowerBound + 2 * a.slateFrames)
+        XCTAssertEqual(try color(footage, 20, 20), fill)
+        XCTAssertEqual(try color(footage, 180, 180), fill)
+    }
+
     func testRefusesAPlainScene() throws {
         let url = scratch.appendingPathComponent("plain.liven")
         try "size = [200, 200]\n".write(to: url, atomically: true, encoding: .utf8)

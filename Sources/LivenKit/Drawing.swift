@@ -136,8 +136,8 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     if var breakdown {
         try breakdown.resolveScrims(style)
         // A shot's things are the scene's own from here on, each at its place in the file; the split needs the
-        // frame's width to place its half.
-        try breakdown.lift(&values, width: size[0])
+        // frame's size to place its half.
+        try breakdown.lift(&values, width: size[0], height: size[1])
         t = Table(values, path: "")
         env.breakdown = breakdown
         env.cards = cards

@@ -30,15 +30,23 @@ public enum BreakdownEditing {
 
     // MARK: a shot's own keys
 
-    /// Shot Kind: the shot's `kind`, less the keys the new kind may not say, a split's `side` and an overlay's
-    /// `scrim`.
+    /// The keys a pip's window is written with.
+    static let windowKeys = ["corner", "inset", "window"]
+
+    /// Shot Kind: the shot's `kind`, less the keys the new kind may not say: a split's `side`, an overlay's `scrim`
+    /// and a pip's `corner`, `inset` and `window`. A shot that holds things is refused a kind that draws nothing,
+    /// `camera` or `footage`, since its things would then be in a shot Liven draws nothing for.
     public static func setKind(_ kind: Breakdown.Kind, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
         let at = address(shot)
+        if !kind.drawn, file.value(at: at + "shape") != nil || file.value(at: at + "group") != nil {
+            return .failure(Placing.Refusal(message: "`\(shot)` holds sprites, and a \(kind.rawValue) shot holds none: remove them first"))
+        }
         return .success(Edit("Shot Kind", needs: [at]) { file in
             try file.set(kind.rawValue, at: at + "kind")
             if kind != .split, file.value(at: at + "side") != nil { try file.remove(at: at + "side") }
             if kind != .overlay, file.value(at: at + "scrim") != nil { try file.remove(at: at + "scrim") }
+            if kind != .pip { for key in windowKeys where file.value(at: at + key) != nil { try file.remove(at: at + key) } }
         })
     }
 
@@ -85,6 +93,97 @@ public enum BreakdownEditing {
         }
         return .success(Edit("Shot Length", needs: [at]) { file in
             try file.set(Placing.hundredths(seconds), at: at + "length")
+        })
+    }
+
+    // MARK: a pip's window and an overlay's scrim
+
+    /// A number as the file holds it, an integer or not.
+    static func number(_ value: Any?) -> Double? {
+        if let d = value as? Double { return d }
+        if let i = value as? Int { return Double(i) }
+        return nil
+    }
+
+    /// The window `[breakdown]` gives every pip: its keys over the standard one.
+    static func givenPiP(in file: SceneFile) -> Breakdown.PiP {
+        var pip = Breakdown.PiP.standard
+        if let c = (file.value(at: "breakdown.corner") as? String).flatMap(Breakdown.Corner.init(rawValue:)) { pip.corner = c }
+        if let i = number(file.value(at: "breakdown.inset")) { pip.inset = i }
+        if let w = (file.value(at: "breakdown.window") as? String).flatMap(Breakdown.Window.init(rawValue:)) { pip.window = w }
+        return pip
+    }
+
+    /// The scrim's opacity `[breakdown]` gives every overlay.
+    static func givenOpacity(in file: SceneFile) -> Double {
+        number(file.value(at: "breakdown.scrim.opacity")) ?? 0.5
+    }
+
+    /// Why `shot` is refused an edit only a `kind` shot takes, or nil where it is one.
+    private static func refusal(_ shot: String, in file: SceneFile, unless kind: Breakdown.Kind, says: String) -> Placing.Refusal? {
+        guard has(shot, in: file) else { return missing(shot) }
+        return file.value(at: address(shot) + "kind") as? String == kind.rawValue ? nil : Placing.Refusal(message: says)
+    }
+
+    /// `value` written at `at`, or taken out where it is what the video gives (`given`).
+    private static func write(_ value: Any, given: Bool, at: SceneFile.Address, in file: inout SceneFile) throws {
+        if !given {
+            try file.set(value, at: at)
+        } else if file.value(at: at) != nil {
+            try file.remove(at: at)
+        }
+    }
+
+    /// Shot Corner: the corner of the frame a pip's window stands in, written only where it is not `[breakdown]`'s.
+    public static func setCorner(_ corner: Breakdown.Corner, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = refusal(shot, in: file, unless: .pip, says: "Only a pip shot has a window") { return .failure(refusal) }
+        let at = address(shot) + "corner"
+        return .success(Edit("Shot Corner", needs: [address(shot)]) { file in
+            try write(corner.rawValue, given: corner == givenPiP(in: file).corner, at: at, in: &file)
+        })
+    }
+
+    /// Shot Inset: a pip's window's height as a share of the frame's, 0.1 to 0.5 to two places, written only where it
+    /// is not `[breakdown]`'s.
+    public static func setInset(_ inset: Double, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = refusal(shot, in: file, unless: .pip, says: "Only a pip shot has a window") { return .failure(refusal) }
+        let share = (inset * 100).rounded() / 100
+        guard share.isFinite, (0.1...0.5).contains(share) else {
+            return .failure(Placing.Refusal(message: "A window's inset is its height as a share of the frame's, from 0.1 to 0.5"))
+        }
+        let at = address(shot) + "inset"
+        return .success(Edit("Shot Inset", needs: [address(shot)]) { file in
+            try write(Placing.hundredths(share), given: abs(share - givenPiP(in: file).inset) < 1e-9, at: at, in: &file)
+        })
+    }
+
+    /// Shot Window: a pip's window's form, a rounded rectangle or a disc, written only where it is not
+    /// `[breakdown]`'s.
+    public static func setWindow(_ window: Breakdown.Window, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = refusal(shot, in: file, unless: .pip, says: "Only a pip shot has a window") { return .failure(refusal) }
+        let at = address(shot) + "window"
+        return .success(Edit("Shot Window", needs: [address(shot)]) { file in
+            try write(window.rawValue, given: window == givenPiP(in: file).window, at: at, in: &file)
+        })
+    }
+
+    /// Shot Scrim: an overlay's scrim's opacity, 0 to 1 to two places, written only where it is not `[breakdown]`'s;
+    /// a scrim table left with nothing in it is taken out. A lower third is an overlay at 0.
+    public static func setScrim(opacity: Double, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = refusal(shot, in: file, unless: .overlay, says: "Only an overlay shot has a scrim") { return .failure(refusal) }
+        let value = (opacity * 100).rounded() / 100
+        guard value.isFinite, (0...1).contains(value) else {
+            return .failure(Placing.Refusal(message: "A scrim's opacity is a number from 0 to 1"))
+        }
+        let scrim = address(shot) + "scrim"
+        return .success(Edit("Shot Scrim", needs: [address(shot)]) { file in
+            let given = abs(value - givenOpacity(in: file)) < 1e-9
+            if file.value(at: scrim) == nil {
+                if !given { try file.set(["opacity": Placing.hundredths(value)], at: scrim) }
+                return
+            }
+            try write(Placing.hundredths(value), given: given, at: scrim + "opacity", in: &file)
+            if (file.value(at: scrim) as? [String: Any])?.isEmpty == true { try file.remove(at: scrim) }
         })
     }
 

@@ -38,6 +38,8 @@ public struct ShotsExport {
         public var animatic: String?
         /// The camera's shots, `<number> \`<name>\``, which have no movie.
         public var cameras: [String]
+        /// The footage shots, `<number> \`<name>\``, film from elsewhere, which have no movie.
+        public var footage: [String] = []
         /// The drawn shots given no movie, `shot <number> \`<name>\`, it <why>`.
         public var omitted: [String]
         /// Whether the times are estimated from a speaking rate.
@@ -67,6 +69,10 @@ public struct ShotsExport {
                 if !cameras.isEmpty {
                     let one = cameras.count == 1
                     out.append("\(one ? "1 shot is" : "\(cameras.count) shots are") the camera's and \(one ? "has" : "have") no movie: " + cameras.joined(separator: ", "))
+                }
+                if !footage.isEmpty {
+                    let one = footage.count == 1
+                    out.append("\(one ? "1 shot is" : "\(footage.count) shots are") footage from elsewhere and \(one ? "has" : "have") no movie: " + footage.joined(separator: ", "))
                 }
                 for omission in omitted { out.append("left out " + omission) }
             }
@@ -162,6 +168,7 @@ public struct ShotsExport {
             list: list == nil ? [] : [ShotList.markdownFile, ShotList.jsonFile],
             animatic: animatic == nil ? nil : Self.animaticFile,
             cameras: plan?.cameras.map { "\(shots[$0].number) `\(shots[$0].name)`" } ?? [],
+            footage: plan?.footage.map { "\(shots[$0].number) `\(shots[$0].name)`" } ?? [],
             omitted: plan?.omitted.map { "shot \(shots[$0.shot].number) `\(shots[$0.shot].name)`: it \($0.why)" } ?? [],
             estimated: drawing.breakdown?.estimated ?? false,
             silence: animatic?.silence,

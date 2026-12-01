@@ -45,8 +45,8 @@ public enum BreakdownForScript {
     public static func prompt(script: CastForScript.Script, shoot: Breakdown.Shoot, about: String? = nil,
                               rows: [BreakdownList.Row] = [], selected: [String] = []) -> String {
         let how = shoot == .voiceOver
-            ? "The video is a voice-over: there is no camera, so every shot is a `scene`."
-            : "The video is shot to camera: a shot is `camera`, `scene`, `split` or `overlay`."
+            ? "The video is a voice-over: there is no camera, so every shot is a `scene` or `footage`."
+            : "The video is shot to camera: a shot is `camera`, `scene`, `split`, `overlay`, `pip` or `footage`."
         let own = about.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
             .map { "\n\nThis video's own line, which comes before the house rules: \($0)" } ?? ""
         let ending = "Draw nothing: write no `[[shot.<name>.shape]]` and no `[shot.<name>.group.<g>]`. Check the file, then answer with one line a shot, its name, its kind and its note, and stop."

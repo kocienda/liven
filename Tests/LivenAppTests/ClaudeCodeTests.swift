@@ -488,13 +488,15 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertNil(Settings(defaults).claudePath)
     }
 
-    /// The instructions say how a script is broken down, with the five house rules, and how a thing is drawn in a
-    /// shot, by the checker's commands where there is one; and `liven breakdown` is a command a run may make.
+    /// The instructions say how a script is broken down, with the house rules for all six kinds and the lower third,
+    /// and how a thing is drawn in a shot, by the checker's commands where there is one; and `liven breakdown` is a
+    /// command a run may make.
     func testTheInstructionsSayHowToBreakAScriptDownAndWorkInAShot() {
         let liven = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"), scene = URL(fileURLWithPath: "/work/talk.liven")
         for rule in ["A named thing, number or process gets a `scene`.", "Opinion, story and transitions stay on `camera`.",
                      "A list or comparison talked through gets a `split`.", "A title or a name over the speaker gets an `overlay`.",
-                     "No cut inside a sentence, and no shot under about three seconds."] {
+                     "No cut inside a sentence, and no shot under about three seconds."] + ["`pip`", "`footage`", "`top` or `bottom` half",
+                     "A lower third is an `overlay` with `scrim = { opacity = 0 }`"] {
             XCTAssertTrue(ClaudeCode.breakingDown.contains(rule), rule)
         }
         XCTAssertTrue(ClaudeCode.breakingDown.contains("never a time typed in"))
@@ -503,6 +505,9 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(working.contains("`[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`"))
         XCTAssertTrue(working.contains("`cut` is its end"))
         XCTAssertTrue(working.contains("`<shot>/<name>` from outside it"))
+        XCTAssertTrue(working.contains("A `pip` shot's things are drawn on the full frame, kept clear of the speaker's window"))
+        XCTAssertTrue(working.contains("half its height for a `top` or `bottom` one"))
+        XCTAssertTrue(working.contains("a `footage` shot holds nothing"))
         XCTAssertTrue(ClaudeCode.shotWorking(listing: "LISTING", cards: nil).hasSuffix("To see the shots, LISTING."))
         // With no folder to draw a still into, no still is named.
         XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven)

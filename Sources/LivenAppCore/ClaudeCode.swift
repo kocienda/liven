@@ -502,13 +502,17 @@ public enum ClaudeCode {
         "Opinion, story and transitions stay on `camera`.",
         "A list or comparison talked through gets a `split`.",
         "A title or a name over the speaker gets an `overlay`.",
+        "A scene the speaker stays beside, still talking it through, gets a `pip`: the scene on the full frame and the speaker in a window at its `corner`.",
+        "B-roll, a screen recording or anything filmed elsewhere gets `footage`, which Liven draws nothing for.",
+        "On a vertical frame a `split` takes the `top` or `bottom` half; on a wide one, `left` or `right`.",
+        "A lower third is an `overlay` with `scrim = { opacity = 0 }`, the name or title low in the frame and the speaker clear above it; it needs no kind of its own.",
         "No cut inside a sentence, and no shot under about three seconds.",
     ]
 
     /// How a thing is drawn in a shot, with each connection's own words for how the shots are listed and how the
     /// camera's cards are seen, where it has a way to see them.
     public static func shotWorking(listing: String, cards: String?) -> String {
-        "In a breakdown every thing is drawn inside a shot's own table, as `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, never as a `[[shape]]` of the scene. A shot runs on its own time: 0 is its marker, where it starts, and `cut` is its end, so time a thing from 0 and nothing past `cut`. A `split` shot's things are placed in its half's own space, whose corner is the half's top left and whose width is half the frame's. A name is bare inside its shot and `<shot>/<name>` from outside it. A `camera` shot draws nothing. To see the shots, \(listing)\(cards.map { "; to see a shot as it will sit with the speaker, \($0)" } ?? "")."
+        "In a breakdown every thing is drawn inside a shot's own table, as `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, never as a `[[shape]]` of the scene. A shot runs on its own time: 0 is its marker, where it starts, and `cut` is its end, so time a thing from 0 and nothing past `cut`. A `split` shot's things are placed in its half's own space, whose corner is the half's top left: half the frame's width for a `left` or `right` split, half its height for a `top` or `bottom` one. A `pip` shot's things are drawn on the full frame, kept clear of the speaker's window in its `corner`, whose height is its `inset` of the frame's. A name is bare inside its shot and `<shot>/<name>` from outside it. A `camera` shot draws nothing, and a `footage` shot holds nothing: its picture comes from elsewhere. To see the shots, \(listing)\(cards.map { "; to see a shot as it will sit with the speaker, \($0)" } ?? "")."
     }
 
     /// How the shots are listed and the cards seen where there is no command to run.

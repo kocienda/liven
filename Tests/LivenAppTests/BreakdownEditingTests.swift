@@ -73,6 +73,99 @@ final class BreakdownEditingTests: XCTestCase {
         XCTAssertEqual(message(BreakdownEditing.setKind(.scene, of: "nowhere", in: try file)), "The file has no shot `nowhere`")
     }
 
+    func testAKindChangeTakesOutAPipsWindowAndRefusesAShotWithSpritesNothingToHold() throws {
+        // The quiet overlay: made a pip, given a window, then made a scene again.
+        let (pip, asPip, _) = try made(try BreakdownEditing.setKind(.pip, of: "quiet", in: try file).get())
+        XCTAssertEqual(shot("quiet", in: pip)["kind"] as? String, "pip")
+        XCTAssertNil(shot("quiet", in: pip)["scrim"], "a pip has no scrim")
+        XCTAssertEqual(asPip.shots[3].pip, .standard)
+        try made(try BreakdownEditing.setCorner(.topLeft, of: "quiet", in: try file).get())
+        try made(try BreakdownEditing.setInset(0.2, of: "quiet", in: try file).get())
+        try made(try BreakdownEditing.setWindow(.disc, of: "quiet", in: try file).get())
+        let (scene, after, _) = try made(try BreakdownEditing.setKind(.scene, of: "quiet", in: try file).get())
+        for key in ["corner", "inset", "window"] { XCTAssertNil(shot("quiet", in: scene)[key], key) }
+        XCTAssertNil(after.shots[3].pip)
+        // Footage holds nothing: a camera shot that holds nothing becomes one, and a shot that holds sprites is
+        // refused it, as it is a camera shot.
+        let (footage, then, _) = try made(try BreakdownEditing.setKind(.footage, of: "hello", in: try file).get())
+        XCTAssertEqual(shot("hello", in: footage)["kind"] as? String, "footage")
+        XCTAssertEqual(then.shots[1].kind, .footage)
+        XCTAssertEqual(message(BreakdownEditing.setKind(.footage, of: "numbers", in: try file)),
+                       "`numbers` holds sprites, and a footage shot holds none: remove them first")
+        XCTAssertEqual(message(BreakdownEditing.setKind(.camera, of: "open", in: try file)),
+                       "`open` holds sprites, and a camera shot holds none: remove them first")
+    }
+
+    func testAPipsWindowIsWrittenOnlyWhereItIsNotTheVideos() throws {
+        try made(try BreakdownEditing.setKind(.pip, of: "quiet", in: try file).get())
+        // Each key is written, then taken out again when it is set back to the video's.
+        let (corner, a, step) = try made(try BreakdownEditing.setCorner(.topRight, of: "quiet", in: try file).get())
+        XCTAssertEqual(step.name, "Shot Corner")
+        XCTAssertEqual(shot("quiet", in: corner)["corner"] as? String, "top-right")
+        XCTAssertEqual(a.shots[3].pip?.corner, .topRight)
+        let (inset, b, _) = try made(try BreakdownEditing.setInset(0.25, of: "quiet", in: try file).get())
+        XCTAssertEqual(shot("quiet", in: inset)["inset"] as? Double, 0.25)
+        XCTAssertEqual(b.shots[3].pip?.inset, 0.25)
+        let (window, c, _) = try made(try BreakdownEditing.setWindow(.disc, of: "quiet", in: try file).get())
+        XCTAssertEqual(shot("quiet", in: window)["window"] as? String, "disc")
+        XCTAssertEqual(c.shots[3].pip, Breakdown.PiP(corner: .topRight, inset: 0.25, window: .disc))
+        try made(try BreakdownEditing.setCorner(.bottomRight, of: "quiet", in: try file).get())
+        try made(try BreakdownEditing.setInset(0.3, of: "quiet", in: try file).get())
+        let (back, d, _) = try made(try BreakdownEditing.setWindow(.rect, of: "quiet", in: try file).get())
+        for key in ["corner", "inset", "window"] { XCTAssertNil(shot("quiet", in: back)[key], key) }
+        XCTAssertEqual(d.shots[3].pip, .standard)
+        // Where `[breakdown]` gives a corner, the shot writes one only where it differs from that, and setting it
+        // back to that takes it out.
+        var given = try file
+        try given.set("top-left", at: "breakdown.corner")
+        try write(given.text)
+        let (other, e, _) = try made(try BreakdownEditing.setCorner(.bottomRight, of: "quiet", in: try file).get())
+        XCTAssertEqual(shot("quiet", in: other)["corner"] as? String, "bottom-right")
+        XCTAssertEqual(e.shots[3].pip?.corner, .bottomRight)
+        let (same, f, _) = try made(try BreakdownEditing.setCorner(.topLeft, of: "quiet", in: try file).get())
+        XCTAssertNil(shot("quiet", in: same)["corner"])
+        XCTAssertEqual(f.shots[3].pip?.corner, .topLeft)
+        // The refusals: another kind, an inset out of range.
+        XCTAssertEqual(message(BreakdownEditing.setCorner(.topLeft, of: "open", in: try file)), "Only a pip shot has a window")
+        XCTAssertEqual(message(BreakdownEditing.setWindow(.disc, of: "numbers", in: try file)), "Only a pip shot has a window")
+        XCTAssertEqual(message(BreakdownEditing.setInset(0.6, of: "quiet", in: try file)),
+                       "A window's inset is its height as a share of the frame's, from 0.1 to 0.5")
+        XCTAssertEqual(message(BreakdownEditing.setInset(0.3, of: "nowhere", in: try file)), "The file has no shot `nowhere`")
+    }
+
+    func testAnOverlaysScrimIsWrittenOnlyWhereItIsNotTheVideos() throws {
+        // The example's video gives every overlay a scrim at 0.6; a lower third is one at 0.
+        let (clear, a, step) = try made(try BreakdownEditing.setScrim(opacity: 0, of: "quiet", in: try file).get())
+        XCTAssertEqual(step.name, "Shot Scrim")
+        XCTAssertEqual((shot("quiet", in: clear)["scrim"] as? [String: Any])?["opacity"] as? Int, 0)
+        XCTAssertEqual(a.shots[3].scrim?.opacity, 0)
+        XCTAssertEqual(a.shots[3].scrim?.color, a.scrim.color, "the color is still the video's")
+        let (half, b, _) = try made(try BreakdownEditing.setScrim(opacity: 0.35, of: "quiet", in: try file).get())
+        XCTAssertEqual((shot("quiet", in: half)["scrim"] as? [String: Any])?["opacity"] as? Double, 0.35)
+        XCTAssertEqual(b.shots[3].scrim?.opacity, 0.35)
+        // Set back to the video's, the table is left with nothing and is taken out.
+        let (back, c, _) = try made(try BreakdownEditing.setScrim(opacity: 0.6, of: "quiet", in: try file).get())
+        XCTAssertNil(shot("quiet", in: back)["scrim"])
+        XCTAssertEqual(c.shots[3].scrim?.opacity, 0.6)
+        // A scrim with a color of its own keeps it.
+        var colored = try file
+        try colored.set(["color": "white", "opacity": 0.2], at: "shot.quiet.scrim")
+        try write(colored.text)
+        let (kept, _, _) = try made(try BreakdownEditing.setScrim(opacity: 0.6, of: "quiet", in: try file).get())
+        XCTAssertEqual(shot("quiet", in: kept)["scrim"] as? [String: String], ["color": "white"])
+        XCTAssertEqual(message(BreakdownEditing.setScrim(opacity: 0, of: "open", in: try file)), "Only an overlay shot has a scrim")
+        XCTAssertEqual(message(BreakdownEditing.setScrim(opacity: 1.5, of: "quiet", in: try file)), "A scrim's opacity is a number from 0 to 1")
+    }
+
+    func testASplitTakesTheTopAndTheBottom() throws {
+        let (top, a, _) = try made(try BreakdownEditing.setSide(.top, of: "numbers", in: try file).get())
+        XCTAssertEqual(shot("numbers", in: top)["side"] as? String, "top")
+        XCTAssertEqual(a.shots[2].side, .top)
+        let (bottom, b, _) = try made(try BreakdownEditing.setSide(.bottom, of: "numbers", in: try file).get())
+        XCTAssertEqual(shot("numbers", in: bottom)["side"] as? String, "bottom")
+        XCTAssertEqual(b.shots[2].side, .bottom)
+    }
+
     func testANoteIsSetAndCleared() throws {
         let (changed, after, step) = try made(try BreakdownEditing.setNote("  Waving hello  ", of: "hello", in: try file).get())
         XCTAssertEqual(step.name, "Shot Note")

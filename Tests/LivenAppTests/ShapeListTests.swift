@@ -93,21 +93,42 @@ final class ShapeListTests: XCTestCase {
         XCTAssertEqual(try ShapeList.target(in: file, breakdown: breakdown, at: 1).get(), ShapeList(shot: "open"))
         XCTAssertEqual(try ShapeList.target(in: file, breakdown: breakdown, at: breakdown.shots[2].start + 1).get(), numbers)
         XCTAssertEqual(message(ShapeList.target(in: file, breakdown: breakdown, at: breakdown.shots[1].start + 1)),
-                       "`hello` is a camera shot, which Liven draws nothing for: make it a scene, a split or an overlay in the Breakdown.")
+                       "`hello` is a camera shot, which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown.")
         // A scene with no shots has the one list.
         let plain = try SceneFile(text: "size = [100, 100]\n\n[[shape]]\nkind = \"rect\"\n")
         XCTAssertEqual(try ShapeList.target(in: plain, breakdown: nil, at: 0).get(), .root)
+        // A footage shot draws nothing, so nothing goes into it.
+        var footage = try file
+        try footage.set("footage", at: "shot.hello.kind")
+        try footage.text.write(to: scene, atomically: true, encoding: .utf8)
+        let changed = try XCTUnwrap(try drawing().breakdown)
+        XCTAssertEqual(message(ShapeList.target(in: footage, breakdown: changed, at: changed.shots[1].start + 1)),
+                       "`hello` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown.")
     }
 
     func testAShotsSpaceStartsAtItsHalfsCorner() throws {
         let breakdown = try XCTUnwrap(try drawing().breakdown)
         var right = breakdown.shots[2]
         right.side = .right
-        XCTAssertEqual(ShapeList.origin(of: right, width: 1080).x, 540)
-        XCTAssertEqual(ShapeList.origin(of: right, width: 1080).y, 0)
-        XCTAssertEqual(ShapeList.origin(of: breakdown.shots[2], width: 1080).x, 0, "the example's split is on the left")
-        XCTAssertEqual(ShapeList.origin(of: breakdown.shots[0], width: 1080).x, 0)
-        XCTAssertEqual(ShapeList.origin(of: nil, width: 1080).x, 0)
+        XCTAssertEqual(ShapeList.origin(of: right, width: 1080, height: 1920).x, 540)
+        XCTAssertEqual(ShapeList.origin(of: right, width: 1080, height: 1920).y, 0)
+        XCTAssertEqual(ShapeList.origin(of: breakdown.shots[2], width: 1080, height: 1920).x, 0, "the example's split is on the left")
+        XCTAssertEqual(ShapeList.origin(of: breakdown.shots[0], width: 1080, height: 1920).x, 0)
+        XCTAssertEqual(ShapeList.origin(of: nil, width: 1080, height: 1920).x, 0)
+        // A vertical frame's split takes the top or the bottom half: the bottom's space starts halfway down.
+        var top = breakdown.shots[2], bottom = breakdown.shots[2]
+        top.side = .top
+        bottom.side = .bottom
+        XCTAssertTrue(ShapeList.origin(of: top, width: 1080, height: 1920) == (0, 0))
+        XCTAssertTrue(ShapeList.origin(of: bottom, width: 1080, height: 1920) == (0, 960))
+        XCTAssertTrue(ShapeList.center(of: top, width: 1080, height: 1920) == (540, 480))
+        XCTAssertTrue(ShapeList.center(of: bottom, width: 1080, height: 1920) == (540, 480))
+        // A pip's things stand on the full frame.
+        var pip = breakdown.shots[0]
+        pip.kind = .pip
+        pip.pip = .standard
+        XCTAssertTrue(ShapeList.origin(of: pip, width: 1080, height: 1920) == (0, 0))
+        XCTAssertTrue(ShapeList.center(of: pip, width: 1080, height: 1920) == (540, 960))
         // Insert's place is the middle of that space: a split's half, or the frame.
         XCTAssertEqual(ShapeList.center(of: right, width: 1080, height: 1920).x, 270)
         XCTAssertEqual(ShapeList.center(of: breakdown.shots[0], width: 1080, height: 1920).x, 540)

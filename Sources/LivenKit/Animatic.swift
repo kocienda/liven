@@ -2,8 +2,9 @@ import AppKit
 
 /// A breakdown as the guide an editor lays on a track: the whole video as one H.264 movie with the camera's cards
 /// on, and a slate of `ShotList.slateFrames` frames before every shot saying which shot follows. A camera shot is its
-/// card, a split shows the card on the camera's half, an overlay its scrim and content over the card, and a drawn
-/// shot that holds nothing yet is a card with its note. Its frames are the cards-on drawing's own frames of each
+/// card, a split shows the card on the camera's half, an overlay its scrim and content over the card, a pip its
+/// scene with the card in its window, a footage shot its card saying Footage, and a drawn shot that holds nothing
+/// yet is a card with its note. Its frames are the cards-on drawing's own frames of each
 /// shot's stretch, so they stand where the shot list's animatic timeline says.
 ///
 /// A slate is a small scene the engine writes and loads beside the breakdown, at its size and rate and in its own
@@ -79,7 +80,7 @@ public struct Animatic {
         let slateURL = url.deletingLastPathComponent().appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".slate.json")
         slate = try load(slateText, slateURL, false)
         var cards: [Int: CGImage] = [:]
-        for (i, shot) in breakdown.shots.enumerated() where shot.kind != .camera && !shot.holds {
+        for (i, shot) in breakdown.shots.enumerated() where Breakdown.isEmpty(shot) {
             let ctx = try makeCanvas(env.width, env.height)
             scene.paintCard(ctx, shot, in: CGRect(x: 0, y: 0, width: env.width, height: env.height), note: true)
             guard let image = ctx.makeImage() else { throw LivenError("could not draw the card of shot \(shot.number)") }

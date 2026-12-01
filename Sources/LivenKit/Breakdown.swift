@@ -1,17 +1,41 @@
+import CoreGraphics
 import Foundation
 
 /// A whole video written as one scene file: its `[breakdown]` table, what holds for every shot, and its
 /// `[shot.<name>]` tables, one a shot, each a stretch of the video between two markers on the spoken words, of one
-/// of four kinds. It is read once, when the scene is, and is the one shot list everything after reads: the drawing,
+/// of six kinds. It is read once, when the scene is, and is the one shot list everything after reads: the drawing,
 /// `liven breakdown`, `liven check`, the app and the export. A scene with no `[shot]` table has none, and never
 /// enters any of this.
 public struct Breakdown: Equatable, Sendable {
     /// How the video is shot: mostly to camera, or as a voice-over, where every shot is a scene.
     public enum Shoot: String, Sendable { case camera, voiceOver = "voice-over" }
-    /// What a shot is: the speaker to camera, a full-frame scene, half of each, or an overlay over the speaker.
-    public enum Kind: String, Sendable, CaseIterable { case camera, scene, split, overlay }
-    /// The half of the frame a split's scene takes.
-    public enum Side: String, Sendable { case left, right }
+    /// What a shot is: the speaker to camera, a full-frame scene, half of each, an overlay over the speaker, a
+    /// full-frame scene with the speaker in a small window (`pip`), or film from elsewhere that Liven does not draw.
+    public enum Kind: String, Sendable, CaseIterable { case camera, scene, split, overlay, pip, footage }
+    /// The half of the frame a split's scene takes: of the width for `left` and `right`, of the height for `top`
+    /// and `bottom`.
+    public enum Side: String, Sendable { case left, right, top, bottom }
+    /// The corner of the frame a `pip`'s window stands in.
+    public enum Corner: String, Sendable {
+        case bottomRight = "bottom-right", bottomLeft = "bottom-left", topRight = "top-right", topLeft = "top-left"
+    }
+    /// The form of a `pip`'s window: a rectangle with rounded corners, or a circle.
+    public enum Window: String, Sendable { case rect, disc }
+    /// A `pip`'s window, where the editor lays the speaker: its corner, its height as a share of the frame's, and
+    /// its form.
+    public struct PiP: Equatable, Sendable {
+        public var corner: Corner
+        public var inset: Double
+        public var window: Window
+        public init(corner: Corner, inset: Double, window: Window) {
+            self.corner = corner
+            self.inset = inset
+            self.window = window
+        }
+        public static let standard = PiP(corner: .bottomRight, inset: 0.3, window: .rect)
+    }
+    /// How far a `pip`'s window stands in from the frame's edges, as a share of the frame's height.
+    public static let windowMargin = 0.04
     /// What an overlay lays over the camera under its content: a color, a role of the style or hex, at an opacity.
     /// The color is as written until the style is known, and then the hex it resolves to (`resolveScrims`).
     public struct Scrim: Equatable, Sendable {
@@ -29,6 +53,8 @@ public struct Breakdown: Equatable, Sendable {
         public var side: Side?
         /// An overlay's scrim, its own merged over the video's key by key.
         public var scrim: Scrim?
+        /// A `pip`'s window, its own keys over the video's.
+        public var pip: PiP?
         /// Where it starts and ends, in the video's seconds.
         public var start: Double = 0
         public var end: Double = 0
@@ -55,6 +81,7 @@ public struct Breakdown: Equatable, Sendable {
     public var shoot: Shoot
     public var side: Side
     public var scrim: Scrim
+    public var pip: PiP = .standard
     public var about: String?
     public var shots: [Shot]
     /// The video's end: the scene's `until`.
@@ -136,8 +163,10 @@ public struct Breakdown: Equatable, Sendable {
     static let groundColor = ""
 
     /// The keys of `[breakdown]`, and of a `[shot.<name>]` table.
-    static let breakdownKeys = ["shoot", "side", "scrim", "about"]
-    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "shape", "group"]
+    static let breakdownKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
+    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group"]
+    /// The keys of a `pip`'s window.
+    static let windowKeys = ["corner", "inset", "window"]
 
     /// The breakdown a scene's values write, or nil where they write no `[shot]` table. `text` is the file's text,
     /// from which the shots' order is read: the values are dictionaries and keep none. Every refusal names the place
@@ -158,6 +187,7 @@ public struct Breakdown: Equatable, Sendable {
         let shoot = try choice(top, "shoot", Shoot.self) ?? .camera
         let side = try choice(top, "side", Side.self) ?? .right
         let scrim = try readScrim(top, over: Scrim(color: groundColor, opacity: 0.5))
+        let pip = try readPiP(top, over: .standard)
         let about = try top.string("about")
 
         // What a breakdown file may not write outside its shots.
@@ -187,10 +217,10 @@ public struct Breakdown: Equatable, Sendable {
             let kind: Kind
             switch (try choice(s, "kind", Kind.self), shoot) {
             case (nil, .camera):
-                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"scene\", \"split\" or \"overlay\"")
+                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"scene\", \"split\", \"overlay\", \"pip\" or \"footage\"")
             case (nil, .voiceOver): kind = .scene
-            case (let k?, .voiceOver) where k != .scene:
-                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `breakdown.shoot = \"voice-over\"` every shot is a scene: there is no camera")
+            case (let k?, .voiceOver) where k != .scene && k != .footage:
+                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `breakdown.shoot = \"voice-over\"` every shot is a scene or footage: there is no camera")
             case (let k?, _): kind = k
             }
             let note = try s.string("note")
@@ -211,25 +241,30 @@ public struct Breakdown: Equatable, Sendable {
             var shotSide: Side?
             if s.has("side") {
                 guard kind == .split else {
-                    throw LivenError("\(s.here("side")) is a split's: `shot.\(name)` is a \(kind.rawValue)")
+                    throw LivenError("\(s.here("side")) is a split's: `shot.\(name)` is \(kind.named)")
                 }
                 shotSide = try choice(s, "side", Side.self)
             }
             if kind == .split { shotSide = shotSide ?? side }
             var shotScrim: Scrim?
             if s.has("scrim"), kind != .overlay {
-                throw LivenError("\(s.here("scrim")) is an overlay's: `shot.\(name)` is a \(kind.rawValue)")
+                throw LivenError("\(s.here("scrim")) is an overlay's: `shot.\(name)` is \(kind.named)")
             }
             if kind == .overlay { shotScrim = try readScrim(s, over: scrim) }
-            if kind == .camera {
+            var shotPiP: PiP?
+            if let key = windowKeys.first(where: { s.has($0) }), kind != .pip {
+                throw LivenError("\(s.here(key)) is a pip's: `shot.\(name)` is \(kind.named)")
+            }
+            if kind == .pip { shotPiP = try readPiP(s, over: pip) }
+            if !kind.drawn {
                 for key in ["shape", "group"] where s.has(key) {
-                    throw LivenError("\(s.here(key)) is in a camera shot, which Liven draws nothing for: make it a \"scene\", \"split\" or \"overlay\"")
+                    throw LivenError("\(s.here(key)) is in a \(kind.rawValue) shot, which Liven draws nothing for: make it a \"scene\", \"split\", \"overlay\" or \"pip\"")
                 }
             }
             let holds = try checkThings(s)
-            out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, given: given, cued: !cueKeys.isEmpty, holds: holds, address: SceneFile.Address([.key("shot"), .key(name)])))
+            out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, pip: shotPiP, given: given, cued: !cueKeys.isEmpty, holds: holds, address: SceneFile.Address([.key("shot"), .key(name)])))
         }
-        return Breakdown(shoot: shoot, side: side, scrim: scrim, about: about, shots: out)
+        return Breakdown(shoot: shoot, side: side, scrim: scrim, pip: pip, about: about, shots: out)
     }
 
     /// Whether the shots' times need the narration's words: a shot starts on its words, a `length` shot after the
@@ -357,10 +392,10 @@ public struct Breakdown: Equatable, Sendable {
 
     /// Writes each shot's things into the scene's own `shape` list and `group` table, before anything reads them:
     /// each name scoped as `<shot>/<name>`, each thing with no `in` put in the shot's own group, which stands at the
-    /// frame's corner (a split on the right at its middle) on a clock started at the shot's marker, so everything in
+    /// frame's corner (a split at its half's corner, `half(of:width:height:)`) on a clock started at the shot's marker, so everything in
     /// it runs on the shot's own time. A shot that holds nothing makes no group. The file's own places of what it
     /// lifted are kept in `shapePaths` and `groupPaths`, and `values["shot"]` is taken out: nothing reads it again.
-    mutating func lift(_ values: inout [String: Any], width: Double) throws {
+    mutating func lift(_ values: inout [String: Any], width: Double, height: Double) throws {
         var shapes = (values["shape"] as? [Any]) ?? []
         var groups = (values["group"] as? [String: Any]) ?? [:]
         let written = (values["shot"] as? [String: Any]) ?? [:]
@@ -405,7 +440,8 @@ public struct Breakdown: Equatable, Sendable {
                 shapes.append(lifted(d))
                 shapePaths.append("shot.\(shot.name).shape[\(i)]")
             }
-            let origin = shot.kind == .split && shot.side == .right ? [width / 2, 0] : [0.0, 0]
+            let half = Breakdown.half(of: shot, width: width, height: height)
+            let origin = [Double(half?.minX ?? 0), Double(half?.minY ?? 0)]
             groups[shot.name] = ["at": origin, "clock": ["start": shot.start]] as [String: Any]
             groupPaths[shot.name] = "shot.\(shot.name)"
         }
@@ -446,8 +482,57 @@ public struct Breakdown: Equatable, Sendable {
         return out
     }
 
-    /// Whether a shot is a scene, a split or an overlay with nothing in it: one still to be drawn.
-    static func isEmpty(_ shot: Shot) -> Bool { shot.kind != .camera && !shot.holds }
+    /// Whether a shot Liven draws (a scene, a split, an overlay or a pip) has nothing in it: one still to be drawn.
+    static func isEmpty(_ shot: Shot) -> Bool { shot.kind.drawn && !shot.holds }
+
+    /// A split's half of a frame `width` by `height`, its origin at the top left: the left or right half of the
+    /// width, or the top or bottom half of the height, on its side. Nil for a shot of another kind. The one place a
+    /// split's half is worked out: its things stand at this half's corner and are clipped to it, and the camera's
+    /// card takes `cameraHalf`, the other.
+    public static func half(of shot: Shot, width: Double, height: Double) -> CGRect? {
+        guard shot.kind == .split, let side = shot.side else { return nil }
+        switch side {
+        case .left: return CGRect(x: 0, y: 0, width: width / 2, height: height)
+        case .right: return CGRect(x: width / 2, y: 0, width: width / 2, height: height)
+        case .top: return CGRect(x: 0, y: 0, width: width, height: height / 2)
+        case .bottom: return CGRect(x: 0, y: height / 2, width: width, height: height / 2)
+        }
+    }
+
+    /// The half of the frame a split leaves to the camera: the other of `half(of:width:height:)`.
+    public static func cameraHalf(of shot: Shot, width: Double, height: Double) -> CGRect? {
+        guard let half = half(of: shot, width: width, height: height) else { return nil }
+        let frame = CGRect(x: 0, y: 0, width: width, height: height)
+        return half.width < frame.width
+            ? CGRect(x: half.minX == 0 ? half.width : 0, y: 0, width: half.width, height: height)
+            : CGRect(x: 0, y: half.minY == 0 ? half.height : 0, width: width, height: half.height)
+    }
+
+    /// A `pip`'s window as a path in the frame's pixels: a rectangle with corners rounded by `windowRounding` of its
+    /// height, or a circle. Nil for a shot of another kind.
+    public static func windowPath(of shot: Shot, width: Double, height: Double) -> CGPath? {
+        guard let box = window(of: shot, width: width, height: height) else { return nil }
+        if shot.pip?.window == .disc { return CGPath(ellipseIn: box, transform: nil) }
+        let r = box.height * windowRounding
+        return CGPath(roundedRect: box, cornerWidth: r, cornerHeight: r, transform: nil)
+    }
+
+    /// How round a `pip`'s rectangular window's corners are, as a share of its height.
+    public static let windowRounding = 0.08
+
+    /// A `pip`'s window as a box in the frame's pixels, for a frame `width` by `height` with its origin at the top
+    /// left: standing in from the two edges of its corner by `windowMargin` of the frame's height, its height
+    /// `inset` of the frame's and its width keeping the frame's proportions, or a square of that height for a disc.
+    /// Nil for a shot of another kind. Everything that draws, lists or exports the window reads it from here.
+    public static func window(of shot: Shot, width: Double, height: Double) -> CGRect? {
+        guard shot.kind == .pip, let pip = shot.pip else { return nil }
+        let h = pip.inset * height
+        let w = pip.window == .disc ? h : h * width / height
+        let margin = windowMargin * height
+        let left = pip.corner == .bottomLeft || pip.corner == .topLeft
+        let top = pip.corner == .topLeft || pip.corner == .topRight
+        return CGRect(x: left ? margin : width - margin - w, y: top ? margin : height - margin - h, width: w, height: h)
+    }
 
     /// "6 shots", "1 shot".
     static func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
@@ -464,7 +549,8 @@ public struct Breakdown: Equatable, Sendable {
     }
 
     /// What `liven breakdown` prints: a header, then a line a shot with its number, kind, name, start, end and
-    /// length, whether it adds time, its first words in quotes (its note where it has none) and whether it is empty.
+    /// length, a split's side or a pip's corner and window, whether it adds time, its first words in quotes (its note
+    /// where it has none) and whether it is empty.
     public func listing() -> [String] {
         let header = "breakdown: \(Breakdown.count(shots.count, "shot")), shoot \(shoot.rawValue), to \(String(format: "%.2f", end)) s"
             + (estimated ? ", estimated from a speaking rate" : "")
@@ -473,6 +559,8 @@ public struct Breakdown: Equatable, Sendable {
         let lines = shots.map { s -> String in
             var line = String(format: "%4d", s.number) + "  " + padded(s.kind.rawValue, 8) + " " + padded(s.name, width)
                 + " " + NarrationWords.spokenAt(s.start) + " – " + String(format: "%5.2f s", s.end) + "  " + String(format: "%5.2f s", s.length)
+            if let side = s.side { line += "  \(side.rawValue) half" }
+            if let pip = s.pip { line += "  window \(pip.corner.rawValue)" + (pip.window == .disc ? " disc" : "") }
             if s.given != nil { line += "  (adds time)" }
             if let said = s.firstWords.isEmpty ? s.note : s.firstWords { line += "  \"\(said)\"" }
             if Breakdown.isEmpty(s) { line += "  empty" }
@@ -536,6 +624,20 @@ public struct Breakdown: Equatable, Sendable {
         return v
     }
 
+    /// The window keys `table` writes over `base` key by key: `corner`, `inset` from 0.1 to 0.5 and `window`.
+    static func readPiP(_ table: Table, over base: PiP) throws -> PiP {
+        var out = base
+        if let c = try choice(table, "corner", Corner.self) { out.corner = c }
+        if table.has("inset") {
+            guard let i = try table.number("inset"), (0.1...0.5).contains(i) else {
+                throw LivenError("\(table.here("inset")) is the window's height as a share of the frame's, a number from 0.1 to 0.5")
+            }
+            out.inset = i
+        }
+        if let w = try choice(table, "window", Window.self) { out.window = w }
+        return out
+    }
+
     /// The `scrim` of `table` merged over `base` key by key, or `base` where it writes none.
     static func readScrim(_ table: Table, over base: Scrim) throws -> Scrim {
         guard let s = try table.table("scrim") else { return base }
@@ -590,7 +692,16 @@ protocol CaseIterableName {
 }
 
 extension Breakdown.Shoot: CaseIterableName { static var names: [String] { ["camera", "voice-over"] } }
-extension Breakdown.Side: CaseIterableName { static var names: [String] { ["right", "left"] } }
+extension Breakdown.Side: CaseIterableName { static var names: [String] { ["right", "left", "top", "bottom"] } }
 extension Breakdown.Kind: CaseIterableName { static var names: [String] { allCases.map(\.rawValue) } }
+extension Breakdown.Corner: CaseIterableName { static var names: [String] { ["bottom-right", "bottom-left", "top-right", "top-left"] } }
+extension Breakdown.Window: CaseIterableName { static var names: [String] { ["rect", "disc"] } }
+
+extension Breakdown.Kind {
+    /// Whether Liven draws the shot's things: false for `camera` and `footage`, which hold none.
+    public var drawn: Bool { self != .camera && self != .footage }
+    /// The kind with its article, as a refusal says it: "a scene", "an overlay".
+    var named: String { (self == .overlay ? "an " : "a ") + rawValue }
+}
 
 extension SceneFile.Address: @unchecked Sendable {}
