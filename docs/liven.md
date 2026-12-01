@@ -5155,6 +5155,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   keep it in view. Selecting a shot in the tab or on the Score marks its
   head.
 
+  The line numbers select whole lines: a press on a number selects that
+  line with its break, a drag extends line by line either way, held past
+  the top or bottom the Script keeps scrolling and extending, and
+  Shift-click extends the selection to the line clicked. A wrapped line has
+  one number. Tab indents the selected lines, or at the caret goes to the
+  next stop, and Shift-Tab outdents them, by Settings, "Editing". The line
+  keys move the line the caret is on, or every selected line: ⌥↑ and ⌥↓
+  move it, ⇧⌥↑ and ⇧⌥↓ duplicate it, ⇧⌘K deletes it, and ⌘[ and ⌘]
+  outdent and indent it. Each is one change, written and undone as typing
+  is.
+
   An edit made elsewhere, in another editor or by the assistant, is read
   in as the file changes. Liven did not see it, so a cut whose words it
   took out cannot follow: the shot's head and its row say its words are
@@ -5285,6 +5296,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   unticked); Return on an item with nothing in it ends the list; Tab and
   Shift-Tab nest an item under the one above and bring it back out; Return
   in a quote carries its `>`. Inside a code fence the keys are plain.
+  Elsewhere Tab and Shift-Tab and the line keys are the Script's, by
+  Settings, "Editing": Tab indents the selected lines or goes to the next
+  stop, Shift-Tab outdents, ⇧⌥↑ and ⇧⌥↓ duplicate the line, ⇧⌘K deletes
+  it, and ⌘[ and ⌘] outdent and indent it; ⌥↑ and ⌥↓ stay the history's,
+  so the prompt has no key that moves a line. A chip goes whole with its
+  line. Settings, "Message", "Show line numbers" puts the Script's line
+  numbers beside the prompt, with their gestures; they are off until it is
+  checked.
   Say what to change ("add a small
   green circle near the bottom", "make this one blue") and press the round
   arrow button, or Shift-Return or ⌘Return; Return makes a new line. ⌘↑ at
@@ -5411,7 +5430,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   View, "Clear Transcript…", also on the transcript's own menu, asks and
   then empties it and forgets the conversation. A request that fails says why in the
   connection's own words, with a button to the AI settings under the entry.
-- **Settings.** Liven, "Settings…" (⌘,) has five panes, chosen in its
+- **Settings.** Liven, "Settings…" (⌘,) has six panes, chosen in its
   toolbar: each a form of labels on the left and controls on the right, the
   window as tall as the pane, with a line of help under a control only where
   its label does not say enough. The panel toggles (sidebar, Property Inspector,
@@ -5429,9 +5448,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Open windows follow at once.
   - *Export:* the format Export Movie starts on, and what Export Folder
     writes: movies, frames or stills.
+  - *Editing:* how Tab indents in both text editors, the Script and the
+    prompt: "Tab inserts spaces" (on by default) or a tab character, and the
+    Tab width, 1 to 16 (4 by default). Open windows follow at once.
   - *Message:* the transcript's text size, the prompt entry's text size,
-    and the prompt's font, Monospaced or Proportional. Open windows follow
-    at once.
+    the prompt's font, Monospaced or Proportional, and "Show line numbers"
+    beside the prompt (off by default). Open windows follow at once.
   - *AI:* "Connect through" chooses how the prompt reaches the AI, one of
     two; a status row under it says, with a colored dot, whether that
     connection is ready ("Signed in · Max", "Not signed in", "No key"), the

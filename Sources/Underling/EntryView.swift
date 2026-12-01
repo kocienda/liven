@@ -159,6 +159,7 @@ open class UnderlingEntryTextView: NSTextView {
 
     open override func keyDown(with event: NSEvent) {
         if completionHandles(event) { return }
+        if let command = lineCommand(event), perform(command) { return }
         super.keyDown(with: event)
     }
 
@@ -249,14 +250,49 @@ open class UnderlingEntryTextView: NSTextView {
         if !apply(edit { UnderlingEntryEditing.returned(in: string, caret: $0) }) { super.insertNewline(sender) }
     }
 
-    /// Tab on a list item nests it one level in; elsewhere it is the text view's own.
+    /// Tab at a caret on a list item nests it one level in; elsewhere it is the editors' shared Tab: the touched lines
+    /// indented when lines are selected, a tab or spaces to the next stop at a caret.
     open override func insertTab(_ sender: Any?) {
-        if !apply(edit { UnderlingEntryEditing.tabbed(in: string, caret: $0, out: false) }) { super.insertTab(sender) }
+        guard isEditable, !hasMarkedText() else { return super.insertTab(sender) }
+        if apply(edit { UnderlingEntryEditing.tabbed(in: string, caret: $0, out: false) }) { return }
+        _ = apply(UnderlingLineEditing.tabbed(in: string, selection: selectedRange(), tabs: tabs))
     }
 
-    /// Shift-Tab on a list item brings it one level out.
+    /// Shift-Tab at a caret on a list item brings it one level out; elsewhere the touched lines are outdented.
     open override func insertBacktab(_ sender: Any?) {
-        if !apply(edit { UnderlingEntryEditing.tabbed(in: string, caret: $0, out: true) }) { super.insertBacktab(sender) }
+        guard isEditable, !hasMarkedText() else { return super.insertBacktab(sender) }
+        if apply(edit { UnderlingEntryEditing.tabbed(in: string, caret: $0, out: true) }) { return }
+        _ = apply(UnderlingLineEditing.outdented(in: string, selection: selectedRange(), tabs: tabs))
+    }
+
+    // MARK: The line keys
+
+    /// How Tab indents here: soft or hard, and a stop's width. The host sets it from its settings.
+    public var tabs = UnderlingLineEditing.Tabs()
+
+    /// The line command an event's key names, as in the Script but for ⌥↑ and ⌥↓, which a prompt keeps for its
+    /// history, as Tug's prompt does: moving a line has no chord here.
+    func lineCommand(_ event: NSEvent) -> UnderlingLineEditing.Command? {
+        guard event.type == .keyDown, let key = event.charactersIgnoringModifiers else { return nil }
+        let flags = event.modifierFlags
+        let command = UnderlingLineEditing.command(key: key, command: flags.contains(.command), option: flags.contains(.option),
+                                                  shift: flags.contains(.shift), control: flags.contains(.control))
+        return command?.moves == true ? nil : command
+    }
+
+    /// ⌘[, ⌘] and ⇧⌘K come as key equivalents first; they are the entry's while it has the keys.
+    open override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, let command = lineCommand(event), perform(command) { return true }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    /// Does a line command on the whole lines the selection touches, so a chip on them goes whole with its line; false
+    /// leaves the key to the text view, as where nothing is editable.
+    @discardableResult
+    public func perform(_ command: UnderlingLineEditing.Command) -> Bool {
+        guard isEditable, !hasMarkedText() else { return false }
+        _ = apply(UnderlingLineEditing.edit(command, in: string, selection: selectedRange(), tabs: tabs))
+        return true
     }
 
     /// The edit for a caret with nothing selected; a selection is the text view's to handle.
@@ -269,11 +305,12 @@ open class UnderlingEntryTextView: NSTextView {
     /// Makes the change as typing would, so it is one undo step and the text is styled again.
     private func apply(_ edit: UnderlingEntryEditing.Edit?) -> Bool {
         guard let edit else { return false }
-        if shouldChangeText(in: edit.range, replacementString: edit.replacement) {
+        let changes = edit.range.length > 0 || !edit.replacement.isEmpty
+        if changes, shouldChangeText(in: edit.range, replacementString: edit.replacement) {
             replaceCharacters(in: edit.range, with: edit.replacement)
             didChangeText()
         }
-        setSelectedRange(NSRange(location: edit.caret, length: 0))
+        setSelectedRange(edit.selection)
         scrollRangeToVisible(selectedRange())
         return true
     }
@@ -405,6 +442,7 @@ public final class UnderlingEntryView: NSView {
         // The caret in the text's color, not the accent.
         textView.insertionPointColor = tokens.text
         textView.isRichText = false
+        textView.usesRuler = false
         textView.drawsBackground = false
         textView.isVerticallyResizable = true
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
@@ -449,6 +487,29 @@ public final class UnderlingEntryView: NSView {
 
     /// The height it now stands at.
     public var currentHeight: CGFloat { height.constant }
+
+    /// Line numbers down the entry's left: the Script's ruler, with its gestures. Off until the host turns them on.
+    public var showsLineNumbers = false {
+        didSet { if showsLineNumbers != oldValue { showLineNumbers() } }
+    }
+
+    /// The ruler, made the first time the numbers are shown.
+    private(set) var ruler: UnderlingLineRuler?
+
+    private func showLineNumbers() {
+        if showsLineNumbers, ruler == nil {
+            let view = textView
+            let made = UnderlingLineRuler(textView: view, tokens: { [unowned view] in view.tokens })
+            made.scrollView = scrollView
+            scrollView.verticalRulerView = made
+            scrollView.hasVerticalRuler = true
+            ruler = made
+        }
+        scrollView.rulersVisible = showsLineNumbers
+        // The text is narrower or wider by the ruler, so it may wrap to another height.
+        scrollView.tile()
+        fit()
+    }
 
     @objc private func textChanged() { fit() }
 
@@ -566,9 +627,10 @@ public final class UnderlingEntryView: NSView {
     var scrolledBy: CGFloat { scrollView.contentView.bounds.origin.y }
 
     /// The text view fills the entry however little is typed, so its placeholder shows and a click anywhere in the
-    /// entry lands in it.
+    /// entry lands in it. The room is inside the clip view's insets, which hold the line numbers where they show.
     private func fillEntry() {
-        let room = scrollView.contentSize
+        let size = scrollView.contentSize, insets = scrollView.contentView.contentInsets
+        let room = NSSize(width: size.width - insets.left - insets.right, height: size.height - insets.top - insets.bottom)
         textView.minSize = NSSize(width: 0, height: room.height)
         if textView.frame.height < room.height || textView.frame.width != room.width {
             textView.setFrameSize(NSSize(width: room.width, height: max(textView.frame.height, room.height)))

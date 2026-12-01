@@ -16,13 +16,14 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
     static let width: CGFloat = 540
 
     enum Pane: Int, CaseIterable {
-        case general, timeline, export, assistant, ai
+        case general, timeline, export, editing, assistant, ai
 
         var title: String {
             switch self {
             case .general: return "General"
             case .timeline: return "Score"
             case .export: return "Export"
+            case .editing: return "Editing"
             case .assistant: return "Message"
             case .ai: return "AI"
             }
@@ -33,6 +34,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
             case .general: return "gearshape"
             case .timeline: return "timeline.selection"
             case .export: return "square.and.arrow.up"
+            case .editing: return "character.cursor.ibeam"
             case .assistant: return "text.bubble"
             case .ai: return "sparkles"
             }
@@ -81,6 +83,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
             case .general: made = GeneralPane()
             case .timeline: made = TimelinePane()
             case .export: made = ExportPane()
+            case .editing: made = EditingPane()
             case .assistant: made = AssistantPane()
             case .ai: made = AIPane()
             }
@@ -553,11 +556,38 @@ final class ExportPane: SettingsPane {
     }
 }
 
+/// Editing: how Tab indents in both text editors, the Script and the prompt, spaces to the next stop or a tab
+/// character, and how wide a stop is.
+final class EditingPane: SettingsPane {
+    private var soft: NSButton!
+    private var width: NSPopUpButton!
+    private let widths = Array(EditorTabs.widths)
+
+    override func build() {
+        soft = Self.checkbox("Tab inserts spaces", target: self, action: #selector(chosen))
+        width = Self.popUp(widths.map(String.init), target: self, action: #selector(chosen))
+        row("Tabs", soft)
+        row("Tab width", width)
+        help("In the Script and the prompt: Tab and Shift-Tab indent and outdent the selected lines, and Tab at the caret goes to the next stop.")
+    }
+
+    override func refresh() {
+        let tabs = Settings().editorTabs
+        soft.state = tabs.soft ? .on : .off
+        width.selectItem(at: widths.firstIndex(of: tabs.width) ?? 0)
+    }
+
+    @objc private func chosen() {
+        Settings().editorTabs = EditorTabs(soft: soft.state == .on, width: widths[width.indexOfSelectedItem])
+    }
+}
+
 /// The assistant's text: how big the transcript and the prompt are set, and the face the prompt is typed in.
 final class AssistantPane: SettingsPane {
     private var transcript: NSPopUpButton!
     private var prompt: NSPopUpButton!
     private var face: NSPopUpButton!
+    private var numbers: NSButton!
     private let sizes = Array(AssistantText.sizes)
 
     override func build() {
@@ -565,10 +595,12 @@ final class AssistantPane: SettingsPane {
         transcript = Self.popUp(titles, target: self, action: #selector(chosen))
         prompt = Self.popUp(titles, target: self, action: #selector(chosen))
         face = Self.popUp(PromptFace.allCases.map(\.title), target: self, action: #selector(chosen))
+        numbers = Self.checkbox("Show line numbers", target: self, action: #selector(chosen))
         row("Transcript text size", transcript)
         gap()
         row("Prompt text size", prompt)
         row("Prompt font", face)
+        row("Prompt lines", numbers)
         help("The prompt is where you type; the transcript is what you and the AI have said.")
     }
 
@@ -577,11 +609,13 @@ final class AssistantPane: SettingsPane {
         transcript.selectItem(at: sizes.firstIndex(of: text.transcriptSize) ?? 0)
         prompt.selectItem(at: sizes.firstIndex(of: text.promptSize) ?? 0)
         face.selectItem(at: PromptFace.allCases.firstIndex(of: text.promptFace) ?? 0)
+        numbers.state = text.promptLineNumbers ? .on : .off
     }
 
     @objc private func chosen() {
         Settings().assistantText = AssistantText(transcriptSize: sizes[transcript.indexOfSelectedItem],
                                                  promptSize: sizes[prompt.indexOfSelectedItem],
-                                                 promptFace: PromptFace.allCases[face.indexOfSelectedItem])
+                                                 promptFace: PromptFace.allCases[face.indexOfSelectedItem],
+                                                 promptLineNumbers: numbers.state == .on)
     }
 }

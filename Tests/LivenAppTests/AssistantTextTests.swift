@@ -19,6 +19,21 @@ final class AssistantTextTests: XCTestCase {
         XCTAssertEqual(Settings(defaults).assistantText, AssistantText(transcriptSize: 20, promptSize: 10, promptFace: .monospaced))
     }
 
+    func testThePromptsLineNumbersAreOffUntilTurnedOnAndKept() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "assistant-text-\(UUID().uuidString)"))
+        let settings = Settings(defaults)
+        XCTAssertFalse(settings.assistantText.promptLineNumbers)
+        XCTAssertFalse(AssistantText().promptLineNumbers)
+
+        var text = settings.assistantText
+        text.promptLineNumbers = true
+        settings.assistantText = text
+        XCTAssertTrue(Settings(defaults).assistantText.promptLineNumbers)
+        XCTAssertEqual(defaults.object(forKey: "PromptLineNumbers") as? Bool, true)
+        // The sizes and the face are kept beside it.
+        XCTAssertEqual(Settings(defaults).assistantText, AssistantText(promptLineNumbers: true))
+    }
+
     func testItsTokensCarryTheSizesAndTheFaceToUnderling() {
         let tokens = AssistantText(transcriptSize: 12, promptSize: 16, promptFace: .proportional).tokens
         XCTAssertEqual(tokens.body.pointSize, 12)

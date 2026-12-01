@@ -206,6 +206,9 @@ final class AssistantView: NSView, NSTextViewDelegate {
         // A script or a take, dropped, pasted or chosen, stands on the entry until it is sent.
         entry.accepting = { url in await Attaching.attachment(for: url) }
         entry.onRefused = { [weak self] url in self?.refused(url) }
+        // How Tab indents, and the line numbers, off until Settings ▸ Assistant turns them on.
+        input.tabs = Settings().editorTabs.underling
+        entry.showsLineNumbers = text.promptLineNumbers
         attachButton.isBordered = false
         attachButton.imagePosition = .imageOnly
         attachButton.image = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "Attach")?
@@ -378,14 +381,19 @@ final class AssistantView: NSView, NSTextViewDelegate {
         connection.show(header: header, summary: summary)
     }
 
-    /// Settings changed: the transcript and the entry take the text sizes and the face now set, where they differ.
+    /// Settings changed: the transcript and the entry take the text sizes and the face now set, where they differ, and
+    /// the entry its line numbers and how Tab indents.
     func settingsChanged() {
+        input.tabs = Settings().editorTabs.underling
         let now = Settings().assistantText
+        entry.showsLineNumbers = now.promptLineNumbers
         guard now != text else { return }
         let was = text
         text = now
         if now.transcriptSize != was.transcriptSize { transcriptView.tokens = now.tokens }
-        entry.use(now.tokens)
+        if now.transcriptSize != was.transcriptSize || now.promptSize != was.promptSize || now.promptFace != was.promptFace {
+            entry.use(now.tokens)
+        }
     }
 
     @objc private func sendOrStop() {
@@ -486,7 +494,8 @@ final class PromptTextView: UnderlingEntryTextView {
         if event.keyCode == 126 || event.keyCode == 125 {
             let back = event.keyCode == 126, range = selectedRange()
             let atBoundary = range.length == 0 && range.location == (back ? 0 : (string as NSString).length)
-            if PromptKeys.arrow(option: keys.contains(.option), command: keys.contains(.command), atBoundary: atBoundary) == .history,
+            if PromptKeys.arrow(option: keys.contains(.option), command: keys.contains(.command), atBoundary: atBoundary,
+                                shift: keys.contains(.shift), control: keys.contains(.control)) == .history,
                onWalk?(back) == true {
                 return
             }

@@ -18,6 +18,10 @@ final class PromptEntryTests: XCTestCase {
         XCTAssertEqual(PromptKeys.arrow(option: true, command: false, atBoundary: false), .history)
         XCTAssertEqual(PromptKeys.arrow(option: false, command: true, atBoundary: true), .history)
         XCTAssertEqual(PromptKeys.arrow(option: false, command: true, atBoundary: false), .caret)
+        // Shift or Control is never the history: ⇧⌥ duplicates the line, ⇧⌘ selects to an end.
+        XCTAssertEqual(PromptKeys.arrow(option: true, command: false, atBoundary: true, shift: true), .caret)
+        XCTAssertEqual(PromptKeys.arrow(option: false, command: true, atBoundary: true, shift: true), .caret)
+        XCTAssertEqual(PromptKeys.arrow(option: true, command: false, atBoundary: true, control: true), .caret)
     }
 
     func testAWalkGoesBackToTheOldestAndForwardToTheDraft() {

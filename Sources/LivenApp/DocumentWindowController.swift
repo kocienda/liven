@@ -3416,6 +3416,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let text = Settings().scriptText
         if editorHeader.scriptText != text { editorHeader.scriptText = text }
         scriptPane.text = text
+        scriptPane.script.textView.tabs = Settings().editorTabs.underling
     }
 
     @objc private func scrollerStyleChanged(_ note: Notification) {

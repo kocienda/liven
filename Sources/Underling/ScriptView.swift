@@ -279,7 +279,61 @@ public final class UnderlingScriptTextView: NSTextView {
 
     public override func keyDown(with event: NSEvent) {
         if completion.handles(event) { return }
+        if let command = lineCommand(event), perform(command) { return }
         super.keyDown(with: event)
+    }
+
+    // MARK: Tab and the line keys
+
+    /// How Tab indents here: soft or hard, and a stop's width. The host sets it from its settings.
+    public var tabs = UnderlingLineEditing.Tabs()
+
+    /// The line command an event's key names, read as the shared map reads it.
+    func lineCommand(_ event: NSEvent) -> UnderlingLineEditing.Command? {
+        guard event.type == .keyDown, let key = event.charactersIgnoringModifiers else { return nil }
+        let flags = event.modifierFlags
+        return UnderlingLineEditing.command(key: key, command: flags.contains(.command), option: flags.contains(.option),
+                                           shift: flags.contains(.shift), control: flags.contains(.control))
+    }
+
+    /// ⌘[, ⌘] and ⇧⌘K come as key equivalents first; they are the editor's while it has the keys.
+    public override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, let command = lineCommand(event), perform(command) { return true }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    /// Tab: the touched lines indented when lines are selected, a tab or spaces to the next stop at a caret.
+    public override func insertTab(_ sender: Any?) {
+        guard isEditable, !hasMarkedText() else { return super.insertTab(sender) }
+        apply(UnderlingLineEditing.tabbed(in: string, selection: selectedRange(), tabs: tabs))
+    }
+
+    /// Shift-Tab: the touched lines outdented.
+    public override func insertBacktab(_ sender: Any?) {
+        guard isEditable, !hasMarkedText() else { return super.insertBacktab(sender) }
+        apply(UnderlingLineEditing.outdented(in: string, selection: selectedRange(), tabs: tabs))
+    }
+
+    /// Does a line command; false leaves the key to the text view, as where nothing is editable.
+    @discardableResult
+    public func perform(_ command: UnderlingLineEditing.Command) -> Bool {
+        guard isEditable, !hasMarkedText() else { return false }
+        if let edit = UnderlingLineEditing.edit(command, in: string, selection: selectedRange(), tabs: tabs) {
+            apply(edit)
+        }
+        return true
+    }
+
+    /// Makes an edit as typing would, one change the host hears and commits, then selects what it says.
+    private func apply(_ edit: UnderlingLineEditing.Edit) {
+        let changes = edit.range.length > 0 || !edit.replacement.isEmpty
+        if changes {
+            guard shouldChangeText(in: edit.range, replacementString: edit.replacement) else { return }
+            replaceCharacters(in: edit.range, with: edit.replacement)
+            didChangeText()
+        }
+        setSelectedRange(edit.selection)
+        scrollRangeToVisible(edit.selection)
     }
 
     public override func resignFirstResponder() -> Bool {
@@ -503,11 +557,12 @@ public final class UnderlingScriptView: NSScrollView {
     public enum Placement { case nearest, third }
 
     public let textView: UnderlingScriptTextView
-    private let ruler: UnderlingScriptLineRuler
+    let ruler: UnderlingLineRuler
 
     public init(tokens: UnderlingTokens = .standard) {
         textView = UnderlingScriptTextView()
-        ruler = UnderlingScriptLineRuler(textView: textView)
+        let view = textView
+        ruler = UnderlingLineRuler(textView: view, tokens: { [unowned view] in view.tokens })
         super.init(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         textView.tokens = tokens
         documentView = textView
@@ -589,76 +644,5 @@ public final class UnderlingScriptView: NSScrollView {
 
     public func characterIndex(at point: NSPoint) -> Int? {
         textView.characterIndex(at: point)
-    }
-}
-
-/// The ruler of line numbers: the 1-based number of each line of the text, a `\r\n` one break, beside its first
-/// fragment, in the muted tone.
-final class UnderlingScriptLineRuler: NSRulerView {
-    private weak var textView: UnderlingScriptTextView?
-    private var starts: [Int] = [0]
-    private var startsOf = ""
-
-    init(textView: UnderlingScriptTextView) {
-        self.textView = textView
-        super.init(scrollView: nil, orientation: .verticalRuler)
-        clientView = textView
-        ruleThickness = 40
-        NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSText.didChangeNotification, object: textView)
-    }
-
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    override var scrollView: NSScrollView? {
-        didSet {
-            guard let clip = scrollView?.contentView else { return }
-            clip.postsBoundsChangedNotifications = true
-            NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSView.boundsDidChangeNotification, object: clip)
-        }
-    }
-
-    @objc private func redraw() { needsDisplay = true }
-
-    /// Each line's start, a `\r\n` one break: the script reader's own rule.
-    static func lineStarts(_ text: NSString) -> [Int] {
-        Narration.lineStarts(of: text as String)
-    }
-
-    override func drawHashMarksAndLabels(in rect: NSRect) {
-        guard let textView, let manager = textView.layoutManager, let container = textView.textContainer else { return }
-        let text = textView.string as NSString
-        if startsOf != textView.string {
-            starts = Self.lineStarts(text)
-            startsOf = textView.string
-        }
-        let tokens = textView.tokens
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: tokens.muted]
-        let visible = textView.visibleRect
-        let glyphs = manager.glyphRange(forBoundingRect: visible.offsetBy(dx: -textView.textContainerOrigin.x,
-                                                                         dy: -textView.textContainerOrigin.y), in: container)
-        let characters = manager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-        // The first line at or before the first visible character, then each line whose start is visible.
-        var index = max(0, (starts.lastIndex { $0 <= characters.location }) ?? 0)
-        let origin = textView.textContainerOrigin
-        while index < starts.count {
-            let start = starts[index]
-            if start > NSMaxRange(characters) { break }
-            if start >= text.length, text.length > 0, index > 0 { break }
-            let used: NSRect
-            if text.length == 0 {
-                used = manager.extraLineFragmentUsedRect
-            } else {
-                let glyph = manager.glyphIndexForCharacter(at: min(start, text.length - 1))
-                used = manager.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
-            }
-            let label = NSAttributedString(string: "\(index + 1)", attributes: attributes)
-            let size = label.size()
-            let baselineMid = NSPoint(x: 0, y: origin.y + used.minY + (used.height - size.height) / 2)
-            let y = convert(baselineMid, from: textView).y
-            label.draw(at: NSPoint(x: ruleThickness - size.width - 8, y: y))
-            index += 1
-        }
     }
 }

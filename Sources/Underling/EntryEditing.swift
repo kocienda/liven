@@ -5,16 +5,24 @@
 import Foundation
 
 public enum UnderlingEntryEditing {
-    /// One change to the text: the range replaced, what replaces it, and where the caret stands after.
+    /// One change to the text: the range replaced, what replaces it, and what is selected after, a bare caret where
+    /// the selection is empty. The prompt's list keys and the line commands of `UnderlingLineEditing` both return it.
     public struct Edit: Equatable, Sendable {
         public var range: NSRange
         public var replacement: String
-        public var caret: Int
+        public var selection: NSRange
+
+        /// Where the selection after the edit starts: the caret, when nothing is selected.
+        public var caret: Int { selection.location }
 
         public init(range: NSRange, replacement: String, caret: Int) {
+            self.init(range: range, replacement: replacement, selection: NSRange(location: caret, length: 0))
+        }
+
+        public init(range: NSRange, replacement: String, selection: NSRange) {
             self.range = range
             self.replacement = replacement
-            self.caret = caret
+            self.selection = selection
         }
     }
 

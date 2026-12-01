@@ -81,7 +81,8 @@ public enum PromptFace: String, CaseIterable, Sendable {
     }
 }
 
-/// The assistant's text as Settings keeps it: the transcript's size, the prompt entry's size and its face.
+/// The assistant's text as Settings keeps it: the transcript's size, the prompt entry's size and its face, and whether
+/// the prompt shows line numbers, which it does not until asked.
 public struct AssistantText: Equatable, Sendable {
     /// The sizes offered, in points, and the two the app starts on.
     public static let sizes = 10...20
@@ -91,12 +92,14 @@ public struct AssistantText: Equatable, Sendable {
     public var transcriptSize: Int
     public var promptSize: Int
     public var promptFace: PromptFace
+    public var promptLineNumbers: Bool
 
     public init(transcriptSize: Int = AssistantText.standardTranscript, promptSize: Int = AssistantText.standardPrompt,
-                promptFace: PromptFace = .monospaced) {
+                promptFace: PromptFace = .monospaced, promptLineNumbers: Bool = false) {
         self.transcriptSize = Self.clamp(transcriptSize)
         self.promptSize = Self.clamp(promptSize)
         self.promptFace = promptFace
+        self.promptLineNumbers = promptLineNumbers
     }
 
     /// A size held within the ones offered.
@@ -115,19 +118,22 @@ public struct AssistantText: Equatable, Sendable {
 }
 
 public extension Settings {
-    /// The assistant's text sizes and the prompt's face: the standard ones until Settings ▸ Assistant says otherwise.
+    /// The assistant's text sizes, the prompt's face and its line numbers: the standard ones, and no numbers, until
+    /// Settings ▸ Assistant says otherwise.
     var assistantText: AssistantText {
         get {
             let transcript = defaults.integer(forKey: "TranscriptTextSize")
             let prompt = defaults.integer(forKey: "PromptTextSize")
             return AssistantText(transcriptSize: transcript > 0 ? transcript : AssistantText.standardTranscript,
                                  promptSize: prompt > 0 ? prompt : AssistantText.standardPrompt,
-                                 promptFace: defaults.string(forKey: "PromptFace").flatMap(PromptFace.init(rawValue:)) ?? .monospaced)
+                                 promptFace: defaults.string(forKey: "PromptFace").flatMap(PromptFace.init(rawValue:)) ?? .monospaced,
+                                 promptLineNumbers: defaults.bool(forKey: "PromptLineNumbers"))
         }
         nonmutating set {
             defaults.set(newValue.transcriptSize, forKey: "TranscriptTextSize")
             defaults.set(newValue.promptSize, forKey: "PromptTextSize")
             defaults.set(newValue.promptFace.rawValue, forKey: "PromptFace")
+            defaults.set(newValue.promptLineNumbers, forKey: "PromptLineNumbers")
         }
     }
 }

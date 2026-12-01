@@ -26,8 +26,10 @@ public enum PromptKeys {
 
     /// An up or down arrow. Plain, it moves the caret and nothing else. With Option it walks the history wherever the
     /// caret is. With Command it keeps its own meaning, the start or end of the text, and walks the history only when
-    /// the caret is already there (`atBoundary`: collapsed at the edge the arrow points to).
-    public static func arrow(option: Bool, command: Bool, atBoundary: Bool) -> Arrow {
+    /// the caret is already there (`atBoundary`: collapsed at the edge the arrow points to). With Shift or Control it is
+    /// never the history: ⇧⌥ duplicates the line and ⇧⌘ selects to an end, as in Tug's prompt.
+    public static func arrow(option: Bool, command: Bool, atBoundary: Bool, shift: Bool = false, control: Bool = false) -> Arrow {
+        if shift || control { return .caret }
         if option { return .history }
         if command { return atBoundary ? .history : .caret }
         return .caret

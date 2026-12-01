@@ -144,7 +144,101 @@ final class ScriptViewTests: XCTestCase {
     }
 
     func testLineStartsCountACarriageReturnAndLineFeedAsOneBreak() {
-        XCTAssertEqual(UnderlingScriptLineRuler.lineStarts("a\r\nb\nc\rd" as NSString), [0, 3, 5, 7])
-        XCTAssertEqual(UnderlingScriptLineRuler.lineStarts("" as NSString), [0])
+        XCTAssertEqual(UnderlingLineRuler.lineStarts("a\r\nb\nc\rd" as NSString), [0, 3, 5, 7])
+        XCTAssertEqual(UnderlingLineRuler.lineStarts("" as NSString), [0])
+    }
+
+    /// A script view laid out with no window.
+    private func laidOut(_ text: String) throws -> (UnderlingScriptView, NSLayoutManager) {
+        let view = UnderlingScriptView()
+        view.text = text
+        let manager = try XCTUnwrap(view.textView.layoutManager)
+        manager.ensureLayout(for: try XCTUnwrap(view.textView.textContainer))
+        return (view, manager)
+    }
+
+    /// The height, in the text view's coordinates, of the middle of the row holding a character.
+    private func middle(of character: Int, in view: UnderlingScriptView, _ manager: NSLayoutManager) -> CGFloat {
+        let glyph = manager.glyphIndexForCharacter(at: character)
+        return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).midY + view.textView.textContainerOrigin.y
+    }
+
+    func testTheRulerFindsTheLineUnderAPointAWrappedLineOneLine() throws {
+        let long = String(repeating: "word ", count: 80)
+        let text = "one\n" + long + "\nthree"
+        let (view, manager) = try laidOut(text)
+        let ruler = view.ruler
+        let lastOfLong = 4 + (long as NSString).length - 1
+        // The long line wraps: its last character is on a lower row than its first, and both rows are line 2's.
+        XCTAssertGreaterThan(middle(of: lastOfLong, in: view, manager), middle(of: 4, in: view, manager))
+        XCTAssertEqual(ruler.line(atY: middle(of: 0, in: view, manager)), 0)
+        XCTAssertEqual(ruler.line(atY: middle(of: 4, in: view, manager)), 1)
+        XCTAssertEqual(ruler.line(atY: middle(of: lastOfLong, in: view, manager)), 1)
+        XCTAssertEqual(ruler.line(atY: middle(of: (text as NSString).length - 1, in: view, manager)), 2)
+        // Above the text is its first line; below it, its last.
+        XCTAssertEqual(ruler.line(atY: -50), 0)
+        XCTAssertEqual(ruler.line(atY: 10_000), 2)
+        // A final break's empty line is the last line.
+        let (ended, _) = try laidOut("a\nb\n")
+        XCTAssertEqual(ended.ruler.line(atY: 10_000), 2)
+    }
+
+    func testTheRulerSelectsWholeLinesByPressDragAndShiftClick() throws {
+        let long = String(repeating: "word ", count: 80)
+        let text = "one\n" + long + "\nthree\nfour"
+        let (view, _) = try laidOut(text)
+        let ruler = view.ruler
+        let string = text as NSString
+        let three = string.range(of: "three").location
+        let four = string.range(of: "four").location
+        // A press: the line with its break; the last line to the text's end.
+        XCTAssertEqual(ruler.pressed(1, shift: false).selection, NSRange(location: 4, length: three - 4))
+        XCTAssertEqual(ruler.pressed(3, shift: false).selection, NSRange(location: four, length: string.length - four))
+        // A drag, down and up.
+        XCTAssertEqual(ruler.dragged(from: 0, to: 2), NSRange(location: 0, length: four))
+        XCTAssertEqual(ruler.dragged(from: 3, to: 1), NSRange(location: 4, length: string.length - 4))
+        // Shift-click from a selection of line 2: down to line 4, then up to line 1 from its far end.
+        view.textView.setSelectedRange(NSRange(location: 4, length: three - 4))
+        let down = ruler.pressed(3, shift: true)
+        XCTAssertEqual(down.anchor, 1)
+        XCTAssertEqual(down.selection, NSRange(location: 4, length: string.length - 4))
+        let up = ruler.pressed(0, shift: true)
+        XCTAssertEqual(up.anchor, 1)
+        XCTAssertEqual(up.selection, NSRange(location: 0, length: three))
+    }
+
+    func testTheScriptAppliesTabAndTheLineKeysAsTyping() throws {
+        let (view, window) = shown("one\ntwo\nthree")
+        defer { window.close() }
+        let text = view.textView
+        var heard: [String] = []
+        view.onChange = { heard.append($0) }
+        // Tab at a caret goes to the next stop by the view's tabs; Shift-Tab takes it back.
+        text.tabs = UnderlingLineEditing.Tabs(soft: true, width: 2)
+        text.setSelectedRange(NSRange(location: 5, length: 0))
+        text.insertTab(nil)
+        XCTAssertEqual(text.string, "one\nt wo\nthree")
+        text.insertBacktab(nil)
+        XCTAssertEqual(text.string, "one\nt wo\nthree", "outdent moves only leading space")
+        // A key routed as the keymap names it: ⌥↓ moves the line, and the host hears each change once.
+        let optionDown = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.option, .numericPad, .function],
+                                                        timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                        characters: "\u{F701}", charactersIgnoringModifiers: "\u{F701}",
+                                                        isARepeat: false, keyCode: 125))
+        XCTAssertEqual(text.lineCommand(optionDown), .moveDown)
+        text.keyDown(with: optionDown)
+        XCTAssertEqual(text.string, "one\nthree\nt wo")
+        XCTAssertEqual(text.selectedRange(), NSRange(location: 12, length: 0))
+        XCTAssertTrue(text.perform(.deleteLine))
+        XCTAssertEqual(text.string, "one\nthree")
+        XCTAssertEqual(heard, ["one\nt wo\nthree", "one\nthree\nt wo", "one\nthree"])
+        // A move at the text's edge changes nothing and says nothing.
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        XCTAssertTrue(text.perform(.moveUp))
+        XCTAssertEqual(heard.count, 3)
+        // Not editable: the keys are left to the text view.
+        text.isEditable = false
+        XCTAssertFalse(text.perform(.duplicateDown))
+        XCTAssertEqual(text.string, "one\nthree")
     }
 }
