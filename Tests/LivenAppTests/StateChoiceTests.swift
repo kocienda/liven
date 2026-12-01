@@ -102,6 +102,22 @@ final class StateChoiceTests: XCTestCase {
         XCTAssertFalse(StateChoice.live(drawn: false, script: false))
     }
 
+    func testTheStoryboardIsOfferedForABreakdownOnly() {
+        XCTAssertTrue(StateChoice.storyboarded(isCastMember: false, breakdown: true))
+        XCTAssertFalse(StateChoice.storyboarded(isCastMember: false, breakdown: false))
+        XCTAssertFalse(StateChoice.storyboarded(isCastMember: true, breakdown: true))
+        XCTAssertFalse(StateChoice.storyboarded(isCastMember: true, breakdown: false))
+    }
+
+    func testTheStoryboardIsAWindowPartAfterTheScriptOnFive() {
+        XCTAssertEqual(WindowPart.storyboard.title, "Storyboard")
+        XCTAssertEqual(WindowPart.storyboard.key, "5")
+        XCTAssertEqual(WindowPart.allCases.map(\.title), ["Stage", "Script", "Storyboard", "Control Panel", "Cast", "Breakdown",
+                                                           "Score", "Property Inspector", "Library Palette"])
+        let keys = WindowPart.allCases.map(\.key).filter { !$0.isEmpty }
+        XCTAssertEqual(Set(keys).count, keys.count, "no two parts share a key")
+    }
+
     func testTheStageShowsTheChosenStateOnlyWhereTheSectionTakesAChoice() {
         XCTAssertEqual(StateChoice.shown("focus", offered: true, live: true), "focus")
         XCTAssertNil(StateChoice.shown("focus", offered: true, live: false), "under the Script the tint goes")

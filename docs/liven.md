@@ -2731,6 +2731,7 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 | `side` | a split's own half, over `[breakdown].side` |
 | `scrim` | an overlay's own scrim, merged over `[breakdown].scrim` key by key |
 | `corner`, `inset`, `window` | a pip's own window, each over the `[breakdown]` key of its name |
+| `board` | the frame its board shows on the Storyboard: a marker's name, as `board = "hundred"`, or seconds in the shot's own time, as `board = 1.5` ("A shot's board", below) |
 | `shape`, `group` | its things: `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, written as a scene's own are |
 
 #### The six kinds
@@ -2770,11 +2771,27 @@ It is refused, naming the shot and what it found:
 - a `side` on a shot that is not a split, a `scrim` on one that is not an overlay, a `corner`, `inset` or `window` on one that is not a pip, and things on a camera or footage shot;
 - an `inset` outside 0.1 to 0.5, and a `side`, `corner` or `window` that is none of its words;
 - a shot's name that is also a `[beats]` name, and `cut` as a `[beats]` name;
+- a `board` on a camera or footage shot, a `board` that is neither a marker's name nor seconds from 0, and seconds past the shot's length;
 - an unknown key in either table, and `[breakdown]` with no `[shot]` table.
 
 #### The camera's cards
 
 Where the speaker will be, a still or a render with `--cards` draws a card in place of the transparent frame: the style's second ground (else its ground) with a rule inset from its edges, the shot's number and name, its first words in quotes and its length. A camera shot has its card over the whole frame, a split on the speaker's half, an overlay under its scrim and its things, and a pip in its window, over the picture, clipped to the window and outlined. A footage shot's card reads Footage with its note. It is off by default, so a shot's picture is written clean; the app turns it on where the video is watched.
+
+#### A shot's board
+
+A storyboard shows each shot as one board, a picture of it at one frame, the board frame. By default Liven chooses it: the fullest frame of the shot, not its last, the moment the last of its things has landed (flown in, appeared, typed or drawn) provided nothing has yet started to leave; else the frame just before the first thing leaves; else the shot's last frame. A camera or footage shot's board is its card, the same on every frame, so it is its first.
+
+`board` chooses the frame instead. A marker's name pins it to that marker, so the board follows the words when the take is retimed; `cut` is the shot's end. Seconds pin it in the shot's own time, from 0 to its length. Either way the board is the first frame at or after that moment.
+
+```toml
+[shot.numbers]
+kind = "split"
+cue = "three numbers tell"
+board = "six"        # the moment the third number lands
+```
+
+A camera or footage shot takes no `board`, since its board is its card, and seconds past the shot's length are refused. A name that is no marker inside the shot is a note, not a refusal: `liven check` says so, and the board shows the frame Liven chooses, as if no `board` were written. `board` changes nothing a scene draws: it is read only by the storyboard.
 
 #### The commands
 
@@ -2782,9 +2799,12 @@ Where the speaker will be, a still or a render with `--cards` draws a card in pl
 swift run liven transcribe Examples/breakdown.liven
 swift run liven breakdown Examples/breakdown.liven
 swift run liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakdown.png
+swift run liven storyboard Examples/breakdown.liven --out /tmp/breakdown.storyboard.png
 ```
 
 `liven breakdown <scene>` loads the scene as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Its first line says how many shots, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a scene with no shots. `liven check` carries one line of the same, the shots counted by kind.
+
+`liven storyboard <scene>` draws the breakdown as one picture of boards, one a shot in reading order, every board the same size whatever its shot's length, on a gray sheet under a head that names the file, the count of shots and the video's length. Each board is its head (number, kind and name), its picture (the scene at its board frame with the camera's cards on, or a broken shot's reason in the picture's place), its length bar drawn against the longest shot's, with a tick at each marker inside the shot, the pin where the board frame stands, hollow where Liven chose it and solid where `board` pins it, and the length at its right end, and its caption, the shot's note and then the words spoken across it. The scene is read leniently, as the app reads it, so a shot whose cue lands on no word still has its board. It writes `<scene>.storyboard.png` beside the scene unless `--out` says where, prints a `note:` for each `board` that names no marker inside its shot, and takes the load options `render` does: `--style`, `--styles`, `--library`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. It fails for a scene with no shots.
 
 #### Exporting the shots for an editor
 
@@ -3958,7 +3978,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and the arrangement is kept for every window.
 - **The Window menu.** Above the open windows it lists the parts of a
   scene's window by Director's names: Stage (⌘1), Control Panel (⌘2), Cast
-  (⌘3), Score (⌘4), Property Inspector and Library Palette. Liven holds them
+  (⌘3), Score (⌘4), Storyboard (⌘5), Property Inspector and Library Palette.
+  Storyboard is offered only for a breakdown. Liven holds them
   all in one window, so each brings that window forward and shows its part
   there: the Stage takes the keys, the Control Panel shows the toolbar, Cast
   chooses the sidebar's Cast tab, Score expands the Score, Property
@@ -5050,6 +5071,52 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   The loop happens in one window: the script is written in the Script,
   the shots are made and moved there and in the tab, drawn on the Stage,
   and played against the words, without leaving the scene.
+- **The Storyboard.** For a breakdown, the Editor Header's switch reads
+  Stage | Script | Storyboard, and Window, "Storyboard" (⌘5), shows the
+  breakdown's shots in the Stage's place as an even grid of boards, one a
+  shot in reading order, as `liven storyboard` draws them ("A shot's
+  board"): its head with its number, kind, name and stage, its picture at
+  its board frame with the camera's cards on, its length bar with a tick
+  at each marker and the pin, and its caption, the note over the words
+  spoken. Every board is the same size, the row filling the pane's width;
+  the slider at the pane's foot sets the size, which is kept for every
+  window. The pictures are drawn off the main thread, and a change to the
+  scene draws again only the boards it moved. A broken shot's board says
+  why in its picture's place. A board whose `board` names no marker inside
+  its shot draws its pin hollow, as Liven's own choice is.
+
+  A click on a board selects its shot everywhere, in the Breakdown tab and
+  on the Score, and puts the playhead on its start; the board of the shot
+  the playhead is in carries a hairline on its bar at the playhead. A
+  double-click on the picture opens the Stage there. The arrows move the
+  selection, left and right a board, up and down a row, and Space plays
+  the selected shot alone, stopping at its end, or looping it while Loop
+  is on, as Play Shot Only does.
+
+  The pointer across a picture scrubs it: the board shows the shot at that
+  point, its left edge the shot's first frame and its right its last. The
+  playhead does not move, and the board's own frame comes back when the
+  pointer leaves. The gestures that edit are each one undo step:
+
+  - **Pin the board frame.** A click or a drag on the length bar writes the
+    shot's `board`, seconds in its own time cut down to hundredths, or a
+    marker's name where the point is within 6 points of the marker's
+    tick, so the board follows the marker. A click on the pin chooses it,
+    and Delete, or Remove Board Frame in the board's menu, takes the
+    `board` out, back to the frame Liven chooses. Score, "Set Board Frame
+    at Playhead" writes the frame the playhead is on into the shot it is
+    in, a marker's name where one falls within half a frame; it is refused
+    outside a shot and for a camera or footage shot, whose board is its card.
+  - **Note.** A double-click on the caption's note edits it in place;
+    Return or a click away writes it, and Escape keeps the old one.
+  - **Split.** Between two words of the caption a cut mark stands under
+    the pointer, and a click there splits the shot before the second
+    word, as Split at Playhead does. A `board` in seconds past the cut goes
+    with the new shot, at its place in the new shot's time; a marker's
+    name stays where it is.
+  - **Move.** A board dragged by its head or picture and dropped between
+    two others takes its shot there, past as many places as it crosses,
+    and each place keeps its start, as Move Shot Up and Down do.
 - **The Script.** Window, "Script" (⌘0), shows the scene's script in the
   Stage's place, and "Stage" (⌘1), or the Editor Header's switch, brings the Stage back. It is the file
   `[narration].script` names, plain markdown, styled as it is typed with
@@ -5195,6 +5262,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and Cancel, which removes everything it wrote. It ends in the engine's
   report, the same lines the command prints, with Show in Finder. The menu
   item is enabled only for a breakdown.
+- **Export Storyboard.** File, "Export Storyboard…" saves a breakdown's
+  storyboard as one PNG, the picture `liven storyboard` writes, offered as
+  `<scene>.storyboard.png`. It exports the scene as edited, with the
+  styles, library and bindings the window draws with, and refuses a scene
+  with no shots and one with a broken shot, with that shot's reason.
 - **The assistant.** The sidebar's Message tab is the transcript, a
   status bar and the prompt entry, top to bottom, drawn by Underling
   (`Sources/Underling/`), the foundational framework the app is built on,

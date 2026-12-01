@@ -63,6 +63,34 @@ public enum BreakdownEditing {
         })
     }
 
+    /// Set Board Frame and Remove Board Frame: the shot's `board`, the frame its board shows, written as a marker's
+    /// name or as seconds in the shot's own time to two places; nil takes the key out, and the board shows the frame
+    /// Liven chooses. A camera shot's board is its card, so it has none to set.
+    public static func setBoard(_ board: Breakdown.Board?, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard has(shot, in: file) else { return .failure(missing(shot)) }
+        let at = address(shot)
+        if board != nil, file.value(at: at + "kind") as? String == Breakdown.Kind.camera.rawValue {
+            return .failure(Placing.Refusal(message: "`\(shot)` is a camera shot, whose board is its card: it has no frame to set"))
+        }
+        switch board {
+        case .seconds(let x)? where !x.isFinite || x < 0:
+            return .failure(Placing.Refusal(message: "A board frame is seconds in the shot's own time, from 0"))
+        case .marker(let name)? where name.isEmpty:
+            return .failure(Placing.Refusal(message: "A board frame at a marker names the marker"))
+        default: break
+        }
+        guard board != nil || file.value(at: at + "board") != nil else {
+            return .failure(Placing.Refusal(message: "`\(shot)` shows the frame Liven chooses already"))
+        }
+        return .success(Edit(board == nil ? "Remove Board Frame" : "Set Board Frame", needs: [at]) { file in
+            switch board {
+            case .marker(let name)?: try file.set(name, at: at + "board")
+            case .seconds(let x)?: try file.set(Placing.hundredths(x), at: at + "board")
+            case nil: try file.remove(at: at + "board")
+            }
+        })
+    }
+
     /// Shot Side: a split's half, written only where it is not the one `[breakdown]` gives every split.
     public static func setSide(_ side: Breakdown.Side, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
@@ -301,8 +329,11 @@ public enum BreakdownEditing {
     }
 
     /// Split Shot: a new shot after `shot`, of its kind, cued on word `word` of the lane and holding nothing; the
-    /// shot's things stay in its first half. Answers with the name to select.
-    public static func split(_ shot: String, atWord word: Int, lane: NarrationLane, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+    /// shot's things stay in its first half. Its `board` stays with it, but for a board at seconds at or past the cut
+    /// in a shot starting at `start`, which goes with the half it shows, rebased to the new shot's own time; a board at
+    /// a marker stays as written, since a marker past the cut is only a note. Answers with the name to select.
+    public static func split(_ shot: String, atWord word: Int, lane: NarrationLane, start: Double? = nil,
+                             in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
         guard lane.words.indices.contains(word) else { return .failure(Placing.Refusal(message: "There is no word there")) }
         guard let quote = lane.quote(of: word) else {
@@ -313,8 +344,14 @@ public enum BreakdownEditing {
         var pairs: [(String, Any)] = [("kind", kind), ("cue", quote.cue)]
         if let on = quote.on { pairs.append(("on", on)) }
         if let nth = quote.nth { pairs.append(("nth", nth)) }
+        let board = Placing.number(file.value(at: address(shot) + "board"))
+        let cut = start.map { lane.words[word].start - $0 }
+        var carried: Double?
+        if let x = board, let cut, x >= cut - 1e-9 { carried = StoryboardPin.written(x - cut, length: .greatestFiniteMagnitude / 1000) }
+        if let carried { pairs.append(("board", Placing.hundredths(carried))) }
         let edit = Edit("Split Shot", needs: [address(shot)]) { file in
             try file.insertTable(address(name), pairs: pairs, after: address(shot))
+            if carried != nil { try file.remove(at: address(shot) + "board") }
         }
         return .success((edit, name))
     }
@@ -345,6 +382,24 @@ public enum BreakdownEditing {
             for shot in up ? moving : moving.reversed() {
                 let now = names(in: file)
                 guard let i = now.firstIndex(of: shot), now.indices.contains(i + (up ? -1 : 1)) else { continue }
+                try exchange(shot, with: now[i + (up ? -1 : 1)], before: up, in: &file)
+            }
+        })
+    }
+
+    /// Move Shot: a shot taken to place `place` among the shots, from 0, past each shot between in turn as Move Shot
+    /// Up and Down take it past one, so every place keeps its start; one undo step however far it goes. Refused
+    /// where it stands there already.
+    public static func move(_ shot: String, to place: Int, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        let order = names(in: file)
+        guard let from = order.firstIndex(of: shot) else { return .failure(missing(shot)) }
+        let to = min(max(place, 0), order.count - 1)
+        guard to != from else { return .failure(Placing.Refusal(message: "`\(shot)` stands there already")) }
+        return .success(Edit("Move Shot", needs: [address(shot)]) { file in
+            let up = to < from
+            for _ in 0..<abs(to - from) {
+                let now = names(in: file)
+                guard let i = now.firstIndex(of: shot), now.indices.contains(i + (up ? -1 : 1)) else { break }
                 try exchange(shot, with: now[i + (up ? -1 : 1)], before: up, in: &file)
             }
         })

@@ -428,4 +428,103 @@ final class BreakdownEditingTests: XCTestCase {
         XCTAssertEqual(run.keys(at: "shot"), ["hello", "open", "back", "numbers", "quiet", "close"])
         XCTAssertEqual(then.shots.dropLast().map(\.start), before.shots.dropLast().map(\.start))
     }
+
+    func testADropTakesAShotAcrossSeveralPlacesInOneStep() throws {
+        let before = try breakdown()
+        let (changed, after, step) = try made(try BreakdownEditing.move("numbers", to: 5, in: try file).get())
+        XCTAssertEqual(step.name, "Move Shot")
+        XCTAssertEqual(changed.keys(at: "shot"), ["open", "hello", "quiet", "back", "close", "numbers"])
+        // Every place keeps its start, as Move Shot Down taken three times would leave it.
+        XCTAssertEqual(after.shots.map(\.start), before.shots.map(\.start))
+        XCTAssertEqual(after.shots[5].kind, .split)
+        XCTAssertEqual(shot("numbers", in: changed)["length"] as? Int, 3)
+        // And back to its place.
+        let (back, _, _) = try made(try BreakdownEditing.move("numbers", to: 2, in: try file).get())
+        XCTAssertEqual(back.keys(at: "shot"), ["open", "hello", "numbers", "quiet", "back", "close"])
+        XCTAssertEqual(try breakdown().shots.map(\.start), before.shots.map(\.start))
+        XCTAssertEqual(message(BreakdownEditing.move("numbers", to: 2, in: try file)), "`numbers` stands there already")
+        XCTAssertEqual(message(BreakdownEditing.move("gone", to: 2, in: try file)), "The file has no shot `gone`")
+    }
+
+    // MARK: the board frame
+
+    private func board(_ name: String) throws -> Storyboard.Board {
+        try XCTUnwrap(try XCTUnwrap(try loadDrawing(scene: scene).storyboard).boards.first { $0.name == name })
+    }
+
+    func testABoardFrameIsSetAtSecondsAtAMarkerAndTakenOut() throws {
+        let worked = try board("numbers")
+        XCTAssertEqual(worked.pin, .worked)
+
+        // Seconds in the shot's own time, one undo step back to the file as it was.
+        let (seconds, _, set) = try made(try BreakdownEditing.setBoard(.seconds(1.25), of: "numbers", in: try file).get())
+        XCTAssertEqual(set.name, "Set Board Frame")
+        XCTAssertEqual(shot("numbers", in: seconds)["board"] as? Double, 1.25)
+        var pinned = try board("numbers")
+        XCTAssertEqual(pinned.pin, .pinned)
+        XCTAssertEqual(try XCTUnwrap(pinned.ownTime), 1.25, accuracy: 0.5 / 30 + 1e-9)
+
+        // A marker's name, over the seconds: the board stands on the marker.
+        let (marker, _, _) = try made(try BreakdownEditing.setBoard(.marker("forty"), of: "numbers", in: try file).get())
+        XCTAssertEqual(shot("numbers", in: marker)["board"] as? String, "forty")
+        pinned = try board("numbers")
+        XCTAssertEqual(pinned.pin, .pinned)
+        let forty = try XCTUnwrap(pinned.markers.first { $0.name == "forty" })
+        XCTAssertEqual(try XCTUnwrap(pinned.ownTime), forty.time, accuracy: 1 / 30.0)
+
+        // Taken out, the default comes back; taking it out again is refused.
+        let (removed, _, remove) = try made(try BreakdownEditing.setBoard(nil, of: "numbers", in: try file).get())
+        XCTAssertEqual(remove.name, "Remove Board Frame")
+        XCTAssertNil(shot("numbers", in: removed)["board"])
+        XCTAssertEqual(try board("numbers"), worked)
+        XCTAssertEqual(message(BreakdownEditing.setBoard(nil, of: "numbers", in: try file)), "`numbers` shows the frame Liven chooses already")
+
+        // A camera shot's board is its card, and a time before the shot's start is none.
+        XCTAssertEqual(message(BreakdownEditing.setBoard(.seconds(1), of: "hello", in: try file)),
+                       "`hello` is a camera shot, whose board is its card: it has no frame to set")
+        XCTAssertEqual(message(BreakdownEditing.setBoard(.seconds(-1), of: "numbers", in: try file)),
+                       "A board frame is seconds in the shot's own time, from 0")
+        XCTAssertEqual(message(BreakdownEditing.setBoard(.seconds(1), of: "gone", in: try file)), "The file has no shot `gone`")
+    }
+
+    func testABoardFrameTravelsWithItsShotThroughAMoveAndARename() throws {
+        try made(try BreakdownEditing.setBoard(.marker("six"), of: "numbers", in: try file).get())
+        let (renamed, _, _) = try made(try BreakdownEditing.rename("numbers", to: "digits", in: try file).get().edit)
+        XCTAssertEqual(shot("digits", in: renamed)["board"] as? String, "six")
+        XCTAssertEqual(try board("digits").pin, .pinned)
+        // Moved, the key goes with the shot's table and not with the place, which keeps only its start.
+        let (moved, _, _) = try made(try BreakdownEditing.move(["digits"], by: 1, in: try file).get())
+        XCTAssertEqual(shot("digits", in: moved)["board"] as? String, "six")
+        XCTAssertNil(shot("quiet", in: moved)["board"])
+    }
+
+    func testASplitKeepsABoardFrameWithTheHalfItShows() throws {
+        let lane = try lane()
+        let numbers = try breakdown().shots[2]
+        let inside = lane.words.indices.filter { lane.words[$0].start >= numbers.start - 1e-9 && lane.words[$0].start < numbers.end - 1e-9 }
+
+        // Before the cut, the board stays with the first half as written.
+        try made(try BreakdownEditing.setBoard(.seconds(0.5), of: "numbers", in: try file).get())
+        let (kept, _, _) = try made(try BreakdownEditing.split("numbers", atWord: inside[4], lane: lane, start: numbers.start, in: try file).get().edit)
+        XCTAssertEqual(shot("numbers", in: kept)["board"] as? Double, 0.5)
+        XCTAssertNil(shot("shot1", in: kept)["board"])
+        XCTAssertEqual(try board("numbers").pin, .pinned)
+    }
+
+    func testASplitCarriesABoardFramePastTheCutToTheNewShot() throws {
+        let lane = try lane()
+        let numbers = try breakdown().shots[2]
+        let inside = lane.words.indices.filter { lane.words[$0].start >= numbers.start - 1e-9 && lane.words[$0].start < numbers.end - 1e-9 }
+        let cut = lane.words[inside[4]].start - numbers.start
+        let past = ((cut + 0.5) * 100).rounded(.down) / 100
+
+        // Past the cut, the board goes with the second half, in its own time, and the scene still reads.
+        try made(try BreakdownEditing.setBoard(.seconds(past), of: "numbers", in: try file).get())
+        let (carried, after, _) = try made(try BreakdownEditing.split("numbers", atWord: inside[4], lane: lane, start: numbers.start, in: try file).get().edit)
+        XCTAssertNil(shot("numbers", in: carried)["board"])
+        XCTAssertEqual(try XCTUnwrap(Placing.number(shot("shot1", in: carried)["board"])), past - cut, accuracy: 0.006)
+        XCTAssertEqual(after.shots[3].name, "shot1")
+        XCTAssertEqual(try board("shot1").pin, .pinned)
+        XCTAssertEqual(try board("numbers").pin, .worked)
+    }
 }

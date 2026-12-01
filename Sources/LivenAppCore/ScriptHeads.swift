@@ -55,7 +55,7 @@ public enum ScriptHeads {
         if word == shot.words?.first {
             return .failure(Placing.Refusal(message: "`\(shot.name)` starts on that word already"))
         }
-        return BreakdownEditing.split(shot.name, atWord: word, lane: lane, in: file)
+        return BreakdownEditing.split(shot.name, atWord: word, lane: lane, start: shot.start, in: file)
     }
 
     /// A shot's head dropped on a character of the script: the shot cued on the word that character stands for.

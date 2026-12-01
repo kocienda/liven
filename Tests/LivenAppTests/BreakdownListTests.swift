@@ -206,6 +206,21 @@ final class BreakdownListTests: XCTestCase {
         for (a, b) in zip(ranges, ranges.dropFirst()) { XCTAssertEqual(a.upperBound + 1, b.lowerBound) }
     }
 
+    func testAChosenShotsFramesAreTheOnesTheEngineDrawsAsIt() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let breakdown = try XCTUnwrap(drawing.breakdown)
+        let timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
+        for (i, shot) in breakdown.shots.enumerated() {
+            let range = ShotFrames.range(of: i, in: drawing, timeline: timeline)
+            // The frame a chosen shot puts the playhead on, and every frame Play Shot Only plays, is drawn as that
+            // shot, and the Breakdown tab and the Storyboard mark that shot as the one the playhead is in.
+            for f in [range.lowerBound, range.upperBound] {
+                XCTAssertEqual(breakdown.shot(at: timeline.time(of: f)), i, "\(shot.name) frame \(f)")
+            }
+            XCTAssertEqual(range.lowerBound, try XCTUnwrap(drawing.shotFrames)[i].lowerBound)
+        }
+    }
+
     func testTheTabsAWindowShows() {
         XCTAssertEqual(SidebarTab.allCases.map(\.rawValue), [0, 1, 2])
         XCTAssertEqual(SidebarTab.allCases.map(\.title), ["Message", "Cast", "Breakdown"])
@@ -217,6 +232,6 @@ final class BreakdownListTests: XCTestCase {
         XCTAssertEqual(SidebarTab.cast.shown(castMember: true), .cast)
         XCTAssertEqual(WindowPart.breakdown.title, "Breakdown")
         XCTAssertEqual(WindowPart.breakdown.key, "")
-        XCTAssertEqual(WindowPart.allCases.map(\.key), ["1", "0", "2", "3", "", "4", "", ""])
+        XCTAssertEqual(WindowPart.allCases.map(\.key), ["1", "0", "5", "2", "3", "", "4", "", ""])
     }
 }

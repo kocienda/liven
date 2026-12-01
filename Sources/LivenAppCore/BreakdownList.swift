@@ -157,4 +157,18 @@ public enum ShotFrames {
     public static func first(of shot: Breakdown.Shot, in timeline: Timeline) -> Int {
         range(of: shot, in: timeline).lowerBound
     }
+
+    /// The frames shot `index` of a drawing runs for, as the engine draws it: its range of `Drawing.shotFrames`,
+    /// every frame of which is drawn as that shot, so the playhead a chosen shot puts down and Play Shot Only stay
+    /// inside it. A shot too short for a frame of its own, or a drawing that gives no ranges, falls back to the
+    /// frames its stretch spans.
+    public static func range(of index: Int, in drawing: Drawing, timeline: Timeline) -> ClosedRange<Int> {
+        if let frames = drawing.shotFrames, frames.indices.contains(index), !frames[index].isEmpty {
+            let r = frames[index]
+            let first = timeline.clamp(r.lowerBound)
+            return first...max(first, timeline.clamp(r.upperBound - 1))
+        }
+        guard let shots = drawing.breakdown?.shots, shots.indices.contains(index) else { return timeline.clamp(0)...timeline.clamp(0) }
+        return range(of: shots[index], in: timeline)
+    }
 }

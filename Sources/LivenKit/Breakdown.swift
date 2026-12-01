@@ -74,8 +74,17 @@ public struct Breakdown: Equatable, Sendable {
         /// Why its cue lands on no word, for a shot read leniently whose words are gone: it stands where the next
         /// shot that times starts, holding no time, until it is cued again. Nil for a shot that times.
         public var broken: String?
+        /// The frame its board shows, as its `board` key writes it; nil for the default the Storyboard works out.
+        public var board: Board?
         /// Where the file writes it: `shot.<name>`.
         public var address: SceneFile.Address
+    }
+
+    /// A shot's `board`: the frame its board shows, at a marker by name, so it follows the marker when the take is
+    /// retimed, or at seconds in the shot's own time. One value a shot; the key is named so it can grow into a list.
+    public enum Board: Equatable, Sendable {
+        case marker(String)
+        case seconds(Double)
     }
 
     public var shoot: Shoot
@@ -164,7 +173,7 @@ public struct Breakdown: Equatable, Sendable {
 
     /// The keys of `[breakdown]`, and of a `[shot.<name>]` table.
     static let breakdownKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
-    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group"]
+    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "board"]
     /// The keys of a `pip`'s window.
     static let windowKeys = ["corner", "inset", "window"]
 
@@ -262,7 +271,8 @@ public struct Breakdown: Equatable, Sendable {
                 }
             }
             let holds = try checkThings(s)
-            out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, pip: shotPiP, given: given, cued: !cueKeys.isEmpty, holds: holds, address: SceneFile.Address([.key("shot"), .key(name)])))
+            let board = try readBoard(s, kind: kind)
+            out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, pip: shotPiP, given: given, cued: !cueKeys.isEmpty, holds: holds, board: board, address: SceneFile.Address([.key("shot"), .key(name)])))
         }
         return Breakdown(shoot: shoot, side: side, scrim: scrim, pip: pip, about: about, shots: out)
     }
@@ -366,6 +376,12 @@ public struct Breakdown: Equatable, Sendable {
         }
         if shots[last].end <= shots[last].start {
             throw LivenError("`shot.\(shots[last].name)` has no words after it and no `length`: give it a `length`, or write `end`")
+        }
+        // A board at seconds stands inside its shot; a broken shot holds no time, and its board waits with it.
+        for s in shots where s.broken == nil {
+            if case .seconds(let x)? = s.board, x > s.length {
+                throw LivenError("`shot.\(s.name).board` is \(NarrationWords.time(x)), past the shot's end at \(NarrationWords.time(s.length)): it is seconds in the shot's own time, from 0 to its length")
+            }
         }
         for i in shots.indices where i > last {
             shots[i].start = shots[last].end
@@ -636,6 +652,29 @@ public struct Breakdown: Equatable, Sendable {
         }
         if let w = try choice(table, "window", Window.self) { out.window = w }
         return out
+    }
+
+    /// A shot's `board`, nil where it writes none: a marker's name, or seconds in the shot's own time from 0, which
+    /// `time` holds to the shot's length once it is known. A camera or footage shot's board is its card, so it has none.
+    static func readBoard(_ s: Table, kind: Kind) throws -> Board? {
+        guard let v = s.values["board"] else { return nil }
+        if !kind.drawn {
+            throw LivenError("\(s.here("board")) is in a \(kind.rawValue) shot, whose board is its card: leave it out")
+        }
+        if let name = v as? String {
+            let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_-"))
+            guard !name.isEmpty, name.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
+                throw LivenError("\(s.here("board")) is \"\(name)\", which is not a marker's name: write a marker's name, as `board = \"hundred\"`, or seconds in the shot's own time, as `board = 1.5`")
+            }
+            return .marker(name)
+        }
+        guard let x = Table.double(v) else {
+            throw LivenError("\(s.here("board")) is \(BingoValues.shown(v)): it is a marker's name, as `board = \"hundred\"`, or seconds in the shot's own time, as `board = 1.5`")
+        }
+        guard x >= 0, x.isFinite else {
+            throw LivenError("\(s.here("board")) is \(BingoValues.shown(v)): it is seconds in the shot's own time, from 0 to its length")
+        }
+        return .seconds(x)
     }
 
     /// The `scrim` of `table` merged over `base` key by key, or `base` where it writes none.

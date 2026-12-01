@@ -2680,6 +2680,10 @@ public final class Scene: Drawing {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")
             out += namingNotes.map { "  " + $0 }
         }
+        if let notes = storyboard?.notes, !notes.isEmpty {
+            out.append("note: boards whose `board` names no marker inside their shot, each drawn at the frame Liven chooses (the scene draws as it is):")
+            out += notes.map { "  " + $0 }
+        }
         if let note = env.style.missingNote { out.append(note) }
         if let fontNote { out.append(fontNote) }
         if let narration = env.narration, narration.estimated {

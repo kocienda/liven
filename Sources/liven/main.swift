@@ -28,6 +28,10 @@
 //                                             ProRes 4444 unless --codec says, the shot list as shots.md and
 //                                             shots.json, and animatic.mp4, the whole video with the camera's cards
 //                                             and a slate before every shot; then what it wrote and left out
+//     liven storyboard <scene> [--out <png>]  a breakdown as one picture of boards, one a shot: each its head, the
+//                                             scene drawn at its board frame with the camera's cards, its length bar
+//                                             with its markers and pin, and its words and note; beside the scene as
+//                                             `<scene>.storyboard.png` unless --out says
 //     liven shapes                            the vocabulary
 //     liven curves                            the curves an act's `ease` can name
 //     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or cast member
@@ -147,6 +151,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven export-shots <scene> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven storyboard <scene> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven shapes
        liven curves
        liven bingo
@@ -295,7 +300,7 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "export-shots", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots", "breakdown"].contains(command),
+guard ["render", "still", "check", "export", "export-shots", "storyboard", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots", "breakdown"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
@@ -486,6 +491,34 @@ func seconds(_ option: String) -> Double? {
     guard let text = options[option]?.last else { return nil }
     guard let d = Double(text) else { fail("\(option) is a number of seconds, not `\(text)`", code: 2) }
     return d
+}
+
+// `storyboard` draws a breakdown as one picture of boards, read leniently as the Stage reads it so a broken shot's
+// board says why, with the camera's cards on so a camera shot's board is its card.
+if command == "storyboard" {
+    let allowed = ["--out", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
+    if let one = options.keys.sorted().first(where: { !allowed.contains($0) }) {
+        fail("\(one) is not for storyboard: it draws each shot at its board frame and says its own times", code: 2)
+    }
+    let scene = URL(fileURLWithPath: positional[0])
+    let out = options["--out"]?.last.map { URL(fileURLWithPath: $0) }
+        ?? scene.deletingPathExtension().appendingPathExtension("storyboard.png")
+    do {
+        var bindings = Bindings()
+        if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+        let drawing = try loadDrawing(scene: scene, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: true, cards: true)
+        guard let storyboard = drawing.storyboard else {
+            fail("`\(positional[0])` has no breakdown, so no storyboard: add `[shot.<name>]` tables")
+        }
+        let n = storyboard.boards.count
+        let sheet = try drawing.storyboardSheet(title: StoryboardSheet.title(file: scene.lastPathComponent, storyboard: storyboard, until: drawing.until))
+        try writePNG(sheet, to: out)
+        for note in storyboard.notes { complain("note: " + note) }
+        print("\(out.path): \(n) board\(n == 1 ? "" : "s"), \(sheet.width) × \(sheet.height) px")
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
 }
 
 // `bingo --eval` works one formula out and prints its value, and draws nothing: with `--scene` it reads that scene,

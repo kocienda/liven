@@ -45,6 +45,8 @@ public protocol Drawing {
     func run(of thing: RunThing, key: String) -> ValueRun?
     /// The shot list of a scene written as a breakdown; nil for any other drawing.
     var breakdown: Breakdown? { get }
+    /// A breakdown seen as boards, one a shot (`Storyboard.swift`); nil for any other drawing.
+    var storyboard: Storyboard? { get }
 }
 
 public extension Drawing {
@@ -57,6 +59,7 @@ public extension Drawing {
     func runKeys(of thing: RunThing) -> RunKeys? { nil }
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
     var breakdown: Breakdown? { nil }
+    var storyboard: Storyboard? { nil }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The frame numbers a writer draws: `frames` clamped to the drawing's, or every frame where nil.
     func stretch(_ frames: Range<Int>?) -> Range<Int> {
