@@ -114,8 +114,12 @@ public struct OpenOptions: Equatable {
     /// says; it is here so the file is watched, and a correction or a take sent with a prompt draws the scene again.
     public var words: URL?
 
+    /// The script the scene's `[narration]` names, which the Script writes: watched so a change made elsewhere is
+    /// taken into the Script and its words made again.
+    public var script: URL?
+
     public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil,
-                data: URL? = nil, words: URL? = nil) {
+                data: URL? = nil, words: URL? = nil, script: URL? = nil) {
         self.styles = styles
         self.bindings = bindings
         self.moves = moves
@@ -124,11 +128,13 @@ public struct OpenOptions: Equatable {
         self.bingo = bingo
         self.data = data
         self.words = words
+        self.script = script
     }
 
     /// The files besides the scene's own that a change to should reload it, the bindings, the data and the words
-    /// beside it among them whether or not they are there, so their appearing and their going away are both seen.
-    public var watched: [URL] { [bindings, data, words].compactMap { $0 } }
+    /// beside it among them whether or not they are there, so their appearing and their going away are both seen, and
+    /// the script its narration names.
+    public var watched: [URL] { [bindings, data, words, script].compactMap { $0 } }
 }
 
 /// The app's settings, in its defaults: one library folder for every window, whose `styles/` is where styles are
@@ -175,11 +181,11 @@ public struct Settings {
     }
 
     /// What the scene at `url` opens with now: the styles every window looks up, the bindings beside it, and the
-    /// library's moves, fonts, behaviors and shared programs.
+    /// library's moves, fonts, behaviors and shared programs, and the script its narration names.
     public func options(for url: URL) -> OpenOptions {
         OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves), fonts: library?.folder(.fonts),
                     behaviors: library?.folder(.behaviors), bingo: library?.folder(.bingo), data: FolderExport.dataFile(for: url),
-                    words: FolderExport.wordsFile(for: url))
+                    words: FolderExport.wordsFile(for: url), script: ScriptEditing.scriptFile(for: url))
     }
 }
 

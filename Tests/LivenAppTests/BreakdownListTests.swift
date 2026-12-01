@@ -66,6 +66,24 @@ final class BreakdownListTests: XCTestCase {
         XCTAssertEqual(rows[0].length, 2.5, accuracy: 1e-9)
     }
 
+    /// A shot whose cue the words no longer say, as the app loads it, leniently: its row carries why, and stands
+    /// where the next shot starts, holding no time; every other row carries nothing.
+    func testBrokenRow() throws {
+        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+            try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/\(name)"), to: folder.appendingPathComponent(name))
+        }
+        let scene = folder.appendingPathComponent("breakdown.liven")
+        var file = try SceneFile(contentsOf: scene)
+        try file.set("words nobody says", at: SceneFile.Address([.key("shot"), .key("quiet"), .key("cue")]))
+        try file.save()
+        let rows = BreakdownList.rows(of: try XCTUnwrap(try loadDrawing(scene: scene, lenient: true).breakdown))
+        let quiet = try XCTUnwrap(rows.first { $0.name == "quiet" })
+        let message = try XCTUnwrap(quiet.broken)
+        XCTAssertTrue(message.contains("words nobody says"), message)
+        XCTAssertEqual(quiet.length, 0)
+        XCTAssertEqual(rows.filter { $0.broken != nil }.map(\.name), ["quiet"])
+    }
+
     func testAStageIsReadFromTheShotAndWhetherTheWordsWereHeard() throws {
         // Estimated: what holds something is drawn, and a camera shot is proposed.
         XCTAssertEqual(BreakdownList.rows(of: try example()).map(\.stage), [.drawn, .proposed, .drawn, .drawn, .proposed, .drawn])
@@ -160,6 +178,6 @@ final class BreakdownListTests: XCTestCase {
         XCTAssertEqual(SidebarTab.cast.shown(castMember: true), .cast)
         XCTAssertEqual(WindowPart.breakdown.title, "Breakdown")
         XCTAssertEqual(WindowPart.breakdown.key, "")
-        XCTAssertEqual(WindowPart.allCases.map(\.key), ["1", "2", "3", "", "4", "", ""])
+        XCTAssertEqual(WindowPart.allCases.map(\.key), ["1", "0", "2", "3", "", "4", "", ""])
     }
 }

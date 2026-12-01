@@ -45,6 +45,9 @@ public struct Breakdown: Equatable, Sendable {
         public var holds: Bool
         /// Whether the narration is estimated and its start or end is from the words.
         public var estimated: Bool = false
+        /// Why its cue lands on no word, for a shot read leniently whose words are gone: it stands where the next
+        /// shot that times starts, holding no time, until it is cued again. Nil for a shot that times.
+        public var broken: String?
         /// Where the file writes it: `shot.<name>`.
         public var address: SceneFile.Address
     }
@@ -240,7 +243,9 @@ public struct Breakdown: Equatable, Sendable {
     /// Works out every shot's start and end on the narration's words in the take's time, the time each `length` shot
     /// inserts, and the video's end, then writes the video's times into `values["beats"]`: each beat `cued` (already
     /// its word's time in the take) moved by the time inserted before it, and each shot's name a marker at its start.
-    mutating func time(_ values: inout [String: Any], words narration: NarrationWords?, cued: [String]) throws {
+    /// Under `lenient`, a cued shot whose cue lands on no word is carried as broken rather than refused: it adds no
+    /// time, anchors nothing, and starts and ends where the next shot that times starts, or at the end.
+    mutating func time(_ values: inout [String: Any], words narration: NarrationWords?, cued: [String], lenient: Bool = false) throws {
         let words = narration?.words ?? []
         let lastWordEnd = words.last?.end ?? 0
         // 1. Each cued shot's start in the take.
@@ -249,10 +254,14 @@ public struct Breakdown: Equatable, Sendable {
         for (i, s) in shots.enumerated() where s.cued {
             let all = (written[s.name] as? [String: Any]) ?? [:]
             let cue = Table(all.filter { ["cue", "on", "edge", "nth"].contains($0.key) }, path: "shot.\(s.name)")
-            guard let narration else {
-                throw LivenError("\(cue.here("cue")) quotes the narration, but the scene has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
+            do {
+                guard let narration else {
+                    throw LivenError("\(cue.here("cue")) quotes the narration, but the scene has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
+                }
+                take[i] = try Cues.time(of: cue, in: narration)
+            } catch where lenient {
+                shots[i].broken = "\(error)"
             }
-            take[i] = try Cues.time(of: cue, in: narration)
         }
         // 2. Where each `length` shot adds its time: the take start of the next cued shot, else the words' end.
         inserts = []
@@ -262,7 +271,7 @@ public struct Breakdown: Equatable, Sendable {
             inserts.append(Insert(shot: i, anchor: anchor, length: length))
         }
         // 3, 4. Each shot's start in the video.
-        for (i, s) in shots.enumerated() {
+        for (i, s) in shots.enumerated() where s.broken == nil {
             if let x = take[i] {
                 shots[i].start = videoTime(take: x)
             } else if let insert = inserts.first(where: { $0.shot == i }) {
@@ -273,13 +282,17 @@ public struct Breakdown: Equatable, Sendable {
                 throw LivenError("`shot.\(s.name)` has no `cue` and no `length`: a shot after the first starts on its words (`cue`) or adds its own time (`length`)")
             }
         }
+        // A broken shot stands where the next shot that times starts; those after the last that times, at the end.
+        guard let last = shots.indices.last(where: { shots[$0].broken == nil }) else {
+            throw LivenError(shots.first?.broken ?? "the breakdown has no shot that times")
+        }
+        for i in shots.indices.reversed() where i < last && shots[i].broken != nil { shots[i].start = shots[i + 1].start }
         // 7. The markers the end may name: the beats as numbers, the cued ones in the video's time, and the shots'.
         var beats = (values["beats"] as? [String: Any]) ?? [:]
         for name in cued { if let x = Table.double(beats[name]) { beats[name] = videoTime(take: x) } }
-        for s in shots { beats[s.name] = s.start }
+        for s in shots[...last] { beats[s.name] = s.start }
         values["beats"] = beats
         // 5. Each shot's end: the next one's start, and for the last, `end`, its `length` or the words' end.
-        let last = shots.count - 1
         for i in 0..<last { shots[i].end = shots[i + 1].start }
         var endFromWords = false
         if let e = values["end"] {
@@ -304,8 +317,9 @@ public struct Breakdown: Equatable, Sendable {
             endFromWords = true
         }
         // 6. A shot that does not run forward is refused, naming why.
-        for i in 0..<last where shots[i].end <= shots[i].start {
-            let next = shots[i + 1]
+        // A broken shot holds no time, and is not checked; the shot before one is checked against the next that times.
+        for i in 0..<last where shots[i].broken == nil && shots[i].end <= shots[i].start {
+            guard let next = shots[(i + 1)...].first(where: { $0.broken == nil }) else { continue }
             if next.cued {
                 throw LivenError("`shot.\(next.name).cue` lands at \(NarrationWords.time(next.start)), \(next.start == shots[i].start ? "as" : "before") `shot.\(shots[i].name)` starts at \(NarrationWords.time(shots[i].start)): the shots run in the order the file writes them")
             }
@@ -318,6 +332,12 @@ public struct Breakdown: Equatable, Sendable {
         if shots[last].end <= shots[last].start {
             throw LivenError("`shot.\(shots[last].name)` has no words after it and no `length`: give it a `length`, or write `end`")
         }
+        for i in shots.indices where i > last {
+            shots[i].start = shots[last].end
+            shots[i].end = shots[last].end
+            beats[shots[i].name] = shots[i].start
+        }
+        values["beats"] = beats
         end = shots[last].end
         // What each shot says of the words.
         estimated = narration?.estimated ?? false
@@ -330,7 +350,7 @@ public struct Breakdown: Equatable, Sendable {
                 shots[i].firstWords = words[a..<min(b + 1, a + 8)].map(\.text).joined(separator: " ")
             }
             let anchoredOnWords = shots[i].given != nil && i > 0
-            let endOnWords = i < last ? shots[i + 1].cued || (shots[i + 1].given != nil) : endFromWords
+            let endOnWords = i < last ? shots[i + 1].cued || (shots[i + 1].given != nil) : i == last && endFromWords
             shots[i].estimated = estimated && (shots[i].cued || anchoredOnWords || endOnWords)
         }
     }
@@ -476,6 +496,9 @@ public struct Breakdown: Equatable, Sendable {
         }
         if name == "cut" {
             throw LivenError("`shot.cut` is not a shot's name: inside a shot, `cut` is the shot's end")
+        }
+        if name == "script" {
+            throw LivenError("`shot.script` is not a shot's name: `#script` in a prompt names the scene's script")
         }
         if beats[name] != nil {
             throw LivenError("`shot.\(name)` and `beats.\(name)` are both markers of one name: a shot's start is a marker of its name, so rename one")

@@ -128,6 +128,10 @@ final class EditingTests: XCTestCase {
         XCTAssertEqual(Editing.seen(sceneOnDisk: original, held: file, othersChanged: false), .outside)
         XCTAssertEqual(Editing.seen(sceneOnDisk: nil, held: file, othersChanged: false), .outside)
         XCTAssertEqual(Editing.seen(sceneOnDisk: disk, held: nil, othersChanged: false), .outside)
+        // A scene that does not read holds the text it was read with: another file's change keeps the undo steps.
+        XCTAssertEqual(Editing.seen(sceneOnDisk: disk, read: disk, othersChanged: true), .others)
+        XCTAssertEqual(Editing.seen(sceneOnDisk: original, read: disk, othersChanged: true), .outside)
+        XCTAssertEqual(Editing.seen(sceneOnDisk: disk, read: nil, othersChanged: true), .outside)
     }
 
     func testAWholeTextPutBackIsStillAGuardedSave() throws {

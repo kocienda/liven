@@ -2,9 +2,10 @@
 //
 // The file is Phraso's words file, `<name>.words.json`: `source`, `duration`, `locale` and `words`, each word `text`,
 // `start`, `end` and `break`. Phraso and Liven read and write the same file, so a word corrected in one app opens in the
-// other. Two marks join it here, each written only when true, as `break` is: a word's `heard`, which says it came from
-// the recognizer and nothing has confirmed it, and the file's `estimated`, which says its times came from a speaking
-// rate rather than a take. A reader that does not know them ignores them, as Phraso's does. A key this reader does not
+// other. Three marks join it here, each written only when true, as `break` is: a word's `heard`, which says it came from
+// the recognizer and nothing has confirmed it, a word's `estimated`, which says the script was rewritten there after the
+// take and its time is estimated between the heard words either side, and the file's `estimated`, which says its times
+// came from a speaking rate rather than a take. A reader that does not know them ignores them, as Phraso's does. A key this reader does not
 // know is ignored too, never refused.
 import Foundation
 
@@ -19,16 +20,21 @@ public struct Narration: Codable, Equatable, Sendable {
         public var `break`: Bool
         /// The word came from the recognizer and no script or person has confirmed it. Written only when set.
         public var heard: Bool
+        /// The script was rewritten here after the take, so the word's time is estimated between its heard neighbors and
+        /// the take wants recording again. Written only when set.
+        public var estimated: Bool
 
-        public init(_ text: String, _ start: Double, _ end: Double, break: Bool = false, heard: Bool = false) {
+        public init(_ text: String, _ start: Double, _ end: Double, break: Bool = false, heard: Bool = false,
+                    estimated: Bool = false) {
             self.text = text
             self.start = start
             self.end = end
             self.break = `break`
             self.heard = heard
+            self.estimated = estimated
         }
 
-        private enum CodingKeys: String, CodingKey { case text, start, end, `break`, heard }
+        private enum CodingKeys: String, CodingKey { case text, start, end, `break`, heard, estimated }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -37,6 +43,7 @@ public struct Narration: Codable, Equatable, Sendable {
             end = try c.decode(Double.self, forKey: .end)
             `break` = try c.decodeIfPresent(Bool.self, forKey: .break) ?? false
             heard = try c.decodeIfPresent(Bool.self, forKey: .heard) ?? false
+            estimated = try c.decodeIfPresent(Bool.self, forKey: .estimated) ?? false
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -46,6 +53,7 @@ public struct Narration: Codable, Equatable, Sendable {
             try c.encode(end, forKey: .end)
             if `break` { try c.encode(true, forKey: .break) }
             if heard { try c.encode(true, forKey: .heard) }
+            if estimated { try c.encode(true, forKey: .estimated) }
         }
     }
 

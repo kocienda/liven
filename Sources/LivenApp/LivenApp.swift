@@ -484,6 +484,7 @@ enum MainMenu {
         m.addItem(item(Outlining.penName, #selector(DocumentWindowController.convertToPenPath(_:))))
         m.addItem(.separator())
         m.addItem(item("Edit Cast Member", #selector(DocumentWindowController.editCastMember(_:))))
+        m.addItem(item("Mention Selection", #selector(DocumentWindowController.mentionSelection(_:))))
         return m
     }
 
@@ -591,6 +592,8 @@ enum MainMenu {
         let m = NSMenu(title: "Score")
         m.addItem(item("Add Marker at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
         m.addItem(item("Add Still at Playhead", #selector(DocumentWindowController.addStillAtPlayhead(_:))))
+        m.addItem(.separator())
+        m.addItem(item("New Shot Here", #selector(DocumentWindowController.newShotHere(_:))))
         return m
     }
 

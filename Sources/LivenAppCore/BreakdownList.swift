@@ -35,14 +35,23 @@ public enum BreakdownList {
         public var stage: Stage
         /// Where the file writes it: `shot.<name>`.
         public var address: SceneFile.Address
+        /// Why its cue lands on no word, for a shot whose words are gone; nil for one that times.
+        public var broken: String? = nil
+        /// Some of its words were rewritten after the take, so the take wants recording again there.
+        public var wantsTake = false
     }
 
-    /// The rows of a breakdown, in the shots' order.
-    public static func rows(of breakdown: Breakdown) -> [Row] {
+    /// What a shot whose words were rewritten after the take says, on its stage and over its words in the Script.
+    public static let wantsTakeHelp = "Rewritten after the take: record it again"
+
+    /// The rows of a breakdown, in the shots' order; `wanting` is the narration's runs of words rewritten after the
+    /// take, as `NarrationWords.wanting` gives them.
+    public static func rows(of breakdown: Breakdown, wanting: [Range<Int>] = []) -> [Row] {
         breakdown.shots.map { shot in
             Row(number: shot.number, name: shot.name, kind: shot.kind, note: shot.note ?? "", side: shot.side,
                 firstWords: shot.firstWords, start: shot.start, end: shot.end, given: shot.given, holds: shot.holds,
-                stage: stage(of: shot, heard: breakdown.heard), address: shot.address)
+                stage: stage(of: shot, heard: breakdown.heard), address: shot.address, broken: shot.broken,
+                wantsTake: shot.words.map { words in wanting.contains { $0.overlaps(words) } } ?? false)
         }
     }
 

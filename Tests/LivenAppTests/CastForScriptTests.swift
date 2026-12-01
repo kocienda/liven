@@ -1,5 +1,6 @@
 import LivenAppCore
 import LivenKit
+import Underling
 import XCTest
 
 /// Make Cast for Script…: what the script is, and the prepared prompt it sends in the scene's own conversation.
@@ -183,5 +184,37 @@ final class CastForScriptTests: XCTestCase {
         let annotations = try CastForScript.annotations(in: script.text, cast: cast)
         XCTAssertEqual(CastForScript.prompt(script, annotations: annotations), CastForScript.prompt(script))
         XCTAssertFalse(CastForScript.prompt(script).contains("cast:"))
+    }
+
+    /// A problem is put on the line the ruler counts it on, over that line's text and not its break.
+    func testAProblemIsPutOverItsLine() throws {
+        let text = "First line.\r\nSecond line.\nA crow lands. <!-- cast crow -->\nLast."
+        let line3 = try XCTUnwrap(ScriptAnnotating.range(ofLine: 3, in: text))
+        XCTAssertEqual((text as NSString).substring(with: line3), "A crow lands. <!-- cast crow -->")
+        let problems = ScriptAnnotating.problems(in: text, cast: cast)
+        XCTAssertEqual(problems.count, 1)
+        XCTAssertEqual(problems.first?.range, line3)
+        XCTAssertTrue(problems.first?.text.contains("fits no annotation") == true)
+        XCTAssertTrue(ScriptAnnotating.problems(in: "A crow. <!-- cast: crow -->", cast: cast).isEmpty)
+        XCTAssertNil(ScriptAnnotating.range(ofLine: 5, in: text))
+    }
+
+    /// A name is completed inside a `cast:` or `not cast:` comment's list, and nowhere else: not in its note, not in
+    /// an ordinary comment and not in the prose.
+    func testANameIsCompletedInACastComment() {
+        let completion = CastCompletion(scene: nil, library: nil)
+        func token(_ text: String) -> String? {
+            let caret = (text as NSString).range(of: "|").location
+            let typed = (text as NSString).replacingCharacters(in: NSRange(location: caret, length: 1), with: "")
+            return ScriptAnnotating.castToken(in: typed, caret: caret, comments: Narration.scriptPlaces(script: typed).comments,
+                                              isName: completion.isNameCharacter)?.query
+        }
+        XCTAssertEqual(token("A crow. <!-- cast: cr| -->"), "cr")
+        XCTAssertEqual(token("A crow. <!-- cast: crow, wo| -->"), "wo")
+        XCTAssertEqual(token("A crow. <!-- not cast: po|"), "po")
+        XCTAssertEqual(token("A crow. <!-- cast: |-->"), "")
+        XCTAssertNil(token("A crow. <!-- cast: crow = a bl| -->"))
+        XCTAssertNil(token("A crow. <!-- a no| -->"))
+        XCTAssertNil(token("A cr|ow. <!-- cast: crow -->"))
     }
 }

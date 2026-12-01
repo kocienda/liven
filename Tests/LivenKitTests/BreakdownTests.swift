@@ -788,6 +788,61 @@ final class BreakdownTests: XCTestCase {
         XCTAssertFalse(breakdown.heard)
     }
 
+    /// The example copied into the test's folder with one shot's `cue` changed to words the narration does not say,
+    /// as an edit made outside the app leaves it.
+    private func exampleBreaking(_ shot: String, cue: String) throws -> URL {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+            try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/\(name)"), to: folder.appendingPathComponent(name))
+        }
+        let url = folder.appendingPathComponent("breakdown.liven")
+        var file = try SceneFile(contentsOf: url)
+        try file.set(cue, at: SceneFile.Address([.key("shot"), .key(shot), .key("cue")]))
+        try file.save()
+        return url
+    }
+
+    /// A cue the words no longer say: a lenient load carries the shot as broken, holding no time where the next shot
+    /// that times starts, and every other shot keeps its time; a strict load refuses it as before.
+    func testBrokenCueIsCarriedUnderLenient() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let whole = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
+        let url = try exampleBreaking("quiet", cue: "words nobody says")
+        let broken = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).breakdown)
+        let quiet = try XCTUnwrap(broken.shots.first { $0.name == "quiet" })
+        let back = try XCTUnwrap(broken.shots.first { $0.name == "back" })
+        XCTAssertNotNil(quiet.broken)
+        XCTAssertEqual(quiet.start, quiet.end)
+        XCTAssertEqual(quiet.start, back.start, accuracy: 1e-9)
+        XCTAssertNil(quiet.words)
+        XCTAssertEqual(try XCTUnwrap(broken.shots.first { $0.name == "numbers" }).end, back.start, accuracy: 1e-9)
+        for (was, now) in zip(whole.shots, broken.shots) where now.name != "quiet" {
+            XCTAssertEqual(now.start, was.start, accuracy: 1e-9, now.name)
+            XCTAssertNil(now.broken, now.name)
+        }
+        XCTAssertEqual(broken.gaps, whole.gaps)
+        XCTAssertEqual(broken.end, whole.end, accuracy: 1e-9)
+        // Strict, it is refused with the very message the shot carries.
+        XCTAssertThrowsError(try loadDrawing(scene: url)) { XCTAssertEqual("\($0)", quiet.broken) }
+    }
+
+    /// A broken shot right after a `length` shot: the `length` shot anchors on the next shot that times, and the first
+    /// shot still starts at 0.
+    func testBrokenCueAfterALengthShot() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let whole = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
+        let url = try exampleBreaking("hello", cue: "words nobody says")
+        let broken = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).breakdown)
+        let open = broken.shots[0], hello = broken.shots[1], numbers = broken.shots[2]
+        XCTAssertEqual(open.start, 0)
+        XCTAssertNotNil(hello.broken)
+        XCTAssertEqual(hello.start, numbers.start, accuracy: 1e-9)
+        XCTAssertEqual(hello.length, 0)
+        XCTAssertEqual(open.end, numbers.start, accuracy: 1e-9)
+        XCTAssertEqual(numbers.start, whole.shots[2].start, accuracy: 1e-9)
+        XCTAssertEqual(broken.end, whole.end, accuracy: 1e-9)
+    }
+
     /// `heard` is true only for words from a take: not for an estimate, and not for a breakdown with no words.
     func testHeardNeedsATakesWords() throws {
         let cued = "size = [400, 400]\n[shot.a]\nkind = \"camera\"\n[shot.b]\nkind = \"camera\"\ncue = \"alpha\"\n"
@@ -968,6 +1023,7 @@ final class BreakdownTests: XCTestCase {
             ("shot = 3\n", "`shot` is a table of shots"),
             ("[shot]\na = 3\n", "`shot.a` is a shot, so a table"),
             ("[shot.cut]\nkind = \"scene\"\nlength = 1\n", "`shot.cut` is not a shot's name"),
+            ("[shot.script]\nkind = \"scene\"\nlength = 1\n", "`shot.script` is not a shot's name: `#script` in a prompt names the scene's script"),
             ("[shot.\"a b\"]\nkind = \"scene\"\nlength = 1\n", "`shot.a b` is not a shot's name"),
             ("[beats]\na = 1\n" + shot, "`shot.a` and `beats.a` are both markers of one name"),
             // [P03] and the anchors of a shot's things

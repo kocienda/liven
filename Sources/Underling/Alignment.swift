@@ -229,6 +229,89 @@ extension Narration {
         }
     }
 
+    /// The words of a script rewritten after a take: the words outside each changed stretch kept with their times and
+    /// marks; each stretch's new words timed across the gap between its heard neighbors, from the end of the word
+    /// before (or 0) to the start of the word after (or `duration`), in proportion to their lengths, each marked
+    /// `estimated`; the old words of the stretch, heard or not, dropped. The stretches are where the spoken words of
+    /// `before` and `after` differ, compared as a cue compares them, and are found in `present` through the runs of
+    /// `before` aligned against it. A card break on the last word dropped goes to the last word put in.
+    public static func revised(present: Narration, before: String, after: String) -> Narration {
+        let old = words(ofScript: before), new = words(ofScript: after)
+        let changes = stretches(old.map(comparable), new.map(comparable))
+        guard !changes.isEmpty else { return present }
+        // The present words each old script word was heard as.
+        var heardAs = [[Int]](repeating: [], count: old.count)
+        for run in aligned(script: old, take: present).runs {
+            for s in run.script { heardAs[s] = run.heard }
+        }
+        var words: [Word] = []
+        var next = 0
+        for change in changes {
+            // The present words between the last word heard before the stretch and the first heard after it.
+            let heardBefore = old[..<change.old.lowerBound].indices.reversed().lazy.compactMap { heardAs[$0].max() }.first
+            let heardAfter = old[change.old.upperBound...].indices.lazy.compactMap { heardAs[$0].min() }.first
+            let from = max(next, heardBefore.map { $0 + 1 } ?? 0), to = max(from, heardAfter ?? present.words.count)
+            words += present.words[next..<from]
+            let start = words.last?.end ?? 0
+            let end = max(start, to < present.words.count ? present.words[to].start : present.duration)
+            let lengths = change.new.map { Double(max(comparable(new[$0]).count, 1)) }
+            let total = lengths.reduce(0, +)
+            var t = start
+            for (k, length) in zip(change.new, lengths) {
+                let share = total > 0 ? (end - start) * length / total : 0
+                words.append(Word(new[k], t, t + share, estimated: true))
+                t += share
+            }
+            if !change.new.isEmpty, to > from, present.words[to - 1].break { words[words.count - 1].break = true }
+            next = to
+        }
+        words += present.words[next...]
+        var revised = present
+        revised.words = words
+        return revised
+    }
+
+    /// The stretches where two lists of compared words differ, each as places in the first and in the second: the
+    /// start and the end they share kept, and between them the longest run both say in order. One too large to pair
+    /// is one stretch.
+    static func stretches(_ x: [String], _ y: [String]) -> [(old: Range<Int>, new: Range<Int>)] {
+        var prefix = 0
+        while prefix < min(x.count, y.count), x[prefix] == y[prefix] { prefix += 1 }
+        var suffix = 0
+        while suffix < min(x.count, y.count) - prefix, x[x.count - 1 - suffix] == y[y.count - 1 - suffix] { suffix += 1 }
+        let n = x.count - prefix - suffix, m = y.count - prefix - suffix
+        guard n > 0 || m > 0 else { return [] }
+        var pairs: [(Int, Int)] = []
+        if n > 0, m > 0, n * m <= 4_000_000 {
+            var length = [[Int32]](repeating: [Int32](repeating: 0, count: m + 1), count: n + 1)
+            for i in stride(from: n - 1, through: 0, by: -1) {
+                for j in stride(from: m - 1, through: 0, by: -1) {
+                    length[i][j] = x[prefix + i] == y[prefix + j] ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
+                }
+            }
+            var i = 0, j = 0
+            while i < n, j < m {
+                if x[prefix + i] == y[prefix + j] {
+                    pairs.append((prefix + i, prefix + j))
+                    i += 1
+                    j += 1
+                } else if length[i + 1][j] >= length[i][j + 1] {
+                    i += 1
+                } else {
+                    j += 1
+                }
+            }
+        }
+        var out: [(old: Range<Int>, new: Range<Int>)] = []
+        var a = prefix, b = prefix
+        for (i, j) in pairs + [(x.count - suffix, y.count - suffix)] {
+            if i > a || j > b { out.append((a..<i, b..<j)) }
+            a = i + 1
+            b = j + 1
+        }
+        return out
+    }
+
     /// The script's words timed at a speaking rate in words per minute, `defaultRate` when the rate is not positive,
     /// each word an even share of a minute, with `commaPause` after a comma, semicolon, colon or dash and
     /// `sentencePause` after a full stop, a question mark or an exclamation mark. The narration is marked `estimated`

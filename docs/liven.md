@@ -2599,7 +2599,7 @@ A scene with a voice over it times its markers to the words. A marker in `[beats
 }
 ```
 
-Two marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a scene, and the scene draws as it is. A word may also carry Phraso's `"break": true`, a card break after it. `source` is the file's record of where its times came from, the take or the script, and is shown as its name; it is never read as a path. The take a scene plays and draws is the one `[narration].audio` names.
+Three marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. A word's `"estimated": true` says the script was rewritten there after the take, so its time is estimated between the heard words either side and the take wants recording again there; `liven check` notes each such run with its time and first words. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a scene, and the scene draws as it is. A word may also carry Phraso's `"break": true`, a card break after it. `source` is the file's record of where its times came from, the take or the script, and is shown as its name; it is never read as a path. The take a scene plays and draws is the one `[narration].audio` names.
 
 The words file is read only by a scene that has a quoted marker. A scene with none never opens it, so a broken words file beside it changes nothing.
 
@@ -2726,7 +2726,7 @@ side = "left"
 | `scrim` | `{ color, opacity }`, the veil an overlay draws over the speaker; `color` a role of the style or hex, `opacity` 0 to 1 | the style's ground color at 0.5 |
 | `about` | a note on the whole video | none |
 
-Each `[shot.<name>]` is one shot, and the shots run in the order the file writes them. A shot's name is letters, digits, `_` and `-`, and is not `cut`.
+Each `[shot.<name>]` is one shot, and the shots run in the order the file writes them. A shot's name is letters, digits, `_` and `-`, and is neither `cut` nor `script`, which the prompt's `#script` names.
 
 | Key | Value |
 |---|---|
@@ -4991,6 +4991,82 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   to Liven as the take, on the prompt or as `[narration].audio`. The words
   are then heard from the take, every cut lands on what was said, and each
   shot's stage reads timed. Nothing else is needed.
+
+  The loop happens in one window: the script is written in the Script,
+  the shots are made and moved there and in the tab, drawn on the Stage,
+  and played against the words, without leaving the scene.
+- **The Script.** Window, "Script" (⌘0), shows the scene's script in the
+  Stage's place, and ⌘0 again brings the Stage back. It is the file
+  `[narration].script` names, plain markdown, styled as it is typed with
+  every mark left on screen; what is not spoken, a heading, a rule, a
+  table row, a fenced block or a comment, is in a quieter tone, so a line
+  that would be spoken by mistake is seen. Typing is written to the file
+  at a pause, and each commit is one undo step.
+
+  A breakdown's shots stand in the script as heads above their first
+  words, each with its number, kind, name, note and length; the kind,
+  name and note are fields, as in the tab. A head is never a character of
+  the file: the scene file is still the one place that says where the
+  cuts are. Score, "New Shot Here", and the Script's menu, start a shot on
+  the word at the caret, of the kind of the shot it divides, its `cue` the
+  fewest words said once; dragging a head to another word moves the cut
+  there, as a Marker dropped on the Sound channel does.
+
+  The cuts follow the script. An edit that changes a shot's opening words,
+  or makes its quote said twice, rewrites its `cue` so the shot starts on
+  the same word, and a marker that quotes the narration follows the same
+  way. An edit that takes out every word of a shot removes the shot,
+  asking first where it holds sprites. The script, the words and the scene
+  change together and are undone together. Where the words are an
+  estimate, they are estimated again as the script is typed, and the
+  heads' lengths, the Score and the tab follow.
+
+  The caret, the playhead and the word spoken are one place: a click in
+  the script puts the playhead on that word, the word spoken at the
+  playhead is marked, and while the video plays the Script turns over to
+  keep it in view. Selecting a shot in the tab or on the Score marks its
+  head.
+
+  An edit made elsewhere, in another editor or by the assistant, is read
+  in as the file changes. Liven did not see it, so a cut whose words it
+  took out cannot follow: the shot's head and its row say its words are
+  gone, the rest of the video still draws, and the fix is to drag the
+  head onto a word, or put the caret on one and choose New Shot Here.
+
+  The cast annotations are checked as they are typed: inside a `cast:` or
+  `not cast:` comment the Cast's names are completed, and a problem Make
+  Cast for Script… would report is underlined on its line, with what is
+  wrong under the pointer. With a stretch of prose selected, Make
+  Breakdown for Script… proposes again for the shots that stretch covers.
+
+  The prompt names the script with `#`: `#script` is the whole of it,
+  `#script:12` and `#script:12-18` are lines by their numbers in the
+  Script's ruler, `#script:a few words#` is the stretch that says them,
+  found as a cue is and said once, and `#<shot>` is a shot. Each is drawn
+  as a chip, and the prompt carries what it names: the text, the numbered
+  lines, the stretch with when it is spoken, or the shot's kind, note,
+  span and words. A mention that names nothing, a line past the last, a
+  stretch said nowhere or twice, or no shot of that name, stops the
+  prompt with every problem in the bar, and the text stays to be fixed.
+  A color written as hex, as `#ff8800` or `#fff`, is the prompt's own
+  text and no mention, unless a shot has that name.
+  What is selected in the Script goes with a prompt, so "this" means it,
+  and Edit, "Mention Selection", puts its lines into the prompt as a
+  `#script:` chip.
+
+  Once the words were heard from a take, the script may still change: the
+  words outside the edit keep their heard times, and each rewritten
+  stretch is timed between the heard words either side of it and marked
+  as wanting the take again. The stretch is underlined in the caution
+  tone, its shot's stage in the tab turns the same tone, and `liven check`
+  notes it. Recording the take again and giving it to Liven clears it.
+
+  A scene whose narration names no script shows Start Script, which
+  writes `<scene>.script.md` beside it and names it in `[narration]`, as
+  one undo step. Where the scene's words were heard from a take, the
+  script starts as their lines, so the two agree word for word; otherwise
+  it starts empty. Any scene with a script may show it; the heads are a
+  breakdown's.
 - **Cast members and bindings.** Cast members are `props/` beside the scene. A scene is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<scene>.bind.json` beside it, which the

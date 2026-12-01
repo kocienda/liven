@@ -119,6 +119,26 @@ final class NarrationTests: XCTestCase {
         XCTAssertFalse(heard.summary.contains { $0.hasPrefix("note: the narration's times are estimated") })
     }
 
+    /// Words marked `estimated`, rewritten after the take, are read as runs, and `liven check` notes each run with its
+    /// time and first words.
+    func testRewrittenWordsAreReadAsRunsAndNoted() throws {
+        var json = NarrationTests.wordsJSON()
+        for word in ["\"draws\"", "\"charts.\"", "\"yours,\""] {
+            json = json.replacingOccurrences(of: "\"text\": \(word),", with: "\"text\": \(word), \"estimated\": true,")
+        }
+        let url = try write(beats: "picture = { cue = \"a picture\" }", words: json)
+        let words = try NarrationWords.read(FolderExport.wordsFile(for: url))
+        XCTAssertEqual(words.wanting, [1..<3, 13..<14])
+        XCTAssertTrue(words.words[1].estimated)
+        XCTAssertFalse(words.words[0].estimated)
+        let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let note = try XCTUnwrap(s.summary.firstIndex { $0.hasPrefix("note: words rewritten after the take") }, "\(s.summary)")
+        XCTAssertEqual(s.summary[note + 1], "  words at 0.50 s (\"draws charts.\") were rewritten after the take: record it again there")
+        XCTAssertEqual(s.summary[note + 2], "  words at 6.50 s (\"yours,\") were rewritten after the take: record it again there")
+        let plain = try scene(beats: "picture = { cue = \"a picture\" }")
+        XCTAssertFalse(plain.summary.contains { $0.hasPrefix("note: words rewritten") })
+    }
+
     // MARK: Refusals
 
     func testAQuoteTheNarrationDoesNotSayIsRefusedWithTheNearestLines() {

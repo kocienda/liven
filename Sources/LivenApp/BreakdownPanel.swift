@@ -366,21 +366,28 @@ private final class ShotRowView: NSTableCellView {
         number.stringValue = "\(row.number)"
         kind.selectItem(withTitle: row.kind.rawValue)
         name.stringValue = row.name
+        // A shot whose cue lands on no word says so in the caution tone, with why under the pointer.
+        name.textColor = row.broken == nil ? .labelColor : .systemOrange
+        name.toolTip = row.broken
         length.stringValue = BreakdownList.lengthText(row.length)
         length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
         note.stringValue = row.note
         note.toolTip = row.note.isEmpty ? nil : row.note
         side.isHidden = row.kind != .split
         side.selectedSegment = row.side == .left ? 0 : 1
-        if !row.firstWords.isEmpty {
+        if row.broken != nil {
+            words.stringValue = "Its words are gone"
+        } else if !row.firstWords.isEmpty {
             words.stringValue = "“\(row.firstWords)”"
         } else if let given = row.given {
             words.stringValue = "adds \(BreakdownList.lengthText(given))"
         } else {
             words.stringValue = ""
         }
-        words.toolTip = words.stringValue
-        stage.show(row.stage, help: BreakdownList.help(for: row.stage, kind: row.kind))
+        words.toolTip = row.broken ?? words.stringValue
+        // A shot whose words were rewritten after the take shows its stage in the caution tone, and says why.
+        stage.show(row.stage, help: row.wantsTake ? BreakdownList.wantsTakeHelp : BreakdownList.help(for: row.stage, kind: row.kind),
+                   caution: row.wantsTake)
         setAccessibilityLabel("Shot \(row.number), \(row.name), \(row.kind.rawValue), \(row.stage.rawValue)")
         showEnabled()
     }
@@ -438,10 +445,11 @@ private final class ShotRowView: NSTableCellView {
 }
 
 /// A shot's stage as a word in a rounded tag: proposed in the secondary color, drawn in the label's, timed in the
-/// accent color.
+/// accent color, and any of them in the caution tone where the shot's words want the take recorded again.
 private final class StageTag: NSView {
     private let label = NSTextField(labelWithString: "")
     private var stage = BreakdownList.Stage.proposed
+    private var caution = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -459,6 +467,7 @@ private final class StageTag: NSView {
     required init?(coder: NSCoder) { fatalError("made in code") }
 
     private var color: NSColor {
+        if caution { return .systemOrange }
         switch stage {
         case .proposed: return .secondaryLabelColor
         case .drawn: return .labelColor
@@ -466,8 +475,9 @@ private final class StageTag: NSView {
         }
     }
 
-    func show(_ stage: BreakdownList.Stage, help: String) {
+    func show(_ stage: BreakdownList.Stage, help: String, caution: Bool = false) {
         self.stage = stage
+        self.caution = caution
         label.stringValue = stage.rawValue
         label.textColor = color
         toolTip = help

@@ -12,8 +12,10 @@
 // so `on-device` matches a quote of "on device" as well as "on-device", and `on = "device"` lands on it. A scene
 // with no quoting beat never opens the words file.
 //
-// The engine reads the words file itself and takes only each word's text, start and end, and the file's `estimated`.
-// It never writes the file: Underling's words type does, so the marks it keeps survive.
+// The engine reads the words file itself and takes only each word's text, start, end and `estimated` mark, and the
+// file's `estimated`. A word's mark says the script was rewritten there after the take, so its time is estimated between
+// heard words and the take wants recording again there; `wanting` is the runs of such words. It never writes the file:
+// Underling's words type does, so the marks it keeps survive.
 import Foundation
 
 /// The words of a narration with their times, as a scene reads them.
@@ -23,11 +25,14 @@ public struct NarrationWords: Equatable, Sendable {
         public var text: String
         public var start: Double
         public var end: Double
+        /// The script was rewritten here after the take: the time is estimated between heard words.
+        public var estimated: Bool
 
-        public init(_ text: String, _ start: Double, _ end: Double) {
+        public init(_ text: String, _ start: Double, _ end: Double, estimated: Bool = false) {
             self.text = text
             self.start = start
             self.end = end
+            self.estimated = estimated
         }
     }
 
@@ -60,8 +65,25 @@ public struct NarrationWords: Equatable, Sendable {
         self.file = file
     }
 
-    /// Reads a words file: Phraso's format, of which only `words` (each word's `text`, `start` and `end`) and
-    /// `estimated` are read. Any other key is passed over.
+    /// The runs of words marked `estimated`, as indices into `words`: each a stretch rewritten after the take.
+    public var wanting: [Range<Int>] {
+        var runs: [Range<Int>] = []
+        var i = 0
+        while i < words.count {
+            guard words[i].estimated else {
+                i += 1
+                continue
+            }
+            var j = i
+            while j < words.count && words[j].estimated { j += 1 }
+            runs.append(i..<j)
+            i = j
+        }
+        return runs
+    }
+
+    /// Reads a words file: Phraso's format, of which only `words` (each word's `text`, `start`, `end` and
+    /// `estimated`) and the file's `estimated` are read. Any other key is passed over.
     public static func read(_ url: URL) throws -> NarrationWords {
         let data: Data
         do { data = try Data(contentsOf: url) } catch {
@@ -79,7 +101,7 @@ public struct NarrationWords: Equatable, Sendable {
                   let start = Table.double(w["start"]), let end = Table.double(w["end"]) else {
                 throw LivenError("the words file \(url.lastPathComponent): word \(i + 1) needs `text`, `start` and `end`")
             }
-            words.append(Word(text, start, end))
+            words.append(Word(text, start, end, estimated: w["estimated"] as? Bool == true))
         }
         return NarrationWords(words: words, estimated: top["estimated"] as? Bool == true, file: url)
     }

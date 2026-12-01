@@ -79,6 +79,18 @@ final class OpenOptionsTests: XCTestCase {
         XCTAssertEqual(Reload.watched(scene: scene, sources: drawing.sources, also: options.watched), [scene, bind])
     }
 
+    func testTheScriptTheNarrationNamesIsWatched() throws {
+        let scene = scratch.appendingPathComponent("s.liven")
+        try Data("size = [200, 100]\nend = 1\n[narration]\nscript = \"script/x.md\"\n".utf8).write(to: scene)
+        let options = Settings(defaults).options(for: scene)
+        let script = scratch.appendingPathComponent("script/x.md")
+        XCTAssertEqual(options.script?.standardizedFileURL, script.standardizedFileURL)
+        XCTAssertTrue(options.watched.map(\.standardizedFileURL).contains(script.standardizedFileURL))
+        // A scene that names no script watches none.
+        try Data("size = [200, 100]\nend = 1\n".utf8).write(to: scene)
+        XCTAssertNil(Settings(defaults).options(for: scene).script)
+    }
+
     func testBindingsThatDoNotReadRefuseTheOpenAndAreStillWatched() throws {
         let scene = package.appendingPathComponent("Examples/hello.toml")
         let bind = scratch.appendingPathComponent("broken.bind.json")

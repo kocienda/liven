@@ -78,13 +78,12 @@ open class UnderlingEntryTextView: NSTextView {
     public var completions: [UnderlingCompletionProvider] = [] {
         didSet { restyle() }
     }
-    /// The provider whose list is open, while one is.
-    private weak var completionProvider: UnderlingCompletionProvider?
-    private lazy var completionPanel = UnderlingCompletionPanel()
-    private var completionState: UnderlingCompletionState?
-    private var completionRange: NSRange?
-    /// The trigger whose list Escape closed: it stays closed until the caret leaves that token.
-    private var dismissedAt: Int?
+    /// The list, its panel and its keys, shared with the script view.
+    private lazy var completion = UnderlingCompletionDriver(view: self, tokens: { [unowned self] in self.tokens }) {
+        [unowned self] item, range, provider in
+        guard let provider else { return }
+        _ = self.apply(UnderlingCompletion.accept(item, replacing: range, in: self.string, trigger: provider.trigger))
+    }
     /// The chips as the last restyle found them.
     private(set) var chipRanges: [NSRange] = []
     /// Those of them that show a title in place of their name, with the words each shows.
@@ -103,7 +102,9 @@ open class UnderlingEntryTextView: NSTextView {
         if layoutManager?.delegate == nil { layoutManager?.delegate = self }
         let text = storage.string as NSString
         for provider in completions {
-            for range in UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter) {
+            let ranges = provider.chipRanges(in: storage.string)
+                ?? UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter)
+            for range in ranges {
                 chipRanges.append(range)
                 storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
                 let name = text.substring(with: NSRange(location: range.location + 1, length: range.length - 1))
@@ -215,17 +216,7 @@ open class UnderlingEntryTextView: NSTextView {
     /// The keys the list takes while it is open: Up and Down move the highlight, Return and Tab accept, Escape closes
     /// it. Any other key, or any key while it is closed, is the text view's.
     public func completionHandles(_ event: NSEvent) -> Bool {
-        guard completionState != nil, completionPanel.isVisible else { return false }
-        switch event.keyCode {
-        case 125: moveCompletion(by: 1)
-        case 126: moveCompletion(by: -1)
-        case 36, 76, 48: acceptCompletion(completionState?.highlighted ?? 0)
-        case 53:
-            dismissedAt = completionRange?.location
-            closeCompletion()
-        default: return false
-        }
-        return true
+        completion.handles(event)
     }
 
     /// The token at the caret and the provider whose trigger begins it, where there is one.
@@ -241,65 +232,17 @@ open class UnderlingEntryTextView: NSTextView {
 
     /// Opens, updates or closes the list for the token at the caret.
     private func updateCompletion() {
-        guard !completions.isEmpty, let window, !hasMarkedText(), let found = tokenAtCaret() else {
-            dismissedAt = nil
-            closeCompletion()
+        guard !completions.isEmpty, window != nil, !hasMarkedText(), let found = tokenAtCaret() else {
+            completion.update(nil)
             return
         }
-        let completion = found.provider
-        if let dismissedAt {
-            if dismissedAt == found.range.location { return }
-            self.dismissedAt = nil
-        }
-        let ranked = UnderlingCompletion.rank(completion.items(), query: found.query)
-        guard !ranked.isEmpty else {
-            closeCompletion()
-            return
-        }
-        var state = UnderlingCompletionState(items: ranked)
-        // The highlight stays on its item while the list it stands in is the same.
-        if let old = completionState, completionProvider === completion, old.items == ranked { state.highlighted = old.highlighted }
-        completionProvider = completion
-        completionState = state
-        completionRange = found.range
-        showCompletion(in: window)
+        completion.update((found.range, UnderlingCompletion.rank(found.provider.items(), query: found.query), found.provider))
     }
 
-    private func showCompletion(in window: NSWindow) {
-        guard let completion = completionProvider, let state = completionState, let range = completionRange else { return }
-        let list = completionPanel.list
-        list.tokens = tokens
-        list.font = font ?? tokens.entry
-        list.provider = completion
-        list.onAccept = { [weak self] index in self?.acceptCompletion(index) }
-        let line = firstRect(forCharacterRange: range, actualRange: nil)
-        completionPanel.show(state, under: line, in: window, x: line.minX - 10 - UnderlingCompletionListView.preview - 10)
-    }
-
-    private func moveCompletion(by step: Int) {
-        guard var state = completionState, let window else { return }
-        state.move(by: step)
-        completionState = state
-        showCompletion(in: window)
-    }
-
-    private func acceptCompletion(_ index: Int) {
-        guard let completion = completionProvider, let state = completionState, state.items.indices.contains(index),
-              let range = completionRange else { return }
-        let edit = UnderlingCompletion.accept(state.items[index], replacing: range, in: string, trigger: completion.trigger)
-        closeCompletion()
-        _ = apply(edit)
-    }
-
-    private func closeCompletion() {
-        completionState = nil
-        completionRange = nil
-        completionProvider = nil
-        if completionPanel.isVisible || completionPanel.parent != nil { completionPanel.close(from: window) }
-    }
+    private func closeCompletion() { completion.close() }
 
     /// Whether the list is showing, for tests and hosts.
-    public var isCompleting: Bool { completionState != nil && completionPanel.isVisible }
+    public var isCompleting: Bool { completion.isShowing }
 
     /// Return on a list item starts the next, or ends the list on an empty one; in a quote it carries the `>`.
     open override func insertNewline(_ sender: Any?) {

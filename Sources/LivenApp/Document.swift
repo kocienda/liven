@@ -36,6 +36,9 @@ final class Document: NSDocument {
     var shownFile: SceneFile? { state == nil ? scene?.file : shown?.file }
     /// Why the file does not read as it stands now, in the engine's words; nil when it does.
     private(set) var failure: String?
+    /// The scene file's text as the read that failed found it: what tells another file's change, a script's or a
+    /// words file's, from a change to the scene file while it does not read.
+    private var failedText: String?
     /// Counts the scenes that have opened, so a window can tell a new drawing from the one it has.
     private(set) var version = 0
     /// The bake of the newest drawing, when its simulation is still to be worked out: run off the main thread, its
@@ -64,6 +67,12 @@ final class Document: NSDocument {
     /// Why the last change was not saved, or was refused, for the window's bar; nil once a change saves or the file
     /// is read again.
     private(set) var notice: BarMessage?
+    /// The script the scene's narration names as the Script last committed it, or as it was read from disk: what a
+    /// commit is made against and what tells a change on disk from the app's own write. Nil where the scene names no
+    /// script or the file is not there.
+    private(set) var scriptCommitted: String?
+    /// The script the scene's narration names, which the Script writes; nil for a cast member and a scene that names none.
+    var scriptFile: URL? { isCastMember ? nil : options.script }
     /// One step per saved change. It is the document's own, not NSDocument's, so a change never marks the document
     /// edited: there is nothing unsaved to mark. The window hands it to the Edit menu.
     let undoer = UndoManager()
@@ -184,6 +193,7 @@ final class Document: NSDocument {
         castMember?.styles = options.styles
         castMember?.behaviors = options.behaviors
         castMember?.bingo = options.bingo
+        scriptCommitted = scriptFile.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         switch castMember.map({ CastMemberDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later, cards: true) {
         case .success(let loaded):
             // A form the cast member no longer has is not shown: it was drawn full, and is edited so.
@@ -193,6 +203,8 @@ final class Document: NSDocument {
         case .failure(let refused):
             pendingUpgrade = nil
             failure = refused.description
+            failedText = try? String(contentsOf: url, encoding: .utf8)
+            others = ChangeDetector.read(watchedOthers)
         }
     }
 
@@ -328,7 +340,10 @@ final class Document: NSDocument {
     /// which a scene that has not opened may be waiting on.
     private var watched: [URL] {
         guard let url = sceneURL else { return [] }
-        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (castMember?.watched ?? []) + (isCastMember ? [] : Referring.named(by: url)))
+        // The script the scene names now, which an edit to `[narration]` saved since the last load may have changed.
+        let script = isCastMember ? [] : [ScriptEditing.scriptFile(for: url)].compactMap { $0 }
+        return Reload.watched(scene: url, sources: scene?.drawing.sources,
+                              also: options.watched + script + (castMember?.watched ?? []) + (isCastMember ? [] : Referring.named(by: url)))
     }
 
     private var watchedOthers: [URL] {
@@ -354,10 +369,21 @@ final class Document: NSDocument {
         guard let url = sceneURL else { return }
         let disk = try? String(contentsOf: url, encoding: .utf8)
         let othersChanged = ChangeDetector.read(watchedOthers) != others
+        // The script written elsewhere: taken into the Script, its words made again, and the undo steps voided, as
+        // for the scene's own file; typing not yet committed is dropped, and the bar says so.
+        if let script = scriptFile, let committed = scriptCommitted, let now = try? String(contentsOf: script, encoding: .utf8), now != committed {
+            if prompting == nil { undoer.removeAllActions() }
+            var dropped = false
+            for case let controller as DocumentWindowController in windowControllers where controller.takeScript(now) { dropped = true }
+            notice = dropped ? .note("The script changed on disk; what was typed since was not kept.") : nil
+            scriptCommitted = now
+            estimateWords(at: url)
+            return reload()
+        }
         // With an upgrade pending the document holds new names the disk does not: the disk is compared with the
         // text as read, so the file standing as it was is not somebody else's change.
         let seen = pendingUpgrade.map { Upgrading.seen(sceneOnDisk: disk, pending: $0, othersChanged: othersChanged) }
-            ?? Editing.seen(sceneOnDisk: disk, held: failure == nil ? scene?.file : nil, othersChanged: othersChanged)
+            ?? Editing.seen(sceneOnDisk: disk, read: failure == nil ? scene?.file?.text : failedText, othersChanged: othersChanged)
         switch seen {
         case .nothing:
             watcher?.watch(watched)
@@ -960,6 +986,86 @@ final class Document: NSDocument {
         undoer.endUndoGrouping()
     }
 
+    // MARK: the script
+
+    /// The change committing the Script's `text` makes: the script written, its words made again where the app made
+    /// them, and the scene's cues carried through the edit, its emptied shots removed. Nil where there is nothing to
+    /// commit, or where the change cannot be made, which is put under the canvas.
+    func scriptChange(_ text: String) -> ScriptChange? {
+        guard let url = sceneURL, let file = scriptFile, text != (scriptCommitted ?? "") else { return nil }
+        do {
+            let rate = (try? NarrationSettings.read(scene: url))??.rate
+            let sceneText = failure == nil ? scene?.file?.text : try? String(contentsOf: url, encoding: .utf8)
+            return try ScriptEditing.change(scene: url, sceneText: pendingUpgrade == nil ? sceneText : nil, scriptFile: file,
+                                            before: scriptCommitted, after: text,
+                                            present: Transcribing.present(at: FolderExport.wordsFile(for: url)),
+                                            breakdown: scene?.drawing.breakdown, rate: rate)
+        } catch {
+            notice = .failure("Typing: \(error)")
+            changed()
+            return nil
+        }
+    }
+
+    /// A change of the script made, and recorded as one undo step named for it.
+    func changeScript(_ change: ScriptChange) -> Bool {
+        guard changeScript(change, forward: true) else { return false }
+        recordScript(change, forward: true)
+        return true
+    }
+
+    /// The script's change written, or written back where `forward` is false: every file checked, then written, and
+    /// the scene through the edit path (as a file where it does not read), and the scene read again; each window's
+    /// Script takes the text written. Answers whether it was, putting why not under the canvas.
+    private func changeScript(_ change: ScriptChange, forward: Bool) -> Bool {
+        let made = forward ? change : change.reversed
+        do {
+            let broken = failure != nil
+            try made.check()
+            if let sceneChange = made.scene, !broken, scene?.file?.text != sceneChange.before {
+                throw LivenError("\(sceneChange.file.lastPathComponent) changed since it was read; nothing was changed")
+            }
+            try made.writeFiles()
+            if let sceneChange = made.scene {
+                do {
+                    if broken { try sceneChange.write() } else { try take(sceneChange, as: change.name, recording: false) }
+                } catch {
+                    try? made.reversed.writeFiles()
+                    throw error
+                }
+            }
+            scriptCommitted = made.script.after
+            for case let controller as DocumentWindowController in windowControllers { controller.scriptCommitted(made.script.after ?? "") }
+            notice = nil
+            reload()
+            return true
+        } catch {
+            notice = .failure("\(change.name): \(error)")
+            changed()
+            return false
+        }
+    }
+
+    /// The script's change on this document's undo stack, as one step; undoing it is void, with a notice, where a
+    /// file changed since.
+    private func recordScript(_ change: ScriptChange, forward: Bool) {
+        let register = { [undoer] in
+            undoer.registerUndo(withTarget: self) { doc in
+                if doc.changeScript(change, forward: !forward) { doc.recordScript(change, forward: !forward) } else { doc.clearUndo() }
+            }
+        }
+        if undoer.isUndoing || undoer.isRedoing { return register() }
+        undoer.beginUndoGrouping()
+        register()
+        undoer.setActionName(change.name)
+        undoer.endUndoGrouping()
+    }
+
+    /// Every window's uncommitted typing committed: before the document saves or closes.
+    private func commitScripts() {
+        for case let controller as DocumentWindowController in windowControllers { controller.commitScript() }
+    }
+
     /// Stop: the request ends; whatever it already wrote stays, and undo takes it out.
     func stopPrompt() {
         denyAsking(ClaudeCode.stopped)
@@ -1332,6 +1438,7 @@ final class Document: NSDocument {
     }
 
     override func close() {
+        commitScripts()
         bakeStop?.stop()
         baking.cancel()
         denyAsking(ClaudeCode.stopped)
@@ -1368,6 +1475,7 @@ final class Document: NSDocument {
     /// document then goes on at its new place. Nothing else is saved this way.
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
                        completionHandler: @escaping (Error?) -> Void) {
+        commitScripts()
         guard let from = draftURL else { return completionHandler(LivenError("Liven writes a scene through its edits, not through Save")) }
         let to = TemplateCopy.saveAsTarget(url, from: from)
         do {

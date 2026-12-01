@@ -55,6 +55,27 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(try Narration.decode(written), narration)
     }
 
+    /// A word's `estimated`, a stretch rewritten after the take, is written only when set and read back; a correction
+    /// carries it, since it copies the word.
+    func testAWordsEstimatedMarkIsWrittenOnlyWhenSetAndRidesThroughACorrection() throws {
+        let narration = Narration(source: "take.wav", duration: 1.2, locale: "en-US", words: [
+            Narration.Word("Hello", 0, 0.4),
+            Narration.Word("there", 0.4, 0.8, estimated: true),
+            Narration.Word("friend", 0.8, 1.2, heard: true),
+        ])
+        let written = try narration.encoded()
+        let object = try json(written)
+        XCTAssertNil(object["estimated"])
+        let words = try XCTUnwrap(object["words"] as? [NSDictionary])
+        XCTAssertNil(words[0]["estimated"])
+        XCTAssertEqual(words[1]["estimated"] as? Bool, true)
+        XCTAssertNil(words[2]["estimated"])
+        XCTAssertEqual(try Narration.decode(written), narration)
+        let corrected = try XCTUnwrap(narration.applying(.text(1, "here")))
+        XCTAssertEqual(corrected.words[1].text, "here")
+        XCTAssertTrue(corrected.words[1].estimated)
+    }
+
     func testAKeyTheReaderDoesNotKnowIsIgnored() throws {
         let text = """
         {"source": "take.wav", "duration": 2, "locale": "en-GB", "speaker": "Ken",

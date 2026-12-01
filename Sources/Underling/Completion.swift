@@ -49,12 +49,16 @@ public protocol UnderlingCompletionProvider: AnyObject {
     /// What a known name's chip shows in place of the name, after the trigger; nil for the name itself, which is
     /// what a provider's chips show unless it says otherwise.
     func title(of name: String) -> String?
+    /// Where the provider's chips stand in a text, for a provider whose chips are not all a trigger and a run of
+    /// name characters; nil for the usual chips (`UnderlingCompletion.chips`).
+    func chipRanges(in text: String) -> [NSRange]?
 }
 
 public extension UnderlingCompletionProvider {
     func isNameCharacter(_ c: unichar) -> Bool { UnderlingCompletion.isNameCharacter(c) }
     func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int { count - 1 }
     func title(of name: String) -> String? { nil }
+    func chipRanges(in text: String) -> [NSRange]? { nil }
 }
 
 public enum UnderlingCompletion {
@@ -64,7 +68,7 @@ public enum UnderlingCompletion {
     }
 
     /// Whether a trigger may stand after this character: at the text's start, after whitespace or after `(`.
-    static func opens(_ string: NSString, before location: Int) -> Bool {
+    public static func opens(_ string: NSString, before location: Int) -> Bool {
         guard location > 0 else { return true }
         let c = string.character(at: location - 1)
         if c == 0x28 { return true }

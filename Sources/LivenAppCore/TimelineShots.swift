@@ -66,7 +66,14 @@ public enum TimelineShots {
         guard let quote = lane.quote(of: word) else {
             return .failure(Placing.Refusal(message: "“\(lane.words[word].text)” has no letters or digits for a shot to quote"))
         }
-        return .success(Edit("Cue Shot on Word", needs: [at]) { file in
+        return .success(cueEdit(shot, quote: quote, in: file))
+    }
+
+    /// What a shot's quote writes: its `cue`, with `on` and `nth` where the quote has them and neither where it does
+    /// not, its `edge` kept and a `length` taken out.
+    public static func cueEdit(_ shot: String, quote: (cue: String, on: String?, nth: Int?), in file: SceneFile) -> Edit {
+        let at = address(shot)
+        return Edit("Cue Shot on Word", needs: [at]) { file in
             try file.set(quote.cue, at: at + "cue")
             for (key, value) in [("on", quote.on as Any?), ("nth", quote.nth as Any?)] {
                 if let value {
@@ -76,6 +83,6 @@ public enum TimelineShots {
                 }
             }
             if file.value(at: at + "length") != nil { try file.remove(at: at + "length") }
-        })
+        }
     }
 }

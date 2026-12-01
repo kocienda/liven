@@ -43,6 +43,10 @@ public struct PromptContext: Equatable, Sendable {
     public var referred: ReferredList?
     /// The scene's shots, where it is a breakdown, with the shot being worked in; none for a scene with no shots.
     public var shots: ShotList?
+    /// What each `#` mention of the prompt names in the script and its shots, one paragraph a mention.
+    public var script: [String] = []
+    /// The Script's selection, where it covers text, as `ScriptMentions.selected` writes it.
+    public var scriptSelected: String?
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {
@@ -138,6 +142,7 @@ public struct PromptContext: Equatable, Sendable {
             }
             lines.append(line)
         }
+        if let scriptSelected { lines.append(scriptSelected) }
         switch picture {
         case .attached:
             lines.append(castMember ? "The image is the cast member as its Stage shows it now, standing alone."
@@ -154,6 +159,7 @@ public struct PromptContext: Equatable, Sendable {
         if let referred { lines.append(referred.text) }
         if let narration = narration?.text { lines.append(narration) }
         if let shots { lines.append(shots.text) }
+        lines.append(contentsOf: script)
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         if let line = Self.referenceLine(self.references, references) { lines.append(line) }
         return lines

@@ -98,6 +98,7 @@ public enum BreakdownEditing {
             return Placing.Refusal(message: "A shot's name is letters, digits, `_` and `-`")
         }
         if name == "cut" { return Placing.Refusal(message: "`cut` is a shot's end inside it: name the shot otherwise") }
+        if name == "script" { return Placing.Refusal(message: "`script` names the script.") }
         if name != old, file.value(at: address(name)) != nil {
             return Placing.Refusal(message: "There is a shot named `\(name)` already")
         }

@@ -109,8 +109,9 @@ public enum Transcribing {
 
     /// A take heard again, paired with the words already there: in each run of old and new words paired with one
     /// another, where every old word is still `heard` the new words stand as heard, and otherwise the old words stand
-    /// with their text and marks at the new times; each run keeps its old last word's break. A new word paired with
-    /// nothing is kept, marked `heard`, and an old word paired with nothing is dropped and reported.
+    /// with their text and marks at the new times, less `estimated`, since the take now says them; each run keeps its
+    /// old last word's break. A new word paired with nothing is kept, marked `heard`, and an old word paired with
+    /// nothing is dropped and reported.
     static func keepingCorrections(of present: Narration, in heard: Narration, take: String) -> Made {
         let old = present.words
         let aligned = Narration.aligned(script: old.map(\.text), take: heard)
@@ -140,6 +141,7 @@ public enum Transcribing {
                         w.start = timed[s]?.start ?? w.start
                         w.end = timed[s]?.end ?? w.end
                         w.break = false
+                        w.estimated = false
                         words.append(w)
                         if !w.heard { kept += 1 }
                     }

@@ -182,6 +182,31 @@ final class CompletionTests: XCTestCase {
         func title(of name: String) -> String? { titlesOff ? nil : titles[name] }
     }
 
+    /// A provider that says where its chips stand, one of them a quoted stretch with spaces in it.
+    private final class Quoting: UnderlingCompletionProvider {
+        let trigger: Character = "#"
+        let sections = ["Script"]
+        func items() -> [UnderlingCompletionItem] { [UnderlingCompletionItem(name: "script", detail: "", section: "Script")] }
+        func knows(_ name: String) -> Bool { name == "script" }
+        func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
+        func chipRanges(in text: String) -> [NSRange]? {
+            let range = (text as NSString).range(of: "#script:a few words#")
+            return range.location == NSNotFound ? [] : [range]
+        }
+    }
+
+    /// A provider's own chip ranges stand in place of the usual ones, so a chip may hold spaces.
+    func testAProvidersChipRangesAreDrawnAsChipsSpacesAndAll() {
+        let entry = UnderlingEntryView()
+        let text = entry.textView
+        text.completions = [Quoting()]
+        text.insertText("look at #script:a few words# and #script", replacementRange: text.selectedRange())
+        let storage = text.textStorage
+        for at in [8, 20, 27] { XCTAssertEqual(storage?.attribute(.underlingChip, at: at, effectiveRange: nil) as? Bool, true, "at \(at)") }
+        XCTAssertNil(storage?.attribute(.underlingChip, at: 29, effectiveRange: nil))
+        XCTAssertNil(storage?.attribute(.underlingChip, at: 34, effectiveRange: nil), "the usual chips are not drawn where the provider says where its chips are")
+    }
+
     func testAnItemWithATitleIsShownAndFoundByIt() {
         let items = Faces().items()
         XCTAssertEqual(items.map(\.shown), ["Menlo Regular", "Snell Roundhand Bold"])

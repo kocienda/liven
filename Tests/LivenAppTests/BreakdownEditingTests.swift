@@ -156,6 +156,14 @@ final class BreakdownEditingTests: XCTestCase {
 
     // MARK: adding and removing
 
+    /// `script` names no shot, since `#script` in a prompt names the script; a new shot is never given it.
+    func testScriptIsNoShotsName() throws {
+        XCTAssertEqual(message(BreakdownEditing.rename("numbers", to: "script", in: try file)), "`script` names the script.")
+        XCTAssertNotNil(BreakdownEditing.refusal(ofName: "script", in: try file))
+        XCTAssertNil(BreakdownEditing.refusal(ofName: "scripts", in: try file))
+        XCTAssertTrue(BreakdownEditing.freshName(in: try file).hasPrefix("shot"))
+    }
+
     func testAShotIsAddedAfterAShotAndAfterTheLast() throws {
         let (edit, name) = try BreakdownEditing.add(after: "hello", hasWords: true, in: try file).get()
         XCTAssertEqual(name, "shot1")

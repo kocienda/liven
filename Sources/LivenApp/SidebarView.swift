@@ -164,8 +164,13 @@ final class AssistantView: NSView, NSTextViewDelegate {
         didSet { complete() }
     }
 
-    /// The entry completes all three, each after its own trigger.
-    private func complete() { input.completions = [completion, castCompletion, fontCompletion].compactMap { $0 } }
+    /// What `#` completes in the prompt: the script and the shots. The window holds it too.
+    weak var scriptCompletion: UnderlingCompletionProvider? {
+        didSet { complete() }
+    }
+
+    /// The entry completes all four, each after its own trigger.
+    private func complete() { input.completions = [completion, castCompletion, fontCompletion, scriptCompletion].compactMap { $0 } }
 
     static let toolbarHeight: CGFloat = 44
 

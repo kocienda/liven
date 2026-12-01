@@ -419,6 +419,23 @@ final class PromptContextTests: XCTestCase {
         XCTAssertFalse(PromptContext(time: 1, wordsSelected: 0...1).lines().contains { $0.hasPrefix("Selected in the narration") })
     }
 
+    /// What the prompt's `#` mentions name goes after the shots' text, and the Script's selection after the words
+    /// selected in the narration.
+    func testScriptMentionsFollowTheShotsAndTheSelectionGoesWithTheSelectedWords() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let scene = package.appendingPathComponent("Examples/breakdown.liven")
+        let breakdown = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
+        let shots = ShotList(breakdown, chosen: nil, narration: nil)
+        var context = PromptContext(time: 1, shots: shots)
+        context.script = ["Line 1 of the script:\n1: Every video starts."]
+        context.scriptSelected = "Selected in the script: line 1, \"Every\"."
+        let lines = context.lines()
+        let shotsAt = try XCTUnwrap(lines.firstIndex(of: shots.text))
+        XCTAssertEqual(lines[shotsAt + 1], context.script[0])
+        let selectedAt = try XCTUnwrap(lines.firstIndex(of: "Selected in the script: line 1, \"Every\"."))
+        XCTAssertLessThan(selectedAt, shotsAt)
+    }
+
     func testTheNarrationIsReadFromTheWordsFileBesideTheScene() throws {
         let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Examples")

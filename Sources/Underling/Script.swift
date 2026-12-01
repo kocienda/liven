@@ -1,7 +1,9 @@
 // A script read as spoken prose. A script is often markdown, so what is plainly not spoken is left out before its words
 // are taken: a heading line, a table row, a rule, a fenced code block and an HTML comment. Emphasis marks are dropped
 // from a word's ends, so `*so*` is the word `so`; everything else a word carries is kept as the script writes it. A
-// script's comments are read by the same rules, so what is a comment to its words is a comment to its readers.
+// script's comments are read by the same rules, so what is a comment to its words is a comment to its readers, and so
+// are the places of its words and of what is left out, so a tone laid by them agrees with what is spoken. A `\r\n` is
+// one line break, as a text view counts it.
 import Foundation
 
 extension Narration {
@@ -26,60 +28,159 @@ extension Narration {
     /// A script's HTML comments in order, by the rules `spoken(script:)` reads them by: a fenced code block's lines
     /// hold none, a fence does not open inside a comment, and a comment may sit inside a line or run across several.
     public static func comments(script: String) -> [ScriptComment] {
-        scan(script.components(separatedBy: .newlines)).comments
+        scan(lines(of: script), length: (script as NSString).length).comments.map(\.comment)
     }
 
     /// The spoken words of a script: its lines with headings, table rows, rules, fenced code and HTML comments left
     /// out, split at whitespace, each word's emphasis marks dropped from its ends. A token with no letter or digit in
     /// it, a dash standing alone, is not a word; its punctuation goes to the word before it.
     public static func spoken(script: String) -> SpokenScript {
-        let lines = script.components(separatedBy: .newlines)
-        var kept: [String] = []
-        var leftOut = 0
-        let table = tableRows(lines)
-        for (i, scanned) in scan(lines).lines.enumerated() {
-            guard case let .text(text, hadComment) = scanned else {
-                if case .fenced(blank: false) = scanned { leftOut += 1 }
+        let places = scriptPlaces(script: script)
+        return SpokenScript(words: places.words.map(\.text), linesLeftOut: places.linesLeftOut)
+    }
+
+    /// Where a script's spoken words and the parts left out stand in its text, in UTF-16 units, from the one scan
+    /// `spoken(script:)` and `comments(script:)` are read from, so a tone laid by these places and the words spoken
+    /// cannot disagree.
+    public struct ScriptPlaces: Equatable, Sendable {
+        public struct Word: Equatable, Sendable {
+            /// The word as `spoken(script:)` gives it.
+            public var text: String
+            /// From its first token's first unit to its last token's end, emphasis marks and any comment inside it
+            /// included.
+            public var range: NSRange
+        }
+
+        public var words: [Word]
+        /// Headings, table rows, rules, fenced lines and comments, each its own range, in the order they start.
+        public var leftOut: [NSRange]
+        /// The comments among `leftOut`, each from its `<!--` through its `-->`, or to the end when left open.
+        public var comments: [NSRange]
+        /// Each line's start, a `\r\n` one break.
+        public var lineStarts: [Int]
+        /// As `SpokenScript.linesLeftOut`.
+        public var linesLeftOut: Int
+    }
+
+    /// The places of a script's spoken words and of the parts left out.
+    public static func scriptPlaces(script: String) -> ScriptPlaces {
+        let string = script as NSString
+        let lines = lines(of: script)
+        let scanned = scan(lines, length: string.length)
+        let table = tableRows(lines.map(\.text))
+        var words: [ScriptPlaces.Word] = []
+        var leftOut: [NSRange] = []
+        var leftOutLines = 0
+        for (i, line) in scanned.lines.enumerated() {
+            let whole = NSRange(location: lines[i].start, length: (lines[i].text as NSString).length)
+            guard case let .text(text, hadComment, map) = line else {
+                if case .fenced(blank: false) = line { leftOutLines += 1 }
+                if whole.length > 0 { leftOut.append(whole) }
                 continue
             }
             let rest = text.trimmingCharacters(in: .whitespaces)
             if rest.isEmpty {
-                if hadComment { leftOut += 1 }
+                if hadComment { leftOutLines += 1 }
                 continue
             }
             if isHeading(rest) || isRule(rest) || table.contains(i) {
-                leftOut += 1
+                leftOutLines += 1
+                leftOut.append(whole)
                 continue
             }
-            kept.append(text)
-        }
-        var words: [String] = []
-        for token in kept.joined(separator: "\n").split(whereSeparator: { $0.isWhitespace }).map({ withoutEmphasis(String($0)) }) {
-            guard !token.isEmpty else { continue }
-            if comparable(token).isEmpty {
-                if let last = words.indices.last { words[last] += token }
-            } else {
-                words.append(token)
+            for token in tokens(text) {
+                let word = withoutEmphasis(token.text)
+                guard !word.isEmpty else { continue }
+                let range = NSRange(location: lines[i].start + map[token.start],
+                                    length: map[token.end - 1] + 1 - map[token.start])
+                if comparable(word).isEmpty {
+                    guard let last = words.indices.last else { continue }
+                    words[last].text += word
+                    words[last].range = NSUnionRange(words[last].range, range)
+                } else {
+                    words.append(ScriptPlaces.Word(text: word, range: range))
+                }
             }
         }
-        return SpokenScript(words: words, linesLeftOut: leftOut)
+        let comments = scanned.comments.map(\.range)
+        leftOut.append(contentsOf: comments)
+        leftOut.sort { $0.location != $1.location ? $0.location < $1.location : $0.length < $1.length }
+        return ScriptPlaces(words: words, leftOut: leftOut, comments: comments, lineStarts: lines.map(\.start),
+                            linesLeftOut: leftOutLines)
+    }
+
+    /// One line of a script: its text without its break, and where it starts, in UTF-16 units.
+    struct Line: Equatable {
+        var text: String
+        var start: Int
+    }
+
+    /// A script's lines: a `\r\n` is one break, and a lone `\n`, `\r`, U+2028, U+2029 or any other newline is one.
+    static func lines(of script: String) -> [Line] {
+        let string = script as NSString
+        var lines: [Line] = []
+        var start = 0
+        var at = 0
+        while at < string.length {
+            let c = string.character(at: at)
+            guard let scalar = Unicode.Scalar(c), CharacterSet.newlines.contains(scalar) else { at += 1; continue }
+            lines.append(Line(text: string.substring(with: NSRange(location: start, length: at - start)), start: start))
+            at += (c == 0x0D && at + 1 < string.length && string.character(at: at + 1) == 0x0A) ? 2 : 1
+            start = at
+        }
+        lines.append(Line(text: string.substring(from: start), start: start))
+        return lines
+    }
+
+    /// Each line's start in a text, a `\r\n` one break: the rule a line is numbered by.
+    public static func lineStarts(of text: String) -> [Int] {
+        lines(of: text).map(\.start)
+    }
+
+    /// The tokens of a line's kept text, split at whitespace, with their UTF-16 bounds in that text.
+    static func tokens(_ text: String) -> [(text: String, start: Int, end: Int)] {
+        var found: [(String, Int, Int)] = []
+        var offset = 0
+        var start: Int?
+        var token = ""
+        for character in text {
+            let width = character.utf16.count
+            if character.isWhitespace {
+                if let s = start { found.append((token, s, offset)) }
+                start = nil
+                token = ""
+            } else {
+                if start == nil { start = offset }
+                token.append(character)
+            }
+            offset += width
+        }
+        if let s = start { found.append((token, s, offset)) }
+        return found.map { (text: $0.0, start: $0.1, end: $0.2) }
     }
 
     /// A script's line as the scan leaves it: a line of a fenced code block, fence lines included, or the line's text
-    /// with its comments taken out and whether it had any.
+    /// with its comments taken out, whether it had any, and for each UTF-16 unit kept, its place in the line.
     enum ScannedLine: Equatable {
         case fenced(blank: Bool)
-        case text(String, hadComment: Bool)
+        case text(String, hadComment: Bool, map: [Int])
+    }
+
+    /// A comment as the scan finds it: what it says, and its range in the whole script.
+    struct FoundComment: Equatable {
+        var comment: ScriptComment
+        var range: NSRange
     }
 
     /// The one walk over a script's lines that says what is fenced and what is a comment, which both the spoken words
     /// and the comments are read from.
-    static func scan(_ lines: [String]) -> (lines: [ScannedLine], comments: [ScriptComment]) {
+    static func scan(_ lines: [Line], length: Int) -> (lines: [ScannedLine], comments: [FoundComment]) {
         var scanned: [ScannedLine] = []
-        var comments: [ScriptComment] = []
-        var open: ScriptComment?
+        var comments: [FoundComment] = []
+        var open: FoundComment?
         var inFence: String?
-        for (i, line) in lines.enumerated() {
+        for (i, whole) in lines.enumerated() {
+            let line = whole.text
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if let fence = inFence {
                 if trimmed.hasPrefix(fence) { inFence = nil }
@@ -91,44 +192,58 @@ extension Narration {
                 scanned.append(.fenced(blank: false))
                 continue
             }
-            let (text, hadComment) = removingComments(line, number: i + 1, open: &open, into: &comments)
-            scanned.append(.text(text, hadComment: hadComment))
+            let (text, hadComment, map) = removingComments(line, number: i + 1, start: whole.start, open: &open, into: &comments)
+            scanned.append(.text(text, hadComment: hadComment, map: map))
         }
-        if let open { comments.append(open) }
+        if var open {
+            open.range.length = length - open.range.location
+            comments.append(open)
+        }
         return (scanned, comments)
     }
 
-    /// A line with its HTML comments taken out, and whether it had any. `open` carries a comment across lines, gaining
-    /// each line's part of it, and a comment is put in `comments` when it closes.
-    static func removingComments(_ line: String, number: Int, open: inout ScriptComment?, into comments: inout [ScriptComment]) -> (String, Bool) {
+    /// A line with its HTML comments taken out, whether it had any, and for each UTF-16 unit kept its place in the
+    /// line. `open` carries a comment across lines, gaining each line's part of it, and a comment is put in `comments`
+    /// when it closes, its range running from its `<!--` in the line that opened it to its `-->`.
+    static func removingComments(_ line: String, number: Int, start: Int, open: inout FoundComment?,
+                                 into comments: inout [FoundComment]) -> (String, Bool, [Int]) {
         var out = ""
+        var map: [Int] = []
         var rest = Substring(line)
         var had = false
         var continuing = open != nil
+        func offset(_ index: String.Index) -> Int { line.utf16.distance(from: line.startIndex, to: index) }
+        func keep(_ part: Substring) {
+            out += part
+            let from = offset(part.startIndex)
+            map.append(contentsOf: from..<(from + part.utf16.count))
+        }
         while !rest.isEmpty || continuing {
-            if var comment = open {
+            if var found = open {
                 // A blank line inside a comment is a blank line, and is not counted as left out.
                 if !rest.isEmpty { had = true }
-                if continuing { comment.text += "\n" }
+                if continuing { found.comment.text += "\n" }
                 continuing = false
                 guard let close = rest.range(of: "-->") else {
-                    comment.text += rest
-                    open = comment
-                    return (out, had)
+                    found.comment.text += rest
+                    open = found
+                    return (out, had, map)
                 }
-                comment.text += rest[..<close.lowerBound]
-                comments.append(comment)
+                found.comment.text += rest[..<close.lowerBound]
+                found.range.length = start + offset(close.upperBound) - found.range.location
+                comments.append(found)
                 open = nil
                 rest = rest[close.upperBound...]
             } else {
-                guard let start = rest.range(of: "<!--") else { out += rest; break }
-                out += rest[..<start.lowerBound]
-                rest = rest[start.upperBound...]
-                open = ScriptComment(text: "", line: number)
+                guard let opening = rest.range(of: "<!--") else { keep(rest); break }
+                keep(rest[..<opening.lowerBound])
+                rest = rest[opening.upperBound...]
+                open = FoundComment(comment: ScriptComment(text: "", line: number),
+                                    range: NSRange(location: start + offset(opening.lowerBound), length: 0))
                 had = true
             }
         }
-        return (out, had)
+        return (out, had, map)
     }
 
     /// An ATX heading: one to six `#`, then a space or nothing.

@@ -43,6 +43,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private let doc: Document
     private let canvas = CanvasView()
+    /// The Script, shown in the canvas's place while `scriptShown`, which this window keeps and does not save.
+    private let scriptPane = ScriptPane()
+    private var scriptShown = false
+    /// The map between the Script's caret, the narration's words and the playhead, built from the committed script
+    /// when first asked for and dropped whenever the script, the words or the drawing change.
+    private var placeMap: ScriptPlace?
+    /// Set while the playhead moves because the user put the Script's caret down, so the Script does not scroll away.
+    private var placingFromCaret = false
+    /// The marks the Script shows, set again only when they change: the word spoken at the playhead, and the heads of
+    /// the chosen shot and of the shot whose added time the playhead is in.
+    private var scriptMarks: (current: NSRange?, chosen: String?, gap: String?) = (nil, nil, nil)
+    /// Whether the Script's heads are to be laid again, the script, the words or the drawing having changed.
+    private var headsStale = true
     /// The State control at the canvas's head, and its height: none where the window offers no states.
     private let stateBar = StateBar()
     private var stateBarHeight: NSLayoutConstraint!
@@ -57,6 +70,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var motionCompletion: MotionCompletion?
     private var castCompletion: CastCompletion?
     private var fontCompletion: FontCompletion?
+    /// What `#` completes in the prompt: the script and the shots, made again as either changes.
+    private var scriptCompletion: ScriptCompletion?
     private var libraryPanel: LibraryPanel { sidebar.library }
     private var breakdownPanel: BreakdownPanel { sidebar.breakdown }
     /// The shots selected in the Breakdown tab, by name, and the place of the shot the playhead is in.
@@ -211,7 +226,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let content = DropView()
         content.onOver = { [weak self] in self?.takesDrops ?? false }
         content.onDrop = { [weak self] pasteboard, point in self?.dropped(pasteboard, at: point) ?? false }
-        for v in [stateBar, canvas, timelineView, message, bar, inspector, sidebar] as [NSView] {
+        for v in [stateBar, canvas, scriptPane, timelineView, message, bar, inspector, sidebar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -246,6 +261,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.topAnchor.constraint(equalTo: stateBar.bottomAnchor),
             canvas.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
+            scriptPane.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
+            scriptPane.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            scriptPane.topAnchor.constraint(equalTo: stateBar.bottomAnchor),
+            scriptPane.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             timelineView.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             timelineView.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             timelineView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -267,6 +286,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         w.contentView = content
         w.initialFirstResponder = canvas
+        scriptPane.isHidden = true
+        scriptPane.onCommit = { [weak self] text in self?.commitScript(text) ?? false }
+        scriptPane.onStart = { [weak self] in self?.startScript() }
+        scriptPane.onPlace = { [weak self] caret in self?.caretPlaced(caret) }
+        scriptPane.onHeadEdit = { [weak self] shot, change in self?.commitScript(); self?.edit(shot: shot, change) }
+        scriptPane.onHeadSelect = { [weak self] shot in self?.commitScript(); self?.select(shots: [shot]) }
+        scriptPane.onHeadDrop = { [weak self] shot, character in self?.commitScript(); self?.cue(shot: shot, atCharacter: character) }
+        scriptPane.script.contextMenu = { [weak self] _ in self?.scriptMenu() }
+        scriptPane.annotationProblems = { [weak self] text in
+            guard let self, !self.doc.isCastMember else { return [] }
+            return ScriptAnnotating.problems(in: text, cast: CastList.read(scene: self.doc.sceneURL, library: Settings().library,
+                                                                          styles: Settings().stylesFolder))
+        }
         showInspector(Settings().inspectorShown)
         showSidebar(Settings())
         showTimeline(Settings())
@@ -314,11 +346,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         sidebar.castMember = doc.isCastMember
         breakdownPanel.onSelect = { [weak self] names in self?.select(shots: names) }
         breakdownPanel.onPlayShotOnly = { [weak self] in self?.togglePlayShotOnly(nil) }
-        breakdownPanel.onEdit = { [weak self] shot, change in self?.edit(shot: shot, change) }
-        breakdownPanel.onAdd = { [weak self] in self?.addShot() }
-        breakdownPanel.onRemove = { [weak self] in self?.removeShots() }
-        breakdownPanel.onSplit = { [weak self] in self?.splitShot() }
-        breakdownPanel.onMove = { [weak self] by in self?.moveShots(by: by) }
+        // Each of the list's commands reads the files as they stand, so typing that waits is committed first.
+        breakdownPanel.onEdit = { [weak self] shot, change in self?.commitScript(); self?.edit(shot: shot, change) }
+        breakdownPanel.onAdd = { [weak self] in self?.commitScript(); self?.addShot() }
+        breakdownPanel.onRemove = { [weak self] in self?.commitScript(); self?.removeShots() }
+        breakdownPanel.onSplit = { [weak self] in self?.commitScript(); self?.splitShot() }
+        breakdownPanel.onMove = { [weak self] by in self?.commitScript(); self?.moveShots(by: by) }
         breakdownPanel.onMake = { [weak self] in self?.makeBreakdownForScript(nil) }
         timelineView.onRow = { [weak self] row, shift in
             guard let self else { return }
@@ -436,6 +469,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// the time this one was showing, and show or clear the bar. One still baking leaves the window as it is, with
     /// the bake's progress in the bar; it is taken when the bake is in, and plays then if Play was pressed meanwhile.
     func documentReloaded() {
+        placeMap = nil
+        headsStale = true
+        scriptPane.show(doc.scriptCommitted)
+        showScriptCompletion()
         prompt.narrationChanged()
         words.resolve(count: doc.narrationBlock?.narration?.words.count ?? 0)
         showWords()
@@ -456,6 +493,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// Shows the document's drawing at frame `f`, playing or not; or, when it has never opened, the reason.
     private func install(frame f: Int, playing play: Bool) {
+        placeMap = nil
+        headsStale = true
         pause()
         generation += 1
         scheduler.reset()
@@ -583,10 +622,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let breakdown = drawing?.breakdown
         shots.resolve(in: breakdown)
         currentShot = breakdown.map { $0.shot(at: timeline.time(of: playhead)) }
-        breakdownPanel.show(rows: breakdown.map(BreakdownList.rows(of:)) ?? [], chosen: shots.names, current: currentShot,
+        let wanting = drawing?.env.narration?.wanting ?? []
+        breakdownPanel.show(rows: breakdown.map { BreakdownList.rows(of: $0, wanting: wanting) } ?? [], chosen: shots.names, current: currentShot,
                             grayed: doc.failure != nil)
         breakdownPanel.show(playShotOnly: playShotOnly, enabled: chosenShot != nil)
         showChosenShot()
+        showScriptPlace(reveal: nil)
     }
 
     /// The one shot chosen, as the drawing has it.
@@ -762,6 +803,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func go(to f: Int) {
         playhead = timeline.clamp(f)
         showCurrentShot()
+        showScriptPlace(reveal: placingFromCaret ? nil : (playing ? .third : .nearest))
         showTransport()
         showSelection()
         // A state's picture stands whatever the playhead says.
@@ -921,7 +963,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func say(_ text: String) {
         message.stringValue = text
-        message.isHidden = false
+        // The Script stands where the message would; the window's bar still says why over it.
+        message.isHidden = scriptShown
     }
 
     private func updateTransport() {
@@ -960,8 +1003,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The State control and the canvas's border as the document's chosen state has them.
     private func showState() {
         let offered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil) && drawing != nil
-        stateBarHeight.constant = offered ? StateBar.height : 0
-        stateBar.isHidden = !offered
+        // The Script takes the Stage's place and its head: the State control is the Stage's.
+        stateBarHeight.constant = offered && !scriptShown ? StateBar.height : 0
+        stateBar.isHidden = !offered || scriptShown
         stateBar.show(StateChoice.items(in: doc.scene?.file), chosen: doc.state)
         canvas.inState = doc.state != nil
         timelineView.overridden = overridden
@@ -2126,11 +2170,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The cast annotations in the script are read against the cast first, and a script with a wrong one is sent
     /// nowhere: its problems are said, each with its line.
     @objc func makeCastForScript(_ sender: Any?) {
+        commitScript()
         guard !doc.isCastMember, let scene = doc.sceneURL, let window else { return }
         let cast = CastList.read(scene: scene, library: Settings().library, styles: Settings().stylesFolder)
         func send(_ script: CastForScript.Script) throws {
             sendPrompt(CastForScript.prompt(script, annotations: try CastForScript.annotations(in: script.text, cast: cast),
-                                            shots: drawing?.breakdown.map(BreakdownList.rows(of:)) ?? []))
+                                            shots: drawing?.breakdown.map { BreakdownList.rows(of: $0) } ?? []))
         }
         do {
             if let script = try CastForScript.script(for: scene) { return try send(script) }
@@ -2154,6 +2199,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// proposes again for their stretch alone. Nothing is sent while a request runs, since a prompt that waits
     /// drops its script.
     @objc func makeBreakdownForScript(_ sender: Any?) {
+        commitScript()
         guard !doc.isCastMember, let scene = doc.sceneURL, let file = doc.scene?.file, let window else { return }
         guard !doc.isPrompting else { return say(BreakdownForScript.waiting) }
         if let refusal = BreakdownForScript.refusal(for: file) { return say(refusal) }
@@ -2181,6 +2227,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    /// The shots Make Breakdown for Script… proposes again: where the Script shows with prose selected, the shots under
+    /// the selection, else the shots selected.
+    private func shotsForBreakdown() -> [String] {
+        let selection = scriptPane.script.textView.selectedRange()
+        if scriptShown, selection.length > 0, let place = scriptPlace {
+            let under = place.shots(under: selection)
+            if !under.isEmpty { return under }
+        }
+        return shots.names
+    }
+
     /// Asks how the video is shot where the file does not say, then sends the breakdown's prompt.
     private func askShoot(for script: CastForScript.Script, attachments: [Attachment]) {
         guard let file = doc.scene?.file, let window else { return }
@@ -2189,7 +2246,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard !self.doc.isPrompting else { return self.say(BreakdownForScript.waiting) }
             let breakdown = self.drawing?.breakdown
             self.sendPrompt(BreakdownForScript.prompt(script: script, shoot: shoot, about: breakdown?.about,
-                                                      rows: breakdown.map(BreakdownList.rows(of:)) ?? [], selected: self.shots.names),
+                                                      rows: breakdown.map { BreakdownList.rows(of: $0) } ?? [], selected: self.shotsForBreakdown()),
                             attachments: attachments)
         }
         guard BreakdownForScript.needsShoot(file) else { return send(BreakdownForScript.shoot(in: file) ?? .camera) }
@@ -2420,8 +2477,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         startSound()
         // The clock is looked at once for each refresh of the display, in step with it, so every frame is up for
         // the same number of refreshes; a timer of its own drifts across the refreshes and now and then is not.
+        // The link is the window's, not the canvas's: a hidden view's link never fires, and the Script hides it.
         if #available(macOS 14, *) {
-            let link = canvas.displayLink(target: self, selector: #selector(refreshed(_:)))
+            let link = (window?.contentView ?? canvas).displayLink(target: self, selector: #selector(refreshed(_:)))
             link.add(to: .main, forMode: .common)
             self.link = link
         } else {
@@ -2584,7 +2642,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // A still's window has no Score and no transport; Format holds the behaviors only while a sprite is chosen.
             switch (item.representedObject as? Int).flatMap(WindowPart.init(rawValue:)) {
             case .score, .controlPanel: return !isStill
-            case .breakdown:
+            case .breakdown, .script:
                 item.isHidden = doc.isCastMember
                 return !doc.isCastMember
             default: return true
@@ -2628,6 +2686,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // While text is being typed, in the prompt or in a field of the inspector, the arrows, Home and End are
             // the text's: they move the insertion point, and neither step the playhead nor nudge the selection.
             if window?.firstResponder is NSText { return false }
+        case #selector(mentionSelection(_:)):
+            // The Script's selection, put into the prompt.
+            return scriptShown && !doc.isCastMember && scriptPane.script.textView.selectedRange().length > 0
+        case #selector(newShotHere(_:)):
+            // A shot is made at the Script's caret, in a breakdown that reads.
+            return scriptShown && doc.failure == nil && drawing?.breakdown != nil && !doc.isCastMember
         case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
             // Both are markers of the ruler, which a still's window does not have.
             // A cast member file holds no beats and no stills: they are the scene's.
@@ -2980,6 +3044,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A prompt sent while a request runs waits its turn behind it; one with attachments is never queued.
     private func sendPrompt(_ text: String, attachments: [Attachment] = []) {
+        commitScript()
+        // A `#` mention that names nothing is said now, and nothing is sent: the text goes back into the entry, which
+        // the entry emptied as it sent, so it can be fixed there. A queued prompt is read again as it is sent.
+        let mentions: [String]
+        do {
+            mentions = try scriptMentions(in: text)
+        } catch {
+            if prompt.draft.isEmpty { prompt.draft = text }
+            // In the window's bar, which stands over the Script as over the Stage.
+            return tell(.refusal("\(error)"))
+        }
         if doc.isPrompting {
             queue.add(text)
             showPrompt()
@@ -2993,6 +3068,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
         }
         if let fonts = fontCompletion { context.fonts = FontMentions.definitions(in: text, fonts: fonts) }
+        context.script = mentions
+        context.scriptSelected = scriptSelected
         doc.send(text, attachments: attachments, context: context) { [weak self] in self?.showPrompt() }
     }
 
@@ -3015,9 +3092,49 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                                   styles: Settings().stylesFolder)
         castCompletion = cast
         prompt.castCompletion = cast
+        scriptPane.castCompletion = doc.isCastMember ? nil : cast
         let fonts = FontCompletion(scene: scene, library: Settings().library)
         fontCompletion = fonts
         prompt.fontCompletion = fonts
+        showScriptCompletion()
+    }
+
+    /// `#` over the script as committed and the shots as they draw; none for a cast member's window.
+    private func showScriptCompletion() {
+        let completion = doc.isCastMember ? nil : ScriptCompletion(scene: doc.sceneURL, script: doc.scriptCommitted, breakdown: drawing?.breakdown)
+        scriptCompletion = completion
+        prompt.scriptCompletion = completion
+    }
+
+    /// What the prompt's `#` mentions name, read against the script as committed now; throws every mention that names
+    /// nothing.
+    private func scriptMentions(in text: String) throws -> [String] {
+        guard !doc.isCastMember else { return [] }
+        return try ScriptMentions.definitions(in: text, script: doc.scriptCommitted, scriptName: doc.scriptFile?.lastPathComponent,
+                                              breakdown: drawing?.breakdown, words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown))
+    }
+
+    /// The Script's selection as the prompt carries it, where the Script shows with text selected.
+    private var scriptSelected: String? {
+        guard scriptShown, !doc.isCastMember, let script = doc.scriptCommitted, !scriptPane.pending else { return nil }
+        return ScriptMentions.selected(scriptPane.script.textView.selectedRange(), in: script, place: scriptPlace,
+                                       words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown))
+    }
+
+    /// Mention Selection: the Script's selected lines put into the prompt as a `#script:` chip, at its caret, with the
+    /// assistant shown.
+    @objc func mentionSelection(_ sender: Any?) {
+        commitScript()
+        guard scriptShown, let script = doc.scriptCommitted else { return }
+        let selection = scriptPane.script.textView.selectedRange()
+        guard selection.length > 0, NSMaxRange(selection) <= (script as NSString).length else { return }
+        let mention = ScriptMentions.mention(of: selection, in: script)
+        choose(.assistant)
+        guard let field = prompt.field as? NSTextView else { return }
+        let at = field.selectedRange()
+        let before = at.location > 0 ? (field.string as NSString).substring(with: NSRange(location: at.location - 1, length: 1)) : ""
+        let lead = before.isEmpty || before.rangeOfCharacter(from: .whitespacesAndNewlines) != nil ? "" : " "
+        field.insertText(lead + mention + " ", replacementRange: at)
     }
 
     /// Stop ends the request, and the prompts that waited on it go back into the editor instead of being sent.
@@ -3156,13 +3273,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let window { alert.beginSheetModal(for: window, completionHandler: clear) } else { clear(alert.runModal()) }
     }
 
-    /// Window ▸ Stage, Control Panel, Cast, Score, Property Inspector and Library Palette: the part shown in this
-    /// window, which comes forward. Each only ever shows its part; hiding one again is View's.
+    /// Window ▸ Stage, Script, Control Panel, Cast, Score, Property Inspector and Library Palette: the part shown in
+    /// this window, which comes forward. Each only ever shows its part; hiding one again is View's, and the Stage and
+    /// the Script each show in the other's place.
     @objc func showWindowPart(_ sender: Any?) {
         guard let raw = (sender as? NSMenuItem)?.representedObject as? Int, let part = WindowPart(rawValue: raw) else { return }
         window?.makeKeyAndOrderFront(nil)
         switch part {
-        case .stage: window?.makeFirstResponder(canvas)
+        case .stage:
+            showScript(false)
+            window?.makeFirstResponder(canvas)
+        case .script:
+            guard !doc.isCastMember else { return }
+            showScript(true)
+            window?.makeFirstResponder(scriptPane.script.textView)
         case .controlPanel: window?.toolbar?.isVisible = true
         case .cast: choose(.cast)
         case .breakdown: choose(.breakdown)
@@ -3172,6 +3296,196 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if inspector.isHidden { toggleInspector(nil) }
             inspector.choose(.format)
         }
+    }
+
+    /// The Script in the Stage's place, or the Stage back in its own, typing that waits committed first. The State
+    /// control and the centered message are the Stage's, hidden while the Script shows and put back as the scene has
+    /// them when the Stage returns.
+    private func showScript(_ on: Bool) {
+        if !on { commitScript() }
+        guard on != scriptShown else { return }
+        scriptShown = on
+        if on { scriptPane.show(doc.scriptCommitted) }
+        scriptPane.isHidden = !on
+        canvas.isHidden = on
+        message.isHidden = true
+        showState()
+        showFailure()
+        if on { showScriptPlace(reveal: .third) }
+    }
+
+    /// Commits the Script's typing that waits.
+    func commitScript() {
+        scriptPane.commit()
+    }
+
+    /// Whether the Script's commit waits on the question of removing the shots it empties.
+    private var askingScript = false
+
+    /// The Script's `text` committed as one undo step. Where the edit empties shots that hold sprites, Remove Shot's
+    /// question is asked first, and the commit waits on it: Remove writes the change, and Cancel puts the Script's
+    /// text back to the committed text, writing nothing. Answers whether it was written now.
+    private func commitScript(_ text: String) -> Bool {
+        guard !askingScript, let change = doc.scriptChange(text) else { return false }
+        guard let question = change.question, let window else {
+            let written = doc.changeScript(change)
+            if written { showScriptCompletion() }
+            return written
+        }
+        askingScript = true
+        let ask = NSAlert()
+        ask.messageText = question
+        ask.informativeText = "Undo puts them back."
+        ask.addButton(withTitle: "Remove")
+        ask.addButton(withTitle: "Cancel")
+        ask.beginSheetModal(for: window) { [weak self] response in
+            guard let self else { return }
+            self.askingScript = false
+            if response == .alertFirstButtonReturn, self.doc.changeScript(change) { self.showScriptCompletion() } else if response != .alertFirstButtonReturn { self.scriptPane.revert() }
+        }
+        return false
+    }
+
+    /// Start Script: the scene a script beside it, named in its `[narration]`, as one undo step; the Script then
+    /// holds it, the caret in it.
+    private func startScript() {
+        guard let scene = doc.sceneURL, let text = doc.scene?.file?.text else {
+            return tell(.refusal("Start Script needs the scene to read; fix what the bar says first."))
+        }
+        do {
+            guard doc.changeScript(try ScriptEditing.start(scene: scene, sceneText: text)) else { return }
+            showScriptCompletion()
+            window?.makeFirstResponder(scriptPane.script.textView)
+        } catch {
+            tell(.failure("Start Script: \(error)"))
+        }
+    }
+
+    /// The text the document committed, which the Script takes where it holds other text: an undo's or a redo's.
+    func scriptCommitted(_ text: String) {
+        placeMap = nil
+        headsStale = true
+        scriptPane.replace(with: text)
+        showScriptCompletion()
+    }
+
+    /// The script changed on disk: the Script takes its text. Answers whether typing not yet committed was dropped.
+    func takeScript(_ text: String) -> Bool {
+        placeMap = nil
+        headsStale = true
+        defer { showScriptCompletion() }
+        return scriptPane.replace(with: text)
+    }
+
+    /// The place map for the script as committed, the words as they stand and the drawing on screen; nil where the
+    /// scene names no script.
+    private var scriptPlace: ScriptPlace? {
+        if let placeMap { return placeMap }
+        guard let text = doc.scriptCommitted else { return nil }
+        let made = ScriptPlace(places: Narration.scriptPlaces(script: text), words: doc.narrationBlock?.narration,
+                               breakdown: drawing?.breakdown)
+        placeMap = made
+        return made
+    }
+
+    /// The Script marks the word spoken at the playhead, or inside a shot's added time that shot's head, and the
+    /// chosen shot's head; and scrolls the word into view as `reveal` says, or not at all for nil. The heads are laid
+    /// again first where anything under them changed. Nothing is done while the Stage shows, and the marks are put
+    /// down when the Script comes back; nor while typing waits, whose text the places, read from the committed text,
+    /// do not describe.
+    private func showScriptPlace(reveal: UnderlingScriptView.Placement?) {
+        guard scriptShown, !scriptPane.pending, let place = scriptPlace else { return }
+        let t = timeline.time(of: playhead)
+        let current = place.scriptWord(atVideo: t, map: takeMap).flatMap(place.range(ofScriptWord:))
+        let gap = place.gapShot(atVideo: t, map: takeMap)
+        let chosen = shots.chosen
+        if headsStale {
+            headsStale = false
+            showScriptHeads(place)
+            scriptMarks = (current, chosen, gap)
+            scriptPane.mark(current: current, shot: nil)
+            scriptPane.want(place.wanting())
+            scriptPane.mark(heads: chosen, current: gap)
+        } else if current != scriptMarks.current || chosen != scriptMarks.chosen || gap != scriptMarks.gap {
+            if current != scriptMarks.current { scriptPane.mark(current: current, shot: nil) }
+            scriptMarks = (current, chosen, gap)
+            scriptPane.mark(heads: chosen, current: gap)
+        }
+        guard let reveal, let range = current ?? gap.flatMap(gapShotPlace) else { return }
+        // While playing, the Script turns over only when the word leaves what shows.
+        if reveal == .third, playing, scriptPane.script.textView.visibleRect.contains(wordRect(range)) { return }
+        scriptPane.script.reveal(range, placement: reveal)
+    }
+
+    /// Where a shot's head stands in the script, as a place to scroll to.
+    private func gapShotPlace(_ name: String) -> NSRange? {
+        scriptHeads.first { $0.row.name == name }.map { NSRange(location: $0.location, length: 0) }
+    }
+
+    /// The heads laid last.
+    private var scriptHeads: [ScriptHeads.Head] = []
+
+    /// The heads of the breakdown's shots laid above their words; none for a scene that is not a breakdown.
+    private func showScriptHeads(_ place: ScriptPlace) {
+        let length = (doc.scriptCommitted as NSString?)?.length ?? 0
+        if let breakdown = place.breakdown {
+            scriptHeads = ScriptHeads.heads(breakdown: breakdown, rows: BreakdownList.rows(of: breakdown), place: place, textLength: length)
+        } else {
+            scriptHeads = []
+        }
+        scriptPane.show(heads: scriptHeads, selected: shots.chosen, current: nil, held: place.breakdown?.shots.first?.name)
+    }
+
+    /// The Script's contextual menu: New Shot Here, then the text's own.
+    private func scriptMenu() -> NSMenu? {
+        let menu = NSMenu()
+        let here = NSMenuItem(title: "New Shot Here", action: #selector(newShotHere(_:)), keyEquivalent: "")
+        here.target = self
+        menu.addItem(here)
+        let mention = NSMenuItem(title: "Mention Selection", action: #selector(mentionSelection(_:)), keyEquivalent: "")
+        mention.target = self
+        menu.addItem(mention)
+        menu.addItem(.separator())
+        for standard in [("Cut", #selector(NSText.cut(_:))), ("Copy", #selector(NSText.copy(_:))), ("Paste", #selector(NSText.paste(_:)))] {
+            menu.addItem(NSMenuItem(title: standard.0, action: standard.1, keyEquivalent: ""))
+        }
+        return menu
+    }
+
+    /// Score ▸ New Shot Here: the shot holding the caret's word split on it, while the Script shows a breakdown.
+    @objc func newShotHere(_ sender: Any?) {
+        commitScript()
+        guard scriptShown, let file = doc.scene?.file, let place = scriptPlace else { return }
+        let caret = scriptPane.script.textView.selectedRange().location
+        let split = ScriptHeads.split(atCharacter: caret, place: place, lane: timelineView.narration, in: file)
+        guard perform(shots: split.map(\.edit)), case .success(let made) = split else { return }
+        select(shots: [made.name])
+    }
+
+    /// A shot's head dropped on a character of the Script: the shot cued on that character's word.
+    private func cue(shot: String, atCharacter character: Int) {
+        guard let file = doc.scene?.file, let place = scriptPlace else { return }
+        perform(shots: ScriptHeads.cue(shot, atCharacter: character, place: place, lane: timelineView.narration, in: file))
+    }
+
+    /// The rect a range of the Script's text is drawn in, in the text view's coordinates.
+    private func wordRect(_ range: NSRange) -> NSRect {
+        let view = scriptPane.script.textView
+        guard let manager = view.layoutManager, let container = view.textContainer else { return .zero }
+        let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        return manager.boundingRect(forGlyphRange: glyphs, in: container)
+            .offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y)
+    }
+
+    /// The user put the Script's caret down: the playhead goes to the start of the word it stands for, paused.
+    private func caretPlaced(_ caret: Int) {
+        guard let place = scriptPlace, let narration = place.narration,
+              let s = place.scriptWord(atCaret: caret), let w = place.narrationWord(ofScriptWord: s),
+              let f = WordSelection.playhead(onWord: w, of: narration, in: timeline, map: takeMap), drawing != nil else { return }
+        pause()
+        placingFromCaret = true
+        go(to: f)
+        placingFromCaret = false
     }
 
     private func choose(_ tab: SidebarTab) {

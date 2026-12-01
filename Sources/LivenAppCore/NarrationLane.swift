@@ -118,14 +118,19 @@ public struct NarrationLane: Equatable {
         guard let quote = quote(of: i) else {
             return .failure(Placing.Refusal(message: "“\(words[i].text)” has no letters or digits for a marker to quote"))
         }
+        return .success(Self.cueEdit(name, quote: quote, in: file))
+    }
+
+    /// What a beat's quote writes: the beat as a cue table of it, keeping a cued beat's `edge`.
+    public static func cueEdit(_ name: String, quote: (cue: String, on: String?, nth: Int?), in file: SceneFile) -> Edit {
         let edge = (file.value(at: TimelineBeats.address(name)) as? [String: Any])?["edge"] as? String
         var pairs: [(String, Any)] = [("cue", quote.cue)]
         if let on = quote.on { pairs.append(("on", on)) }
         if let edge { pairs.append(("edge", edge)) }
         if let nth = quote.nth { pairs.append(("nth", nth)) }
         let address = TimelineBeats.address(name)
-        let named = Self.isCued(name, in: file) ? "Cue Marker" : "Cue Marker on Word"
-        return .success(Edit(named, needs: [address]) { file in try file.set(pairs, at: address) })
+        let named = isCued(name, in: file) ? "Cue Marker" : "Cue Marker on Word"
+        return Edit(named, needs: [address]) { file in try file.set(pairs, at: address) }
     }
 
     /// The fewest words around word `i` the narration says once: the word alone, then two words, then three and

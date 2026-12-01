@@ -13,11 +13,15 @@ public enum ExportShots {
     public static func folderName(scene: String) -> String { "\(scene) shots" }
 
     /// How the app loads the breakdown and its slates: as it draws the scene, leniently, with the styles, library and
-    /// bindings `options` names. A slate is the engine's own small scene and takes no bindings.
+    /// bindings `options` names. A slate is the engine's own small scene and takes no bindings. A shot whose cue lands
+    /// on no word is refused with why, as `liven export-shots` refuses it: a lenient load carries such a shot so the
+    /// scene still draws, and no export is made of it.
     public static func loader(_ options: OpenOptions, scene: URL) -> Animatic.Loader {
         { text, url, cards in
             let bindings = url.standardizedFileURL == scene.standardizedFileURL ? try SceneLoad.bindings(options) : Bindings()
-            return try loadDrawing(text: text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: bindings, lenient: true, cards: cards)
+            let drawing = try loadDrawing(text: text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: bindings, lenient: true, cards: cards)
+            if let broken = drawing.breakdown?.shots.lazy.compactMap(\.broken).first { throw LivenError(broken) }
+            return drawing
         }
     }
 

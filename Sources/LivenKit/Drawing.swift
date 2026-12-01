@@ -117,7 +117,7 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     // moved into the video's time before anything else reads a marker.
     var breakdown = try Breakdown.read(values, text: text, at: url)
     let cues = try Cues.resolve(&values, breakdown: breakdown, words: sceneWords(handed: words, scene: url))
-    try breakdown?.time(&values, words: cues.words, cued: cues.cued)
+    try breakdown?.time(&values, words: cues.words, cued: cues.cued, lenient: lenient)
     var t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]

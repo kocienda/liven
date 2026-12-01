@@ -2666,6 +2666,17 @@ public final class Scene: Drawing {
                 out += adding.map { "  shot.\($0.name) adds \(s($0.given!)) s" }
             }
         }
+        // Words the script was rewritten into after the take, timed between heard words until the take is recorded again.
+        if let narration = env.narration, !narration.estimated {
+            let runs = narration.wanting
+            if !runs.isEmpty {
+                out.append("note: words rewritten after the take, their times estimated between the heard words either side until it is recorded again (the scene draws as it is):")
+                out += runs.map { run in
+                    let said = narration.words[run.prefix(4)].map(\.text).joined(separator: " ") + (run.count > 4 ? "…" : "")
+                    return "  words at \(NarrationWords.time(narration.words[run.lowerBound].start)) (\"\(said)\") were rewritten after the take: record it again there"
+                }
+            }
+        }
         return out
     }
 }

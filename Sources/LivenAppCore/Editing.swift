@@ -132,7 +132,13 @@ public enum Editing {
     /// change to another file the drawing is made again and the undo steps stand; a scene file that says anything
     /// else was changed by somebody else, which voids them.
     public static func seen(sceneOnDisk: String?, held: SceneFile?, othersChanged: Bool) -> Seen {
-        guard let held, let sceneOnDisk, sceneOnDisk == held.text else { return .outside }
+        seen(sceneOnDisk: sceneOnDisk, read: held?.text, othersChanged: othersChanged)
+    }
+
+    /// The same, for a document that holds `read`, the scene file's text as it last read it, whether or not it
+    /// drew: a scene that does not read, whose other files change, still holds the text it was read with.
+    public static func seen(sceneOnDisk: String?, read: String?, othersChanged: Bool) -> Seen {
+        guard let read, let sceneOnDisk, sceneOnDisk == read else { return .outside }
         return othersChanged ? .others : .nothing
     }
 

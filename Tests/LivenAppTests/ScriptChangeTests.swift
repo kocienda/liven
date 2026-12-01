@@ -1,0 +1,236 @@
+import Foundation
+@testable import LivenAppCore
+import LivenKit
+import Underling
+import XCTest
+
+/// A commit of the Script's typing: the script written from the text committed before, and the words following it:
+/// made again where the app made them, and where they were heard, kept but for the stretch rewritten.
+final class ScriptChangeTests: XCTestCase {
+    let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Examples")
+    var scratch: URL!
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-script-change-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+            try FileManager.default.copyItem(at: examples.appendingPathComponent(name), to: scratch.appendingPathComponent(name))
+        }
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    var scene: URL { scratch.appendingPathComponent("breakdown.liven") }
+    var script: URL { scratch.appendingPathComponent("breakdown.txt") }
+    var words: URL { scratch.appendingPathComponent("breakdown.words.json") }
+
+    func testEstimatedWordsFollowTheScript() throws {
+        let before = try String(contentsOf: script, encoding: .utf8)
+        let after = before.replacingOccurrences(of: "Every video", with: "Each video")
+        XCTAssertNotEqual(before, after)
+        // A card break set on the copy's sixth word, "script.", which the new words keep.
+        var present = try XCTUnwrap(Transcribing.present(at: words))
+        XCTAssertTrue(present.estimated)
+        XCTAssertEqual(present.words[5].text, "script.")
+        present.words[5].break = true
+        try present.write(to: words)
+        XCTAssertEqual(ScriptEditing.scriptFile(for: scene)?.standardizedFileURL, script.standardizedFileURL)
+
+        let change = try ScriptEditing.change(scene: scene, scriptFile: script, before: before, after: after, present: present, rate: 150)
+        XCTAssertEqual(change.name, "Typing")
+        XCTAssertEqual(change.script, FileWrite(file: script, before: before, after: after))
+        let write = try XCTUnwrap(change.words)
+        XCTAssertEqual(write.file.standardizedFileURL, words.standardizedFileURL)
+        XCTAssertEqual(write.before, try String(contentsOf: words, encoding: .utf8))
+        var expected = Narration.estimated(script: after, rate: 150, source: "breakdown.txt")
+        expected.words = Transcribing.keepingBreaks(of: present, in: expected.words)
+        let made = try Narration.decode(Data(try XCTUnwrap(write.after).utf8))
+        XCTAssertEqual(made, expected)
+        XCTAssertEqual(made.words.first?.text, "Each")
+        // The old breaks are kept: every break the words had is still there, on the word in the same place.
+        XCTAssertEqual(made.words.map(\.break), present.words.map(\.break))
+
+        // Written, and written back, each from the text it was made against.
+        try change.apply()
+        XCTAssertEqual(try String(contentsOf: script, encoding: .utf8), after)
+        XCTAssertEqual(try String(contentsOf: words, encoding: .utf8), write.after)
+        try change.reversed.apply()
+        XCTAssertEqual(try String(contentsOf: script, encoding: .utf8), before)
+        XCTAssertEqual(try String(contentsOf: words, encoding: .utf8), write.before)
+        // A script changed since is refused, and nothing is written.
+        try "something else".write(to: script, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try change.apply())
+        XCTAssertEqual(try String(contentsOf: words, encoding: .utf8), write.before)
+    }
+
+    func testHeardWordsAreRevisedOnlyWhereTheScriptChanged() throws {
+        let before = try String(contentsOf: script, encoding: .utf8)
+        var present = try XCTUnwrap(Transcribing.present(at: words))
+        present.estimated = false
+        let change = try ScriptEditing.change(scene: scene, scriptFile: script, before: before, after: before + "\nMore.", present: present, rate: 150)
+        XCTAssertEqual(change.script.after, before + "\nMore.")
+        let made = try Narration.decode(Data(try XCTUnwrap(change.words?.after).utf8))
+        XCTAssertFalse(made.estimated)
+        XCTAssertEqual(Array(made.words.dropLast()), present.words)
+        let more = try XCTUnwrap(made.words.last)
+        XCTAssertEqual(more.text, "More.")
+        XCTAssertTrue(more.estimated)
+        XCTAssertEqual(more.start, present.words.last?.end)
+        // A commit that changes no spoken word writes no words.
+        XCTAssertNil(try ScriptEditing.change(scene: scene, scriptFile: script, before: before, after: before + "\n# A heading", present: present, rate: 150).words)
+    }
+
+    // MARK: Start Script
+
+    /// On a scene with no `[narration]`, Start Script writes `<scene>.script.md`, empty, and names it; its reverse
+    /// removes both.
+    func testStartScriptNamesItAndUndoesAsOne() throws {
+        let hello = scratch.appendingPathComponent("hello.toml")
+        try FileManager.default.copyItem(at: examples.appendingPathComponent("hello.toml"), to: hello)
+        let text = try String(contentsOf: hello, encoding: .utf8)
+        XCTAssertFalse(text.contains("[narration]"))
+        let change = try ScriptEditing.start(scene: hello, sceneText: text)
+        let made = scratch.appendingPathComponent("hello.script.md")
+        XCTAssertEqual(change.script, FileWrite(file: made, before: nil, after: ""))
+        XCTAssertNil(change.words)
+        try change.apply()
+        XCTAssertEqual(try String(contentsOf: made, encoding: .utf8), "")
+        XCTAssertEqual(ScriptEditing.scriptFile(for: hello)?.standardizedFileURL, made.standardizedFileURL)
+        XCTAssertEqual(try NarrationSettings.read(scene: hello)?.script, "hello.script.md")
+        try change.reversed.apply()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: made.path))
+        XCTAssertEqual(try String(contentsOf: hello, encoding: .utf8), text)
+        // A scene that already names a script is refused.
+        XCTAssertThrowsError(try ScriptEditing.start(scene: scene, sceneText: try String(contentsOf: scene, encoding: .utf8)))
+        // The script is named by its own name, whatever spelling of the folder the scene was opened by.
+        let spelled = URL(fileURLWithPath: hello.path.hasPrefix("/private") ? String(hello.path.dropFirst(8)) : "/private" + hello.path)
+        XCTAssertTrue(try XCTUnwrap(ScriptEditing.start(scene: spelled, sceneText: text).scene).after.contains("script = \"hello.script.md\""))
+    }
+
+    /// Where the scene's words were heard from a take, the script starts as their lines, one a line.
+    func testStartScriptFromHeardWords() throws {
+        var file = try SceneFile(contentsOf: scene)
+        try file.remove(at: "narration.script")
+        try file.set("take.m4a", at: "narration.audio")
+        try file.save()
+        var words = try XCTUnwrap(Transcribing.present(at: self.words))
+        words.estimated = false
+        try words.write(to: self.words)
+        let change = try ScriptEditing.start(scene: scene, sceneText: file.text)
+        let lines = try NarrationWords.read(self.words).lines().map(\.text)
+        XCTAssertGreaterThan(lines.count, 1)
+        XCTAssertEqual(change.script.after, lines.joined(separator: "\n") + "\n")
+        XCTAssertEqual(change.script.file.lastPathComponent, "breakdown.script.md")
+        XCTAssertTrue(try XCTUnwrap(change.scene).after.contains("script = \"breakdown.script.md\""))
+    }
+
+    // MARK: the scene following an edit
+
+    private func followed(_ edit: (String) -> String) throws -> (change: ScriptChange, before: String, after: String) {
+        let before = try String(contentsOf: script, encoding: .utf8)
+        let after = edit(before)
+        XCTAssertNotEqual(before, after)
+        let change = try ScriptEditing.change(scene: scene, sceneText: try String(contentsOf: scene, encoding: .utf8), scriptFile: script,
+                                              before: before, after: after, present: Transcribing.present(at: words),
+                                              breakdown: try loadDrawing(scene: scene).breakdown, rate: nil)
+        return (change, before, after)
+    }
+
+    /// The script word a cue at `address` lands on, in `sceneText`, under the words `narration`: through the words'
+    /// landing, then the script's places.
+    private func scriptWord(_ name: String, at address: SceneFile.Address, sceneText: String, narration: Narration, text: String) throws -> Int {
+        let value = try SceneFile(text: sceneText).value(at: address)
+        let table = try XCTUnwrap(value as? [String: Any], name)
+        let cue = table.filter { ["cue", "on", "edge", "nth"].contains($0.key) }
+        let spoken = NarrationWords(words: narration.words.map { NarrationWords.Word($0.text, $0.start, $0.end) })
+        let word = try spoken.landing(ofBeat: name, cue: cue)
+        let place = ScriptPlace(places: Narration.scriptPlaces(script: text), words: narration, breakdown: nil)
+        return try XCTUnwrap(place.scriptWord(ofNarrationWord: word))
+    }
+
+    private func newWords(_ change: ScriptChange) throws -> Narration {
+        try Narration.decode(Data(try XCTUnwrap(change.words?.after).utf8))
+    }
+
+    private let shot = { (name: String) in SceneFile.Address([.key("shot"), .key(name)]) }
+    private let beat = { (name: String) in SceneFile.Address([.key("beats"), .key(name)]) }
+
+    /// Two edits in one commit, a shot's opening word and a beat's: each cue keeps its word, and the shots between
+    /// them, which the edit did not touch, are not taken for emptied.
+    func testRewritingAShotsOpeningWordsKeepsItsWord() throws {
+        let (change, before, after) = try followed {
+            $0.replacingOccurrences(of: "Every video", with: "Each video").replacingOccurrences(of: "six shots", with: "nine shots")
+        }
+        let sceneChange = try XCTUnwrap(change.scene)
+        let old = try XCTUnwrap(Transcribing.present(at: words)), new = try newWords(change)
+        for (name, address) in [("hello", shot("hello")), ("six", beat("six"))] {
+            let was = try scriptWord(name, at: address, sceneText: sceneChange.before, narration: old, text: before)
+            let now = try scriptWord(name, at: address, sceneText: sceneChange.after, narration: new, text: after)
+            XCTAssertEqual(now, was, name)
+        }
+        XCTAssertTrue(change.removed.isEmpty)
+        XCTAssertNil(change.question)
+        // The scene still loads with the new words.
+        try change.apply()
+        XCTAssertNoThrow(try loadDrawing(scene: scene))
+    }
+
+    func testAQuoteMadeTwiceGetsALongerQuote() throws {
+        let (change, before, after) = try followed { "Back to camera at the start. " + $0 }
+        let sceneChange = try XCTUnwrap(change.scene)
+        let old = try XCTUnwrap(Transcribing.present(at: words)), new = try newWords(change)
+        let was = try scriptWord("back", at: shot("back"), sceneText: sceneChange.before, narration: old, text: before)
+        let now = try scriptWord("back", at: shot("back"), sceneText: sceneChange.after, narration: new, text: after)
+        let added = Narration.words(ofScript: after).count - Narration.words(ofScript: before).count
+        XCTAssertEqual(now, was + added)
+        let cue = try XCTUnwrap((try SceneFile(text: sceneChange.after).value(at: shot("back")) as? [String: Any])?["cue"] as? String)
+        XCTAssertNotEqual(cue, "Back to camera")
+        // A cue the edit did not make ambiguous is left as it was.
+        XCTAssertEqual((try SceneFile(text: sceneChange.after).value(at: shot("hello")) as? [String: Any])?["cue"] as? String, "Every video starts")
+    }
+
+    func testUntouchedCuesAreNotRewritten() throws {
+        let (change, _, _) = try followed { $0.replacingOccurrences(of: "wrap it up", with: "close it out") }
+        XCTAssertNotNil(change.words)
+        XCTAssertNil(change.scene)
+        XCTAssertTrue(change.removed.isEmpty)
+    }
+
+    func testEmptiedShotIsRemovedWithAQuestionWhereItHoldsSprites() throws {
+        let (change, _, _) = try followed {
+            $0.replacingOccurrences(of: "Then a thought worth stopping on comes up over your face. ", with: "")
+        }
+        XCTAssertEqual(change.removed, ["quiet"])
+        XCTAssertNotNil(change.question)
+        let after = try XCTUnwrap(change.scene?.after)
+        XCTAssertFalse(after.contains("[shot.quiet]"))
+        XCTAssertTrue(after.contains("[shot.back]"))
+        try change.apply()
+        let drawn = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
+        XCTAssertEqual(drawn.shots.map(\.name), ["open", "hello", "numbers", "back", "close"])
+    }
+
+    func testUndoPutsBackAllThreeFiles() throws {
+        let files = [script, words, scene]
+        let was = try files.map { try String(contentsOf: $0, encoding: .utf8) }
+        let (change, _, _) = try followed {
+            $0.replacingOccurrences(of: "Then a thought worth stopping on comes up over your face. ", with: "")
+                .replacingOccurrences(of: "Every video", with: "Each video")
+        }
+        XCTAssertNotNil(change.scene)
+        XCTAssertNotNil(change.words)
+        try change.apply()
+        XCTAssertNotEqual(try files.map { try String(contentsOf: $0, encoding: .utf8) }, was)
+        try change.reversed.apply()
+        XCTAssertEqual(try files.map { try String(contentsOf: $0, encoding: .utf8) }, was)
+    }
+
+    func testTheScriptIsAWindowPartAfterTheStage() {
+        XCTAssertEqual(WindowPart.script.title, "Script")
+        XCTAssertEqual(WindowPart.script.key, "0")
+        XCTAssertEqual(WindowPart.allCases.firstIndex(of: .script), WindowPart.allCases.firstIndex(of: .stage).map { $0 + 1 })
+    }
+}
