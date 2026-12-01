@@ -56,7 +56,7 @@ final class ScriptPane: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        for v in [script, placeholder, startButton] as [NSView] {
+        for v in [script, script.statusBar, placeholder, startButton] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -73,7 +73,10 @@ final class ScriptPane: NSView {
             script.leadingAnchor.constraint(equalTo: leadingAnchor),
             script.trailingAnchor.constraint(equalTo: trailingAnchor),
             script.topAnchor.constraint(equalTo: topAnchor),
-            script.bottomAnchor.constraint(equalTo: bottomAnchor),
+            script.bottomAnchor.constraint(equalTo: script.statusBar.topAnchor),
+            script.statusBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            script.statusBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            script.statusBar.bottomAnchor.constraint(equalTo: bottomAnchor),
             placeholder.centerXAnchor.constraint(equalTo: centerXAnchor),
             placeholder.centerYAnchor.constraint(equalTo: centerYAnchor),
             placeholder.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -48),
@@ -107,6 +110,7 @@ final class ScriptPane: NSView {
         placeholder.isHidden = text != nil
         startButton.isHidden = text != nil
         script.isHidden = text == nil
+        script.statusBar.isHidden = text == nil
         guard committed != text || force else { return }
         let keep = pending && !force
         committed = text
@@ -125,6 +129,7 @@ final class ScriptPane: NSView {
         placeholder.isHidden = true
         startButton.isHidden = true
         script.isHidden = false
+        script.statusBar.isHidden = false
         committed = text
         take(text)
         restyle()

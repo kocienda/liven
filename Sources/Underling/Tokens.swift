@@ -92,6 +92,10 @@ public struct UnderlingTokens {
     /// Links, and what Tug calls a string.
     public var link: NSColor = .linkColor
     public var codeBackground: NSColor = .quaternaryLabelColor
+    /// The Script's current line, under its text: fainter than any mark drawn on the words.
+    public var currentLine: NSColor = NSColor(name: nil) { appearance in
+        NSColor.labelColor.withAlphaComponent(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0.06 : 0.04)
+    }
     /// Markup in the entry: a `#`, a `*`, a backtick, a `>`, which stays on screen in this tone.
     public var marker: NSColor = .tertiaryLabelColor
     /// A name completion knows, drawn as a chip: its words, and the rounded fill behind them.

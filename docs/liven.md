@@ -5166,6 +5166,50 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   outdent and indent it. Each is one change, written and undone as typing
   is.
 
+  The Text menu, after Edit, holds Tug's text commands: Make Uppercase
+  (⌥⌘U) and Make Lowercase (⌥⌘L); Un/Comment Lines (⌥⌘/), disabled in a
+  script since markdown has no line comment, and Un/Comment Block (⇧⌥⌘/),
+  which wraps the lines in `<!-- -->` so they are not spoken; Add Line
+  Breaks, which breaks a paragraph where the Script wraps it, and Remove
+  Line Breaks; Educate Quotes and Straighten Quotes; Increase Quote Level
+  (⌘'), Decrease Quote Level (⇧⌘') and Strip Quotes; Zap Gremlins, which
+  takes out the invisible characters that are not spaces, tabs or breaks;
+  and under a rule the line keys above by name, Move Line Up and Down,
+  Duplicate Line, Delete Line, Shift Left and Shift Right. Each works on
+  whichever text editor has the keys, the Script or the prompt, and is
+  disabled where none has them; the two case commands need a selection,
+  and a command with nothing to change does nothing.
+
+  Edit ▸ Find opens a bar over the editor that has the keys: Find… (⌘F),
+  Find Next (⌘G), Find Previous (⇧⌘G), Use Selection for Find (⌘E), Find
+  and Replace… (⌥⌘F), which shows the replace field under the find field,
+  Replace (⌥⌘G) and Replace All (⌥⇧⌘G). Every match is marked and the bar
+  counts them, "2 of 5" once one is selected. Its three toggles, match
+  case, whole words and a regular expression, are kept for every window,
+  and a regular expression's replacement may name its groups as `$1`.
+  Replace All is one change, undone as one. Return in the find field finds
+  the next match, Shift-Return the previous, Return in the replace field
+  replaces, Tab moves between the two, and Escape closes the bar. ⌘E is
+  also File ▸ Export Movie: while the Script or the prompt has the keys it
+  finds the selection, and beeps with nothing selected; anywhere else it
+  exports.
+
+  Edit adds Copy as Plain Text (⌥⇧⌘C), Paste as Quote (⌥⌘V), which puts a
+  `> ` before each line pasted, and Paste as Plain Text (⌥⇧⌘V). Undo names
+  what it undoes: Typing, Paste, Cut, Delete, Drag, Paste as Quote,
+  Correct Spelling, Replace All, or the Text menu command. A Control-click
+  or right-click in either editor shows Tug's menu: the spelling guesses
+  for a misspelled word with Ignore Spelling and Learn Spelling, Look Up,
+  Cut, Copy, Paste and Select All, and in the Script, after a rule, New
+  Shot Here and Mention Selection.
+
+  In the Script alone, the line the caret is on is shaded the whole width,
+  every row of it where it wraps; View ▸ Show Invisibles draws a dot for
+  each space and an arrow for each tab, a choice kept for every window;
+  and a status line under the text says the caret's line and column, with
+  the characters selected, and counts the script's lines, words and
+  characters.
+
   An edit made elsewhere, in another editor or by the assistant, is read
   in as the file changes. Liven did not see it, so a cut whose words it
   took out cannot follow: the shot's head and its row say its words are
@@ -5301,9 +5345,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   stop, Shift-Tab outdents, ⇧⌥↑ and ⇧⌥↓ duplicate the line, ⇧⌘K deletes
   it, and ⌘[ and ⌘] outdent and indent it; ⌥↑ and ⌥↓ stay the history's,
   so the prompt has no key that moves a line. A chip goes whole with its
-  line. Settings, "Message", "Show line numbers" puts the Script's line
-  numbers beside the prompt, with their gestures; they are off until it is
-  checked.
+  line. The Text menu, Edit ▸ Find's bar, Edit's three variants and the
+  context menu work in the prompt as in the Script. Settings, "Message",
+  "Show line numbers" puts the Script's line numbers beside the prompt,
+  with their gestures; they are off until it is checked.
   Say what to change ("add a small
   green circle near the bottom", "make this one blue") and press the round
   arrow button, or Shift-Return or ⌘Return; Return makes a new line. ⌘↑ at

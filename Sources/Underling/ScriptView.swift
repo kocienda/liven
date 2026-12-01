@@ -104,7 +104,7 @@ public final class UnderlingScriptTextView: NSTextView {
     /// never nil.
     public convenience init() {
         let storage = NSTextStorage()
-        let manager = NSLayoutManager()
+        let manager = UnderlingInvisiblesLayoutManager()
         storage.addLayoutManager(manager)
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         container.widthTracksTextView = true
@@ -142,7 +142,24 @@ public final class UnderlingScriptTextView: NSTextView {
         textStorage?.delegate = self
         applyTokens()
         fitInsets()
+        showInvisibles()
+        NotificationCenter.default.addObserver(self, selector: #selector(invisiblesChanged), name: UnderlingInvisibles.changed,
+                                               object: nil)
     }
+
+    @objc private func invisiblesChanged() { showInvisibles() }
+
+    /// Draws the spaces and tabs or not, as the kept choice says.
+    private func showInvisibles() {
+        guard let manager = layoutManager as? UnderlingInvisiblesLayoutManager else { return }
+        manager.color = tokens.faint
+        guard manager.showsInvisibles != UnderlingInvisibles.shown else { return }
+        manager.showsInvisibles = UnderlingInvisibles.shown
+        needsDisplay = true
+    }
+
+    /// Whether the spaces and tabs are drawn.
+    var showsInvisibles: Bool { (layoutManager as? UnderlingInvisiblesLayoutManager)?.showsInvisibles ?? false }
 
     private func applyTokens() {
         font = base
@@ -215,12 +232,20 @@ public final class UnderlingScriptTextView: NSTextView {
     public override func didChangeText() {
         super.didChangeText()
         scheduleRestyle()
+        onStatus?(true)
         onChange?(string)
         updateCompletion()
     }
 
     public override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        let was = currentLineRect()
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        let now = currentLineRect()
+        if was != now {
+            if let was { setNeedsDisplay(was) }
+            if let now { setNeedsDisplay(now) }
+        }
+        onStatus?(false)
         guard !quiet else { return }
         if !stillSelecting { onCaret?(selectedRange()) }
         updateCompletion()
@@ -257,10 +282,14 @@ public final class UnderlingScriptTextView: NSTextView {
     }
 
     public override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if let enabled = UnderlingTextMenu.validate(item, in: self) { return enabled }
+        if item.action == UnderlingFindCommand.action {
+            return UnderlingFindCommand.of(item).map(finder.validate) ?? false
+        }
         let pending = hasPendingChange?() ?? false
         switch item.action {
         case #selector(undo(_:)):
-            item.title = pending ? "Undo Typing" : (hostUndo?.undoMenuItemTitle ?? "Undo")
+            item.title = pending ? "Undo \(changeName ?? "Typing")" : (hostUndo?.undoMenuItemTitle ?? "Undo")
             return pending || hostUndo?.canUndo == true
         case #selector(redo(_:)):
             item.title = hostUndo?.redoMenuItemTitle ?? "Redo"
@@ -272,9 +301,69 @@ public final class UnderlingScriptTextView: NSTextView {
 
     // MARK: Menu, keys and completion
 
+    /// Tug's context menu, with the host's items after a rule.
     public override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
-        return contextMenu?(characterIndexForInsertion(at: point)) ?? super.menu(for: event)
+        let extra = contextMenu?(characterIndexForInsertion(at: point))
+        return underlingContextMenu(for: event, extra: extra) { [weak self] range, guess in
+            guard let self else { return }
+            self.named("Correct Spelling") {
+                self.apply(.init(range: range, replacement: guess,
+                                 selection: NSRange(location: range.location + (guess as NSString).length, length: 0)))
+            }
+        }
+    }
+
+    // MARK: Named changes
+
+    /// What the change waiting to be committed is called, for its undo step: nil while it is typing.
+    public private(set) var changeName: String?
+
+    /// A change that is its own undo step under its own name: what was typed before it is committed first, then the
+    /// change alone, named.
+    func named(_ name: String, _ change: () -> Void) {
+        onBeforeUndo?()
+        changeName = name
+        change()
+        onBeforeUndo?()
+        changeName = nil
+    }
+
+    public override func cut(_ sender: Any?) {
+        named("Cut") { super.cut(sender) }
+    }
+
+    public override func paste(_ sender: Any?) {
+        named("Paste") { super.paste(sender) }
+    }
+
+    public override func deleteBackward(_ sender: Any?) {
+        if selectedRange().length > 0 { named("Delete") { super.deleteBackward(sender) } } else { super.deleteBackward(sender) }
+    }
+
+    public override func deleteForward(_ sender: Any?) {
+        if selectedRange().length > 0 { named("Delete") { super.deleteForward(sender) } } else { super.deleteForward(sender) }
+    }
+
+    public override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        var done = false
+        named("Drag") { done = super.performDragOperation(sender) }
+        return done
+    }
+
+    /// Edit ▸ Copy as Plain Text.
+    @objc public func copyAsPlainText(_ sender: Any?) { copySelectionAsPlainText() }
+
+    /// Edit ▸ Paste as Quote: the pasteboard's text with each line quoted.
+    @objc public func pasteAsQuote(_ sender: Any?) {
+        guard isEditable, !hasMarkedText(), let edit = pasteEdit(quoting: true) else { return }
+        named("Paste as Quote") { apply(edit) }
+    }
+
+    /// Edit ▸ Paste as Plain Text: the pasteboard's text alone.
+    public override func pasteAsPlainText(_ sender: Any?) {
+        guard isEditable, !hasMarkedText(), let edit = pasteEdit(quoting: false) else { return }
+        named("Paste") { apply(edit) }
     }
 
     public override func keyDown(with event: NSEvent) {
@@ -299,6 +388,11 @@ public final class UnderlingScriptTextView: NSTextView {
     /// ⌘[, ⌘] and ⇧⌘K come as key equivalents first; they are the editor's while it has the keys.
     public override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if window?.firstResponder === self, let command = lineCommand(event), perform(command) { return true }
+        // ⌘E is Use Selection for Find while the Script has the keys, whatever else the menu bar gives it.
+        if window?.firstResponder === self, UnderlingFindCommand.isUseSelection(event) {
+            if finder.validate(.useSelection) { finder.perform(.useSelection) } else { NSSound.beep() }
+            return true
+        }
         return super.performKeyEquivalent(with: event)
     }
 
@@ -319,9 +413,35 @@ public final class UnderlingScriptTextView: NSTextView {
     public func perform(_ command: UnderlingLineEditing.Command) -> Bool {
         guard isEditable, !hasMarkedText() else { return false }
         if let edit = UnderlingLineEditing.edit(command, in: string, selection: selectedRange(), tabs: tabs) {
-            apply(edit)
+            named(command.title) { apply(edit) }
         }
         return true
+    }
+
+    // MARK: The Text menu
+
+    /// One of the Text menu's twelve, named by the menu item, as one change the host hears and commits.
+    @objc public func performTextCommand(_ sender: Any?) {
+        guard isEditable, !hasMarkedText(), let command = UnderlingTextMenu.textCommand(of: sender),
+              let edit = textCommandEdit(command) else { return }
+        named(command.title) { apply(edit) }
+    }
+
+    /// A line command from the Text menu, as its key does it.
+    @objc public func performLineCommand(_ sender: Any?) {
+        guard let command = UnderlingTextMenu.lineCommand(of: sender) else { return }
+        perform(command)
+    }
+
+    // MARK: Find
+
+    /// The find bar over the Script and what it does.
+    public private(set) lazy var finder = UnderlingFinder(textView: self)
+
+    /// One of Edit ▸ Find's seven, named by the menu item.
+    @objc public func performFindCommand(_ sender: Any?) {
+        guard let command = UnderlingFindCommand.of(sender) else { return }
+        finder.perform(command)
     }
 
     /// Makes an edit as typing would, one change the host hears and commits, then selects what it says.
@@ -475,6 +595,46 @@ public final class UnderlingScriptTextView: NSTextView {
         needsDisplay = true
     }
 
+    // MARK: The current line
+
+    /// The status line hears of each change of the text (true) and of the selection (false).
+    var onStatus: ((Bool) -> Void)?
+
+    /// The band the caret's line takes, the view's whole width and every row of a wrapped line; nil while a selection
+    /// is made, which draws its own highlight.
+    func currentLineRect() -> NSRect? {
+        let selection = selectedRange()
+        guard !inEdit, selection.length == 0, let manager = layoutManager, let container = textContainer else { return nil }
+        let ns = string as NSString
+        let origin = textContainerOrigin
+        func band(_ top: CGFloat, _ bottom: CGFloat) -> NSRect {
+            NSRect(x: 0, y: (top + origin.y).rounded(.down), width: bounds.width, height: (bottom - top).rounded(.up))
+        }
+        // A caret on the empty line after a closing newline, or in an empty text, stands on the extra fragment.
+        if selection.location >= ns.length, ns.length == 0 || ns.character(at: ns.length - 1) == 0x0A {
+            manager.ensureLayout(for: container)
+            let extra = manager.extraLineFragmentRect
+            return extra.height == 0 ? nil : band(extra.minY, extra.maxY)
+        }
+        let paragraph = ns.paragraphRange(for: NSRange(location: min(selection.location, ns.length), length: 0))
+        let glyphs = manager.glyphRange(forCharacterRange: paragraph, actualCharacterRange: nil)
+        guard glyphs.length > 0 else { return nil }
+        var top = CGFloat.greatestFiniteMagnitude, bottom = -CGFloat.greatestFiniteMagnitude
+        manager.enumerateLineFragments(forGlyphRange: glyphs) { rect, used, _, _, _ in
+            // A band's room above the line is the band's, not the line's.
+            top = min(top, used.minY)
+            bottom = max(bottom, rect.maxY)
+        }
+        return top < bottom ? band(top, bottom) : nil
+    }
+
+    public override func drawBackground(in rect: NSRect) {
+        super.drawBackground(in: rect)
+        guard let line = currentLineRect(), line.intersects(rect) else { return }
+        tokens.currentLine.setFill()
+        line.intersection(rect).fill(using: .sourceOver)
+    }
+
     public override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard !bands.isEmpty else { return }
@@ -558,6 +718,10 @@ public final class UnderlingScriptView: NSScrollView {
 
     public let textView: UnderlingScriptTextView
     let ruler: UnderlingLineRuler
+    /// The line under the Script, its caret's place and its counts; the host stands it under the scroll view.
+    public let statusBar = UnderlingScriptStatusBar()
+    /// The counts of the text last counted, kept so a caret move counts nothing.
+    private var counts = (lines: 1, words: 0, characters: 0)
 
     public init(tokens: UnderlingTokens = .standard) {
         textView = UnderlingScriptTextView()
@@ -576,6 +740,8 @@ public final class UnderlingScriptView: NSScrollView {
         hasVerticalRuler = true
         rulersVisible = true
         textView.frame = NSRect(origin: .zero, size: contentSize)
+        textView.onStatus = { [weak self] changed in self?.updateStatus(counting: changed) }
+        updateStatus(counting: true)
     }
 
     @available(*, unavailable)
@@ -584,7 +750,7 @@ public final class UnderlingScriptView: NSScrollView {
     /// The text; setting it replaces it whole, styles it and keeps the selection where it fits.
     public var text: String {
         get { textView.string }
-        set { textView.setText(newValue); ruler.needsDisplay = true }
+        set { textView.setText(newValue); ruler.needsDisplay = true; updateStatus(counting: true) }
     }
 
     public var decorations: [UnderlingScriptDecoration] {
@@ -600,6 +766,15 @@ public final class UnderlingScriptView: NSScrollView {
     public var showsLineNumbers: Bool {
         get { rulersVisible }
         set { rulersVisible = newValue }
+    }
+
+    /// The status line told the caret's place, and the counts too where the text changed.
+    func updateStatus(counting: Bool) {
+        let text = textView.string
+        if counting { counts = UnderlingScriptStatus.counts(of: text) }
+        let place = UnderlingScriptStatus.place(of: textView.selectedRange(), in: text)
+        statusBar.status = UnderlingScriptStatus(line: place.line, column: place.column, selected: place.selected,
+                                                 lines: counts.lines, words: counts.words, characters: counts.characters)
     }
 
     public var onChange: ((String) -> Void)? {
@@ -644,5 +819,14 @@ public final class UnderlingScriptView: NSScrollView {
 
     public func characterIndex(at point: NSPoint) -> Int? {
         textView.characterIndex(at: point)
+    }
+}
+
+extension UnderlingScriptTextView: UnderlingFindable {
+    /// A find's edit as one undo step of the document's, named for the command: what was typed before it is committed
+    /// first, then the edit alone.
+    func applyFound(_ edit: UnderlingLineEditing.Edit, named name: String) {
+        guard isEditable, !hasMarkedText() else { return }
+        named(name) { apply(edit) }
     }
 }

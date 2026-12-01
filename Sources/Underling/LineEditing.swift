@@ -26,11 +26,23 @@ public enum UnderlingLineEditing {
 
     /// A line command on a key of the editor's own: Tug's editor keymap, the same in the Script and the prompt but
     /// where the prompt keeps ⌥↑ and ⌥↓ for its history.
-    public enum Command: Hashable, Sendable {
+    public enum Command: String, Hashable, Sendable {
         case indent, outdent, moveUp, moveDown, duplicateUp, duplicateDown, deleteLine
 
         /// Whether it moves the line, which the prompt leaves to its history.
         public var moves: Bool { self == .moveUp || self == .moveDown }
+
+        /// Its name in the Text menu and on Undo.
+        public var title: String {
+            switch self {
+            case .moveUp: return "Move Line Up"
+            case .moveDown: return "Move Line Down"
+            case .duplicateUp, .duplicateDown: return "Duplicate Line"
+            case .deleteLine: return "Delete Line"
+            case .outdent: return "Shift Left"
+            case .indent: return "Shift Right"
+            }
+        }
     }
 
     /// The command a key names: ⌥↑ and ⌥↓ move the line, ⇧⌥↑ and ⇧⌥↓ duplicate it, ⇧⌘K deletes it, ⌘[ and ⌘]

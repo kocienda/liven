@@ -5,6 +5,7 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 import UniformTypeIdentifiers
 
 /// The document controller: AppKit's, with a New Document… button on every Open panel, the one the app shows when it
@@ -378,7 +379,7 @@ extension UTType {
     }
 }
 
-/// The menu bar: the application menu, File, Edit, Insert, View, Format, Modify, Playback, Score, Window and Help. Every
+/// The menu bar: the application menu, File, Edit, Text, Insert, View, Format, Modify, Playback, Score, Window and Help. Every
 /// item acts through the responder chain, so the front document answers File's and the front window's controller
 /// answers Playback's.
 enum MainMenu {
@@ -387,6 +388,7 @@ enum MainMenu {
         bar.addItem(submenu(appMenu()))
         bar.addItem(submenu(fileMenu()))
         bar.addItem(submenu(editMenu()))
+        bar.addItem(submenu(textMenu()))
         bar.addItem(submenu(insertMenu()))
         bar.addItem(submenu(viewMenu()))
         bar.addItem(submenu(formatMenu()))
@@ -470,13 +472,20 @@ enum MainMenu {
 
     private static func editMenu() -> NSMenu {
         let m = NSMenu(title: "Edit")
-        m.addItem(item("Undo", Selector(("undo:")), "z"))
-        m.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
+        // `undo:` and `redo:`, answered by the Script, the window and every text view, named through the Script's.
+        m.addItem(item("Undo", #selector(UnderlingScriptTextView.undo(_:)), "z"))
+        m.addItem(item("Redo", #selector(UnderlingScriptTextView.redo(_:)), "z", [.command, .shift]))
         m.addItem(.separator())
         m.addItem(item("Cut", #selector(NSText.cut(_:)), "x"))
         m.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
+        // The three variants, answered by the Script and the prompt.
+        m.addItem(item("Copy as Plain Text", UnderlingTextMenu.copyAsPlainText, "c", [.command, .option, .shift]))
         m.addItem(item("Paste", #selector(NSText.paste(_:)), "v"))
+        m.addItem(item("Paste as Quote", UnderlingTextMenu.pasteAsQuote, "v", [.command, .option]))
+        m.addItem(item("Paste as Plain Text", UnderlingTextMenu.pasteAsPlainText, "v", [.command, .option, .shift]))
         m.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
+        m.addItem(.separator())
+        m.addItem(submenu(findMenu()))
         m.addItem(.separator())
         // Delete is the Delete key, which the canvas hands to the same action.
         m.addItem(item("Delete", #selector(DocumentWindowController.deleteSelection(_:))))
@@ -543,6 +552,7 @@ enum MainMenu {
         }
         m.addItem(submenu(units))
         m.addItem(item("Onion Skin", #selector(DocumentWindowController.toggleOnionSkin(_:)), "o", [.command, .option]))
+        m.addItem(item("Show Invisibles", #selector(DocumentWindowController.toggleInvisibles(_:))))
         m.addItem(.separator())
         m.addItem(item("Show Toolbar", #selector(NSWindow.toggleToolbarShown(_:))))
         m.addItem(item("Customize Toolbar…", #selector(NSWindow.runToolbarCustomizationPalette(_:))))
@@ -602,6 +612,72 @@ enum MainMenu {
 
     private static func key(_ functionKey: Int) -> String {
         String(Character(UnicodeScalar(UInt16(functionKey))!))
+    }
+
+    /// The Text menu, third after File and Edit as Tug's is: its twelve commands in Tug's order on Tug's chords, then
+    /// under a rule the line commands both editors have on keys of their own, listed so they can be found. Each item
+    /// names its command in `representedObject` and reaches whichever editor has the keys, the Script or the prompt;
+    /// with neither, as on the Stage, every item is disabled.
+    static func textMenu() -> NSMenu {
+        let m = NSMenu(title: "Text")
+        for command in UnderlingTextCommands.Command.allCases {
+            let chord = textChord(command)
+            let i = item(command.title, UnderlingTextMenu.textAction, chord?.key ?? "", chord?.modifiers ?? .command)
+            i.representedObject = command.rawValue
+            m.addItem(i)
+            if command == .commentBlock || command == .removeLineBreaks || command == .straightenQuotes
+                || command == .stripQuotes || command == .zapGremlins {
+                m.addItem(.separator())
+            }
+        }
+        let lines: [(String, UnderlingLineEditing.Command, String, NSEvent.ModifierFlags)] = [
+            ("Move Line Up", .moveUp, key(NSUpArrowFunctionKey), [.option]),
+            ("Move Line Down", .moveDown, key(NSDownArrowFunctionKey), [.option]),
+            ("Duplicate Line", .duplicateDown, key(NSDownArrowFunctionKey), [.option, .shift]),
+            ("Delete Line", .deleteLine, "k", [.command, .shift]),
+            ("Shift Left", .outdent, "[", [.command]),
+            ("Shift Right", .indent, "]", [.command]),
+        ]
+        for (title, command, chord, modifiers) in lines {
+            let i = item(title, UnderlingTextMenu.lineAction, chord, modifiers)
+            i.representedObject = command.rawValue
+            m.addItem(i)
+        }
+        return m
+    }
+
+    /// The chord a Text menu command is on, Tug's; nil for the six that have none.
+    static func textChord(_ command: UnderlingTextCommands.Command) -> (key: String, modifiers: NSEvent.ModifierFlags)? {
+        switch command {
+        case .makeUppercase: return ("u", [.command, .option])
+        case .makeLowercase: return ("l", [.command, .option])
+        case .commentLines: return ("/", [.command, .option])
+        case .commentBlock: return ("/", [.command, .option, .shift])
+        case .increaseQuoteLevel: return ("'", [.command])
+        case .decreaseQuoteLevel: return ("'", [.command, .shift])
+        default: return nil
+        }
+    }
+
+    /// Edit ▸ Find: the find bar's seven commands on Tug's chords, answered by the Script or the prompt, whichever has
+    /// the keys, and by the bar while its fields do; disabled elsewhere, so the Stage's keys are as they were. ⌘E is
+    /// also File's Export Movie: an editor with the keys takes it first, as Use Selection for Find, and everywhere
+    /// else it exports.
+    static func findMenu() -> NSMenu {
+        let m = NSMenu(title: "Find")
+        let chords: [UnderlingFindCommand: (String, NSEvent.ModifierFlags)] = [
+            .find: ("f", [.command]), .findNext: ("g", [.command]), .findPrevious: ("g", [.command, .shift]),
+            .useSelection: ("e", [.command]), .findAndReplace: ("f", [.command, .option]),
+            .replace: ("g", [.command, .option]), .replaceAll: ("g", [.command, .option, .shift]),
+        ]
+        for command in UnderlingFindCommand.allCases {
+            let chord = chords[command]!
+            let i = item(command.title, UnderlingFindCommand.action, chord.0, chord.1)
+            i.representedObject = command.rawValue
+            m.addItem(i)
+            if command == .useSelection { m.addItem(.separator()) }
+        }
+        return m
     }
 
     private static func windowMenu() -> NSMenu {

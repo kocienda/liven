@@ -2771,6 +2771,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             default: return true
             }
         }
+        if item.action == #selector(toggleInvisibles(_:)) {
+            item.state = UnderlingInvisibles.shown ? .on : .off
+            return !doc.isCastMember
+        }
         if item.action == #selector(toggleOnionSkin(_:)) {
             item.state = onionSkin ? .on : .off
             return drawing != nil && !isStill
@@ -3396,6 +3400,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showInspector(shown)
     }
 
+    /// View ▸ Show Invisibles: the Script's spaces and tabs drawn or not, one choice kept for every window.
+    @objc func toggleInvisibles(_ sender: Any?) {
+        UnderlingInvisibles.shown.toggle()
+    }
+
     /// View ▸ Reset Inspector Sections: the Property Inspector's sections in their first order, closed and open as
     /// they first were, in every window.
     @objc func resetInspectorSections(_ sender: Any?) {
@@ -3525,7 +3534,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// question is asked first, and the commit waits on it: Remove writes the change, and Cancel puts the Script's
     /// text back to the committed text, writing nothing. Answers whether it was written now.
     private func commitScript(_ text: String) -> Bool {
-        guard !askingScript, let change = doc.scriptChange(text) else { return false }
+        guard !askingScript, var change = doc.scriptChange(text) else { return false }
+        // The step is named for what the Script did: Typing, or a paste, cut, delete, drag or command made alone.
+        if let name = scriptPane.script.textView.changeName { change.name = name }
         guard let question = change.question, let window else {
             let written = doc.changeScript(change)
             if written { showScriptCompletion() }
@@ -3635,7 +3646,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         scriptPane.show(heads: scriptHeads, selected: shots.chosen, current: nil, held: place.breakdown?.shots.first?.name)
     }
 
-    /// The Script's contextual menu: New Shot Here, then the text's own.
+    /// The Script's own items in its contextual menu, New Shot Here and Mention Selection, which the Script shows after
+    /// Tug's.
     private func scriptMenu() -> NSMenu? {
         let menu = NSMenu()
         let here = NSMenuItem(title: "New Shot Here", action: #selector(newShotHere(_:)), keyEquivalent: "")
@@ -3644,10 +3656,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let mention = NSMenuItem(title: "Mention Selection", action: #selector(mentionSelection(_:)), keyEquivalent: "")
         mention.target = self
         menu.addItem(mention)
-        menu.addItem(.separator())
-        for standard in [("Cut", #selector(NSText.cut(_:))), ("Copy", #selector(NSText.copy(_:))), ("Paste", #selector(NSText.paste(_:)))] {
-            menu.addItem(NSMenuItem(title: standard.0, action: standard.1, keyEquivalent: ""))
-        }
         return menu
     }
 

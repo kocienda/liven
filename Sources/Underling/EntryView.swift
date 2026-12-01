@@ -202,6 +202,44 @@ open class UnderlingEntryTextView: NSTextView {
         super.paste(sender)
     }
 
+    // MARK: Edit's variants, named undo and the context menu
+
+    /// Edit ▸ Copy as Plain Text.
+    @objc public func copyAsPlainText(_ sender: Any?) { copySelectionAsPlainText() }
+
+    /// Edit ▸ Paste as Quote: the pasteboard's text with each line quoted, never its files.
+    @objc public func pasteAsQuote(_ sender: Any?) {
+        guard isEditable, !hasMarkedText(), let edit = pasteEdit(quoting: true) else { return }
+        named("Paste as Quote") { _ = apply(edit) }
+    }
+
+    /// Edit ▸ Paste as Plain Text: the pasteboard's text alone, never its files.
+    open override func pasteAsPlainText(_ sender: Any?) {
+        guard isEditable, !hasMarkedText(), let edit = pasteEdit(quoting: false) else { return }
+        named("Paste") { _ = apply(edit) }
+    }
+
+    /// A change as its own undo step under its own name, where the entry keeps an undo of its own. Typing, Paste,
+    /// Cut, Delete and Drag are the text view's names already. A command that changes nothing names nothing, so the
+    /// step before it keeps its own name.
+    func named(_ name: String, _ change: () -> Void) {
+        breakUndoCoalescing()
+        let before = string
+        change()
+        if allowsUndo, string != before { undoManager?.setActionName(name) }
+        breakUndoCoalescing()
+    }
+
+    /// Tug's context menu.
+    open override func menu(for event: NSEvent) -> NSMenu? {
+        underlingContextMenu(for: event, extra: nil) { [weak self] range, guess in
+            self?.named("Correct Spelling") {
+                _ = self?.apply(.init(range: range, replacement: guess,
+                                      selection: NSRange(location: range.location + (guess as NSString).length, length: 0)))
+            }
+        }
+    }
+
     /// Delete just after a chip removes the whole chip, as one undo step.
     open override func deleteBackward(_ sender: Any?) {
         let caret = selectedRange()
@@ -283,7 +321,23 @@ open class UnderlingEntryTextView: NSTextView {
     /// ⌘[, ⌘] and ⇧⌘K come as key equivalents first; they are the entry's while it has the keys.
     open override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if window?.firstResponder === self, let command = lineCommand(event), perform(command) { return true }
+        // ⌘E is Use Selection for Find while the entry has the keys, whatever else the menu bar gives it.
+        if window?.firstResponder === self, UnderlingFindCommand.isUseSelection(event) {
+            if finder.validate(.useSelection) { finder.perform(.useSelection) } else { NSSound.beep() }
+            return true
+        }
         return super.performKeyEquivalent(with: event)
+    }
+
+    // MARK: Find
+
+    /// The find bar over the entry's text and what it does.
+    public private(set) lazy var finder = UnderlingFinder(textView: self)
+
+    /// One of Edit ▸ Find's seven, named by the menu item.
+    @objc public func performFindCommand(_ sender: Any?) {
+        guard let command = UnderlingFindCommand.of(sender) else { return }
+        finder.perform(command)
     }
 
     /// Does a line command on the whole lines the selection touches, so a chip on them goes whole with its line; false
@@ -291,8 +345,36 @@ open class UnderlingEntryTextView: NSTextView {
     @discardableResult
     public func perform(_ command: UnderlingLineEditing.Command) -> Bool {
         guard isEditable, !hasMarkedText() else { return false }
-        _ = apply(UnderlingLineEditing.edit(command, in: string, selection: selectedRange(), tabs: tabs))
+        named(command.title) { _ = apply(UnderlingLineEditing.edit(command, in: string, selection: selectedRange(), tabs: tabs)) }
         return true
+    }
+
+    // MARK: The Text menu
+
+    /// One of the Text menu's twelve, named by the menu item, as one undo step.
+    @objc public func performTextCommand(_ sender: Any?) {
+        guard isEditable, !hasMarkedText(), let command = UnderlingTextMenu.textCommand(of: sender) else { return }
+        named(command.title) { _ = apply(textCommandEdit(command)) }
+    }
+
+    /// A line command from the Text menu. Moving a line is the menu's alone here: its keys, ⌥↑ and ⌥↓, are the
+    /// history's, so the item is disabled while a key is being matched against the menu and the key goes on to the
+    /// entry.
+    @objc public func performLineCommand(_ sender: Any?) {
+        guard let command = UnderlingTextMenu.lineCommand(of: sender) else { return }
+        perform(command)
+    }
+
+    open override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == UnderlingTextMenu.lineAction, UnderlingTextMenu.lineCommand(of: item)?.moves == true,
+           NSApp.currentEvent?.type == .keyDown {
+            return false
+        }
+        if let enabled = UnderlingTextMenu.validate(item, in: self) { return enabled }
+        if item.action == UnderlingFindCommand.action {
+            return UnderlingFindCommand.of(item).map(finder.validate) ?? false
+        }
+        return super.validateMenuItem(item)
     }
 
     /// The edit for a caret with nothing selected; a selection is the text view's to handle.
@@ -472,6 +554,7 @@ public final class UnderlingEntryView: NSView {
             height,
         ])
         attachmentRow.onRemove = { [weak self] id in self?.removeAttachment(id) }
+        textView.finder.onBarChange = { [weak self] in self?.fit() }
         NotificationCenter.default.addObserver(self, selector: #selector(textChanged),
                                                name: NSText.didChangeNotification, object: textView)
     }
@@ -587,9 +670,11 @@ public final class UnderlingEntryView: NSView {
     public func fit() {
         guard let height, let manager = textView.layoutManager, let container = textView.textContainer else { return }
         manager.ensureLayout(for: container)
-        let content = ceil(manager.usedRect(for: container).height) + 2 * padding
-        let limit = hostHeight > 0 ? (hostHeight * limitShare).rounded(.down) : restingHeight
-        let sized = UnderlingEntrySizing.height(content: content, rest: restingHeight, limit: limit)
+        // The find bar stands in the scroll view above the text, so the entry grows by its height while it shows.
+        let bar = textView.finder.barHeight
+        let content = ceil(manager.usedRect(for: container).height) + 2 * padding + bar
+        let limit = (hostHeight > 0 ? (hostHeight * limitShare).rounded(.down) : restingHeight) + bar
+        let sized = UnderlingEntrySizing.height(content: content, rest: restingHeight + bar, limit: limit)
         scrolls = sized.scrolls
         if height.constant != sized.height {
             height.constant = sized.height
@@ -635,5 +720,13 @@ public final class UnderlingEntryView: NSView {
         if textView.frame.height < room.height || textView.frame.width != room.width {
             textView.setFrameSize(NSSize(width: room.width, height: max(textView.frame.height, room.height)))
         }
+    }
+}
+
+extension UnderlingEntryTextView: UnderlingFindable {
+    /// A find's edit as one undo step of the entry's own, where it keeps one, named for the command.
+    func applyFound(_ edit: UnderlingLineEditing.Edit, named name: String) {
+        guard isEditable, !hasMarkedText() else { return }
+        named(name) { _ = apply(edit) }
     }
 }

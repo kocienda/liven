@@ -16,8 +16,9 @@ import Underling
 
 /// One commit of the Script's typing: the files it writes, each from the text it was made against.
 public struct ScriptChange: Equatable {
-    /// The undo step's name.
-    public var name: String { "Typing" }
+    /// The undo step's name: what the Script calls the change, Typing unless it was a paste, a cut, a delete, a drag or a
+    /// command.
+    public var name = "Typing"
     /// The script file, before → after.
     public let script: FileWrite
     /// The words file, where it changes.
@@ -39,7 +40,10 @@ public struct ScriptChange: Equatable {
 
     /// The change undone: every file written back.
     public var reversed: ScriptChange {
-        ScriptChange(script: script.reversed, words: words?.reversed, scene: scene?.reversed, removed: removed, question: question)
+        var reversed = ScriptChange(script: script.reversed, words: words?.reversed, scene: scene?.reversed, removed: removed,
+                                    question: question)
+        reversed.name = name
+        return reversed
     }
 
     /// Refused unless every file still holds its `before`.
