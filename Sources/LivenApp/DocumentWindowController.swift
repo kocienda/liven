@@ -3550,9 +3550,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         placingFromCaret = false
     }
 
+    /// The tab this window's sidebar shows. A window opens on the tab last chosen in any window, and is then its own.
+    private lazy var sidebarTab = Settings().sidebarTab
+    /// The Score's height in this window while its rows show. A window opens at the height last dragged in any
+    /// window, and is then its own.
+    private lazy var timelineKept = CGFloat(Settings().timelineHeight)
+
     private func choose(_ tab: SidebarTab) {
         guard SidebarTab.shown(castMember: doc.isCastMember).contains(tab) else { return }
         let settings = Settings()
+        sidebarTab = tab
         settings.sidebarTab = tab
         settings.sidebarShown = true
         showSidebar(settings)
@@ -3563,15 +3570,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// where such a scene begins, when the assistant shows.
     func focusPromptIfBlank() {
         guard (layout?.items.isEmpty ?? true), doc.transcript.turns.isEmpty, !sidebar.isHidden,
-              Settings().sidebarTab == .assistant else { return }
+              sidebarTab == .assistant else { return }
         window?.makeFirstResponder(prompt.field)
     }
 
-    /// The sidebar as the settings keep it: shown or hidden, its tab and its width. The window keeps its size, so the
+    /// The sidebar as the settings keep it, shown or hidden and its width, on this window's own tab. The window keeps its size, so the
     /// canvas takes or gives the width, as it does for the inspector.
     private func showSidebar(_ settings: Settings) {
         let shown = settings.sidebarShown
-        let tab = settings.sidebarTab.shown(castMember: doc.isCastMember)
+        let tab = sidebarTab.shown(castMember: doc.isCastMember)
         if sidebar.tab != tab { sidebar.show(tab: tab) }
         if sidebar.isHidden == shown { sidebar.shown(shown) }
         sidebarWidth.constant = shown ? sidebarKept : 0
@@ -3594,9 +3601,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant + sidebarWidth.constant, height: Self.leastContent.height)
     }
 
-    /// The timeline's height in this window: the strip and the ruler while folded, else as last dragged.
+    /// The timeline's height in this window: the strip and the ruler while folded, else as last dragged here.
     private func timelineShownHeight(_ settings: Settings) -> CGFloat {
-        CGFloat(timelineView.folded ? TimelineHeights.folded : settings.timelineHeight)
+        timelineView.folded ? CGFloat(TimelineHeights.folded) : timelineKept
     }
 
     /// View ▸ Expand Score and Collapse Score, and the strip's disclosure button: this window's alone, its
@@ -3621,14 +3628,25 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showTimeline(settings)
     }
 
-    /// The boundary with the canvas dragged to make the timeline `height` tall, the canvas keeping its least; kept for
-    /// every window when the mouse comes up.
+    /// The boundary with the canvas dragged to make the timeline `height` tall, the canvas keeping its least. A drag up
+    /// from the folded Score shows its rows, and one that ends with less than a row showing folds it at the height it
+    /// had. The height is this window's, and the next new window's, when the mouse comes up.
     private func dragTimeline(to height: CGFloat, ended: Bool) {
-        guard !timelineView.folded else { return }
+        if timelineView.folded {
+            guard height > CGFloat(TimelineHeights.folded) + 8 else { return }
+            timelineView.folded = false
+        }
         let available = Double(canvas.frame.height + timelineView.frame.height)
         let h = TimelineHeights.clamp(Double(height), available: available, leastCanvas: Double(Self.leastCanvas))
         timelineHeight.constant = CGFloat(h)
-        if ended { Settings().timelineHeight = h }
+        guard ended else { return }
+        if h < TimelineHeights.folded + TimelineHeights.row {
+            timelineView.folded = true
+            timelineHeight.constant = timelineShownHeight(Settings())
+        } else {
+            timelineKept = CGFloat(h)
+            Settings().timelineHeight = h
+        }
     }
 
     // MARK: the window

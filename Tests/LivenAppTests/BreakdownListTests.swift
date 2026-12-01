@@ -169,7 +169,7 @@ final class BreakdownListTests: XCTestCase {
 
     func testTheTabsAWindowShows() {
         XCTAssertEqual(SidebarTab.allCases.map(\.rawValue), [0, 1, 2])
-        XCTAssertEqual(SidebarTab.allCases.map(\.title), ["Assistant", "Cast", "Breakdown"])
+        XCTAssertEqual(SidebarTab.allCases.map(\.title), ["Message", "Cast", "Breakdown"])
         XCTAssertEqual(SidebarTab.allCases.map(\.key), ["k", "l", "b"])
         XCTAssertEqual(SidebarTab.shown(castMember: false), [.assistant, .cast, .breakdown])
         XCTAssertEqual(SidebarTab.shown(castMember: true), [.assistant, .cast])

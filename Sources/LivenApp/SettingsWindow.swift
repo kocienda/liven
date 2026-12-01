@@ -23,7 +23,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
             case .general: return "General"
             case .timeline: return "Score"
             case .export: return "Export"
-            case .assistant: return "Assistant"
+            case .assistant: return "Message"
             case .ai: return "AI"
             }
         }

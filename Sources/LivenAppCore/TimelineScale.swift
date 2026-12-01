@@ -188,8 +188,8 @@ public enum TimelineHeights {
     }
 }
 
-/// The timeline's settings, in the app's defaults, for every window: its height, whether a new window shows its rows
-/// and what its ruler counts in.
+/// The timeline's settings, in the app's defaults: the height a new window's has, the one dragged last in any window,
+/// whether a new window shows its rows, and what every window's ruler counts in.
 extension Settings {
     static let timelineHeightKey = "TimelineHeight"
     static let timelineExpandedKey = "TimelineExpanded"

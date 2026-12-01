@@ -144,7 +144,6 @@ final class TimelineView: NSView {
         didSet {
             rows.isHidden = folded
             names.isHidden = folded
-            boundary.enabled = !folded
             showDisclosure()
             window?.invalidateCursorRects(for: boundary)
             needsLayout = true
@@ -272,6 +271,7 @@ final class TimelineView: NSView {
         }
         lanes.onEmpty = { [weak self] in self?.onEmpty() }
         boundary.onPress = { [weak self] in self?.heightAtPress = self?.bounds.height ?? 0 }
+        boundary.onDoubleClick = { [weak self] in self?.onFold() }
         boundary.onDrag = { [weak self] dy, ended in
             guard let self else { return }
             self.onHeight(self.heightAtPress + dy, ended)
@@ -654,7 +654,7 @@ final class TimelineView: NSView {
         let top = strip + ruler + laneHeight
         names.frame = NSRect(x: 0, y: top, width: Self.namesWidth, height: max(bounds.height - top, 0))
         rows.frame = NSRect(x: Self.namesWidth, y: top, width: max(w - Self.namesWidth, 0), height: max(bounds.height - top, 0))
-        boundary.frame = NSRect(x: 0, y: 0, width: w, height: 4)
+        boundary.frame = NSRect(x: 0, y: 0, width: w, height: TimelineBoundaryView.height)
         let s = scale
         let rowsScale = folded ? lanesScale : s
         let visible = visibleLanes
@@ -1668,19 +1668,31 @@ final class TimelineLanesView: NSView {
     }
 }
 
-/// The boundary between the canvas and the timeline: a thin band along the timeline's top that drags.
+/// The boundary between the canvas and the timeline: a band along the timeline's top that drags, drawn as a hairline
+/// with a grip at its middle. A double-click folds the timeline's rows away or shows them.
 final class TimelineBoundaryView: NSView {
     /// How far up the mouse has gone since the press, and whether the drag has ended.
     var onDrag: (CGFloat, Bool) -> Void = { _, _ in }
     var onPress: () -> Void = {}
+    var onDoubleClick: () -> Void = {}
     private var start: CGFloat = 0
     var enabled = true
+    /// The band's height, the room a press has.
+    static let height: CGFloat = 7
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.separatorColor.setFill()
+        NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
+        NSColor.tertiaryLabelColor.setFill()
+        NSBezierPath(roundedRect: NSRect(x: bounds.midX - 18, y: bounds.midY - 1.5, width: 36, height: 3), xRadius: 1.5, yRadius: 1.5).fill()
+    }
 
     override func resetCursorRects() {
         if enabled { addCursorRect(bounds, cursor: .resizeUpDown) }
     }
 
     override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 { onDoubleClick(); return }
         start = event.locationInWindow.y
         onPress()
     }

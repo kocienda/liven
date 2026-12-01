@@ -4618,12 +4618,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   6 : 11 : 4 across it. A panel that is hidden leaves its share out of the
   window.
 - **The sidebar.** Down the window's left, the full height, its share of
-  the window wide, with Assistant and Cast at its head.
+  the window wide, with Message, Cast and Breakdown at its head. A tab
+  chosen is that window's alone; a new window opens on the tab chosen last.
   Drag its right edge to make it wider or narrower, from 260 to 640 points;
   the window keeps the width, and the next window opens at its share
   again. View, "Hide Sidebar" (⌃⌘S), or the
   toolbar's sidebar button, hides and shows it in every window; View,
-  "Assistant" (⌥⌘K) and "Cast" (⌥⌘L) choose a tab, showing the sidebar
+  "Message" (⌥⌘K) and "Cast" (⌥⌘L) choose a tab, showing the sidebar
   where it was hidden. The Stage, the Score under it and the Property Inspector
   have the rest of the window.
 - **The Cast.** The sidebar's Cast tab lists the members a scene can put
@@ -5168,7 +5169,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and Cancel, which removes everything it wrote. It ends in the engine's
   report, the same lines the command prints, with Show in Finder. The menu
   item is enabled only for a breakdown.
-- **The assistant.** The sidebar's Assistant tab is the transcript, a
+- **The assistant.** The sidebar's Message tab is the transcript, a
   status bar and the prompt entry, top to bottom, drawn by Underling
   (`Sources/Underling/`), the foundational framework the app is built on,
   whose transcript is Tug's rebuilt in AppKit. The entry works as Tug's
@@ -5268,7 +5269,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Error in place of OK, and the turn's one Copy, which carries its word and
   puts the reply on the pasteboard; it and a code fence's copy icon darken
   under the pointer. The prompt entry is set in the mono face, a little
-  larger than the transcript; Settings, "Assistant" sets both sizes and
+  larger than the transcript; Settings, "Message" sets both sizes and
   the entry's face. The transcript keeps its last line in view until it is
   scrolled up, and follows again when it is scrolled back down or a prompt
   is sent. The status bar's three cells, Tug's, each a small spaced label in
@@ -5324,7 +5325,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Open windows follow at once.
   - *Export:* the format Export Movie starts on, and what Export Folder
     writes: movies, frames or stills.
-  - *Assistant:* the transcript's text size, the prompt entry's text size,
+  - *Message:* the transcript's text size, the prompt entry's text size,
     and the prompt's font, Monospaced or Proportional. Open windows follow
     at once.
   - *AI:* "Connect through" chooses how the prompt reaches the AI, one of
