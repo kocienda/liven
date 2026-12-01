@@ -25,6 +25,12 @@ public enum Referring {
         public let written: String
         public let url: URL
         public let missing: Bool
+
+        /// What the row shows: the file's own name, whole, never the path it is written as.
+        public var name: String { url.lastPathComponent }
+
+        /// The row's tooltip: the path as the scene writes it, and for a file that is not there, that it was not found.
+        public var help: String { missing ? "\(written)\nNot found" : written }
     }
 
     /// The paths the scene's own `refer` writes, in order; none where it writes none.

@@ -164,6 +164,17 @@ final class ReferringTests: XCTestCase {
         XCTAssertEqual(Referring.rows(file: try SceneFile(text: "size = [10, 10]\n"), scene: scene), [])
     }
 
+    func testARowShowsItsFilesNameWithThePathAsItsTooltip() throws {
+        _ = try write(show, "show.liven")
+        let scene = scratch.appendingPathComponent("shots/a.liven")
+        let file = try SceneFile(text: "refer = [\"../show.liven\", \"../old/a very long name for a series opener.liven\"]\n")
+        let rows = Referring.rows(file: file, scene: scene)
+        XCTAssertEqual(rows.map(\.name), ["show.liven", "a very long name for a series opener.liven"], "the file's name, never its path")
+        XCTAssertEqual(rows[0].help, "../show.liven", "the path as written is the tooltip")
+        XCTAssertTrue(rows[1].missing)
+        XCTAssertEqual(rows[1].help, "../old/a very long name for a series opener.liven\nNot found", "a missing file's tooltip says so")
+    }
+
     func testAddWritesAStringThenAList() throws {
         let scene = scratch.appendingPathComponent("shots/a.liven")
         let first = try applied(Referring.add(scratch.appendingPathComponent("show.liven"), to: scene), to: "size = [10, 10]\n")

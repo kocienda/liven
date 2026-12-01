@@ -77,6 +77,25 @@ final class StoryboardGridTests: XCTestCase {
         for board in boards { XCTAssertEqual(board.bar(width: 260), StoryboardSheet.bar(board.model, width: 260)) }
     }
 
+    func testAPinAndItsRingAreWholeAtEitherEndOfTheBar() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
+        let longest = try XCTUnwrap(boards.max { $0.model.length < $1.model.length })
+        let ring = StoryboardGrid.pinDot / 2 + StoryboardGrid.ringGap + StoryboardGrid.ringWidth / 2
+        for width in [StoryboardGrid.range.lowerBound, StoryboardGrid.standard, StoryboardGrid.range.upperBound] {
+            let bar = longest.bar(width: StoryboardGrid.barWidth(board: width))
+            // A pin at 0, every camera board's, and one at the end of the longest shot's bar, each with its ring.
+            for place in [0, bar.length] {
+                let x = StoryboardGrid.point(ofBarPlace: place)
+                XCTAssertGreaterThanOrEqual(x - ring, 0, "a pin at \(place) on a \(width) pt board is whole at the left")
+                XCTAssertLessThanOrEqual(x + ring, width, "a pin at \(place) on a \(width) pt board is whole at the right")
+                XCTAssertEqual(StoryboardGrid.barPlace(ofPoint: x), place, accuracy: 1e-9, "a point maps to the bar and back")
+            }
+        }
+        let camera = try XCTUnwrap(boards.first { $0.model.kind == .camera && $0.model.broken == nil })
+        XCTAssertEqual(camera.bar(width: StoryboardGrid.barWidth(board: 220)).pin, 0, "a camera board's pin is at the bar's start")
+    }
+
     // MARK: the pin
 
     func testAPointOnTheBarWritesSecondsOrSnapsToAMarker() throws {

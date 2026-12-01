@@ -398,6 +398,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         }
         // States and Markers are the window's own panes, told apart from the rest, and never built here.
         place(a, in: InspectorSections.order.drop { $0 != .states }.filter { $0 != .states && $0 != .markers })
+        // References adds a file by the plus at its head, as the Cast's heads do.
+        items[.references]?.accessoryView = document.isCastMember ? nil : DocumentPane.addReference(document, edit: edit)
         let pile = document.scene?.drawing.pileSchedule != nil
         situation.window = document.isCastMember ? .castMember
             : pile ? .pile : document.sceneURL?.pathExtension.lowercased() == "json" ? .json : .scene

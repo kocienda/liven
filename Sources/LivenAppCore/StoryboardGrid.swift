@@ -17,6 +17,21 @@ public enum StoryboardGrid {
     /// The room between the picture and the bands, in points.
     public static let inset: Double = 4
 
+    /// The pin on a board's length bar, in points: its dot's width, and the selection ring drawn round it when it is
+    /// chosen, standing `ringGap` outside the dot with a line `ringWidth` wide.
+    public static let pinDot: Double = 10, ringGap: Double = 2.5, ringWidth: Double = 2
+    /// How far the length bar stands in from each side of its board: the outer radius of the pin's ring, so a pin and
+    /// its ring are whole at the bar's start and at its end. The head and the caption keep their own margin.
+    public static var barInset: Double { pinDot / 2 + ringGap + ringWidth / 2 }
+
+    /// The width the bar is laid along on a board `board` points wide.
+    public static func barWidth(board: Double) -> Double { max(0, board - 2 * barInset) }
+
+    /// A point's place along the bar, from the bar's start, for a point `x` points from the board's left side; and
+    /// back again.
+    public static func barPlace(ofPoint x: Double) -> Double { x - barInset }
+    public static func point(ofBarPlace x: Double) -> Double { x + barInset }
+
     /// `size` held to the slider's range.
     public static func held(_ size: Double) -> Double {
         size.isFinite ? min(max(size, range.lowerBound), range.upperBound) : standard

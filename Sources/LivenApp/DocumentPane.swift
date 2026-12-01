@@ -121,34 +121,44 @@ import LivenKit
         return PaneStack("Data", gap: 4, rows)
     }
 
-    /// The References pane: a row a file the scene's `refer` names, with Open and Remove, and Add… at its foot; a
-    /// file that is not there says so in the caution color. Shown for every scene that opened, a pile's too.
+    /// The References pane: a row a file the scene's `refer` names, its own icon and its name, whole, with the path as
+    /// written its tooltip, and Open and Remove as two small icons at its right; a file that is not there is named in
+    /// the caution color, its tooltip says so, and it has Remove alone. Add is the plus at the section's head
+    /// (`addReference`). Shown for every scene that opened, a pile's too.
     static func referencesPane(_ doc: Document, edit: @escaping (Edit) -> Void) -> NSView? {
         guard doc.scene != nil, let scene = doc.sceneURL else { return nil }
         let rows: [NSView] = Referring.rows(file: doc.scene?.file, scene: scene).map { row in
-            let name = NSTextField(labelWithString: row.written)
-            name.font = .monospacedSystemFont(ofSize: Pane.captionSize, weight: .regular)
-            name.lineBreakMode = .byTruncatingMiddle
-            let trailing: NSView
-            if row.missing {
-                let gone = NSTextField(labelWithString: "not found")
-                gone.font = Pane.caption
-                gone.textColor = .systemOrange
-                let remove = LiveButton("Remove", enabled: { true }) { edit(Referring.remove(row.written)) }
-                remove.controlSize = .small
-                trailing = NSStackView(views: [gone, remove])
-            } else {
-                let open = LiveButton("Open", enabled: { true }) {
-                    NSDocumentController.shared.openDocument(withContentsOf: row.url, display: true) { _, _, _ in }
-                }
-                open.controlSize = .small
-                let remove = LiveButton("Remove", enabled: { true }) { edit(Referring.remove(row.written)) }
-                remove.controlSize = .small
-                trailing = NSStackView(views: [open, remove])
-            }
-            return Between(name, trailing, height: 24)
+            let icon = NSImageView(image: row.missing ? NSWorkspace.shared.icon(for: sceneType) : NSWorkspace.shared.icon(forFile: row.url.path))
+            icon.imageScaling = .scaleProportionallyUpOrDown
+            sized(icon, 16, 16)
+            let name = NSTextField(labelWithString: row.name)
+            name.font = Pane.label
+            name.textColor = row.missing ? .systemOrange : .labelColor
+            name.lineBreakMode = .byTruncatingTail
+            name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            let file = NSStackView(views: [icon, name])
+            file.spacing = 6
+            file.toolTip = row.help
+            file.setAccessibilityElement(true)
+            file.setAccessibilityRole(.staticText)
+            file.setAccessibilityLabel(row.missing ? "\(row.name), not found" : row.name)
+            let remove = iconButton("minus.circle", help: "Remove Reference to \(row.name)") { edit(Referring.remove(row.written)) }
+            let buttons = row.missing ? [remove] : [iconButton("arrow.up.forward.square", help: "Open \(row.name)") {
+                NSDocumentController.shared.openDocument(withContentsOf: row.url, display: true) { _, _, _ in }
+            }, remove]
+            let trailing = NSStackView(views: buttons)
+            trailing.spacing = 4
+            return Between(file, trailing, height: 24)
         }
-        let add = LiveButton("Add…", enabled: { true }) { [weak doc] in
+        let empty = rows.isEmpty ? [paneNote("The scene refers to no other scene file.")] : []
+        return PaneStack("References", gap: 4, rows + empty)
+    }
+
+    /// The plus at the References section's head, as the Cast's heads have one: it chooses a scene file to refer to.
+    /// Nil where the References section has no pane.
+    static func addReference(_ doc: Document, edit: @escaping (Edit) -> Void) -> NSButton? {
+        guard doc.scene != nil, let scene = doc.sceneURL else { return nil }
+        let add = iconButton("plus", help: "Add Reference…") { [weak doc] in
             let panel = NSOpenPanel()
             panel.allowedContentTypes = SceneFiles.extensions.compactMap { UTType(filenameExtension: $0) }
             panel.directoryURL = scene.deletingLastPathComponent()
@@ -160,8 +170,22 @@ import LivenKit
             }
         }
         add.setAccessibilityLabel("Add Reference")
-        let empty = rows.isEmpty ? [paneNote("The scene refers to no other scene file.")] : []
-        return PaneStack("References", gap: 4, rows + empty + [sized(add, nil, nil)])
+        return add
+    }
+
+    /// The scene type's icon, for a referred file that is not there to show its own.
+    private static var sceneType: UTType { UTType("com.kocienda.liven-scene") ?? UTType(filenameExtension: SceneFiles.own) ?? .data }
+
+    /// A small borderless button of one symbol, its tooltip and its accessibility label the same words.
+    private static func iconButton(_ symbol: String, help: String, _ act: @escaping () -> Void) -> NSButton {
+        let button = LiveButton("", enabled: { true }, act)
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: help)
+        button.imagePosition = .imageOnly
+        button.isBordered = false
+        button.contentTintColor = .secondaryLabelColor
+        button.toolTip = help
+        button.setAccessibilityLabel(help)
+        return button
     }
 
     /// The scene's stills, earliest first; none for a pile or a scene that did not open.

@@ -3883,9 +3883,13 @@ from the taking scene's markers. A thing that moves by `each`, `on`, `tuck`,
 
 `liven check` says what a scene was given:
 `refers to: ../show.liven (gives size, fps, style, 1 template, 1 data list, bingo)`.
-In the app the Document pane lists the scene's references, with Open, Remove
-and Add…, and shows a value the scene takes with the file it came from under
-it. Every edit writes the scene's own file: changing a taken value writes the
+In the app the Property Inspector's References section lists the scene's
+references, each as its file's icon and name, the path as written its
+tooltip, with Open and Remove as two small icons at its right; a file that
+is not there is named in the caution color and has Remove alone. The plus at
+the section's head adds one. The Document section shows a value the scene
+takes with the file it came from under it. Every edit writes the scene's own
+file: changing a taken value writes the
 scene's own over it, and the shared file is changed by opening it. What is
 taken is not the scene's to edit on the Stage. The assistant reads a referred
 file and never writes one. A copy of the scene, by Save As… or a template,
@@ -5077,8 +5081,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   shot in reading order, as `liven storyboard` draws them ("A shot's
   board"): its head with its number, kind, name and stage, its picture at
   its board frame with the camera's cards on, its length bar with a tick
-  at each marker and the pin, and its caption, the note over the words
-  spoken. Every board is the same size, the row filling the pane's width;
+  at each marker and the pin, standing in from the board's sides so the
+  pin and the ring round it when chosen are whole at either end, and its
+  caption, the note over the words spoken. Every board is the same size,
+  the row filling the pane's width;
   the slider at the pane's foot sets the size, which is kept for every
   window. The pictures are drawn off the main thread, and a change to the
   scene draws again only the boards it moved. A broken shot's board says

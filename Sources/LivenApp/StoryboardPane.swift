@@ -535,7 +535,7 @@ final class BoardView: NSView {
             return
         }
         let point = convert(event.locationInWindow, from: nil)
-        let x = min(max(Double(point.x - Self.side), 0), board.bar(width: barWidth).length)
+        let x = min(max(StoryboardGrid.barPlace(ofPoint: Double(point.x)), 0), board.bar(width: barWidth).length)
         let now = StoryboardPin.board(atX: x, of: board.model, bar: board.bar(width: barWidth))
         if now != dragged { draggedMoved = true }
         dragged = now
@@ -690,20 +690,20 @@ final class BoardView: NSView {
     }
 
     /// The bar's width, and the place along it of a point on it, from its left end; nil off the bar.
-    private var barWidth: Double { Double(bounds.width - 2 * Self.side) }
+    private var barWidth: Double { StoryboardGrid.barWidth(board: Double(bounds.width)) }
 
     private func barX(at point: NSPoint) -> Double? {
         guard let board else { return nil }
         let top = pictureRect.maxY + StoryboardGrid.inset
         let bar = board.bar(width: barWidth)
-        let x = Double(point.x - Self.side)
+        let x = StoryboardGrid.barPlace(ofPoint: Double(point.x))
         guard point.y >= top, point.y <= top + StoryboardGrid.bar, x >= -StoryboardPin.snap, x <= bar.length + StoryboardPin.snap else { return nil }
         return min(max(x, 0), bar.length)
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// The room either side of the head, the bar and the caption.
+    /// The room either side of the head and the caption; the bar stands in by the pin's ring, `StoryboardGrid.barInset`.
     private static let side: CGFloat = 2
 
     func show(_ board: StoryboardListing.Board, frame: CGSize) {
@@ -772,20 +772,23 @@ final class BoardView: NSView {
         well.stroke()
 
         // The length bar: the track, the length against the longest shot's, a tick a marker, the pin and the length.
+        // It stands in from both sides by the pin's ring, so a pin at either end is drawn whole, chosen or not.
         let barTop = picture.maxY + StoryboardGrid.inset
-        let bar = board.bar(width: Double(width))
+        let bar = board.bar(width: barWidth)
+        let start = CGFloat(StoryboardGrid.point(ofBarPlace: 0))
         let mid = barTop + StoryboardGrid.bar / 2
-        let track = NSRect(x: side, y: mid - 2, width: bar.track, height: 4)
+        let track = NSRect(x: start, y: mid - 2, width: bar.track, height: 4)
         NSColor.quaternaryLabelColor.setFill()
         NSBezierPath(roundedRect: track, xRadius: 2, yRadius: 2).fill()
         NSColor.secondaryLabelColor.setFill()
-        NSBezierPath(roundedRect: NSRect(x: side, y: mid - 2, width: max(bar.length, 4), height: 4), xRadius: 2, yRadius: 2).fill()
+        NSBezierPath(roundedRect: NSRect(x: start, y: mid - 2, width: max(bar.length, 4), height: 4), xRadius: 2, yRadius: 2).fill()
         NSColor.labelColor.setFill()
-        for tick in bar.ticks { NSRect(x: side + tick - 0.75, y: mid - 6, width: 1.5, height: 12).fill() }
+        for tick in bar.ticks { NSRect(x: start + tick - 0.75, y: mid - 6, width: 1.5, height: 12).fill() }
         // A pin being dragged stands where the drag has it, solid, on a marker's tick where it snapped to one.
         let pinX = dragged.flatMap { StoryboardPin.x(of: $0, on: board.model, bar: bar) } ?? bar.pin
         if let pin = pinX {
-            let dot = NSRect(x: side + pin - 5, y: mid - 5, width: 10, height: 10)
+            let r = StoryboardGrid.pinDot / 2
+            let dot = NSRect(x: start + pin - r, y: mid - r, width: 2 * r, height: 2 * r)
             if bar.solid || dragged != nil {
                 NSColor.labelColor.setFill()
                 NSBezierPath(ovalIn: dot).fill()
@@ -799,8 +802,8 @@ final class BoardView: NSView {
             }
             if pinChosen {
                 NSColor.selectedContentBackgroundColor.setStroke()
-                let ring = NSBezierPath(ovalIn: dot.insetBy(dx: -2.5, dy: -2.5))
-                ring.lineWidth = 2
+                let ring = NSBezierPath(ovalIn: dot.insetBy(dx: -StoryboardGrid.ringGap, dy: -StoryboardGrid.ringGap))
+                ring.lineWidth = StoryboardGrid.ringWidth
                 ring.stroke()
             }
         }
@@ -808,13 +811,13 @@ final class BoardView: NSView {
         if let scrub, board.model.length > 0 {
             let share = min(max((scrub.time - board.model.start) / board.model.length, 0), 1)
             NSColor.labelColor.setFill()
-            NSRect(x: side + bar.length * share - 0.5, y: mid - 8, width: 1, height: 16).fill()
+            NSRect(x: start + bar.length * share - 0.5, y: mid - 8, width: 1, height: 16).fill()
         }
         // The playhead on the bar of the board it is in, a hairline at its place in the shot.
         if current, board.model.length > 0 {
             let share = min(max((playhead - board.model.start) / board.model.length, 0), 1)
             NSColor.controlAccentColor.setFill()
-            NSRect(x: side + bar.length * share - 0.5, y: mid - 8, width: 1, height: 16).fill()
+            NSRect(x: start + bar.length * share - 0.5, y: mid - 8, width: 1, height: 16).fill()
         }
         let length = NSAttributedString(string: board.length, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor.secondaryLabelColor])
         let lengthSize = length.size()
