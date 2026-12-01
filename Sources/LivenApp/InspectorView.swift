@@ -1,7 +1,8 @@
 // The inspector: the Property Inspector along a window's right edge, on Keynote's measurements (`Pane`). It is one
 // accordion of sections (Underling's `UnderlingAccordionView`), each a pane of fields under a header that opens and
-// closes it, behind a 1 pt separator on its leading edge; the selection's head, and the notes that say why its fields
-// are locked or held by a state, stand above the list and are not sections. The States section (`StatesPane`) is the
+// closes it, behind a 1 pt separator on its leading edge. Above the list is its stretch of the window's top rail
+// (`Pane.rail`), which says what is selected and where it is in the file, and under that the selection's name and the
+// notes that say why its fields are locked or held by a state; none of these are sections. The States section (`StatesPane`) is the
 // window's, kept across every build, and told the scene's states by the window apart from the rest.
 //
 // Which sections there are, their order at first and which start closed are `InspectorSections`'; a section that does
@@ -38,7 +39,13 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     private let scroll = NSScrollView()
     private var accordion = UnderlingAccordionView()
     private var items: [InspectorSection: UnderlingAccordionItem] = [:]
-    /// What stands above the sections: the selection's head and the notes on it.
+    /// The inspector's stretch of the top rail: what is selected in a word or two, and where it is in the file.
+    private let rail = NSView()
+    private lazy var railTitle = LiveLabel(font: Pane.title) { [weak self] in self?.headTitle ?? "" }
+    private lazy var railPlace = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
+        self?.headPlace ?? ""
+    }
+    /// What stands between the rail and the sections: the selection's name and the notes on it.
     private let head = NSStackView()
     private let headRule = NSBox()
     /// The States section's body: Rest and the scene's states, the one the Stage shows chosen.
@@ -142,11 +149,21 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         head.edgeInsets = NSEdgeInsets(top: 0, left: Pane.margin, bottom: 0, right: Pane.margin)
         head.setAccessibilityLabel("Property Inspector")
 
+        let railRule = NSBox()
+        railRule.boxType = .separator
+        railPlace.alignment = .right
+        railTitle.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        railTitle.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        for v in [railTitle, railPlace, railRule] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            rail.addSubview(v)
+        }
+
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         makeAccordion()
-        for v in [line, head, headRule, scroll] as [NSView] {
+        for v in [line, rail, head, headRule, scroll] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -155,7 +172,20 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
             line.topAnchor.constraint(equalTo: topAnchor),
             line.bottomAnchor.constraint(equalTo: bottomAnchor),
             line.widthAnchor.constraint(equalToConstant: Self.separator),
-            head.topAnchor.constraint(equalTo: topAnchor),
+            rail.topAnchor.constraint(equalTo: topAnchor),
+            rail.leadingAnchor.constraint(equalTo: line.trailingAnchor),
+            rail.trailingAnchor.constraint(equalTo: trailingAnchor),
+            rail.heightAnchor.constraint(equalToConstant: Pane.rail),
+            railTitle.leadingAnchor.constraint(equalTo: rail.leadingAnchor, constant: Pane.railInset),
+            railTitle.centerYAnchor.constraint(equalTo: rail.centerYAnchor),
+            railPlace.leadingAnchor.constraint(equalTo: railTitle.trailingAnchor, constant: 8),
+            railPlace.trailingAnchor.constraint(equalTo: rail.trailingAnchor, constant: -Pane.railInset),
+            railPlace.firstBaselineAnchor.constraint(equalTo: railTitle.firstBaselineAnchor),
+            railRule.leadingAnchor.constraint(equalTo: rail.leadingAnchor),
+            railRule.trailingAnchor.constraint(equalTo: rail.trailingAnchor),
+            railRule.bottomAnchor.constraint(equalTo: rail.bottomAnchor),
+            railRule.heightAnchor.constraint(equalToConstant: 1),
+            head.topAnchor.constraint(equalTo: rail.bottomAnchor),
             head.leadingAnchor.constraint(equalTo: line.trailingAnchor),
             head.trailingAnchor.constraint(equalTo: trailingAnchor),
             headRule.topAnchor.constraint(equalTo: head.bottomAnchor),
@@ -262,6 +292,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
 
     /// Every control shown reads what it shows again. A closed section's are read as it opens.
     private func refreshShown() {
+        refreshAll(in: rail)
         refreshAll(in: head)
         refreshAll(in: accordion)
     }
@@ -280,20 +311,19 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         if !kinds.isEmpty {
             let name = [NamePane.make(context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.name)) }
             if kinds.count > 1 {
-                // Several things: a count, what they share and where they stand together.
-                a.head = [selectionHead()]
+                // Several things: what they share and where they stand together.
                 let panes = SeveralPane.panes(context).map { context.held($0, StateFields.allows(.params)) }
                 a.put(Array(panes.dropLast()), untitled: .fields)
                 a.put(Array(panes.suffix(1)), untitled: .arrange)
             } else {
                 switch kinds[0] {
                 case .shape(let kind)?:
-                    // One shape: its kind and its name above, its kind's own fields and where it stands below.
-                    a.head = [ShapePane.title(context)] + name
+                    // One shape: its name above, its kind's own fields and where it stands below.
+                    a.head = name
                     a.put(ShapePane.panes(of: kind, context), untitled: .fields)
                     a.put(ArrangePane.panes(context, shape: true), untitled: .rotate)
                 case .group?:
-                    a.head = [selectionHead()] + name
+                    a.head = name
                     a.put(ArrangePane.panes(context, shape: false), untitled: .rotate)
                 case .castMember(_, let castMember)?:
                     // One cast member's use: Edit Cast Member above where the cast member is a file (a built-in has
@@ -302,12 +332,12 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
                         NSApp.sendAction(#selector(DocumentWindowController.editCastMember(_:)), to: nil, from: nil)
                     }
                     let builtIn = context.document?.sceneURL.map { Cast.builtInName(of: Params.source(of: castMember, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false
-                    a.head = [selectionHead()] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
+                    a.head = name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
                     a.put([ParamsPane.make(castMember: castMember, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) },
                           untitled: .params)
                     a.put(ArrangePane.panes(context, shape: false), untitled: .rotate)
                 case nil:
-                    a.head = [selectionHead()]
+                    break
                 }
                 if kinds[0] != nil {
                     a.put([context.held(ActsPane.make(context), StateFields.allows(.acts))], untitled: .acts)
@@ -403,14 +433,19 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         }
     }
 
-    /// The head of a selection's sections: what is selected in a word or two, and where it is in the file.
-    private func selectionHead() -> NSView {
-        let title = LiveLabel(font: Pane.title) { [weak self] in self?.title ?? "" }
-        let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
-            self?.context.selection.map(\.description).joined(separator: ", ") ?? ""
-        }
-        for label in [title, place] { sized(label, Pane.content, nil) }
-        return PaneStack(nil, gap: 2, [title, place])
+    /// The rail's title: what is selected in a word or two, or with nothing selected what the window holds.
+    private var headTitle: String {
+        let selection = context.selection
+        if selection.isEmpty { return context.document?.isCastMember == true ? "Cast Member" : "Scene" }
+        if selection.count == 1, case .shape? = kind(selection[0]), let title = ShapePane.title(context) { return title }
+        return title
+    }
+
+    /// The rail's second word: where the selection is in the file.
+    private var headPlace: String {
+        let selection = context.selection
+        if selection.count == 1, case .shape? = kind(selection[0]), let place = ShapePane.place(context) { return place }
+        return selection.map(\.description).joined(separator: ", ")
     }
 
     /// What is selected, in a word or two: the kind of a lone shape, a group's or a cast member's name, or a count.

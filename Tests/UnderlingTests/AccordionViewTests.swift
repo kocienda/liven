@@ -173,13 +173,18 @@ final class AccordionViewTests: XCTestCase {
         accordion.needsLayout = true
         accordion.layoutSubtreeIfNeeded()
         let room = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
-        XCTAssertEqual(accordion.items[0].header.frame.width, 300 - room, "the list fits, and the room is kept")
+        let a = accordion.items[0]
+        XCTAssertEqual(a.container.frame.width, 300 - room, "the list fits, and the room is kept")
+        XCTAssertEqual(a.header.frame.width, 300, "the band runs under the room")
+        XCTAssertEqual(a.header.frame.width - a.header.trailingRoom, 300 - room, "its words stay in the column")
         b.isCollapsed = false
         scroll.tile()
         accordion.layoutSubtreeIfNeeded()
         XCTAssertGreaterThan(accordion.frame.height, 200, "the list scrolls now")
-        XCTAssertEqual(accordion.items[0].header.frame.width, 300 - room)
-        XCTAssertEqual(b.header.frame.width, 300 - room)
+        XCTAssertEqual(a.container.frame.width, 300 - room)
+        XCTAssertEqual(b.container.frame.width, 300 - room)
+        XCTAssertEqual(a.header.frame.width - a.header.trailingRoom, 300 - room)
+        XCTAssertEqual(b.header.frame.width - b.header.trailingRoom, 300 - room)
     }
 
     /// A header made narrower, as when a scroller comes, moves its detail in to its new edge.

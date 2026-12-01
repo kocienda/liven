@@ -45,6 +45,7 @@ final class SidebarView: NSView {
         tabs.target = self
         tabs.action = #selector(choseTab)
         tabs.controlSize = .regular
+        tabs.font = Pane.label
         tabs.segmentDistribution = .fillEqually
         tabs.setAccessibilityLabel("Sidebar")
         let line = NSBox()
@@ -61,10 +62,12 @@ final class SidebarView: NSView {
             addSubview(v)
         }
         NSLayoutConstraint.activate([
-            tabs.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            tabs.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            tabs.trailingAnchor.constraint(equalTo: line.leadingAnchor, constant: -12),
-            headRule.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 8),
+            // The top rail: the tabs centered in it, its hairline inside its height.
+            tabs.centerYAnchor.constraint(equalTo: topAnchor, constant: Pane.rail / 2),
+            tabs.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Pane.railInset),
+            tabs.trailingAnchor.constraint(equalTo: line.leadingAnchor, constant: -Pane.railInset),
+            headRule.bottomAnchor.constraint(equalTo: topAnchor, constant: Pane.rail),
+            headRule.heightAnchor.constraint(equalToConstant: 1),
             headRule.leadingAnchor.constraint(equalTo: leadingAnchor),
             headRule.trailingAnchor.constraint(equalTo: line.leadingAnchor),
             line.topAnchor.constraint(equalTo: topAnchor),

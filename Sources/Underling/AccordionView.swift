@@ -263,7 +263,7 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
         item.container.removeFromSuperview()
         item.header.removeFromSuperview()
         addSubview(item.header)
-        item.header.frame = NSRect(x: 0, y: section.top, width: columnWidth, height: section.header)
+        item.header.frame = NSRect(x: 0, y: section.top, width: bandWidth, height: section.header)
         item.header.isLifted = true
         part(animated: shouldAnimate)
         dragged(to: point)
@@ -309,7 +309,7 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
         var frames: [(NSView, NSRect)] = []
         for section in parted.sections {
             guard let item = byID[section.id] else { continue }
-            frames.append((item.header, NSRect(x: 0, y: section.top, width: width, height: section.header)))
+            frames.append((item.header, NSRect(x: 0, y: section.top, width: bandWidth, height: section.header)))
             if section.body > 0 {
                 frames.append((item.container, NSRect(x: 0, y: section.headerBottom, width: width, height: section.body)))
             }
@@ -449,6 +449,12 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
                                         controlSize: .regular, scrollerStyle: .legacy).width
     }
 
+    /// The width a header's band is drawn at: all the scroll shows, so a band runs under the room kept for a
+    /// scroller that is not showing, while its words stay in the column.
+    private var bandWidth: CGFloat {
+        max(enclosingClip?.bounds.width ?? bounds.width, columnWidth)
+    }
+
     /// The layout the arrangement asks for now, each open body measured at `width`.
     private func wanted(width: CGFloat) -> UnderlingAccordionLayout {
         let header = tokens.accordionHeaderHeight
@@ -489,7 +495,8 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
 
         // The view is as tall as the taller of the two layouts while the change runs, so nothing sliding is cut off
         // and the scroll can reach where it is going.
-        resize(width: width, height: animated ? max(before.height, after.height) : after.height)
+        let band = bandWidth
+        resize(width: band, height: animated ? max(before.height, after.height) : after.height)
         invalidateIntrinsicContentSize()
 
         let first = after.sections.first?.id
@@ -506,11 +513,12 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
             let header = item.header
             header.isFirst = id == first
             header.isLast = id == last
+            header.trailingRoom = band - width
             if header.superview !== self {
                 addSubview(header)
-                header.frame = NSRect(x: 0, y: before.section(id)?.top ?? section.top, width: width, height: section.header)
+                header.frame = NSRect(x: 0, y: before.section(id)?.top ?? section.top, width: band, height: section.header)
             }
-            frames.append((header, NSRect(x: 0, y: section.top, width: width, height: section.header)))
+            frames.append((header, NSRect(x: 0, y: section.top, width: band, height: section.header)))
             let container = item.container
             if section.body > 0 {
                 if container.superview !== self {
@@ -531,7 +539,7 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
         let finish: () -> Void = { [weak self] in
             guard let self else { return }
             for view in leaving where !self.isOpen(view) { view.removeFromSuperview() }
-            self.resize(width: self.columnWidth, height: self.shown.height)
+            self.resize(width: self.bandWidth, height: self.shown.height)
             self.placeFloatingHeaders()
         }
 

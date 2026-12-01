@@ -20,7 +20,8 @@ final class EditorHeader: NSView {
     /// The band clicked, to open the States section.
     var onBand: () -> Void = {}
 
-    static let height: CGFloat = 32
+    /// The top rail's height, which the sidebar's tabs and the inspector's head share.
+    static let height = Pane.rail
     /// The room either side of a segment's word in the switch.
     private static let sideBearing: CGFloat = 16
 
@@ -72,10 +73,10 @@ final class EditorHeader: NSView {
             addSubview(v)
         }
         NSLayoutConstraint.activate([
-            editors.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            editors.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Pane.railInset),
             editors.centerYAnchor.constraint(equalTo: centerYAnchor),
             band.leadingAnchor.constraint(equalTo: editors.trailingAnchor, constant: 12),
-            band.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            band.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset),
             band.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
@@ -85,8 +86,12 @@ final class EditorHeader: NSView {
     override var isFlipped: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
-        (state == nil ? NSColor.windowBackgroundColor : TimelineRulerView.goTint.withAlphaComponent(0.22)).setFill()
+        NSColor.windowBackgroundColor.setFill()
         bounds.fill()
+        if state != nil {
+            TimelineRulerView.goTint.withAlphaComponent(0.22).setFill()
+            bounds.fill(using: .sourceOver)
+        }
         NSColor.separatorColor.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
     }

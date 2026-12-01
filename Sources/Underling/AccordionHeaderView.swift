@@ -17,6 +17,10 @@ final class UnderlingAccordionHeaderView: NSView {
     var isFirst = false { didSet { if isFirst != oldValue { needsDisplay = true } } }
     /// Whether this is the last header shown, which draws a rule under it even while closed, where the band ends.
     var isLast = false { didSet { if isLast != oldValue { needsDisplay = true } } }
+    /// Room at the right the band is drawn across and nothing is laid out in: a scroller's, kept while it is away.
+    var trailingRoom: CGFloat = 0 { didSet { if trailingRoom != oldValue { needsLayout = true; needsDisplay = true } } }
+    /// The right edge of what the header lays out.
+    private var edge: CGFloat { bounds.maxX - trailingRoom }
     /// Whether the header is pinned over its body at the scroll's top, which draws a rule under it.
     var isFloating = false { didSet { if isFloating != oldValue { needsDisplay = true } } }
 
@@ -106,7 +110,7 @@ final class UnderlingAccordionHeaderView: NSView {
     private var triangleBox: NSRect {
         let tokens = tokens
         let size = tokens.accordionTriangleSize
-        let x = rightToLeft ? bounds.maxX - tokens.accordionInset - size : tokens.accordionInset
+        let x = rightToLeft ? edge - tokens.accordionInset - size : tokens.accordionInset
         return NSRect(x: x, y: (bounds.height - size) / 2, width: size, height: size)
     }
 
@@ -119,8 +123,8 @@ final class UnderlingAccordionHeaderView: NSView {
         var trailing: CGFloat = 0
         if let accessory = item.accessoryView {
             let size = accessory.fittingSize
-            let width = min(size.width, bounds.width / 2)
-            let x = rightToLeft ? inset : bounds.maxX - inset - width
+            let width = min(size.width, edge / 2)
+            let x = rightToLeft ? inset : edge - inset - width
             accessory.frame = NSRect(x: x, y: ((bounds.height - size.height) / 2).rounded(), width: width,
                                      height: size.height)
             trailing = width + 8
@@ -128,15 +132,15 @@ final class UnderlingAccordionHeaderView: NSView {
             // The cell's own size, which holds the words whole; a label's intrinsic width is short of it.
             let cell = detailField.cell?.cellSize ?? detailField.intrinsicContentSize
             let size = NSSize(width: cell.width.rounded(.up), height: detailField.intrinsicContentSize.height)
-            let width = min(size.width, (bounds.width / 3).rounded(.down))
-            let x = rightToLeft ? inset : bounds.maxX - inset - width
+            let width = min(size.width, (edge / 3).rounded(.down))
+            let x = rightToLeft ? inset : edge - inset - width
             detailField.frame = NSRect(x: x, y: ((bounds.height - size.height) / 2).rounded(), width: width,
                                        height: size.height)
             trailing = width + 8
         }
         let height = titleField.intrinsicContentSize.height
-        let width = max(bounds.width - lead - inset - trailing, 0)
-        let x = rightToLeft ? bounds.maxX - lead - width : lead
+        let width = max(edge - lead - inset - trailing, 0)
+        let x = rightToLeft ? edge - lead - width : lead
         titleField.alignment = rightToLeft ? .right : .left
         titleField.frame = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(), width: width, height: height)
     }

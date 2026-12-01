@@ -133,18 +133,16 @@ import UniformTypeIdentifiers
     static let control: CGFloat = 150
 
     /// The title: the kind, and in small type where the file writes the shape and the template it is like.
-    static func title(_ ctx: Inspecting) -> NSView {
-        let kind = LiveLabel(font: Pane.title) { [weak ctx] in
-            guard let ctx, let one = ctx.one, let file = ctx.file, let kind = FieldValue.kind(of: one, in: file) else { return "" }
-            return Settings().offering().title(ColorText.title(kind), of: kind)
-        }
-        let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak ctx] in
-            guard let ctx, let one = ctx.one else { return "" }
-            let like = ctx.file.flatMap { FieldValue.template(of: one, in: $0) }
-            return one.description + (like.map { " · like \($0)" } ?? "")
-        }
-        for label in [kind, place] { sized(label, Pane.content, nil) }
-        return PaneStack(nil, gap: 2, [kind, place])
+    static func title(_ ctx: Inspecting) -> String? {
+        guard let one = ctx.one, let file = ctx.file, let kind = FieldValue.kind(of: one, in: file) else { return nil }
+        return Settings().offering().title(ColorText.title(kind), of: kind)
+    }
+
+    /// Where the one shape selected is in the file, and the template it is like.
+    static func place(_ ctx: Inspecting) -> String? {
+        guard let one = ctx.one else { return nil }
+        let like = ctx.file.flatMap { FieldValue.template(of: one, in: $0) }
+        return one.description + (like.map { " · like \($0)" } ?? "")
     }
 
     /// The keys a text's Font section holds, in its order.

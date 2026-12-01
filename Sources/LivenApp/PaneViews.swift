@@ -22,6 +22,11 @@ enum Pane {
     static let stepperGap: CGFloat = 3     // field to its stepper
     static let well = CGSize(width: 66, height: 23)
     static let slider: CGFloat = 151       // a slider beside a field and stepper
+    /// The top rail: the first strip of each of the window's columns, the sidebar's tabs, the Editor Header and the
+    /// Property Inspector's head, all one height on their column's ground with one hairline under them, inside the
+    /// height, and their controls the same inset from the column's edges.
+    static let rail: CGFloat = 36
+    static let railInset: CGFloat = 12
     /// The app's one scale of type: body and control text, and the one size under it, a secondary line's. Nothing
     /// is set smaller, and no control is drawn at the small or mini size.
     static let body: CGFloat = 13
