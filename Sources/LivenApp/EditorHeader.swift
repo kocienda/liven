@@ -2,7 +2,9 @@
 // Script. At its left, Stage | Script, the editor that is up and the switch between them. The states themselves are
 // chosen and made in the Property Inspector's States section; while one is shown on the Stage the header wears the go
 // markers' tint, and a band at its right says that what is changed is kept in the state, so that is seen with the
-// section closed or scrolled away. A click on the band opens the section. A cast member's window has no header.
+// section closed or scrolled away. A click on the band opens the section. While the Script is up, the header's right
+// holds the Script's face and size, which are the app's and the same in every window. A cast member's window has no
+// header.
 
 import AppKit
 import LivenAppCore
@@ -19,6 +21,8 @@ final class EditorHeader: NSView {
     var onEditor: (Editor) -> Void = { _ in }
     /// The band clicked, to open the States section.
     var onBand: () -> Void = {}
+    /// A face or a size chosen for the Script.
+    var onScriptText: (ScriptText) -> Void = { _ in }
 
     /// The top rail's height, which the sidebar's tabs and the inspector's head share.
     static let height = Pane.rail
@@ -28,10 +32,27 @@ final class EditorHeader: NSView {
     private let editors = NSSegmentedControl(labels: [Editor.stage.title, Editor.script.title], trackingMode: .selectOne,
                                              target: nil, action: nil)
     private let band = Band(labelWithString: "")
+    private let face = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let size = NSPopUpButton(frame: .zero, pullsDown: false)
+    private static let sizes = Array(ScriptText.sizes)
 
     /// The editor that is up, which the switch shows.
     var editor: Editor = .stage {
-        didSet { editors.selectedSegment = editor.rawValue }
+        didSet {
+            editors.selectedSegment = editor.rawValue
+            for control in [face, size] { control.isHidden = editor != .script }
+            band.isHidden = editor == .script
+        }
+    }
+
+    /// The Script's face and size, which the two pop-ups show.
+    var scriptText = ScriptText() {
+        didSet { showScriptText() }
+    }
+
+    private func showScriptText() {
+        face.selectItem(at: ScriptFace.allCases.firstIndex(of: scriptText.face) ?? 0)
+        size.selectItem(at: Self.sizes.firstIndex(of: scriptText.size) ?? 0)
     }
 
     /// The state whose picture the Stage shows (`StateChoice.shown`), nil at Rest and under the Script.
@@ -68,7 +89,22 @@ final class EditorHeader: NSView {
             guard let self, self.state != nil else { return }
             self.onBand()
         }
-        for v in [editors, band] as [NSView] {
+        face.addItems(withTitles: ScriptFace.allCases.map(\.title))
+        face.toolTip = "The Script's font"
+        face.setAccessibilityLabel("Script font")
+        size.addItems(withTitles: Self.sizes.map { "\($0) pt" })
+        size.toolTip = "The Script's text size"
+        size.setAccessibilityLabel("Script text size")
+        for control in [face, size] {
+            control.font = Pane.label
+            control.target = self
+            control.action = #selector(choseScriptText)
+            control.refusesFirstResponder = true
+            control.isHidden = true
+            control.setContentHuggingPriority(.required, for: .horizontal)
+        }
+        showScriptText()
+        for v in [editors, band, face, size] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -78,6 +114,11 @@ final class EditorHeader: NSView {
             band.leadingAnchor.constraint(equalTo: editors.trailingAnchor, constant: 12),
             band.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset),
             band.centerYAnchor.constraint(equalTo: centerYAnchor),
+            size.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset),
+            size.centerYAnchor.constraint(equalTo: centerYAnchor),
+            face.trailingAnchor.constraint(equalTo: size.leadingAnchor, constant: -8),
+            face.centerYAnchor.constraint(equalTo: centerYAnchor),
+            face.leadingAnchor.constraint(greaterThanOrEqualTo: editors.trailingAnchor, constant: 12),
         ])
     }
 
@@ -101,6 +142,14 @@ final class EditorHeader: NSView {
         // The switch shows the editor that is up, so it goes back until the window says the other one is.
         editors.selectedSegment = editor.rawValue
         onEditor(chosen)
+    }
+
+    @objc private func choseScriptText() {
+        let chosen = ScriptText(face: ScriptFace.allCases[max(face.indexOfSelectedItem, 0)],
+                                size: Self.sizes[max(size.indexOfSelectedItem, 0)])
+        guard chosen != scriptText else { return }
+        scriptText = chosen
+        onScriptText(chosen)
     }
 
     /// The band's words, which a click on opens the States section while they say anything.

@@ -51,6 +51,12 @@ public final class UnderlingScriptTextView: NSTextView {
     public var tokens = UnderlingTokens.standard {
         didSet { applyTokens() }
     }
+    /// The face and size the script is set in; nil is the entry's family at 15 pt.
+    public var face: NSFont? {
+        didSet { if face != oldValue { applyTokens() } }
+    }
+    /// The font the body is set in, which a heading and a code span are made from.
+    private var base: NSFont { face ?? Self.face(tokens) }
     /// The tones laid over the text, in the order given, after the grammar's styling.
     public var decorations: [UnderlingScriptDecoration] = [] {
         didSet { if !inEdit { restyle() } }
@@ -139,7 +145,7 @@ public final class UnderlingScriptTextView: NSTextView {
     }
 
     private func applyTokens() {
-        font = Self.face(tokens)
+        font = base
         insertionPointColor = tokens.text
         restyle()
     }
@@ -170,7 +176,7 @@ public final class UnderlingScriptTextView: NSTextView {
         needsRestyle = false
         guard let storage = textStorage, !hasMarkedText() else { return }
         // The view's own face: `font` answers the first character's, which a heading makes bold.
-        let base = Self.face(tokens)
+        let base = base
         let selection = selectedRanges
         UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
         let whole = NSRange(location: 0, length: storage.length)

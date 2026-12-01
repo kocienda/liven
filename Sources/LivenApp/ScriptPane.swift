@@ -47,6 +47,10 @@ final class ScriptPane: NSView {
     /// The text the document last committed, or nil where the scene names no script.
     private var committed: String?
     private var timer: Timer?
+    /// The face and size the Script is set in, as the Editor Header chose them.
+    var text = ScriptText() {
+        didSet { if text != oldValue { script.textView.face = text.font } }
+    }
     /// Set while the pane puts the caret itself, which is no place the user chose.
     private var placing = false
 

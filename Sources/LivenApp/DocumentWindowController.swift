@@ -309,6 +309,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
         editorHeader.onEditor = { [weak self] editor in self?.show(editor: editor) }
         editorHeader.onBand = { [weak self] in self?.openStates() }
+        // The Script's face and size are the app's: every window hears the change from the defaults.
+        editorHeader.onScriptText = { Settings().scriptText = $0 }
+        scriptTextChanged()
         inspector.states.onChoose = { [weak self] state in self?.chooseState(state) }
         inspector.states.onCommand = { [weak self] command in self?.stateCommand(command) }
         inspector.states.onRename = { [weak self] old, new in self?.renameState(old, to: new) }
@@ -455,6 +458,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self?.showChip()
                 self?.showTimeline(Settings())
                 self?.onionSettingsChanged()
+                self?.scriptTextChanged()
             }
         }
         // A scene whose simulation is still being worked out opens on the bake's progress, and its drawing is taken
@@ -3277,6 +3281,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A mouse attached or taken away: the inspector is as wide as a pane and whatever room a scroller now takes.
+    /// The Script and the Editor Header's pop-ups take the face and size now set.
+    private func scriptTextChanged() {
+        let text = Settings().scriptText
+        if editorHeader.scriptText != text { editorHeader.scriptText = text }
+        scriptPane.text = text
+    }
+
     @objc private func scrollerStyleChanged(_ note: Notification) {
         guard !inspector.isHidden else { return }
         showInspector(true)

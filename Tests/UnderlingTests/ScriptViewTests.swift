@@ -44,6 +44,11 @@ final class ScriptViewTests: XCTestCase {
         XCTAssertEqual(view.textView.textStorage?.attribute(.font, at: 11, effectiveRange: nil) as? NSFont, face)
         view.text = "body\n# Heading\nbody"
         XCTAssertEqual(view.textView.textStorage?.attribute(.font, at: 16, effectiveRange: nil) as? NSFont, face)
+        // A face the host gives is the one the body is set in from then on.
+        let serif = NSFont.userFont(ofSize: 19) ?? .systemFont(ofSize: 19)
+        view.textView.face = serif
+        XCTAssertEqual(view.textView.textStorage?.attribute(.font, at: 16, effectiveRange: nil) as? NSFont, serif)
+        XCTAssertEqual(view.textView.typingAttributes[.font] as? NSFont, serif)
     }
 
     func testBandOpensSpaceAboveItsLine() throws {
