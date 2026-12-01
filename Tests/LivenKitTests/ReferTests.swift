@@ -45,7 +45,7 @@ final class ReferTests: XCTestCase {
     fps = 24
 
     [style]
-    name = "default"
+    name = "neomod"
 
     [style.ground]
     color = "#112233"
@@ -59,7 +59,7 @@ final class ReferTests: XCTestCase {
         XCTAssertEqual(s.env.width, 640)
         XCTAssertEqual(s.env.height, 360)
         XCTAssertEqual(s.env.fps, 24)
-        XCTAssertEqual(s.env.style.name, "default")
+        XCTAssertEqual(s.env.style.name, "neomod")
 
         try write("refer = \"show.liven\"\nsize = [200, 100]\n" + disc, "b.liven")
         let own = try load("b.liven")
@@ -73,7 +73,7 @@ final class ReferTests: XCTestCase {
         let url = try write(text, "a.liven")
         let r = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url)
         let style = try XCTUnwrap(r.values["style"] as? [String: Any])
-        XCTAssertEqual(style["name"] as? String, "default")
+        XCTAssertEqual(style["name"] as? String, "neomod")
         XCTAssertEqual((style["ground"] as? [String: Any])?["color"] as? String, "#112233")
         XCTAssertEqual((style["shadow"] as? [String: Any])?["opacity"] as? Double, 0.5)
         XCTAssertEqual(r.referral?.given["style.ground"], scratch.appendingPathComponent("show.liven"))
@@ -186,12 +186,12 @@ final class ReferTests: XCTestCase {
 
     func testAListResolvesEarlierFirst() throws {
         try write("size = [100, 100]\nfps = 10\n", "one.liven")
-        try write("size = [300, 300]\nfps = 50\n[style]\nname = \"default\"\n", "two.liven")
+        try write("size = [300, 300]\nfps = 50\n[style]\nname = \"neomod\"\n", "two.liven")
         try write("refer = [\"one.liven\", \"two.liven\"]\n" + disc, "a.liven")
         let s = try load("a.liven")
         XCTAssertEqual(s.env.width, 100)
         XCTAssertEqual(s.env.fps, 10)
-        XCTAssertEqual(s.env.style.name, "default", "what the earlier file lacks comes from the later one")
+        XCTAssertEqual(s.env.style.name, "neomod", "what the earlier file lacks comes from the later one")
     }
 
     func testALoopIsRefusedNamingTheFiles() throws {
@@ -336,7 +336,7 @@ final class ReferTests: XCTestCase {
         try write("refer = \"show.liven\"\n[[shape]]\ncast-member = \"badge\"\nat = [100, 100]\n", "a.liven")
         let drawn = try loadDrawing(castMember: scratch.appendingPathComponent("props/badge.toml"), scene: scratch.appendingPathComponent("a.liven"))
         XCTAssertEqual(drawn.env.fps, 24)
-        XCTAssertEqual(drawn.env.style.name, "default")
+        XCTAssertEqual(drawn.env.style.name, "neomod")
         XCTAssertNotNil(drawn.env.referral)
         XCTAssertTrue(drawn.env.sources.contains(scratch.appendingPathComponent("show.liven")))
     }
@@ -364,7 +364,7 @@ final class ReferTests: XCTestCase {
         for name in ["opening", "closing"] {
             let s = try scene(shots.appendingPathComponent("\(name).liven"))
             XCTAssertEqual(s.env.fps, 30, name)
-            XCTAssertEqual(s.env.style.name, "default", name)
+            XCTAssertEqual(s.env.style.name, "neomod", name)
             let maya = try XCTUnwrap(s.env.referral?.castings.first { $0.name == "maya" }, name)
             XCTAssertEqual(maya.castMember, "neighbor-woman")
             XCTAssertEqual(maya.with["skin"] as? String, "skin-gray")

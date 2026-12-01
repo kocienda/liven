@@ -94,11 +94,13 @@ public extension Settings {
         nonmutating set { defaults.set(newValue.fps, forKey: Self.newRateKey) }
     }
 
-    /// The look File ▸ New writes: the fallback look (`Style.fallbackLook`), `default`, Liven's own, while its
-    /// folder is carried, until another is chosen; a stored `liven`, the old look's name, reads as it, since New
-    /// never writes `liven`.
+    /// The look File ▸ New writes: the fallback look (`Style.fallbackLook`), `neomod`, until another is chosen; a
+    /// stored `liven` or `default`, the names of looks New once wrote and no longer offers, reads as it.
     var newSceneStyle: String {
-        get { defaults.string(forKey: Self.newStyleKey).flatMap { $0.isEmpty ? nil : $0 == "liven" ? Style.fallbackLook : $0 } ?? Style.fallbackLook }
+        get { defaults.string(forKey: Self.newStyleKey).flatMap { $0.isEmpty || Self.retiredNewStyles.contains($0) ? nil : $0 } ?? Style.fallbackLook }
         nonmutating set { defaults.set(newValue, forKey: Self.newStyleKey) }
     }
+
+    /// The looks New once wrote and no longer offers: `liven`, the old dark look, and `default`, the dropped Default.
+    static let retiredNewStyles: Set<String> = ["liven", "default"]
 }

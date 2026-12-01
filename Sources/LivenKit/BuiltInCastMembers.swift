@@ -1,7 +1,7 @@
 import Foundation
 
-/// The cast members Liven carries, its built-in cast: the cast of the fallback chain (`StyleCast.fallback`), the `default`
-/// style folder's `props/` in the engine's bundle first and then `tooled`'s for the members `default`'s lacks, each
+/// The cast members Liven carries, its built-in cast: the cast of the fallback chain (`StyleCast.fallback`), the `neomod`
+/// style folder's `props/` in the engine's bundle first and then `tooled`'s for the members `neomod`'s lacks, each
 /// member a cast member file as a scene's `props/<name>.toml` would hold it, read by the same reader. A scene's use names
 /// one by name; a cast member of that name beside the scene wins over it, and a member of the scene's own style's cast wins
 /// over the fallback's (`CastMembers.expand`). Each is

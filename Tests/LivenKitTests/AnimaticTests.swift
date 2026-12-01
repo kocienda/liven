@@ -91,8 +91,8 @@ final class AnimaticTests: XCTestCase {
         // One slate in each manner, kept where it can be looked at by eye.
         let keep = FileManager.default.temporaryDirectory.appendingPathComponent("liven-slates")
         try FileManager.default.createDirectory(at: keep, withIntermediateDirectories: true)
-        for style in ["default", "tooled", "neomod"] {
-            let text = try String(contentsOf: example, encoding: .utf8).replacingOccurrences(of: "name = \"default\"", with: "name = \"\(style)\"")
+        for style in ["neomod", "tooled"] {
+            let text = try String(contentsOf: example, encoding: .utf8).replacingOccurrences(of: "name = \"neomod\"", with: "name = \"\(style)\"")
             let a = try Animatic(text: text, at: example)
             XCTAssertEqual(a.slate.env.style.ground.color, a.drawing.env.style.ground.color, style)
             let ground = try a.drawing.env.style.hex(a.drawing.env.style.ground.color).lowercased()
@@ -112,7 +112,7 @@ final class AnimaticTests: XCTestCase {
         fps = 10
 
         [style]
-        name = "default"
+        name = "neomod"
 
         [shot.hello]
         kind = "camera"

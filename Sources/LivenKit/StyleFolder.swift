@@ -91,14 +91,14 @@ public struct StyleFolder: Equatable {
         return FileManager.default.fileExists(atPath: root.path, isDirectory: &dir) && dir.boolValue ? root : nil
     }()
 
-    /// The carried style folders, read once, `default` first and then the others by name.
+    /// The carried style folders, read once, `neomod` first and then the others by name.
     public static let carried: [StyleFolder] = folders(in: carriedRoot)
 
-    /// The style folders standing in `dir`, `default` first and then the others by name; none for no folder.
+    /// The style folders standing in `dir`, `neomod` first and then the others by name; none for no folder.
     public static func folders(in dir: URL?) -> [StyleFolder] {
         guard let dir, let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return [] }
         return names.compactMap { StyleFolder(url: dir.appendingPathComponent($0, isDirectory: true)) }
-            .sorted { ($0.name == "default" ? 0 : 1, $0.name) < ($1.name == "default" ? 0 : 1, $1.name) }
+            .sorted { ($0.name == "neomod" ? 0 : 1, $0.name) < ($1.name == "neomod" ? 0 : 1, $1.name) }
     }
 
     /// The folder in `dir` that holds the look named `look`, and that look's file: `<look>/style.toml`, or, for a
@@ -172,14 +172,14 @@ public struct StyleCast {
         self.init(folders: [style.folder].compactMap { $0 } + Self.chain)
     }
 
-    /// The carried styles a style lacking a member falls back to, in order: `default`'s cast first, and `tooled`'s
-    /// for the members `default`'s lacks.
-    public static let fallbacks = ["default", "tooled"]
+    /// The carried styles a style lacking a member falls back to, in order: `neomod`'s cast first, and `tooled`'s
+    /// for the members `neomod`'s lacks. Neomod is the fallback look, cast and manner, the look New writes.
+    public static let fallbacks = ["neomod", "tooled"]
 
     /// The carried folders whose palettes are laid under every style (`Style.underlay`), in order: the first whole,
     /// then each later one's roles that are neither laid already nor one of `tug`'s shared ones. The first is the
     /// dark-ground palette the light pair (`Style.lightPair`) reads from, whichever folder holds the fallback cast.
-    public static let underlayOrder = ["tooled", "default"]
+    public static let underlayOrder = ["tooled", "neomod"]
 
     /// The carried folders `underlayOrder` names, in its order, those not found skipped.
     public static var underlayFolders: [StyleFolder] {

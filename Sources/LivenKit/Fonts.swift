@@ -145,8 +145,8 @@ public final class FontCatalog {
         builtIn.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
-    /// The face content is set in when the face it asks for is found nowhere, and what `[type] font` is in the
-    /// `default` look: IBM Plex Sans Bold, built in. Apple's system face is content only when a scene names `system`.
+    /// The face content is set in when the face it asks for is found nowhere: IBM Plex Sans Bold, built in. Apple's
+    /// system face is content only when a scene names `system`.
     public static let fallbackName = "IBMPlexSans-Bold"
 
     /// The fallback face at a size, from the engine's own file. Only where the engine's resource bundle is missing

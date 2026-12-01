@@ -9,7 +9,7 @@ The list itself is in `notes/ccm/`. This document says what the list is, how it 
 - Milestones m1 to m4 name **1,540 cast members**: 160 in m1, and 1,380 new ones in m2 to m4. m5, map outlines, adds a list of 579 that are generated from data, not drawn.
 - The three outside systems hold 13,587 names between them. Only 1,325 of those are a new member. The rest are a duplicate of a member already defined (852), a variant of one (8,157), two members put together (1,251), or excluded (2,002).
 - Every outside name has a row that says which cast member it lands on and which milestone defines that member. That is the cross-reference.
-- At the pace of the m1 arcs, about ten members an arc in all three styles, the 1,380 new members are roughly 138 arcs. The variants are a second body of work on top, and most of it depends on engine work that does not exist yet (see "What the engine and the app need").
+- At the pace of the m1 arcs, about ten members an arc in both styles, the 1,380 new members are roughly 138 arcs. The variants are a second body of work on top, and most of it depends on engine work that does not exist yet (see "What the engine and the app need").
 - The canonicalizing is a first pass. About 500 synonyms were written by hand; the rest matched by rule or by exact name. It has known errors, listed under "What is still wrong".
 
 ## Milestones
@@ -27,9 +27,9 @@ The list itself is in `notes/ccm/`. This document says what the list is, how it 
 
 ### m1: the cast as planned (160)
 
-`notes/ccm/m1.tsv` lists every name with its category. m1 is complete: all 160 have landed, the same 160 in `tooled`, `default` and `neomod`.
+`notes/ccm/m1.tsv` lists every name with its category. m1 is complete: all 160 have landed, the same 160 in `tooled` and `neomod`.
 
-**Landed is worked out, never written.** A member has landed when it has a file in all three styles' `props/`, and no list says so by hand. `Tests/LivenKitTests/CastRegistryTests.swift` reads `registry.tsv` and the three `props/` folders, holds that every cast file is a registry row, and reports the count landed in each milestone.
+**Landed is worked out, never written.** A member has landed when it has a file in both styles' `props/`, and no list says so by hand. `Tests/LivenKitTests/CastRegistryTests.swift` reads `registry.tsv` and the two `props/` folders, holds that every cast file is a registry row, and reports the count landed in each milestone.
 
 **A member may land ahead of its milestone, and keeps its milestone.** `bed` (m2), `sofa` (m3), `lamp` (m3) and `fireplace` (m4) have landed with the cast of 164; each counts as landed in its own milestone. The emoji "couch and lamp" is a composition of `sofa` and `lamp`, not a member.
 
@@ -166,13 +166,13 @@ Each `xref` row has one of five dispositions:
 2. **Apply the hand-written rules.** The `rules-*.tsv` files rename a base to the cast's own word (`magnifyingglass` to `magnifier`), make it a variant, or exclude it.
 3. **Match against the registry so far**, m1 first, then each milestone in order, ignoring hyphens, dots and spaces. A match is a `same`. No match defines a member.
 
-**Names only.** Nothing was taken from any system but its list of names and categories. No glyph, outline or image was read, and none should be when the members are drawn: each is designed for Liven in the three manners from the feature that names it, as `briefs/liven-rigged-cast-brief.md` [B18] says.
+**Names only.** Nothing was taken from any system but its list of names and categories. No glyph, outline or image was read, and none should be when the members are drawn: each is designed for Liven in the two manners from the feature that names it, as `briefs/liven-rigged-cast-brief.md` [B18] says.
 
 The reduction was done with scratch `awk` outside the repo, and the scripts were not kept, since the repo's tooling is Swift. The rules files are kept. To regenerate the list for a new milestone, the reduction should be written once as a Swift tool; see "Decisions for you".
 
 ## Scope
 
-**Members.** 1,380 new members in three styles is 4,140 cast member files, each with a full, a small and a mark form. The cast today is 492 files, 164 members in three styles.
+**Members.** 1,380 new members in two styles is 2,760 cast member files, each with a full, a small and a mark form. The cast today is 332 files, 166 members in two styles.
 
 | Milestone | New members | Arcs at 10 a batch |
 |---|---|---|
@@ -188,7 +188,7 @@ The m1 batches run 3 to 12 subjects an arc, one at a time, each with review roun
 
 - Several thousand are a fill, a frame (in a circle, in a square), a slash or a script. One rule for each covers every member.
 - About 1,100 are a character in a badge, which is one member with text.
-- The rest are real: 110 expressions of `face`, 262 flags, 86 activities and 57 postures of a person, the moon's phases, a clock's times, a battery's levels. Each is a pose or a value someone has to draw, in three styles.
+- The rest are real: 110 expressions of `face`, 262 flags, 86 activities and 57 postures of a person, the moon's phases, a clock's times, a battery's levels. Each is a pose or a value someone has to draw, in two styles.
 
 **Compositions.** 1,251 names. If a badge and a slot are each one convention, these cost nothing to draw. Without that, each is a member.
 
@@ -211,7 +211,7 @@ None of this is in the current engine, and each item changes the count above.
 Settled by the user on 2026-11-27.
 
 1. **Faces are expressions of the one `face`.** The 110 stay variants in the registry. If a small form still cannot take a pose when m2's faces are drawn, they become members then, and that is recorded as a correction.
-2. **Flags are their own track, on the one `flag` member.** A manner may treat the flag's shape in its own way, the cloth, its fly and its pole, so the three styles differ. The colors and the design of the field are the flag's own and do not change.
+2. **Flags are their own track, on the one `flag` member.** A manner may treat the flag's shape in its own way, the cloth, its fly and its pole, so the two styles differ. The colors and the design of the field are the flag's own and do not change.
 3. **The interface vocabulary is cut.** See the next section.
 
 ## The interface vocabulary is cut
@@ -279,7 +279,7 @@ What that check showed:
 ### Why m5 is not like the others
 
 - **It is generated, not drawn.** A map member is one `path` from data. A Swift tool reads the GeoJSON, projects and fits each outline to the 240 px box, and writes the cast member files. The data is converted once and the files are committed, so nothing is fetched to build.
-- **The three manners differ by paint, not by shape.** Tooled gives the outline its cut line and light edge, Default a flat piece, Neomod its enamel and hard shadow. The outline is the same in all three.
+- **The two manners differ by paint, not by shape.** Tooled gives the outline its cut line and light edge, Neomod its enamel and hard shadow. The outline is the same in both.
 - **The small and mark forms are the same outline simplified further**, which the tool can also do.
 
 ### Decided for m5

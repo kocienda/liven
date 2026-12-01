@@ -1,5 +1,0 @@
-# What the assistant's instructions say of Default in a sentence, beside the whole of `manner.md`: the manner's name,
-# its rules as one clause, and the shape a member drawn anew in it is written in.
-name = "Default"
-rules = "with every thing a true silhouette of flat color at its real proportions, one body whose parts touch and are told apart by tone, an even gap of ground only between separate things (6 px at 240 px and never under 2 px on screen), no line, no light edge, no shadow and no gradient, a neutral body in `paper`, `steel` and `graphite` with one signal color to a thing and a living thing in its own colors, features few and plain, pieces true moving and at rest, and each moving part a piece of its own"
-shape = "a cast member with `height = 240` and `lines = \"scale\"`, its body from `path`, `rect` with a `radius`, `disc` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 where its full form fails shrunk to 48 px, drawn in the full form's 240 units as the same silhouette cut down with its gaps widened"

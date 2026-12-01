@@ -55,7 +55,7 @@ final class CarriedStyleRemovedTests: XCTestCase {
     func testNoCarriedFolderIsRequired() throws {
         let carried = try XCTUnwrap(StyleFolder.carriedRoot, "the carried styles")
         let names = StyleFolder.carried.map(\.name)
-        XCTAssertEqual(Set(names), ["default", "liven", "neomod", "tooled"])
+        XCTAssertEqual(Set(names), ["liven", "neomod", "tooled"])
         for removed in names {
             let place = scratch.appendingPathComponent("without-\(removed)", isDirectory: true)
             let root = place.appendingPathComponent("Styles", isDirectory: true)
@@ -102,6 +102,6 @@ final class CarriedStyleRemovedTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "liven-new-look-\(UUID().uuidString)")!
         let settings = Settings(defaults)
         XCTAssertEqual(settings.newSceneStyle, Style.fallbackLook)
-        XCTAssertEqual(Style.fallbackLook, "default", "with every folder carried, the fallback look is Default's")
+        XCTAssertEqual(Style.fallbackLook, "neomod", "with every folder carried, the fallback look is Neomod's")
     }
 }

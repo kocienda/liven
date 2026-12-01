@@ -1147,7 +1147,9 @@ extension CastMemberRigTests {
         let url = package.appendingPathComponent("Examples/garden.liven")
         let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
         let lines = s.summary
-        XCTAssertTrue(lines.contains { $0.hasPrefix("  group flower/bloom (part bloom of flower, in flower/stem)") && $0.contains("goes to bud 0.00, goes to rest 2.00, goes to wilt 6.50") }, lines.joined(separator: "\n"))
+        // Neomod's flower closes its petals for `bud` and droops the whole bloom for `wilt`.
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group flower/bloom (part bloom of flower, in flower/stem)") && $0.contains("goes to wilt 6.50") }, lines.joined(separator: "\n"))
+        XCTAssertTrue(lines.contains { $0.contains("(in flower/bloom") && $0.contains("goes to bud 0.00, goes to rest 2.00") }, lines.joined(separator: "\n"))
         XCTAssertTrue(lines.contains { $0.hasPrefix("  group leaf/leaf (part leaf of leaf, in leaf/stem)") && $0.contains("goes to autumn 5.00") })
         XCTAssertTrue(lines.contains { $0.hasPrefix("  group sprout (sprite of sprout): appears 1.20") })
         XCTAssertTrue(s.rigNotes.isEmpty)

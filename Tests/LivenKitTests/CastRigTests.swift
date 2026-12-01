@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// The built-in cast's contract: a member of one name in `tooled`, `default` and `neomod` carries the same label,
+/// The built-in cast's contract: a member of one name in `tooled` and `neomod` carries the same label,
 /// params, parts, slots, poses and gestures, the names its contract in `Fixtures/cast/` gives, so one scene that
 /// moves the cast by name loads in any of them.
 final class CastRigTests: XCTestCase {
@@ -183,7 +183,7 @@ final class CastRigTests: XCTestCase {
         XCTAssertFalse(Self.rows.isEmpty, "the contracts are at \(Self.contracts.path)")
     }
 
-    /// The contracts are the cast: Tooled's, Default's and Neomod's casts and the built-in cast each hold exactly the
+    /// The contracts are the cast: Tooled's and Neomod's casts and the built-in cast each hold exactly the
     /// names the contract folder does, so a member with no contract, or a contract with no member, is red, and a scene
     /// in `neomod` draws none of the built-in names from the fallback chain.
     func testTheContractsAreTheCast() throws {
@@ -375,9 +375,9 @@ final class CastRigTests: XCTestCase {
             XCTAssertEqual(s.rigNotes, [], style)
             XCTAssertNotNil(try s.image(at: 4.2, panels: []), style)
         }
-        // The one text, its style name alone changed, loads in the other style.
+        // The one text, its style name alone changed, loads in a style with no cast, which draws the fallback chain's.
         let text = scene("tooled", size: 240, rows: Self.drawn)
-        let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"default\"")
+        let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"tug\"")
         XCTAssertNotEqual(text, other)
         XCTAssertEqual(try load(other).rigNotes, [])
         // And in Neomod, whose cast holds every built-in name.

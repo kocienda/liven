@@ -117,7 +117,7 @@ final class MannerInstructionsTests: XCTestCase {
          "the `liven` look sets its type in `IBMPlexSans-Bold` and the `tooled` and `tooled-night` looks in `IBMPlexSerif-Bold`"),
         ("Tooled, the drawing manner of the scene's style:", "Tooled, Liven's drawing manner, which the `tooled` and `tooled-night` styles draw in:"),
         ("Tooled, the drawing manner this member is drawn in:", "Tooled, Liven's drawing manner, which every member of the cast is drawn in:"),
-        ("prints a style by name, such as `default`.", "prints a style by name, such as `liven`."),
+        ("prints a style by name, such as `neomod`.", "prints a style by name, such as `liven`."),
         ("Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, \"Style folders\"): its looks `tooled` and `tooled-night`, each the other's `twin`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, \"Props\"):",
          "Tooled is in the product. The styles `tooled` and `tooled-night` are built into the engine (`docs/liven.md`, \"A style\"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, \"Props\"):"),
         ("A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled and for any scene whose style has no manner of its own.",
@@ -289,26 +289,6 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(blocks(AnthropicAPI.castMemberSystem(reference: reference, manner: manner)).contains("call it again with `ground` `night`"))
     }
 
-    /// A scene in `default` is told Default, its own manner (the brief's B05 gives `default` one); the guarantee the
-    /// test before this one held, that a style with no manner falls back to the fallback's manner, is held by a
-    /// `liven` scene below. Its cast member is written from Default's own members.
-    func testADefaultSceneIsToldItsOwnManner() throws {
-        let card = scratch.appendingPathComponent("card.liven")
-        try write("size = [960, 540]\n[style]\nname = \"default\"\n", to: card)
-        let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
-        XCTAssertEqual(resolved.manner.name, "Default")
-        XCTAssertTrue(resolved.own)
-        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
-        XCTAssertTrue(told.contains("This scene is in Default, whose rules are given after the reference: follow them, "))
-        XCTAssertTrue(told.contains("# Default, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
-        XCTAssertTrue(told.contains("--style default --size <px>"))
-        let members = ClaudeCode.members(resolved.manner)
-        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`."))
-        XCTAssertTrue(members.contains("## `folder`\n\n```toml\nabout = \"a folder in the Default manner: "))
-        XCTAssertTrue(members.contains("## `boy`\n\n```toml\nabout = \"a standing boy in the Default manner: "))
-        XCTAssertTrue(members.contains("## `cat`\n\n```toml\nabout = \"a cat in the Default manner: "))
-    }
-
     /// A scene in `neomod` is told Neomod, its own manner, cut before its known gaps, and checks on its own look.
     func testANeomodSceneIsToldItsOwnManner() throws {
         let card = scratch.appendingPathComponent("card.liven")
@@ -331,18 +311,21 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(members.contains("`dude`"))
     }
 
-    /// A style with no manner of its own is told the fallback's, Default's, whose folder holds the fallback cast.
-    func testALivenSceneFallsBackToDefault() throws {
-        let card = scratch.appendingPathComponent("card.liven")
-        try write("size = [960, 540]\n[style]\nname = \"liven\"\n", to: card)
-        let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
-        XCTAssertEqual(resolved.manner, Manner.fallback)
-        XCTAssertEqual(resolved.manner.name, "Default")
-        XCTAssertFalse(resolved.own)
-        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
-        XCTAssertTrue(told.contains("The cast falls back to Default, whose rules are given after the reference: a thing drawn in Default follows them, "))
-        XCTAssertTrue(told.contains("# Default, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
-        XCTAssertTrue(told.contains("--style default --size <px>"))
-        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own)).contains("Default, the drawing manner the cast falls back to:"))
+    /// A style with no manner of its own is told the fallback's, Neomod's, whose folder holds the fallback cast: `liven`,
+    /// the old look, and `default`, the dropped Default, which no folder carries any more.
+    func testALivenOrDefaultSceneFallsBackToNeomod() throws {
+        for style in ["liven", "default"] {
+            let card = scratch.appendingPathComponent("card.liven")
+            try write("size = [960, 540]\n[style]\nname = \"\(style)\"\n", to: card)
+            let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil), style)
+            XCTAssertEqual(resolved.manner, Manner.fallback, style)
+            XCTAssertEqual(resolved.manner.name, "Neomod", style)
+            XCTAssertFalse(resolved.own, style)
+            let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
+            XCTAssertTrue(told.contains("The cast falls back to Neomod, whose rules are given after the reference: a thing drawn in Neomod follows them, "), style)
+            XCTAssertTrue(told.contains("# Neomod, the drawing manner\n\n" + Reference.manner(resolved.manner.text)), style)
+            XCTAssertTrue(told.contains("--style neomod --size <px>"), style)
+            XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own)).contains("Neomod, the drawing manner the cast falls back to:"), style)
+        }
     }
 }

@@ -62,7 +62,7 @@ final class BuiltInCastMembersTests: XCTestCase {
 
     func testABuiltInIsFoundFromASceneWithNoCastMembersFolder() throws {
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("props").path))
-        // Tooled's flamingo, whose feathers are shed below 160 px; `liven`'s members are the fallback chain's, Default's first.
+        // Tooled's flamingo, whose feathers are shed below 160 px; `liven`'s members are the fallback chain's, Neomod's first.
         let s = try scene(style: "tooled")
         XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 21, "Tooled's flamingo's twenty-one shapes, its feathers among them at 320 px")
         // Every built-in reads as a cast member file and loads in each built-in look.
@@ -82,7 +82,7 @@ final class BuiltInCastMembersTests: XCTestCase {
     func testAMemberAndAShapeKindShareTheNameStar() throws {
         XCTAssertTrue(BuiltInCastMembers.names.contains("star"))
         XCTAssertTrue(ShapeKinds.all.contains { $0.name == "star" })
-        for look in ["tooled", "default", "neomod"] {
+        for look in ["tooled", "neomod"] {
             let text = "size = [600, 300]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\ncast-member = \"star\"\nat = [150, 150]\nsize = 240\n[[shape]]\nkind = \"star\"\npoints = 5\ncolor = \"blue\"\nat = [450, 150]\nsize = [200, 200]\n"
             let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene, look)
             let shapes = s.actors.compactMap(\.shape)
@@ -95,7 +95,7 @@ final class BuiltInCastMembersTests: XCTestCase {
     /// by `cast-member`, so a use of the member `play` plays its own `press` in every style.
     func testAMemberNamedPlayPlaysItsGestures() throws {
         XCTAssertTrue(BuiltInCastMembers.names.contains("play"))
-        for look in ["tooled", "default", "neomod"] {
+        for look in ["tooled", "neomod"] {
             let text = "size = [300, 300]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\ncast-member = \"play\"\nid = \"button\"\nat = [150, 150]\nsize = 240\nplay = [{ gesture = \"press\", at = 0.2 }]\n"
             let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene, look)
             XCTAssertEqual(s.rigNotes, [], look)
@@ -140,10 +140,12 @@ final class BuiltInCastMembersTests: XCTestCase {
         }
         let own = try scene(more: "[style.palette]\npeony = \"#00ff00\"\n")
         XCTAssertEqual(try own.env.style.hex("peony"), "#00ff00")
-        // Tooled borrows none of its own roles, only default's own four, which it lacks (the brief's B04 reverses
-        // "in Tooled there is nothing to borrow").
+        // Tooled borrows none of its own roles, only Neomod's own, which it lacks.
         let tooled = try scene(style: "tooled").env.style
-        XCTAssertEqual(Set(tooled.borrowed.keys), ["paper", "steel", "graphite", "signal"])
+        let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }).palette(of: "neomod")
+        let shared = Style().palette
+        XCTAssertEqual(Set(tooled.borrowed.keys), Set(neomod.keys.filter { tooled.palette[$0] == nil && shared[$0] == nil }))
+        XCTAssertTrue(tooled.borrowed.keys.contains("brass"))
         XCTAssertTrue(Set(tooled.borrowed.keys).isDisjoint(with: tooled.palette.keys))
     }
 
@@ -244,7 +246,7 @@ final class BuiltInCastMembersTests: XCTestCase {
     /// serves every height under 80 and a kept mark under 32.
     func testEveryMemberLoadsAtEverySizeInEveryLookAndPicksItsForm() throws {
         for name in BuiltInCastMembers.names {
-            for look in ["tug", "default", "tooled"] {
+            for look in ["tug", "neomod", "tooled"] {
                 // The member the look draws: its own folder's where it has one, else the fallback chain's.
                 let file = try XCTUnwrap(StyleCast.of(look: look, styles: nil).file(named: name), "\(name) in \(look)")
                 let castMember = try CastMemberFile(contentsOf: file)

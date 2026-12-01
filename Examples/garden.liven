@@ -3,7 +3,7 @@ fps = 30
 end = 10
 
 [style]
-name = "default"
+name = "neomod"
 
 # The built-in flowers and small plants on the ground line the trees of `flora.liven` stand on. Every plant stands at
 # its foot, y = 114 in its 240 px box, so a row of them at one size is set on the ground by one number: at 160 px the

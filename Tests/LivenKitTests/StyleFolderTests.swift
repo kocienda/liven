@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// The carried style folders, `default` and `tooled`, as they ship in the engine's resource bundle beside the fonts:
+/// The carried style folders, `neomod` and `tooled`, as they ship in the engine's resource bundle beside the fonts:
 /// each look file the look it was written from, each member file its member, the manner the reference's copy, and
 /// the starter a cast member that loads.
 final class StyleFolderTests: XCTestCase {
@@ -15,12 +15,12 @@ final class StyleFolderTests: XCTestCase {
 
     func text(_ url: URL) throws -> String { try String(contentsOf: url, encoding: .utf8) }
 
-    /// The carried cast is the built-in members, each a file of `default`'s `props/` and of `tooled`'s, and the
+    /// The carried cast is the built-in members, each a file of `neomod`'s `props/` and of `tooled`'s, and the
     /// built-in names are those files' names, in order.
     func testTheCarriedCastIsItsFiles() throws {
         let props = try styles().appendingPathComponent("tooled/props", isDirectory: true)
         let files = try FileManager.default.contentsOfDirectory(atPath: props.path).sorted()
-        let names = try FileManager.default.contentsOfDirectory(atPath: styles().appendingPathComponent("default/props").path)
+        let names = try FileManager.default.contentsOfDirectory(atPath: styles().appendingPathComponent("neomod/props").path)
             .filter { $0.hasSuffix(".toml") }.map { String($0.dropLast(5)) }.sorted()
         XCTAssertFalse(names.isEmpty)
         XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
@@ -59,10 +59,10 @@ final class StyleFolderTests: XCTestCase {
     }
 
     func testBuiltInOrder() {
-        XCTAssertEqual(Style.builtIn, ["default", "neomod", "tooled", "tug"])
-        XCTAssertEqual(StyleFolder.carried.map(\.name), ["default", "liven", "neomod", "tooled"])
-        // The fallback cast's folder is `default`'s, the first of the chain with a `props/`.
-        XCTAssertEqual(StyleCast.fallbackFolder?.name, "default")
+        XCTAssertEqual(Style.builtIn, ["neomod", "tooled", "tug"], "Neomod, the fallback look, is offered first")
+        XCTAssertEqual(StyleFolder.carried.map(\.name), ["neomod", "liven", "tooled"])
+        // The fallback cast's folder is `neomod`'s, the first of the chain with a `props/`.
+        XCTAssertEqual(StyleCast.fallbackFolder?.name, "neomod")
     }
 
     /// The roles laid under every style hold Tooled's one palette, whatever the ground and whichever folder holds the
@@ -83,15 +83,15 @@ final class StyleFolderTests: XCTestCase {
         }
     }
 
-    /// After Tooled's palette, the underlay adds the roles that are default's own and no other style's, so a member
-    /// drawn in default's neutrals and signal loads in any look; no role Tooled or `tug` has moves (the brief's B04).
-    func testUnderlayAddsDefaultsOwnRolesAfterTooleds() throws {
+    /// After Tooled's palette, the underlay adds the roles that are Neomod's own and no other style's, so a member
+    /// drawn in Neomod's enamels loads in any look; no role Tooled or `tug` has moves.
+    func testUnderlayAddsNeomodsOwnRolesAfterTooleds() throws {
         let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }).palette(of: "tooled")
-        XCTAssertEqual(Set(Style.underlay.keys), Set(tooled.keys).union(["paper", "steel", "graphite", "signal"]))
-        XCTAssertEqual(Style.underlay["graphite"], "#363d48")
-        XCTAssertEqual(Style.underlay["paper"], "#fbfcfd")
-        XCTAssertEqual(Style.underlay["steel"], "#9ca5b1")
-        XCTAssertEqual(Style.underlay["signal"], "#2f6bd8")
+        let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }).palette(of: "neomod")
+        let shared = Style().palette
+        XCTAssertEqual(Set(Style.underlay.keys), Set(tooled.keys).union(neomod.keys.filter { shared[$0] == nil }))
+        XCTAssertEqual(Style.underlay["steel"], neomod["steel"])
+        XCTAssertEqual(Style.underlay["brass"], neomod["brass"])
         XCTAssertEqual(Style.underlay["letter"], tooled["letter"])
         XCTAssertEqual(Style.underlay["blue"], tooled["blue"])
     }
@@ -100,7 +100,7 @@ final class StyleFolderTests: XCTestCase {
     /// folder its uses draw their members from.
     func testTheFallbackMannerIsTheFallbackCastsFolders() {
         XCTAssertEqual(Manner.fallback?.folder.name, StyleCast.fallbackFolder?.name)
-        XCTAssertEqual(Manner.fallback?.folder.name, "default", "the fallback is Default, whose folder holds the fallback cast")
+        XCTAssertEqual(Manner.fallback?.folder.name, "neomod", "the fallback is Neomod, whose folder holds the fallback cast")
     }
 
     /// On a light ground the underlay gives a dark pair, so a name and a light edge read: `letter` in the cut and
@@ -151,51 +151,14 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertEqual(castMember.label, "lamp")
     }
 
-    /// Default's manner is `docs/default.md`, carried byte for byte, with the name, rules and shape the assistant is
-    /// told in a sentence.
-    func testDefaultsMannerIsTheDocsCopy() throws {
-        let folder = try styles().appendingPathComponent("default", isDirectory: true)
-        let text = try text(folder.appendingPathComponent("manner.md"))
-        XCTAssertEqual(text, try self.text(root.appendingPathComponent("docs/default.md")))
-        let manner = try TOML.parse(try self.text(folder.appendingPathComponent("manner.toml")))
-        XCTAssertEqual(Set(manner.keys), ["name", "rules", "shape"])
-        XCTAssertEqual(manner["name"] as? String, "Default")
-        XCTAssertEqual(manner["rules"] as? String, "with every thing a true silhouette of flat color at its real proportions, one body whose parts touch and are told apart by tone, an even gap of ground only between separate things (6 px at 240 px and never under 2 px on screen), no line, no light edge, no shadow and no gradient, a neutral body in `paper`, `steel` and `graphite` with one signal color to a thing and a living thing in its own colors, features few and plain, pieces true moving and at rest, and each moving part a piece of its own")
-        XCTAssertEqual(manner["shape"] as? String, "a cast member with `height = 240` and `lines = \"scale\"`, its body from `path`, `rect` with a `radius`, `disc` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 where its full form fails shrunk to 48 px, drawn in the full form's 240 units as the same silhouette cut down with its gaps widened")
-        // The manner is one text: nothing in it still describes the tile-and-grid manner it replaced.
-        for old in ["60 px grid", "quarter round", "whole cells"] { XCTAssertFalse(text.contains(old), "manner.md still says `\(old)`") }
-        let carried = try XCTUnwrap(StyleFolder.carried.first { $0.name == "default" })
-        XCTAssertNotNil(Manner(folder: carried))
-        XCTAssertTrue(text.contains("\n## Known gaps in the engine\n"), "the assistant's copy is cut at this heading")
-    }
-
-    /// Default's starter is a cast member that New Cast Member… can write: with its name put in, it loads, and a scene using it
-    /// draws in `default` and in `tug`, since its roles are laid under every style.
-    func testDefaultsStarterLoadsAsACastMember() throws {
-        let starter = try text(try styles().appendingPathComponent("default/starter.toml"))
-        XCTAssertTrue(starter.contains("label = \"{{name}}\""))
-        let filled = starter.replacingOccurrences(of: "{{name}}", with: "tag")
-        XCTAssertEqual(try CastMemberFile(name: "tag", text: filled).label, "tag")
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("default-starter-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir.appendingPathComponent("props"), withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        try filled.write(to: dir.appendingPathComponent("props/tag.toml"), atomically: true, encoding: .utf8)
-        for style in ["default", "tug"] {
-            let scene = "size = [480, 480]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\ncast-member = \"tag\"\nsize = 240\nat = [240, 240]\n"
-            let drawing = try loadDrawing(text: scene, at: dir.appendingPathComponent("scene.liven"))
-            XCTAssertEqual(drawing.env.style.name, style)
-            XCTAssertEqual(try drawing.image(at: 0, panels: []).width, 480, style)
-        }
-    }
-
-    /// A look with a manner of its own is told it; one without is told the fallback's, Tooled's.
+    /// A look with a manner of its own is told it; one without is told the fallback's, Neomod's.
     func testMannerByStyle() throws {
-        let def = try XCTUnwrap(Manner.resolve(style: "default", styles: nil))
-        XCTAssertEqual(def.manner.name, "Default")
-        XCTAssertTrue(def.own)
+        let neomod = try XCTUnwrap(Manner.resolve(style: "neomod", styles: nil))
+        XCTAssertEqual(neomod.manner.name, "Neomod")
+        XCTAssertTrue(neomod.own)
         for style in ["tug", "liven"] {
             let resolved = try XCTUnwrap(Manner.resolve(style: style, styles: nil))
-            XCTAssertEqual(resolved.manner.name, "Default", "\(style) has no manner of its own and is told the fallback's, Default's")
+            XCTAssertEqual(resolved.manner.name, "Neomod", "\(style) has no manner of its own and is told the fallback's, Neomod's")
             XCTAssertFalse(resolved.own, style)
         }
         let tooled = try XCTUnwrap(Manner.resolve(style: "tooled", styles: nil))

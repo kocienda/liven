@@ -36,10 +36,10 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertTrue(flamingo.builtIn)
         // A carried member is a real file, in its style's cast in the engine's bundle.
         XCTAssertTrue(FileManager.default.fileExists(atPath: flamingo.file.path))
-        XCTAssertEqual(StyleFolder.holding(member: flamingo.file)?.name, "default", "the fallback's flamingo is Default's, the first of the chain")
+        XCTAssertEqual(StyleFolder.holding(member: flamingo.file)?.name, "neomod", "the fallback's flamingo is Neomod's, the first of the chain")
         XCTAssertEqual(Cast.builtInName(of: flamingo.file), "flamingo")
         XCTAssertEqual(Cast.builtInText(of: flamingo.file), BuiltInCastMembers.text("flamingo"))
-        XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Default manner"))
+        XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Neomod manner"))
         // A file of the name anywhere else is not the built-in.
         XCTAssertNil(Cast.builtInName(of: project.appendingPathComponent("props/flamingo.toml")))
         XCTAssertFalse(CastMember(name: "flamingo", kind: .castMember, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
@@ -90,7 +90,7 @@ final class BuiltInCastTests: XCTestCase {
     func testTheCastListsLinesNameBuiltInAndItsNote() throws {
         let text = try XCTUnwrap(CastList.read(scene: scene, library: nil).text)
         XCTAssertTrue(text.contains("the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take"), text)
-        XCTAssertTrue(text.contains("\n- `flamingo`: cast member, Built-In Cast; a flamingo in the Default manner"), text)
+        XCTAssertTrue(text.contains("\n- `flamingo`: cast member, Built-In Cast; a flamingo in the Neomod manner"), text)
         // `@flamingo` names it, as a built-in with no path.
         let named = CastList.read(scene: scene, library: nil).named(in: "put @flamingo on the left")
         XCTAssertEqual(named.map(\.part), [.builtIn])

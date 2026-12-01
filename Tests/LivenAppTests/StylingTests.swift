@@ -58,17 +58,16 @@ final class StylingTests: XCTestCase {
     // MARK: Choosing
 
     func testTheStylesAFolderOffers() throws {
-        let looks = ["default · built-in", "neomod · built-in", "tooled · built-in"]
-        XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "default", title: "default · built-in", file: nil),
-                                                  StyleChoice(name: "neomod", title: "neomod · built-in", file: nil),
+        let looks = ["neomod · built-in", "tooled · built-in"]
+        XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "neomod", title: "neomod · built-in", file: nil),
                                                   StyleChoice(name: "tooled", title: "tooled · built-in", file: nil)])
         XCTAssertEqual(Styling.choices(in: scratch.appendingPathComponent("none")).map(\.title), looks)
         // The engine's fallback is offered as built in only to a scene that names it or is drawn in it.
         XCTAssertEqual(Styling.choices(in: nil, current: "tug").map(\.title), looks + ["tug · built-in"])
         // A former name is never offered, even to a scene that names it.
-        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["default", "neomod", "tooled"])
-        XCTAssertEqual(Styling.choices(in: nil, current: "tooled-night").map(\.name), ["default", "neomod", "tooled"])
-        XCTAssertEqual(Styling.builtIn(), ["default", "neomod", "tooled"])
+        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["neomod", "tooled"])
+        XCTAssertEqual(Styling.choices(in: nil, current: "tooled-night").map(\.name), ["neomod", "tooled"])
+        XCTAssertEqual(Styling.builtIn(), ["neomod", "tooled"])
 
         let styles = scratch.appendingPathComponent("styles")
         let paperFile = try write(try original(paper), "styles/paper.toml")
@@ -78,12 +77,12 @@ final class StylingTests: XCTestCase {
         try write("notes", "styles/readme.txt")
         let offered = Styling.choices(in: styles)
         XCTAssertEqual(offered.map(\.title), looks + ["Flat", "paper"])
-        XCTAssertEqual(offered.map(\.name), ["default", "neomod", "tooled", "Flat", "paper"])
+        XCTAssertEqual(offered.map(\.name), ["neomod", "tooled", "Flat", "paper"])
         XCTAssertEqual(offered.last?.file?.path, paperFile.path)
         XCTAssertNil(offered.first?.file)
 
         // With a `tug.toml`, as an installed preset leaves, the folder's own is offered, to every scene, and only
-        // `default`, Neomod's one and Tooled's one are called built-in.
+        // Neomod's one and Tooled's one are called built-in.
         try write("[shadow]\nblur = 31\n", "styles/tug.toml")
         XCTAssertEqual(Styling.choices(in: styles).map(\.title), looks + ["Flat", "paper", "tug"])
         XCTAssertEqual(Styling.choices(in: styles, current: "tug").map(\.title), looks + ["Flat", "paper", "tug"])
@@ -110,16 +109,16 @@ final class StylingTests: XCTestCase {
     }
 
     /// A scene that names `liven`, the old look, carried and never offered, loads in it under that name and keeps
-    /// the name it wrote until another style is chosen; choosing `default` writes it.
+    /// the name it wrote until another style is chosen; choosing `neomod` writes it.
     func testASceneNamingLivenLoadsAndKeepsItsName() throws {
         let text = "size = [100, 100]\n[style]\nname = \"liven\"\n"
         var file = try SceneFile(text: text)
         XCTAssertEqual(Styling.current(in: file), "liven")
         let drawing = try loadDrawing(text: text, at: scratch.appendingPathComponent("old.liven"), styles: nil)
         XCTAssertEqual(drawing.env.style.name, "liven")
-        try Styling.choose("default").make(&file)
-        XCTAssertEqual(Styling.current(in: file), "default")
-        XCTAssertEqual(file.text, "size = [100, 100]\n[style]\nname = \"default\"\n")
+        try Styling.choose("neomod").make(&file)
+        XCTAssertEqual(Styling.current(in: file), "neomod")
+        XCTAssertEqual(file.text, "size = [100, 100]\n[style]\nname = \"neomod\"\n")
     }
 
     func testAUserPairOfStyleFilesIsFoundInTheStylesFolderAndBesideEachOther() throws {

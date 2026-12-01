@@ -42,7 +42,7 @@ final class MissingStyleTests: XCTestCase {
     }
 
     func testAMissingStyleIsDrawnInTheFallbackLookWithANote() throws {
-        XCTAssertEqual(Style.fallbackLook, "default", "the fallback cast's folder names the fallback look")
+        XCTAssertEqual(Style.fallbackLook, "neomod", "the fallback cast's folder names the fallback look")
         let drawing = try loadDrawing(scene: try scene("no-such-style"))
         XCTAssertEqual(drawing.env.style.name, Style.fallbackLook)
         XCTAssertEqual(drawing.env.style.missing, "no-such-style")
@@ -69,7 +69,7 @@ final class MissingStyleTests: XCTestCase {
     }
 
     func testAStyleNamedByTheCallerStillRefuses() throws {
-        let url = try scene("default")
+        let url = try scene("neomod")
         XCTAssertThrowsError(try loadDrawing(scene: url, style: "no-such-style")) { error in
             XCTAssertTrue("\(error)".contains("no style `no-such-style`"), "\(error)")
         }
@@ -78,8 +78,21 @@ final class MissingStyleTests: XCTestCase {
         XCTAssertThrowsError(try Style.load(name: "no-such-style", dir: nil, overrides: [:]))
     }
 
+    /// Default was dropped, not renamed: a scene that still names `default` is drawn in the fallback look with the
+    /// note, its file untouched, and no former name hides the change.
+    func testASceneNamingTheDroppedDefaultTakesTheMissingPath() throws {
+        let url = try scene("default", file: "old.liven")
+        let before = try Data(contentsOf: url)
+        let drawing = try loadDrawing(scene: url)
+        XCTAssertEqual(drawing.env.style.name, "neomod")
+        XCTAssertEqual(drawing.env.style.missing, "default")
+        XCTAssertNotNil(drawing.env.style.missingNote)
+        XCTAssertEqual(try Data(contentsOf: url), before, "the scene's file is untouched")
+        XCTAssertNil(Style.formerNames["default"])
+    }
+
     func testAFoundStyleCarriesNoNote() throws {
-        for look in ["default", "tooled", "neomod", "tug"] {
+        for look in ["neomod", "tooled", "tug"] {
             let drawing = try loadDrawing(scene: try scene(look, file: "\(look).liven"))
             XCTAssertNil(drawing.env.style.missing, look)
             XCTAssertNil(drawing.env.style.missingNote, look)

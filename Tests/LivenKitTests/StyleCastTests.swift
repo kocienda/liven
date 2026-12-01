@@ -45,7 +45,7 @@ final class StyleCastTests: XCTestCase {
         XCTAssertEqual(drawn(try scene("ink")), 1, "ink's document, one disc")
         XCTAssertGreaterThan(try tooleds("document"), 1, "tooled's document, a page of shapes")
         XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).file(named: "document")?.path, styles.appendingPathComponent("ink/props/document.toml").path)
-        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).folders.map(\.name), ["ink", "default", "tooled"])
+        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).folders.map(\.name), ["ink", "neomod", "tooled"])
     }
 
     func testAMissingMemberFallsBack() throws {
@@ -91,6 +91,6 @@ final class StyleCastTests: XCTestCase {
         try "[params]\n".write(to: props.appendingPathComponent("lamp.toml"), atomically: true, encoding: .utf8)
         XCTAssertNil(StyleFolder.holding(member: props.appendingPathComponent("lamp.toml")))
         XCTAssertEqual(StyleFolder.holding(member: styles.appendingPathComponent("ink/props/document.toml"))?.name, "ink")
-        XCTAssertEqual(StyleFolder.holding(member: BuiltInCastMembers.file(named: "cat"))?.name, "default", "the fallback's cat is Default's, the first of the chain")
+        XCTAssertEqual(StyleFolder.holding(member: BuiltInCastMembers.file(named: "cat"))?.name, "neomod", "the fallback's cat is Neomod's, the first of the chain")
     }
 }

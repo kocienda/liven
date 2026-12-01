@@ -54,14 +54,14 @@ final class CanvasSizesTests: XCTestCase {
         let settings = Settings(defaults)
         XCTAssertEqual(settings.newSceneSize, CanvasSizes.standard)
         XCTAssertEqual(settings.newSceneRate, FrameRates.thirty)
-        XCTAssertEqual(settings.newSceneStyle, "default")
-        XCTAssertEqual(SceneText.new(width: 1080, height: 1920, settings: settings), "size = [1080, 1920]\nfps = 30\n\n[style]\nname = \"default\"\n")
+        XCTAssertEqual(settings.newSceneStyle, "neomod")
+        XCTAssertEqual(SceneText.new(width: 1080, height: 1920, settings: settings), "size = [1080, 1920]\nfps = 30\n\n[style]\nname = \"neomod\"\n")
 
         // A size and rate chosen are what New starts on and writes; NTSC's rate as its decimal.
         settings.newSceneSize = try XCTUnwrap(CanvasSizes.named(width: 1920, height: 1080))
         settings.newSceneRate = try XCTUnwrap(FrameRates.standard.first { $0.title == "29.97 fps" })
         XCTAssertEqual(Settings(defaults).newSceneSize.label, "HD · 1920 × 1080")
-        XCTAssertEqual(SceneText.new(width: 1920, height: 1080, settings: Settings(defaults)), "size = [1920, 1080]\nfps = 29.97\n\n[style]\nname = \"default\"\n")
+        XCTAssertEqual(SceneText.new(width: 1920, height: 1080, settings: Settings(defaults)), "size = [1920, 1080]\nfps = 29.97\n\n[style]\nname = \"neomod\"\n")
         settings.newSceneRate = try XCTUnwrap(FrameRates.standard.first { $0.title == "24 fps" })
         settings.newSceneStyle = "paper"
         XCTAssertEqual(SceneText.new(width: 960, height: 1080, settings: settings), "size = [960, 1080]\nfps = 24\n\n[style]\nname = \"paper\"\n")
@@ -75,15 +75,17 @@ final class CanvasSizesTests: XCTestCase {
         defaults.set("", forKey: "NewSceneStyle")
         XCTAssertEqual(settings.newSceneSize, CanvasSizes.standard)
         XCTAssertEqual(settings.newSceneRate, FrameRates.thirty)
-        XCTAssertEqual(settings.newSceneStyle, "default")
+        XCTAssertEqual(settings.newSceneStyle, "neomod")
     }
 
-    func testAStoredLivenReadsAsDefault() throws {
+    func testAStoredLivenOrDefaultReadsAsTheFallback() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "new-scene-\(UUID().uuidString)"))
         defaults.set("liven", forKey: "NewSceneStyle")
         let settings = Settings(defaults)
-        XCTAssertEqual(settings.newSceneStyle, "default", "New never writes `liven`, the old look, so a stored one reads as `default`")
-        XCTAssertEqual(SceneText.new(width: 100, height: 100, settings: settings), "size = [100, 100]\nfps = 30\n\n[style]\nname = \"default\"\n")
+        XCTAssertEqual(settings.newSceneStyle, "neomod", "New never writes `liven`, the old look, so a stored one reads as the fallback")
+        defaults.set("default", forKey: "NewSceneStyle")
+        XCTAssertEqual(settings.newSceneStyle, "neomod", "Default was dropped, so a stored `default` reads as the fallback")
+        XCTAssertEqual(SceneText.new(width: 100, height: 100, settings: settings), "size = [100, 100]\nfps = 30\n\n[style]\nname = \"neomod\"\n")
     }
 
     func testCanvasSizeChangesOnlyTheSizeOfAScene() throws {

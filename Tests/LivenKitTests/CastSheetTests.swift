@@ -8,7 +8,7 @@ final class CastSheetTests: XCTestCase {
     }
 
     func testAllRunsByCategoryInTheListingsOrderThenByName() throws {
-        let all = try CastSheet.select(.all, casts: [try cast("default")])
+        let all = try CastSheet.select(.all, casts: [try cast("neomod")])
         let category: (String) throws -> String = { name in
             try XCTUnwrap(CastMemberFile(contentsOf: XCTUnwrap(StyleCast.fallback.file(named: name))).category)
         }
@@ -27,14 +27,14 @@ final class CastSheetTests: XCTestCase {
         for name in animals {
             XCTAssertEqual(try CastMemberFile(contentsOf: XCTUnwrap(StyleCast.fallback.file(named: name))).category, "animals")
         }
-        XCTAssertThrowsError(try CastSheet.select(.category("spaceships"), casts: [try cast("default")])) { error in
+        XCTAssertThrowsError(try CastSheet.select(.category("spaceships"), casts: [try cast("neomod")])) { error in
             XCTAssertTrue("\(error)".contains("`animals`"), "the refusal lists the categories: \(error)")
         }
     }
 
     func testNamesAreKeptInTheirOrderAndEachMustBeInEveryCast() throws {
-        XCTAssertEqual(try CastSheet.select(.names(["horse", "cat"]), casts: [try cast("default"), try cast("neomod")]), ["horse", "cat"])
-        XCTAssertThrowsError(try CastSheet.select(.names(["horse", "my-unicorn"]), casts: [try cast("default")])) { error in
+        XCTAssertEqual(try CastSheet.select(.names(["horse", "cat"]), casts: [try cast("neomod"), try cast("tooled")]), ["horse", "cat"])
+        XCTAssertThrowsError(try CastSheet.select(.names(["horse", "my-unicorn"]), casts: [try cast("neomod")])) { error in
             XCTAssertTrue("\(error)".contains("`my-unicorn`"), "\(error)")
         }
     }
@@ -66,7 +66,7 @@ final class CastSheetTests: XCTestCase {
     }
 
     func testTheSheetDrawsEachMemberOnItsStylesGround() throws {
-        let sheet = try CastSheet(looks: ["default", "neomod"], members: .names(["horse", "sprout"]), size: 80)
+        let sheet = try CastSheet(looks: ["tooled", "neomod"], members: .names(["horse", "sprout"]), size: 80)
         XCTAssertEqual(sheet.layout.columns, 2)
         let drawn = try sheet.image()
         XCTAssertEqual(drawn.failures, [])
@@ -90,7 +90,7 @@ final class CastSheetTests: XCTestCase {
     /// The pixels of `name` drawn as a use `height` px tall from `text`, its own file's or a forced one.
     private func pixels(_ name: String, _ text: String?, at height: Double) throws -> Data {
         let file = try XCTUnwrap(StyleCast.fallback.file(named: name))
-        let drawing = try loadDrawing(castMember: file, text: text, style: "default", size: height)
+        let drawing = try loadDrawing(castMember: file, text: text, style: "neomod", size: height)
         return try XCTUnwrap(try drawing.image(at: 0, scale: 2, ground: false).dataProvider?.data) as Data
     }
 
@@ -121,15 +121,15 @@ final class CastSheetTests: XCTestCase {
         """
         XCTAssertNil(try CastSheet.forced(plain, form: "small", at: 48, name: "plain"))
         XCTAssertEqual(try CastSheet.forced(plain, form: "full", at: 48, name: "plain"), plain)
-        let sheet = try CastSheet(looks: ["default"], members: .names(["horse"]), view: .sizes)
+        let sheet = try CastSheet(looks: ["neomod"], members: .names(["horse"]), view: .sizes)
         XCTAssertEqual(sheet.columns.map { $0.size?.title }, ["full at 48", "small at 48", "small at 24", "mark at 24"])
         XCTAssertEqual(try sheet.image().failures, [])
     }
 
     func testTheSheetRefusesWhatItCannotDraw() {
         XCTAssertThrowsError(try CastSheet(looks: [], members: .all))
-        XCTAssertThrowsError(try CastSheet(looks: ["default"], members: .all, size: 4))
-        XCTAssertThrowsError(try CastSheet(looks: ["default"], members: .all, columns: 0))
+        XCTAssertThrowsError(try CastSheet(looks: ["neomod"], members: .all, size: 4))
+        XCTAssertThrowsError(try CastSheet(looks: ["neomod"], members: .all, columns: 0))
         XCTAssertThrowsError(try CastSheet(looks: ["no-such-style"], members: .all))
     }
 }

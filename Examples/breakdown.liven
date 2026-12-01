@@ -12,7 +12,7 @@ size = [1080, 1920]
 fps = 30
 
 [style]
-name = "default"
+name = "neomod"
 
 [narration]
 script = "breakdown.txt"
@@ -20,7 +20,7 @@ rate = 150
 
 [breakdown]
 shoot = "camera"
-scrim = { color = "graphite", opacity = 0.6 }
+scrim = { color = "black", opacity = 0.6 }
 about = "Mostly to camera, a title before and an end card after, and a picture where the words want one."
 
 [beats]
@@ -37,7 +37,7 @@ length = 2.5
   [[shot.open.shape]]
   kind = "text"
   id = "title"
-  color = "paper"
+  color = "cream"
   text = "Breakdowns"
   at = [540, 900]
   size = [900, 140]
@@ -47,7 +47,7 @@ length = 2.5
   [[shot.open.shape]]
   kind = "text"
   id = "subtitle"
-  color = "signal"
+  color = "orange"
   text = "a video as shots"
   at = [540, 1040]
   size = [700, 64]
@@ -73,7 +73,7 @@ side = "left"
   kind = "text"
   id = "words"
   in = "column"
-  color = "paper"
+  color = "cream"
   text = "100 words"
   at = [0, -300]
   size = [440, 80]
@@ -83,7 +83,7 @@ side = "left"
   kind = "text"
   id = "seconds"
   in = "column"
-  color = "paper"
+  color = "cream"
   text = "40 seconds"
   at = [0, 0]
   size = [440, 80]
@@ -93,7 +93,7 @@ side = "left"
   kind = "text"
   id = "shots"
   in = "column"
-  color = "signal"
+  color = "orange"
   text = "6 shots"
   at = [0, 300]
   size = [440, 80]
@@ -108,7 +108,7 @@ cue = "a thought worth stopping"
   [[shot.quiet.shape]]
   kind = "text"
   id = "thought"
-  color = "paper"
+  color = "cream"
   text = "Stop here."
   at = [540, 1500]
   size = [800, 140]
@@ -129,7 +129,7 @@ length = 3
   [[shot.close.shape]]
   kind = "text"
   id = "command"
-  color = "paper"
+  color = "cream"
   text = "liven breakdown"
   at = [540, 960]
   size = [900, 100]

@@ -267,20 +267,20 @@ final class CastMemberDocumentTests: XCTestCase {
         XCTAssertFalse(CastMemberDocument.showing("small", look, in: file).editable)
     }
 
-    /// Standing alone, a cast member is drawn on the fallback manner's one ground, Default's, and there is no other ground
+    /// Standing alone, a cast member is drawn on the fallback manner's one ground, Neomod's, and there is no other ground
     /// to switch to.
     func testACastMemberAloneIsDrawnOnTheFallbacksOneGround() throws {
         let folder = try folderCastMember()
         let alone = CastMemberDocument.Setting()
         let look = CastMemberDocument.Look()
-        XCTAssertNil(CastMemberDocument.grounds(in: alone), "Default has one look")
+        XCTAssertNil(CastMemberDocument.grounds(in: alone), "Neomod has one look")
         XCTAssertFalse(CastMemberDocument.isNight(look, in: alone))
-        XCTAssertEqual(CastMemberDocument.style(look, in: alone), "default")
+        XCTAssertEqual(CastMemberDocument.style(look, in: alone), "neomod")
         XCTAssertEqual(CastMemberDocument.switched(look, in: alone), look)
-        XCTAssertEqual(CastMemberDocument.style(CastMemberDocument.Look(night: true), in: alone), "default", "a night asked for is the one ground")
+        XCTAssertEqual(CastMemberDocument.style(CastMemberDocument.Look(night: true), in: alone), "neomod", "a night asked for is the one ground")
         let scene = try XCTUnwrap(try CastMemberDocument.open(folder, in: alone, look: look).get().drawing as? Scene)
-        XCTAssertEqual(scene.env.style.name, "default")
-        XCTAssertEqual(scene.env.style.ground.color, "#66524E")
+        XCTAssertEqual(scene.env.style.name, "neomod")
+        XCTAssertEqual(scene.env.style.ground.color.lowercased(), "#2f4f5a")
     }
 
     /// Opened from a scene, the cast member is drawn in the scene's style and switched to that style's twin, here a style

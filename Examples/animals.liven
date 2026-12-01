@@ -3,7 +3,7 @@ fps = 30
 end = 8
 
 [style]
-name = "default"
+name = "neomod"
 
 # The built-in animals in motion. A crow perched on a post takes off, flies across and lands on another: a go to
 # `flight` with `take-off` played as it starts, `fly` played by count across, and a go back to `perch` with `land`
@@ -20,13 +20,13 @@ size = [1280, 140]
 
 [[shape]]
 kind = "rect"
-color = "graphite"
+color = "black"
 at = [200, 450]
 size = [24, 260]
 
 [[shape]]
 kind = "rect"
-color = "graphite"
+color = "black"
 at = [1080, 450]
 size = [24, 260]
 

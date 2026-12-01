@@ -181,19 +181,11 @@ from, and why `--style paper` redraws any scene in another look.
 second one. Every key is optional: one left out takes the value built into
 the package, which is the `tug` look.
 
-Five looks are built in. `tug` is the Shorts' look and the one a scene that
-names no style gets, so their frames stay as posted. `default` is the app's
-own and the look New writes: a plain warm taupe ground, `#66524E`, one
-flat color with no rule, a palette of three neutrals (`paper`,
-`steel`, `graphite`) and the signal colors, with the common role names
-mapped onto the neutrals, no shadow, IBM Plex Sans Bold (`font =
-"IBMPlexSans-Bold"`), the same face as `tug`'s, and no `twin`. Its manner is
-Default (`docs/default.md`): a true silhouette of flat color, one body whose
-parts touch and are told apart by tone, with no line, shadow or gradient. A
-scene gets it by naming it, `[style] name = "default"`, and a `default.toml`
-in the styles folder is read in its place.
+Four looks are built in. `tug` is the Shorts' look and the one a scene that
+names no style gets, so their frames stay as posted. `neomod` is the
+fallback and the look New writes (below).
 
-`liven` is the look `default` was before it was redrawn: a near-black ground
+`liven` is the app's old look: a near-black ground
 of dots at a pitch of 40, a palette of the system's colors and a softer
 shadow. It is carried so a scene that names it draws as it did, and the
 examples drawn for that dark ground name it. It is loaded by name and never
@@ -217,15 +209,16 @@ no line, one hard shadow straight down (`dy = -6`, no blur) and one part of
 each thing lit. It carries the manner's palette (`panel`, `hood`, `plate`,
 `cream`, `steel`, `black`, `brass`, the caps, the lights and `letter`, with
 `white`, `gray` and `ink` mapped onto cream, steel and black), wobble 0, IBM
-Plex Sans Condensed Bold and an engraved label, and names no `twin`.
+Plex Sans Condensed Bold and an engraved label, and names no `twin`. It is the
+fallback: File ▸ New writes it, a scene whose style is found nowhere is drawn
+in it, and its cast and its manner are what a style with none of its own
+falls back to. A scene that still names `default`, the look Neomod replaced,
+takes that path and is drawn in `neomod` with the note.
 
-`default`, `liven`, Neomod and Tooled are style folders (below, "Style folders")
-carried in the engine: `default/` holds its one look, its manner
-(`manner.md`, a copy of `docs/default.md`, and `manner.toml`) and its
-`starter.toml`, and the built-in cast drawn in Default, first in the
-fallback chain; `liven/` holds the old look alone, withheld;
-`neomod/` holds Neomod's one look, its manner, its starter and a cast of its
-own;
+`liven`, Neomod and Tooled are style folders (below, "Style folders")
+carried in the engine: `liven/` holds the old look alone, withheld;
+`neomod/` holds Neomod's one look, its manner, its starter and the built-in
+cast drawn in Neomod, first in the fallback chain;
 and `tooled/` holds Tooled's one look, its manner and the built-in cast drawn
 in Tooled, second in the chain.
 `tug` is the engine's own values and is no folder.
@@ -240,7 +233,7 @@ key and draws nothing by it.
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient), second, second_line, use
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `default`'s `paper`, `steel`, `graphite` and `signal`
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `neomod`'s own roles that neither Tooled's palette nor `tug`'s shared roles have
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -262,9 +255,8 @@ name = "neomod"
 ground = { use = "second" }   # Neomod's deep teal, in place of its slate
 ```
 
-Everything else of the look is the same on either ground. `default`,
-`neomod` and `tooled` each carry a second (a light cool gray, a deep teal,
-a bottle green); a style with one
+Everything else of the look is the same on either ground. `neomod` and
+`tooled` each carry a second (a deep teal, a bottle green); a style with one
 ground is drawn on it whichever a scene asks for. In the app it is the
 Ground control at the head of the Style pane's Ground section.
 
@@ -429,7 +421,7 @@ carries; a former name (`carved`, `tooled-night`, `carved-night`); and last `tug
 So a flat file of a name wins over a folder of it, and a library's folder
 over a carried one. A style a scene names that is found nowhere does not
 stop the scene: it is drawn in the fallback look, the folder that holds
-the fallback cast (`default`), and `liven check` and the app say which style
+the fallback cast (`neomod`), and `liven check` and the app say which style
 was not found and which was used, a note that fails nothing. The scene's
 file still names its style, so the scene is drawn in it again once it can be
 found. A style named on the command line (`--style`, `liven style <name>`)
@@ -437,16 +429,12 @@ that is found nowhere is refused.
 
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
-the cast the engine falls back to: `default`'s, then `tooled`'s, the first
+the cast the engine falls back to: `neomod`'s, then `tooled`'s, the first
 that has the name. Both carry the same built-in members, so a scene in a
-style with no cast of its own draws Default's, and a scene in `tooled`
+style with no cast of its own draws Neomod's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same names,
-rigged as the chain's are and none of its own besides, which a scene in
-`neomod` draws in place of the chain's of those names; it is not in the chain,
-so no other style draws it, and a scene in `neomod` draws none of the built-in
-names from the chain. The External Cast is not read by the engine: a member of
+the cast it draws from. The External Cast is not read by the engine: a member of
 the External Cast is taken beside the scene first (`liven take`, "Insert in Scene"),
 as before. A style that shares the built-in cast's names is drop-in for it,
 so its members should take the same params.
@@ -489,8 +477,8 @@ shape = "a cast member with `height` and …"              # one clause: what a 
 A scene's assistant is sent its style folder's manner, or, where the folder
 has none or the style is a flat file, the manner of the cast it falls back
 to, the manner of the folder the fallback cast is drawn from, which today is
-Default's: so a scene in `liven` or `tug` is told Default's manner and draws
-Default's members, the two falling back together. A member is drawn alone on that manner's
+Neomod's: so a scene in `liven` or `tug` is told Neomod's manner and draws
+Neomod's members, the two falling back together. A member is drawn alone on that manner's
 folder's day and night looks, or on its one look where it has one, as
 Tooled does. `starter.toml` is the cast member New Cast Member… writes,
 with `{{name}}` wherever the new member's name goes; a folder with none
@@ -1477,7 +1465,7 @@ hop, a swim, says `stride` beside `span`: the distance in px that one play
 carries it the way it faces, drawn 240 px tall, whatever the cast member's own
 `height`, so every manner's drawing of a name states its stride in the same
 px. Each drawing works its stride out from its own legs, so the numbers differ
-from manner to manner (the dog's walk is 48 in `default`, 34 in `tooled` and
+from manner to manner (the dog's walk is 34 in `tooled` and
 46 in `neomod`), and a scene that changes its style carries the sprite by the
 new one's.
 Nothing moves by it; it is said so the scene's writer carries the sprite
@@ -1543,11 +1531,11 @@ name wins, so a `props/clock.toml` beside the scene stands in for the
 built-in `clock`.
 
 **The built-in cast members.** Liven carries a cast of its own, drawn twice: the
-cast members' files in the `props/` of the carried style folders `default/` and
-`tooled/` (`Sources/LivenKit/Styles/default/props/` and
+cast members' files in the `props/` of the carried style folders `neomod/` and
+`tooled/` (`Sources/LivenKit/Styles/neomod/props/` and
 `Sources/LivenKit/Styles/tooled/props/`), found by style as any style's
-cast is, `default`'s first in the fallback chain, drawn in the Default
-manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
+cast is, `neomod`'s first in the fallback chain, drawn in the Neomod
+manner (`docs/neomod.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
 everyday things, people in five pairs of a man and a woman and five drawn as
 neither, one at each age, each wearing one color through its clothes' param and
@@ -1575,12 +1563,12 @@ palette, beside the style's own rather than in it: a role the style lacks is
 read from Tooled's, and a role the style does define wins. The borrowed
 `letter` and `edge` are the night's on a dark ground and the day's on a
 light one. After Tooled's come the roles of the chain's other folders that
-`tug`'s palette does not already have, today `default`'s `paper`, `steel`,
-`graphite` and `signal`, so a member drawn in the Default manner loads in
-any look too. They have one value on any ground, their light one, so on a
-dark ground `graphite` sinks into it. Tooled's three skin roles, `skin`,
+neither Tooled's palette nor `tug`'s shared roles already have, today
+`neomod`'s own enamels, caps, lights, shades and shines, so a member drawn in
+the Neomod manner loads in any look too. They have one value on any ground, so
+on a dark ground a dark one such as `hood` sinks into it. Tooled's three skin roles, `skin`,
 `skin-gray` and `skin-yellow`, are among those laid under, so a person drawn
-in any manner loads in any look; a style's own, as Default's are, wins. A color neither the style nor those
+in any manner loads in any look; a style's own, as Neomod's are, wins. A color neither the style nor those
 palettes have is refused as ever.
 
 **A member's name.** A cast member may carry a top-level `label`, the word it is
@@ -1867,7 +1855,7 @@ part of its kind's list, but a part it has takes its name from the list; a
 brow, a lid or a mouth that a pose morphs by `d` may be a shape's `id` rather
 than a part. Nothing in the engine holds a member to the names: they are the
 cast's convention, and each manner's rules for drawing a rigged member are in
-its own text (`docs/tooled.md`, `docs/default.md`, `docs/neomod.md`).
+its own text (`docs/tooled.md`, `docs/neomod.md`).
 
 A part that no kind's list names takes a plain word for the thing it is: a
 clock's `hour` and `minute`, a lock's `shackle`, a robot's `antenna`, a code
@@ -1906,13 +1894,13 @@ to in every style. What each part draws is said in the member's own file, its
 `about` and its comments. Every member's `label` is its file's name.
 
 The rigs hold in `neomod` too, for every built-in name, so a scene that rigs a
-member plays the same in all three styles.
+member plays the same in both styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare
 limb are painted, `skin` by default. Every style offers two tones and no other,
 `skin-gray` and `skin-yellow`, its own values or Tooled's beneath it, and `skin` is the
 one a person takes unless a sprite says otherwise: the gray in `neomod`, the
-yellow in `default` and `tooled`. A sprite asks for the other by name, as
+yellow in `tooled`. A sprite asks for the other by name, as
 `with = { skin = "skin-gray" }`, and a scene changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
 
@@ -3531,8 +3519,8 @@ size = [400, 240]
 
 A `text` is one line of type, as tall as its box. It is set in the style's
 face (`[type] font`) unless it names its own. Liven's content is set in IBM
-Plex, which is built in: the `tug` and `default` looks set their type in Plex
-Sans Bold and the `tooled` look in Plex Serif Bold, and
+Plex, which is built in: the `tug` look sets its type in Plex Sans Bold, the
+`neomod` look in Plex Sans Condensed Bold and the `tooled` look in Plex Serif Bold, and
 a face that cannot be found, the style's or a fallback's, is drawn in Plex
 Sans Bold. Apple's system face (SF) is drawn only where a
 scene or a style asks for it by name, as `system`:
@@ -3938,7 +3926,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   where it keeps an application's windows, an untitled scene is not asked
   about and opens again, untitled, at the next launch, as it does after a
   crash; where it closes them, each is asked about. It writes `[style] name` too, the look Settings'
-  New scenes names, `default` until that is changed; a template that names no
+  New scenes names, `neomod` until that is changed; a template that names no
   style is copied with `tug` written, so it keeps the look it was made in.
   Format, "Stage Size…" sets `size` on an open scene, from the standard
   video sizes (4K UHD, HD, 720p, their vertical forms and square), each with
@@ -4135,7 +4123,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     first, each where
     the folder has no file of that
     name, then each look of every style folder in it; `liven`, the old
-    `default`, is never listed, and the engine's own
+    dark look, is never listed, and the engine's own
     look, `tug`, is listed as built in only for a
     scene that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which
@@ -4836,7 +4824,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Its assistant* draws the member and nothing else. The sidebar's
     conversation in a cast member's window is the cast member's own, kept with its AI
     settings as a scene's is, and the assistant is told to draw in the
-    manner of the scene's style, or of the cast it falls back to (Default),
+    manner of the scene's style, or of the cast it falls back to (Neomod),
     from a built-in or cast member near the thing, in the built-in members'
     shape, by a loop of write, draw alone on the manner's ground, or on its
     day and its night where it has both, look and fix. It is told nothing of motion: asked for the member to

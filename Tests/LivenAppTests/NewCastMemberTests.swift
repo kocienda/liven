@@ -7,7 +7,7 @@ import XCTest
 final class NewCastMemberTests: XCTestCase {
     var scratch: URL!
     /// Tooled's starter, `starter.toml` of its style folder, the starter these tests hold to its oracle; named by its
-    /// style, since the fallback manner is Default's.
+    /// style, since the fallback manner is Neomod's.
     var starter: String { Manner.of(style: "tooled", styles: nil)?.starter ?? "" }
 
     override func setUpWithError() throws {
@@ -19,7 +19,8 @@ final class NewCastMemberTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    /// In a scene drawn in `neomod`, New Cast Member… writes Neomod's starter, not the fallback's.
+    /// In a scene drawn in `neomod`, New Cast Member… writes Neomod's starter, not Tooled's, and so does a cast member
+    /// from no scene, since Neomod is the fallback manner.
     func testANeomodSceneWritesNeomodsStarter() throws {
         let scene = scratch.appendingPathComponent("panel.liven")
         try Data("size = [960, 540]\n[style]\nname = \"neomod\"\n".utf8).write(to: scene)
@@ -27,6 +28,7 @@ final class NewCastMemberTests: XCTestCase {
         let neomods = try String(contentsOf: carried.url.appendingPathComponent("starter.toml"), encoding: .utf8)
         XCTAssertEqual(NewCastMember.starter(scene: scene, styles: nil), neomods)
         XCTAssertNotEqual(neomods, starter)
+        XCTAssertEqual(NewCastMember.starter(scene: nil, styles: nil), neomods)
         let file = try NewCastMember.write(named: "lamp", in: Library.propsFolder(of: scene), starter: neomods)
         XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).contains("label = \"lamp\""))
         XCTAssertNotNil(try loadDrawing(castMember: file, style: "neomod").image(at: 0, panels: []))
@@ -59,10 +61,10 @@ final class NewCastMemberTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: lamp, encoding: .utf8), "label = \"mine\"\n", "the one there is left as it was")
     }
 
-    /// The starter the fallback manner's `starter.toml` writes is, byte for byte, the one New Cast Member… wrote before it
+    /// The starter Tooled's `starter.toml` writes is, byte for byte, the one New Cast Member… wrote before it
     /// was a file, for a plain name and for one that needs escaping.
     func testTheStarterFileWritesTodaysStarter() throws {
-        XCTAssertFalse(starter.isEmpty, "the fallback manner has a starter")
+        XCTAssertFalse(starter.isEmpty, "Tooled has a starter")
         for name in ["lamp", "say \"hi\"", "back\\slash"] {
             XCTAssertEqual(NewCastMember.starter(named: name, from: starter), todaysStarter(named: name), name)
         }

@@ -300,8 +300,8 @@ final class ClaudeCodeTests: XCTestCase {
         // A scene in a style with its own manner is told it is in it; one in another style, that its cast falls back to it.
         XCTAssertTrue(drawing.contains("This scene is in Tooled, whose rules are given after the reference: follow them"))
         XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(tooledManner), own: false).contains("The cast falls back to Tooled"))
-        // The fallback itself is Default, whose folder holds the fallback cast.
-        XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: false).contains("The cast falls back to Default"))
+        // The fallback itself is Neomod, whose folder holds the fallback cast.
+        XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: false).contains("The cast falls back to Neomod"))
         XCTAssertTrue(drawing.contains("Before drawing a thing anew, use a built-in or cast member"))
         XCTAssertTrue(drawing.contains("written as the built-in members are"))
         XCTAssertTrue(drawing.contains("Check every face by eye, drawn at the size it is used"))

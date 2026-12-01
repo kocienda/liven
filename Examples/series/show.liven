@@ -13,7 +13,7 @@ let margin = 240
 """
 
 [style]
-name = "default"
+name = "neomod"
 
 [data]
 episodes = ["pilot", "the move", "the party"]
@@ -32,7 +32,7 @@ at = [960, 160]
 [[shape]]
 in = "title"
 kind = "rect"
-color = "signal"
+color = "orange"
 radius = 12
 at = [0, 0]
 size = [720, 120]
@@ -41,7 +41,7 @@ size = [720, 120]
 in = "title"
 kind = "text"
 text = "The Neighbors"
-color = "paper"
+color = "cream"
 shadow = false
 at = [0, 0]
 size = [640, 80]

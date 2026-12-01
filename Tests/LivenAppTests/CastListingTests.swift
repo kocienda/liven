@@ -39,9 +39,9 @@ final class CastListingTests: XCTestCase {
         XCTAssertEqual(CastListing.groups(members, arrangement: .category, search: "xyzzy"), [])
     }
 
-    /// Every member of the three carried casts names one of the taxonomy's categories.
+    /// Every member of the two carried casts names one of the taxonomy's categories.
     func testEveryBuiltInMemberNamesACategoryOfTheTaxonomy() throws {
-        for style in ["default", "tooled", "neomod"] {
+        for style in ["neomod", "tooled"] {
             let folder = try XCTUnwrap(StyleCast.of(look: style, styles: nil).folders.first { $0.name == style }, style)
             let members = folder.members.compactMap { name in folder.member(name).map { CastMember(name: name, kind: .castMember, file: $0) } }
             XCTAssertFalse(members.isEmpty, style)

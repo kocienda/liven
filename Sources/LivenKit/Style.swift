@@ -313,8 +313,8 @@ public struct Style {
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
-    /// the `underlay` (the folders of `StyleCast.underlayOrder` in turn: `tooled`'s whole palette, then `default`'s
-    /// own roles, `paper`, `steel`, `graphite` and `signal`), but for the pair a light ground takes (`lightPair`). A
+    /// the `underlay` (the folders of `StyleCast.underlayOrder` in turn: `tooled`'s whole palette, then the roles of
+    /// `neomod`'s own that neither `tooled` nor `tug` has), but for the pair a light ground takes (`lightPair`). A
     /// role is looked up in `palette` first and here
     /// after it, so a thing drawn in those colors, a member of the fallback cast or a cast member of the user's own, loads
     /// and looks right in any look, and a style's own color wins.
@@ -493,12 +493,11 @@ public struct Style {
     public static let systemFont = "system"
 
     /// The looks built into the package, which a scene names with no file: the looks of the carried style folders
-    /// in the engine's bundle (`StyleFolder.carried`), `default` first and each folder's own look before its night
-    /// look, less those `withheld`, then `tug`, the values written in this type. Today `default`, `neomod`, `tooled`
-    /// and `tug`.
+    /// in the engine's bundle (`StyleFolder.carried`), `neomod` first and each folder's own look before its night
+    /// look, less those `withheld`, then `tug`, the values written in this type. Today `neomod`, `tooled` and `tug`.
     public static let builtIn = StyleFolder.carried.flatMap(\.looks).filter { !withheld.contains($0) } + ["tug"]
 
-    /// The carried looks loaded by name and never offered: `liven`, the look `default` was before it was redrawn.
+    /// The carried looks loaded by name and never offered: `liven`, the old dark look Liven once fell back to.
     /// A scene that names one draws in it; no list of looks to choose from names it.
     public static let withheld: Set<String> = ["liven"]
 
