@@ -1,4 +1,4 @@
-// The timeline under the canvas, in the transport's place: top to bottom, a strip that is a player's transport, the
+// The timeline under the canvas, in the transport's place: top to bottom, the Score Header, a strip that is a player's transport, the
 // disclosure button that expands and collapses the rows and the time and frame number at its left, the end's at its
 // right, between them Go to Start, Back One Frame, Play or Pause,
 // Forward One Frame and Go to End, and the loop toggle and a zoom slider at the far right; a ruler of seconds with
@@ -631,7 +631,9 @@ final class TimelineView: NSView {
         // In a narrow Stage the zoom slider gives up width first, so the end's readout stays clear of the buttons.
         let taken = readout.frame.maxX + 12 + total + 12 + endReadout.frame.width + 8 + 28 + 12 + 12
         let zoomWidth = min(120, max(48, w - taken)).rounded(.down)
-        zoom.frame = NSRect(x: w - 12 - zoomWidth, y: (strip - 18) / 2, width: zoomWidth, height: 18)
+        // As tall as the slider says it is, so its knob is never cut.
+        let zoomHeight = min(max(zoom.fittingSize.height, 18), strip).rounded(.up)
+        zoom.frame = NSRect(x: w - 12 - zoomWidth, y: ((strip - zoomHeight) / 2).rounded(), width: zoomWidth, height: zoomHeight)
         loop.frame = NSRect(x: (folded ? w - 8 : zoom.frame.minX - 12) - 28, y: (strip - 24) / 2, width: 28, height: 24)
         endReadout.frame.origin = NSPoint(x: loop.frame.minX - 8 - endReadout.frame.width, y: (strip - endReadout.frame.height) / 2)
         var x = max(min((w - total) / 2, endReadout.frame.minX - 12 - total), readout.frame.maxX + 12).rounded()

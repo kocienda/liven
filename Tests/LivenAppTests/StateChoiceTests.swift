@@ -94,6 +94,14 @@ final class StateChoiceTests: XCTestCase {
         XCTAssertFalse(StateChoice.offered(file: nil, isCastMember: false, isPile: false))
     }
 
+    func testTheEditorHeaderIsEveryScenesAndTheStateControlIsTheStages() {
+        XCTAssertTrue(StateChoice.headed(isCastMember: false))
+        XCTAssertFalse(StateChoice.headed(isCastMember: true))
+        XCTAssertTrue(StateChoice.live(drawn: true, script: false))
+        XCTAssertFalse(StateChoice.live(drawn: true, script: true))
+        XCTAssertFalse(StateChoice.live(drawn: false, script: false))
+    }
+
     func testTheBandNamesTheState() {
         XCTAssertTrue(StateChoice.band("focus").contains("[state.focus]"))
         XCTAssertTrue(StateChoice.band("focus").contains("\u{201C}focus\u{201D}"))

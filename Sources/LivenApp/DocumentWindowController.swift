@@ -56,9 +56,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var scriptMarks: (current: NSRange?, chosen: String?, gap: String?) = (nil, nil, nil)
     /// Whether the Script's heads are to be laid again, the script, the words or the drawing having changed.
     private var headsStale = true
-    /// The State control at the canvas's head, and its height: none where the window offers no states.
-    private let stateBar = StateBar()
-    private var stateBarHeight: NSLayoutConstraint!
+    /// The Editor Header over the Stage and the Script, and its height: none in a cast member's window.
+    private let editorHeader = EditorHeader()
+    private var editorHeaderHeight: NSLayoutConstraint!
     private let timelineView = TimelineView()
     private let message = NSTextField(wrappingLabelWithString: "")
     private let bar = MessageBar()
@@ -226,7 +226,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let content = DropView()
         content.onOver = { [weak self] in self?.takesDrops ?? false }
         content.onDrop = { [weak self] pasteboard, point in self?.dropped(pasteboard, at: point) ?? false }
-        for v in [stateBar, canvas, scriptPane, timelineView, message, bar, inspector, sidebar] as [NSView] {
+        for v in [editorHeader, canvas, scriptPane, timelineView, message, bar, inspector, sidebar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -242,7 +242,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
         timelineLeast = timelineView.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(TimelineHeights.folded))
         timelineGone = timelineView.heightAnchor.constraint(equalToConstant: 0)
-        stateBarHeight = stateBar.heightAnchor.constraint(equalToConstant: 0)
+        editorHeaderHeight = editorHeader.heightAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
             inspector.topAnchor.constraint(equalTo: content.topAnchor),
             inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -252,18 +252,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             sidebar.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             sidebar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             sidebarWidth,
-            stateBar.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
-            stateBar.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            stateBar.topAnchor.constraint(equalTo: content.topAnchor),
-            stateBarHeight,
+            editorHeader.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
+            editorHeader.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            editorHeader.topAnchor.constraint(equalTo: content.topAnchor),
+            editorHeaderHeight,
             canvas.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             canvas.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            canvas.topAnchor.constraint(equalTo: stateBar.bottomAnchor),
+            canvas.topAnchor.constraint(equalTo: editorHeader.bottomAnchor),
             canvas.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
             scriptPane.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             scriptPane.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            scriptPane.topAnchor.constraint(equalTo: stateBar.bottomAnchor),
+            scriptPane.topAnchor.constraint(equalTo: editorHeader.bottomAnchor),
             scriptPane.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             timelineView.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             timelineView.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
@@ -305,8 +305,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.center()
 
         timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
-        stateBar.onChoose = { [weak self] state in self?.chooseState(state) }
-        stateBar.onCommand = { [weak self] command in self?.stateCommand(command) }
+        editorHeader.onEditor = { [weak self] editor in self?.show(editor: editor) }
+        editorHeader.onChoose = { [weak self] state in self?.chooseState(state) }
+        editorHeader.onCommand = { [weak self] command in self?.stateCommand(command) }
         timelineView.onGoChosen = { [weak self] k in
             guard let self, let file = self.doc.scene?.file else { return }
             self.chooseState(StateChoice.chosen(byGo: k, in: file))
@@ -1002,11 +1003,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The State control and the canvas's border as the document's chosen state has them.
     private func showState() {
-        let offered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil) && drawing != nil
-        // The Script takes the Stage's place and its head: the State control is the Stage's.
-        stateBarHeight.constant = offered && !scriptShown ? StateBar.height : 0
-        stateBar.isHidden = !offered || scriptShown
-        stateBar.show(StateChoice.items(in: doc.scene?.file), chosen: doc.state)
+        // The Editor Header is the two editors' own, up for every scene whichever editor is; the State control in it
+        // is the Stage's, dimmed while the Script is up or nothing is drawn.
+        let headed = StateChoice.headed(isCastMember: doc.isCastMember)
+        editorHeaderHeight.constant = headed ? EditorHeader.height : 0
+        editorHeader.isHidden = !headed
+        editorHeader.editor = scriptShown ? .script : .stage
+        editorHeader.stateOffered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil)
+        editorHeader.stateLive = StateChoice.live(drawn: drawing != nil, script: scriptShown)
+        editorHeader.show(StateChoice.items(in: doc.scene?.file), chosen: doc.state)
         canvas.inState = doc.state != nil
         timelineView.overridden = overridden
     }
@@ -1039,7 +1044,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A command of the State control, each one edit made at Rest's address (it writes the states and gos, not a
     /// thing's values): New State… and Rename State… ask for a name and choose the state they leave; Delete State…
     /// asks first, saying how many gos go with it, and returns to Rest; Add Go to This State writes a go at the playhead.
-    private func stateCommand(_ command: StateBar.Command) {
+    private func stateCommand(_ command: EditorHeader.Command) {
         guard doc.failure == nil, doc.scene?.file != nil, let window else { return }
         pause()
         tell(nil)
@@ -3281,13 +3286,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let raw = (sender as? NSMenuItem)?.representedObject as? Int, let part = WindowPart(rawValue: raw) else { return }
         window?.makeKeyAndOrderFront(nil)
         switch part {
-        case .stage:
-            showScript(false)
-            window?.makeFirstResponder(canvas)
-        case .script:
-            guard !doc.isCastMember else { return }
-            showScript(true)
-            window?.makeFirstResponder(scriptPane.script.textView)
+        case .stage: show(editor: .stage)
+        case .script: show(editor: .script)
         case .controlPanel: window?.toolbar?.isVisible = true
         case .cast: choose(.cast)
         case .breakdown: choose(.breakdown)
@@ -3299,9 +3299,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// The Script in the Stage's place, or the Stage back in its own, typing that waits committed first. The State
-    /// control and the centered message are the Stage's, hidden while the Script shows and put back as the scene has
-    /// them when the Stage returns.
+    /// The editor shown in the middle of the window, which takes the keys: Window ▸ Stage and Script, and the Editor
+    /// Header's switch. A cast member's window has no Script.
+    private func show(editor: EditorHeader.Editor) {
+        switch editor {
+        case .stage:
+            showScript(false)
+            window?.makeFirstResponder(canvas)
+        case .script:
+            guard !doc.isCastMember else { return }
+            showScript(true)
+            window?.makeFirstResponder(scriptPane.script.textView)
+        }
+    }
+
+    /// The Script in the Stage's place, or the Stage back in its own, typing that waits committed first. The centered
+    /// message is the Stage's, hidden while the Script shows, and the Editor Header's State control is dimmed; both
+    /// are put back as the scene has them when the Stage returns.
     private func showScript(_ on: Bool) {
         if !on { commitScript() }
         guard on != scriptShown else { return }

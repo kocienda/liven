@@ -152,7 +152,7 @@ extension TimelineScale {
 
 /// The timeline's heights, and the one the window keeps in the defaults.
 public enum TimelineHeights {
-    /// The transport: the readouts, the five buttons between them, loop and zoom.
+    /// The Score Header, the transport: the readouts, the five buttons between them, loop and zoom.
     public static let strip = 36.0
     /// The time on top: the seconds, their ticks and the playhead's head; then the beats, the stills and the end in
     /// a band of their own under it, nearer the rows they time, so a marker's name never covers a second's.

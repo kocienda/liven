@@ -1,6 +1,6 @@
 // The state a scene window's canvas shows. The canvas shows one picture at a time: the scene in time, at the
 // playhead, or one state by name, `[state.<name>]`, drawn as `liven still --state` draws it whatever the playhead
-// says. Rest is the scene in time, and Play returns to it. The State control at the canvas's head lists Rest and then
+// says. Rest is the scene in time, and Play returns to it. The State control at the right of the Editor Header lists Rest and then
 // each state in the order the file writes them; a double-click on a go's marker chooses the state it goes to. A state
 // taken out of the file, or renamed there, while it is chosen leaves the canvas on Rest. A cast member has no states.
 
@@ -46,7 +46,7 @@ public enum StateChoice {
         return resolved(Goes.state(of: k, in: file), in: file)
     }
 
-    /// What the band at the canvas's head says while a state is chosen.
+    /// What the band in the Editor Header says while a state is chosen.
     public static func band(_ state: String) -> String {
         "State \u{201C}\(state)\u{201D}: what you change here is kept in [state.\(state)]. Play or Rest returns to the scene in time."
     }
@@ -55,4 +55,12 @@ public enum StateChoice {
     public static func offered(file: SceneFile?, isCastMember: Bool, isPile: Bool) -> Bool {
         file != nil && !isCastMember && !isPile
     }
+
+    /// Whether a window has the Editor Header, the strip its Stage and Script share: any scene's, since any scene has
+    /// both editors, and never a cast member's, which has no Script.
+    public static func headed(isCastMember: Bool) -> Bool { !isCastMember }
+
+    /// Whether the State control takes a choice: while the Stage is the editor that is up and a scene is drawn on
+    /// it. Under the Script it stays where it is, dimmed.
+    public static func live(drawn: Bool, script: Bool) -> Bool { drawn && !script }
 }

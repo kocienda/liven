@@ -3988,8 +3988,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   only when the formula reads `pose`, which moves with what the drag writes;
   one that does not is refused, the bar quoting the formula and pointing to
   the Property Inspector.
-- **A state on the Stage.** A scene with a `[state.<name>]` shows the State
-  control at the head of the Stage: Rest, the scene as written, then each
+- **The Editor Header.** The Stage and the Script are the scene's two
+  editors, one at a time in the middle of the window, and the strip above
+  them is theirs, the Editor Header. At its left, "Stage | Script" shows
+  which editor is up and switches between them, as Window, "Stage" (⌘1) and
+  "Script" (⌘0) do. At its right is the State control, which is the
+  Stage's: it is dimmed while the Script is up. A cast member's window has
+  no Script and no header.
+- **A state on the Stage.** The State control, at the right of the Editor
+  Header, lists Rest, the scene as written, then each
   state in the file's order. Choosing a state draws the Stage as the state's
   picture, under a band naming it and with a colored border, and leaves the
   Score where it was; a double-click on a go's flag chooses the state it
@@ -4268,26 +4275,26 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   scene does not start playing.
 - **The Score.** Under the Stage, left of the Property Inspector, the Score
   says when everything happens, from the engine's own schedule of the scene.
-  Its top strip is the transport, as a player's is: a disclosure button and the
+  Its top strip, the Score Header, is the transport, as a player's is: a disclosure button and the
   time at the left, the end's at the right, and centered between them Go to
   Start, Back One Frame,
   Play or Pause, Forward One Frame and Go to End, then the loop toggle and a
   zoom slider; under it the ruler: the time on top, its ticks and labels heading
   the Score, and under them a band for the markers, the stills and the end,
   nearest the channels they time; under that is a channel for each thing the file
-  writes. View, "Ruler Units" counts the ruler and the strip's time in
+  writes. View, "Ruler Units" counts the ruler and the Score Header's time in
   Seconds, Frames (numbered from 0, as the app numbers them) or
   Timecode (`HH:MM:SS:FF` at the scene's rate), one choice for every window,
   kept; a time typed anywhere is still read as the scene writes it.
   A press on the ruler puts the playhead there and a drag scrubs. The
   boundary above the Score drags, and its height is kept for every
-  window. A window opens with the Score collapsed to the strip and, under
+  window. A window opens with the Score collapsed to the Score Header and, under
   it, the ruler as a track of its own: a rounded well the width of the
   Score with the whole scene in it, its time, markers, stills and end, the
   time played washed in the accent up to the playhead. It plays, scrubs and
   moves a marker as the ruler does, and there is no zoom while it is
   collapsed. The channels are mostly the assistant's to
-  write; the strip's disclosure button or View, "Expand Score" (⌥⌘T)
+  write; the Score Header's disclosure button or View, "Expand Score" (⌥⌘T)
   shows the channels in that window, and "Collapse Score" folds them again.
   Settings' Score pane, "Expand the Score in new windows", opens every
   new window expanded. The scale shows the whole scene and half a
@@ -4996,7 +5003,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the shots are made and moved there and in the tab, drawn on the Stage,
   and played against the words, without leaving the scene.
 - **The Script.** Window, "Script" (⌘0), shows the scene's script in the
-  Stage's place, and ⌘0 again brings the Stage back. It is the file
+  Stage's place, and "Stage" (⌘1), or the Editor Header's switch, brings the Stage back. It is the file
   `[narration].script` names, plain markdown, styled as it is typed with
   every mark left on screen; what is not spoken, a heading, a rule, a
   table row, a fenced block or a comment, is in a quieter tone, so a line
