@@ -1,6 +1,6 @@
 // The state a scene window's canvas shows. The canvas shows one picture at a time: the scene in time, at the
 // playhead, or one state by name, `[state.<name>]`, drawn as `liven still --state` draws it whatever the playhead
-// says. Rest is the scene in time, and Play returns to it. The State control at the right of the Editor Header lists Rest and then
+// says. Rest is the scene in time, and Play returns to it. The Property Inspector's States section lists Rest and then
 // each state in the order the file writes them; a double-click on a go's marker chooses the state it goes to. A state
 // taken out of the file, or renamed there, while it is chosen leaves the canvas on Rest. A cast member has no states.
 
@@ -8,10 +8,10 @@ import Foundation
 import LivenKit
 
 public enum StateChoice {
-    /// What the control calls the scene in time, which is the state `rest`.
+    /// What the States section calls the scene in time, which is the state `rest`.
     public static let rest = "Rest"
 
-    /// One item of the control: its title, and the state it chooses, nil for Rest.
+    /// One row of the States section: its title, and the state it chooses, nil for Rest.
     public struct Item: Equatable {
         public let title: String
         public let state: String?
@@ -28,7 +28,7 @@ public enum StateChoice {
         return names.filter { $0 != "rest" }
     }
 
-    /// What the control offers: Rest, then each state.
+    /// What the States section lists: Rest, then each state.
     public static func items(in file: SceneFile?) -> [Item] {
         [Item(title: rest, state: nil)] + states(in: file).map { Item(title: $0, state: $0) }
     }
@@ -51,7 +51,7 @@ public enum StateChoice {
         "State \u{201C}\(state)\u{201D}: what you change here is kept in [state.\(state)]. Play or Rest returns to the scene in time."
     }
 
-    /// Whether a window shows the State control: a scene with a file to write states into, not a cast member.
+    /// Whether a window has the States section: a scene with a file to write states into, not a cast member or a pile.
     public static func offered(file: SceneFile?, isCastMember: Bool, isPile: Bool) -> Bool {
         file != nil && !isCastMember && !isPile
     }
@@ -60,7 +60,20 @@ public enum StateChoice {
     /// both editors, and never a cast member's, which has no Script.
     public static func headed(isCastMember: Bool) -> Bool { !isCastMember }
 
-    /// Whether the State control takes a choice: while the Stage is the editor that is up and a scene is drawn on
+    /// Whether the States section takes a choice: while the Stage is the editor that is up and a scene is drawn on
     /// it. Under the Script it stays where it is, dimmed.
     public static func live(drawn: Bool, script: Bool) -> Bool { drawn && !script }
+
+    /// The state whose picture the Stage shows, which the Editor Header's tint and band say: the one chosen, where the
+    /// window has states and takes a choice now; nil at Rest and under the Script.
+    public static func shown(_ chosen: String?, offered: Bool, live: Bool) -> String? { offered && live ? chosen : nil }
+
+    /// The row of `items` the States section selects for `chosen`: its state's, else Rest's.
+    public static func row(of chosen: String?, in items: [Item]) -> Int { items.firstIndex { $0.state == chosen } ?? 0 }
+
+    /// What the States section's header says while it is closed: the state chosen, or Rest.
+    public static func detail(_ chosen: String?) -> String { chosen ?? rest }
+
+    /// Whether a row's name can be renamed in place: a state's can, Rest's cannot, being the scene as written.
+    public static func renames(_ item: Item) -> Bool { item.state != nil }
 }

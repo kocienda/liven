@@ -1,9 +1,9 @@
-// The inspector's Style tab, shown beside Document while nothing is selected: the style's name, Day and Night where the
+// The inspector's Style section, shown below the scene's other sections: the style's name, Day and Night where the
 // style has a twin, then Ground, Palette, Shadow, Motion and Type, and Revert to Style and Save as New Style…. Each
 // control writes one key of the scene's own `[style]` (`Styling`), saved at once, and never the style file; Day and
 // Night writes the twin's name, the overrides kept. A value the scene overrides wears a dot, and its
 // row's menu puts that one back; a section's Reset removes the section's overrides. For a scene the app cannot write
-// the controls are grayed under the line the Document pane shows.
+// the controls are grayed under the line the Document section shows.
 
 import AppKit
 import LivenAppCore
@@ -25,7 +25,7 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// The tab's panes for `doc`. `why` is the reason its controls write nothing, or nil; `edit` makes and saves a
+    /// The section's panes for `doc`. `why` is the reason its controls write nothing, or nil; `edit` makes and saves a
     /// change, and `track` shows one a color well is in the middle of.
     static func panes(_ doc: Document, why: String?, edit: @escaping (Edit) -> Void, track: @escaping (Edit) -> Void) -> [NSView] {
         guard doc.scene != nil else { return [PaneStack("Style", [paneNote(why ?? "The scene did not open.")])] }
@@ -291,7 +291,7 @@ final class OverrideDot: NSView {
     }
 }
 
-/// A row of the Style tab: its name, a dot while the scene overrides it, and its control against the right margin.
+/// A row of the Style section: its name, a dot while the scene overrides it, and its control against the right margin.
 /// The row's menu puts an overridden value back to the style's.
 final class StyleRow: NSView, Refreshing, Enabling {
     private let name: NSTextField

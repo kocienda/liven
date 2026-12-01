@@ -488,9 +488,9 @@ public enum ClaudeCode {
     /// How the AI is told to name what it makes, the same through either connection.
     public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
 
-    /// What both connections are told of the State control: the user can choose a state and arrange it on the canvas,
+    /// What both connections are told of the States section: the user can choose a state and arrange it on the Stage,
     /// and a prompt sent while one is chosen names it.
-    public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the app's State control and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
+    public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the Property Inspector's States section and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
 
     /// How a script is broken down into shots: what a breakdown writes and the house rules for choosing each shot's
     /// kind and where it cuts. The format itself is in the reference; this is what to choose.

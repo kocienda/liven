@@ -20,7 +20,7 @@ public enum WindowPart: Int, CaseIterable, Sendable {
     case score
     /// The inspector down the window's right side.
     case propertyInspector
-    /// The inspector's Format pane, which holds the selected sprite's behaviors and adds the library's.
+    /// The top of the inspector, where the selected sprite's sections begin, among them In Each Frame's behaviors and the library's to add.
     case libraryPalette
 
     public var title: String {

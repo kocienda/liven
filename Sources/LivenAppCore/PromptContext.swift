@@ -34,7 +34,7 @@ public struct PromptContext: Equatable, Sendable {
     public var narration: NarrationList?
     /// The words selected in the narration, as places in its words; none where none are.
     public var wordsSelected: ClosedRange<Int>?
-    /// The state the canvas shows, chosen in the State control; none at Rest. The frame is then the state's picture.
+    /// The state the canvas shows, chosen in the States section; none at Rest. The frame is then the state's picture.
     public var state: String?
     /// The pictures of a reference the prompt carries, in order: an image on the prompt, or a movie's strips, read
     /// for its story and never its look (`Treatment`).
@@ -125,7 +125,7 @@ public struct PromptContext: Equatable, Sendable {
         let castMember = cast.imitated
         if let time, !castMember || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
         if let state, !castMember {
-            lines.append("The Stage shows the state `\(state)`, chosen in the State control: each thing as `[state.\(state)]` sets it over the scene as written. "
+            lines.append("The Stage shows the state `\(state)`, chosen in the States section: each thing as `[state.\(state)]` sets it over the scene as written. "
                 + "A change to where a thing is or how it is painted that the request means for what the Stage shows goes in `[state.\(state)]`; one meant for the scene as written goes on the thing.")
         }
         if selection.isEmpty {

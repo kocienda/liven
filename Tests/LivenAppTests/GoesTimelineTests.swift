@@ -154,7 +154,7 @@ final class GoesTimelineTests: XCTestCase {
         let (file, _, rows) = try scene(text)
         let a = try row("a", rows)
         let part = TimelinePart.of(a.bars[2], on: a)
-        let expected = "A move made by `go[1]`: move the go on the ruler, or choose “done” in the State control and move the thing there"
+        let expected = "A move made by `go[1]`: move the go on the ruler, or choose “done” in the States section and move the thing there"
         guard case .failure(let refusal) = TimelineDragging.move(part, bar: a.bars[2], by: 0.5, in: file) else { return XCTFail("dragged") }
         XCTAssertEqual(refusal.message, expected)
         let dot = TimelineDot(.end, at: a.bars[2].end)

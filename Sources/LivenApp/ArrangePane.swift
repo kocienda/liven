@@ -109,7 +109,10 @@ import LivenKit
         }
 
         let position = PaneStack("Position", [head, row([("X", x), ("Y", y)]), placeKey])
+        // Position, Size and Rotate are sections of their own, refreshed in any order and Position perhaps closed, so
+        // Size and Rotate each read the thing again before their fields show its numbers.
         let size = PaneStack("Size", [sides, scaled, fitted, heighted, sizeKey])
+        ArrangeReader.put(head, before: size)
         // Its skew at rest, two whole degrees, a shape's or a group's; [0, 0] writes no key.
         func skewField(_ axis: Int) -> ValueField {
             ValueField(in: -89...89, step: 1, fraction: 0, width: Pane.wideField, suffix: "°", get: { [weak ctx] in
@@ -133,6 +136,7 @@ import LivenKit
             ctx.edit(Measuring.setPivot(name, of: one, rest: rest))
         }))
         let rotate = PaneStack("Rotate", [turn, angleKey, skew] + (shape ? [ctx.held(pivot, StateFields.allows(.pivot))] : []))
+        ArrangeReader.put(head, before: rotate)
         let clip = LabelRow("Clip", NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
             guard let ctx, let file = ctx.file else { return [] }
             return FieldValue.outlines(in: file, except: ctx.one)
@@ -374,6 +378,27 @@ final class ArrangeHead: NSTextField, Refreshing {
         stringValue = why ?? ""
         isHidden = why == nil
         apply(now, why == nil && ctx.file != nil)
+    }
+}
+
+/// A hidden view first among a pane's subviews, whose fields read `ArrangeHead`'s reading: it has the head read the thing
+/// again first, so the pane shows the thing as it is whether or not the head's own pane is open or refreshed before.
+final class ArrangeReader: NSView, Refreshing {
+    private weak var head: ArrangeHead?
+
+    init(_ head: ArrangeHead) {
+        self.head = head
+        super.init(frame: .zero)
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() { head?.refresh() }
+
+    /// A reader put first among `pane`'s subviews and none of its rows, which a stack would take out while hidden.
+    static func put(_ head: ArrangeHead, before pane: NSView) {
+        pane.addSubview(ArrangeReader(head), positioned: .below, relativeTo: nil)
     }
 }
 

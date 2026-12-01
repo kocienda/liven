@@ -306,8 +306,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
         timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
         editorHeader.onEditor = { [weak self] editor in self?.show(editor: editor) }
-        editorHeader.onChoose = { [weak self] state in self?.chooseState(state) }
-        editorHeader.onCommand = { [weak self] command in self?.stateCommand(command) }
+        editorHeader.onBand = { [weak self] in self?.openStates() }
+        inspector.states.onChoose = { [weak self] state in self?.chooseState(state) }
+        inspector.states.onCommand = { [weak self] command in self?.stateCommand(command) }
+        inspector.states.onRename = { [weak self] old, new in self?.renameState(old, to: new) }
         timelineView.onGoChosen = { [weak self] k in
             guard let self, let file = self.doc.scene?.file else { return }
             self.chooseState(StateChoice.chosen(byGo: k, in: file))
@@ -410,7 +412,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             (NSApp.delegate as? AppDelegate)?.openCastMember(castMember, in: CastMemberDocument.Setting(scene: scene))
         }
         inspector.onPreview = { [weak self] edit in self?.preview(edit) }
-        inspector.onSegment = { [weak self] in self?.window?.toolbar?.validateVisibleItems() }
         inspector.onGoTo = { [weak self] time in
             guard let self else { return }
             self.pause()
@@ -1001,17 +1002,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return image
     }
 
-    /// The State control and the canvas's border as the document's chosen state has them.
+    /// The States section, the Editor Header's tint and band, and the canvas's border as the document's chosen state
+    /// has them.
     private func showState() {
-        // The Editor Header is the two editors' own, up for every scene whichever editor is; the State control in it
-        // is the Stage's, dimmed while the Script is up or nothing is drawn.
+        // The Editor Header is the two editors' own, up for every scene whichever editor is; the States section is
+        // the Stage's, dimmed while the Script is up or nothing is drawn.
         let headed = StateChoice.headed(isCastMember: doc.isCastMember)
         editorHeaderHeight.constant = headed ? EditorHeader.height : 0
         editorHeader.isHidden = !headed
         editorHeader.editor = scriptShown ? .script : .stage
-        editorHeader.stateOffered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil)
-        editorHeader.stateLive = StateChoice.live(drawn: drawing != nil, script: scriptShown)
-        editorHeader.show(StateChoice.items(in: doc.scene?.file), chosen: doc.state)
+        let offered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil)
+        let live = StateChoice.live(drawn: drawing != nil, script: scriptShown)
+        editorHeader.state = StateChoice.shown(doc.state, offered: offered, live: live)
+        inspector.showStates(StateChoice.items(in: doc.scene?.file), chosen: doc.state, offered: offered, live: live)
         canvas.inState = doc.state != nil
         timelineView.overridden = overridden
     }
@@ -1028,7 +1031,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         perform(StateEditing.reset(selection.addresses, in: state), atRest: true)
     }
 
-    /// The State control, a go's marker or Play chose a state, or Rest for nil: the canvas shows it.
+    /// The States section, a go's marker or Play chose a state, or Rest for nil: the canvas shows it.
     private func chooseState(_ name: String?) {
         guard name != doc.state else { return showState() }
         if name != nil { pause() }
@@ -1041,31 +1044,50 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showSelection()
     }
 
-    /// A command of the State control, each one edit made at Rest's address (it writes the states and gos, not a
-    /// thing's values): New State… and Rename State… ask for a name and choose the state they leave; Delete State…
-    /// asks first, saying how many gos go with it, and returns to Rest; Add Go to This State writes a go at the playhead.
-    private func stateCommand(_ command: EditorHeader.Command) {
+    /// The band in the Editor Header clicked: the Property Inspector shown, where it was hidden, and its States
+    /// section opened and scrolled into view.
+    private func openStates() {
+        if inspector.isHidden {
+            Settings().inspectorShown = true
+            showInspector(true)
+        }
+        inspector.openStates()
+    }
+
+    /// A state edit made at Rest's address (it writes the states and gos, not a thing's values), and whether it
+    /// changed the document.
+    private func madeStateEdit(_ edit: Edit) -> Bool {
+        let before = doc.version
+        perform(edit, atRest: true)
+        return doc.version != before
+    }
+
+    /// A state's name typed over in the States section: renamed with every go to it, and chosen, or refused with why.
+    private func renameState(_ old: String, to name: String) {
+        guard doc.failure == nil, let file = doc.scene?.file else { return }
+        pause()
+        tell(nil)
+        if let refusal = StateCommands.refusal(of: name, in: file, renaming: old) {
+            tell(.refusal(refusal.message))
+            return showState()
+        }
+        if madeStateEdit(StateCommands.rename(old, to: name)) { chooseState(name) } else { showState() }
+    }
+
+    /// A command of the States section's foot, each one edit: New State… asks for a name and chooses the state it
+    /// makes; Delete State… asks first, saying how many gos go with it, and returns to Rest; Add Go to This State
+    /// writes a go at the playhead.
+    private func stateCommand(_ command: StatesPane.Command) {
         guard doc.failure == nil, doc.scene?.file != nil, let window else { return }
         pause()
         tell(nil)
-        func made(_ edit: Edit) -> Bool {
-            let before = doc.version
-            perform(edit, atRest: true)
-            return doc.version != before
-        }
+        let made = madeStateEdit
         switch command {
         case .new:
             askStateName("New State", detail: "A picture of the scene by name. Choose it and move things to arrange it; a go on the ruler moves the scene to it.", initial: "", button: "Create") { [weak self] name in
                 guard let self, let file = self.doc.scene?.file else { return }
                 if let refusal = StateCommands.refusal(of: name, in: file) { return self.tell(.refusal(refusal.message)) }
                 if made(StateCommands.new(name)) { self.chooseState(name) }
-            }
-        case .rename:
-            guard let old = doc.state else { return }
-            askStateName("Rename the state \u{201C}\(old)\u{201D}", detail: "Every go to it goes to the new name.", initial: old, button: "Rename") { [weak self] name in
-                guard let self, let file = self.doc.scene?.file else { return }
-                if let refusal = StateCommands.refusal(of: name, in: file, renaming: old) { return self.tell(.refusal(refusal.message)) }
-                if made(StateCommands.rename(old, to: name)) { self.chooseState(name) }
             }
         case .delete:
             guard let state = doc.state, let file = doc.scene?.file else { return }
@@ -3238,6 +3260,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showInspector(shown)
     }
 
+    /// View ▸ Reset Inspector Sections: the Property Inspector's sections in their first order, closed and open as
+    /// they first were, in every window.
+    @objc func resetInspectorSections(_ sender: Any?) {
+        InspectorView.resetSections()
+    }
+
     /// The inspector shown or hidden. The window keeps its size, so the canvas takes or gives the width; only the
     /// least width a window can be moves with it.
     private func showInspector(_ shown: Bool) {
@@ -3295,7 +3323,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .propertyInspector: if inspector.isHidden { toggleInspector(nil) }
         case .libraryPalette:
             if inspector.isHidden { toggleInspector(nil) }
-            inspector.choose(.format)
+            inspector.showTop()
         }
     }
 
@@ -3314,7 +3342,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// The Script in the Stage's place, or the Stage back in its own, typing that waits committed first. The centered
-    /// message is the Stage's, hidden while the Script shows, and the Editor Header's State control is dimmed; both
+    /// message is the Stage's, hidden while the Script shows, and the inspector's States section is dimmed; both
     /// are put back as the scene has them when the Stage returns.
     private func showScript(_ on: Bool) {
         if !on { commitScript() }

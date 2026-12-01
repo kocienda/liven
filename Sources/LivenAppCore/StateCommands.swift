@@ -1,4 +1,4 @@
-// The State control's commands, each one edit and so one undo step: New State… writes an empty `[state.<name>]`,
+// The States section's commands, each one edit and so one undo step: New State… writes an empty `[state.<name>]`,
 // refusing `rest` and a name taken; Rename State… renames the table and carries the name through every `[[go]]` that
 // goes to it; Delete State… takes out the table and every go that goes to it; Add Go to This State writes a `[[go]]`
 // to the state at the playhead. Choosing the state after each is the window's.

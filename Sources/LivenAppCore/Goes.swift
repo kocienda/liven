@@ -2,7 +2,7 @@
 // moves it makes are bars on the rows of the things it moves, labeled with that state. Selected, a go is removed by
 // Delete and moved by the arrows or a drag of its marker, its `at` in the terms it is written in, as a still's is: a
 // number stays a number, and a go on a beat keeps the beat and changes the offset. Its moves are not dragged, since
-// they are where the go and the state put them: the go is moved on the ruler, and the state by choosing it in the State control and moving the thing there.
+// they are where the go and the state put them: the go is moved on the ruler, and the state by choosing it in the States section and moving the thing there.
 
 import Foundation
 import LivenKit
@@ -31,7 +31,7 @@ public enum Goes {
     public static func refusal(_ k: Int, in file: SceneFile) -> Placing.Refusal {
         let at = address(k, in: file)?.description ?? "go[\(k)]"
         let state = state(of: k, in: file) ?? "…"
-        return Placing.Refusal(message: "A move made by `\(at)`: move the go on the ruler, or choose “\(state)” in the State control and move the thing there")
+        return Placing.Refusal(message: "A move made by `\(at)`: move the go on the ruler, or choose “\(state)” in the States section and move the thing there")
     }
 
     /// Remove Go: the `k`th `[[go]]` taken out of the file, with its note.

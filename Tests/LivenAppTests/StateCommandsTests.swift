@@ -2,7 +2,7 @@ import LivenKit
 import XCTest
 @testable import LivenAppCore
 
-/// The State control's commands: each one edit, its text, its refusals, and a scene that still loads after it.
+/// The States section's commands: each one edit, its text, its refusals, and a scene that still loads after it.
 final class StateCommandsTests: XCTestCase {
     let text = """
         size = [200, 100]

@@ -86,7 +86,7 @@ final class PromptContextTests: XCTestCase {
         let context = PromptContext(time: 0, selection: ["shape[0]"], state: "focus")
         let lines = context.lines(picture: .attached)
         XCTAssertFalse(lines.contains { $0.hasPrefix("The playhead") }, "\(lines)")
-        XCTAssertTrue(lines[0].hasPrefix("The Stage shows the state `focus`, chosen in the State control"), lines[0])
+        XCTAssertTrue(lines[0].hasPrefix("The Stage shows the state `focus`, chosen in the States section"), lines[0])
         XCTAssertTrue(lines[0].contains("goes in `[state.focus]`"), lines[0])
         XCTAssertEqual(lines.last, "The image is the Stage showing the state `focus`, drawn as the scene stands now.")
         let file = URL(fileURLWithPath: "/tmp/Liven/abc/canvas-1.png")

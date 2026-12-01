@@ -1,4 +1,4 @@
-// The inspector's Document pane, shown while nothing is selected: the canvas size, the frame rate (a pop-up of the
+// The inspector's Document section, below the selection's sections: the canvas size, the frame rate (a pop-up of the
 // standard rates, `FrameRates`), the scene's end
 // and its length, and the style it is drawn in, a pop-up of the styles folder's styles that chooses one. Each
 // control is one edit (`DocumentFields`, `Styling.choose`), saved at once. For a scene the app cannot write the

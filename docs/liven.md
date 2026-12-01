@@ -1161,7 +1161,7 @@ A scene may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the scene as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The scene as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the State control and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -3951,9 +3951,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   items, Shape (a pull-down of the kinds with their symbols), Path (the
   pen), Text, Symbol,
   Picture and Cast Member (a pull-down of the cast members to use); at the right the
-  Property Inspector toggle. It holds no tab selector: the sidebar's tabs and the
-  Property Inspector's Format, Acts and Document stand at the head of their own
-  rails. Each item does what its menu item does and is offered when that
+  Property Inspector toggle. It holds no tab selector: the sidebar's tabs
+  stand at the head of their own rail, and the Property Inspector has none.
+  Each item does what its menu item does and is offered when that
   is, so the two never disagree. View, "Customize Toolbar…" rearranges it,
   and the arrangement is kept for every window.
 - **The Window menu.** Above the open windows it lists the parts of a
@@ -3963,8 +3963,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   there: the Stage takes the keys, the Control Panel shows the toolbar, Cast
   chooses the sidebar's Cast tab, Score expands the Score, Property
   Inspector shows the Property Inspector, and Library Palette opens its
-  Format pane, where the selected sprite's behaviors are listed and the
-  library's are added. A still's window offers no Score and no Control
+  sections at the top, where the selected sprite's In Each Frame lists its
+  behaviors and adds the library's. A still's window offers no Score and no Control
   Panel.
 - **Selecting.** A click selects the topmost thing under it, and for a shape
   in a group the outermost group; a double-click goes one level in, Shift-click
@@ -3992,11 +3992,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   editors, one at a time in the middle of the window, and the strip above
   them is theirs, the Editor Header. At its left, "Stage | Script" shows
   which editor is up and switches between them, as Window, "Stage" (⌘1) and
-  "Script" (⌘0) do. At its right is the State control, which is the
-  Stage's: it is dimmed while the Script is up. A cast member's window has
-  no Script and no header.
-- **A state on the Stage.** The State control, at the right of the Editor
-  Header, lists Rest, the scene as written, then each
+  "Script" (⌘0) do. While a state is shown on the Stage the header wears
+  the go markers' tint, and a band at its right says the state's name and
+  that what is changed is kept in it, so that is plain with the States
+  section closed or scrolled away; a click on the band shows the Property
+  Inspector and opens its States section. A cast member's window has no
+  Script and no header.
+- **A state on the Stage.** The Property Inspector's States section lists
+  Rest, the scene as written, then each
   state in the file's order. Choosing a state draws the Stage as the state's
   picture, under a band naming it and with a colored border, and leaves the
   Score where it was; a double-click on a go's flag chooses the state it
@@ -4012,13 +4015,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   it is painted changes in a state: the Property Inspector's other fields, its Acts and
   Note, and every command that adds, removes or reorders things (Insert,
   Paste, Delete, Duplicate, Modify's orders, Convert to Paths, Save Selection as
-  Cast Member… and a drop) are held until Rest, and the bar says why. The control's
-  menu holds New State…, which writes an empty `[state.<name>]` after the
-  last state and chooses it, refusing `rest` and a name taken; Rename State…,
-  which carries the new name through every `[[go]]` to it; Delete State…,
-  which asks first, saying how many gos go with it, and takes out the state
-  and those gos; and Add Go to This State, which writes a `[[go]]` to the
-  chosen state at the playhead. Each is one undo step. A prompt sent while a
+  Cast Member… and a drop) are held until Rest, and the bar says why. In the
+  section a click on a row chooses its state, and a double-click on the
+  chosen state's name renames it in place, carrying the new name through
+  every `[[go]]` to it; a name refused (`rest`, one taken, one with a space,
+  a dot or a quote) is said in the bar and the row goes back, and Escape
+  leaves it as it was. Under the rows, + (New State…) asks for a name, writes
+  an empty `[state.<name>]` after the last state and chooses it, refusing
+  the same names; − (Delete State…) asks first, saying how many gos go with
+  it, and takes out the state and those gos; and Add Go to This State
+  writes a `[[go]]` to the chosen state at the playhead. Each is one undo
+  step. The section is not there for a pile, a `.json` scene or a cast
+  member, and is dimmed while the Script is up; closed, its header says the
+  state chosen. A prompt sent while a
   state is chosen says which state the Stage shows, and its frame is the
   state's picture.
 - **A thing's path.** With one thing selected whose `frame` formula writes
@@ -4097,14 +4106,26 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The Property Inspector.** A column 270 points wide down the window's right side,
   and every control in it is one edit, saved and undone as a gesture on the
   Stage is. View, "Hide Property Inspector" (⌥⌘I) puts it away for every window. It
-  holds still while the scene plays. What it shows is chosen at its head,
-  as Keynote's Format, Animate and Document: *Format*, what is selected, its
-  fields, place and note; *Acts*, its acts; and *Document*, the scene. With
-  nothing selected only Document is offered. Selecting something shows
-  Format, or Acts when Acts was the one last chosen with something selected,
-  and selecting nothing goes back to Document. A click on an act's bar in the
-  Score shows Acts.
-  - *Document:* two tabs, Document and Style. Document has the
+  holds still while the scene plays. It is one list of sections, each under
+  a header that opens and closes it: what is selected first (its kind's
+  fields, Font for a text, Arrange for several things, Position, Size,
+  Rotate, Clock, In Each Frame, Params, Acts and Note), then the scene's
+  (States, Document, Stills, Data, References, Cells and Style), and a cast
+  member's window's View and Params. Only the sections that apply to the
+  window and the selection show; the rest keep their places, hidden. Above
+  the list stand the selection's head, its kind or name and its Name field,
+  and the line saying it is locked or that a state holds some of its fields.
+  Clock, In Each Frame, Data, References and Cells start closed and the rest
+  open. A click on a header opens or closes it, Option-click opens or
+  closes all of them, and a header dragged moves its section. With a header
+  focused, Left and Right close and open it, Space or Return toggles it, Up
+  and Down go to the header above or below, and ⌥⌘ with Up or Down moves its
+  section. A closed section's header may
+  say one thing, States the state chosen and Style the style's name. The
+  order and what is closed are kept for every window, and View, "Reset
+  Inspector Sections" puts them back as they first were. A click on an
+  act's bar in the Score opens Acts at that act.
+  - *Document:* the
     Stage size from the table or typed, the tempo as a pop-up of the
     standard rates (23.976, 24, 25, 29.97, 30, 50, 59.94 and 60 fps, a
     file's other rate shown as one more item marked as the file's, so opening
@@ -4128,7 +4149,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     every file `[data]` names, so the scene reloads when its data changes.
     New from Template… and Save As… carry the files `[data]` names and the
     `.data.json` beside the scene, renamed to the copy's own.
-  - *The Style tab* edits the look for this scene alone: every control
+  - *Style* edits the look for this scene alone: every control
     writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
     `style.shadow.blur`), never the style file, so no other scene changes.
     It holds the style's name; Day and Night at its head, whenever the
@@ -4219,7 +4240,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     itself under Internal Cast, External Cast, Built-In Cast and On This Mac, with "Style's Face"
     first, which takes `font` away; the typeface pop-up, the chosen
     family's faces by their style names, with the size beside it, which is
-    the text's box height, the same number the Format pane's Size shows; the case
+    the text's box height, the same number the Size section shows; the case
     segments AA, aa and Aa, which write `case` and take it away when the lit
     one is pressed; Tracking; and Align as three segments. Choosing a family
     writes its regular face, or its first where it has none, and the file

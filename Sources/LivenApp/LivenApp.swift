@@ -531,6 +531,7 @@ enum MainMenu {
         m.addItem(item("Clear Transcript…", #selector(DocumentWindowController.clearTranscript(_:))))
         m.addItem(.separator())
         m.addItem(item("Hide Property Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
+        m.addItem(item("Reset Inspector Sections", #selector(DocumentWindowController.resetInspectorSections(_:))))
         m.addItem(item("Expand Score", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
         m.addItem(item("Switch to Night", #selector(DocumentWindowController.switchDayNight(_:)), "n", [.command, .option]))
         let units = NSMenu(title: "Ruler Units")

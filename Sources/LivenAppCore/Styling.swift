@@ -1,4 +1,4 @@
-// What the inspector's Style pop-up and Style tab show and write. Choosing a style writes `style.name`. Editing a
+// What the inspector's Style pop-up and Style section show and write. Choosing a style writes `style.name`. Editing a
 // look writes the scene's own `[style]` overrides, one key an edit, and never the style file, so no control here can
 // change another scene. A value the scene overrides is one its `[style]` writes; a section's Reset and Revert to
 // Style remove those keys. Save as New Style writes the look as it is drawn to a file that stands alone, every key
@@ -11,11 +11,11 @@ import LivenKit
 public enum StyleSection: String, CaseIterable {
     case ground, palette, shadow, motion, type
 
-    /// As the Style tab heads it.
+    /// As the Style section heads it.
     public var title: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }
 
-/// One key of a style, as the Style tab shows it. The palette's roles are not listed here: they are the style's own.
+/// One key of a style, as the Style section shows it. The palette's roles are not listed here: they are the style's own.
 public struct StyleField: Equatable {
     public enum Control: Equatable {
         /// Six hex digits in a color well.
@@ -55,7 +55,7 @@ public struct StyleChoice: Equatable {
     }
 }
 
-/// A role of the palette as the Style tab rows it: its color, and its `-dark` tone where the palette has one.
+/// A role of the palette as the Style section rows it: its color, and its `-dark` tone where the palette has one.
 public struct PaletteRow: Equatable {
     public let role: String
     public let hex: String
@@ -73,7 +73,7 @@ public enum Styling {
 
     static let seconds = StyleField.Control.number(0.01...30, step: 0.05, places: 2)
 
-    /// Every key of a style but the palette's roles, in the order the Style tab shows them. The ranges keep a value
+    /// Every key of a style but the palette's roles, in the order the Style section shows them. The ranges keep a value
     /// the engine can draw with: a pitch of 0 would never finish a grid, and a duration of 0 divides by it.
     public static let fields: [StyleField] = [
         StyleField(section: .ground, key: "use", label: "Ground", control: .choice(["first", "second"])),

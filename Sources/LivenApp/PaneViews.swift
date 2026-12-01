@@ -14,6 +14,7 @@ enum Pane {
     static let control: CGFloat = 24       // the height of a control row
     static let rowGap: CGFloat = 9         // between control rows
     static let titleTop: CGFloat = 13      // pane top to its title
+    static let bodyTop: CGFloat = 4        // a section's header to its first row
     static let titleBottom: CGFloat = 12   // title to the first control
     static let bottom: CGFloat = 13        // last control to the pane's end
     static let field: CGFloat = 50         // a value field
@@ -76,7 +77,12 @@ class FlippedView: NSView {
 
 /// A pane: an optional bold title, then control rows a fixed gap apart, with Keynote's top and bottom margins.
 final class PaneStack: NSStackView {
+    /// The pane's title, which an accordion section's header carries in its place (`dropTitle`).
+    let title: String?
+    private var titleView: NSView?
+
     init(_ title: String?, gap: CGFloat = Pane.rowGap, _ rows: [NSView]) {
+        self.title = title
         super.init(frame: .zero)
         orientation = .vertical
         alignment = .leading
@@ -86,12 +92,21 @@ final class PaneStack: NSStackView {
             let t = sized(paneLabel(title, font: Pane.title), nil, 16)
             addArrangedSubview(t)
             setCustomSpacing(gap == Pane.rowGap ? Pane.titleBottom : gap, after: t)
+            titleView = t
         }
         rows.forEach(addArrangedSubview)
         sized(self, Pane.content, nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// The title taken out, for a pane shown under a header that says it.
+    func dropTitle() {
+        guard let titleView else { return }
+        titleView.removeFromSuperview()
+        self.titleView = nil
+        edgeInsets.top = Pane.bodyTop
+    }
 }
 
 /// A rounded tint for a name to sit in.

@@ -102,6 +102,27 @@ final class StateChoiceTests: XCTestCase {
         XCTAssertFalse(StateChoice.live(drawn: false, script: false))
     }
 
+    func testTheStageShowsTheChosenStateOnlyWhereTheSectionTakesAChoice() {
+        XCTAssertEqual(StateChoice.shown("focus", offered: true, live: true), "focus")
+        XCTAssertNil(StateChoice.shown("focus", offered: true, live: false), "under the Script the tint goes")
+        XCTAssertNil(StateChoice.shown("focus", offered: false, live: true))
+        XCTAssertNil(StateChoice.shown(nil, offered: true, live: true))
+    }
+
+    func testTheSectionSelectsTheChosenRowAndSaysItWhileClosed() throws {
+        let items = StateChoice.items(in: try file(text))
+        XCTAssertEqual(StateChoice.row(of: nil, in: items), 0)
+        XCTAssertEqual(StateChoice.row(of: "focus", in: items), 2)
+        XCTAssertEqual(StateChoice.row(of: "gone", in: items), 0, "a state the file no longer writes is Rest")
+        XCTAssertEqual(StateChoice.detail(nil), "Rest")
+        XCTAssertEqual(StateChoice.detail("zoom"), "zoom")
+    }
+
+    func testRestCannotBeRenamedAndAStateCan() throws {
+        let items = StateChoice.items(in: try file(text))
+        XCTAssertEqual(items.map(StateChoice.renames), [false, true, true])
+    }
+
     func testTheBandNamesTheState() {
         XCTAssertTrue(StateChoice.band("focus").contains("[state.focus]"))
         XCTAssertTrue(StateChoice.band("focus").contains("\u{201C}focus\u{201D}"))

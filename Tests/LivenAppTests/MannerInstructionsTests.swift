@@ -74,6 +74,8 @@ final class MannerInstructionsTests: XCTestCase {
         ("apart: the member's file holds", "apart: the prop file holds"),
         ("on the Stage: a move,", "on the canvas: a move,"),
         ("says the Stage shows a", "says the canvas shows a"),
+        // The states moved from the Editor Header's State control into the Property Inspector's States section.
+        ("in the Property Inspector's States section and", "in the app's State control and"),
         ("at a marker, check it", "at a beat, check it"),
         ("as the Stage's selection does.", "as the canvas's selection does."),
         ("scene a marker in `[beats]`", "scene a beat in `[beats]`"),

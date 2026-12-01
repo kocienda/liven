@@ -2,7 +2,7 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// What the Style pop-up and the Style tab write, against the text of real scenes before and after, and the style
+/// What the Style pop-up and the Style section write, against the text of real scenes before and after, and the style
 /// file Save as New Style leaves, against the frames the scene drew before it.
 final class StylingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
