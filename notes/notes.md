@@ -2,10 +2,11 @@
 
 OK. Let's step back and take stock on where we are with the Liven app, its tools, some of the straggling/missing/obsolete features, and what we're going to tackle and when. Here are my notes:
 
-- *Acts* should probably renamed *Actions*.
-- We need a different/better name for *Assistant* in the left sidebar
-- The score must be vertically resizable with respect to the stage.
 - We need a new *Storyboard* feature that allows me to look at a script and its breakdown in graphical form.
+
+
+- We need a different/better name for *Assistant* in the left sidebar. Make a suggestion. Something like: Composer, Messages, Transcript?
+- The score must be vertically resizable with respect to the stage.
 - Markers smash into each other in the score now. We need a better way to untangle and see markers when they becomes packed together. Do we need a section for markers in the inspector?
 - We need a PiP shot type in the Breakdown.
 - What other shot types do we need in the Breakdown?
