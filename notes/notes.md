@@ -2,18 +2,14 @@
 
 OK. Let's step back and take stock on where we are with the Liven app, its tools, some of the straggling/missing/obsolete features, and what we're going to tackle and when. Here are my notes:
 
-- The inspector sidebar should be reworked into a single accordion of sections, rather than stacked tabs. I need to be able to reorder the sections and open/close them at will. This should be its own brief. ![ScreenShot-2026-12-01-06-06-30.png](assets/ScreenShot-2026-12-01-06-06-30.png)
 - *Acts* should probably renamed *Actions*.
 - We need a different/better name for *Assistant* in the left sidebar
 - The score must be vertically resizable with respect to the stage.
 - We need a new *Storyboard* feature that allows me to look at a script and its breakdown in graphical form.
-- Where is the script editor 
 - Markers smash into each other in the score now. We need a better way to untangle and see markers when they becomes packed together. Do we need a section for markers in the inspector?
 - We need a PiP shot type in the Breakdown.
 - What other shot types do we need in the Breakdown?
-
-
-
+- Changing the Assistent|Cast|Breakdown tab in one file, *changes them in all open files*. Come on, this isn't an app-wide choice. This control only applies to its document.
 
 
 

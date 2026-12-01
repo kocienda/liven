@@ -164,6 +164,11 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
                                                    queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.needsLayout = true }
             },
+            // A mouse attached or taken away changes whether a scroller takes room.
+            NotificationCenter.default.addObserver(forName: NSScroller.preferredScrollerStyleDidChangeNotification,
+                                                   object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.needsLayout = true }
+            },
         ]
         needsLayout = true
     }
@@ -432,8 +437,17 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
         NotificationCenter.default.post(name: name, object: self, userInfo: [Self.itemUserInfoKey: item])
     }
 
-    /// The width the sections are laid out at: the scroll's, when the view is one's document.
-    private var columnWidth: CGFloat { enclosingClip?.bounds.width ?? bounds.width }
+    /// The width the sections are laid out at: the scroll's, when the view is one's document, and always what is
+    /// left beside a scroller that takes room, whether or not it shows, so a section opened or closed never makes
+    /// the others wider or narrower as the scroller comes and goes.
+    private var columnWidth: CGFloat {
+        guard let clip = enclosingClip else { return bounds.width }
+        guard let scroll = clip.superview as? NSScrollView, scroll.contentView === clip, scroll.hasVerticalScroller,
+              scroll.scrollerStyle == .legacy else { return clip.bounds.width }
+        return NSScrollView.contentSize(forFrameSize: scroll.frame.size, horizontalScrollerClass: nil,
+                                        verticalScrollerClass: NSScroller.self, borderType: scroll.borderType,
+                                        controlSize: .regular, scrollerStyle: .legacy).width
+    }
 
     /// The layout the arrangement asks for now, each open body measured at `width`.
     private func wanted(width: CGFloat) -> UnderlingAccordionLayout {
@@ -479,6 +493,7 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
         invalidateIntrinsicContentSize()
 
         let first = after.sections.first?.id
+        let last = after.sections.last?.id
         var frames: [(NSView, NSRect)] = []
         var leaving: [NSView] = []
         for item in items {
@@ -490,6 +505,7 @@ open class UnderlingAccordionView: NSView, NSUserInterfaceValidations {
             }
             let header = item.header
             header.isFirst = id == first
+            header.isLast = id == last
             if header.superview !== self {
                 addSubview(header)
                 header.frame = NSRect(x: 0, y: before.section(id)?.top ?? section.top, width: width, height: section.header)

@@ -160,6 +160,28 @@ final class AccordionViewTests: XCTestCase {
                       "an open section's header says no detail")
     }
 
+    /// Beside a scroller that takes room and hides while the list fits, the sections are as wide while the list
+    /// fits as while it scrolls: the scroller's room is kept whether or not it shows.
+    func testTheColumnKeepsItsWidthAsAScrollerComesAndGoes() {
+        let b = item("b", 600, collapsed: true)
+        let (accordion, scroll, window) = shown(height: 200, [item("a", 40), b])
+        defer { window.close() }
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .legacy
+        scroll.tile()
+        accordion.needsLayout = true
+        accordion.layoutSubtreeIfNeeded()
+        let room = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+        XCTAssertEqual(accordion.items[0].header.frame.width, 300 - room, "the list fits, and the room is kept")
+        b.isCollapsed = false
+        scroll.tile()
+        accordion.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(accordion.frame.height, 200, "the list scrolls now")
+        XCTAssertEqual(accordion.items[0].header.frame.width, 300 - room)
+        XCTAssertEqual(b.header.frame.width, 300 - room)
+    }
+
     /// A header made narrower, as when a scroller comes, moves its detail in to its new edge.
     func testANarrowedHeaderKeepsItsDetailInside() throws {
         let a = item("a", 40, collapsed: true)

@@ -1,11 +1,11 @@
-// An accordion section's header: the whole width a target, a triangle that turns as the section opens, the title,
-// and a word or a control at the trailing edge.
+// An accordion section's header: a band the whole width, all of it a target, a chevron that turns as the section
+// opens, the title, and a word or a control at the trailing edge.
 import AppKit
 
 final class UnderlingAccordionHeaderView: NSView {
     weak var item: UnderlingAccordionItem?
 
-    /// How open the section is drawn, 0 closed to 1 open: the triangle's turn, animated through the animator.
+    /// How open the section is drawn, 0 closed to 1 open: the chevron's turn, animated through the animator.
     @objc dynamic var openness: CGFloat = 1 {
         didSet {
             showDetail()
@@ -15,6 +15,8 @@ final class UnderlingAccordionHeaderView: NSView {
 
     /// Whether this is the first header shown, which draws no rule above it.
     var isFirst = false { didSet { if isFirst != oldValue { needsDisplay = true } } }
+    /// Whether this is the last header shown, which draws a rule under it even while closed, where the band ends.
+    var isLast = false { didSet { if isLast != oldValue { needsDisplay = true } } }
     /// Whether the header is pinned over its body at the scroll's top, which draws a rule under it.
     var isFloating = false { didSet { if isFloating != oldValue { needsDisplay = true } } }
 
@@ -100,7 +102,7 @@ final class UnderlingAccordionHeaderView: NSView {
 
     private var rightToLeft: Bool { userInterfaceLayoutDirection == .rightToLeft }
 
-    /// The triangle's box, centered in its column at the leading edge.
+    /// The chevron's box, centered in its column at the leading edge.
     private var triangleBox: NSRect {
         let tokens = tokens
         let size = tokens.accordionTriangleSize
@@ -143,6 +145,8 @@ final class UnderlingAccordionHeaderView: NSView {
         let tokens = tokens
         tokens.accordionSurface.setFill()
         bounds.fill()
+        tokens.accordionBand.setFill()
+        bounds.fill(using: .sourceOver)
         if pressed {
             tokens.accordionPressed.setFill()
             bounds.fill(using: .sourceOver)
@@ -153,28 +157,32 @@ final class UnderlingAccordionHeaderView: NSView {
         let rule = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? tokens.muted : tokens.rule
         rule.setFill()
         let hair = 1 / (window?.backingScaleFactor ?? 2)
-        // A rule between sections, at the top of each but the first, and under a header floating over its body.
+        // The band's edges: a rule at the top of each header but the first, which the one above's closed band
+        // shares, and one under a header whose body is open or opening, the last header, and one floating over
+        // its body.
         if !isFirst { NSRect(x: 0, y: bounds.maxY - hair, width: bounds.width, height: hair).fill() }
-        if isFloating { NSRect(x: 0, y: 0, width: bounds.width, height: hair).fill() }
-        if item?.canCollapse ?? true { drawTriangle(tokens) }
+        if isFloating || isLast || openness > 0 { NSRect(x: 0, y: 0, width: bounds.width, height: hair).fill() }
+        if item?.canCollapse ?? true { drawChevron(tokens) }
     }
 
-    /// A filled triangle pointing to the trailing edge when closed, turned down as the section opens.
-    private func drawTriangle(_ tokens: UnderlingTokens) {
+    /// A stroked chevron pointing to the trailing edge when closed, turned down as the section opens.
+    private func drawChevron(_ tokens: UnderlingTokens) {
         let box = triangleBox
         let half = box.width / 2
         let path = NSBezierPath()
         // Pointing right, about the box's center; turned clockwise to point down, mirrored for right to left.
-        path.move(to: NSPoint(x: -half * 0.6, y: half * 0.8))
-        path.line(to: NSPoint(x: half * 0.75, y: 0))
-        path.line(to: NSPoint(x: -half * 0.6, y: -half * 0.8))
-        path.close()
+        path.move(to: NSPoint(x: -half * 0.35, y: half * 0.7))
+        path.line(to: NSPoint(x: half * 0.35, y: 0))
+        path.line(to: NSPoint(x: -half * 0.35, y: -half * 0.7))
         var transform = AffineTransform(translationByX: box.midX, byY: box.midY)
         if rightToLeft { transform.scale(x: -1, y: 1) }
         transform.rotate(byDegrees: -90 * openness)
         path.transform(using: transform)
-        (pressed ? tokens.text : tokens.muted).setFill()
-        path.fill()
+        path.lineWidth = 1.5
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        (pressed ? tokens.text : tokens.muted).setStroke()
+        path.stroke()
     }
 
     // MARK: The pointer

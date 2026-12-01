@@ -235,6 +235,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         message.textColor = .secondaryLabelColor
         inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
+        NotificationCenter.default.addObserver(self, selector: #selector(scrollerStyleChanged(_:)),
+                                               name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
         sidebarWidth = sidebar.widthAnchor.constraint(equalToConstant: sidebarKept)
         // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
         timelineView.folded = !Settings().timelineExpanded
@@ -3272,6 +3274,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspector.isHidden = !shown
         inspectorWidth.constant = shown ? InspectorView.width : 0
         fitLeastSize()
+    }
+
+    /// A mouse attached or taken away: the inspector is as wide as a pane and whatever room a scroller now takes.
+    @objc private func scrollerStyleChanged(_ note: Notification) {
+        guard !inspector.isHidden else { return }
+        showInspector(true)
     }
 
     /// View ▸ Hide Sidebar and Show Sidebar, and the toolbar's Sidebar: for every window, and kept for the next

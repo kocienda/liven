@@ -66,12 +66,12 @@ public struct UnderlingTokens {
 
     // MARK: Accordion
 
-    /// An accordion header's height, its title's size, and the room before its triangle and after its detail.
-    public var accordionHeaderHeight: CGFloat = 26
-    public var accordionTitleSize: CGFloat = 12
+    /// An accordion header's height, its title's size, and the room before its chevron and after its detail.
+    public var accordionHeaderHeight: CGFloat = 28
+    public var accordionTitleSize: CGFloat = 13
     public var accordionInset: CGFloat = 8
-    /// The disclosure triangle's size and the gap between it and the title.
-    public var accordionTriangleSize: CGFloat = 9
+    /// The disclosure chevron's box and the gap between it and the title.
+    public var accordionTriangleSize: CGFloat = 10
     public var accordionTriangleGap: CGFloat = 6
 
     // MARK: Color
@@ -109,9 +109,11 @@ public struct UnderlingTokens {
     /// light.
     public var youIcon: NSColor = UnderlingTokens.appearance(dark: (1.000, 0.607, 0.312), light: (1.000, 0.475, 0.000))
     public var replyIcon: NSColor = UnderlingTokens.appearance(dark: (0.652, 0.638, 0.968), light: (0.318, 0.342, 0.639))
-    /// An accordion header's ground, under its words and over the body a floating header scrolls above, and the
-    /// wash a header wears under the pointer and while pressed.
+    /// An accordion header's ground, under its words and over the body a floating header scrolls above, the band
+    /// laid on it that sets a header apart from the bodies, and the wash a header wears under the pointer and
+    /// while pressed.
     public var accordionSurface: NSColor = .windowBackgroundColor
+    public var accordionBand: NSColor = NSColor.labelColor.withAlphaComponent(0.07)
     public var accordionHover: NSColor = NSColor.labelColor.withAlphaComponent(0.05)
     public var accordionPressed: NSColor = NSColor.labelColor.withAlphaComponent(0.10)
 
