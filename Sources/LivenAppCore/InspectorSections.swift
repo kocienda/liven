@@ -27,6 +27,8 @@ public enum InspectorSection: String, CaseIterable, Sendable {
     case states
     /// The scene's size, rate, end and style.
     case document
+    /// The markers the Score draws under its time, one row each.
+    case markers
     case stills
     case data
     case references
@@ -55,6 +57,7 @@ public enum InspectorSection: String, CaseIterable, Sendable {
         case .note: return "Note"
         case .states: return "States"
         case .document: return "Document"
+        case .markers: return "Markers"
         case .stills: return "Stills"
         case .data: return "Data"
         case .references: return "References"
@@ -131,12 +134,12 @@ public enum InspectorSections {
     /// Every section in the order the list starts in: the selection's, then the scene's, then a cast member's window's.
     public static let order: [InspectorSection] = [
         .fields, .font, .arrange, .position, .size, .rotate, .clock, .inEachFrame, .params, .acts, .note,
-        .states, .document, .stills, .data, .references, .cells, .style,
+        .states, .document, .markers, .stills, .data, .references, .cells, .style,
         .view, .castMemberParams,
     ]
 
     /// The sections that start closed; every other starts open.
-    public static let closed: Set<InspectorSection> = [.clock, .inEachFrame, .data, .references, .cells]
+    public static let closed: Set<InspectorSection> = [.clock, .inEachFrame, .markers, .data, .references, .cells]
 
     /// The sections that apply, each with how it shows; a section not here is hidden and keeps its place.
     public static func shown(_ s: Situation) -> [InspectorSection: Presence] {
@@ -147,6 +150,8 @@ public enum InspectorSections {
         case .scene, .pile, .json:
             shown.insert(.document)
             shown.insert(.style)
+            // A scene's window lists its markers with none too, since the section's plus is how a first is made.
+            shown.insert(.markers)
             if s.stills { shown.insert(.stills) }
             if s.opened {
                 shown.insert(.references)

@@ -8,20 +8,21 @@ final class InspectorSectionsTests: XCTestCase {
     func testTheDefaultOrderIsTheSelectionsSectionsThenTheScenes() {
         XCTAssertEqual(S.order.map(\.title), [
             "Shared", "Font", "Arrange", "Position", "Size", "Rotate", "Clock", "In Each Frame", "Params", "Acts", "Note",
-            "States", "Document", "Stills", "Data", "References", "Cells", "Style",
+            "States", "Document", "Markers", "Stills", "Data", "References", "Cells", "Style",
             "View", "Params",
         ])
         XCTAssertEqual(Set(S.order).count, InspectorSection.allCases.count, "every section once")
     }
 
-    func testClockInEachFrameDataReferencesAndCellsStartClosed() {
-        XCTAssertEqual(S.closed, [.clock, .inEachFrame, .data, .references, .cells])
+    func testClockInEachFrameMarkersDataReferencesAndCellsStartClosed() {
+        XCTAssertEqual(S.closed, [.clock, .inEachFrame, .markers, .data, .references, .cells])
     }
 
     func testTheIdentifiersTheArrangementIsKeptUnderAreFixed() {
         XCTAssertEqual(InspectorSection.inEachFrame.rawValue, "in-each-frame")
         XCTAssertEqual(InspectorSection.castMemberParams.rawValue, "cast-member-params")
         XCTAssertEqual(InspectorSection.document.rawValue, "document")
+        XCTAssertEqual(InspectorSection.markers.rawValue, "markers")
     }
 
     func testAShapesFieldsAreTitledByItsKind() {
@@ -31,19 +32,29 @@ final class InspectorSectionsTests: XCTestCase {
 
     func testWithNothingSelectedASceneShowsItsOwnSections() {
         let plain = S.Situation(window: .scene)
-        XCTAssertEqual(S.listed(plain), [.document, .references, .style])
+        XCTAssertEqual(S.listed(plain), [.document, .markers, .references, .style])
         let full = S.Situation(window: .scene, stills: true, data: true, statesOffered: true, statesLive: true)
-        XCTAssertEqual(S.listed(full), [.states, .document, .stills, .data, .references, .style])
+        XCTAssertEqual(S.listed(full), [.states, .document, .markers, .stills, .data, .references, .style])
     }
 
     func testAPileHasItsCellsAndAJSONSceneHasNoStates() {
-        XCTAssertEqual(S.listed(.init(window: .pile)), [.document, .references, .cells, .style])
-        XCTAssertEqual(S.listed(.init(window: .json)), [.document, .references, .style])
+        XCTAssertEqual(S.listed(.init(window: .pile)), [.document, .markers, .references, .cells, .style])
+        XCTAssertEqual(S.listed(.init(window: .json)), [.document, .markers, .references, .style])
     }
 
     func testASceneThatDidNotOpenShowsWhatSaysSo() {
         let broken = S.Situation(window: .pile, opened: false, data: true)
-        XCTAssertEqual(S.listed(broken), [.document, .style], "no references, data or cells of a drawing that is not there")
+        XCTAssertEqual(S.listed(broken), [.document, .markers, .style], "no references, data or cells of a drawing that is not there")
+    }
+
+    func testEveryScenesWindowListsItsMarkersAndACastMembersNone() {
+        // Shown with no markers too, since the section's plus is how the first is made; never in a cast member's.
+        for window in [S.Window.scene, .pile, .json] {
+            XCTAssertEqual(S.shown(.init(window: window))[.markers], .shown)
+            XCTAssertEqual(S.shown(.init(window: window, opened: false))[.markers], .shown)
+        }
+        XCTAssertNil(S.shown(.init(window: .castMember))[.markers])
+        XCTAssertEqual(InspectorSection.markers.title, "Markers")
     }
 
     func testStatesFollowsTheStateChoiceRules() {
@@ -56,7 +67,7 @@ final class InspectorSectionsTests: XCTestCase {
     func testOneShapeAddsItsSectionsAndTheScenesStay() {
         let text = S.Situation(window: .scene, selected: .shape(kind: "text"))
         XCTAssertEqual(S.listed(text), [.fields, .font, .position, .size, .rotate, .inEachFrame, .acts, .note,
-                                        .document, .references, .style])
+                                        .document, .markers, .references, .style])
         let rect = S.Situation(window: .scene, selected: .shape(kind: "rect"))
         XCTAssertEqual(S.listed(rect).prefix(4), [.fields, .position, .size, .rotate], "only a text has Font")
         let bare = S.Situation(window: .scene, selected: .shape(kind: "nothing-known"))

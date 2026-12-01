@@ -119,7 +119,7 @@ public enum RulerUnits: String, CaseIterable {
     }
 
     /// The frame a time is, to the nearest.
-    static func frame(_ time: Double, fps: Double) -> Int { Int((time * (fps > 0 ? fps : 30)).rounded()) }
+    public static func frame(_ time: Double, fps: Double) -> Int { Int((time * (fps > 0 ? fps : 30)).rounded()) }
 
     /// Frame `f` as `HH:MM:SS:FF`, a second being the scene's rate in frames.
     public static func timecode(frame f: Int, fps: Double) -> String {
@@ -159,8 +159,10 @@ public enum TimelineHeights {
     public static let ruler = timeBand + beatBand
     /// The ruler's top band, for the time.
     public static let timeBand = 24.0
-    /// The ruler's band for the markers' names, under the time.
-    public static let beatBand = 18.0
+    /// One lane of the markers' band: a row of tags, which is the whole band where no tag covers another.
+    public static let lane = 18.0
+    /// The ruler's band for the markers' names, under the time, one lane tall.
+    public static let beatBand = lane
     /// Where the time band stands, in points from the ruler's top.
     public static let timeBandTop = 0.0
     /// Where the markers' band stands, in points from the ruler's top: straight under the time.
@@ -181,10 +183,23 @@ public enum TimelineHeights {
     /// The strip, the ruler and the starting rows.
     public static var starting: Double { strip + ruler + row * Double(startingRows) }
 
+    /// The lanes counted: at least one, at most the most the markers' band grows to.
+    static func counted(_ lanes: Int) -> Double { Double(min(max(lanes, 1), MarkerLanes.most)) }
+    /// The markers' band with so many lanes in use, each a lane tall.
+    public static func beatBand(lanes: Int) -> Double { lane * counted(lanes) }
+    /// The ruler with so many lanes of markers under the time.
+    public static func ruler(lanes: Int) -> Double { timeBand + beatBand(lanes: lanes) }
+    /// The folded track with so many lanes of markers.
+    public static func foldedTrack(lanes: Int) -> Double { ruler(lanes: lanes) + 3 }
+    /// The folded timeline with so many lanes of markers in its track.
+    public static func folded(lanes: Int) -> Double { strip + foldedTrack(lanes: lanes) + foldedInset }
+    /// The strip, a ruler of so many lanes and the starting rows.
+    public static func starting(lanes: Int) -> Double { strip + ruler(lanes: lanes) + row * Double(startingRows) }
+
     /// A dragged height kept between the folded one and what leaves the canvas `leastCanvas` of `available`, the
-    /// height the canvas and the timeline share.
-    public static func clamp(_ height: Double, available: Double, leastCanvas: Double) -> Double {
-        max(folded, min(height, available - leastCanvas))
+    /// height the canvas and the timeline share; the folded one with its track's lanes of markers.
+    public static func clamp(_ height: Double, available: Double, leastCanvas: Double, lanes: Int = 1) -> Double {
+        max(folded(lanes: lanes), min(height, available - leastCanvas))
     }
 }
 

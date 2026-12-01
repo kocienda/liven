@@ -4098,18 +4098,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   a header that opens and closes it: what is selected first (its kind's
   fields, Font for a text, Arrange for several things, Position, Size,
   Rotate, Clock, In Each Frame, Params, Acts and Note), then the scene's
-  (States, Document, Stills, Data, References, Cells and Style), and a cast
+  (States, Document, Markers, Stills, Data, References, Cells and Style), and a cast
   member's window's View and Params. Only the sections that apply to the
   window and the selection show; the rest keep their places, hidden. Above
   the list stand the selection's head, its kind or name and its Name field,
   and the line saying it is locked or that a state holds some of its fields.
-  Clock, In Each Frame, Data, References and Cells start closed and the rest
+  Clock, In Each Frame, Markers, Data, References and Cells start closed and the rest
   open. A click on a header opens or closes it, Option-click opens or
   closes all of them, and a header dragged moves its section. With a header
   focused, Left and Right close and open it, Space or Return toggles it, Up
   and Down go to the header above or below, and ⌥⌘ with Up or Down moves its
   section. A closed section's header may
-  say one thing, States the state chosen and Style the style's name. The
+  say one thing, States the state chosen, Markers how many there are (`8 markers`) and Style the style's name. The
   order and what is closed are kept for every window, and View, "Reset
   Inspector Sections" puts them back as they first were. A click on an
   act's bar in the Score opens Acts at that act.
@@ -4137,6 +4137,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     every file `[data]` names, so the scene reloads when its data changes.
     New from Template… and Save As… carry the files `[data]` names and the
     `.data.json` beside the scene, renamed to the copy's own.
+  - *Markers:* every scene's window has it, a cast member's never. One row a
+    marker the Score draws, earliest first, two at one time in the file's
+    order: its name, its time in the ruler's units, and under them, in
+    quotes, the words it quotes where it is cued. Stills, gos and a
+    breakdown's shot markers are not listed; they keep Stills, States and the
+    Breakdown tab. The row of the marker selected in the Score is the
+    selected row, and the two follow each other: a click on a row selects the
+    marker and puts the playhead on it, a double-click on the selected row's
+    name renames it in place as the ruler does, Delete removes it, and the
+    foot's + adds a marker at the playhead as Score, "Add Marker at Playhead"
+    does, − removing the selected one. Each is the edit the Score makes, one
+    undo step, refused where the Score refuses it. A scene with no markers
+    says so, with + still there.
   - *Style* edits the look for this scene alone: every control
     writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
     `style.shadow.blur`), never the style file, so no other scene changes.
@@ -4379,7 +4392,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     playhead each on its own, and 0 and the end always snap. Otherwise times
     are hundredths of a second. The Stage shows the
     change while the mouse is down, and it is saved when the mouse comes up.
-  - *Markers and the end:* each marker is a filled tag in the ruler's band. Dragging
+  - *Markers and the end:* each marker is a filled tag in the ruler's band. Tags
+    that would cover one another stand in lanes, the earlier on top, up to
+    three; a tag with no lane left shrinks to its line and a dot at the top of
+    the band, its name in a tooltip, and stands open while it is selected or
+    pressed. The band, and with it the ruler, the collapsed Score's track and
+    the height the Score folds to, grows a lane at a time with the lanes in
+    use, and zooming in parts the tags again. The stills, the go flags and the
+    end share the lanes with the markers. Dragging
     one writes `beats.<name>` and everything timed to it follows; a
     double-click on empty ruler, or Score, "Add Marker at Playhead", adds
     `beat` (then `beat2` …) and opens its name for typing, and a double-click

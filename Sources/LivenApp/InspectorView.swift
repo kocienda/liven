@@ -50,6 +50,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     private let headRule = NSBox()
     /// The States section's body: Rest and the scene's states, the one the Stage shows chosen.
     let states = StatesPane()
+    /// The Markers section's body: the markers the Score draws, the one selected there selected here.
+    let markers = MarkersPane()
 
     /// A change a control makes, for the window to save.
     var onEdit: (Edit) -> Void = { _ in }
@@ -220,7 +222,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         var items: [InspectorSection: UnderlingAccordionItem] = [:]
         for section in InspectorSections.order {
             let item = UnderlingAccordionItem(identifier: .init(section.rawValue), title: section.title,
-                                              view: section == .states ? states : NSView())
+                                              view: section == .states ? states : section == .markers ? markers : NSView())
             item.isCollapsed = InspectorSections.closed.contains(section)
             item.isHidden = true
             accordion.addItem(item)
@@ -238,8 +240,10 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     private func reset() {
         // What the States section's header says is the window's, told only when the state changes; it carries over.
         let statesDetail = items[.states]?.detail
+        let markersDetail = items[.markers]?.detail
         makeAccordion()
         items[.states]?.detail = statesDetail
+        items[.markers]?.detail = markersDetail
         guard let document = context.document else { return }
         tell(selection: context.selection, layout: context.layout, document: document)
     }
@@ -392,7 +396,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
             a.put(StylePane.panes(document, why: key.why, edit: edit, track: { [weak self] in self?.track($0) }),
                   untitled: .style, named: ["Style": .style])
         }
-        place(a, in: InspectorSections.order.drop { $0 != .states }.filter { $0 != .states })
+        // States and Markers are the window's own panes, told apart from the rest, and never built here.
+        place(a, in: InspectorSections.order.drop { $0 != .states }.filter { $0 != .states && $0 != .markers })
         let pile = document.scene?.drawing.pileSchedule != nil
         situation.window = document.isCastMember ? .castMember
             : pile ? .pile : document.sceneURL?.pathExtension.lowercased() == "json" ? .json : .scene
@@ -428,7 +433,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     private func showSections() {
         let shown = InspectorSections.shown(situation)
         for (section, item) in items {
-            item.isHidden = shown[section] == nil || (section != .states && !filled.contains(section))
+            item.isHidden = shown[section] == nil || (section != .states && section != .markers && !filled.contains(section))
         }
     }
 
@@ -485,6 +490,13 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         situation.statesOffered = offered
         situation.statesLive = live
         showSections()
+    }
+
+    /// The markers the Score draws, the one selected there, and the ruler's units their times are written in; the
+    /// section's header says how many there are.
+    func showMarkers(_ list: [MarkerListing.Row], selected: String?, units: RulerUnits, fps: Double) {
+        markers.show(list, selected: selected, units: units, fps: fps)
+        items[.markers]?.detail = MarkerListing.detail(count: list.count)
     }
 
     /// Opens the States section, as a click on the Editor Header's band asks, and scrolls it into view.

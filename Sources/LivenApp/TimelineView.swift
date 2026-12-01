@@ -35,6 +35,10 @@ final class TimelineView: NSView {
     var onScrub: (Int) -> Void = { _ in }
     /// The boundary with the canvas dragged: the height the timeline is asked to be, and whether the drag has ended.
     var onHeight: (CGFloat, Bool) -> Void = { _, _ in }
+    /// The folded height changed, as the markers in the folded track pack into more lanes or fewer.
+    var onFoldedHeight: (Double) -> Void = { _ in }
+    /// The folded height last told.
+    private var foldedKept = TimelineHeights.folded
     /// A click on a row's name, with Shift or not.
     var onRow: (TimelineRow, Bool) -> Void = { _, _ in }
     /// A row's eye or lock pressed.
@@ -580,9 +584,20 @@ final class TimelineView: NSView {
     var scale: TimelineScale {
         if let frozen { return frozen }
         guard folded else { return lanesScale }
+        return foldedScale
+    }
+
+    /// The folded track's scale: the whole scene across it.
+    private var foldedScale: TimelineScale {
         let width = max(Double(bounds.width) - 2 * TimelineHeights.foldedInset, 1)
         return TimelineScale.fitted(width: width, length: length, fps: timeline.fps)
     }
+
+    /// The lanes the markers stand in across the folded track, whether or not the rows show, since the folded
+    /// height is the least the window gives the timeline.
+    var foldedLanes: Int { ruler.placement(at: foldedScale).lanes }
+    /// The folded timeline's height: its track as tall as its lanes of markers.
+    var foldedHeight: Double { TimelineHeights.folded(lanes: foldedLanes) }
 
     /// The rows' scale, kept at its zoom while they are folded away.
     private var lanesScale: TimelineScale {
@@ -613,7 +628,11 @@ final class TimelineView: NSView {
         let w = bounds.width
         // The ruler is taller by its shots' band where the scene is a breakdown and the rows show.
         self.ruler.banded = !folded
-        let strip = CGFloat(TimelineHeights.strip), ruler = CGFloat(TimelineHeights.ruler) + self.ruler.band
+        // And as tall as the lanes its markers stand in at the scale on screen, which zooming changes at once.
+        let s = scale
+        self.ruler.scale = s
+        self.ruler.length = length
+        let strip = CGFloat(TimelineHeights.strip), ruler = CGFloat(TimelineHeights.ruler(lanes: self.ruler.lanes)) + self.ruler.band
         self.strip.frame = NSRect(x: 0, y: 0, width: w, height: strip)
         // As wide as the end's text, the widest the time can be in digits of one width, so a frame number gaining a
         // digit as the scene plays is never cut.
@@ -655,7 +674,6 @@ final class TimelineView: NSView {
         names.frame = NSRect(x: 0, y: top, width: Self.namesWidth, height: max(bounds.height - top, 0))
         rows.frame = NSRect(x: Self.namesWidth, y: top, width: max(w - Self.namesWidth, 0), height: max(bounds.height - top, 0))
         boundary.frame = NSRect(x: 0, y: 0, width: w, height: TimelineBoundaryView.height)
-        let s = scale
         let rowsScale = folded ? lanesScale : s
         let visible = visibleLanes
         // Floored, so a scale that fits by arithmetic never asks for a scroller by a rounding.
@@ -671,6 +689,12 @@ final class TimelineView: NSView {
         narrationLane.scale = s
         narrationLane.left = rulerLeft
         showPlayhead()
+        // The window holds the timeline at least folded, and folded at that: tell it when the track's lanes move.
+        let least = foldedHeight
+        if least != foldedKept {
+            foldedKept = least
+            DispatchQueue.main.async { [weak self] in self?.onFoldedHeight(least) }
+        }
     }
 
     private func showPlayhead() {
@@ -755,7 +779,7 @@ extension TimelineView: NSTextFieldDelegate {
 /// where the file says it. Both are grayed past the scene's end. A still's marker is drawn apart from a beat's: an
 /// outlined tag in orange under a small diamond, where a beat's is a filled tag in teal. A marker drags; a
 /// double-click on a beat's or a still's names it anew, and one on empty ruler adds a beat there.
-final class TimelineRulerView: NSView {
+final class TimelineRulerView: NSView, NSViewToolTipOwner {
     enum Phase { case down, drag, up }
     /// A marker on the ruler: a beat or a still, by name, a breakdown's shot, by name, or the end.
     enum Marker: Equatable {
@@ -781,7 +805,10 @@ final class TimelineRulerView: NSView {
         case scrub
         case marker(Marker, x: CGFloat, traveled: Bool)
     }
-    private var pressing = Press.none
+    private var pressing = Press.none { didSet { needsDisplay = true } }
+    /// The names of the shrunk markers, by the tip each shows on hover, and the rects and names they were made for.
+    private var tips: [NSView.ToolTipTag: String] = [:]
+    private var tipped: [(rect: NSRect, name: String)] = []
 
     var scale: TimelineScale? { didSet { needsDisplay = true } }
     var length = 0.0 { didSet { needsDisplay = true } }
@@ -807,7 +834,7 @@ final class TimelineRulerView: NSView {
     /// time played washed in the accent, and its lines ending with it rather than running on to rows that are away.
     var track = false { didSet { if track != oldValue { needsDisplay = true } } }
     var enabled = false { didSet { needsDisplay = true } }
-    var beats: [SceneSchedule.Beat] = [] { didSet { needsDisplay = true } }
+    var beats: [SceneSchedule.Beat] = [] { didSet { markersMoved() } }
     /// The beat selected, whose marker is filled.
     var selectedBeat: String? { didSet { if selectedBeat != oldValue { needsDisplay = true } } }
     /// A breakdown's shots, in order: each a stretch of the band at the ruler's top, alternately tinted, with its
@@ -821,15 +848,15 @@ final class TimelineRulerView: NSView {
     static let shotBand: CGFloat = 18
     var band: CGFloat { banded && !shots.isEmpty ? Self.shotBand : 0 }
     /// The scene's stills, earliest first.
-    var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { needsDisplay = true } } }
+    var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { markersMoved() } } }
     /// The still selected, whose marker is filled.
     var selectedStill: String? { didSet { if selectedStill != oldValue { needsDisplay = true } } }
     /// The scene's gos, earliest first: each a marker drawn as a still's, labeled with the state it goes to.
-    var goes: [SceneSchedule.Go] = [] { didSet { if goes != oldValue { needsDisplay = true } } }
+    var goes: [SceneSchedule.Go] = [] { didSet { if goes != oldValue { markersMoved() } } }
     /// The go selected, whose marker is filled.
     var selectedGo: Int? { didSet { if selectedGo != oldValue { needsDisplay = true } } }
     /// Whether the end is a marker, which it is where the file says `end`; else the edge is drawn plain.
-    var endMarker = false { didSet { if endMarker != oldValue { needsDisplay = true } } }
+    var endMarker = false { didSet { if endMarker != oldValue { markersMoved() } } }
     /// The markers of a drawing kept while the file does not read: drawn faint, and a press on one scrubs.
     var grayed = false { didSet { if grayed != oldValue { needsDisplay = true } } }
 
@@ -847,33 +874,95 @@ final class TimelineRulerView: NSView {
         return w
     }
 
-    /// Each marker: its line's x and its name's tag beside it, in the markers' band under the time; the beats, the
-    /// stills, the gos, then the end. A still's or a go's tag leaves room for its diamond.
-    func markers() -> [(marker: Marker, name: String, x: CGFloat, tag: NSRect)] {
-        guard scale != nil else { return [] }
-        func marker(_ m: Marker, _ name: String, _ t: Double) -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) {
-            let x = self.x(of: t).rounded() + 0.5
-            let w = Self.width(ofName: name)
+    /// The markers changed: drawn again, and the timeline laid out again, since the lanes they stand in may have.
+    private func markersMoved() {
+        needsDisplay = true
+        superview?.needsLayout = true
+    }
+
+    /// The markers that stand in the lanes under the time, each with its name, its time and its tag's width: the
+    /// beats, the stills, the gos, then the end. A still's or a go's tag leaves room for its diamond.
+    func lanedMarkers() -> [(marker: Marker, name: String, time: Double, width: CGFloat)] {
+        func marker(_ m: Marker, _ name: String, _ t: Double) -> (marker: Marker, name: String, time: Double, width: CGFloat) {
             var still = false
             if case .still = m { still = true }
             if case .go = m { still = true }
-            return (m, name, x, NSRect(x: x, y: band + CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 15))
+            return (m, name, t, Self.width(ofName: name).rounded(.up) + (still ? 16 : 8))
         }
-        var placed = beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
-        // A go is often timed to a beat or a still: its tag stands after any tag it would cover, so both can be
-        // pressed, while its line stays on its time.
-        for g in goes {
-            var m = marker(.go(g.index), Goes.label(g), g.time)
-            while let under = placed.first(where: { $0.tag.intersects(m.tag) }) { m.tag.origin.x = under.tag.maxX + 2 }
-            placed.append(m)
+        return beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
+            + goes.map { marker(.go($0.index), Goes.label($0), $0.time) } + (endMarker ? [marker(.end, "end", length)] : [])
+    }
+
+    /// Where the laned markers' tags stand at a scale, in the order `lanedMarkers` gives them, and the lanes in use.
+    func placement(at scale: TimelineScale) -> MarkerLanes.Placement {
+        MarkerLanes.place(lanedMarkers().map { MarkerLanes.Tag(x: scale.x(of: $0.time).rounded(), width: Double($0.width)) })
+    }
+
+    /// The lanes of markers in use at the ruler's scale: one with no scale.
+    var lanes: Int { scale.map { placement(at: $0).lanes } ?? 1 }
+
+    /// One marker as the ruler draws and presses it: its line's x, its name's tag, starting at its line, in its lane
+    /// (a shrunk marker's in the first, drawn only while it is open), what a press finds it by, and whether it is
+    /// shrunk to its line and a dot.
+    typealias Placed = (marker: Marker, name: String, x: CGFloat, tag: NSRect, hit: NSRect, shrunk: Bool)
+
+    /// Whether a marker is selected, whose tag is filled.
+    func isSelected(_ m: Marker) -> Bool {
+        selectedBeat.map { m == .beat($0) } ?? false || selectedStill.map { m == .still($0) } ?? false
+            || selectedGo.map { m == .go($0) } ?? false
+    }
+
+    /// Whether a shrunk marker shows its whole tag: while it is selected, or pressed and dragged.
+    private func isOpen(_ m: Marker) -> Bool {
+        if case .marker(let pressed, _, _) = pressing, pressed == m { return true }
+        return isSelected(m)
+    }
+
+    /// Each marker: the shots' tags in the band on top, then the beats, the stills, the gos and the end each in its
+    /// lane of the markers' band under the time, as `placement` stands them, then the shrunk markers' dots, over the
+    /// tags they stand on, and last a shrunk marker that is open, drawn over the rest and pressed before them.
+    func markers() -> [Placed] {
+        guard let scale else { return [] }
+        let laned = lanedMarkers()
+        let places = placement(at: scale).places
+        let top = band + CGFloat(TimelineHeights.beatBandTop)
+        let lane = CGFloat(TimelineHeights.lane)
+        var standing: [Placed] = [], dots: [Placed] = [], open: [Placed] = []
+        for (m, place) in zip(laned, places) {
+            let x = self.x(of: m.time).rounded() + 0.5
+            switch place {
+            case .lane(let l):
+                let tag = NSRect(x: x, y: top + CGFloat(l) * lane + 2, width: m.width, height: 15)
+                standing.append((m.marker, m.name, x, tag, tag.insetBy(dx: -2, dy: -2), false))
+            case .shrunk:
+                let tag = NSRect(x: x, y: top + 2, width: m.width, height: 15)
+                let dot = NSRect(x: x - 4, y: top, width: 8, height: lane)
+                if isOpen(m.marker) { open.append((m.marker, m.name, x, tag, tag.insetBy(dx: -2, dy: -2), true)) }
+                else { dots.append((m.marker, m.name, x, tag, dot, true)) }
+            }
         }
         // A shot's marker is its stretch's tag in the band on top, no wider than the stretch.
-        let tags = band == 0 ? [] : shots.map { s -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) in
+        let tags = band == 0 ? [] : shots.map { s -> Placed in
             let x0 = self.x(of: s.start).rounded() + 0.5, x1 = self.x(of: s.end).rounded() + 0.5
             let w = min(Self.width(ofName: s.label).rounded(.up) + 10, max(x1 - x0 - 1, 0))
-            return (.shot(s.name), s.label, x0, NSRect(x: x0, y: 1, width: w, height: band - 2))
+            let tag = NSRect(x: x0, y: 1, width: w, height: band - 2)
+            return (.shot(s.name), s.label, x0, tag, tag.insetBy(dx: -2, dy: -2), false)
         }
-        return tags + placed + (endMarker ? [marker(.end, "end", length)] : [])
+        return tags + standing + dots + open
+    }
+
+    /// Each shrunk marker's line and dot names it on hover: the tips are made again where the shrunk markers moved.
+    private func showTips(_ placed: [Placed]) {
+        let now = placed.filter { $0.shrunk && !isOpen($0.marker) }.map { (rect: $0.hit, name: $0.name) }
+        guard now.count != tipped.count || zip(now, tipped).contains(where: { $0.rect != $1.rect || $0.name != $1.name }) else { return }
+        removeAllToolTips()
+        tips = [:]
+        tipped = now
+        for t in now { tips[addToolTip(t.rect, owner: self, userData: nil)] = t.name }
+    }
+
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        tips[tag] ?? ""
     }
 
     override var isFlipped: Bool { true }
@@ -886,7 +975,7 @@ final class TimelineRulerView: NSView {
         NSColor.windowBackgroundColor.setFill()
         bounds.fill()
         // Where the time is drawn: over the lanes, or in the folded track.
-        let field = NSRect(x: left, y: 0, width: max(bounds.width - left - right, 0), height: track ? CGFloat(TimelineHeights.foldedTrack) : bounds.height)
+        let field = NSRect(x: left, y: 0, width: max(bounds.width - left - right, 0), height: track ? CGFloat(TimelineHeights.foldedTrack(lanes: lanes)) : bounds.height)
         let well = NSBezierPath(roundedRect: field.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
         if track {
             NSColor.labelColor.withAlphaComponent(0.05).setFill()
@@ -965,11 +1054,23 @@ final class TimelineRulerView: NSView {
         NSColor.controlAccentColor.setFill()
         NSRect(x: p - 0.5, y: timeFoot - 4, width: 1, height: field.height - (timeFoot - 4)).fill()
 
-        // The markers, in the band under the time: the name in a tag, filled where the beat is selected, the end's
-        // in gray; and the marker's line, up through the ticks and down its band to the rows, leaving the seconds'
-        // names clear.
+        // The markers, in the band under the time: the name in a tag in its lane, filled where the marker is
+        // selected, the end's in gray, or a dot in the first lane where it is shrunk; and each marker's line, up
+        // through the ticks and down its band to the rows, leaving the seconds' names clear. Every line is drawn
+        // before any tag, so a line from a lower lane never strikes through a name above it.
         NSGraphicsContext.current?.cgContext.setAlpha(grayed ? 0.4 : 1)
-        for m in markers() {
+        let placed = markers()
+        showTips(placed)
+        func tint(of m: Marker) -> NSColor {
+            if isSelected(m) { return .controlAccentColor }
+            switch m {
+            case .end: return .secondaryLabelColor
+            case .go: return Self.goTint
+            case .still: return Self.stillTint
+            default: return Self.beatTint
+            }
+        }
+        for m in placed {
             if case .shot(let name) = m.marker {
                 // A cut: a line from the shots' band down to the rows, at every shot's start but the first's.
                 guard name != shots.first?.name else { continue }
@@ -977,16 +1078,23 @@ final class TimelineRulerView: NSView {
                 NSRect(x: m.x - 0.5, y: band, width: 1, height: field.height - band).fill()
                 continue
             }
+            tint(of: m.marker).setFill()
+            NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: field.height - (timeFoot - 9)).fill()
+        }
+        for m in placed {
+            if case .shot = m.marker { continue }
             var still = false
             if case .still = m.marker { still = true }
-            var go = false
-            if case .go = m.marker { still = true; go = true }
-            let selected = selectedBeat.map { m.marker == .beat($0) } ?? false || selectedStill.map { m.marker == .still($0) } ?? false
-                || selectedGo.map { m.marker == .go($0) } ?? false
-            let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor
-                : go ? Self.goTint : still ? Self.stillTint : Self.beatTint
-            tint.setFill()
-            NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: field.height - (timeFoot - 9)).fill()
+            if case .go = m.marker { still = true }
+            let selected = isSelected(m.marker)
+            let tint = tint(of: m.marker)
+            if m.shrunk && !isOpen(m.marker) {
+                guard m.hit.intersects(dirtyRect) else { continue }
+                tint.setFill()
+                // At the first lane's top edge, where it never covers the letters of a tag it stands on.
+                NSBezierPath(ovalIn: NSRect(x: m.x - 2.5, y: m.hit.minY - 1.5, width: 5, height: 5)).fill()
+                continue
+            }
             guard m.tag.insetBy(dx: -2, dy: -2).intersects(dirtyRect) else { continue }
             let color = selected ? NSColor.white : NSColor.labelColor
             if still {
@@ -1038,7 +1146,7 @@ final class TimelineRulerView: NSView {
             if p.x < left || p.x > bounds.width - right { return }
             // A marker is pressed on its tag, the end over a beat and a later beat over an earlier; anywhere else the
             // ruler scrubs. A double-click is the second press's alone, and scrubs nothing.
-            let hit = grayed ? nil : markers().last(where: { $0.tag.insetBy(dx: -2, dy: -2).contains(p) })
+            let hit = grayed ? nil : markers().last(where: { $0.hit.contains(p) })
             if event.clickCount == 2 {
                 if !grayed { onDoubleClick(hit?.marker, p.x) }
                 return

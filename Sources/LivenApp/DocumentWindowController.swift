@@ -315,6 +315,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspector.states.onChoose = { [weak self] state in self?.chooseState(state) }
         inspector.states.onCommand = { [weak self] command in self?.stateCommand(command) }
         inspector.states.onRename = { [weak self] old, new in self?.renameState(old, to: new) }
+        inspector.markers.onChoose = { [weak self] name in self?.chooseMarker(name) }
+        inspector.markers.onRename = { [weak self] old, new in self?.renameBeat(old, to: new) }
+        inspector.markers.onDelete = { [weak self] name in
+            // Straight to the marker's removal: never through Delete, which in point editing takes the points.
+            guard let self, !self.refusedInState(.delete) else { return }
+            self.part = .beat(name)
+            self.remove(part: .beat(name))
+        }
+        inspector.markers.onAdd = { [weak self] in self?.addBeatAtPlayhead(nil) }
         timelineView.onGoChosen = { [weak self] k in
             guard let self, let file = self.doc.scene?.file else { return }
             self.chooseState(StateChoice.chosen(byGo: k, in: file))
@@ -349,6 +358,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self?.go(to: f)
         }
         timelineView.onHeight = { [weak self] h, ended in self?.dragTimeline(to: h, ended: ended) }
+        timelineView.onFoldedHeight = { [weak self] _ in self?.foldedHeightChanged() }
         sidebar.onTab = { [weak self] tab in self?.choose(tab) }
         sidebar.onWidth = { [weak self] w, ended in self?.dragSidebar(to: w, ended: ended) }
         sidebar.castMember = doc.isCastMember
@@ -1141,6 +1151,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let layout = self.layout
         refreshEditing(layout)
         tellInspector(layout)
+        showMarkers()
         timelineView.show(selected: selection.addresses, part: part)
         guard let layout else {
             canvas.outlines = []
@@ -1943,23 +1954,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         if refusedInState(.delete) { return }
         // With an act or a beat selected on the timeline, Delete takes that and never the shape.
-        if let part, let file = doc.scene?.file {
-            pause()
-            switch pile != nil ? .failure(PileTimeline.unremovable) : TimelineParts.remove(part, in: file) {
-            case .failure(let refusal): tell(.refusal(refusal.message))
-            case .success(let edit):
-                tell(nil)
-                let before = doc.version
-                doc.perform(edit)
-                if doc.version != before {
-                    self.part = nil
-                    showSelection()
-                }
-            }
-            return
-        }
+        if let part, doc.scene?.file != nil { return remove(part: part) }
         if let file = doc.scene?.file, let refusal = Hiding.refusal(changing: selection.addresses, in: file) { return tell(.refusal(refusal.message)) }
         run(Arranging.delete(selection.addresses).map { ($0, []) })
+    }
+
+    /// An act or a marker of the timeline removed as one undo step, the selection off it; or why not, in the bar.
+    private func remove(part: TimelinePart) {
+        guard let file = doc.scene?.file else { return }
+        pause()
+        switch pile != nil ? .failure(PileTimeline.unremovable) : TimelineParts.remove(part, in: file) {
+        case .failure(let refusal): tell(.refusal(refusal.message))
+        case .success(let edit):
+            tell(nil)
+            let before = doc.version
+            doc.perform(edit)
+            if doc.version != before {
+                self.part = nil
+                showSelection()
+            }
+        }
     }
 
     @objc func duplicateSelection(_ sender: Any?) {
@@ -3231,6 +3245,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspector.tell(selection: selection.addresses, layout: layout, document: doc)
     }
 
+    /// The Markers section as the Score has its markers, the one selected there selected, in the ruler's units.
+    private func showMarkers() {
+        var selected: String?
+        if case .beat(let name)? = part { selected = name }
+        inspector.showMarkers(MarkerListing.rows(beats: timelineView.beats, file: doc.scene?.file), selected: selected,
+                              units: timelineView.units, fps: timeline.fps)
+    }
+
+    /// A marker's row clicked in the Markers section: the marker selected, as a press on it in the Score selects it,
+    /// and the playhead put on it.
+    private func chooseMarker(_ name: String) {
+        guard let marker = timelineView.beats.first(where: { $0.name == name }) else { return }
+        picked { _, p in TimelinePicking.beat(name, part: &p) }
+        go(to: timeline.frame(at: marker.time))
+    }
+
     /// A change made in the inspector: saved at once as one edit, as a gesture on the canvas is. One the engine
     /// refuses leaves its reason in the bar.
     private func perform(_ edit: Edit, copying copy: MoveCopy? = nil, atRest: Bool = false) {
@@ -3603,7 +3633,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The timeline's height in this window: the strip and the ruler while folded, else as last dragged here.
     private func timelineShownHeight(_ settings: Settings) -> CGFloat {
-        timelineView.folded ? CGFloat(TimelineHeights.folded) : timelineKept
+        timelineView.folded ? CGFloat(timelineView.foldedHeight) : timelineKept
+    }
+
+    /// The folded track's markers packed into more lanes or fewer: the least height follows them, and a folded
+    /// timeline is that tall at once, with no animation, as the Score zooms or a marker moves.
+    private func foldedHeightChanged() {
+        timelineLeast.constant = CGFloat(timelineView.foldedHeight)
+        if timelineView.folded { timelineHeight.constant = timelineShownHeight(Settings()) }
     }
 
     /// View ▸ Expand Score and Collapse Score, and the strip's disclosure button: this window's alone, its
@@ -3618,6 +3655,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showTimeline(_ settings: Settings) {
         timelineHeight.constant = timelineShownHeight(settings)
         timelineView.units = settings.rulerUnits
+        showMarkers()
     }
 
     /// View ▸ Ruler Units: what every window's ruler and readout count in, kept for the next launch.
@@ -3633,14 +3671,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// had. The height is this window's, and the next new window's, when the mouse comes up.
     private func dragTimeline(to height: CGFloat, ended: Bool) {
         if timelineView.folded {
-            guard height > CGFloat(TimelineHeights.folded) + 8 else { return }
+            guard height > CGFloat(timelineView.foldedHeight) + 8 else { return }
             timelineView.folded = false
         }
         let available = Double(canvas.frame.height + timelineView.frame.height)
-        let h = TimelineHeights.clamp(Double(height), available: available, leastCanvas: Double(Self.leastCanvas))
+        let h = TimelineHeights.clamp(Double(height), available: available, leastCanvas: Double(Self.leastCanvas), lanes: timelineView.foldedLanes)
         timelineHeight.constant = CGFloat(h)
         guard ended else { return }
-        if h < TimelineHeights.folded + TimelineHeights.row {
+        if h < timelineView.foldedHeight + TimelineHeights.row {
             timelineView.folded = true
             timelineHeight.constant = timelineShownHeight(Settings())
         } else {

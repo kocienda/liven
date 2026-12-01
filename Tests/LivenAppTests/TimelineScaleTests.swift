@@ -157,6 +157,30 @@ final class TimelineScaleTests: XCTestCase {
         XCTAssertEqual(TimelineHeights.clamp(200, available: 400, leastCanvas: 80), 200)
     }
 
+    func testTheMarkersLanesAddToTheHeights() {
+        // One lane is the heights as they stand; each lane more adds a lane's 18 points to the ruler and all it holds.
+        XCTAssertEqual(TimelineHeights.beatBand(lanes: 1), TimelineHeights.beatBand)
+        XCTAssertEqual(TimelineHeights.ruler(lanes: 1), TimelineHeights.ruler)
+        XCTAssertEqual(TimelineHeights.foldedTrack(lanes: 1), TimelineHeights.foldedTrack)
+        XCTAssertEqual(TimelineHeights.folded(lanes: 1), TimelineHeights.folded)
+        XCTAssertEqual(TimelineHeights.starting(lanes: 1), TimelineHeights.starting)
+        XCTAssertEqual(TimelineHeights.beatBand(lanes: 2), 36)
+        XCTAssertEqual(TimelineHeights.ruler(lanes: 2), 24 + 36)
+        XCTAssertEqual(TimelineHeights.foldedTrack(lanes: 2), 63)
+        XCTAssertEqual(TimelineHeights.folded(lanes: 2), 36 + 63 + 12)
+        XCTAssertEqual(TimelineHeights.starting(lanes: 2), 36 + 60 + 6 * 26)
+        XCTAssertEqual(TimelineHeights.beatBand(lanes: 3), 54)
+        XCTAssertEqual(TimelineHeights.ruler(lanes: 3), 24 + 54)
+        XCTAssertEqual(TimelineHeights.foldedTrack(lanes: 3), 81)
+        XCTAssertEqual(TimelineHeights.folded(lanes: 3), 36 + 81 + 12)
+        XCTAssertEqual(TimelineHeights.starting(lanes: 3), 36 + 78 + 6 * 26)
+        // The band never has fewer than one lane, nor more than three.
+        XCTAssertEqual(TimelineHeights.beatBand(lanes: 0), 18)
+        XCTAssertEqual(TimelineHeights.beatBand(lanes: 7), 54)
+        // A drag keeps at least the folded height of the track's lanes.
+        XCTAssertEqual(TimelineHeights.clamp(30, available: 400, leastCanvas: 80, lanes: 3), 129)
+    }
+
     func testTheSettingsKeepTheHeightAndTheFold() {
         let suite = "liven-timeline-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
