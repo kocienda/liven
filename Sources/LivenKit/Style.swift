@@ -293,6 +293,106 @@ public struct Style {
         }
     }
 
+    /// The paints a diagram or a chart is drawn in, `[pen]`: by palette role or hex, a layer's band, a cell, a
+    /// crossing's chip, the texts on each, the rule between a band's label and its cells, the connectors and the
+    /// tube down them, the outline a box is cut with; whether boxes and connectors cast the light edge and the
+    /// style's shadow; and the four tones, the accent and the eight series colors. The defaults are `tug`'s, so a
+    /// look with no `[pen]` of its own draws a diagram in them.
+    public struct Pen: Equatable {
+        public var band = "#24272d"
+        public var cell = "white"
+        public var chip = "white"
+        public var name = "white"
+        public var sub = "gray"
+        public var text = "ink"
+        public var cellSub = "#5b616b"
+        /// None draws no rule; a file writes it `none`.
+        public var rule: String? = "#3a3f47"
+        public var connector = "gray"
+        /// A narrower line down each connector, a tube; none draws none.
+        public var core: String?
+        /// The role boxes are stroked in; none strokes them not at all.
+        public var outline: String?
+        public var edge = false
+        public var shadow = false
+        public var good = "green"
+        public var bad = "red"
+        public var caution = "amber"
+        public var outside = "#3a3f47"
+        public var accent = "blue"
+        public var series = ["blue", "amber", "green", "pink", "teal", "violet", "orange", "red"]
+
+        public init() {}
+
+        /// The keys a `[pen]` table may write, in the order a style file writes them.
+        static let keys = ["band", "cell", "chip", "name", "sub", "text", "cell_sub", "rule", "connector", "core", "outline",
+                           "edge", "shadow", "good", "bad", "caution", "outside", "accent", "series"]
+
+        /// This pen with `t`, a `[pen]` table, written over it, each color it then names one `style` has.
+        init(_ t: Table, over base: Pen, style: Style) throws {
+            self = base
+            try t.only(Pen.keys)
+            band = try t.string("band") ?? band
+            cell = try t.string("cell") ?? cell
+            chip = try t.string("chip") ?? chip
+            name = try t.string("name") ?? name
+            sub = try t.string("sub") ?? sub
+            text = try t.string("text") ?? text
+            cellSub = try t.string("cell_sub") ?? cellSub
+            // `none` names no color: a look that draws no rule, no tube or no outline over a pen that has one.
+            func optional(_ key: String, _ base: String?) throws -> String? {
+                guard let v = try t.string(key) else { return base }
+                return v == "none" ? nil : v
+            }
+            rule = try optional("rule", rule)
+            connector = try t.string("connector") ?? connector
+            core = try optional("core", core)
+            outline = try optional("outline", outline)
+            edge = try t.bool("edge", or: edge)
+            shadow = try t.bool("shadow", or: shadow)
+            good = try t.string("good") ?? good
+            bad = try t.string("bad") ?? bad
+            caution = try t.string("caution") ?? caution
+            outside = try t.string("outside") ?? outside
+            accent = try t.string("accent") ?? accent
+            if let v = t.values["series"] {
+                guard let list = v as? [Any], list.count == 8, list.allSatisfy({ $0 is String }) else {
+                    throw LivenError("\(t.here("series")) is the eight series colors, a list of eight roles or hex colors")
+                }
+                series = list.map { $0 as! String }
+            }
+            for (key, role) in roles {
+                guard style.has(role) || role.hasPrefix("#") else {
+                    throw LivenError("\(t.here(key)) is `\(role)`, which is no color of style `\(style.name)`: a palette role or #rrggbb")
+                }
+            }
+        }
+
+        /// Every color it names, by the key a file writes it under: `series[0]` and on for the series.
+        var roles: [(key: String, role: String)] {
+            var out: [(String, String)] = [("band", band), ("cell", cell), ("chip", chip), ("name", name), ("sub", sub),
+                                           ("text", text), ("cell_sub", cellSub)]
+            if let rule { out.append(("rule", rule)) }
+            out.append(("connector", connector))
+            if let core { out.append(("core", core)) }
+            if let outline { out.append(("outline", outline)) }
+            out += [("good", good), ("bad", bad), ("caution", caution), ("outside", outside), ("accent", accent)]
+            out += series.enumerated().map { ("series[\($0.offset)]", $0.element) }
+            return out
+        }
+
+        /// The table as a style file writes it: `[pen]` and every value, `none` where it names no color, each string
+        /// by `quoted`.
+        public func lines(_ quoted: (String) -> String) -> [String] {
+            func say(_ key: String, _ role: String?) -> [String] { ["\(key) = \(quoted(role ?? "none"))"] }
+            return ["[pen]"] + say("band", band) + say("cell", cell) + say("chip", chip) + say("name", name) + say("sub", sub)
+                + say("text", text) + say("cell_sub", cellSub) + say("rule", rule) + say("connector", connector)
+                + say("core", core) + say("outline", outline) + ["edge = \(edge)", "shadow = \(shadow)"]
+                + say("good", good) + say("bad", bad) + say("caution", caution) + say("outside", outside) + say("accent", accent)
+                + ["series = [" + series.map(quoted).joined(separator: ", ") + "]"]
+        }
+    }
+
     public var name = "tug"
     /// The style's other half, by name: the night of a day look or the day of a night one, which the app switches
     /// to in one gesture. A style names its twin with a top-level `twin`; none names no twin.
@@ -310,6 +410,8 @@ public struct Style {
     public var drawing = Drawing()
     /// How a use's label is drawn: `[label]`.
     public var label = Label()
+    /// The paints a diagram or a chart is drawn in: `[pen]`.
+    public var pen = Pen()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
@@ -381,7 +483,7 @@ public struct Style {
     }
 
     public init(_ t: Table) throws {
-        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label"])
+        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label", "pen"])
         name = try t.string("name") ?? name
         twin = try t.string("twin")
         if let twin, twin == name {
@@ -438,6 +540,10 @@ public struct Style {
         }
         if let l = try t.table("label") {
             label = try Label(l, over: label)
+        }
+        // Read after the palette and the ground, so each color it names is looked up as the scene will look it up.
+        if let p = try t.table("pen") {
+            pen = try Pen(p, over: pen, style: self)
         }
         // On the second ground the label is painted in its second color, as the ground takes its second.
         if ground.use == "second", ground.second != nil, let second = label.second {

@@ -108,6 +108,9 @@ public struct Breakdown: Equatable, Sendable {
     /// Where the file writes each group the shots lifted, by the name the scene knows it by:
     /// `shot.<name>.group.<g>`, or `shot.<name>` for the shot's own group.
     var groupPaths: [String: String] = [:]
+    /// Where the file writes each diagram the shots lifted, by its place in the scene's `diagram` list:
+    /// `diagram[<k>]` for the scene's own, `shot.<name>.diagram[<i>]` for a shot's.
+    var diagramPaths: [String] = []
 
     /// A `length` shot's inserted time: `length` seconds added at `anchor`, a time of the take, by the shot `shot`.
     struct Insert: Equatable, Sendable {
@@ -173,7 +176,7 @@ public struct Breakdown: Equatable, Sendable {
 
     /// The keys of `[breakdown]`, and of a `[shot.<name>]` table.
     static let breakdownKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
-    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "board"]
+    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board"]
     /// The keys of a `pip`'s window.
     static let windowKeys = ["corner", "inset", "window"]
 
@@ -200,7 +203,7 @@ public struct Breakdown: Equatable, Sendable {
         let about = try top.string("about")
 
         // What a breakdown file may not write outside its shots.
-        for key in ["shape", "group"] where values[key] != nil {
+        for key in ["shape", "group", "diagram"] where values[key] != nil {
             throw LivenError("\(file.here(key)) is outside every shot: in a breakdown every thing is in a shot, so write it under a `[shot.<name>]` table, as `[[shot.<name>.\(key)]]`" + (key == "group" ? " or `[shot.<name>.group.<g>]`" : ""))
         }
         if values["clear"] != nil {
@@ -266,7 +269,7 @@ public struct Breakdown: Equatable, Sendable {
             }
             if kind == .pip { shotPiP = try readPiP(s, over: pip) }
             if !kind.drawn {
-                for key in ["shape", "group"] where s.has(key) {
+                for key in ["shape", "group", "diagram"] where s.has(key) {
                     throw LivenError("\(s.here(key)) is in a \(kind.rawValue) shot, which Liven draws nothing for: make it a \"scene\", \"split\", \"overlay\" or \"pip\"")
                 }
             }
@@ -414,16 +417,20 @@ public struct Breakdown: Equatable, Sendable {
     mutating func lift(_ values: inout [String: Any], width: Double, height: Double) throws {
         var shapes = (values["shape"] as? [Any]) ?? []
         var groups = (values["group"] as? [String: Any]) ?? [:]
+        var diagrams = (values["diagram"] as? [Any]) ?? []
         let written = (values["shot"] as? [String: Any]) ?? [:]
         shapePaths = shapes.indices.map { "shape[\($0)]" }
+        diagramPaths = diagrams.indices.map { "diagram[\($0)]" }
         groupPaths = [:]
         for shot in shots {
             let table = (written[shot.name] as? [String: Any]) ?? [:]
             let own: [Any] = (table["shape"] as? [Any]) ?? (table["shape"].map { [$0] } ?? [])
             let ownGroups = (table["group"] as? [String: Any]) ?? [:]
-            guard !own.isEmpty || !ownGroups.isEmpty else { continue }
+            let ownDiagrams: [Any] = (table["diagram"] as? [Any]) ?? (table["diagram"].map { [$0] } ?? [])
+            guard !own.isEmpty || !ownGroups.isEmpty || !ownDiagrams.isEmpty else { continue }
             var names = Set(ownGroups.keys)
             for e in own { if let id = (e as? [String: Any])?["id"] as? String { names.insert(id) } }
+            for (i, e) in ownDiagrams.enumerated() { names.insert(((e as? [String: Any])?["id"] as? String) ?? "diagram-\(i + 1)") }
             for name in names where name.contains("/") || name.contains(".") {
                 throw LivenError("`shot.\(shot.name)` holds `\(name)`: a name in a shot has no `/` or `.`, since the shot's things are known as `\(shot.name)/<name>`")
             }
@@ -456,6 +463,19 @@ public struct Breakdown: Equatable, Sendable {
                 shapes.append(lifted(d))
                 shapePaths.append("shot.\(shot.name).shape[\(i)]")
             }
+            for (i, e) in ownDiagrams.enumerated() {
+                guard var d = e as? [String: Any] else {
+                    throw LivenError("`shot.\(shot.name).diagram[\(i)]` is a diagram, so a table")
+                }
+                d["id"] = CastMembers.scoped((d["id"] as? String) ?? "diagram-\(i + 1)", in: shot.name)
+                if let up = d["in"] as? String {
+                    if names.contains(up) { d["in"] = CastMembers.scoped(up, in: shot.name) }
+                } else {
+                    d["in"] = shot.name
+                }
+                diagrams.append(d)
+                diagramPaths.append("shot.\(shot.name).diagram[\(i)]")
+            }
             let half = Breakdown.half(of: shot, width: width, height: height)
             let origin = [Double(half?.minX ?? 0), Double(half?.minY ?? 0)]
             groups[shot.name] = ["at": origin, "clock": ["start": shot.start]] as [String: Any]
@@ -463,6 +483,7 @@ public struct Breakdown: Equatable, Sendable {
         }
         if !shapes.isEmpty { values["shape"] = shapes }
         if !groups.isEmpty { values["group"] = groups }
+        if !diagrams.isEmpty { values["diagram"] = diagrams }
         values["shot"] = nil
     }
 
@@ -470,6 +491,12 @@ public struct Breakdown: Equatable, Sendable {
     func trued(shape t: Table, at index: Int) -> Table {
         guard index < shapePaths.count, shapePaths[index] != t.path else { return t }
         return Table(t.values, path: shapePaths[index], written: t.written)
+    }
+
+    /// A scene `diagram` entry's table at the place the file writes it, where a shot lifted it there.
+    func trued(diagram t: Table, at index: Int) -> Table {
+        guard index < diagramPaths.count, diagramPaths[index] != t.path else { return t }
+        return Table(t.values, path: diagramPaths[index], written: t.written)
     }
 
     /// Where the file writes the group the scene knows as `name`, where a shot lifted it; nil for any other.
@@ -617,6 +644,12 @@ public struct Breakdown: Equatable, Sendable {
             holds = true
             if shape.has("on") {
                 throw LivenError("\(shape.here("on")) stands a thing on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
+            }
+        }
+        for diagram in try s.tables("diagram") {
+            holds = true
+            if diagram.has("on") {
+                throw LivenError("\(diagram.here("on")) stands a thing on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
             }
         }
         if let groups = try s.table("group") {

@@ -1,0 +1,56 @@
+# Tug's golden `layers-suite.json` (tugdeck/crates/tuggraphics/tests/diagram-golden/), transcribed as a scene: every
+# `key`, `what` and `where` dropped, nothing else changed.
+size = [1080, 1920]
+
+[[diagram]]
+form = "layers"
+at = [540, 960]
+size = [960, 1500]
+title = "Five processes stand between a keystroke and Claude"
+
+[[diagram.layers]]
+name = "Tug.app"
+sub = "Swift macOS host"
+below = { via = "WKWebView", down = "native chords, menu actions", up = "window and focus requests" }
+cells = [
+  { name = "Windows and menus", sub = "AppKit" },
+  { name = "Updates", sub = "Sparkle appcast" },
+]
+
+[[diagram.layers]]
+name = "tugdeck"
+sub = "web frontend"
+below = { via = "WebSocket", down = "prompts, commands", up = "transcript and feed frames" }
+cells = [
+  { name = "Session card", sub = "prompt and transcript" },
+  { name = "Deck", sub = "slots, panes, motion" },
+  { name = "Themes", sub = "ten token files" },
+]
+
+[[diagram.layers]]
+name = "tugcast"
+sub = "WebSocket multiplexer"
+below = { via = "one bridge per session", down = "user messages", up = "protocol events" }
+cells = [
+  { name = "Feeds", sub = "attribution, reports" },
+  { name = "Ledgers", sub = "sessions, changes" },
+  { name = "Semantic index", sub = "on-device vectors" },
+]
+
+[[diagram.layers]]
+name = "tugcode"
+sub = "Claude Code bridge"
+below = { via = "stream-json over stdio", down = "input lines", up = "event lines" }
+cells = [
+  { name = "Spawn config", sub = "flags, plugin dir" },
+  { name = "Event mapping", sub = "wire to protocol" },
+]
+
+[[diagram.layers]]
+name = "claude"
+sub = "Claude Code"
+tone = "outside"
+cells = [
+  { name = "tugplug", sub = "skills and prompt docs" },
+  { name = "Hooks", sub = "call back into tugtool" },
+]

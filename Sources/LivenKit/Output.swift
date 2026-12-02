@@ -211,6 +211,12 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
     // The sound's frames appended so far. Sound is fed up to a time only while its input will take it, so neither
     // input waits on the other: the writer says when it wants more of each.
     var fed = 0
+    // A writer that has failed is never ready again, so every wait below asks first whether it is still writing.
+    func writing() throws {
+        guard writer.status == .writing else {
+            throw LivenError("cannot write \(url.path): the writer stopped (\(writer.error?.localizedDescription ?? "status \(writer.status.rawValue)"))")
+        }
+    }
     func feed(until t: Double) throws {
         guard let sound, let audio else { return }
         while fed < sound.frames, Double(fed) / Double(MovieSound.rate) < t, audio.isReadyForMoreMediaData {
@@ -249,6 +255,7 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             try feed(until: timebase.seconds(ofFrame: n + 1))
             while !input.isReadyForMoreMediaData {
+                try writing()
                 try feed(until: .infinity)
                 Thread.sleep(forTimeInterval: 0.005)
             }
@@ -265,6 +272,7 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
     input.markAsFinished()
     if let sound, let audio {
         while fed < sound.frames {
+            try writing()
             try feed(until: .infinity)
             if fed < sound.frames { Thread.sleep(forTimeInterval: 0.005) }
         }

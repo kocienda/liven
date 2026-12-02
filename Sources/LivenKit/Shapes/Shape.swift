@@ -184,6 +184,12 @@ private func wordLine(_ string: String, font: NSFont, color: NSColor, kern: Doub
     return (line, kern != 0 && !string.isEmpty ? tw - kern : tw)
 }
 
+/// The width of the line `drawWord` draws, the width it is centered and aligned by: what a layout fits text with, so a
+/// fitted line is exactly as wide as drawn.
+func wordWidth(_ string: String, font: NSFont, kern: Double = 0) -> Double {
+    wordLine(string, font: font, color: .white, kern: kern).width
+}
+
 /// The x a line `tw` wide starts at.
 private func wordStart(_ tw: Double, left: Double, right: Double, align: WordAlign) -> Double {
     switch align {

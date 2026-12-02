@@ -98,3 +98,27 @@ type = 19
 [[label.size]]
 height = 96
 type = 10
+
+# The paints a diagram or a chart is drawn in: every box a cut piece of hide outlined in the line (`manner.md`, rule
+# 1, every edge is a cut), bands and arrows with the light edge on their outer outline only (rule 2), and an arrow a
+# tube, the line with a cream core down it. No shadow: the look's is clear.
+[pen]
+band = "hide"
+cell = "cream"
+chip = "cream"
+name = "line"
+sub = "walnut"
+text = "line"
+cell_sub = "walnut"
+rule = "line"
+connector = "line"
+core = "cream"             # a tube down each arrow
+outline = "line"           # every edge is a cut (rule 1)
+edge = true                # the light edge on an outer outline (rule 2)
+shadow = false
+good = "leaf"
+bad = "barn"
+caution = "sun"
+outside = "edge"
+accent = "cobalt"
+series = ["cobalt", "barn", "sun", "leaf", "peony", "walnut", "cream", "hide"]

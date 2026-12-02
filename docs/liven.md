@@ -240,6 +240,7 @@ twin       the name of the style's other half, which the app switches to (option
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 [drawing]  height, line, detail, fine, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line, a fine line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
 [label]    case, tracking, color, second, least, [[label.size]]: how a member's name is drawn under a sprite that asks for it ("Style folders")
+[pen]      band, cell, chip, name, sub, text, cell_sub, rule, connector, core, outline, edge, shadow, good, bad, caution, outside, accent, series: how a diagram is drawn ("Diagrams")
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
@@ -324,6 +325,41 @@ group or sprite it is in and its place there, so a shape added elsewhere in
 the file leaves it as it was. It is one value of the look, stated at `height` and scaled as a line
 is, so a row takes none. `tooled` sets 3; every other
 built-in look sets 0, which is none.
+
+`[pen]` says how a diagram is drawn in the look ("Diagrams", under "A
+scene"): which role each of its parts is painted in, and whether its boxes
+are outlined, cast the light edge or cast the shadow. Each color is a
+palette role or a `#rrggbb`, and `liven check` refuses a role the style
+lacks, an unknown key and a `series` that is not eight roles. These are
+`tug`'s, the values a style without a `[pen]` of its own draws in:
+
+```toml
+[pen]
+band = "#24272d"          # a layer's band
+cell = "white"            # a cell on it
+chip = "white"            # the chip a crossing's label sits on
+name = "white"            # a band's name, the title and a label beside an arrow
+sub = "gray"              # a band's second line
+text = "ink"              # a cell's name and a chip's label
+cell_sub = "#5b616b"      # a cell's second line
+rule = "#3a3f47"          # the rule between a band's name and its cells; "none" draws none
+connector = "gray"        # a crossing's arrows
+# core = "cream"          # a narrower line down each arrow, a tube; absent by default
+# outline = "line"        # boxes stroked in this role, at the `[drawing]` line for their height; absent by default
+edge = false              # bands and arrows cast the light edge
+shadow = false            # boxes and arrows cast the style's shadow; type never does
+good = "green"            # the tones
+bad = "red"
+caution = "amber"
+outside = "#3a3f47"       # a layer outside the system
+accent = "blue"
+series = ["blue", "amber", "green", "pink", "teal", "violet", "orange", "red"]
+```
+
+`neomod` draws its boards in `hood` on `plate` faceplates with no line and
+one hard shadow straight down, and a layer outside the system on `navy`;
+`tooled` draws on `hide` with every box cut in `line`, its arrows as tubes
+and the light edge on its bands and arrows.
 
 A scene overrides its style under `[style]`, key by key, and those overrides
 win over whatever style is named, on the command line too. A gradient is the
@@ -3801,6 +3837,84 @@ shadow = false
 at = [25, 27.5]
 size = [30, 15]
 ```
+
+### Diagrams
+
+A `[[diagram]]` is a figure of how something is built, written as names and
+order alone: Liven lays it out inside its box and draws it in the look, with
+no coordinates in the file. Its `form` names what kind of figure it is;
+Liven draws `layers` today, the strata a request passes down and what
+crosses each boundary. `flow`, `sequence`, `stack`, `states` and `tree` are
+the other forms a diagram names, and each is refused as not drawn yet.
+
+```toml
+[[diagram]]
+id = "save"                # its name; `diagram-<k>` when left out
+form = "layers"
+at = [540, 960]            # the box's center, as a group's `at`; or `on`
+size = [960, 1500]         # the box it is laid out in
+title = "A keystroke passes through three layers before it is saved"
+
+[[diagram.layers]]         # top to bottom
+name = "Editor"            # one line, cut with … where it does not fit
+sub = "the browser"        # up to two lines
+below = { via = "HTTP", down = "a JSON patch", up = "the new revision" }
+cells = [ { name = "Keymap", sub = "binds the chord" }, { name = "Buffer" } ]
+
+[[diagram.layers]]
+name = "Server"
+below = "one transaction"  # one two-headed arrow with this label on a chip
+cells = [ { name = "Save handler" }, { name = "save_revision", mono = true } ]
+
+[[diagram.layers]]
+name = "Storage"
+tone = "outside"           # a layer beyond the system the figure explains
+cells = [ { name = "documents", mono = true } ]
+```
+
+A layer is a band across the box with its name and `sub` at its left and its
+`cells` beside them, sharing the rest of its width. `below` is what crosses
+into the next layer: a string is one arrow each way with that label, and a
+table says what goes `down`, what comes back `up` and the channel between
+them (`via`, set in the code face); either may stand alone. `mono = true`
+sets a cell's name in the code face. The last layer takes no `below`.
+
+Everything follows the box. The type, the gaps and the arrows are all one
+measure, the largest that lets every name fit across the box and the whole
+stack fit down it, held between 2.2% and 5% of the frame's shorter side; the
+stack stands centered in the box. A `sub` or a crossing's label wraps to two
+lines and the second is cut with … where it runs on. At the least type a
+name too wide is cut with …, and a stack too tall for its box runs past it;
+both are noted.
+
+The entry's other keys are a group's: `at` or `on`, `scale`, `tilt`,
+`opacity`, `in`, `enter`, `leave`, `accent`, `clock` and the rest, so a
+diagram flies in, fades and is placed as a group is. It takes no `each`,
+`frame`, `physics` or `behave`, since it is laid out once, and no `=`
+formula anywhere. It is refused with no `form`, a form Liven does not draw,
+no `size` or one not two numbers above 0, no layers, a layer with no name or
+no cells, a cell with no name, and an `id` with a dot or one already a name.
+An unknown key, a `tone` other than `outside`, a `mono` that is not true or
+false, a `below` table naming none of its keys and a `below` on the last
+layer are noted and left out; over six layers or four cells in a layer is
+noted and drawn. `liven check` prints a diagram as one line, its form and
+how many parts it drew, and its notes under their own heading.
+
+A diagram draws beneath the scene's own shapes, in the file's order among
+diagrams, and its parts are named so a thing can stand `on` one: the group
+is `<id>`, its title `<id>/title`, layer `n` the group `<id>/layer-<n>`
+with its `band`, `rule`, `name` and `sub-<j>`, and cell `c`
+`<id>/layer-<n>/cell-<c>` with its `name` and `sub-<j>`, so
+`on = "save/layer-2/cell-1"` stands a thing at the middle of that cell. A
+crossing's parts are under `<id>/layer-<n>/below/`: `arrow`, `head-down`,
+`head-up`, `chip` and `label-<j>` for a string, and `down`, `up`, their
+`-head` and `-label-<j>`, `via-chip` and `via` for a table. No part is
+written by the file, so none is edited in the app: the entry is.
+
+In a breakdown, a diagram is written in a shot as `[[shot.<name>.diagram]]`,
+known as `<shot>/<id>` and in the shot's group, as a shot's shape is; one
+outside every shot, in a camera or footage shot, or standing `on` an anchor
+is refused. `Examples/layers.liven` is a diagram in each look.
 
 ### A choreography
 

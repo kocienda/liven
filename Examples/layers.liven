@@ -1,0 +1,58 @@
+# layers — a diagram written as names and order alone: the layers a keystroke passes down before it is saved, laid
+# out by Liven inside its box and drawn in the look the scene names. It shows a crossing written as one string, one
+# written as what goes each way and the channel between, a layer outside the system and a cell in the code face; the
+# package's tests read it in every built-in look.
+#
+#     liven still Examples/layers.liven --out /tmp/layers.png
+#     liven still Examples/layers.liven --out /tmp/layers-tooled.png --style tooled
+
+size = [1080, 1920]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[[diagram]]
+id = "save"
+form = "layers"
+at = [540, 960]
+size = [960, 1500]
+title = "A keystroke passes through four layers before it is saved"
+
+[[diagram.layers]]
+name = "Editor"
+sub = "the browser"
+below = { via = "HTTP", down = "a JSON patch", up = "the new revision" }
+cells = [
+  { name = "Keymap", sub = "binds the chord" },
+  { name = "Buffer", sub = "the open text" },
+]
+
+[[diagram.layers]]
+name = "Server"
+sub = "the API"
+below = "one transaction"
+cells = [
+  { name = "Save handler", sub = "applies the patch" },
+  { name = "Auth", sub = "checks the session" },
+]
+
+[[diagram.layers]]
+name = "Store"
+sub = "documents"
+below = "SQL"
+cells = [
+  { name = "save_revision", mono = true },
+  { name = "Index" },
+  { name = "History" },
+]
+
+[[diagram.layers]]
+name = "Storage"
+sub = "managed SQLite"
+tone = "outside"
+cells = [
+  { name = "documents", mono = true },
+  { name = "revisions", mono = true },
+]

@@ -215,10 +215,14 @@ extension CastMembers {
         if let b = blocks.indices.first(where: { !done.contains($0) }) {
             throw LivenError("`\(blocks[b].path)` is drawn in `\(targets[b]!)`, a slot of a member it holds itself")
         }
+        let taken = out.takenShapes, diagram = out.diagramShapes
         out.shapes = order.map { out.shapes[$0] }
         out.indices = order.map { out.indices[$0] }
         out.copies = order.map { out.copies[$0] }
         out.forms = order.map { out.forms[$0] }
+        // The sets that name places among the shapes name the same shapes in their new places.
+        out.takenShapes = Set(order.indices.filter { taken.contains(order[$0]) })
+        out.diagramShapes = Set(order.indices.filter { diagram.contains(order[$0]) })
     }
 
     /// One use's poses: pictures of its member by name, which a scene's `[[go]] use` takes the use to.

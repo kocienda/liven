@@ -44,7 +44,8 @@ final class StyleTextTests: XCTestCase {
             XCTAssertEqual(back.font, style.font)
             XCTAssertEqual(back.drawing, style.drawing, name)
             XCTAssertEqual(back.label, style.label, name)
-            for header in ["[ground]", "[palette]", "[shadow]", "[motion]", "[type]", "[drawing]", "[[drawing.size]]", "[label]", "[[label.size]]"] { XCTAssertTrue(text.contains(header + "\n"), header) }
+            XCTAssertEqual(back.pen, style.pen, name)
+            for header in ["[ground]", "[palette]", "[shadow]", "[motion]", "[type]", "[drawing]", "[[drawing.size]]", "[label]", "[[label.size]]", "[pen]"] { XCTAssertTrue(text.contains(header + "\n"), header) }
         }
         let tug = try Style.load(name: "tug", dir: nil, overrides: [:]).toml
         XCTAssertTrue(tug.hasPrefix("name = \"tug\"\n\n[ground]\ncolor = \"#16181c\"\n"))
@@ -52,8 +53,10 @@ final class StyleTextTests: XCTestCase {
         XCTAssertTrue(tug.contains("\n[shadow]\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
         XCTAssertTrue(tug.contains("\n[type]\nfont = \"IBMPlexSans-Bold\"\n\n[drawing]\nheight = 240.0\nline = 6.0\ndetail = 4.0\nfine = 3.0\nedge = 4.0\nedge_offset = [3.0, 3.5]\nedge_tone = 1.0\n"))
         XCTAssertTrue(tug.contains("\n[[drawing.size]]\nheight = 24.0\nline = 1.0\nedge = 0.75\nedge_offset = [0.5, 0.75]\nedge_tone = 0.6\n\n[label]\n"))
-        // The label's table follows the drawing's rows, every key written.
-        XCTAssertTrue(tug.hasSuffix("\n[label]\ncase = \"upper\"\ntracking = 180.0\ncolor = \"letter\"\nleast = 96.0\n\n[[label.size]]\nheight = 240.0\ntype = 19.0\n\n[[label.size]]\nheight = 96.0\ntype = 10.0\n"))
+        // The label's table follows the drawing's rows, every key written, and the pen's follows it, every key written
+        // and a color it lacks written `none`.
+        XCTAssertTrue(tug.contains("\n[label]\ncase = \"upper\"\ntracking = 180.0\ncolor = \"letter\"\nleast = 96.0\n\n[[label.size]]\nheight = 240.0\ntype = 19.0\n\n[[label.size]]\nheight = 96.0\ntype = 10.0\n\n[pen]\n"))
+        XCTAssertTrue(tug.hasSuffix("\n[pen]\nband = \"#24272d\"\ncell = \"white\"\nchip = \"white\"\nname = \"white\"\nsub = \"gray\"\ntext = \"ink\"\ncell_sub = \"#5b616b\"\nrule = \"#3a3f47\"\nconnector = \"gray\"\ncore = \"none\"\noutline = \"none\"\nedge = false\nshadow = false\ngood = \"green\"\nbad = \"red\"\ncaution = \"amber\"\noutside = \"#3a3f47\"\naccent = \"blue\"\nseries = [\"blue\", \"amber\", \"green\", \"pink\", \"teal\", \"violet\", \"orange\", \"red\"]\n"))
         // A style's own drawing reads back as it was written, a row's left-out values left out.
         let own = try Style(Table(try TOML.parse("[drawing]\nline = 8\n[[drawing.size]]\nheight = 100\nline = 5\n"), path: "style"))
         XCTAssertEqual(try Style(Table(try TOML.parse(own.toml), path: "style")).drawing, own.drawing)

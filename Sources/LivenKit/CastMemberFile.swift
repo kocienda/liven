@@ -327,6 +327,14 @@ enum CastMembers {
         var taken: Set<String> = []
         /// The places among `shapes` of everything a take carried, which has no address in the scene.
         var takenShapes: Set<Int> = []
+        /// For each diagram's group, its form, by the group's name.
+        var diagramGroups: [String: String] = [:]
+        /// The groups a diagram's form made, one a layer, which no file writes.
+        var diagramParts: Set<String> = []
+        /// The places among `shapes` of the parts a diagram's form laid out, which have no address in the scene.
+        var diagramShapes: Set<Int> = []
+        /// What each diagram left out, cut or drew past its budget: one line each for `liven check`'s note.
+        var diagramNotes: [String] = []
     }
 
     /// `beats` are the scene's, which a cast member's formulas may name whether or not the scene itself uses Bingo.
@@ -335,7 +343,11 @@ enum CastMembers {
     ///
     /// `groups` are the scene's own groups by name, as written: a use inside one that is scaled is drawn that much
     /// smaller or larger, which counts toward the height that chooses its form.
-    static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:]) throws -> Expanded {
+    ///
+    /// `diagrams` are the scene's `[[diagram]]` entries, whose parts are put at the head of the shapes, beneath
+    /// everything the scene writes.
+    static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:],
+                       diagrams: [Table] = []) throws -> Expanded {
         let sceneBeats = beats
         var out = Expanded()
         var shapes = shapes
@@ -346,11 +358,21 @@ enum CastMembers {
             (shapes, copies, takenFrom) = try unfoldTakes(shapes, copies: copies, into: &out, env: env)
             out.takenShapes = Set(takenFrom.indices.filter { takenFrom[$0] != nil })
         }
+        var fromDiagram: [Bool] = shapes.map { _ in false }
+        if !diagrams.isEmpty {
+            let drawn = try Diagrams.unfold(diagrams, into: &out, env: env)
+            shapes = drawn + shapes
+            copies = drawn.map { _ in nil } + copies
+            takenFrom = drawn.map { _ in nil } + takenFrom
+            fromDiagram = drawn.map { _ in true } + fromDiagram
+            out.takenShapes = Set(takenFrom.indices.filter { takenFrom[$0] != nil })
+        }
         guard shapes.contains(where: { $0.has("cast-member") }) else {
             out.shapes = shapes
             out.indices = takenFrom
             out.forms = shapes.map { _ in nil }
             out.copies = copies
+            out.diagramShapes = Set(fromDiagram.indices.filter { fromDiagram[$0] })
             return out
         }
         out.takenShapes = []
@@ -367,6 +389,7 @@ enum CastMembers {
         for (u, use) in shapes.enumerated() {
             guard let name = try use.string("cast-member") else {
                 if takenFrom[u] != nil { out.takenShapes.insert(out.shapes.count) }
+                if fromDiagram[u] { out.diagramShapes.insert(out.shapes.count) }
                 blocks.append(Block(items: [.entry(out.shapes.count)], within: try use.string("in"), path: use.path))
                 out.shapes.append(use)
                 out.indices.append(takenFrom[u])

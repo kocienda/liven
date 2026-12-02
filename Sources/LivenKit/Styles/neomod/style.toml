@@ -112,3 +112,24 @@ type = 19
 [[label.size]]
 height = 96
 type = 10
+
+# The paints a diagram or a chart is drawn in: each part an enamel plate of the palette casting the one hard shadow
+# straight down (`manner.md`, "One ground and its shadow"), and no line anywhere, so no rule between a band's label and
+# its cells and no box outlined (rule 3, "No line"). A crossing's arrow is a solid cream bar, a part like any other.
+[pen]
+band = "hood"              # a navy board a layer stands on
+cell = "plate"             # a putty faceplate on it
+chip = "cream"
+name = "letter"            # engraved white, as a nameplate's
+sub = "steel"
+text = "black"
+cell_sub = "steel-shade"
+rule = "none"              # no line (rule 3)
+connector = "cream"        # a solid enamel bar, not a drawn line (rule 3)
+shadow = true              # one hard shadow straight down
+good = "green"
+bad = "red"
+caution = "amber"
+outside = "navy"           # the second dark navy: what lies outside is a board apart (`panel` is never painted with)
+accent = "orange"          # a cap's color, the one part that stands out (rule 4)
+series = ["orange", "turquoise", "gold", "rose", "green", "blue", "red", "brass"]

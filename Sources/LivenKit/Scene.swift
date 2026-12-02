@@ -236,6 +236,12 @@ public final class Scene: Drawing {
     /// The names `liven check` notes as saying nothing: a shape the scene file writes that has an act but no `id`,
     /// and an `id` or group name of one or two characters. A note, never a refusal: the scene draws as it is.
     let namingNotes: [String]
+    /// What each diagram left out, cut or drew past its budget: a note, never a refusal; the scene draws as it is.
+    let diagramNotes: [String]
+    /// Each diagram by its group's name, with its form and the count of the parts it laid out, for `liven check`.
+    let diagrams: [(id: String, form: String, parts: Int)]
+    /// The groups and actors a diagram made, by name, which `liven check` lists as their diagram's one line.
+    let diagramThings: Set<String>
     /// What `liven check` notes of the style's face when no `fonts/` folder, the built-in faces nor the Mac has it:
     /// the type set in it is drawn in the built-in Plex Sans Bold. A note, never a refusal; a `text` shape's own
     /// `font` is refused instead.
@@ -422,7 +428,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "breakdown", "shot"])
+        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "breakdown", "shot", "diagram"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -775,7 +781,7 @@ public final class Scene: Drawing {
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
         let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.breakdown?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
-        let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats)
+        let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.breakdown?.trued(diagram: $1, at: $0) ?? $1 })
 
         // The groups, in name order (those written under `[group]` and those the cast members' uses made), and then
         // which is in which.
@@ -828,7 +834,12 @@ public final class Scene: Drawing {
                 // A part of a cast member is the cast member file's: written nowhere in the scene, and drawn alone, its own table.
                 let rig = expanded.rigs[name]
                 let address: SceneFile.Address?
-                if expanded.takes[name] != nil {
+                if expanded.diagramGroups[name] != nil {
+                    // A diagram is its entry, and edited there; what its form lays out is written nowhere.
+                    address = env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
+                } else if expanded.diagramParts.contains(name) {
+                    address = nil
+                } else if expanded.takes[name] != nil {
                     // A take is its entry, and edited there; what it takes is the referred file's.
                     address = env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 } else if expanded.taken.contains(name) {
@@ -839,7 +850,7 @@ public final class Scene: Drawing {
                     let lifted = try env.breakdown?.path(ofGroup: writtenName).map { try SceneFile.Address(parsing: $0) }
                     address = expanded.castMembers[name] == nil ? lifted ?? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 }
-                let fromTake = expanded.takes[name] != nil || expanded.taken.contains(name)
+                let fromTake = expanded.takes[name] != nil || expanded.taken.contains(name) || expanded.diagramGroups[name] != nil || expanded.diagramParts.contains(name)
                 let label = expanded.castMembers[name] == nil && rig == nil && !fromTake ? env.breakdown?.path(ofGroup: writtenName) ?? "group.\(writtenName)" : g.path
                 groupRest.append(Rest(table: g, label: label, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1], copy: read?.groupCopies[name] ?? expanded.groupCopies[name]))
                 groupNames.append(name)
@@ -947,13 +958,17 @@ public final class Scene: Drawing {
             // alone, the cast member file is the file, and each has its own entry's address there: in its form's table,
             // for a shape of one of the cast member's smaller forms.
             let address: SceneFile.Address?
-            if !ofCastMember(n, parent: parent) {
+            if expanded.diagramShapes.contains(n) {
+                // A part a diagram's form laid out is written nowhere: its diagram's entry is.
+                address = nil
+            } else if !ofCastMember(n, parent: parent) {
                 address = try SceneFile.Address(parsing: raw.path)
             } else {
                 let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
                 address = env.alone == nil || expanded.takenShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
             }
-            shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n]))
+            let label = expanded.diagramShapes.contains(n) ? raw.path : "shape[\(n)]"
+            shapeRest.append(Rest(table: s, label: label, kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n]))
         }
 
         // The anchors: each resolved once, at rest, on first need, so a target may come later in the file and may
@@ -1217,6 +1232,15 @@ public final class Scene: Drawing {
         self.goNotes = states.notes
         self.rigNotes = states.rigNotes + expanded.notes
         self.namingNotes = namingNotes
+        self.diagramNotes = expanded.diagramNotes
+        self.diagramThings = Set(expanded.diagramGroups.keys).union(expanded.diagramParts)
+            .union(expanded.diagramShapes.map { "\(shapeRest[$0].kind) \($0 + 1)" })
+        self.diagrams = expanded.diagramGroups.keys.sorted().map { id in
+            (id: id, form: expanded.diagramGroups[id]!, parts: expanded.diagramShapes.filter { n in
+                let group = shapeRest[n].parent.map { groupNames[$0] }
+                return group == id || group?.hasPrefix(id + "/layer-") == true
+            }.count)
+        }
         let face = env.style.font
         fontNote = env.fontCatalog.styleFont(env.style, 12) != nil ? nil
             : "note: no font `\(face)`, the style's, in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the scene draws as it is)"
@@ -2655,11 +2679,15 @@ public final class Scene: Drawing {
             if !framed.isEmpty { acts.append("in each frame: " + framed.joined(separator: ", ")) }
             return acts.joined(separator: ", ")
         }
-        for g in groups {
+        for d in diagrams {
+            let acts = groups.first { $0.name == d.id }.map(acts) ?? ""
+            out.append("  diagram \(d.id) (\(d.form), \(d.parts) parts): \(acts)")
+        }
+        for g in groups where !diagramThings.contains(g.name) {
             let notes = [g.castMember.map { "sprite of \($0)" }, g.rig.map { "\($0.isSlot ? "slot" : "part") \($0.name) of \($0.castMember)" }, g.parent.map { "in \(groups[$0].name)" }, g.clock?.summary, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
             out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
         }
-        for a in actors {
+        for a in actors where !diagramThings.contains(a.name) {
             let notes = [a.parent.map { "in \(groups[$0].name)" }, a.copy.map { "copy \($0.index + 1) of \($0.count)" }, a.hide ? "hide" : nil, a.lock ? "lock" : nil].compactMap { $0 }
             out.append("  \(a.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(a))")
         }
@@ -2679,6 +2707,10 @@ public final class Scene: Drawing {
         if !namingNotes.isEmpty {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")
             out += namingNotes.map { "  " + $0 }
+        }
+        if !diagramNotes.isEmpty {
+            out.append("note: diagrams drawn with something left out, cut or over their budget (the scene draws as it is):")
+            out += diagramNotes.map { "  " + $0 }
         }
         if let notes = storyboard?.notes, !notes.isEmpty {
             out.append("note: boards whose `board` names no marker inside their shot, each drawn at the frame Liven chooses (the scene draws as it is):")
