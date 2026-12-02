@@ -33,6 +33,8 @@ public struct ShotList: Equatable, Sendable, Codable {
         public var kind: String
         public var name: String
         public var note: String?
+        /// The name of the scene it is in; nil where the breakdown has no scenes or the shot comes before the first.
+        public var scene: String?
         /// Its movie's file name; nil for a camera or a footage shot, a shot left out, or an export that writes no
         /// movies.
         public var movie: String?
@@ -76,6 +78,17 @@ public struct ShotList: Equatable, Sendable, Codable {
     public var video: Time
     public var animatic: Time
     public var rows: [Row]
+    /// The breakdown's scenes in shot order, each with the numbers of its first and last shot; nil where it has none,
+    /// so a list with no scenes writes the bytes it always did.
+    public var scenes: [Scene]?
+
+    /// A scene of the breakdown, as an editor's bin: its name, its note and the shots it runs over.
+    public struct Scene: Equatable, Sendable, Codable {
+        public var name: String
+        public var note: String?
+        public var first: Int
+        public var last: Int
+    }
 
     /// A slate's frames at `fps`: a second, rounded to whole frames. The one count the list and the animatic share.
     public static func slateFrames(fps: Double) -> Int { max(1, Int(fps.rounded())) }
@@ -120,9 +133,14 @@ public struct ShotList: Equatable, Sendable, Codable {
                 Window(x: Double(b.minX), y: Double(b.minY), width: Double(b.width), height: Double(b.height),
                        corner: shot.pip?.corner.rawValue ?? "", form: shot.pip?.window.rawValue ?? "")
             }
-            return Row(number: shot.number, kind: shot.kind.rawValue, name: shot.name, note: shot.note, movie: movie,
+            return Row(number: shot.number, kind: shot.kind.rawValue, name: shot.name, note: shot.note,
+                       scene: shot.scene.map { breakdown.scenes[$0].name }, movie: movie,
                        omitted: omission?.why, video: stretch(r.lowerBound), animatic: stretch(r.lowerBound + slateFrames * (i + 1)),
                        slate: Time(r.lowerBound + slateFrames * i, fps: fps, nominal: nominal), lines: lines, window: window)
+        }
+        scenes = breakdown.scenes.isEmpty ? nil : breakdown.scenes.map { s in
+            Scene(name: s.name, note: s.note, first: breakdown.shots[s.shots.lowerBound].number,
+                  last: breakdown.shots[s.shots.upperBound - 1].number)
         }
     }
 
@@ -149,16 +167,28 @@ public struct ShotList: Equatable, Sendable, Codable {
             out.append("**The times are estimated from a speaking rate, not heard in a take.** They move when a take is transcribed.")
         }
         out.append("")
-        out.append("| # | Kind | Name | Movie | In | Out | Length | Animatic in | Animatic out |")
-        out.append("|---|---|---|---|---|---|---|---|---|")
+        if let scenes {
+            out.append("\(scenes.count) scene\(scenes.count == 1 ? "" : "s"):")
+            out.append("")
+            for s in scenes {
+                let shots = s.first == s.last ? "shot \(s.first)" : "shots \(s.first)–\(s.last)"
+                out.append("- **\(s.name)**, \(shots)" + (s.note.map { ": \($0)" } ?? ""))
+            }
+            out.append("")
+        }
+        let scened = scenes != nil
+        out.append("| # |" + (scened ? " Scene |" : "") + " Kind | Name | Movie | In | Out | Length | Animatic in | Animatic out |")
+        out.append("|---|" + (scened ? "---|" : "") + "---|---|---|---|---|---|---|---|")
         for row in rows {
             let movie = row.movie.map { "`\($0)`" } ?? "—"
-            out.append("| \(row.number) | \(row.kind) | \(row.name) | \(movie) | \(row.video.in.timecode) | \(row.video.out.timecode) | \(row.video.length.timecode) | \(row.animatic.in.timecode) | \(row.animatic.out.timecode) |")
+            let scene = scened ? " \(row.scene ?? "—") |" : ""
+            out.append("| \(row.number) |\(scene) \(row.kind) | \(row.name) | \(movie) | \(row.video.in.timecode) | \(row.video.out.timecode) | \(row.video.length.timecode) | \(row.animatic.in.timecode) | \(row.animatic.out.timecode) |")
         }
         for row in rows {
             out.append("")
             out.append("## \(row.number) · \(row.name) (\(row.kind))")
             out.append("")
+            if let scene = row.scene { out.append("Scene: \(scene)"); out.append("") }
             if let note = row.note { out.append(note); out.append("") }
             if let movie = row.movie {
                 out.append("Movie: `\(movie)`")

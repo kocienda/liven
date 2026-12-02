@@ -133,6 +133,25 @@ public enum StoryboardListing {
         }
     }
 
+    /// The grid's sections: each scene's boards under its head, and the boards before the first scene under none; one
+    /// section of every board where the breakdown has no scenes.
+    public static func sections(of storyboard: Storyboard) -> [Storyboard.Section] {
+        storyboard.sections.isEmpty ? [Storyboard.Section(name: nil, note: nil, boards: storyboard.boards.indices)] : storyboard.sections
+    }
+
+    /// A board's place in the grid, its section and its place in the section, from its place among all the boards.
+    public static func place(of board: Int, in sections: [Storyboard.Section]) -> (section: Int, item: Int)? {
+        guard let s = sections.firstIndex(where: { $0.boards.contains(board) }) else { return nil }
+        return (s, board - sections[s].boards.lowerBound)
+    }
+
+    /// A board's place among all the boards from its place in the grid; an item past a section's last, as a drop's gap
+    /// at a section's end is, counts on from its section's first board.
+    public static func board(section: Int, item: Int, in sections: [Storyboard.Section]) -> Int? {
+        guard sections.indices.contains(section) else { return nil }
+        return sections[section].boards.lowerBound + item
+    }
+
     /// The boards of a storyboard, in the shots' order, each with its stage from the breakdown's shot.
     public static func boards(of storyboard: Storyboard, breakdown: Breakdown) -> [Board] {
         let shots = Dictionary(breakdown.shots.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })

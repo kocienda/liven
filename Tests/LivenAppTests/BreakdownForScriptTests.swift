@@ -52,6 +52,28 @@ final class BreakdownForScriptTests: XCTestCase {
         XCTAssertTrue(voiced.contains("This video's own line, which comes before the house rules: Mostly numbers."))
     }
 
+    /// A script with headings has each heading proposed as a scene opening on the first shot under it, and the
+    /// answer lists the scenes with the shots; a script with none asks for no scenes.
+    func testTheScriptsHeadingsAreProposedAsScenes() {
+        let headed = CastForScript.Script(text: "# The hook\nOne hundred hours.\n\n## The proof\nForty shots.\n", source: .narration("talk.md"))
+        let told = BreakdownForScript.prompt(script: headed, shoot: .camera)
+        XCTAssertTrue(told.contains("The script's headings open its scenes: write one `[scene.<name>]` a heading"), told)
+        XCTAssertTrue(told.contains("with `from` the first shot under the heading and a `note` that is the heading's words"), told)
+        XCTAssertTrue(told.contains("The headings, in order: “The hook”, “The proof”."), told)
+        XCTAssertTrue(told.contains("answer with one line a scene, its name and note, before its first shot's line, and one line a shot"), told)
+        let plain = BreakdownForScript.prompt(script: script, shoot: .camera)
+        XCTAssertFalse(plain.contains("scene"), plain)
+    }
+
+    /// Proposing again lists the breakdown's scenes with their shots and keeps them.
+    func testProposingAgainListsTheScenesAndKeepsThem() throws {
+        let (_, rows, breakdown) = try example()
+        let told = BreakdownForScript.prompt(script: script, shoot: breakdown.shoot, rows: rows, scenes: BreakdownList.scenes(of: breakdown))
+        XCTAssertTrue(told.contains("Its scenes, each running from its `from` shot to the shot before the next scene's:\n\n- `opening`, shots 1–2: The title, then hello\n- `story`, shots 3–4: The numbers and a thought\n- `wrap`, shots 5–6: Back to camera and the end card"), told)
+        XCTAssertTrue(told.contains("Keep every scene as it stands, its name and note unchanged; where the shot a scene opens on is replaced, set its `from` to the shot that opens it now."), told)
+        XCTAssertTrue(told.contains("answer with one line a scene"), told)
+    }
+
     /// Proposing again lists every shot as it stands and says to keep them.
     func testProposingAgainListsEveryShotAndKeepsThem() throws {
         let (_, rows, breakdown) = try example()

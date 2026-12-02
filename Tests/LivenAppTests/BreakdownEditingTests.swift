@@ -236,8 +236,11 @@ final class BreakdownEditingTests: XCTestCase {
         XCTAssertEqual(changed.value(at: "shot.figures.shape[2].frame.opacity") as? String, "=shot_length('figures') * 0 + 1")
         XCTAssertEqual(after.shots.map(\.name), ["open", "hello", "figures", "quiet", "back", "close"])
         XCTAssertTrue(after.shots[2].holds)
+        XCTAssertEqual(changed.value(at: "scene.story.from") as? String, "figures", "the scene it opens still opens on it")
+        XCTAssertEqual(after.scenes.map(\.shots), [0..<2, 2..<4, 4..<6])
 
         XCTAssertEqual(message(BreakdownEditing.rename("figures", to: "quiet", in: try file)), "There is a shot named `quiet` already")
+        XCTAssertEqual(message(BreakdownEditing.rename("figures", to: "wrap", in: try file)), "There is a scene named `wrap`, and a shot is named apart from the scenes")
         XCTAssertEqual(message(BreakdownEditing.rename("figures", to: "cut", in: try file)), "`cut` is a shot's end inside it: name the shot otherwise")
         XCTAssertEqual(message(BreakdownEditing.rename("figures", to: "forty", in: try file)),
                        "There is a marker named `forty` already, and a shot's start is a marker of its name")
@@ -320,6 +323,8 @@ final class BreakdownEditingTests: XCTestCase {
         XCTAssertEqual(changed.keys(at: "shot"), ["open", "hello", "quiet", "back", "close"])
         XCTAssertFalse(changed.text.contains("shot.numbers"))
         XCTAssertEqual(after.shots[1].end, before.shots[3].start, accuracy: 1e-9)
+        XCTAssertEqual(changed.value(at: "scene.story.from") as? String, "quiet", "its scene opens on the next shot")
+        XCTAssertEqual(after.scenes.map(\.shots), [0..<2, 2..<3, 3..<5])
 
         // The first: `hello` is first now and starts at 0, so its cue goes.
         let (first, then, _) = try made(try BreakdownEditing.remove(["open"], in: try file).get())
@@ -329,12 +334,17 @@ final class BreakdownEditingTests: XCTestCase {
         XCTAssertEqual(then.shots[0].start, 0)
         XCTAssertFalse(then.shots[0].cued)
         XCTAssertEqual(then.gaps.count, 1, "the title's time went with it")
+        XCTAssertEqual(first.value(at: "scene.opening.from") as? String, "hello")
 
         // Several at once are one step.
         let (two, last, both) = try made(try BreakdownEditing.remove(["quiet", "back"], in: try file).get())
         XCTAssertEqual(both.name, "Remove Shots")
         XCTAssertEqual(two.keys(at: "shot"), ["hello", "close"])
         XCTAssertEqual(last.shots.count, 2)
+        // `story` had only `quiet` left, so it goes; `wrap` opened on `back` and opens on `close` now.
+        XCTAssertEqual(last.scenes.map(\.name), ["opening", "wrap"])
+        XCTAssertEqual(two.value(at: "scene.wrap.from") as? String, "close")
+        XCTAssertNil(two.value(at: "scene.story"))
         XCTAssertEqual(message(BreakdownEditing.remove(["nowhere"], in: try file)), "The file has no shot `nowhere`")
     }
 

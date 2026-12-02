@@ -47,11 +47,14 @@ final class MentionCompletionTests: XCTestCase {
         XCTAssertFalse(cast.knows("no-such-member"))
     }
 
-    func testTheSectionsAreCastScriptAndShots() throws {
+    func testTheSectionsAreCastScriptScenesAndShots() throws {
         let completion = try completion()
         XCTAssertEqual(completion.trigger, "#")
-        XCTAssertEqual(completion.sections, ["Cast", "Script", "Shots"])
-        XCTAssertEqual(sections(completion.items()), ["Cast", "Script", "Shots"])
+        XCTAssertEqual(completion.sections, ["Cast", "Script", "Scenes", "Shots"])
+        XCTAssertEqual(sections(completion.items()), ["Cast", "Script", "Scenes", "Shots"])
+        let scene = try XCTUnwrap(completion.items().first { $0.name == "story" })
+        XCTAssertEqual(scene.section, "Scenes")
+        XCTAssertEqual(scene.detail, "scene · shots 3–4 · The numbers and a thought")
         let member = try XCTUnwrap(completion.items().first { $0.name == "hello" && $0.section == "Cast" })
         XCTAssertEqual(member.detail, "cast member · Internal Cast")
     }
@@ -71,6 +74,19 @@ final class MentionCompletionTests: XCTestCase {
         // A member no shot shares a name with is written bare.
         let flamingo = try XCTUnwrap(completion.items().first { $0.name == "flamingo" })
         XCTAssertNil(completion.acceptance(of: flamingo, replacing: range, in: "see #fl", descending: false))
+    }
+
+    /// A member that shares a scene's name is written `#cast:<name>`, as one that shares a shot's is, and the bare
+    /// name is the scene.
+    func testAMemberAndASceneOfOneNameAreToldApartWhenAccepted() throws {
+        try "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n".write(to: folder.appendingPathComponent("props/story.toml"), atomically: true, encoding: .utf8)
+        let completion = try completion()
+        let both = completion.items().filter { $0.name == "story" }
+        XCTAssertEqual(both.map(\.section), ["Cast", "Scenes"])
+        let range = NSRange(location: 4, length: 3)
+        XCTAssertEqual(try XCTUnwrap(completion.acceptance(of: both[0], replacing: range, in: "see #st", descending: false)).edit.replacement, "#cast:story ")
+        XCTAssertNil(completion.acceptance(of: both[1], replacing: range, in: "see #st", descending: false))
+        XCTAssertTrue(completion.knows("story"))
     }
 
     func testChipsForTheCastTheScriptAndTheShots() throws {

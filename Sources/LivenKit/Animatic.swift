@@ -9,7 +9,7 @@ import AppKit
 ///
 /// A slate is a small scene the engine writes and loads beside the breakdown, at its size and rate and in its own
 /// style, overrides and all: the cast's `clapperboard` in the scene's manner on the style's ground, playing its
-/// `clap` once, with the shot's number and kind, its name and its note set under it in the style's face and the
+/// `clap` once, with the shot's scene, number and kind, its name and its note set under it in the style's face and the
 /// label's color, each line made smaller where it is wider than the frame allows.
 ///
 /// Where `[narration]` names a take and the words were heard from it (`Breakdown.heard`), the take is the
@@ -39,6 +39,7 @@ public struct Animatic {
     public let slateFrames: Int
     let scene: Scene
     let shots: [Breakdown.Shot]
+    let scenes: [Breakdown.Scene]
     /// The card standing for each drawn shot that holds nothing yet, by its index.
     let cards: [Int: CGImage]
 
@@ -73,6 +74,7 @@ public struct Animatic {
         self.scene = scene
         self.ranges = ranges
         shots = breakdown.shots
+        scenes = breakdown.scenes
         let env = drawing.env
         slateFrames = ShotList.slateFrames(fps: env.fps)
         let values = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url).values
@@ -176,6 +178,12 @@ public struct Animatic {
         }
     }
 
+    /// The first line of a shot's slate: its scene where it is in one, its number and its kind.
+    static func slateHead(_ shot: Breakdown.Shot, scenes: [Breakdown.Scene]) -> String {
+        let scene = shot.scene.map { "SCENE \(scenes[$0].name.uppercased()) · " } ?? ""
+        return scene + "SHOT \(shot.number) · \(shot.kind.rawValue.uppercased())"
+    }
+
     /// Frame `k` of the slate before shot `shot`: the clapperboard at the slate's time `k / fps`, and the shot's
     /// lines set under it.
     public func slateImage(shot index: Int, frame k: Int) throws -> CGImage {
@@ -191,7 +199,7 @@ public struct Animatic {
         ctx.scaleBy(x: 1, y: -1)
         let shot = shots[index]
         let m = CGFloat(min(env.width, env.height))
-        var lines: [(String, CGFloat)] = [("SHOT \(shot.number) · \(shot.kind.rawValue.uppercased())", m / 22), (shot.name, m / 11)]
+        var lines: [(String, CGFloat)] = [(Animatic.slateHead(shot, scenes: scenes), m / 22), (shot.name, m / 11)]
         if let note = shot.note, !note.isEmpty { lines.append((note, m / 26)) }
         let ink = (try? env.style.hex(env.style.label.color)) ?? "#ffffff"
         let middle = env.height / 2 + m * 0.24

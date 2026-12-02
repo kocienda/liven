@@ -1,7 +1,8 @@
 // The sidebar's Breakdown tab: a scene's shots as a list, one row a shot in the video's order, read fresh from the
 // drawing every time it is shown. A row says the shot's number, kind, name and length, what it shows, the first words
-// spoken in it, and how far it has come: proposed, drawn or timed. Selecting a row chooses its shot, and the row of
-// the shot under the playhead carries a small mark. A scene with no shots says so in one line.
+// spoken in it, and how far it has come: proposed, drawn or timed. Each scene's head stands over its run of shots, a
+// row that is read and never selected. Selecting a row chooses its shot, and the row of the shot under the playhead
+// carries a small mark. A movie with no shots says so in one line.
 //
 // A row's kind, name and note are fields, and so are the fields its kind alone has (a split's side, a pip's corner,
 // inset and window, an overlay's scrim) and the length of a shot that adds its own time; the buttons at
@@ -21,7 +22,10 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     static let footer: CGFloat = 112
     /// A row's height: its three lines and the room around them.
     static let rowHeight: CGFloat = 86
+    /// A scene's head: its name and note over its shots and length.
+    static let sceneHeight: CGFloat = 44
     private static let cellID = NSUserInterfaceItemIdentifier("shot-row")
+    private static let sceneID = NSUserInterfaceItemIdentifier("scene-row")
 
     /// A change typed or chosen in a shot's row.
     enum Change {
@@ -66,6 +70,9 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let down = BreakdownPanel.button("arrow.down", "Move Shot Down")
 
     private var rows: [BreakdownList.Row] = []
+    /// What the table draws: each scene's head and each shot's row, in order.
+    private var lines: [BreakdownList.Line] = []
+    /// The place among the shots of the shot under the playhead.
     private var current: Int?
     private var grayed = false
     /// True while the panel sets the table's selection itself, which is not the user choosing.
@@ -169,38 +176,52 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         return b
     }
 
-    /// Shows the shots: the rows, the names selected, the place of the shot under the playhead, and whether the list
-    /// is the last one read from a file that no longer reads. Only the rows that changed are drawn again.
-    func show(rows new: [BreakdownList.Row], chosen: [String], current now: Int?, grayed gray: Bool) {
-        let old = rows, was = current, wasGray = grayed
+    /// Shows the shots: the rows under their scenes, the names selected, the place of the shot under the playhead, and
+    /// whether the list is the last one read from a file that no longer reads. Only the rows that changed are drawn
+    /// again.
+    func show(rows new: [BreakdownList.Row], scenes: [BreakdownList.SceneRow] = [], chosen: [String], current now: Int?, grayed gray: Bool) {
+        let old = rows, oldLines = lines, was = current, wasGray = grayed
         rows = new
+        lines = BreakdownList.lines(shots: new.count, scenes: scenes)
         current = now
         grayed = gray
         selecting = true
         defer { selecting = false }
-        if old.count != new.count || wasGray != gray {
+        if oldLines != lines || wasGray != gray {
             table.reloadData()
         } else {
-            let changed = IndexSet(new.indices.filter { new[$0] != old[$0] || ($0 == was) != ($0 == now) })
+            let changed = IndexSet(new.indices.filter { new[$0] != old[$0] || ($0 == was) != ($0 == now) }.compactMap(line(ofShot:)))
             if !changed.isEmpty { table.reloadData(forRowIndexes: changed, columnIndexes: [0]) }
         }
         let wanted = Set(chosen)
-        let picked = IndexSet(new.indices.filter { wanted.contains(new[$0].name) })
+        let picked = IndexSet(new.indices.filter { wanted.contains(new[$0].name) }.compactMap(line(ofShot:)))
         if table.selectedRowIndexes != picked { table.selectRowIndexes(picked, byExtendingSelection: false) }
         empty.isHidden = !new.isEmpty
         make.isHidden = !new.isEmpty
         again.isHidden = new.isEmpty
         scroll.isHidden = new.isEmpty
-        summary.stringValue = new.isEmpty ? "" : BreakdownList.summary(new)
+        summary.stringValue = new.isEmpty ? "" : BreakdownList.summary(new, scenes: scenes.count)
         summary.toolTip = summary.stringValue
         table.alphaValue = gray ? 0.5 : 1
         showButtons()
     }
 
+    /// The table's row of the shot at `index` among the shots.
+    private func line(ofShot index: Int) -> Int? { lines.firstIndex(of: .shot(index)) }
+
+    /// The shot a table row draws, by its place among the shots; nil for a scene's head.
+    private func shot(atLine line: Int) -> Int? {
+        guard lines.indices.contains(line), case .shot(let i) = lines[line] else { return nil }
+        return i
+    }
+
+    /// The shots selected, by their places among the shots.
+    private var pickedShots: [Int] { table.selectedRowIndexes.compactMap(shot(atLine:)) }
+
     /// The foot's buttons, live by the selection: Remove and the moves for one row or more, Split for one, Move Up
     /// not for the first row and Move Down not for the last. A list that no longer reads is not edited.
     private func showButtons() {
-        let picked = table.selectedRowIndexes
+        let picked = pickedShots
         add.isEnabled = !grayed
         remove.isEnabled = !grayed && !picked.isEmpty
         split.isEnabled = !grayed && picked.count == 1
@@ -228,31 +249,92 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     /// The shot under the playhead moved: its row takes the mark and the row that had it gives it up.
     func show(current now: Int?) {
         guard now != current else { return }
-        let changed = IndexSet([current, now].compactMap { $0 }.filter { rows.indices.contains($0) })
+        let changed = IndexSet([current, now].compactMap { $0 }.compactMap(line(ofShot:)))
         current = now
         if !changed.isEmpty { table.reloadData(forRowIndexes: changed, columnIndexes: [0]) }
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { lines.count }
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-        guard rows.indices.contains(row) else { return nil }
-        return UnderlingMentions.item(for: "#" + rows[row].name)
+        guard let i = shot(atLine: row), rows.indices.contains(i) else { return nil }
+        return UnderlingMentions.item(for: "#" + rows[i].name)
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        guard let i = shot(atLine: row), rows.indices.contains(i) else {
+            guard lines.indices.contains(row), case .scene(let scene) = lines[row] else { return nil }
+            let head = (tableView.makeView(withIdentifier: Self.sceneID, owner: self) as? SceneHeadRowView) ?? SceneHeadRowView()
+            head.identifier = Self.sceneID
+            head.show(scene)
+            return head
+        }
         let cell = (tableView.makeView(withIdentifier: Self.cellID, owner: self) as? ShotRowView) ?? ShotRowView()
         cell.identifier = Self.cellID
-        cell.show(rows[row], current: row == current)
+        cell.show(rows[i], current: i == current)
         cell.isEnabled = !grayed
         cell.onEdit = { [weak self] name, change in self?.onEdit(name, change) }
         return cell
     }
 
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+        shot(atLine: row) == nil ? Self.sceneHeight : Self.rowHeight
+    }
+
+    func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { shot(atLine: row) == nil }
+
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { shot(atLine: row) != nil }
+
     func tableViewSelectionDidChange(_ notification: Notification) {
         showButtons()
         guard !selecting else { return }
-        onSelect(table.selectedRowIndexes.filter { rows.indices.contains($0) }.map { rows[$0].name })
+        onSelect(pickedShots.filter { rows.indices.contains($0) }.map { rows[$0].name })
+    }
+}
+
+/// A scene's head over its shots: its name, its note, and its shots by number with its length. It is read, never
+/// selected: a scene is written in the file or proposed by Make Breakdown for Script…, not edited here.
+private final class SceneHeadRowView: NSTableCellView {
+    private let name = NSTextField(labelWithString: "")
+    private let note = NSTextField(labelWithString: "")
+    private let detail = NSTextField(labelWithString: "")
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        name.font = .systemFont(ofSize: Pane.body, weight: .semibold)
+        note.font = Pane.label
+        note.textColor = .secondaryLabelColor
+        detail.font = Pane.caption
+        detail.textColor = .secondaryLabelColor
+        for field in [name, note] {
+            field.lineBreakMode = .byTruncatingTail
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        detail.setContentHuggingPriority(.required, for: .horizontal)
+        let top = NSStackView(views: [name, note])
+        top.spacing = 8
+        let stack = NSStackView(views: [top, detail])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 2
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: BreakdownPanel.margin),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -BreakdownPanel.margin),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    func show(_ scene: BreakdownList.SceneRow) {
+        name.stringValue = scene.name
+        note.stringValue = scene.note
+        note.isHidden = scene.note.isEmpty
+        detail.stringValue = BreakdownList.detail(of: scene)
+        toolTip = scene.note.isEmpty ? scene.name : "\(scene.name): \(scene.note)"
+        setAccessibilityLabel("Scene \(scene.name)")
     }
 }
 

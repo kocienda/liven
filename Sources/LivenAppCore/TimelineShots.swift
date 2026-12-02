@@ -1,5 +1,6 @@
-// A breakdown's shots on the Score's ruler: each shot's stretch of the video, the markers the ruler shows less the
-// shots' own (the engine writes every shot's name into the scene's beats, and a shot's marker is its own kind), and
+// A breakdown's shots on the Score's ruler: each shot's stretch of the video, each scene's over its run of shots, the
+// markers the ruler shows less the shots' own (the engine writes every shot's name into the scene's beats, and a
+// shot's marker is its own kind), and
 // what a shot's marker dropped on a word writes. A shot has no time to type: its start is the words its `cue` quotes
 // or the `length` it adds, so its marker moves only onto a word, and the first shot's not at all.
 
@@ -24,6 +25,32 @@ public enum TimelineShots {
     /// The shots' stretches, in order; none for a scene with no breakdown.
     public static func stretches(of breakdown: Breakdown?) -> [Stretch] {
         (breakdown?.shots ?? []).map { Stretch(name: $0.name, number: $0.number, kind: $0.kind, start: $0.start, end: $0.end) }
+    }
+
+    /// One scene's stretch of the video, as the band over the shots' draws it: from its first shot's start to its
+    /// last shot's end.
+    public struct SceneStretch: Equatable {
+        public var name: String
+        public var note: String?
+        public var start: Double
+        public var end: Double
+
+        public init(name: String, note: String? = nil, start: Double, end: Double) {
+            self.name = name
+            self.note = note
+            self.start = start
+            self.end = end
+        }
+    }
+
+    /// The scenes' stretches, in shot order; none for a breakdown with no scenes or a scene with no breakdown. The
+    /// shots before the first scene stand under no scene's stretch.
+    public static func scenes(of breakdown: Breakdown?) -> [SceneStretch] {
+        guard let breakdown else { return [] }
+        return breakdown.scenes.map { s in
+            SceneStretch(name: s.name, note: s.note, start: breakdown.shots[s.shots.lowerBound].start,
+                         end: breakdown.shots[s.shots.upperBound - 1].end)
+        }
     }
 
     /// The beats the ruler shows as markers: the scene's, less the shots' names, which the engine put among them.

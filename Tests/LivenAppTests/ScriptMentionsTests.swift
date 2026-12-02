@@ -48,6 +48,14 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertTrue(line.contains("Its words: \"three numbers tell the story:"), line)
     }
 
+    /// A scene carries its name, note and stretch, then each of its shots as the shot's own mention does.
+    func testASceneCarriesItsShots() throws {
+        let scene = try XCTUnwrap(try definitions("tighten #story").first)
+        let numbers = try XCTUnwrap(try definitions("#numbers").first), quiet = try XCTUnwrap(try definitions("#quiet").first)
+        XCTAssertTrue(scene.hasPrefix("The scene `story`: The numbers and a thought. It runs over shots 3–4 of the video, from "), scene)
+        XCTAssertTrue(scene.hasSuffix(":\n" + numbers + "\n" + quiet), scene)
+    }
+
     func testLinesCarryEachLineAfterItsNumber() throws {
         let text = "First line here.\nSecond line here.\nThird line here."
         XCTAssertEqual(try definitions("see #script:2", script: text), ["Line 2 of the script:\n2: Second line here."])
@@ -74,7 +82,7 @@ final class ScriptMentionsTests: XCTestCase {
     func testALinePastTheEndAndAnUnknownShotAreRefusedTogether() throws {
         // The script ends in a line break, so the ruler counts an empty second line.
         XCTAssertEqual(try problems("#script:3 and #nowhere"),
-                       ["`#script:3` names lines past the script's last, line 2", "`#nowhere` names no member of the cast and no shot of the breakdown"])
+                       ["`#script:3` names lines past the script's last, line 2", "`#nowhere` names no member of the cast and no shot or scene of the breakdown"])
     }
 
     func testAHexColorIsNoMentionUnlessAShotHasItsName() throws {
@@ -115,7 +123,7 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertTrue(shot[0].hasPrefix("Shot 2, `hello`"), shot[0])
         XCTAssertEqual(try definitions("#cast:hello", cast: cast), [], "the member, written so")
         XCTAssertEqual(try problems("#cast:ghost", cast: cast), ["`#cast:ghost` names no member of the cast"])
-        XCTAssertEqual(try problems("#nothing", cast: cast), ["`#nothing` names no member of the cast and no shot of the breakdown"])
+        XCTAssertEqual(try problems("#nothing", cast: cast), ["`#nothing` names no member of the cast and no shot or scene of the breakdown"])
         XCTAssertEqual(try problems("#fff and #fade", cast: cast), [], "a color is left as written, and a member that looks like one is the member")
         // A script and no breakdown: only the cast is missing.
         XCTAssertThrowsError(try ScriptMentions.definitions(in: "#nothing", script: "one", scriptName: nil, breakdown: nil, words: nil,
@@ -138,7 +146,8 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertFalse(completion.knows("script:3-1"))
         XCTAssertTrue(completion.knows("hello"))
         XCTAssertFalse(completion.knows("nowhere"))
-        XCTAssertEqual(completion.items().map(\.name), ["script", "open", "hello", "numbers", "quiet", "back", "close"])
+        XCTAssertTrue(completion.knows("story"))
+        XCTAssertEqual(completion.items().map(\.name), ["script", "opening", "story", "wrap", "open", "hello", "numbers", "quiet", "back", "close"])
         let text = "see #script:two words# and #hello"
         XCTAssertEqual(completion.chipRanges(in: text), [NSRange(location: 4, length: 18), NSRange(location: 27, length: 6)])
     }
@@ -258,6 +267,8 @@ final class ScriptMentionsTests: XCTestCase {
                        ["numbers", "open", "hello"])
         XCTAssertEqual(ScriptMentions.pictured(in: "#close..open #nowhere", breakdown: breakdown).count, ScriptMentions.pictureLimit)
         XCTAssertEqual(ScriptMentions.pictured(in: "#open", breakdown: nil), [])
+        // A scene pictures each of its shots.
+        XCTAssertEqual(ScriptMentions.pictured(in: "#story and #close", breakdown: breakdown), ["numbers", "quiet", "close"])
     }
 
     /// Where a click on each kind of mention goes, as the script and the shots stand, and what is said where what it
@@ -289,6 +300,7 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertEqual(target("#numbers..open"), .shots(["open", "hello", "numbers"]))
         XCTAssertEqual(target("#numbers:words"), .shots(["numbers"]))
         XCTAssertEqual(target("#hello"), .shots(["hello"]))
+        XCTAssertEqual(target("#wrap"), .shots(["back", "close"]))
         XCTAssertEqual(target("#nowhere"), .gone("There is no shot `nowhere` in the breakdown."))
         XCTAssertEqual(target("#open..nowhere"), .gone("Those shots are no longer in the breakdown."))
         // The cast.

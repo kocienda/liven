@@ -350,6 +350,16 @@ final class TimelineView: NSView {
         }
     }
 
+    /// A breakdown's scenes, each a stretch of a band over the shots'; none where it has no scenes.
+    var scenes: [TimelineShots.SceneStretch] = [] {
+        didSet {
+            guard scenes != oldValue else { return }
+            let banded = ruler.band
+            ruler.scenes = scenes
+            if ruler.band != banded { needsLayout = true }
+        }
+    }
+
     /// The take's time for each of the video's, by which the Sound channel draws the take's waveform.
     var takeMap: TakeMap {
         get { narrationLane.map }
@@ -840,13 +850,18 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     /// A breakdown's shots, in order: each a stretch of the band at the ruler's top, alternately tinted, with its
     /// number, name and kind where they fit, and that tag the marker of its start.
     var shots: [TimelineShots.Stretch] = [] { didSet { needsDisplay = true } }
+    /// A breakdown's scenes, in shot order: each a stretch of a band over the shots', with its name and note where
+    /// they fit. A scene is read-only on the Score: its stretch is pressed through to nothing.
+    var scenes: [TimelineShots.SceneStretch] = [] { didSet { needsDisplay = true } }
     /// The chosen shot, whose stretch is filled.
     var selectedShot: String? { didSet { if selectedShot != oldValue { needsDisplay = true } } }
     /// Whether the ruler has room for the shots' band: not while it is the folded track.
     var banded = true { didSet { if banded != oldValue { needsDisplay = true } } }
-    /// The shots' band's height: none for a scene with no shots.
+    /// The shots' band's height, and the scenes' over it; together `band`, none for a scene with no shots.
     static let shotBand: CGFloat = 18
-    var band: CGFloat { banded && !shots.isEmpty ? Self.shotBand : 0 }
+    static let sceneBand: CGFloat = 16
+    var sceneBand: CGFloat { banded && !shots.isEmpty && !scenes.isEmpty ? Self.sceneBand : 0 }
+    var band: CGFloat { banded && !shots.isEmpty ? Self.shotBand + sceneBand : 0 }
     /// The scene's stills, earliest first.
     var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { markersMoved() } } }
     /// The still selected, whose marker is filled.
@@ -861,6 +876,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     var grayed = false { didSet { if grayed != oldValue { needsDisplay = true } } }
 
     static let beatFont = NSFont.systemFont(ofSize: Pane.captionSize, weight: .medium)
+    static let sceneFont = NSFont.systemFont(ofSize: Pane.captionSize, weight: .semibold)
     static let beatTint = NSColor.systemTeal
     static let stillTint = NSColor.systemOrange
     static let goTint = NSColor.systemPurple
@@ -945,7 +961,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
         let tags = band == 0 ? [] : shots.map { s -> Placed in
             let x0 = self.x(of: s.start).rounded() + 0.5, x1 = self.x(of: s.end).rounded() + 0.5
             let w = min(Self.width(ofName: s.label).rounded(.up) + 10, max(x1 - x0 - 1, 0))
-            let tag = NSRect(x: x0, y: 1, width: w, height: band - 2)
+            let tag = NSRect(x: x0, y: sceneBand + 1, width: w, height: Self.shotBand - 2)
             return (.shot(s.name), s.label, x0, tag, tag.insetBy(dx: -2, dy: -2), false)
         }
         return tags + standing + dots + open
@@ -1006,21 +1022,46 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
         let timeTop = band + CGFloat(TimelineHeights.timeBandTop)
         let timeFoot = timeTop + CGFloat(TimelineHeights.timeBand)
         if band > 0 {
+            // The scenes' band over the shots': each scene's stretch, its edges ruled and its name and note in it.
+            let top = sceneBand
+            for s in scenes where top > 0 {
+                let x0 = x(of: s.start).rounded(), x1 = x(of: s.end).rounded()
+                let stretch = NSRect(x: x0, y: 0, width: max(x1 - x0, 0), height: top)
+                guard stretch.intersects(dirtyRect) else { continue }
+                NSColor.labelColor.withAlphaComponent(0.07).setFill()
+                stretch.fill()
+                NSColor.secondaryLabelColor.withAlphaComponent(grayed ? 0.3 : 0.7).setFill()
+                NSRect(x: x0, y: 0, width: 1, height: top).fill()
+                NSRect(x: x1 - 1, y: 0, width: 1, height: top).fill()
+                let name = NSAttributedString(string: s.name, attributes: [.font: Self.sceneFont, .foregroundColor: NSColor.labelColor.withAlphaComponent(grayed ? 0.4 : 1)])
+                let label = NSMutableAttributedString(attributedString: name)
+                if let note = s.note {
+                    label.append(NSAttributedString(string: "  " + note, attributes: [.font: Self.beatFont, .foregroundColor: NSColor.secondaryLabelColor.withAlphaComponent(grayed ? 0.4 : 1)]))
+                }
+                NSGraphicsContext.saveGraphicsState()
+                stretch.insetBy(dx: 1, dy: 0).clip()
+                label.draw(at: NSPoint(x: x0 + 5, y: (top - label.size().height) / 2))
+                NSGraphicsContext.restoreGraphicsState()
+            }
+            if top > 0 {
+                NSColor.separatorColor.withAlphaComponent(0.5).setFill()
+                NSRect(x: left, y: top - 1, width: field.width, height: 1).fill()
+            }
             for (i, s) in shots.enumerated() {
                 let x0 = x(of: s.start).rounded(), x1 = x(of: s.end).rounded()
-                let stretch = NSRect(x: x0, y: 0, width: max(x1 - x0, 0), height: band)
+                let stretch = NSRect(x: x0, y: top, width: max(x1 - x0, 0), height: Self.shotBand)
                 guard stretch.intersects(dirtyRect) else { continue }
                 let chosen = s.name == selectedShot
                 (chosen ? NSColor.controlAccentColor.withAlphaComponent(grayed ? 0.4 : 0.85)
                         : NSColor.labelColor.withAlphaComponent(i % 2 == 0 ? 0.11 : 0.04)).setFill()
                 stretch.fill()
                 NSColor.separatorColor.setFill()
-                NSRect(x: x0, y: 0, width: 1, height: band).fill()
+                NSRect(x: x0, y: top, width: 1, height: Self.shotBand).fill()
                 let color = (chosen ? NSColor.white : NSColor.labelColor).withAlphaComponent(grayed ? 0.4 : 1)
                 let label = NSAttributedString(string: s.label, attributes: [.font: Self.beatFont, .foregroundColor: color])
                 NSGraphicsContext.saveGraphicsState()
                 stretch.insetBy(dx: 1, dy: 0).clip()
-                label.draw(at: NSPoint(x: x0 + 5, y: (band - label.size().height) / 2))
+                label.draw(at: NSPoint(x: x0 + 5, y: top + (Self.shotBand - label.size().height) / 2))
                 NSGraphicsContext.restoreGraphicsState()
             }
             NSColor.separatorColor.withAlphaComponent(0.5).setFill()

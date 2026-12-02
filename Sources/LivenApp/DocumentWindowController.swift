@@ -637,6 +637,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             timelineView.sceneRows = TimelineRows.make(scene.schedule, file: file, breakdown: breakdown)
             timelineView.beats = TimelineShots.beats(scene.schedule.beats, without: breakdown)
             timelineView.shots = TimelineShots.stretches(of: breakdown)
+            timelineView.scenes = TimelineShots.scenes(of: breakdown)
             timelineView.stills = scene.schedule.stills
             timelineView.goes = scene.schedule.goes
             timelineView.takeMap = map
@@ -707,7 +708,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         shots.resolve(in: breakdown)
         currentShot = breakdown.map { $0.shot(at: timeline.time(of: playhead)) }
         let wanting = drawing?.env.narration?.wanting ?? []
-        breakdownPanel.show(rows: breakdown.map { BreakdownList.rows(of: $0, wanting: wanting) } ?? [], chosen: shots.names, current: currentShot,
+        breakdownPanel.show(rows: breakdown.map { BreakdownList.rows(of: $0, wanting: wanting) } ?? [],
+                            scenes: breakdown.map(BreakdownList.scenes(of:)) ?? [], chosen: shots.names, current: currentShot,
                             grayed: doc.failure != nil)
         breakdownPanel.show(playShotOnly: playShotOnly, enabled: chosenShot != nil)
         showChosenShot()
@@ -2407,7 +2409,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard !self.doc.isPrompting else { return self.say(BreakdownForScript.waiting) }
             let breakdown = self.drawing?.breakdown
             self.sendPrompt(BreakdownForScript.prompt(script: script, shoot: shoot, about: breakdown?.about,
-                                                      rows: breakdown.map { BreakdownList.rows(of: $0) } ?? [], selected: self.shotsForBreakdown()),
+                                                      rows: breakdown.map { BreakdownList.rows(of: $0) } ?? [],
+                                                      scenes: breakdown.map(BreakdownList.scenes(of:)) ?? [], selected: self.shotsForBreakdown()),
                             attachments: attachments)
         }
         guard BreakdownForScript.needsShoot(file) else { return send(BreakdownForScript.shoot(in: file) ?? .camera) }
@@ -3545,7 +3548,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// narration. In a state the frame is the state's picture and the state is named.
     private func promptContext(for text: String) -> PromptContext {
         let cast = doc.isCastMember ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder)
-        let shotNames = Set(doc.isCastMember ? [] : drawing?.breakdown?.shots.map(\.name) ?? [])
+        let shotNames = Set(doc.isCastMember ? [] : (drawing?.breakdown?.shots.map(\.name) ?? []) + (drawing?.breakdown?.scenes.map(\.name) ?? []))
         let named = cast.named(inHash: text, shots: shotNames).map {
             PromptContext.Named(entry: $0.entry, picture: memberPicture($0.entry), written: $0.written)
         }

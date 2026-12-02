@@ -28,6 +28,14 @@ public enum BreakdownEditing {
 
     private static func has(_ shot: String, in file: SceneFile) -> Bool { file.value(at: address(shot)) is [String: Any] }
 
+    /// Where the file writes a scene: `scene.<name>`.
+    static func sceneAddress(_ scene: String) -> SceneFile.Address { SceneFile.Address([.key("scene"), .key(scene)]) }
+
+    /// Each scene's name and the shot its `from` names, in the order the file writes them.
+    static func scenes(in file: SceneFile) -> [(name: String, from: String?)] {
+        (file.keys(at: "scene") ?? []).map { ($0, file.value(at: sceneAddress($0) + "from") as? String) }
+    }
+
     // MARK: a shot's own keys
 
     /// The keys a pip's window is written with.
@@ -232,20 +240,24 @@ public enum BreakdownEditing {
         if file.value(at: TimelineBeats.address(name)) != nil {
             return Placing.Refusal(message: "There is a marker named `\(name)` already, and a shot's start is a marker of its name")
         }
+        if file.value(at: sceneAddress(name)) != nil {
+            return Placing.Refusal(message: "There is a scene named `\(name)`, and a shot is named apart from the scenes")
+        }
         return nil
     }
 
     /// The name a new shot is given: `shot1`, `shot2` and so on, the first that is no shot's and no marker's.
     public static func freshName(in file: SceneFile) -> String {
         var n = 1
-        while file.value(at: address("shot\(n)")) != nil || file.value(at: TimelineBeats.address("shot\(n)")) != nil { n += 1 }
+        while file.value(at: address("shot\(n)")) != nil || file.value(at: TimelineBeats.address("shot\(n)")) != nil
+            || file.value(at: sceneAddress("shot\(n)")) != nil { n += 1 }
         return "shot\(n)"
     }
 
     /// Rename Shot: the table's key through every header under it, and with it everything that reads the name: each
     /// time that names the shot's marker (`"old"`, `"old+0.5"`), `end` among them, and each quoted name a formula
-    /// reads (`shot_length('old')`, `'old/title'`). A formula that reads the marker as a bare word is left, and the
-    /// scene then says where it is. Answers with the name to select.
+    /// reads (`shot_length('old')`, `'old/title'`), and each scene's `from` that opens on it. A formula that reads the
+    /// marker as a bare word is left, and the movie then says where it is. Answers with the name to select.
     public static func rename(_ old: String, to typed: String, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
         guard has(old, in: file) else { return .failure(missing(old)) }
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -258,6 +270,7 @@ public enum BreakdownEditing {
                 try file.set(TimelineTime.beat(name, offset: offset).written, at: at)
             }
             try Renaming.carry(old, to: name, in: &file, shots: true)
+            for scene in scenes(in: file) where scene.from == old { try file.set(name, at: sceneAddress(scene.name) + "from") }
             try file.renameEverywhere(at: address(old), to: name)
         }
         return .success((edit, name))
@@ -298,12 +311,28 @@ public enum BreakdownEditing {
     }
 
     /// Remove Shot: each shot's whole section. Where the first shot goes, the shot that is first after it gives up
-    /// its cue, since the first shot starts at 0.
+    /// its cue, since the first shot starts at 0. A scene that opens on a shot removed opens on the next shot that
+    /// stays, so it keeps the shots it had left; where every shot of its run goes, the scene goes too.
     public static func remove(_ shots: [String], in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard !shots.isEmpty else { return .failure(Placing.Refusal(message: "Select a shot to remove")) }
         if let gone = shots.first(where: { !has($0, in: file) }) { return .failure(missing(gone)) }
         return .success(Edit(shots.count == 1 ? "Remove Shot" : "Remove Shots", needs: shots.map(address)) { file in
-            let first = names(in: file).first
+            let order = names(in: file)
+            let first = order.first
+            // Latest first, so a scene whose next shot opens a later scene finds it taken: its run is gone.
+            var opened = Set(scenes(in: file).compactMap(\.from))
+            let moving = scenes(in: file).compactMap { scene -> (name: String, at: Int)? in
+                guard let from = scene.from, shots.contains(from), let i = order.firstIndex(of: from) else { return nil }
+                return (scene.name, i)
+            }
+            for scene in moving.sorted(by: { $0.at > $1.at }) {
+                if let next = order[(scene.at + 1)...].first(where: { !shots.contains($0) }), !opened.contains(next) {
+                    opened.insert(next)
+                    try file.set(next, at: sceneAddress(scene.name) + "from")
+                } else {
+                    try file.removeTable(at: sceneAddress(scene.name))
+                }
+            }
             for shot in shots { try file.removeTable(at: address(shot)) }
             if let first, shots.contains(first), let next = names(in: file).first {
                 for key in cueKeys where file.value(at: address(next) + key) != nil { try file.remove(at: address(next) + key) }

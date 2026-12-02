@@ -42,6 +42,28 @@ final class BreakdownListTests: XCTestCase {
         return try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
     }
 
+    /// Each scene's head stands just before its first shot's row, saying its shots and its length; the foot counts
+    /// the scenes. Shots before the first scene stand under no head.
+    func testTheExamplesScenesHeadTheirShots() throws {
+        let breakdown = try example()
+        let scenes = BreakdownList.scenes(of: breakdown)
+        XCTAssertEqual(scenes.map(\.name), ["opening", "story", "wrap"])
+        XCTAssertEqual(scenes.map(\.note), ["The title, then hello", "The numbers and a thought", "Back to camera and the end card"])
+        XCTAssertEqual(scenes[1].start, breakdown.shots[2].start)
+        XCTAssertEqual(scenes[1].end, breakdown.shots[3].end)
+        XCTAssertEqual(scenes[1].address, SceneFile.Address([.key("scene"), .key("story")]))
+        XCTAssertEqual(BreakdownList.lines(shots: 6, scenes: scenes),
+                       [.scene(scenes[0]), .shot(0), .shot(1), .scene(scenes[1]), .shot(2), .shot(3), .scene(scenes[2]), .shot(4), .shot(5)])
+        XCTAssertEqual(BreakdownList.detail(of: scenes[1]), "shots 3–4 · \(BreakdownList.lengthText(scenes[1].end - scenes[1].start))")
+        XCTAssertTrue(BreakdownList.summary(BreakdownList.rows(of: breakdown), scenes: 3).hasPrefix("6 shots in 3 scenes · "))
+        XCTAssertTrue(BreakdownList.summary(BreakdownList.rows(of: breakdown)).hasPrefix("6 shots · "))
+        // A scene that opens on the third shot: the first two stand under no head, and a scene of one shot says so.
+        let late = [BreakdownList.SceneRow(name: "end", note: "", shots: 2..<3, start: 0, end: 1, address: SceneFile.Address([.key("scene"), .key("end")]))]
+        XCTAssertEqual(BreakdownList.lines(shots: 3, scenes: late), [.shot(0), .shot(1), .scene(late[0]), .shot(2)])
+        XCTAssertEqual(BreakdownList.detail(of: late[0]), "shot 3 · 1.0 s")
+        XCTAssertEqual(BreakdownList.lines(shots: 2, scenes: []), [.shot(0), .shot(1)])
+    }
+
     func testTheExamplesRowsAreTheEnginesShots() throws {
         let breakdown = try example()
         let rows = BreakdownList.rows(of: breakdown)

@@ -77,6 +77,18 @@ final class AnimaticTests: XCTestCase {
         XCTAssertNotEqual(try bytes(try a.slateImage(shot: 3, frame: 0)), try bytes(open))
     }
 
+    func testASlateNamesTheSceneWithTheShot() throws {
+        let breakdown = try XCTUnwrap(try loadDrawing(scene: example).breakdown)
+        XCTAssertEqual(breakdown.shots.map { Animatic.slateHead($0, scenes: breakdown.scenes) }, [
+            "SCENE OPENING · SHOT 1 · FULL", "SCENE OPENING · SHOT 2 · CAMERA", "SCENE STORY · SHOT 3 · SPLIT",
+            "SCENE STORY · SHOT 4 · OVERLAY", "SCENE WRAP · SHOT 5 · CAMERA", "SCENE WRAP · SHOT 6 · FULL",
+        ])
+        // A shot in no scene says only its number and kind, as every slate did before scenes.
+        var shot = breakdown.shots[1]
+        shot.scene = nil
+        XCTAssertEqual(Animatic.slateHead(shot, scenes: breakdown.scenes), "SHOT 2 · CAMERA")
+    }
+
     func testTheSlateCarriesTheScenesStyle() throws {
         XCTAssertNoThrow(try Animatic.slateScene(width: 200, height: 200, fps: 10, frames: 10, style: nil))
         let text = try Animatic.slateScene(width: 200, height: 200, fps: 10, frames: 10, style: ["name": "tooled", "ground": ["color": "#123456"]])

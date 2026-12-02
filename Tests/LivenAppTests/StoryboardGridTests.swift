@@ -44,6 +44,26 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertEqual(pixels.scale, 360.0 / 1080, accuracy: 1e-12)
     }
 
+    /// The grid's sections are the example's scenes, and a board's place in the grid goes there and back; a storyboard
+    /// with no scenes is one section of every board.
+    func testTheGridIsSectionedByScene() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        var storyboard = try XCTUnwrap(drawing.storyboard)
+        let sections = StoryboardListing.sections(of: storyboard)
+        XCTAssertEqual(sections.map(\.name), ["opening", "story", "wrap"])
+        for k in storyboard.boards.indices {
+            let place = try XCTUnwrap(StoryboardListing.place(of: k, in: sections))
+            XCTAssertEqual(place.section, k / 2)
+            XCTAssertEqual(place.item, k % 2)
+            XCTAssertEqual(StoryboardListing.board(section: place.section, item: place.item, in: sections), k)
+        }
+        // A drop in the gap after a section's last board is the gap before the next section's first.
+        XCTAssertEqual(StoryboardListing.board(section: 0, item: 2, in: sections), 2)
+        XCTAssertNil(StoryboardListing.place(of: 6, in: sections))
+        storyboard.sections = []
+        XCTAssertEqual(StoryboardListing.sections(of: storyboard), [Storyboard.Section(name: nil, note: nil, boards: 0..<6)])
+    }
+
     func testTheExamplesBoardsSayTheirShots() throws {
         let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
         let breakdown = try XCTUnwrap(drawing.breakdown)

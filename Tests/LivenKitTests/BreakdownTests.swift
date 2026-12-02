@@ -892,6 +892,33 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(estimated.breakdown?.listing().first, "breakdown: 6 shots, shoot camera, to 32.00 s, estimated from a speaking rate")
     }
 
+    /// Each scene's line stands before its first shot, and a shot before the first scene stands under none.
+    func testListingSaysTheScenes() throws {
+        let scenes = """
+
+        [scene.middle]
+        from = "hello"
+        note = "The talk"
+
+        [scene.end]
+        from = "close"
+        """
+        let scene = try timed(six + scenes)
+        let b = try XCTUnwrap(scene.breakdown)
+        XCTAssertEqual(b.listing(), [
+            "breakdown: 6 shots in 2 scenes, shoot camera, to 32.00 s",
+            "   1  full     open       0.00 s – 12.00 s  12.00 s  (adds time)  \"zero\"",
+            "scene middle  shots 2–5  12.00 s – 29.00 s  \"The talk\"",
+            "   2  camera   hello     12.00 s – 22.00 s  10.00 s  \"alpha\"",
+            "   3  split    numbers   22.00 s – 27.00 s   5.00 s  right half  \"bravo\"",
+            "   4  full     pause     27.00 s – 28.50 s   1.50 s  (adds time)  \"A breath\"  empty",
+            "   5  overlay  over      28.50 s – 29.00 s   0.50 s  \"charlie\"  empty",
+            "scene end  shot 6  29.00 s – 32.00 s",
+            "   6  full     close     29.00 s – 32.00 s   3.00 s  (adds time)  \"The end card\"",
+        ])
+        XCTAssertEqual(scene.summary[1], "breakdown: 6 shots (1 camera, 3 full, 1 split, 1 overlay), 2 scenes, 2 empty, to 32.00 s")
+    }
+
     func testListingSaysTheNewKinds() throws {
         let b = try breakdown(head + """
         [shot.a]
@@ -933,8 +960,8 @@ final class BreakdownTests: XCTestCase {
         XCTAssertFalse(estimated.contains { $0.contains("to a heard take") })
     }
 
-    /// The example: six shots of every kind, opening and closing on a shot that adds its own time, and every shot
-    /// but the camera's holding something.
+    /// The example: six shots of every kind in three scenes, opening and closing on a shot that adds its own time,
+    /// and every shot but the camera's holding something.
     func testExample() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
@@ -948,7 +975,9 @@ final class BreakdownTests: XCTestCase {
             XCTAssertEqual(shot.holds, shot.kind != .camera, shot.name)
             XCTAssertGreaterThan(shot.length, 0, shot.name)
         }
-        XCTAssertEqual(drawing.summary[1].hasPrefix("breakdown: 6 shots"), true)
+        XCTAssertEqual(breakdown.scenes.map(\.name), ["opening", "story", "wrap"])
+        XCTAssertEqual(breakdown.scenes.map(\.shots), [0..<2, 2..<4, 4..<6])
+        XCTAssertEqual(drawing.summary[1], "breakdown: 6 shots (2 camera, 2 full, 1 split, 1 overlay), 3 scenes, to \(String(format: "%.2f", breakdown.end)) s")
     }
 
     /// `Examples/shot-kinds.liven`: the other kinds on a vertical frame, a lower third as an overlay with a clear
@@ -1216,6 +1245,46 @@ final class BreakdownTests: XCTestCase {
         }
     }
 
+    func testScenesGroupTheShotsInShotOrder() throws {
+        let b = try breakdown(head + """
+        [shot.title]
+        kind = "full"
+        length = 1
+
+        [shot.a]
+        kind = "full"
+        length = 1
+
+        [shot.b]
+        kind = "full"
+        length = 1
+
+        [shot.c]
+        kind = "full"
+        length = 1
+
+        [scene.late]
+        from = "c"
+
+        [scene.early]
+        from = "a"
+        note = "The setup"
+        """)
+        // Written late first, they stand in their shots' order; the title is before the first and in none.
+        XCTAssertEqual(b.scenes.map(\.name), ["early", "late"])
+        XCTAssertEqual(b.scenes.map(\.shots), [1..<3, 3..<4])
+        XCTAssertEqual(b.scenes.map(\.from), ["a", "c"])
+        XCTAssertEqual(b.scenes.map(\.note), ["The setup", nil])
+        XCTAssertEqual(b.scenes[1].address, SceneFile.Address([.key("scene"), .key("late")]))
+        XCTAssertEqual(b.shots.map(\.scene), [nil, 0, 0, 1])
+    }
+
+    func testABreakdownWithNoScenesHasNone() throws {
+        let b = try breakdown(head + "[shot.a]\nkind = \"full\"\nlength = 1\n[shot.b]\nkind = \"full\"\nlength = 1\n")
+        XCTAssertEqual(b.scenes, [])
+        XCTAssertEqual(b.shots.map(\.scene), [nil, nil])
+    }
+
     func testRefusals() {
         let shot = "[shot.a]\nkind = \"full\"\nlength = 1\n"
         // Each case: the text after `head`, and what the refusal must say, the place first.
@@ -1270,6 +1339,19 @@ final class BreakdownTests: XCTestCase {
             ("[beats]\ncut = 1\n" + shot, "`beats.cut` is a name a breakdown keeps"),
             (shot + "[[shot.a.shape]]\nkind = \"disc\"\non = \"x\"\n", "`shot.a.shape[0].on` stands a thing on an anchor"),
             (shot + "[shot.a.group.g]\non = \"x\"\n", "`shot.a.group.g.on` stands a group on an anchor"),
+            // [scene.<name>]
+            ("[scene.one]\nfrom = \"a\"\n", "`scene` groups a breakdown's shots, but this movie has no `[shot.<name>]` table"),
+            ("scene = 3\n" + shot, "`scene` is a table of scenes"),
+            (shot + "[scene]\none = 3\n", "`scene.one` is a scene, so a table"),
+            (shot + "[scene.one]\nnote = \"x\"\n", "`scene.one.from` is missing: a scene opens on a shot, as `from = \"a\"`"),
+            (shot + "[scene.one]\nfrom = \"z\"\n", "`scene.one.from` is \"z\", which names no shot"),
+            (shot + "[scene.one]\nfrom = 3\n", "`scene.one.from` must be a string"),
+            (shot + "[scene.one]\nfrom = \"a\"\nnote = 3\n", "`scene.one.note` must be a string"),
+            (shot + "[scene.one]\nfrom = \"a\"\nlength = 2\n", "`scene.one.length` is not a key here"),
+            (shot + "[scene.one]\nfrom = \"a\"\n[scene.two]\nfrom = \"a\"\n", "`scene.two.from` is \"a\", which `scene.one` opens on too: two scenes cannot open on one shot"),
+            (shot + "[scene.a]\nfrom = \"a\"\n", "`scene.a` and `shot.a` share a name"),
+            (shot + "[scene.\"a b\"]\nfrom = \"a\"\n", "`scene.a b` is not a scene's name"),
+            (shot + "[scene.script]\nfrom = \"a\"\n", "`scene.script` is not a scene's name: `#script` in a prompt names the movie's script"),
         ]
         for (text, want) in cases {
             let got = refusal(head + text)

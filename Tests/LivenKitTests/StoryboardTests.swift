@@ -235,10 +235,12 @@ final class StoryboardTests: XCTestCase {
         XCTAssertEqual(edited.text, text.replacingOccurrences(of: "board = \"forty\"", with: "board = 1.5"))
     }
 
-    /// The sheet: an even grid in reading order, six tall boards to a row, every cell the same size, under a title.
+    /// The sheet of a breakdown with no scenes: an even grid in reading order, six tall boards to a row, every cell
+    /// the same size, under a title.
     func testSheetLayout() throws {
         let scene = try scene()
-        let storyboard = try XCTUnwrap(scene.storyboard)
+        var storyboard = try XCTUnwrap(scene.storyboard)
+        storyboard.sections = []
         let sheet = StoryboardSheet(storyboard, frameWidth: 1080, frameHeight: 1920)
         XCTAssertEqual(sheet.columns, 6)
         XCTAssertEqual(sheet.cells.count, 6)
@@ -262,6 +264,38 @@ final class StoryboardTests: XCTestCase {
         XCTAssertEqual(four.cells[4].rect.minY, four.cells[0].rect.maxY + g)
         // A wide frame takes three to a row.
         XCTAssertEqual(StoryboardSheet(storyboard, frameWidth: 1920, frameHeight: 1080).columns, 3)
+        XCTAssertEqual(sheet.heads, [])
+    }
+
+    /// The example's scenes: three sections of two boards, each scene's boards starting a row of their own under its
+    /// band, which names the scene and its note.
+    func testSheetHeadsTheScenes() throws {
+        let storyboard = try XCTUnwrap(try scene().storyboard)
+        XCTAssertEqual(storyboard.sections.map(\.name), ["opening", "story", "wrap"])
+        XCTAssertEqual(storyboard.sections.map(\.boards), [0..<2, 2..<4, 4..<6])
+        XCTAssertEqual(storyboard.sections[0].note, "The title, then hello")
+        let sheet = StoryboardSheet(storyboard, frameWidth: 1080, frameHeight: 1920)
+        let g = Double(StoryboardSheet.gutter), band = Double(StoryboardSheet.sceneHead)
+        XCTAssertEqual(sheet.columns, 2, "no wider than the largest scene")
+        XCTAssertEqual(sheet.heads.map(\.name), ["opening", "story", "wrap"])
+        XCTAssertEqual(sheet.heads.map(\.note), ["The title, then hello", "The numbers and a thought", "Back to camera and the end card"])
+        XCTAssertEqual(sheet.cells.map(\.index), Array(0..<6))
+        for (s, head) in sheet.heads.enumerated() {
+            let first = sheet.cells[2 * s], second = sheet.cells[2 * s + 1]
+            XCTAssertEqual(first.rect.minY, head.rect.maxY, "a scene's boards start under its band")
+            XCTAssertEqual(first.rect.minX, g, "and at the row's start")
+            XCTAssertEqual(second.rect.minY, first.rect.minY)
+            if s > 0 { XCTAssertEqual(head.rect.minY, sheet.cells[2 * s - 1].rect.maxY + g) }
+        }
+        let cellH = sheet.cells[0].rect.height
+        XCTAssertEqual(Double(sheet.height), Double(StoryboardSheet.title) + g + 3 * (band + cellH + g))
+        // Shots before the first scene stand under no band.
+        var late = storyboard
+        late.sections = [Storyboard.Section(name: nil, note: nil, boards: 0..<2), Storyboard.Section(name: "rest", note: nil, boards: 2..<6)]
+        let partly = StoryboardSheet(late, frameWidth: 1080, frameHeight: 1920)
+        XCTAssertEqual(partly.heads.map(\.name), ["rest"])
+        XCTAssertEqual(partly.cells[0].rect.minY, Double(StoryboardSheet.title) + g)
+        XCTAssertEqual(partly.cells[2].rect.minY, partly.heads[0].rect.maxY)
     }
 
     /// A bar is drawn against the longest shot's: its length its share of the track, a tick a marker, and the pin

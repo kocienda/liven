@@ -59,7 +59,24 @@ public struct Storyboard: Equatable, Sendable {
         public var address: SceneFile.Address
     }
 
+    /// A run of boards under one head: a scene's shots, or the shots before the first scene, which have no head.
+    public struct Section: Equatable, Sendable {
+        /// The scene's name and note; nil for the shots before the first scene, and for every shot where there are no scenes.
+        public var name: String?
+        public var note: String?
+        /// Its boards, by their places in `boards`.
+        public var boards: Range<Int>
+        public init(name: String?, note: String?, boards: Range<Int>) {
+            self.name = name
+            self.note = note
+            self.boards = boards
+        }
+    }
+
     public var boards: [Board]
+    /// The boards in their scenes, in order, together every board once: one section with no name where the
+    /// breakdown has no scenes.
+    public var sections: [Section] = []
     /// The longest shot's length, which every bar is drawn against.
     public var longest: Double
     /// What `liven check` notes: each `board` that names a marker not inside its shot. A note, never a refusal.
@@ -108,7 +125,15 @@ public struct Storyboard: Equatable, Sendable {
             board.time = Double(f) / fps
             return board
         }
-        return Storyboard(boards: boards, longest: longest, notes: notes)
+        return Storyboard(boards: boards, sections: sections(of: breakdown), longest: longest, notes: notes)
+    }
+
+    /// A breakdown's shots as sections: those before the first scene under no head, then each scene's run.
+    static func sections(of breakdown: Breakdown) -> [Section] {
+        let count = breakdown.shots.count
+        let opens = breakdown.scenes.first?.shots.lowerBound ?? count
+        let before = opens > 0 ? [Section(name: nil, note: nil, boards: 0..<opens)] : []
+        return before + breakdown.scenes.map { Section(name: $0.name, note: $0.note, boards: $0.shots) }
     }
 
     /// The fullest frame of a shot, not its last: the moment the last of its things has landed, provided nothing has

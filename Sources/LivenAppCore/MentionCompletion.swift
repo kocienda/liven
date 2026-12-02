@@ -36,7 +36,8 @@ public final class MentionCompletion: UnderlingCompletionProvider {
         return members + (script?.items() ?? [])
     }
 
-    private var shotNames: Set<String> { Set(script?.breakdown?.shots.map(\.name) ?? []) }
+    /// The names a bare `#<name>` gives to the breakdown before the cast: its shots' and its scenes'.
+    private var shotNames: Set<String> { Set((script?.breakdown?.shots.map(\.name) ?? []) + (script?.breakdown?.scenes.map(\.name) ?? [])) }
 
     public func knows(_ name: String) -> Bool {
         if name.hasPrefix(Self.castPrefix) { return cast.knows(String(name.dropFirst(Self.castPrefix.count))) }
@@ -95,7 +96,7 @@ public final class MentionCompletion: UnderlingCompletionProvider {
         return chips.sorted { $0.location < $1.location }
     }
 
-    /// A member whose name is also a shot's is written `#cast:<name>`; everything else as usual.
+    /// A member whose name is also a shot's or a scene's is written `#cast:<name>`; everything else as usual.
     public func acceptance(of item: UnderlingCompletionItem, replacing range: NSRange, in text: String,
                            descending: Bool) -> UnderlingCompletionAcceptance? {
         guard item.section == Self.castSection else { return script?.acceptance(of: item, replacing: range, in: text, descending: descending) }

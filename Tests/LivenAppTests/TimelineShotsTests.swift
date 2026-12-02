@@ -54,6 +54,14 @@ final class TimelineShotsTests: XCTestCase {
         XCTAssertEqual(stretches.map(\.start), breakdown.shots.map(\.start))
         XCTAssertEqual(stretches.map(\.end), breakdown.shots.map(\.end))
         XCTAssertEqual(TimelineShots.stretches(of: nil), [])
+        // The scenes' band: each scene over its run of shots, from its first shot's start to its last shot's end.
+        let shots = breakdown.shots
+        XCTAssertEqual(TimelineShots.scenes(of: breakdown), [
+            TimelineShots.SceneStretch(name: "opening", note: "The title, then hello", start: shots[0].start, end: shots[1].end),
+            TimelineShots.SceneStretch(name: "story", note: "The numbers and a thought", start: shots[2].start, end: shots[3].end),
+            TimelineShots.SceneStretch(name: "wrap", note: "Back to camera and the end card", start: shots[4].start, end: shots[5].end),
+        ])
+        XCTAssertEqual(TimelineShots.scenes(of: nil), [])
         // The engine writes each shot's name among the scene's beats; the ruler's beats are the file's own three.
         XCTAssertEqual(Set(scene.schedule.beats.map(\.name)), ["hundred", "forty", "six", "open", "hello", "numbers", "quiet", "back", "close"])
         XCTAssertEqual(Set(TimelineShots.beats(scene.schedule.beats, without: breakdown).map(\.name)), ["hundred", "forty", "six"])

@@ -5,7 +5,7 @@ import Foundation
 /// `[shot.<name>]` tables, one a shot, each a stretch of the video between two markers on the spoken words, of one
 /// of six kinds. It is read once, when the scene is, and is the one shot list everything after reads: the drawing,
 /// `liven breakdown`, `liven check`, the app and the export. A scene with no `[shot]` table has none, and never
-/// enters any of this.
+/// enters any of this. Its shots may be grouped into scenes, `[scene.<name>]` tables, each a named run of shots.
 public struct Breakdown: Equatable, Sendable {
     /// How the video is shot: mostly to camera, or as a voice-over, where every shot is full.
     public enum Shoot: String, Sendable { case camera, voiceOver = "voice-over" }
@@ -79,6 +79,21 @@ public struct Breakdown: Equatable, Sendable {
         public var board: Board?
         /// Where the file writes it: `shot.<name>`.
         public var address: SceneFile.Address
+        /// The scene it is in, by its place in `scenes`; nil for a shot before the first scene opens.
+        public var scene: Int?
+    }
+
+    /// A named section of the breakdown, as in film: a run of shots from the shot its `from` names up to the shot
+    /// before the next scene's, in shot order.
+    public struct Scene: Equatable, Sendable {
+        public var name: String
+        public var note: String?
+        /// The shot it opens on, by name.
+        public var from: String
+        /// Its shots, by their places in `shots`.
+        public var shots: Range<Int>
+        /// Where the file writes it: `scene.<name>`.
+        public var address: SceneFile.Address
     }
 
     /// A shot's `board`: the frame its board shows, at a marker by name, so it follows the marker when the take is
@@ -94,6 +109,8 @@ public struct Breakdown: Equatable, Sendable {
     public var pip: PiP = .standard
     public var about: String?
     public var shots: [Shot]
+    /// Its scenes in shot order; empty for a breakdown that writes none.
+    public var scenes: [Scene] = []
     /// The video's end: the scene's `until`.
     public var end: Double = 0
     /// Whether the narration's words are estimated from a speaking rate rather than heard from a take.
@@ -180,6 +197,8 @@ public struct Breakdown: Equatable, Sendable {
     static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board"]
     /// The keys of a `pip`'s window.
     static let windowKeys = ["corner", "inset", "window"]
+    /// The keys of a `[scene.<name>]` table.
+    static let sceneKeys = ["from", "note"]
 
     /// The breakdown a scene's values write, or nil where they write no `[shot]` table. `text` is the file's text,
     /// from which the shots' order is read: the values are dictionaries and keep none. Every refusal names the place
@@ -187,6 +206,7 @@ public struct Breakdown: Equatable, Sendable {
     static func read(_ values: [String: Any], text: String, at url: URL) throws -> Breakdown? {
         guard let written = values["shot"] else {
             if values["breakdown"] != nil { throw LivenError("`breakdown` holds its shots: add a `[shot.<name>]` table") }
+            if values["scene"] != nil { throw LivenError("`scene` groups a breakdown's shots, but this movie has no `[shot.<name>]` table: a scene opens on a shot") }
             return nil
         }
         let file = Table(values, path: "")
@@ -278,7 +298,71 @@ public struct Breakdown: Equatable, Sendable {
             let board = try readBoard(s, kind: kind)
             out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, pip: shotPiP, given: given, cued: !cueKeys.isEmpty, holds: holds, board: board, address: SceneFile.Address([.key("shot"), .key(name)])))
         }
-        return Breakdown(shoot: shoot, side: side, scrim: scrim, pip: pip, about: about, shots: out)
+        let scenes = try readScenes(values["scene"], text: text, at: url, shots: &out)
+        return Breakdown(shoot: shoot, side: side, scrim: scrim, pip: pip, about: about, shots: out, scenes: scenes)
+    }
+
+    /// The `[scene.<name>]` tables of a breakdown whose shots are `shots`, in shot order, each shot given the scene
+    /// it is in. Refused: a scene that is not a table, a key a scene does not take, a name that is not a shot's kind
+    /// of name, is `script` or is a shot's, a `from` that names no shot, and two scenes that open on one shot.
+    static func readScenes(_ written: Any?, text: String, at url: URL, shots: inout [Shot]) throws -> [Scene] {
+        guard let written else { return [] }
+        guard let table = written as? [String: Any] else {
+            throw LivenError("`scene` is a table of scenes, one `[scene.<name>]` table a scene")
+        }
+        let scenes = Table(table, path: "scene")
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_-"))
+        var opened: [Int: String] = [:]
+        var read: [(at: Int, scene: Scene)] = []
+        for name in sceneOrder(table, text: text, at: url) {
+            guard !name.isEmpty, name.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
+                throw LivenError("`scene.\(name)` is not a scene's name: a name is letters, digits, `_` and `-`")
+            }
+            if name == "script" {
+                throw LivenError("`scene.script` is not a scene's name: `#script` in a prompt names the movie's script")
+            }
+            if shots.contains(where: { $0.name == name }) {
+                throw LivenError("`scene.\(name)` and `shot.\(name)` share a name: a scene is named apart from its shots, so rename one")
+            }
+            guard let s = try? scenes.table(name) else {
+                throw LivenError("`scene.\(name)` is a scene, so a table: `[scene.\(name)]`")
+            }
+            try s.only(sceneKeys)
+            guard let from = try s.string("from") else {
+                throw LivenError("\(s.here("from")) is missing: a scene opens on a shot, as `from = \"\(shots[0].name)\"`")
+            }
+            guard let at = shots.firstIndex(where: { $0.name == from }) else {
+                throw LivenError("\(s.here("from")) is \"\(from)\", which names no shot")
+            }
+            if let other = opened[at] {
+                throw LivenError("\(s.here("from")) is \"\(from)\", which `scene.\(other)` opens on too: two scenes cannot open on one shot")
+            }
+            opened[at] = name
+            let note = try s.string("note")
+            read.append((at, Scene(name: name, note: note, from: from, shots: at..<at, address: SceneFile.Address([.key("scene"), .key(name)]))))
+        }
+        read.sort { $0.at < $1.at }
+        var out = read.map(\.scene)
+        for k in out.indices {
+            let first = read[k].at
+            let next = k + 1 < read.count ? read[k + 1].at : shots.count
+            out[k].shots = first..<next
+            for i in first..<next { shots[i].scene = k }
+        }
+        return out
+    }
+
+    /// The scenes' names in the order the file writes them, from its text; sorted where the text cannot say. Scenes
+    /// stand in their shots' order once read, so this order only says which refusal is met first.
+    static func sceneOrder(_ scenes: [String: Any], text: String, at url: URL) -> [String] {
+        let written: [String]?
+        if url.pathExtension == "json" {
+            written = JSONOrder.objectKeys(in: text, path: ["scene"])
+        } else {
+            written = (try? SceneFile(text: text))?.keys(at: SceneFile.Address([.key("scene")]))
+        }
+        guard let written, Set(written) == Set(scenes.keys) else { return scenes.keys.sorted() }
+        return written
     }
 
     /// Whether the shots' times need the narration's words: a shot starts on its words, a `length` shot after the
@@ -349,7 +433,7 @@ public struct Breakdown: Equatable, Sendable {
             if let d = Table.double(e) {
                 shots[last].end = d
             } else if let s = e as? String, !s.hasPrefix("=") {
-                shots[last].end = try Scene.seconds(s, beats: known, at: "`end`")
+                shots[last].end = try LivenKit.Scene.seconds(s, beats: known, at: "`end`")
             } else {
                 throw LivenError("`end` is \(BingoValues.shown(e)): in a breakdown it is a number or a marker with an offset, as `end = \"\(shots[last].name)+4\"`, not worked out by a formula")
             }
@@ -486,6 +570,7 @@ public struct Breakdown: Equatable, Sendable {
         if !groups.isEmpty { values["group"] = groups }
         if !diagrams.isEmpty { values["diagram"] = diagrams }
         values["shot"] = nil
+        values["scene"] = nil
     }
 
     /// A scene `shape` entry's table at the place the file writes it, where a shot lifted it there.
@@ -581,7 +666,8 @@ public struct Breakdown: Equatable, Sendable {
     /// "6 shots", "1 shot".
     static func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 
-    /// The line `liven check` adds after its first: how many shots of each kind, how many are empty, and the end.
+    /// The line `liven check` adds after its first: how many shots of each kind, how many scenes where there are any,
+    /// how many shots are empty, and the end.
     public var summaryLine: String {
         let kinds = Kind.allCases.compactMap { kind -> String? in
             let n = shots.filter { $0.kind == kind }.count
@@ -589,14 +675,17 @@ public struct Breakdown: Equatable, Sendable {
         }
         let empty = shots.filter(Breakdown.isEmpty).count
         return "breakdown: \(Breakdown.count(shots.count, "shot")) (\(kinds.joined(separator: ", ")))"
+            + (scenes.isEmpty ? "" : ", \(Breakdown.count(scenes.count, "scene"))")
             + (empty > 0 ? ", \(empty) empty" : "") + ", to \(String(format: "%.2f", end)) s"
     }
 
     /// What `liven breakdown` prints: a header, then a line a shot with its number, kind, name, start, end and
     /// length, a split's side or a pip's corner and window, whether it adds time, its first words in quotes (its note
-    /// where it has none) and whether it is empty.
+    /// where it has none) and whether it is empty. Each scene's line, flush left, stands before its first shot: its
+    /// name, its shots by number, its start and end, and its note in quotes.
     public func listing() -> [String] {
-        let header = "breakdown: \(Breakdown.count(shots.count, "shot")), shoot \(shoot.rawValue), to \(String(format: "%.2f", end)) s"
+        let header = "breakdown: \(Breakdown.count(shots.count, "shot"))"
+            + (scenes.isEmpty ? "" : " in \(Breakdown.count(scenes.count, "scene"))") + ", shoot \(shoot.rawValue), to \(String(format: "%.2f", end)) s"
             + (estimated ? ", estimated from a speaking rate" : "")
         let width = shots.map(\.name.count).max() ?? 0
         func padded(_ s: String, _ n: Int) -> String { s + String(repeating: " ", count: max(0, n - s.count)) }
@@ -610,7 +699,20 @@ public struct Breakdown: Equatable, Sendable {
             if Breakdown.isEmpty(s) { line += "  empty" }
             return line
         }
-        return [header] + lines
+        var out = [header]
+        for (i, line) in lines.enumerated() {
+            if let k = shots[i].scene, scenes[k].shots.lowerBound == i { out.append(sceneLine(scenes[k])) }
+            out.append(line)
+        }
+        return out
+    }
+
+    /// A scene's line in `listing()`: "scene opening  shots 1–2  0.00 s – 22.00 s  \"The title and hello\"".
+    func sceneLine(_ scene: Scene) -> String {
+        let first = shots[scene.shots.lowerBound], last = shots[scene.shots.upperBound - 1]
+        let numbers = first.number == last.number ? "shot \(first.number)" : "shots \(first.number)–\(last.number)"
+        return "scene \(scene.name)  \(numbers)  " + String(format: "%.2f s", first.start) + " – "
+            + String(format: "%.2f s", last.end) + (scene.note.map { "  \"\($0)\"" } ?? "")
     }
 
     /// Each shot's length in seconds by its name, which `shot_length` reads.

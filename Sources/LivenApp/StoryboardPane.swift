@@ -27,6 +27,9 @@ final class StoryboardPane: NSView {
     /// The foot's height, which holds the slider.
     static let footer: CGFloat = 30
     private static let cellID = NSUserInterfaceItemIdentifier("Board")
+    private static let headID = NSUserInterfaceItemIdentifier("SceneHead")
+    /// A scene's head over its boards.
+    static let sceneHead: CGFloat = 34
     /// A board dragged to another place carries its shot's name under this type.
     static let shotType = NSPasteboard.PasteboardType("com.kocienda.liven.storyboard-shot")
 
@@ -41,6 +44,8 @@ final class StoryboardPane: NSView {
     /// The version the boards were last listed at.
     private var listed = -2
     private var boards: [StoryboardListing.Board] = []
+    /// The boards in their scenes, each section a section of the grid.
+    private var sections: [Storyboard.Section] = []
     private var frameSize = CGSize(width: 1920, height: 1080)
     /// The width a board is asked for, the slider's value.
     private var size = StoryboardGrid.board
@@ -107,6 +112,7 @@ final class StoryboardPane: NSView {
         collection.isSelectable = false
         collection.backgroundColors = [.clear]
         collection.register(BoardCell.self, forItemWithIdentifier: Self.cellID)
+        collection.register(SceneBandView.self, forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader, withIdentifier: Self.headID)
         collection.registerForDraggedTypes([Self.shotType])
         collection.setDraggingSourceOperationMask(.move, forLocal: true)
         scroll.documentView = collection
@@ -201,9 +207,11 @@ final class StoryboardPane: NSView {
         listed = version
         if let drawing, let storyboard = drawing.storyboard, let breakdown = drawing.breakdown {
             boards = StoryboardListing.boards(of: storyboard, breakdown: breakdown)
+            sections = StoryboardListing.sections(of: storyboard)
             frameSize = CGSize(width: drawing.env.width, height: drawing.env.height)
         } else {
             boards = []
+            sections = []
         }
         // A frame played from the drawing before is let go: the boards show their board frames of this one.
         letGo()
@@ -224,8 +232,9 @@ final class StoryboardPane: NSView {
         selected = names
         for view in visible { view.selected = view.board.map { names.contains($0.name) } ?? false }
         release()
-        guard !isHidden, let first = names.first, let i = boards.firstIndex(where: { $0.name == first }) else { return }
-        collection.scrollToItems(at: [IndexPath(item: i, section: 0)], scrollPosition: .nearestHorizontalEdge)
+        guard !isHidden, let first = names.first, let i = boards.firstIndex(where: { $0.name == first }),
+              let place = StoryboardListing.place(of: i, in: sections) else { return }
+        collection.scrollToItems(at: [IndexPath(item: place.item, section: place.section)], scrollPosition: .nearestHorizontalEdge)
     }
 
     /// The playhead moved: the board it is in is marked, and its knob rides the playhead while the shot plays.
@@ -513,16 +522,40 @@ final class StoryboardPane: NSView {
 }
 
 extension StoryboardPane: NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout {
-    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int { boards.count }
+    func numberOfSections(in collectionView: NSCollectionView) -> Int { sections.count }
+
+    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
+        sections.indices.contains(section) ? sections[section].boards.count : 0
+    }
+
+    /// A scene's head over its boards; the boards before the first scene have none.
+    func collectionView(_ collectionView: NSCollectionView, viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind,
+                        at indexPath: IndexPath) -> NSView {
+        let view = collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: Self.headID, for: indexPath)
+        if let band = view as? SceneBandView, sections.indices.contains(indexPath.section) { band.show(sections[indexPath.section]) }
+        return view
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> NSSize {
+        guard sections.indices.contains(section), sections[section].name != nil else { return .zero }
+        return NSSize(width: collectionView.bounds.width, height: Self.sceneHead)
+    }
+
+    /// A section under a head stands close under it; one with none keeps the grid's margin above it.
+    func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, insetForSectionAt section: Int) -> NSEdgeInsets {
+        let headed = sections.indices.contains(section) && sections[section].name != nil
+        return NSEdgeInsets(top: headed ? 4 : Self.margin, left: Self.margin, bottom: Self.margin, right: Self.margin)
+    }
 
     func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
         let cell = collectionView.makeItem(withIdentifier: Self.cellID, for: indexPath)
-        guard let view = cell.view as? BoardView else { return cell }
-        let board = boards[indexPath.item]
+        guard let view = cell.view as? BoardView,
+              let k = StoryboardListing.board(section: indexPath.section, item: indexPath.item, in: sections), boards.indices.contains(k) else { return cell }
+        let board = boards[k]
         view.show(board, frame: frameSize)
         view.selected = selected.contains(board.name)
-        view.show(playhead: playhead, current: indexPath.item == current)
-        view.playing = playing && indexPath.item == current
+        view.show(playhead: playhead, current: k == current)
+        view.playing = playing && k == current
         view.played = played?.name == board.name ? played?.frame : nil
         view.onPlay = { [weak self] name in
             guard let self else { return }
@@ -569,7 +602,8 @@ extension StoryboardPane: NSCollectionViewDataSource, NSCollectionViewDelegateFl
                         dropOperation: NSCollectionView.DropOperation) -> Bool {
         guard let name = info.draggingPasteboard.string(forType: Self.shotType),
               let from = boards.firstIndex(where: { $0.name == name }),
-              let to = StoryboardGestures.place(moving: from, toGap: indexPath.item, count: boards.count) else { return false }
+              let gap = StoryboardListing.board(section: indexPath.section, item: indexPath.item, in: sections),
+              let to = StoryboardGestures.place(moving: from, toGap: gap, count: boards.count) else { return false }
         onMove(name, to)
         return true
     }
@@ -577,6 +611,45 @@ extension StoryboardPane: NSCollectionViewDataSource, NSCollectionViewDelegateFl
     func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> NSSize {
         let cell = row.cell
         return NSSize(width: cell, height: StoryboardGrid.boardHeight(cell: cell, frameWidth: frameSize.width, frameHeight: frameSize.height))
+    }
+}
+
+/// A scene's head over its boards: its name, and its note after it in the quieter tone, over a rule.
+final class SceneBandView: NSView, NSCollectionViewElement {
+    private let label = NSTextField(labelWithString: "")
+    private let rule = NSBox()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        rule.boxType = .separator
+        for v in [label, rule] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: StoryboardPane.margin),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -StoryboardPane.margin),
+            label.bottomAnchor.constraint(equalTo: rule.topAnchor, constant: -4),
+            rule.leadingAnchor.constraint(equalTo: leadingAnchor, constant: StoryboardPane.margin),
+            rule.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -StoryboardPane.margin),
+            rule.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    func show(_ section: Storyboard.Section) {
+        let said = NSMutableAttributedString(string: section.name ?? "", attributes: [
+            .font: NSFont.systemFont(ofSize: Pane.body, weight: .semibold), .foregroundColor: NSColor.labelColor,
+        ])
+        if let note = section.note, !note.isEmpty {
+            said.append(NSAttributedString(string: "   " + note, attributes: [.font: Pane.label, .foregroundColor: NSColor.secondaryLabelColor]))
+        }
+        label.attributedStringValue = said
+        label.toolTip = section.note.map { "\(section.name ?? ""): \($0)" } ?? section.name
+        setAccessibilityLabel("Scene \(section.name ?? "")")
     }
 }
 

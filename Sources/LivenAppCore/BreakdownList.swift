@@ -1,5 +1,6 @@
 // The Breakdown tab's list without a window: a row a shot, read from the engine's `Breakdown` and never worked out
-// again here, each with the stage it has reached; the shots selected in it, by name; and the frames a shot runs for.
+// again here, each with the stage it has reached, under a head for each scene; the shots selected in it, by name; and
+// the frames a shot runs for.
 // Nothing here is kept in a file: the rows are read fresh from the drawing every time, so they are true after a week
 // away or an edit made in another editor.
 
@@ -48,6 +49,59 @@ public enum BreakdownList {
     /// What a shot whose words were rewritten after the take says, on its stage and over its words in the Script.
     public static let wantsTakeHelp = "Rewritten after the take: record it again"
 
+    /// A scene as the tab heads its shots: its name, its note, its shots by their places among the rows, and where it
+    /// starts and ends.
+    public struct SceneRow: Equatable {
+        public var name: String
+        /// What the scene is; empty where the file writes none.
+        public var note: String
+        public var shots: Range<Int>
+        public var start: Double
+        public var end: Double
+        /// Where the file writes it: `scene.<name>`.
+        public var address: SceneFile.Address
+
+        public init(name: String, note: String, shots: Range<Int>, start: Double, end: Double, address: SceneFile.Address) {
+            self.name = name
+            self.note = note
+            self.shots = shots
+            self.start = start
+            self.end = end
+            self.address = address
+        }
+    }
+
+    /// A line of the list: a scene's head, or a shot's row by its place among the rows.
+    public enum Line: Equatable {
+        case scene(SceneRow)
+        case shot(Int)
+    }
+
+    /// The scenes of a breakdown, in the shots' order.
+    public static func scenes(of breakdown: Breakdown) -> [SceneRow] {
+        breakdown.scenes.map { scene in
+            let first = breakdown.shots[scene.shots.lowerBound], last = breakdown.shots[scene.shots.upperBound - 1]
+            return SceneRow(name: scene.name, note: scene.note ?? "", shots: scene.shots, start: first.start, end: last.end, address: scene.address)
+        }
+    }
+
+    /// The list's lines: each scene's head just before its first shot, and every shot once, in order. Shots before the
+    /// first scene stand under no head.
+    public static func lines(shots count: Int, scenes: [SceneRow]) -> [Line] {
+        var out: [Line] = []
+        for i in 0..<count {
+            if let scene = scenes.first(where: { $0.shots.lowerBound == i }) { out.append(.scene(scene)) }
+            out.append(.shot(i))
+        }
+        return out
+    }
+
+    /// A scene head's second words: its shots by number and its length, as "shots 3–4 · 14.9 s".
+    public static func detail(of scene: SceneRow) -> String {
+        let numbers = scene.shots.count == 1 ? "shot \(scene.shots.lowerBound + 1)" : "shots \(scene.shots.lowerBound + 1)–\(scene.shots.upperBound)"
+        return "\(numbers) · \(lengthText(scene.end - scene.start))"
+    }
+
     /// The rows of a breakdown, in the shots' order; `wanting` is the narration's runs of words rewritten after the
     /// take, as `NarrationWords.wanting` gives them.
     public static func rows(of breakdown: Breakdown, wanting: [Range<Int>] = []) -> [Row] {
@@ -92,13 +146,14 @@ public enum BreakdownList {
     }
 
     /// The foot's line: how many shots, how many at each stage any has reached, and the video's length, as
-    /// "6 shots · 2 proposed, 3 drawn, 1 timed · 0:48".
-    public static func summary(_ rows: [Row]) -> String {
+    /// "6 shots · 2 proposed, 3 drawn, 1 timed · 0:48", and the scenes counted after the shots where there are any.
+    public static func summary(_ rows: [Row], scenes: Int = 0) -> String {
         let stages = Stage.allCases.compactMap { stage -> String? in
             let n = rows.filter { $0.stage == stage }.count
             return n == 0 ? nil : "\(n) \(stage.rawValue)"
         }
         let count = "\(rows.count) shot\(rows.count == 1 ? "" : "s")"
+            + (scenes == 0 ? "" : " in \(scenes) scene\(scenes == 1 ? "" : "s")")
         return ([count] + (stages.isEmpty ? [] : [stages.joined(separator: ", ")]) + [clockText(rows.last?.end ?? 0)])
             .joined(separator: " · ")
     }

@@ -8,13 +8,16 @@ import Foundation
 /// number, kind and name), its picture (the scene drawn at the board frame, with a breakdown's camera cards on, or a
 /// broken shot's reason in the picture's place), its length bar drawn against the longest shot's with a tick a marker,
 /// the pin hollow at the default and solid when pinned, and the length at the bar's right end, and its caption (the
-/// shot's note, then the words spoken across it). `liven storyboard` and File ▸ Export Storyboard… write it.
+/// shot's note, then the words spoken across it). Where the breakdown has scenes, each scene's boards start a row of
+/// their own under a band naming the scene and its note. `liven storyboard` and File ▸ Export Storyboard… write it.
 public struct StoryboardSheet {
     /// The longer side of each board's picture, in pixels, as on a strip.
     public static let side: Double = 360
     /// The least width of a cell, so a tall picture's caption has room for its words.
     public static let leastWidth = 240
     public static let gutter = 12, head = 24, title = 36, bar = 22, caption = 84
+    /// The band over a scene's boards.
+    public static let sceneHead = 30
 
     /// Where everything of one board stands on the sheet, in a top-down space: y grows down the sheet.
     public struct Cell: Equatable {
@@ -47,33 +50,57 @@ public struct StoryboardSheet {
     public let pictureSize: CGSize
     public let scale: Double
     public let cells: [Cell]
+    /// The band over each scene's boards, with the scene's name and note; none where the breakdown has no scenes.
+    public let heads: [Head]
+
+    /// A scene's band: its name, its note and where it stands.
+    public struct Head: Equatable {
+        public let name: String
+        public let note: String?
+        public let rect: CGRect
+    }
 
     /// The layout of `storyboard` for frames `width` × `height`: up to six columns for a tall or square frame and up
-    /// to three for a wide one, as a strip has; `columns` asks for another count.
+    /// to three for a wide one, as a strip has, and no more than the largest section's boards; `columns` asks for
+    /// another count.
     public init(_ storyboard: Storyboard, frameWidth: Double, frameHeight: Double, columns asked: Int? = nil) {
         self.storyboard = storyboard
         let (pw, ph, scale) = StripSheet.cell(width: frameWidth, height: frameHeight)
         self.scale = scale
         pictureSize = CGSize(width: pw, height: ph)
         let count = storyboard.boards.count
-        let columns = max(1, min(max(count, 1), asked ?? (frameWidth > frameHeight ? 3 : 6)))
+        // Each section starts a row of its own, a scene's under its band; with no scenes, one section of every board.
+        let sections = storyboard.sections.isEmpty ? [Storyboard.Section(name: nil, note: nil, boards: 0..<count)] : storyboard.sections
+        let widest = sections.map(\.boards.count).max() ?? count
+        let columns = max(1, min(max(widest, 1), asked ?? (frameWidth > frameHeight ? 3 : 6)))
         self.columns = columns
         let g = Self.gutter
         let cellW = max(pw, Self.leastWidth)
         let cellH = Self.head + ph + Self.bar + Self.caption
-        let rows = max(1, (count + columns - 1) / columns)
         width = columns * cellW + (columns + 1) * g
-        height = Self.title + rows * cellH + (rows + 1) * g
-        cells = (0..<count).map { k in
-            let x = Double(g + (k % columns) * (cellW + g))
-            let y = Double(Self.title + g + (k / columns) * (cellH + g))
-            let w = Double(cellW)
-            let head = CGRect(x: x, y: y, width: w, height: Double(Self.head))
-            let picture = CGRect(x: x + (w - Double(pw)) / 2, y: head.maxY, width: Double(pw), height: Double(ph))
-            let bar = CGRect(x: x, y: head.maxY + Double(ph), width: w, height: Double(Self.bar))
-            let caption = CGRect(x: x, y: bar.maxY, width: w, height: Double(Self.caption))
-            return Cell(index: k, rect: CGRect(x: x, y: y, width: w, height: Double(cellH)), head: head, picture: picture, bar: bar, caption: caption)
+        var top = Self.title + g
+        var cells: [Cell] = []
+        var heads: [Head] = []
+        for section in sections {
+            if let name = section.name {
+                heads.append(Head(name: name, note: section.note, rect: CGRect(x: g, y: top, width: width - 2 * g, height: Self.sceneHead)))
+                top += Self.sceneHead
+            }
+            for (j, k) in section.boards.enumerated() {
+                let x = Double(g + (j % columns) * (cellW + g))
+                let y = Double(top + (j / columns) * (cellH + g))
+                let w = Double(cellW)
+                let head = CGRect(x: x, y: y, width: w, height: Double(Self.head))
+                let picture = CGRect(x: x + (w - Double(pw)) / 2, y: head.maxY, width: Double(pw), height: Double(ph))
+                let bar = CGRect(x: x, y: head.maxY + Double(ph), width: w, height: Double(Self.bar))
+                let caption = CGRect(x: x, y: bar.maxY, width: w, height: Double(Self.caption))
+                cells.append(Cell(index: k, rect: CGRect(x: x, y: y, width: w, height: Double(cellH)), head: head, picture: picture, bar: bar, caption: caption))
+            }
+            top += max(1, (section.boards.count + columns - 1) / columns) * (cellH + g)
         }
+        self.cells = cells
+        self.heads = heads
+        height = top
     }
 
     /// The width the length is written in at a bar's right end.
@@ -125,7 +152,16 @@ public struct StoryboardSheet {
 
         let g = Double(Self.gutter)
         text(title, in: CGRect(x: g, y: 8, width: Double(width) - 2 * g, height: Double(Self.title) - 8), font: big, color: ink, ctx: ctx)
-        for (k, cell) in cells.enumerated() {
+        // Each scene's band: its name, then its note, over a rule along its foot.
+        for head in heads {
+            let said = NSMutableAttributedString(attributedString: Self.attributed(head.name, font: big, color: ink))
+            if let note = head.note, !note.isEmpty { said.append(Self.attributed("   \(note)", font: regular, color: quiet)) }
+            draw(said, in: CGRect(x: head.rect.minX, y: head.rect.minY + 2, width: head.rect.width, height: head.rect.height - 4), ctx: ctx)
+            ctx.setFillColor(quiet)
+            ctx.fill(CGRect(x: head.rect.minX, y: head.rect.maxY - 3, width: head.rect.width, height: 1))
+        }
+        for cell in cells {
+            let k = cell.index
             let board = storyboard.boards[k]
             text(Self.headLine(board), in: CGRect(x: cell.head.minX, y: cell.head.minY + 2, width: cell.head.width, height: cell.head.height), font: bold, color: ink, ctx: ctx)
             if let broken = board.broken {

@@ -4,10 +4,12 @@
 // and edited, which is the confirming step. The script is found as Make Cast for Script… finds it, but a script
 // chosen from a panel becomes the scene's narration, since a shot's `cue` quotes the narration. Run on a scene that
 // has shots, the prompt asks for the shots to be kept as they stand; with shots selected, for a new proposal for
-// their stretch of the script alone.
+// their stretch of the script alone. Where the script has headings, each heading is proposed as a scene,
+// `[scene.<name>]` opening on the first shot under it; a breakdown's scenes are listed and kept as they stand.
 
 import Foundation
 import LivenKit
+import Underling
 
 public enum BreakdownForScript {
     public static let title = "Make Breakdown for Script…"
@@ -40,22 +42,28 @@ public enum BreakdownForScript {
     /// The prepared prompt. With no rows it asks for the first proposal: the tables, each shot's kind, note and
     /// cue, nothing drawn, the file checked, one line a shot and a stop. With rows it lists the shots as they stand
     /// and asks for them to be kept; with `selected` it names those shots and asks for a new proposal for their
-    /// stretch of the script alone. `about` is the video's own line, where the file has one. Each form ends with the
-    /// script's text.
+    /// stretch of the script alone. `about` is the video's own line, where the file has one. `scenes` are the
+    /// breakdown's scenes, listed and kept; with none, the script's headings are proposed as scenes. Each form ends
+    /// with the script's text.
     public static func prompt(script: CastForScript.Script, shoot: Breakdown.Shoot, about: String? = nil,
-                              rows: [BreakdownList.Row] = [], selected: [String] = []) -> String {
+                              rows: [BreakdownList.Row] = [], scenes: [BreakdownList.SceneRow] = [], selected: [String] = []) -> String {
         let how = shoot == .voiceOver
             ? "The video is a voice-over: there is no camera, so every shot is `full` or `footage`."
             : "The video is shot to camera: a shot is `camera`, `full`, `split`, `overlay`, `pip` or `footage`."
         let own = about.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
             .map { "\n\nThis video's own line, which comes before the house rules: \($0)" } ?? ""
-        let ending = "Draw nothing: write no `[[shot.<name>.shape]]` and no `[shot.<name>.group.<g>]`. Check the file, then answer with one line a shot, its name, its kind and its note, and stop."
+        let headings = Narration.headings(script: script.text).map(\.title).filter { !$0.isEmpty }
+        let scened = !scenes.isEmpty || !headings.isEmpty
+        let lines = scened ? "one line a scene, its name and note, before its first shot's line, and one line a shot" : "one line a shot"
+        let ending = "Draw nothing: write no `[[shot.<name>.shape]]` and no `[shot.<name>.group.<g>]`. Check the file, then answer with \(lines), its name, its kind and its note, and stop."
+        let fromHeadings = headings.isEmpty ? "" : "\n\nThe script's headings open its scenes: write one `[scene.<name>]` a heading, named for it as a shot is named, with `from` the first shot under the heading and a `note` that is the heading's words. A shot before the first heading is in no scene. The headings, in order: "
+            + headings.map { "“\($0)”" }.joined(separator: ", ") + "."
         let text = "The script:\n\n" + script.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !rows.isEmpty else {
             return """
             Make the breakdown for a script. This message holds the script and asks only for the shots; the drawing comes after I have read them.
 
-            The script is \(script.source.named). \(how) Write `[breakdown]` with `shoot = "\(shoot.rawValue)"` and one `[shot.<name>]` a shot in the script's order, each with its `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on.\(own)
+            The script is \(script.source.named). \(how) Write `[breakdown]` with `shoot = "\(shoot.rawValue)"` and one `[shot.<name>]` a shot in the script's order, each with its `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on.\(fromHeadings)\(own)
 
             \(ending)
 
@@ -69,6 +77,16 @@ public enum BreakdownForScript {
             return line
         }.joined(separator: "\n")
         let names = rows.map(\.name).filter(Set(selected).contains)
+        var sceneList = ""
+        if !scenes.isEmpty {
+            sceneList = "\n\nIts scenes, each running from its `from` shot to the shot before the next scene's:\n\n" + scenes.map { scene -> String in
+                let first = rows.indices.contains(scene.shots.lowerBound) ? rows[scene.shots.lowerBound].number : scene.shots.lowerBound + 1
+                let last = rows.indices.contains(scene.shots.upperBound - 1) ? rows[scene.shots.upperBound - 1].number : scene.shots.upperBound
+                return "- `\(scene.name)`, " + (first == last ? "shot \(first)" : "shots \(first)–\(last)") + (scene.note.isEmpty ? "" : ": " + scene.note)
+            }.joined(separator: "\n")
+        }
+        let keepScenes = scenes.isEmpty ? fromHeadings
+            : " Keep every scene as it stands, its name and note unchanged; where the shot a scene opens on is replaced, set its `from` to the shot that opens it now."
         let asked: String
         if names.isEmpty {
             asked = "Keep every shot as it stands, its name, kind, note and cue unchanged, and everything drawn in it, unless I ask otherwise. Propose shots only for a stretch of the script no shot covers as it should, and say which you added."
@@ -81,9 +99,9 @@ public enum BreakdownForScript {
 
         The script is \(script.source.named). \(how) The movie has these shots, with `breakdown.shoot = "\(shoot.rawValue)"`:
 
-        \(list)
+        \(list)\(sceneList)
 
-        \(asked)\(own)
+        \(asked)\(keepScenes)\(own)
 
         \(ending)
 

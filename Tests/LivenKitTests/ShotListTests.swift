@@ -93,10 +93,41 @@ final class ShotListTests: XCTestCase {
         XCTAssertTrue(lines[2].hasPrefix("6 shots at 30 fps: the video runs "), lines[2])
         XCTAssertEqual(lines[4], "An in is a shot's first frame and an out the frame after its last. Timecode is non-drop frame.")
         XCTAssertEqual(lines[6], "**The times are estimated from a speaking rate, not heard in a take.** They move when a take is transcribed.")
-        XCTAssertTrue(md.contains("| 2 | camera | hello | — | 00:00:02:15 |"), md)
+        XCTAssertTrue(md.contains("| 2 | opening | camera | hello | — | 00:00:02:15 |"), md)
         XCTAssertTrue(md.contains("## 2 · hello (camera)\n"))
         XCTAssertTrue(md.contains("Movie: none, the camera's"))
         XCTAssertTrue(md.contains("Movie: `03-numbers.mov`"))
+    }
+
+    func testScenesAreAColumnAndAList() throws {
+        let list = try ShotList(try breakdown(), movies: .prores)
+        XCTAssertEqual(list.rows.map(\.scene), ["opening", "opening", "story", "story", "wrap", "wrap"])
+        XCTAssertEqual(list.scenes, [
+            ShotList.Scene(name: "opening", note: "The title, then hello", first: 1, last: 2),
+            ShotList.Scene(name: "story", note: "The numbers and a thought", first: 3, last: 4),
+            ShotList.Scene(name: "wrap", note: "Back to camera and the end card", first: 5, last: 6),
+        ])
+        let md = list.markdown(title: "breakdown")
+        XCTAssertTrue(md.contains("3 scenes:\n\n- **opening**, shots 1–2: The title, then hello\n- **story**, shots 3–4: The numbers and a thought\n- **wrap**, shots 5–6: Back to camera and the end card\n\n| # | Scene | Kind |"), md)
+        XCTAssertTrue(md.contains("|---|---|---|---|---|---|---|---|---|---|\n"), md)
+        XCTAssertTrue(md.contains("## 3 · numbers (split)\n\nScene: story\n\n"), md)
+        let json = String(decoding: try list.json(), as: UTF8.self)
+        XCTAssertTrue(json.contains("\"scene\" : \"story\""), json)
+        XCTAssertEqual(try JSONDecoder().decode(ShotList.self, from: try list.json()), list)
+    }
+
+    func testABreakdownWithNoScenesListsAsItDid() throws {
+        let text = try String(contentsOf: example, encoding: .utf8)
+        let cut = try XCTUnwrap(text.range(of: "[scene.opening]")).lowerBound
+        let end = try XCTUnwrap(text.range(of: "[shot.", range: cut..<text.endIndex)).lowerBound
+        let list = try ShotList(try loadDrawing(text: text.replacingCharacters(in: cut..<end, with: ""), at: example), movies: .prores)
+        XCTAssertNil(list.scenes)
+        XCTAssertEqual(list.rows.compactMap(\.scene), [])
+        let md = list.markdown(title: "breakdown")
+        XCTAssertTrue(md.contains("| 2 | camera | hello | — | 00:00:02:15 |"), md)
+        XCTAssertFalse(md.contains("| Scene |") || md.contains("Scene: ") || md.contains(" scenes:"), md)
+        let json = String(decoding: try list.json(), as: UTF8.self)
+        XCTAssertFalse(json.contains("\"scene\"") || json.contains("\"scenes\""), json)
     }
 
     func testAFractionalRateSaysHowItCounts() throws {

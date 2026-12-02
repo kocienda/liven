@@ -500,6 +500,8 @@ final class ClaudeCodeTests: XCTestCase {
             XCTAssertTrue(ClaudeCode.breakingDown.contains(rule), rule)
         }
         XCTAssertTrue(ClaudeCode.breakingDown.contains("never a time typed in"))
+        // A script's headings open its scenes.
+        XCTAssertTrue(ClaudeCode.breakingDown.contains("Where the script has headings, each heading opens a scene: one `[scene.<name>]` a heading"))
         let working = ClaudeCode.shotWorking(listing: "LISTING", cards: "CARDS")
         XCTAssertTrue(working.contains("To see the shots, LISTING; to see a shot as it will sit with the speaker, CARDS."))
         XCTAssertTrue(working.contains("`[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`"))
