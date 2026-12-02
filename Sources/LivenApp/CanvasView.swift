@@ -1,4 +1,5 @@
-// The canvas: one frame of the scene, fitted to the view at the scene's aspect, over a checkerboard where the frame
+// The canvas: one frame of the scene, fitted to the view at the scene's aspect or at the zoom chosen (`StageZoom`),
+// panned by scrolling and zoomed by a pinch, over a checkerboard where the frame
 // is transparent, since frames carry alpha. Over the frame it draws the selection's outlines and the rectangle being
 // dragged out, the handles of a thing that can be sized and turned, and a path's points while they are edited, and it
 // hands the mouse and the keys to the window, in the scene's own pixels (from the top left).
@@ -22,6 +23,7 @@ final class CanvasView: NSView {
     /// The scene's size in pixels, which sets the aspect the frame is fitted at.
     var sceneSize = CGSize(width: 1920, height: 1080) {
         didSet {
+            if sceneSize != oldValue { center = nil }
             needsDisplay = true
             place()
             redrawOver()
@@ -55,6 +57,50 @@ final class CanvasView: NSView {
     /// the go markers' tint, so it shows that a drag changes what the state already says of it.
     var handlesOverridden = false { didSet { if handlesOverridden != oldValue { redrawOver() } } }
 
+    /// How large the frame is shown: fitted to the Stage, or at a percentage.
+    var zoom: StageZoom = .fit {
+        didSet {
+            guard zoom != oldValue else { return }
+            if zoom == .fit { center = nil }
+            replace()
+        }
+    }
+    /// The scene point at the Stage's middle while zoomed, from the scene's top left; nil for the scene's middle.
+    private(set) var center: CGPoint?
+    /// The zoom chosen and the percentage shown, told whenever either changes: at Fit, the percentage changes with
+    /// the Stage's size.
+    var onZoom: ((StageZoom, Double) -> Void)?
+    private var toldZoom: (StageZoom, Double)?
+
+    /// The scale shown, points per scene pixel.
+    var shownScale: Double {
+        zoom.scale(fitting: StageZoom.fitting(scene: sceneSize, in: bounds.size))
+    }
+
+    /// The frame placed again, after the zoom or the center changed.
+    private func replace() {
+        needsDisplay = true
+        place()
+        redrawOver()
+    }
+
+    /// The zoom set to `zoom`, keeping the scene point under `at` (in the view) where it is; the Stage's middle when nil.
+    func zoom(to new: StageZoom, keeping at: CGPoint? = nil) {
+        guard new != zoom else { return }
+        guard new != .fit, sceneSize.width > 0, bounds.width > 0 else {
+            zoom = new
+            return
+        }
+        let mid = CGPoint(x: bounds.midX, y: bounds.midY), p = at ?? mid
+        let held = scenePoint(p)
+        let s = CGFloat(new.scale(fitting: 1))
+        // The point under `p` stays there: the middle is as far from it, in scene pixels at the new scale.
+        center = CGPoint(x: held.x - (p.x - mid.x) / s, y: held.y + (p.y - mid.y) / s)
+        zoom = new
+        center = StageZoom.place(scene: sceneSize, in: bounds.size, scale: shownScale, center: center).center
+        replace()
+    }
+
     /// A press at a point of the scene: how many clicks it is, and the keys held (Shift adds, Option adds a point in
     /// point editing); and a drag, with the keys held (Shift keeps the aspect or steps the turn, Command stops
     /// snapping, Option breaks a smooth point's handles).
@@ -86,6 +132,8 @@ final class CanvasView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        // The frame zoomed past the Stage is cut to it, never drawn over the header or the Score.
+        clipsToBounds = true
         over.draw = { [unowned self] ctx in self.drawOver(ctx) }
         addSubview(frameView)
         addSubview(over)
@@ -108,6 +156,11 @@ final class CanvasView: NSView {
             over.frame = bounds
             redrawOver()
         }
+        let told = (zoom, (shownScale * 1000).rounded() / 10)
+        if toldZoom.map({ $0.0 != told.0 || $0.1 != told.1 }) ?? true {
+            toldZoom = told
+            onZoom?(told.0, told.1)
+        }
     }
 
     override func layout() {
@@ -128,12 +181,10 @@ final class CanvasView: NSView {
 
     override var isOpaque: Bool { true }
 
-    /// Where the frame goes: the largest rect of the scene's aspect inside the bounds, centered, on whole points.
+    /// Where the frame goes: at Fit the largest rect of the scene's aspect inside the bounds, centered; zoomed, at the
+    /// zoom's size about `center`; on whole points.
     var frameRect: CGRect {
-        guard sceneSize.width > 0, sceneSize.height > 0, bounds.width > 0, bounds.height > 0 else { return .zero }
-        let scale = min(bounds.width / sceneSize.width, bounds.height / sceneSize.height)
-        let w = (sceneSize.width * scale).rounded(), h = (sceneSize.height * scale).rounded()
-        return CGRect(x: ((bounds.width - w) / 2).rounded(), y: ((bounds.height - h) / 2).rounded(), width: w, height: h)
+        StageZoom.place(scene: sceneSize, in: bounds.size, scale: shownScale, center: center).frame
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -150,10 +201,16 @@ final class CanvasView: NSView {
         ctx.fill(r)
         ctx.setFillColor(CGColor(gray: dark ? 0.22 : 0.72, alpha: 1))
         let s = Self.check
-        var y = r.minY, row = 0
-        while y < r.maxY {
-            var x = r.minX + (row % 2 == 0 ? 0 : s)
-            while x < r.maxX {
+        // Only the squares that show: a frame zoomed far past the Stage has hundreds of thousands.
+        let seen = r.intersection(bounds).intersection(dirtyRect)
+        guard !seen.isEmpty else { return ctx.restoreGState() }
+        let firstRow = Int(((seen.minY - r.minY) / s).rounded(.down)), firstColumn = Int(((seen.minX - r.minX) / s).rounded(.down))
+        var y = r.minY + CGFloat(firstRow) * s, row = firstRow
+        while y < seen.maxY {
+            // A row's squares stand at the columns whose sum with the row is even, as from the frame's corner.
+            let column = firstColumn - (firstColumn + row) % 2
+            var x = r.minX + CGFloat(column) * s
+            while x < seen.maxX {
                 ctx.fill(CGRect(x: x, y: y, width: s, height: s))
                 x += 2 * s
             }
@@ -414,11 +471,32 @@ final class CanvasView: NSView {
         onUp?(scenePoint(convert(event.locationInWindow, from: nil)))
     }
 
+    /// Scrolling pans a frame zoomed past the Stage; at Fit, or along a side the frame does not overflow, it does
+    /// nothing.
+    override func scrollWheel(with event: NSEvent) {
+        guard zoom != .fit else { return super.scrollWheel(with: event) }
+        // A wheel's lines are ten points each, as a scroll view takes them.
+        let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
+        let s = CGFloat(shownScale), c = center ?? CGPoint(x: sceneSize.width / 2, y: sceneSize.height / 2)
+        let moved = CGPoint(x: c.x - event.scrollingDeltaX * step / s, y: c.y - event.scrollingDeltaY * step / s)
+        center = StageZoom.place(scene: sceneSize, in: bounds.size, scale: shownScale, center: moved).center
+        replace()
+    }
+
+    /// A pinch zooms about the point under the pointer.
+    override func magnify(with event: NSEvent) {
+        zoom(to: StageZoom.pinched(from: shownScale, by: Double(event.magnification)),
+             keeping: convert(event.locationInWindow, from: nil))
+    }
+
     /// Escape steps out of the selection, Return goes into a path's points, the arrows nudge and Delete removes;
     /// every other key goes on up the chain, as an arrow does with nothing selected.
     override func keyDown(with event: NSEvent) {
         let shift = event.modifierFlags.contains(.shift)
         switch event.keyCode {
+        // Shift-Z fits the frame to the Stage, as in Final Cut Pro.
+        case _ where event.charactersIgnoringModifiers?.lowercased() == "z"
+            && event.modifierFlags.intersection([.command, .option, .control, .shift]) == .shift: zoom = .fit
         case 53 where onEscape != nil: onEscape?()
         case 36, 76: onReturn?()
         case 51, 117: onDelete?()

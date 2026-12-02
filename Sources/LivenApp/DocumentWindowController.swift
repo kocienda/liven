@@ -351,6 +351,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         editorHeader.onBand = { [weak self] in self?.openStates() }
         // The Script's face and size are the app's: every window hears the change from the defaults.
         editorHeader.onScriptText = { Settings().scriptText = $0 }
+        // The Stage's zoom: chosen in the header, by the View menu or a pinch, and shown in the header.
+        editorHeader.onZoom = { [weak self] zoom in self?.canvas.zoom(to: zoom) }
+        canvas.onZoom = { [weak self] zoom, percent in self?.editorHeader.zoom = (zoom, percent) }
         scriptTextChanged()
         inspector.states.onChoose = { [weak self] state in self?.chooseState(state) }
         inspector.states.onCommand = { [weak self] command in self?.stateCommand(command) }
@@ -2770,6 +2773,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func goToEnd(_ sender: Any?) { pause(); go(to: timeline.last) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(zoomIn(_:)) || item.action == #selector(zoomOut(_:)) || item.action == #selector(zoomToFit(_:)) {
+            // The Stage's, while it is up; Zoom to Fit's Shift-Z is a capital Z in text.
+            if item.action == #selector(zoomToFit(_:)), window?.firstResponder is NSText { return false }
+            return !canvas.isHidden && drawing != nil
+        }
         if item.action == #selector(toggleSidebar(_:)) {
             item.title = sidebar.isHidden ? "Show Sidebar" : "Hide Sidebar"
             return true
@@ -3688,6 +3696,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showFailure()
         if editor == .script { showScriptPlace(reveal: .third) }
     }
+
+    /// View ▸ Zoom In, Zoom Out and Zoom to Fit: the Stage's zoom, a level at a time about its middle, or fitted.
+    @objc func zoomIn(_ sender: Any?) { canvas.zoom(to: StageZoom.zoomedIn(from: canvas.shownScale)) }
+    @objc func zoomOut(_ sender: Any?) { canvas.zoom(to: StageZoom.zoomedOut(from: canvas.shownScale)) }
+    @objc func zoomToFit(_ sender: Any?) { canvas.zoom(to: .fit) }
 
     /// Commits the Script's typing that waits.
     func commitScript() {

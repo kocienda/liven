@@ -4137,6 +4137,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   section closed or scrolled away; a click on the band shows the Property
   Inspector and opens its States section. A cast member's window has no
   Script and no header.
+- **The Stage's zoom.** At the Editor Header's right, while the Stage is
+  up, is its zoom, as in Final Cut Pro's viewer: the percentage shown,
+  100% being one pixel of the scene to one point of the screen, and under
+  it Fit and the levels from 12.5% to 600%. View ▸ Zoom In (⌘=) and Zoom
+  Out (⌘-) step a level about the Stage's middle, Zoom to Fit (⇧Z) fits the
+  frame again, and a pinch zooms about the pointer. Zoomed past the Stage,
+  scrolling pans the frame, which always covers the Stage along a side it
+  overflows. The frame is drawn at the scene's own pixels, so a zoom past
+  100% shows them larger, as an export would have them. A cast member's
+  window zooms by the menu and a pinch.
 - **A state on the Stage.** The Property Inspector's States section lists
   Rest, the scene as written, then each
   state in the file's order. Choosing a state draws the Stage as the state's

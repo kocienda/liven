@@ -4,8 +4,9 @@
 // chosen and made in the Property Inspector's States section; while one is shown on the Stage the header wears the go
 // markers' tint, and a band at its right says that what is changed is kept in the state, so that is seen with the
 // section closed or scrolled away. A click on the band opens the section. While the Script is up, the header's right
-// holds the Script's face and size, which are the app's and the same in every window; under the Storyboard it holds
-// neither the band nor those. A cast member's window has no header.
+// holds the Script's face and size, which are the app's and the same in every window; under the Stage it holds the
+// Stage's zoom, as Final Cut Pro's viewer does, the percentage shown with Fit and the levels under it; under the
+// Storyboard it holds none of these. A cast member's window has no header.
 
 import AppKit
 import LivenAppCore
@@ -30,6 +31,8 @@ final class EditorHeader: NSView {
     var onBand: () -> Void = {}
     /// A face or a size chosen for the Script.
     var onScriptText: (ScriptText) -> Void = { _ in }
+    /// A zoom chosen for the Stage.
+    var onZoom: (StageZoom) -> Void = { _ in }
 
     /// The top rail's height, which the sidebar's tabs and the inspector's head share.
     static let height = Pane.rail
@@ -42,6 +45,10 @@ final class EditorHeader: NSView {
     private let face = NSPopUpButton(frame: .zero, pullsDown: false)
     private let size = NSPopUpButton(frame: .zero, pullsDown: false)
     private static let sizes = Array(ScriptText.sizes)
+    private let zoomMenu = NSPopUpButton(frame: .zero, pullsDown: true)
+    /// The band's right edge: at the zoom while it shows, else at the header's edge.
+    private var bandToZoom: NSLayoutConstraint!
+    private var bandToEdge: NSLayoutConstraint!
 
     /// The editor that is up, which the switch shows.
     var editor: Editor = .stage {
@@ -49,6 +56,9 @@ final class EditorHeader: NSView {
             editors.selectedSegment = editor.rawValue
             for control in [face, size] { control.isHidden = editor != .script }
             band.isHidden = editor != .stage
+            zoomMenu.isHidden = editor != .stage
+            bandToZoom.isActive = editor == .stage
+            bandToEdge.isActive = editor != .stage
         }
     }
 
@@ -70,6 +80,19 @@ final class EditorHeader: NSView {
     private func showScriptText() {
         face.selectItem(at: ScriptFace.allCases.firstIndex(of: scriptText.face) ?? 0)
         size.selectItem(at: Self.sizes.firstIndex(of: scriptText.size) ?? 0)
+    }
+
+    /// The Stage's zoom and the percentage it shows, which the zoom pop-up's title and check show.
+    var zoom: (StageZoom, Double) = (.fit, 100) {
+        didSet { showZoom() }
+    }
+
+    private func showZoom() {
+        zoomMenu.setTitle(StageZoom.title(zoom.1))
+        for item in zoomMenu.itemArray.dropFirst() {
+            let level = item.representedObject as? Double
+            item.state = (level == nil && item.action != nil && zoom.0 == .fit) || level.map { zoom.0 == .percent($0) } == true ? .on : .off
+        }
     }
 
     /// The state whose picture the Stage shows (`StateChoice.shown`), nil at Rest and under the Script.
@@ -117,7 +140,27 @@ final class EditorHeader: NSView {
             control.setContentHuggingPriority(.required, for: .horizontal)
         }
         showScriptText()
-        for v in [editors, band, face, size] as [NSView] {
+        // A pull-down: its first item is its title, the percentage shown; then Fit and the levels.
+        zoomMenu.addItem(withTitle: "")
+        let fit = NSMenuItem(title: "Fit", action: #selector(choseZoom(_:)), keyEquivalent: "")
+        fit.target = self
+        zoomMenu.menu?.addItem(fit)
+        zoomMenu.menu?.addItem(.separator())
+        for level in StageZoom.levels {
+            let item = NSMenuItem(title: StageZoom.title(level), action: #selector(choseZoom(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = level
+            zoomMenu.menu?.addItem(item)
+        }
+        zoomMenu.font = Pane.label
+        zoomMenu.isBordered = false
+        zoomMenu.refusesFirstResponder = true
+        zoomMenu.toolTip = "The Stage's zoom"
+        zoomMenu.setAccessibilityLabel("Stage zoom")
+        zoomMenu.setContentHuggingPriority(.required, for: .horizontal)
+        zoomMenu.setContentCompressionResistancePriority(.required, for: .horizontal)
+        showZoom()
+        for v in [editors, band, face, size, zoomMenu] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -125,14 +168,18 @@ final class EditorHeader: NSView {
             editors.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Pane.railInset),
             editors.centerYAnchor.constraint(equalTo: centerYAnchor),
             band.leadingAnchor.constraint(equalTo: editors.trailingAnchor, constant: 12),
-            band.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset),
             band.centerYAnchor.constraint(equalTo: centerYAnchor),
+            zoomMenu.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset),
+            zoomMenu.centerYAnchor.constraint(equalTo: centerYAnchor),
             size.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset),
             size.centerYAnchor.constraint(equalTo: centerYAnchor),
             face.trailingAnchor.constraint(equalTo: size.leadingAnchor, constant: -8),
             face.centerYAnchor.constraint(equalTo: centerYAnchor),
             face.leadingAnchor.constraint(greaterThanOrEqualTo: editors.trailingAnchor, constant: 12),
         ])
+        bandToZoom = band.trailingAnchor.constraint(equalTo: zoomMenu.leadingAnchor, constant: -12)
+        bandToEdge = band.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Pane.railInset)
+        bandToZoom.isActive = true
     }
 
     /// As wide as its words and no wider: the band beside it takes the room. Each segment is its word with room either
@@ -176,6 +223,10 @@ final class EditorHeader: NSView {
         guard chosen != scriptText else { return }
         scriptText = chosen
         onScriptText(chosen)
+    }
+
+    @objc private func choseZoom(_ sender: NSMenuItem) {
+        onZoom((sender.representedObject as? Double).map(StageZoom.percent) ?? .fit)
     }
 
     /// The band's words, which a click on opens the States section while they say anything.

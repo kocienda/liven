@@ -555,6 +555,11 @@ enum MainMenu {
         m.addItem(item("Onion Skin", #selector(DocumentWindowController.toggleOnionSkin(_:)), "o", [.command, .option]))
         m.addItem(item("Show Invisibles", #selector(DocumentWindowController.toggleInvisibles(_:))))
         m.addItem(.separator())
+        // The Stage's zoom, on Final Cut Pro's keys.
+        m.addItem(item("Zoom In", #selector(DocumentWindowController.zoomIn(_:)), "="))
+        m.addItem(item("Zoom Out", #selector(DocumentWindowController.zoomOut(_:)), "-"))
+        m.addItem(item("Zoom to Fit", #selector(DocumentWindowController.zoomToFit(_:)), "z", [.shift]))
+        m.addItem(.separator())
         m.addItem(item("Show Toolbar", #selector(NSWindow.toggleToolbarShown(_:))))
         m.addItem(item("Customize Toolbar…", #selector(NSWindow.runToolbarCustomizationPalette(_:))))
         return m
