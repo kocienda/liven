@@ -23,6 +23,12 @@ public final class UnderlingTranscriptView: NSView {
     public var attachmentDetail: ((Attachment) -> String?)?
     /// The body the host draws under an attachment's header; nil, or no answer, leaves it its header alone.
     public var attachmentBody: ((Attachment) -> NSView?)?
+    /// The host's word for an attachment's role, under its tile's name.
+    public var attachmentRole: ((Attachment) -> String?)?
+    /// A sent prompt's link chip was clicked: the file it links.
+    public var onOpenLink: ((URL) -> Void)?
+    /// A link chip's Insert into Prompt was chosen: the file it links.
+    public var onInsertLink: ((URL) -> Void)?
 
     private let scrollView = NSScrollView()
     private let list = FlippedView()
@@ -92,6 +98,9 @@ public final class UnderlingTranscriptView: NSView {
                 reply.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
                 user.attachmentDetail = { [weak self] in self?.attachmentDetail?($0) }
                 user.attachmentBody = { [weak self] in self?.attachmentBody?($0) }
+                user.attachmentRole = { [weak self] in self?.attachmentRole?($0) }
+                user.onOpenLink = { [weak self] in self?.onOpenLink?($0) }
+                user.onInsertLink = { [weak self] in self?.onInsertLink?($0) }
                 for row in [user, reply] {
                     stack.addArrangedSubview(row)
                     row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(tokens.listInset + 12)).isActive = true
@@ -169,6 +178,12 @@ final class UnderlingRowView: NSView {
     /// The host's words after an attachment's name, and its body.
     var attachmentDetail: ((Attachment) -> String?)?
     var attachmentBody: ((Attachment) -> NSView?)?
+    var attachmentRole: ((Attachment) -> String?)?
+    /// A prompt's attachments as a read-only strip of tiles under its words.
+    private(set) var attachmentStrip: UnderlingAttachmentStripView?
+    /// A link chip in the prompt was clicked, or its Insert into Prompt chosen.
+    var onOpenLink: ((URL) -> Void)?
+    var onInsertLink: ((URL) -> Void)?
 
     init(role: Role, tokens: UnderlingTokens) {
         self.role = role
@@ -226,15 +241,27 @@ final class UnderlingRowView: NSView {
         stamp.stringValue = UnderlingFormat.stamp(turn.sent)
         guard prompt == nil else { return }
         let view = UnderlingMarkdownView(tokens: tokens)
-        view.setText(turn.prompt)
+        view.onOpenLink = { [weak self] in self?.onOpenLink?($0) }
+        view.onInsertLink = { [weak self] in self?.onInsertLink?($0) }
+        view.setText(UnderlingLinks.markdown(turn.prompt))
         view.flush()
         // A prompt sent with attachments and no words shows the attachments alone.
         view.isHidden = turn.prompt.isEmpty
         append(view)
         prompt = view
+        // The attachments as tiles under the words, then a block for each the host gives a body: a script's or a
+        // take's narration, corrected in place.
+        if !turn.attachments.isEmpty {
+            let strip = UnderlingAttachmentStripView(readOnly: true, tokens: tokens)
+            strip.role = { [weak self] in self?.attachmentRole?($0) ?? nil }
+            strip.show(turn.attachments)
+            append(strip)
+            attachmentStrip = strip
+        }
         for attachment in turn.attachments {
+            guard let body = attachmentBody?(attachment) ?? nil else { continue }
             let block = UnderlingAttachmentBlockView(attachment, detail: attachmentDetail?(attachment) ?? nil,
-                                                     body: attachmentBody?(attachment) ?? nil, tokens: tokens)
+                                                     body: body, tokens: tokens)
             append(block)
             attachmentBlocks.append(block)
         }

@@ -12,16 +12,16 @@ final class ScriptMentionsTests: XCTestCase {
 
     var script: String { get throws { try String(contentsOf: examples.appendingPathComponent("breakdown.txt"), encoding: .utf8) } }
 
-    func definitions(_ prompt: String, script given: String? = nil) throws -> [String] {
+    func definitions(_ prompt: String, script given: String? = nil, cast: CastList = CastList()) throws -> [String] {
         let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
         let words = Transcribing.present(at: examples.appendingPathComponent("breakdown.words.json"))
         return try ScriptMentions.definitions(in: prompt, script: try given ?? script, scriptName: "breakdown.txt",
-                                              breakdown: drawing.breakdown, words: words, map: TakeMap(drawing.breakdown))
+                                              breakdown: drawing.breakdown, words: words, map: TakeMap(drawing.breakdown), cast: cast)
     }
 
-    func problems(_ prompt: String, script given: String? = nil) throws -> [String] {
+    func problems(_ prompt: String, script given: String? = nil, cast: CastList = CastList()) throws -> [String] {
         do {
-            _ = try definitions(prompt, script: given)
+            _ = try definitions(prompt, script: given, cast: cast)
             return []
         } catch let found as ScriptMentions.Problems {
             return found.problems.map(\.description)
@@ -68,7 +68,7 @@ final class ScriptMentionsTests: XCTestCase {
     func testALinePastTheEndAndAnUnknownShotAreRefusedTogether() throws {
         // The script ends in a line break, so the ruler counts an empty second line.
         XCTAssertEqual(try problems("#script:3 and #nowhere"),
-                       ["`#script:3` names lines past the script's last, line 2", "`#nowhere` names no shot of the breakdown"])
+                       ["`#script:3` names lines past the script's last, line 2", "`#nowhere` names no member of the cast and no shot of the breakdown"])
     }
 
     func testAHexColorIsNoMentionUnlessAShotHasItsName() throws {
@@ -87,6 +87,38 @@ final class ScriptMentionsTests: XCTestCase {
     func testAHeadingIsNoMentionAndNoScriptMeansNoMentions() throws {
         XCTAssertEqual(try definitions("# A heading\n## Another"), [])
         XCTAssertEqual(try ScriptMentions.definitions(in: "#anything", script: nil, scriptName: nil, breakdown: nil, words: nil, map: TakeMap(nil)), [])
+    }
+
+    /// A member's name may hold a `.`, and a trailing one is the sentence's.
+    func testAMentionHoldsAFullStopButNotATrailingOne() {
+        XCTAssertEqual(ScriptMentions.mentions(in: "#lamp.png"), [.shot("lamp.png")])
+        XCTAssertEqual(ScriptMentions.mentions(in: "see #intro."), [.shot("intro")])
+        XCTAssertEqual(ScriptMentions.mentions(in: "#cast:hello please"), [.cast("hello")])
+    }
+
+    /// A `#name` is the shot of that name, else the cast's member, else a color, else a problem.
+    func testAMentionThatNamesAMemberIsLeftToTheCast() throws {
+        let cast = CastList([
+            CastList.Entry(name: "lamp", kind: .castMember, part: .scene),
+            CastList.Entry(name: "hello", kind: .castMember, part: .scene),
+            CastList.Entry(name: "fade", kind: .castMember, part: .shared),
+        ])
+        XCTAssertEqual(try definitions("put #lamp here", cast: cast), [], "the member, which the cast's lines carry")
+        let shot = try definitions("#hello", cast: cast)
+        XCTAssertEqual(shot.count, 1)
+        XCTAssertTrue(shot[0].hasPrefix("Shot 2, `hello`"), shot[0])
+        XCTAssertEqual(try definitions("#cast:hello", cast: cast), [], "the member, written so")
+        XCTAssertEqual(try problems("#cast:ghost", cast: cast), ["`#cast:ghost` names no member of the cast"])
+        XCTAssertEqual(try problems("#nothing", cast: cast), ["`#nothing` names no member of the cast and no shot of the breakdown"])
+        XCTAssertEqual(try problems("#fff and #fade", cast: cast), [], "a color is left as written, and a member that looks like one is the member")
+        // A script and no breakdown: only the cast is missing.
+        XCTAssertThrowsError(try ScriptMentions.definitions(in: "#nothing", script: "one", scriptName: nil, breakdown: nil, words: nil,
+                                                             map: TakeMap(nil), cast: cast)) { error in
+            XCTAssertEqual((error as? ScriptMentions.Problems)?.problems.map(\.description), ["`#nothing` names no member of the cast"])
+        }
+        // Neither: `#` names the cast alone, and nothing is refused.
+        XCTAssertEqual(try ScriptMentions.definitions(in: "#nothing", script: nil, scriptName: nil, breakdown: nil, words: nil,
+                                                      map: TakeMap(nil), cast: cast), [])
     }
 
     /// The provider knows the script, its lines within range and the shots, and draws a quoted stretch as a chip.

@@ -1,13 +1,14 @@
-// `@` in the prompt: the cast's names, offered as the user types, each under its part with its kind and its note and
-// a picture of it as the Cast panel draws it, and a known name drawn as a chip. The cast is read from its folders as
-// the entry asks, so a member added or renamed meanwhile is offered as it stands; what a sent prompt makes of each
-// `@name` is `CastList.named(in:)`.
+// The cast's names as a completion offers them, each under its part with its kind and its note and a picture of it as
+// the Cast panel draws it. It is read by the prompt's `#` (`MentionCompletion`, which lists it beside the script and
+// the shots) and by the Script's `cast:` annotations, and is never registered on the entry itself. The cast is read
+// from its folders as it is asked, so a member added or renamed meanwhile is offered as it stands; what a sent prompt
+// makes of each `#name` is `CastList.named(inHash:shots:)`.
 import CoreGraphics
 import Foundation
 import LivenKit
 import Underling
 
-/// The `@` provider over a scene's cast, Shared's and the cast members Liven carries.
+/// The cast's names over a scene's cast, Shared's and the cast members Liven carries, read after `#`.
 public final class CastCompletion: UnderlingCompletionProvider {
     /// The scene whose folder is This Scene; nil for a window with no scene, which offers Shared alone.
     public let scene: URL?
@@ -23,7 +24,7 @@ public final class CastCompletion: UnderlingCompletionProvider {
         self.styles = styles
     }
 
-    public var trigger: Character { "@" }
+    public var trigger: Character { "#" }
     public var sections: [String] { [CastList.Entry.Part.scene.title, CastList.Entry.Part.shared.title, CastList.Entry.Part.builtIn.title] }
 
     /// The cast as it stands now, each name once: This Scene's member where both parts have one.

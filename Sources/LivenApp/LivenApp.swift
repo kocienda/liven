@@ -453,7 +453,7 @@ enum MainMenu {
         m.addItem(item("Close Current Library", #selector(AppDelegate.clearLibrary(_:))))
         m.addItem(item("Save as Template…", #selector(DocumentWindowController.saveAsTemplate(_:))))
         m.addItem(.separator())
-        m.addItem(item("Import SVG…", #selector(DocumentWindowController.importSVG(_:)), "i", [.command, .shift]))
+        m.addItem(item("Import SVG…", #selector(DocumentWindowController.importSVG(_:)), "i", [.command, .option, .shift]))
         m.addItem(.separator())
         m.addItem(item("Choose Bindings…", #selector(Document.chooseBindings(_:))))
         m.addItem(item("Remove Bindings", #selector(Document.removeBindings(_:))))
@@ -495,6 +495,7 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item("Edit Cast Member", #selector(DocumentWindowController.editCastMember(_:))))
         m.addItem(item("Mention Selection", #selector(DocumentWindowController.mentionSelection(_:))))
+        m.addItem(item("Insert File…", #selector(DocumentWindowController.insertFile(_:)), "i", [.command, .shift]))
         return m
     }
 

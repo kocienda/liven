@@ -62,9 +62,8 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(guesses, [.text, .text, .audio, .audio, .audio, .audio, .audio, .image, .file, .file])
     }
 
-    func testTheChipAndTheHeaderSayTheNameAndTheKindOrTheHostsWords() {
+    func testTheHeaderSaysTheNameAndTheKindOrTheHostsWords() {
         let take = attachment(.audio, "/tmp/scene/take.m4a")
-        XCTAssertEqual(UnderlingAttachmentText.chip(take), "take.m4a \u{2022} Audio")
         XCTAssertEqual(UnderlingAttachmentText.header(take), "take.m4a Audio")
         XCTAssertEqual(UnderlingAttachmentText.header(take, detail: "0:42"), "take.m4a 0:42")
         XCTAssertEqual(UnderlingAttachmentText.header(take, detail: ""), "take.m4a")
@@ -73,72 +72,90 @@ final class AttachmentTests: XCTestCase {
 
     // MARK: Drawn
 
-    func testTheEntryShowsAChipPerAttachmentAndTakesThemOffWhenSent() throws {
+    func testTheEntryShowsATilePerAttachmentAndTakesThemOffWhenSent() throws {
         let entry = UnderlingEntryView()
         var changes = 0
         entry.onAttachments = { changes += 1 }
+        entry.role = { $0.kind == .audio ? "Narration" : nil }
         let script = attachment(.text, "/tmp/scene/narration.txt")
         let take = attachment(.audio, "/tmp/scene/take.wav")
         entry.add(script)
         entry.add(take)
         entry.add(script)
-        XCTAssertEqual(entry.attachmentRow.chips.map(\.text), ["narration.txt \u{2022} Text", "take.wav \u{2022} Audio"])
+        XCTAssertEqual(entry.strip.tiles.map(\.nameLabel.stringValue), ["narration.txt", "take.wav"])
+        XCTAssertEqual(entry.strip.tiles.map(\.roleLabel.stringValue), ["", "Narration"])
         XCTAssertEqual(changes, 2)
-        // The chip's button takes its attachment off.
-        let chip = try XCTUnwrap(entry.attachmentRow.chips.first)
-        chip.removeButton.performClick(nil)
+        // The tile's ✕ takes its attachment off.
+        let tile = try XCTUnwrap(entry.strip.tiles.first)
+        tile.remove()
         XCTAssertEqual(entry.attachments.items, [take])
-        XCTAssertEqual(entry.attachmentRow.chips.count, 1)
+        XCTAssertEqual(entry.strip.tiles.count, 1)
         XCTAssertEqual(entry.takeAttachments(), [take])
-        XCTAssertTrue(entry.attachmentRow.chips.isEmpty)
+        XCTAssertTrue(entry.strip.tiles.isEmpty)
         XCTAssertTrue(entry.attachments.isEmpty)
     }
 
-    func testFilesOfferedToTheEntryStandAsTheHostTakesThemAndTheRestAreRefused() async {
+    func testFilesOfferedToTheEntryStandAsTheHostTakesThemAndTheRestAreRefusedInPlace() async {
         let entry = await MainActor.run { UnderlingEntryView() }
-        let refused = expectation(description: "refused")
         let taken = expectation(description: "taken")
         await MainActor.run {
             entry.accepting = { url in url.pathExtension == "txt" ? Attachment(kind: .text, url: url) : nil }
-            entry.onRefused = { url in
-                XCTAssertEqual(url.lastPathComponent, "still.png")
-                refused.fulfill()
-            }
+            entry.refusal = { "\($0.lastPathComponent) is not taken" }
             entry.onAttachments = { taken.fulfill() }
-            XCTAssertNotNil(entry.textView.onFiles)
             entry.attach([URL(fileURLWithPath: "/tmp/still.png"), URL(fileURLWithPath: "/tmp/narration.txt")])
+            // Each stands as a file being read until the host answers.
+            XCTAssertEqual(entry.strip.tiles.map(\.isPending), [true, true])
         }
-        await fulfillment(of: [refused, taken], timeout: 5)
-        let names = await MainActor.run { entry.attachments.items.map(\.name) }
+        await fulfillment(of: [taken], timeout: 5)
+        let (names, tiles) = await MainActor.run {
+            (entry.attachments.items.map(\.name), entry.strip.tiles.map { ($0.url.lastPathComponent, $0.isRefused, $0.isPending) })
+        }
         XCTAssertEqual(names, ["narration.txt"])
-        // An entry whose host takes no files leaves a dropped file to the text view.
-        let plain = await MainActor.run { UnderlingEntryView() }
-        let onFiles = await MainActor.run { plain.textView.onFiles }
-        XCTAssertNil(onFiles)
+        // The refused file says why on its own tile, and never joins the attachments.
+        XCTAssertEqual(tiles.map(\.0), ["narration.txt", "still.png"])
+        XCTAssertEqual(tiles.map(\.1), [false, true])
+        XCTAssertEqual(tiles.map(\.2), [false, false])
+        // A file dropped on the text is a link where the host links files, and the text view's where it does not;
+        // either way it never joins the attachments.
+        let file = URL(fileURLWithPath: "/tmp/narration.txt")
+        let (linked, left) = await MainActor.run { () -> (Bool, Bool) in
+            let plain = UnderlingEntryView()
+            entry.textView.linksFiles = true
+            return (entry.textView.drop([file], at: 0), plain.textView.drop([file], at: 0))
+        }
+        XCTAssertTrue(linked)
+        XCTAssertFalse(left)
+        let after = await MainActor.run { (entry.textView.links.map(\.url), entry.attachments.items.map(\.name)) }
+        XCTAssertEqual(after.0, [file])
+        XCTAssertEqual(after.1, ["narration.txt"])
     }
 
-    func testAPromptsAttachmentsAreDrawnUnderItWithTheHostsWordsAndBody() throws {
+    func testAPromptsAttachmentsAreDrawnUnderItAsTilesWithTheHostsBodyBelow() throws {
         let view = UnderlingTranscriptView()
         let script = attachment(.text, "/tmp/scene/narration.txt")
         let take = attachment(.audio, "/tmp/scene/take.m4a")
         let body = NSView()
         view.attachmentDetail = { $0.kind == .audio ? "0:42" : nil }
         view.attachmentBody = { $0.kind == .audio ? body : nil }
+        view.attachmentRole = { _ in "Narration" }
         var transcript = Transcript()
         transcript.begin("", attachments: [script, take], at: sent)
         view.show(transcript)
         let user = view.rows[0].user
+        // A tile each, read-only, with the host's role.
+        let strip = try XCTUnwrap(user.attachmentStrip)
+        XCTAssertTrue(strip.readOnly)
+        XCTAssertEqual(strip.tiles.map(\.nameLabel.stringValue), ["narration.txt", "take.m4a"])
+        XCTAssertEqual(strip.tiles.map(\.roleLabel.stringValue), ["Narration", "Narration"])
+        // A block only for the attachment the host gives a body.
         let blocks = user.attachmentBlocks
-        XCTAssertEqual(blocks.map(\.headerText), ["narration.txt Text", "take.m4a 0:42"])
-        XCTAssertEqual(blocks.map(\.hasBody), [false, true])
-        XCTAssertTrue(blocks[1].clip.body === body)
-        XCTAssertTrue(blocks[1].isOpen)
+        XCTAssertEqual(blocks.map(\.headerText), ["take.m4a 0:42"])
+        XCTAssertTrue(blocks[0].clip.body === body)
+        XCTAssertTrue(blocks[0].isOpen)
         // A prompt sent with attachments and no words shows no words.
         XCTAssertEqual(user.prompt?.isHidden, true)
-        // The chevron folds the host's body; the header with none has nothing to fold.
-        blocks[1].toggle()
-        XCTAssertFalse(blocks[1].isOpen)
+        // The chevron folds the host's body.
         blocks[0].toggle()
-        XCTAssertTrue(blocks[0].isOpen)
+        XCTAssertFalse(blocks[0].isOpen)
     }
 }

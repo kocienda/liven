@@ -151,14 +151,22 @@ final class AssistantView: NSView, NSTextViewDelegate {
     /// What is typed changed, or the prompts sent before did: the window keeps both for the scene.
     var onDraft: ((String) -> Void)?
     var onHistory: ((PromptHistory) -> Void)?
+    /// A picture pasted on the prompt with no file behind it: the window keeps it and gives back the file it wrote.
+    var onKeepPicture: ((Data) -> URL?)?
+    /// A link chip in the transcript was clicked: the window opens the file.
+    var onOpenLink: ((URL) -> Void)?
     /// The prompts sent before, which the arrows walk.
     var history = PromptHistory()
+    /// The prompt's own undo, apart from the window's, which is the document's: ⌘Z with the prompt's keys undoes what
+    /// was typed, and never a change to the scene.
+    private let promptUndo = UndoManager()
     /// What `!` completes in the prompt: the scene's moves and the curves. The window holds it.
     weak var completion: UnderlingCompletionProvider? {
         didSet { complete() }
     }
-    /// What `@` completes in the prompt: the cast's names. The window holds it too.
-    weak var castCompletion: UnderlingCompletionProvider? {
+    /// What `@` completes in the prompt: the files under the scene's folder, its referred folders and the library.
+    /// The window holds it too.
+    weak var fileCompletion: UnderlingFileCompletion? {
         didSet { complete() }
     }
     /// What `&` completes in the prompt: the faces a scene may name. The window holds it too.
@@ -166,13 +174,13 @@ final class AssistantView: NSView, NSTextViewDelegate {
         didSet { complete() }
     }
 
-    /// What `#` completes in the prompt: the script and the shots. The window holds it too.
-    weak var scriptCompletion: UnderlingCompletionProvider? {
+    /// What `#` completes in the prompt: the cast's names, the script and the shots. The window holds it too.
+    weak var mentionCompletion: UnderlingCompletionProvider? {
         didSet { complete() }
     }
 
-    /// The entry completes all four, each after its own trigger.
-    private func complete() { input.completions = [completion, castCompletion, fontCompletion, scriptCompletion].compactMap { $0 } }
+    /// The entry completes each after its own trigger.
+    private func complete() { input.completions = [fileCompletion, completion, fontCompletion, mentionCompletion].compactMap { $0 } }
 
     static let toolbarHeight: CGFloat = 44
 
@@ -196,16 +204,26 @@ final class AssistantView: NSView, NSTextViewDelegate {
     override init(frame: NSRect) {
         super.init(frame: frame)
         statusBar.windowSize = ModelWindows.window(for:)
+        // Files dragged over the assistant show the strip as a drop target; dropped on the strip, they are offered
+        // as attachments. Over the text the text view takes the drag itself, and links them.
+        registerForDraggedTypes([.fileURL])
 
         input.delegate = self
         input.placeholder = "Say what to liven."
         input.onSubmit = { [weak self] in self?.send() }
         input.onWalk = { [weak self] back in self?.walk(back: back) ?? false }
-        // The window's undo manager is the document's, one step per saved change; typing is not one.
-        input.allowsUndo = false
-        // A script or a take, dropped, pasted or chosen, stands on the entry until it is sent.
+        // Typing undoes in the prompt's own manager, which `undoManager(for:)` gives the text view; the window's is
+        // the document's, one step per saved change, and typing is never one of those.
+        input.allowsUndo = true
+        // A file dropped or pasted on the text is a link where it lands, and a picture pasted with no file behind it
+        // is kept beside the scene's transcript and linked.
+        input.linksFiles = true
+        input.keepPicture = { [weak self] data in self?.onKeepPicture?(data) }
+        // A script or a take chosen with the paperclip stands on the entry until it is sent.
         entry.accepting = { url in await Attaching.attachment(for: url) }
-        entry.onRefused = { [weak self] url in self?.refused(url) }
+        entry.refusal = { Attaching.refusal($0) }
+        entry.offer = { Attaching.offer(for: $0) }
+        entry.role = { Attaching.role(of: $0) }
         // How Tab indents, and the line numbers, off until Settings ▸ Assistant turns them on.
         input.tabs = Settings().editorTabs.underling
         entry.showsLineNumbers = text.promptLineNumbers
@@ -214,8 +232,8 @@ final class AssistantView: NSView, NSTextViewDelegate {
         attachButton.image = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "Attach")?
             .withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
         attachButton.contentTintColor = .secondaryLabelColor
-        attachButton.toolTip = "Attach a script or a take"
-        attachButton.setAccessibilityLabel("Attach a script or a take")
+        attachButton.toolTip = "Attach a script, a take or a reference picture"
+        attachButton.setAccessibilityLabel("Attach a script, a take or a reference picture")
         attachButton.target = self
         attachButton.action = #selector(chooseAttachments)
         sendButton.target = self
@@ -244,6 +262,10 @@ final class AssistantView: NSView, NSTextViewDelegate {
         transcriptView.menu = menu
         // A script or a take shows the scene's narration as it stands now, its words corrected in place.
         transcriptView.attachmentBody = { [weak self] attachment in self?.narrationBody(for: attachment) }
+        transcriptView.attachmentRole = { Attaching.role(of: $0) }
+        // A link chip in a sent prompt opens its file through the window, or is put back in the prompt.
+        transcriptView.onOpenLink = { [weak self] url in self?.onOpenLink?(url) }
+        transcriptView.onInsertLink = { [weak self] url in self?.insertLinks([url]) }
 
         let rule = NSBox()
         rule.boxType = .separator
@@ -301,11 +323,19 @@ final class AssistantView: NSView, NSTextViewDelegate {
     /// The editor, for the window to focus.
     var field: NSView { input }
 
+    /// Links to these files at the prompt's caret, the prompt taking the keys.
+    func insertLinks(_ urls: [URL]) {
+        window?.makeFirstResponder(input)
+        input.insertLinks(urls)
+    }
+
     /// What is typed and not sent.
     var draft: String {
         get { input.string }
         set {
             input.string = newValue
+            // A walked or sent prompt is a new start: ⌘Z never brings back what was there before it.
+            promptUndo.removeAllActions()
             edited()
         }
     }
@@ -406,13 +436,34 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     @objc private func chooseAttachments() { entry.chooseAttachments() }
 
-    /// A file the prompt does not take: the sheet says what it takes.
-    private func refused(_ url: URL) {
-        guard let window else { return NSSound.beep() }
-        let alert = NSAlert()
-        alert.messageText = "This file can’t be attached."
-        alert.informativeText = Attaching.refusal(url)
-        alert.beginSheetModal(for: window)
+    // MARK: Files dragged over the assistant
+
+    private func draggedFiles(_ sender: NSDraggingInfo) -> [URL] {
+        (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+    }
+
+    /// The drop target shows while files are over the assistant, lit and taking them only over the strip.
+    private func overStrip(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let files = draggedFiles(sender)
+        guard !files.isEmpty, !entry.isHidden else { return [] }
+        entry.showDropTarget(files)
+        let over = entry.strip(contains: sender.draggingLocation)
+        entry.lightDropTarget(over)
+        return over ? .copy : []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { overStrip(sender) }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { overStrip(sender) }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { entry.showDropTarget(nil) }
+    override func draggingEnded(_ sender: NSDraggingInfo) { entry.showDropTarget(nil) }
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) { entry.showDropTarget(nil) }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let files = draggedFiles(sender)
+        guard !files.isEmpty, entry.strip(contains: sender.draggingLocation) else { return false }
+        entry.attach(files)
+        return true
     }
 
     /// Sends what is typed, with what is attached; while a request runs the window queues the words behind that one,
@@ -448,6 +499,9 @@ final class AssistantView: NSView, NSTextViewDelegate {
     }
 
     func textDidChange(_ notification: Notification) { edited() }
+
+    /// The prompt's own undo manager, never the window's.
+    func undoManager(for view: NSTextView) -> UndoManager? { promptUndo }
 
     /// What is typed changed: the entry fits it, the plus comes or goes, and the window hears.
     private func edited() {

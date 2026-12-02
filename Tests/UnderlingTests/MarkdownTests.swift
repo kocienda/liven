@@ -173,3 +173,64 @@ final class MarkdownTests: XCTestCase {
         XCTAssertGreaterThan(view.fittingSize.height, 200)
     }
 }
+
+/// A sent prompt's links, drawn as chips that open through the host.
+final class LinkChipTests: XCTestCase {
+    private var file: URL!
+
+    override func setUpWithError() throws {
+        file = FileManager.default.temporaryDirectory.appendingPathComponent("chip \(UUID().uuidString).md")
+        try "x".write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: file)
+    }
+
+    func testALinkIsOneChipWithTheFilesIconAndName() throws {
+        let tokens = UnderlingTokens.standard
+        let block = try XCTUnwrap(UnderlingMarkdown.blocks(UnderlingLinks.markdown("see " + UnderlingLinks.text(for: file) + " please")).first)
+        let text = UnderlingMarkdownStyle.attributed(block, tokens: tokens)
+        var chips: [(NSRange, URL)] = []
+        text.enumerateAttribute(.link, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            if let url = UnderlingLabel.file(of: value as Any) { chips.append((range, url)) }
+        }
+        XCTAssertEqual(chips.count, 1)
+        let (range, url) = try XCTUnwrap(chips.first)
+        XCTAssertEqual(url.path, file.standardizedFileURL.path)
+        let string = text.string as NSString
+        XCTAssertTrue(string.substring(with: range).hasSuffix(file.lastPathComponent))
+        XCTAssertNotNil(text.attribute(.attachment, at: range.location, effectiveRange: nil), "the icon leads the chip")
+        XCTAssertEqual(text.attribute(.backgroundColor, at: NSMaxRange(range) - 1, effectiveRange: nil) as? NSColor, tokens.atomBackground)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: NSMaxRange(range) - 1, effectiveRange: nil) as? NSColor, tokens.atom)
+    }
+
+    func testAClickOnAChipGoesToTheHostAndAnyOtherLinkOpensAsBefore() throws {
+        let label = UnderlingLabel(NSAttributedString(string: "x"))
+        var opened: [URL] = []
+        label.onLink = { opened.append($0) }
+        let link = try XCTUnwrap(URL(string: UnderlingLinks.scheme + ":" + UnderlingLinks.encoded(file.path)))
+        XCTAssertTrue(label.textView(NSTextView(), clickedOnLink: link, at: 0))
+        XCTAssertEqual(opened.map(\.path), [file.path])
+        XCTAssertFalse(label.textView(NSTextView(), clickedOnLink: URL(string: "https://example.com")!, at: 0))
+        XCTAssertEqual(opened.count, 1)
+    }
+
+    /// A chip's menu is its file's three items alone, never AppKit's Open Link or Copy Link, which would hand out the
+    /// private address; any other link keeps the menu AppKit made.
+    func testAChipsMenuIsItsFilesItemsAlone() throws {
+        let label = UnderlingLabel(NSAttributedString(string: "x"))
+        let link = try XCTUnwrap(URL(string: UnderlingLinks.scheme + ":" + UnderlingLinks.encoded(file.path)))
+        let view = NSTextView()
+        view.textStorage?.setAttributedString(NSAttributedString(string: "chip web", attributes: [:]))
+        view.textStorage?.addAttribute(.link, value: link, range: NSRange(location: 0, length: 4))
+        view.textStorage?.addAttribute(.link, value: URL(string: "https://example.com")!, range: NSRange(location: 5, length: 3))
+        let given = NSMenu()
+        given.addItem(withTitle: "Copy Link", action: nil, keyEquivalent: "")
+        let event = try XCTUnwrap(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                     windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let chip = try XCTUnwrap(label.textView(view, menu: given, for: event, at: 1))
+        XCTAssertEqual(chip.items.map(\.title), ["Show in Finder", "Copy Path", "Insert into Prompt"])
+        XCTAssertTrue(label.textView(view, menu: given, for: event, at: 6) === given)
+    }
+}

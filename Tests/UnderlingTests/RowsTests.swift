@@ -48,6 +48,13 @@ final class RowsTests: XCTestCase {
         XCTAssertEqual(UnderlingRowText.copy(turn, user: false), "Done.")
     }
 
+    /// A prompt's Copy holds a link as its path in backticks, never its encoding.
+    func testAPromptsCopyHoldsALinksPath() {
+        let file = URL(fileURLWithPath: "/w/my notes.md")
+        let turn = Turn(prompt: "read " + UnderlingLinks.text(for: file) + " now", sent: sent)
+        XCTAssertEqual(UnderlingRowText.copy(turn, user: true), "read `/w/my notes.md` now")
+    }
+
     func testEachPlaceCarriesItsCopy() {
         // A Copy stands in three places: a reply's row and a block's header carry none (the user's call, 2026-11-21,
         // reversing Tug's Copy on each: their words are selected and copied as any text is). A prompt has one on its

@@ -1,7 +1,7 @@
 // What the AI is told about what the user is looking at, with each prompt: the playhead's time, what is selected on
 // the canvas, one frame of the canvas at the playhead, so "make this one blue" and "that looks crowded" mean
-// something, and the cast, so "add a phone" finds the member named `phone`. A member the sentence names with `@`
-// gets a line of its own and its picture as the Cast panel draws it, so "put @logo here" means that member and the
+// something, and the cast, so "add a phone" finds the member named `phone`. A member the sentence names with `#`
+// gets a line of its own and its picture as the Cast panel draws it, so "put #logo here" means that member and the
 // model sees it. Both connections send the same context; only how a picture travels differs.
 //
 // Where the scene has a narration, its lines go too, with their times as `liven words` prints them, read again for
@@ -12,6 +12,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import LivenKit
+import Underling
 import UniformTypeIdentifiers
 
 /// The canvas as the user sees it when they send a prompt.
@@ -28,7 +29,7 @@ public struct PromptContext: Equatable, Sendable {
     public var fonts: [String]
     /// The cast as it stands when the prompt is sent; read again for each prompt, since it changes between them.
     public var cast: CastList
-    /// The members the sentence names with `@`, in the order named, each with its picture.
+    /// The members the sentence names with `#`, in the order named, each with its picture.
     public var named: [Named]
     /// The scene's narration as it stands when the prompt is sent; none where the scene has no words.
     public var narration: NarrationList?
@@ -47,6 +48,8 @@ public struct PromptContext: Equatable, Sendable {
     public var script: [String] = []
     /// The Script's selection, where it covers text, as `ScriptMentions.selected` writes it.
     public var scriptSelected: String?
+    /// The files the request links, in the order linked, each as its connection sends it (`PromptLinks`).
+    public var links: [PromptLinks.Linked] = []
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {
@@ -63,15 +66,18 @@ public struct PromptContext: Equatable, Sendable {
     public struct Named: Equatable, Sendable {
         public let entry: CastList.Entry
         public let picture: Data?
+        /// The mention as the sentence wrote it: `#<name>`, or `#cast:<name>` for a member whose name is also a shot's.
+        public let written: String
 
-        public init(entry: CastList.Entry, picture: Data?) {
+        public init(entry: CastList.Entry, picture: Data?, written: String? = nil) {
             self.entry = entry
             self.picture = picture
+            self.written = written ?? "#" + entry.name
         }
 
-        /// Its line: which member `@name` is, and how its picture reaches the model, where one does.
+        /// Its line: which member `#name` is, and how its picture reaches the model, where one does.
         func line(_ picture: MemberPicture?) -> String {
-            var line = "`@\(entry.name)` in the request names the member `\(entry.name)`, a \(entry.kind.word) of the \(entry.part.rawValue)"
+            var line = "`\(written)` in the request names the member `\(entry.name)`, a \(entry.kind.word) of the \(entry.part.rawValue)"
             if let path = entry.path { line += ", at `\(path)`" }
             line += "."
             switch picture {
@@ -117,8 +123,9 @@ public struct PromptContext: Equatable, Sendable {
     /// The lines that go before the prompt: the playhead, the selection, the words selected, where the frame is, if
     /// one goes, the cast, where it has a member, the narration, where there is one, and a line for each member named,
     /// with how its picture reaches the model, by `members`, one a named member, nil for one that goes without, and
-    /// the reference's pictures, by `references`, one each.
-    public func lines(picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = []) -> [String] {
+    /// the reference's pictures, by `references`, one each, and the linked files, by `links`, one each.
+    public func lines(picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = [],
+                      links: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
         // A cast member's prompt is about a member at rest: it names the playhead only where the cast member has a time to be at,
         // and never calls what the canvas shows a scene.
@@ -162,7 +169,44 @@ public struct PromptContext: Equatable, Sendable {
         lines.append(contentsOf: script)
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         if let line = Self.referenceLine(self.references, references) { lines.append(line) }
+        lines.append(contentsOf: Self.linkLines(self.links, links))
         return lines
+    }
+
+    /// The lines the linked files add: through Claude Code one line naming every path, which it reads with its tools;
+    /// through the API each text file's words in a fence, and each picture's place among the request's images, by
+    /// `pictures`, one a link. Which is written follows from each link's kind alone.
+    static func linkLines(_ links: [PromptLinks.Linked], _ pictures: [MemberPicture?]) -> [String] {
+        var lines: [String] = []
+        let named = links.filter { $0.kind == .named }.map { "`\($0.url.path)`" }
+        if !named.isEmpty {
+            lines.append("The request links files by their paths in backticks: \(named.joined(separator: ", ")). "
+                + "Read one with your tools when the request needs what it holds.")
+        }
+        for (i, link) in links.enumerated() {
+            switch link.kind {
+            case .named:
+                break
+            case .text(let words):
+                let fence = fence(for: words)
+                lines.append("The file `\(link.url.path)` the request links holds:\n\n\(fence)\n\(words)\(words.hasSuffix("\n") ? "" : "\n")\(fence)")
+            case .picture:
+                if i < pictures.count, case .image(let n)? = pictures[i] {
+                    lines.append("`\(link.url.path)` the request links is image \(n).")
+                }
+            }
+        }
+        return lines
+    }
+
+    /// A fence of backticks longer than any run of them in `text`, and never shorter than three.
+    static func fence(for text: String) -> String {
+        var longest = 0, run = 0
+        for character in text {
+            run = character == "`" ? run + 1 : 0
+            longest = max(longest, run)
+        }
+        return String(repeating: "`", count: max(3, longest + 1))
     }
 
     /// The line that says how the reference's pictures reach the model, each by its name; nil where none reaches it.
@@ -180,10 +224,11 @@ public struct PromptContext: Equatable, Sendable {
 
     /// The prompt as the model gets it: the context, a blank line, then what the user typed, as typed, and after it
     /// what each motion and each font it names means.
-    public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = []) -> String {
+    public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = [],
+                     links: [MemberPicture?] = []) -> String {
         let motion = motions.isEmpty ? [] : ["Motion named in this prompt:\n\n" + motions.joined(separator: "\n\n")]
         let font = fonts.isEmpty ? [] : ["Fonts named in this prompt:\n\n" + fonts.joined(separator: "\n\n")]
-        return (lines(picture: picture, members: members, references: references) + [prompt] + motion + font).joined(separator: "\n\n")
+        return (lines(picture: picture, members: members, references: references, links: links) + [prompt] + motion + font).joined(separator: "\n\n")
     }
 
     /// A time in seconds as a person writes it: `0`, `2.5`, `1.25`.
@@ -298,34 +343,39 @@ public struct CastList: Equatable, Sendable {
         return Entry(name: member.name, kind: member.kind, part: part, params: params, path: path, note: member.note, faces: faces, file: member.file)
     }
 
-    /// The names `@` offers: This Scene's, then Shared's that This Scene does not already have, then the built-ins
+    /// The names `#` offers: This Scene's, then Shared's that This Scene does not already have, then the built-ins
     /// that neither has, each once.
     public var names: [String] {
         var seen = Set<String>()
         return entries.compactMap { seen.insert($0.name).inserted ? $0.name : nil }
     }
 
-    /// The members `sentence` names with `@`, each once, in the order first named. A name is `@` at the start or
-    /// after a space or a line break, then a member's name, then the end, a space or a mark that cannot continue a
-    /// name; where several names fit, the longest is meant, and a name two parts share is the first part's: This
-    /// Scene's, then Shared's, then Built In's.
-    /// An `@word` that names no member names nothing.
-    public func named(in sentence: String) -> [Entry] {
+    /// The members `sentence` names with `#`, each once, in the order first named, with each mention as written. A
+    /// name is `#` at the start or after a space, a line break or `(`, then `cast:` or nothing, then a member's name,
+    /// then the end, a space or a mark that cannot continue a name; where several names fit, the longest is meant,
+    /// and a name two parts share is the first part's: This Scene's, then Shared's, then Built In's. A bare name that
+    /// is also one of `shots` names the shot, and the member only when written `#cast:<name>`.
+    /// A `#word` that names no member names nothing here.
+    public func named(inHash sentence: String, shots: Set<String> = []) -> [(entry: Entry, written: String)] {
         let text = sentence as NSString
-        var found: [Entry] = []
+        var found: [(entry: Entry, written: String)] = []
         var i = 0
         while i < text.length {
             defer { i += 1 }
-            guard text.character(at: i) == 0x40 /* @ */ else { continue }
-            if i > 0, let before = Unicode.Scalar(text.character(at: i - 1)), !CharacterSet.whitespacesAndNewlines.contains(before) { continue }
-            let rest = text.substring(from: i + 1)
+            guard text.character(at: i) == 0x23 /* # */, UnderlingCompletion.opens(text, before: i) else { continue }
+            var rest = text.substring(from: i + 1)
+            let prefixed = rest.hasPrefix(MentionCompletion.castPrefix)
+            if prefixed { rest = String(rest.dropFirst(MentionCompletion.castPrefix.count)) }
             let fits = entries.filter { entry in
                 guard rest.hasPrefix(entry.name) else { return false }
                 guard let next = rest.dropFirst(entry.name.count).unicodeScalars.first else { return true }
                 return !(CharacterSet.alphanumerics.contains(next) || next == "-" || next == "_")
             }
             guard let longest = fits.map(\.name.count).max(), let entry = fits.first(where: { $0.name.count == longest }) else { continue }
-            if !found.contains(where: { $0.name == entry.name }) { found.append(entry) }
+            guard prefixed || !shots.contains(entry.name) else { continue }
+            if !found.contains(where: { $0.entry.name == entry.name }) {
+                found.append((entry, prefixed ? "#" + MentionCompletion.castPrefix + entry.name : "#" + entry.name))
+            }
         }
         return found
     }
@@ -493,21 +543,23 @@ public enum PromptFrame {
 
     /// The image as a PNG at the modest size; nil if it cannot be drawn or written.
     public static func png(_ image: CGImage, longest: Int = longest) -> Data? {
-        let (width, height) = size(width: image.width, height: image.height, longest: longest)
-        var scaled = image
-        if width != image.width || height != image.height {
-            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-                  let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-            ctx.interpolationQuality = .high
-            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            guard let made = ctx.makeImage() else { return nil }
-            scaled = made
-        }
+        guard let scaled = scaled(image, longest: longest) else { return nil }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, scaled, nil)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return data as Data
+    }
+
+    /// The image with its longer side at `longest` where it is longer; the image itself where it fits.
+    public static func scaled(_ image: CGImage, longest: Int = longest) -> CGImage? {
+        let (width, height) = size(width: image.width, height: image.height, longest: longest)
+        guard width != image.width || height != image.height else { return image }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return ctx.makeImage()
     }
 }

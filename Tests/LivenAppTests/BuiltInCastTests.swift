@@ -91,10 +91,10 @@ final class BuiltInCastTests: XCTestCase {
         let text = try XCTUnwrap(CastList.read(scene: scene, library: nil).text)
         XCTAssertTrue(text.contains("the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take"), text)
         XCTAssertTrue(text.contains("\n- `flamingo`: cast member, Built-In Cast; a flamingo in the Neomod manner"), text)
-        // `@flamingo` names it, as a built-in with no path.
-        let named = CastList.read(scene: scene, library: nil).named(in: "put @flamingo on the left")
-        XCTAssertEqual(named.map(\.part), [.builtIn])
-        XCTAssertNil(named.first?.path)
+        // `#flamingo` names it, as a built-in with no path.
+        let named = CastList.read(scene: scene, library: nil).named(inHash: "put #flamingo on the left")
+        XCTAssertEqual(named.map(\.entry.part), [.builtIn])
+        XCTAssertNil(named.first?.entry.path)
     }
 
     func testTheCompletionOffersBuiltInAsItsThirdSectionWithAPicture() throws {

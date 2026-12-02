@@ -392,16 +392,21 @@ public enum AnthropicAPI {
     public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext(), castMember: Bool = false) -> [String: Any] {
         let shown = text.isEmpty ? "(The file is empty.)" : "```toml\n\(text)\(text.hasSuffix("\n") ? "" : "\n")```"
         var content: [[String: Any]] = []
-        func image(_ png: Data) -> Int {
-            content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": png.base64EncodedString()]])
+        func image(_ data: Data, mediaType: String = "image/png") -> Int {
+            content.append(["type": "image", "source": ["type": "base64", "media_type": mediaType, "data": data.base64EncodedString()]])
             return content.count
         }
-        // The canvas first, then each member the sentence names, then the reference's pictures, numbered as the request
-        // holds them.
+        // The canvas first, then each member the sentence names, then the reference's pictures, then each linked
+        // picture, numbered as the request holds them.
         if let frame = context.frame { _ = image(frame) }
         let members = context.named.map { $0.picture.map { PromptContext.MemberPicture.image(image($0)) } }
         let references = context.references.map { PromptContext.MemberPicture.image(image($0.picture)) }
-        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members, references: references)
+        let links = context.links.map { link -> PromptContext.MemberPicture? in
+            guard case .picture(let data, let mediaType) = link.kind else { return nil }
+            return .image(image(data, mediaType: mediaType))
+        }
+        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members, references: references,
+                                 links: links)
         content.append(["type": "text", "text": "The \(castMember ? "member's" : "scene") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
         return ["role": "user", "content": content]
     }

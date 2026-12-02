@@ -4563,10 +4563,49 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   held. Past the take's end the clock goes on as it does with no take. A
   scrub pauses both; a loop starts both again at the start. Settings ▸
   Score ▸ Sound mutes it.
+- **Linking a file in the prompt.** Typing `@` lists files: those in the
+  scene's folder, the folders of the files its `refer` names, and the
+  library, eight rows at a time, each with its icon and the folder it is
+  in; with nothing typed, each folder's top level, folders first. What
+  follows the `@` narrows the list, a file's
+  name matched before its path and the matched letters marked; `@/` or
+  `@~` lists that folder's children instead. `.git`, what a `.gitignore`
+  ignores and files that hold secrets are never listed. Tab on a folder
+  goes into it, and Return or Tab on a file puts it in the text as a link,
+  drawn as one chip of the file's icon and its name: one Delete takes it
+  out, the arrows step over it, and the prompt's own Undo brings it back.
+  Edit, "Insert File…" (⇧⌘I), links the files chosen in a panel; a file
+  or folder dropped or pasted on the text is linked where it lands; and a
+  picture pasted with no file behind it is kept beside the scene's
+  transcript and linked. A link to a file no longer there is drawn in the
+  caution tone. Sent, a link is its path in backticks. Through Claude Code
+  that is all, and the model reads the file with its tools when the
+  request needs it. Through the Anthropic API, which cannot read a file,
+  a linked text file's words and a linked picture go with the request,
+  the picture at most 2576 px on its longest side; a folder, any other
+  kind of file, or text past 256 KB stops the prompt. Through either, a
+  link to nothing stops it. Every problem is said at once in the bar, and
+  the text stays to be fixed. In the transcript a sent prompt's links are
+  chips: a click opens the file, a scene or a cast member in Liven and
+  anything else as the Finder would, and the menu holds Show in Finder,
+  Copy Path and Insert into Prompt.
 - **A script, a take or a picture on the prompt.** A text file, a sound
-  file (or a movie's sound) or a picture dropped or pasted onto the prompt
-  entry, or chosen with its paperclip, stands as a
-  chip above the text, with its name, its kind and a button to take it off.
+  file (or a movie's sound) or a picture dropped on the strip under the
+  prompt's text, or chosen with its paperclip, stands there as a tile:
+  a script's first spoken words and its count of lines, a take's waveform
+  and length, a picture's thumbnail, each with its name and its role,
+  Narration or Reference. A tile shows a ✕ under the pointer; a click
+  selects it and opens a preview (the picture whole, ← and → going through
+  the strip's pictures, the take with Play, the script as text), and
+  Delete takes it off. While files are dragged over the assistant the
+  strip shows itself as a drop target saying what it would do with them,
+  as "Narration from take.wav", and lights under the pointer. A file
+  dropped on the text is a link, never an attachment, so a take dropped
+  there is only named; the strip is where it becomes the narration. A
+  file the strip cannot take says why on its own tile, with Link Instead,
+  which puts it in the text as a link, and the tile goes after a few
+  seconds. Under a sent prompt in the transcript its attachments stand as
+  the same strip, which cannot be changed.
   Sending it makes it the scene's narration, as one undo step: a take is
   copied into `audio/` beside the scene (as `<name> 2` where a different
   file has the name), a script to `<scene>.script.md`, `[narration]` names
@@ -4766,7 +4805,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   bar says so when the two differ. A double-click on a picture and "Insert
   in Scene" put one at the center of the frame. Undo takes the shape out
   and leaves the copy.
-- **Importing a drawing.** File, "Import SVG…" (⇧⌘I), or an SVG file
+- **Importing a drawing.** File, "Import SVG…" (⌥⇧⌘I), or an SVG file
   dragged from the Finder onto the Stage, converts the drawing into paths
   and brings them into the scene as one group named after the file, its
   origin, the drawing's center, where it was dropped or at the center of the
@@ -5385,14 +5424,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Every prompt also carries the cast: one line a member, its name, its kind, its part,
   a cast member's params with their defaults, a scene picture's `path` and its note,
   so "add a phone" finds the member named `phone`; Built-In Cast is always sent, so the list is never empty. Past 100 members External Cast is
-  sent by name and kind alone. Typing `@` in the prompt offers the cast's
-  names in the same list, under Internal Cast, External Cast and Built-In Cast with each member's kind,
-  note and picture, narrowed as the word is typed and taken, left and drawn
+  sent by name and kind alone. Typing `#` in the prompt offers the cast's
+  names first in its list, under one Cast heading before the script and the shots, each member with its kind,
+  its part (Internal, External or Built-In Cast), its note and its picture, narrowed as the word is typed and taken, left and drawn
   as a chip as a `!` name is. The sentence is sent as typed, and each member it names
-  with `@` (`@logo`, `@lamp post`, the longest name that fits) gets a line
+  with `#` (`#logo`, `#lamp post`, the longest name that fits) gets a line
   saying which member it is and its picture as the Cast panel draws it:
-  attached through the API, a file to read through Claude Code. An `@word`
-  that names no member adds nothing. Typing `&` offers the fonts in the
+  attached through the API, a file to read through Claude Code. A member
+  whose name is also a shot's is listed under each; chosen from the Cast,
+  it is written `#cast:<name>` and drawn as the chip `#<name>`, so the
+  prompt says which it means, and a bare `#<name>` that is both is the
+  shot. A `#word` that names nothing stops the prompt where the scene has
+  a script or a breakdown, and is left as typed where it has neither.
+  Typing `&` offers the fonts in the
   same list, under Internal Cast, External Cast, Built-In Cast and On This Mac: each face by the
   name a person reads, with its family and its first letters set in it.
   The chip shows that name, and what is sent is the name `font` takes

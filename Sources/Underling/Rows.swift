@@ -104,7 +104,7 @@ public enum UnderlingRowText {
 
     /// What a row's Copy puts on the pasteboard: the user's prompt as typed, or the reply's words as markdown.
     public static func copy(_ turn: Turn, user: Bool) -> String {
-        user ? turn.prompt : turn.replyText
+        user ? UnderlingLinks.plain(turn.prompt) : turn.replyText
     }
 }
 

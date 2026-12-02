@@ -1,7 +1,8 @@
 // Where a scene's transcript is kept: never beside the scene or in it, but in Liven's Application Support folder,
 // one folder per scene under `Transcripts/`, named by a hash of the scene's standardized path. The folder holds the
 // transcript as JSON, the pictures its image blocks show (copied in, since what drew them keeps them in a temporary
-// folder removed at quit), and a small file naming the scene's path for a person looking in the folder.
+// folder removed at quit), the pictures pasted on the prompt with no file behind them, kept under `pasted/` so a
+// link can name them, and a small file naming the scene's path for a person looking in the folder.
 // Beside the transcript is the conversation each connection needs to go on with it: the Claude Code session's id and
 // the API's message history, and the scene's own AI settings and allow rules (`SceneAI`). A scene saved under another
 // name starts with a copy of its folder, settings and all, with the old scene's path named as one the conversation
@@ -11,6 +12,8 @@
 import Underling
 import CryptoKit
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 public struct TranscriptStore {
     /// The folder each scene's folder is made in.
@@ -33,6 +36,7 @@ public struct TranscriptStore {
     static let aiName = "ai.json"
     static let sceneName = "scene.txt"
     static let picturesName = "pictures"
+    static let pastedName = "pasted"
 
     /// A scene's folder name: the hash of its standardized path, so the same file is the same folder however it was
     /// reached.
@@ -51,6 +55,42 @@ public struct TranscriptStore {
 
     public func picturesFolder(for scene: URL) -> URL {
         folder(for: scene).appendingPathComponent(Self.picturesName, isDirectory: true)
+    }
+
+    /// Where a picture pasted on the scene's prompt with no file behind it is kept, for its link to name.
+    public func pastedFolder(for scene: URL) -> URL {
+        folder(for: scene).appendingPathComponent(Self.pastedName, isDirectory: true)
+    }
+
+    /// A pasted picture kept as a PNG of its own under the scene's pasted folder, named afresh; throws where the data
+    /// is no picture ImageIO reads or the file cannot be written.
+    public func keepPasted(_ data: Data, for scene: URL) throws -> URL {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw CocoaError(.fileReadCorruptFile) }
+        let folder = pastedFolder(for: scene)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent(UUID().uuidString + ".png")
+        guard let destination = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+        return file
+    }
+
+    /// A prompt with each link to a file under one folder linking the same file under another.
+    static func relinking(_ prompt: String, from old: String, to new: String) -> String {
+        let string = prompt as NSString
+        var out = "", at = 0
+        for link in UnderlingLinks.ranges(in: prompt) {
+            out += string.substring(with: NSRange(location: at, length: link.range.location - at))
+            let path = link.url.standardizedFileURL.path
+            out += path.hasPrefix(old + "/")
+                ? UnderlingLinks.text(for: URL(fileURLWithPath: new + path.dropFirst(old.count)))
+                : string.substring(with: link.range)
+            at = NSMaxRange(link.range)
+        }
+        return out + string.substring(from: at)
     }
 
     /// The transcript kept for the scene; an empty one when none is kept or what is kept does not read.
@@ -163,7 +203,8 @@ public struct TranscriptStore {
     }
 
     /// Save As…: the scene's folder copied to the new scene's, its pictures with it and the copy's blocks showing
-    /// them there. The copy's Claude Code session is marked to be forked, so the new scene's next prompt begins a
+    /// them there, and each prompt's links to its pasted pictures linking the copies. The copy's Claude Code session
+    /// is marked to be forked, so the new scene's next prompt begins a
     /// conversation of its own from it rather than going on in the old scene's. A folder the new scene had is
     /// replaced; a scene with nothing kept copies nothing.
     public func copy(from scene: URL, to other: URL) throws {
@@ -175,7 +216,9 @@ public struct TranscriptStore {
         try FileManager.default.copyItem(at: source, to: target)
         let old = picturesFolder(for: scene).standardizedFileURL.path, new = picturesFolder(for: other).standardizedFileURL.path
         var transcript = load(for: other)
+        let pastedOld = pastedFolder(for: scene).standardizedFileURL.path, pastedNew = pastedFolder(for: other).standardizedFileURL.path
         for t in transcript.turns.indices {
+            transcript.turns[t].prompt = Self.relinking(transcript.turns[t].prompt, from: pastedOld, to: pastedNew)
             for b in transcript.turns[t].blocks.indices {
                 guard case .tool(var call) = transcript.turns[t].blocks[b].kind,
                       case .image(let path)? = call.presentation?.body, path.hasPrefix(old + "/") else { continue }

@@ -9,6 +9,10 @@ public final class UnderlingMarkdownView: NSView {
 
     /// The markdown drawn, or about to be.
     public private(set) var text = ""
+    /// A link chip (`UnderlingLinks.scheme`) was clicked: the file it links.
+    public var onOpenLink: ((URL) -> Void)?
+    /// A link chip's Insert into Prompt was chosen: the file it links.
+    public var onInsertLink: ((URL) -> Void)?
     /// The blocks drawn, and the view drawing each.
     private(set) var blocks: [MarkdownBlock] = []
     private(set) var blockViews: [NSView] = []
@@ -85,9 +89,11 @@ public final class UnderlingMarkdownView: NSView {
     private func makeView(_ block: MarkdownBlock) -> NSView {
         switch block.kind {
         case .paragraph, .heading, .list:
-            return UnderlingLabel(UnderlingMarkdownStyle.attributed(block, tokens: tokens))
+            return linked(UnderlingLabel(UnderlingMarkdownStyle.attributed(block, tokens: tokens)))
         case .quote:
-            return QuoteView(UnderlingMarkdownStyle.attributed(block, tokens: tokens), tokens: tokens)
+            let quote = QuoteView(UnderlingMarkdownStyle.attributed(block, tokens: tokens), tokens: tokens)
+            _ = linked(quote.label)
+            return quote
         case .rule:
             let rule = NSBox()
             rule.boxType = .separator
@@ -99,10 +105,21 @@ public final class UnderlingMarkdownView: NSView {
             return CodeBlockView(UnderlingMarkdown.code(block), language: language, tokens: tokens)
         }
     }
+
+    /// A label whose link chips reach this view's hooks.
+    private func linked(_ label: UnderlingLabel) -> UnderlingLabel {
+        label.onLink = { [weak self] in self?.onOpenLink?($0) }
+        label.onInsertLink = { [weak self] in self?.onInsertLink?($0) }
+        return label
+    }
 }
 
 /// Words that wrap to their width and can be selected, with links that open.
 final class UnderlingLabel: NSTextField {
+    /// A link chip was clicked, or its Insert into Prompt chosen: the file it links.
+    var onLink: ((URL) -> Void)?
+    var onInsertLink: ((URL) -> Void)?
+
     init(_ text: NSAttributedString) {
         super.init(frame: .zero)
         isEditable = false
@@ -133,15 +150,70 @@ final class UnderlingLabel: NSTextField {
     }
 }
 
+// A click on a link reaches the field editor, which asks its delegate, the label, before opening it through
+// NSWorkspace: a link chip is the host's to open, and its menu is what can be done with the file and nothing else,
+// since AppKit's own link items would open or copy the chip's private `underling-link:` address.
+extension UnderlingLabel: NSTextViewDelegate {
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let file = Self.file(of: link) else { return false }
+        onLink?(file)
+        return true
+    }
+
+    func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        guard let storage = view.textStorage, charIndex < storage.length,
+              let file = Self.file(of: storage.attribute(.link, at: charIndex, effectiveRange: nil) as Any) else { return menu }
+        let chip = NSMenu()
+        for item in Self.linkItems(for: file, insert: onInsertLink) { chip.addItem(item) }
+        return chip
+    }
+
+    /// The file a link chip's link names; nil for any other link.
+    static func file(of link: Any) -> URL? {
+        let url = (link as? URL) ?? (link as? String).flatMap(URL.init(string:))
+        return url.flatMap(UnderlingLinks.url(fromLink:))
+    }
+
+    /// Show in Finder, Copy Path and Insert into Prompt, each for one file.
+    static func linkItems(for file: URL, insert: ((URL) -> Void)?) -> [NSMenuItem] {
+        [
+            UnderlingClosureMenuItem("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) },
+            UnderlingClosureMenuItem("Copy Path") {
+                let board = UnderlingTextMenu.pasteboard
+                board.clearContents()
+                board.setString(file.path, forType: .string)
+            },
+            UnderlingClosureMenuItem("Insert into Prompt") { insert?(file) },
+        ]
+    }
+}
+
+/// A menu item that runs a closure.
+final class UnderlingClosureMenuItem: NSMenuItem {
+    private let run: () -> Void
+
+    init(_ title: String, run: @escaping () -> Void) {
+        self.run = run
+        super.init(title: title, action: #selector(runClosure), keyEquivalent: "")
+        target = self
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func runClosure() { run() }
+}
+
 /// A quote: its words, muted, beside a rule down its left.
 final class QuoteView: NSView {
     private let tokens: UnderlingTokens
+    let label: UnderlingLabel
 
     init(_ text: NSAttributedString, tokens: UnderlingTokens) {
         self.tokens = tokens
+        label = UnderlingLabel(text)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let label = UnderlingLabel(text)
         addSubview(label)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: tokens.quoteRule + tokens.quoteInset),

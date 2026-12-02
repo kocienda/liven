@@ -1,5 +1,5 @@
 // What a prompt's attachments say, apart from how they are drawn: the files standing on the entry before it is sent,
-// a file's kind as its type first suggests it, and the words an attachment's chip and its block's header show.
+// a file's kind as its type first suggests it, and the words an attachment's block's header shows.
 import Foundation
 import UniformTypeIdentifiers
 
@@ -45,7 +45,7 @@ extension Attachment.Kind {
         return .file
     }
 
-    /// The kind's word on a chip and a header.
+    /// The kind's word on a header.
     public var word: String {
         switch self {
         case .text: return "Text"
@@ -56,13 +56,8 @@ extension Attachment.Kind {
     }
 }
 
-/// The words of an attachment's chip on the entry and of its block's header in the transcript.
+/// The words of an attachment's block's header in the transcript, and of its tile's remove button.
 public enum UnderlingAttachmentText {
-    /// The chip's words: the name, then the kind ("narration.txt · Text").
-    public static func chip(_ attachment: Attachment) -> String {
-        "\(attachment.name) \(UnderlingEndLine.separator) \(attachment.kind.word)"
-    }
-
     /// The header's words: the name, then what the host says of it, else the kind ("take.m4a 0:42").
     public static func header(_ attachment: Attachment, detail: String? = nil) -> String {
         let after = detail ?? attachment.kind.word

@@ -86,6 +86,18 @@ final class UnderlingCompletionListView: NSView {
         return nil
     }
 
+    /// A row's words with the letters a query matched set semibold in `color`, the rest as `attributes` set them.
+    static func marked(_ text: String, _ marks: [NSRange], _ attributes: [NSAttributedString.Key: Any],
+                       color: NSColor) -> NSAttributedString {
+        let words = NSMutableAttributedString(string: text, attributes: attributes)
+        let font = attributes[.font] as? NSFont ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let bold = NSFont.systemFont(ofSize: font.pointSize, weight: .semibold)
+        for mark in marks where NSMaxRange(mark) <= words.length {
+            words.addAttributes([.font: bold, .foregroundColor: color], range: mark)
+        }
+        return words
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         let scale = window?.backingScaleFactor ?? 2
         let muted = NSFont.systemFont(ofSize: max(font.pointSize - 1, 9))
@@ -116,10 +128,11 @@ final class UnderlingCompletionListView: NSView {
                     .font: muted, .paragraphStyle: detailStyle,
                     .foregroundColor: highlighted ? NSColor.alternateSelectedControlTextColor.withAlphaComponent(0.8) : tokens.muted,
                 ]
-                item.shown.draw(in: NSRect(x: left, y: entry.y + 3, width: width, height: font.pointSize + 6),
-                               withAttributes: nameAttributes)
-                item.detail.draw(in: NSRect(x: left, y: entry.y + font.pointSize + 8, width: width, height: muted.pointSize + 6),
-                                 withAttributes: detailAttributes)
+                let markColor = highlighted ? NSColor.alternateSelectedControlTextColor : tokens.accent
+                Self.marked(item.shown, item.marks, nameAttributes, color: markColor)
+                    .draw(in: NSRect(x: left, y: entry.y + 3, width: width, height: font.pointSize + 6))
+                Self.marked(item.detail, item.detailMarks, detailAttributes, color: markColor)
+                    .draw(in: NSRect(x: left, y: entry.y + font.pointSize + 8, width: width, height: muted.pointSize + 6))
             }
         }
     }

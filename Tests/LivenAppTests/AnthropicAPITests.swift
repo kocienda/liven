@@ -751,4 +751,22 @@ final class AnthropicAPITests: XCTestCase {
         var bare = try self.tools()
         XCTAssertEqual(bare.run("take_member", ["name": "dot"]).answer, "Not taken: there is no library, so the External Cast has no `dot`")
     }
+
+    /// A linked picture goes as an image block after the frame, with its own media type, and a linked text file's
+    /// words go in a fence in the text.
+    func testAUserTurnCarriesTheLinkedPictureAndTheLinkedWords() throws {
+        var context = PromptContext(frame: Data([1, 2, 3]))
+        let picture = URL(fileURLWithPath: "/w/shot.jpg"), notes = URL(fileURLWithPath: "/w/notes.md")
+        context.links = [PromptLinks.Linked(url: picture, kind: .picture(Data([4, 5]), mediaType: "image/jpeg")),
+                         PromptLinks.Linked(url: notes, kind: .text("the words\n"))]
+        let turn = AnthropicAPI.userTurn(prompt: "see `/w/shot.jpg` and `/w/notes.md`", scene: URL(fileURLWithPath: "/s/a.toml"), text: "", context: context)
+        let content = try XCTUnwrap(turn["content"] as? [[String: Any]])
+        XCTAssertEqual(content.count, 3)
+        XCTAssertEqual((content[1]["source"] as? [String: Any])?["media_type"] as? String, "image/jpeg")
+        XCTAssertEqual((content[1]["source"] as? [String: Any])?["data"] as? String, Data([4, 5]).base64EncodedString())
+        let text = try XCTUnwrap(content[2]["text"] as? String)
+        XCTAssertTrue(text.contains("`/w/shot.jpg` the request links is image 2."))
+        XCTAssertTrue(text.contains("The file `/w/notes.md` the request links holds:\n\n```\nthe words\n```"))
+        XCTAssertFalse(text.contains("Read one with your tools"))
+    }
 }

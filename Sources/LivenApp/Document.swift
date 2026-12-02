@@ -810,7 +810,7 @@ final class Document: NSDocument {
         prompting = Task { [weak self] in
             let outcome: Outcome
             do {
-                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context, castMember: castMember, setting: setting)) { event in
+                try await connection.send(PromptRequest(prompt: UnderlingLinks.plain(prompt), scene: url, context: context, castMember: castMember, setting: setting)) { event in
                     DispatchQueue.main.async {
                         for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()

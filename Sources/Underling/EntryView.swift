@@ -76,18 +76,31 @@ open class UnderlingEntryTextView: NSTextView {
     /// What the entry completes: one provider a trigger character, the first whose trigger a word begins with offering
     /// its names. None for no completion.
     public var completions: [UnderlingCompletionProvider] = [] {
-        didSet { restyle() }
+        didSet {
+            // A provider whose items change on their own, as a walk of files lands, brings the list up to date.
+            for provider in completions { provider.onChange = { [weak self] in self?.updateCompletion() } }
+            restyle()
+        }
     }
     /// The list, its panel and its keys, shared with the script view.
     private lazy var completion = UnderlingCompletionDriver(view: self, tokens: { [unowned self] in self.tokens }) {
-        [unowned self] item, range, provider in
+        [unowned self] item, range, provider, descending in
         guard let provider else { return }
+        if let acceptance = provider.acceptance(of: item, replacing: range, in: self.string, descending: descending) {
+            _ = self.apply(acceptance.edit)
+            if acceptance.keepsOpen { self.updateCompletion() }
+            return
+        }
         _ = self.apply(UnderlingCompletion.accept(item, replacing: range, in: self.string, trigger: provider.trigger))
     }
     /// The chips as the last restyle found them.
     private(set) var chipRanges: [NSRange] = []
     /// Those of them that show a title in place of their name, with the words each shows.
     private(set) var titledChips: [(range: NSRange, title: String)] = []
+    /// The linked files as the last restyle found them, each a chip of its own that shows the file's icon and name.
+    public private(set) var links: [(range: NSRange, url: URL)] = []
+    /// The tooltips' owners, one a link's path: AppKit keeps no hold on a tooltip's owner.
+    private var linkTips: [NSString] = []
     private var restyling = false
 
     /// Styles the text now, as each change does.
@@ -101,10 +114,15 @@ open class UnderlingEntryTextView: NSTextView {
         titledChips = []
         if layoutManager?.delegate == nil { layoutManager?.delegate = self }
         let text = storage.string as NSString
+        // Links first, so no provider's chip stands across one.
+        links = UnderlingLinks.ranges(in: storage.string)
+        func meetsLink(_ range: NSRange) -> Bool {
+            links.contains { NSIntersectionRange($0.range, range).length > 0 }
+        }
         for provider in completions {
             let ranges = provider.chipRanges(in: storage.string)
                 ?? UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter)
-            for range in ranges {
+            for range in ranges where !meetsLink(range) {
                 chipRanges.append(range)
                 storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
                 let name = text.substring(with: NSRange(location: range.location + 1, length: range.length - 1))
@@ -114,11 +132,59 @@ open class UnderlingEntryTextView: NSTextView {
                 storage.addAttribute(.underlingChipTitle, value: shown, range: range)
             }
         }
+        // A link shows its file's name after its icon; one whose file is not there now is in the caution tone.
+        for link in links {
+            chipRanges.append(link.range)
+            let name = link.url.lastPathComponent
+            titledChips.append((link.range, name))
+            let there = FileManager.default.fileExists(atPath: link.url.path)
+            storage.addAttributes([.foregroundColor: there ? tokens.atom : tokens.caution, .underlingChip: true,
+                                   .underlingChipTitle: name, .underlingLink: link.url], range: link.range)
+        }
+        chipRanges.sort { $0.location < $1.location }
         restyling = true
         selectedRanges = selection
         restyling = false
         typingAttributes = [.font: base, .foregroundColor: tokens.text]
+        showLinkTips()
         needsDisplay = true
+    }
+
+    /// Each link's whole path as its tooltip.
+    private func showLinkTips() {
+        guard !links.isEmpty || !linkTips.isEmpty else { return }
+        removeAllToolTips()
+        linkTips = []
+        guard let manager = layoutManager, let container = textContainer else { return }
+        let origin = textContainerOrigin
+        for link in links {
+            let tip = link.url.path as NSString
+            linkTips.append(tip)
+            let glyphs = manager.glyphRange(forCharacterRange: link.range, actualCharacterRange: nil)
+            manager.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                                            in: container) { rect, _ in
+                guard rect.width > 0 else { return }
+                self.addToolTip(rect.offsetBy(dx: origin.x, dy: origin.y), owner: tip, userData: nil)
+            }
+        }
+    }
+
+    /// The link that holds a character, where one does.
+    func link(at index: Int) -> (range: NSRange, url: URL)? {
+        links.first { NSLocationInRange(index, $0.range) }
+    }
+
+    /// Links to these files at the caret, as one undo step.
+    public func insertLinks(_ urls: [URL]) {
+        _ = link(urls, at: selectedRange().location, named: "Insert File")
+    }
+
+    /// Links to these files at a place, as one undo step under a name; false where nothing was linked.
+    func link(_ urls: [URL], at location: Int, named name: String) -> Bool {
+        guard isEditable, !hasMarkedText(), !urls.isEmpty, location <= (string as NSString).length else { return false }
+        var done = false
+        named(name) { done = apply(UnderlingLinks.insertion(of: urls, at: location, in: string)) }
+        return done
     }
 
     open override func didChangeText() {
@@ -171,41 +237,154 @@ open class UnderlingEntryTextView: NSTextView {
 
     // MARK: Files
 
-    /// Files dropped or pasted on the text: the host takes them and says true, or says false and the text view treats
-    /// them as its own. Nil takes none.
-    public var onFiles: (([URL]) -> Bool)?
+    /// Whether files dropped or pasted on the text are linked where they land; set by a host that links files. Where
+    /// it is false the text view treats them as its own.
+    public var linksFiles = false
+    /// A picture pasted with no file behind it, given to the host to keep; it gives back the file it wrote, which is
+    /// linked, or nil, and the paste is then the text view's. Nil keeps none.
+    public var keepPicture: ((Data) -> URL?)?
+    /// Files dragged over the text, and nil when the drag ends however it ends.
+    public var onFileDrag: (([URL]?) -> Void)?
+    /// Where the files being dragged over the text would be linked, drawn as a caret; nil while none are.
+    private(set) var dropIndex: Int? {
+        didSet { if dropIndex != oldValue { needsDisplay = true } }
+    }
 
     /// The file URLs a pasteboard holds, if any.
     static func files(on board: NSPasteboard) -> [URL] {
         (board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
     }
 
+    /// The place a drag at a point would drop at, never inside a chip.
+    private func dropPlace(_ sender: NSDraggingInfo) -> Int {
+        let at = characterIndexForInsertion(at: convert(sender.draggingLocation, from: nil))
+        let place = NSRange(location: min(at, (string as NSString).length), length: 0)
+        return Self.whole(place, chips: titledChips.map(\.range), from: place).location
+    }
+
     open override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        if onFiles != nil, !Self.files(on: sender.draggingPasteboard).isEmpty { return .copy }
+        let files = Self.files(on: sender.draggingPasteboard)
+        if !files.isEmpty { onFileDrag?(files) }
+        if linksFiles, isEditable, !files.isEmpty {
+            dropIndex = dropPlace(sender)
+            return .copy
+        }
         return super.draggingEntered(sender)
     }
 
     open override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        if onFiles != nil, !Self.files(on: sender.draggingPasteboard).isEmpty { return .copy }
+        if linksFiles, isEditable, !Self.files(on: sender.draggingPasteboard).isEmpty {
+            dropIndex = dropPlace(sender)
+            return .copy
+        }
         return super.draggingUpdated(sender)
+    }
+
+    open override func draggingExited(_ sender: NSDraggingInfo?) {
+        dropIndex = nil
+        super.draggingExited(sender)
+    }
+
+    open override func draggingEnded(_ sender: NSDraggingInfo) {
+        dropIndex = nil
+        super.draggingEnded(sender)
+        onFileDrag?(nil)
+    }
+
+    open override func concludeDragOperation(_ sender: NSDraggingInfo?) {
+        dropIndex = nil
+        super.concludeDragOperation(sender)
     }
 
     open override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let files = Self.files(on: sender.draggingPasteboard)
-        if !files.isEmpty, onFiles?(files) == true { return true }
+        if linksFiles, !files.isEmpty {
+            let at = dropIndex ?? dropPlace(sender)
+            dropIndex = nil
+            return drop(files, at: at)
+        }
         return super.performDragOperation(sender)
     }
 
+    /// Files dropped at a place: linked there as one step named Drop, where the host links files; false otherwise,
+    /// and the drop is the text view's.
+    func drop(_ urls: [URL], at location: Int) -> Bool {
+        guard linksFiles else { return false }
+        return link(urls, at: location, named: "Drop")
+    }
+
     open override func paste(_ sender: Any?) {
-        let files = Self.files(on: .general)
-        if !files.isEmpty, onFiles?(files) == true { return }
+        let board = UnderlingTextMenu.pasteboard
+        // The entry's own text, its links whole, before the files a pasteboard of it might also hold.
+        if isEditable, !hasMarkedText(), let text = board.string(forType: UnderlingLinks.pasteboardType) {
+            let range = selectedRange()
+            named("Paste") {
+                _ = apply(.init(range: range, replacement: text, caret: range.location + (text as NSString).length))
+            }
+            return
+        }
+        // Files are linked at the caret, and a picture with no file behind it is kept by the host and linked.
+        if linksFiles, isEditable, !hasMarkedText() {
+            let files = Self.files(on: board)
+            if !files.isEmpty, link(files, at: selectedRange().location, named: "Paste") { return }
+            if files.isEmpty, let keepPicture, let data = board.data(forType: .png) ?? board.data(forType: .tiff),
+               let kept = keepPicture(data), link([kept], at: selectedRange().location, named: "Paste") { return }
+        }
         super.paste(sender)
+    }
+
+    /// A selection goes to a pasteboard as plain text with each link its path, and as the entry's own text, so a
+    /// paste here gives the links back and a paste anywhere else gives the paths.
+    open override func writeSelection(to board: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+        let range = selectedRange()
+        guard range.length > 0 else { return false }
+        let selected = (string as NSString).substring(with: range)
+        board.declareTypes([.string, UnderlingLinks.pasteboardType], owner: nil)
+        board.setString(UnderlingLinks.plain(selected), forType: .string)
+        board.setString(selected, forType: UnderlingLinks.pasteboardType)
+        return true
+    }
+
+    open override var writablePasteboardTypes: [NSPasteboard.PasteboardType] {
+        [.string, UnderlingLinks.pasteboardType]
+    }
+
+    open override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
+        [UnderlingLinks.pasteboardType] + super.readablePasteboardTypes
+    }
+
+    /// A drag of the entry's own text dropped in it keeps its links.
+    open override func readSelection(from board: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        guard type == UnderlingLinks.pasteboardType, let text = board.string(forType: type) else {
+            return super.readSelection(from: board, type: type)
+        }
+        let range = selectedRange()
+        _ = apply(.init(range: range, replacement: text, caret: range.location + (text as NSString).length))
+        return true
+    }
+
+    /// Copy and Cut go to the pasteboard Edit's variants use: the general one, a private one in tests.
+    open override func copy(_ sender: Any?) {
+        _ = writeSelection(to: UnderlingTextMenu.pasteboard, types: writablePasteboardTypes)
+    }
+
+    open override func cut(_ sender: Any?) {
+        let range = selectedRange()
+        guard isEditable, !hasMarkedText(), range.length > 0,
+              writeSelection(to: UnderlingTextMenu.pasteboard, types: writablePasteboardTypes) else { return }
+        named("Cut") { _ = apply(.init(range: range, replacement: "", caret: range.location)) }
     }
 
     // MARK: Edit's variants, named undo and the context menu
 
     /// Edit ▸ Copy as Plain Text.
-    @objc public func copyAsPlainText(_ sender: Any?) { copySelectionAsPlainText() }
+    @objc public func copyAsPlainText(_ sender: Any?) {
+        let range = selectedRange()
+        guard range.length > 0 else { return }
+        let board = UnderlingTextMenu.pasteboard
+        board.clearContents()
+        board.setString(UnderlingLinks.plain((string as NSString).substring(with: range)), forType: .string)
+    }
 
     /// Edit ▸ Paste as Quote: the pasteboard's text with each line quoted, never its files.
     @objc public func pasteAsQuote(_ sender: Any?) {
@@ -250,6 +429,37 @@ open class UnderlingEntryTextView: NSTextView {
         super.deleteBackward(sender)
     }
 
+    /// Forward Delete just before a chip removes the whole chip, as one undo step.
+    open override func deleteForward(_ sender: Any?) {
+        let caret = selectedRange()
+        if caret.length == 0, !hasMarkedText(), let chip = chipRanges.first(where: { $0.location == caret.location }) {
+            _ = apply(UnderlingEntryEditing.Edit(range: chip, replacement: "", caret: chip.location))
+            return
+        }
+        super.deleteForward(sender)
+    }
+
+    /// A double-click on a chip selects it whole.
+    open override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
+        if granularity == .selectByWord,
+           let chip = chipRanges.first(where: { NSLocationInRange(proposed.location, $0) && NSMaxRange(proposed) <= NSMaxRange($0) }) {
+            return chip
+        }
+        return super.selectionRange(forProposedRange: proposed, granularity: granularity)
+    }
+
+    // MARK: Undo
+
+    /// Edit ▸ Undo and Redo reach the entry's own undo manager, which its delegate gives it, while it keeps one; where
+    /// it keeps none the actions go on up the chain to the window's.
+    @objc open func undo(_ sender: Any?) { undoManager?.undo() }
+    @objc open func redo(_ sender: Any?) { undoManager?.redo() }
+
+    open override func responds(to selector: Selector!) -> Bool {
+        if selector == #selector(undo(_:)) || selector == #selector(redo(_:)) { return allowsUndo }
+        return super.responds(to: selector)
+    }
+
     // MARK: Completion
 
     /// The keys the list takes while it is open: Up and Down move the highlight, Return and Tab accept, Escape closes
@@ -259,9 +469,12 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     /// The token at the caret and the provider whose trigger begins it, where there is one.
-    private func tokenAtCaret() -> (provider: UnderlingCompletionProvider, range: NSRange, query: String)? {
+    func tokenAtCaret() -> (provider: UnderlingCompletionProvider, range: NSRange, query: String)? {
         let selection = selectedRange()
         for provider in completions {
+            if selection.length == 0, let found = provider.token(in: string, caret: selection.location) {
+                return (provider, found.range, found.query)
+            }
             if let found = UnderlingCompletion.query(in: string, selection: selection, trigger: provider.trigger, names: provider.isNameCharacter) {
                 return (provider, found.range, found.query)
             }
@@ -275,13 +488,18 @@ open class UnderlingEntryTextView: NSTextView {
             completion.update(nil)
             return
         }
-        completion.update((found.range, UnderlingCompletion.rank(found.provider.items(), query: found.query), found.provider))
+        let items = found.provider.ranked(for: found.query) ?? UnderlingCompletion.rank(found.provider.items(), query: found.query)
+        completion.update((found.range, items, found.provider))
     }
 
-    private func closeCompletion() { completion.close() }
+    /// Takes the list down.
+    func closeCompletion() { completion.close() }
 
     /// Whether the list is showing, for tests and hosts.
     public var isCompleting: Bool { completion.isShowing }
+
+    /// The items the list offers, in the order shown, for tests.
+    var completionItems: [UnderlingCompletionItem] { completion.state?.items ?? [] }
 
     /// Return on a list item starts the next, or ends the list on an empty one; in a quote it carries the `>`.
     open override func insertNewline(_ sender: Any?) {
@@ -354,7 +572,7 @@ open class UnderlingEntryTextView: NSTextView {
     /// One of the Text menu's twelve, named by the menu item, as one undo step.
     @objc public func performTextCommand(_ sender: Any?) {
         guard isEditable, !hasMarkedText(), let command = UnderlingTextMenu.textCommand(of: sender) else { return }
-        named(command.title) { _ = apply(textCommandEdit(command)) }
+        named(command.title) { _ = apply(textCommandEdit(command, keep: links.map(\.range))) }
     }
 
     /// A line command from the Text menu. Moving a line is the menu's alone here: its keys, ⌥↑ and ⌥↓, are the
@@ -366,6 +584,14 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(undo(_:)) {
+            item.title = undoManager?.undoMenuItemTitle ?? "Undo"
+            return undoManager?.canUndo == true
+        }
+        if item.action == #selector(redo(_:)) {
+            item.title = undoManager?.redoMenuItemTitle ?? "Redo"
+            return undoManager?.canRedo == true
+        }
         if item.action == UnderlingTextMenu.lineAction, UnderlingTextMenu.lineCommand(of: item)?.moves == true,
            NSApp.currentEvent?.type == .keyDown {
             return false
@@ -398,8 +624,10 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func draw(_ dirtyRect: NSRect) {
-        drawChips()
+        drawChips(faces: false)
         super.draw(dirtyRect)
+        drawChips(faces: true)
+        drawDropCaret()
         guard string.isEmpty, !hasMarkedText(), let font else { return }
         let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0),
                              y: textContainerInset.height)
@@ -408,8 +636,19 @@ open class UnderlingEntryTextView: NSTextView {
 }
 
 extension UnderlingEntryTextView {
-    /// A rounded fill behind each chip's glyphs, drawn before the text so it shows under them.
-    private func drawChips() {
+    /// A one-point caret where dragged files would be linked, in the text's color.
+    fileprivate func drawDropCaret() {
+        guard let dropIndex, let window else { return }
+        let screen = firstRect(forCharacterRange: NSRange(location: dropIndex, length: 0), actualRange: nil)
+        guard !screen.isEmpty || screen.height > 0 else { return }
+        let local = convert(window.convertFromScreen(screen), from: nil)
+        tokens.text.setFill()
+        NSRect(x: local.minX.rounded(.down), y: local.minY, width: 1, height: local.height).fill()
+    }
+
+    /// A rounded fill behind each chip's glyphs, drawn before the text so it shows under them, and then, with `faces`,
+    /// each titled chip's icon and title, drawn after the text so a selection's highlight never covers them.
+    private func drawChips(faces: Bool) {
         guard !chipRanges.isEmpty, let manager = layoutManager, let container = textContainer else { return }
         let origin = textContainerOrigin
         tokens.atomBackground.setFill()
@@ -419,13 +658,22 @@ extension UnderlingEntryTextView {
             manager.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
                                             in: container) { rect, _ in
                 let box = rect.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: -1, dy: 0)
-                NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
+                guard faces else { return NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill() }
                 guard let title, rect.width > 0 else { return }
                 let font = self.textStorage?.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont ?? self.font ?? self.tokens.entry
-                let words = NSAttributedString(string: title, attributes: [.font: font, .foregroundColor: self.tokens.atom])
+                let ink = self.textStorage?.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? NSColor ?? self.tokens.atom
+                let words = NSAttributedString(string: title, attributes: [.font: font, .foregroundColor: ink])
                 let size = words.size()
-                words.draw(at: NSPoint(x: box.minX + 1, y: box.midY - size.height / 2))
-                self.tokens.atomBackground.setFill()
+                var x = box.minX + 1
+                // A link's file icon before its name.
+                if let url = self.textStorage?.attribute(.underlingLink, at: range.location, effectiveRange: nil) as? URL {
+                    let side = UnderlingEntryTextView.iconSide(font)
+                    let icon = NSWorkspace.shared.icon(forFile: url.path)
+                    icon.draw(in: NSRect(x: x, y: box.midY - side / 2, width: side, height: side), from: .zero,
+                              operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+                    x += side + 1
+                }
+                words.draw(at: NSPoint(x: x, y: box.midY - size.height / 2))
             }
         }
     }
@@ -468,8 +716,23 @@ extension UnderlingEntryTextView: NSLayoutManagerDelegate {
                               glyphPosition: NSPoint, characterIndex charIndex: Int) -> NSRect {
         guard let chip = chipTitle(at: charIndex) else { return .zero }
         let font = textStorage?.attribute(.font, at: charIndex, effectiveRange: nil) as? NSFont ?? self.font ?? tokens.entry
-        let width = (chip.title as NSString).size(withAttributes: [.font: font]).width + 2
+        var width = (chip.title as NSString).size(withAttributes: [.font: font]).width + 2
+        if textStorage?.attribute(.underlingLink, at: charIndex, effectiveRange: nil) != nil {
+            width += Self.iconSide(font) + 1
+        }
         return NSRect(x: glyphPosition.x, y: proposedRect.minY, width: ceil(width), height: proposedRect.height)
+    }
+
+    /// How big a link's icon is drawn: the line's type size.
+    static func iconSide(_ font: NSFont) -> CGFloat { ceil(font.pointSize) }
+
+    /// No line breaks inside a chip, a link's or any other, so a chip is never split across two rows.
+    public func layoutManager(_ layoutManager: NSLayoutManager, shouldBreakLineByWordBeforeCharacterAt charIndex: Int) -> Bool {
+        !chipRanges.contains { charIndex > $0.location && charIndex < NSMaxRange($0) }
+    }
+
+    public func layoutManager(_ layoutManager: NSLayoutManager, shouldBreakLineByHyphenatingBeforeCharacterAt charIndex: Int) -> Bool {
+        !chipRanges.contains { charIndex > $0.location && charIndex < NSMaxRange($0) }
     }
 }
 
@@ -478,6 +741,8 @@ extension NSAttributedString.Key {
     public static let underlingChip = NSAttributedString.Key("UnderlingChip")
     /// On a chip that shows a title in place of its name: the words it shows, trigger and all.
     public static let underlingChipTitle = NSAttributedString.Key("UnderlingChipTitle")
+    /// On a link: the file it links.
+    public static let underlingLink = NSAttributedString.Key("UnderlingLink")
 }
 
 /// How tall the entry stands: as tall as its text, from its rows at rest up to its limit, then it scrolls.
@@ -492,17 +757,22 @@ public enum UnderlingEntrySizing {
 public final class UnderlingEntryView: NSView {
     public let textView: UnderlingEntryTextView
     public let scrollView = NSScrollView()
-    /// The attachments standing on the entry, a chip each above the text.
-    let attachmentRow: UnderlingAttachmentRowView
+    /// The attachments standing on the entry, a tile each on a strip under the text.
+    let strip: UnderlingAttachmentStripView
     public private(set) var attachments = UnderlingAttachmentList()
     /// What the host takes, and as what: a file's attachment, or nil to refuse it. Nil takes no files at all.
-    public var accepting: ((URL) async -> Attachment?)? {
-        didSet { textView.onFiles = accepting == nil ? nil : { [weak self] urls in self?.attach(urls); return true } }
-    }
+    public var accepting: ((URL) async -> Attachment?)?
     /// The attachments changed: one was added or taken off.
     public var onAttachments: (() -> Void)?
-    /// A file the host refused, with its URL, so the host may say why.
-    public var onRefused: ((URL) -> Void)?
+    /// The host's word for an attachment's role, under its tile's name.
+    public var role: ((Attachment) -> String?)? {
+        get { strip.role }
+        set { strip.role = newValue }
+    }
+    /// What the host says of a file it refused, on the refused file's tile.
+    public var refusal: ((URL) -> String)?
+    /// What the host says it would do with files dragged over it, on the drop target.
+    public var offer: (([URL]) -> String)?
     /// The rows it stands at when empty or short.
     public var restingLines = 5 { didSet { fit() } }
     /// The share of `hostHeight` it grows to before it scrolls.
@@ -515,7 +785,7 @@ public final class UnderlingEntryView: NSView {
 
     public init(textView: UnderlingEntryTextView = UnderlingEntryTextView(), tokens: UnderlingTokens = .standard) {
         self.textView = textView
-        attachmentRow = UnderlingAttachmentRowView(tokens: tokens)
+        strip = UnderlingAttachmentStripView(tokens: tokens)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         textView.tokens = tokens
@@ -539,21 +809,25 @@ public final class UnderlingEntryView: NSView {
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(attachmentRow)
         addSubview(scrollView)
+        addSubview(strip)
         height = scrollView.heightAnchor.constraint(equalToConstant: restingHeight)
         height.priority = .init(750)
         NSLayoutConstraint.activate([
-            attachmentRow.leadingAnchor.constraint(equalTo: leadingAnchor),
-            attachmentRow.trailingAnchor.constraint(equalTo: trailingAnchor),
-            attachmentRow.topAnchor.constraint(equalTo: topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.topAnchor.constraint(equalTo: attachmentRow.bottomAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            scrollView.topAnchor.constraint(equalTo: topAnchor),
+            strip.topAnchor.constraint(equalTo: scrollView.bottomAnchor),
+            strip.leadingAnchor.constraint(equalTo: leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: trailingAnchor),
+            strip.bottomAnchor.constraint(equalTo: bottomAnchor),
             height,
         ])
-        attachmentRow.onRemove = { [weak self] id in self?.removeAttachment(id) }
+        strip.onRemove = { [weak self] id in self?.removeAttachment(id) }
+        strip.onLinkInstead = { [weak self] url in self?.textView.insertLinks([url]) }
+        strip.onChange = { [weak self] in self?.needsLayout = true }
+        // Files dragged over the text show the strip as a drop target too, for the text view takes the drag itself.
+        textView.onFileDrag = { [weak self] urls in self?.showDropTarget(urls) }
         textView.finder.onBarChange = { [weak self] in self?.fit() }
         NotificationCenter.default.addObserver(self, selector: #selector(textChanged),
                                                name: NSText.didChangeNotification, object: textView)
@@ -602,24 +876,44 @@ public final class UnderlingEntryView: NSView {
         textView.font = tokens.entry
         textView.insertionPointColor = tokens.text
         textView.restyle()
-        attachmentRow.show(attachments.items, tokens: tokens)
+        strip.show(attachments.items, tokens: tokens)
         fit()
     }
 
     // MARK: Attachments
 
-    /// Offers files to the host, each in turn; those it takes stand on the entry as chips, in the order given.
+    /// Offers files to the host, each in turn: each stands as a tile being read until the host answers, then as its
+    /// attachment's tile, or as a refusal that says why and never joins the attachments.
     public func attach(_ urls: [URL]) {
         guard let accepting else { return }
+        let pending = urls.map { (url: $0, token: strip.addPending($0)) }
         Task { @MainActor [weak self] in
-            for url in urls {
-                if let attachment = await accepting(url) {
-                    self?.add(attachment)
+            for (url, token) in pending {
+                let attachment = await accepting(url)
+                guard let self else { return }
+                if let attachment {
+                    self.strip.resolve(token)
+                    self.add(attachment)
                 } else {
-                    self?.onRefused?(url)
+                    self.strip.refuse(token, words: self.refusal?(url) ?? "\(url.lastPathComponent) can’t be attached.")
                 }
             }
         }
+    }
+
+    /// Shows the strip as a drop target saying what the host would do with these files, or hides it.
+    public func showDropTarget(_ urls: [URL]?) {
+        strip.showDropTarget(urls.map { offer?($0) ?? "" })
+    }
+
+    /// Lights the drop target while the pointer is over the strip itself.
+    public func lightDropTarget(_ lit: Bool) {
+        strip.lightDropTarget(lit)
+    }
+
+    /// Whether a point in the window's coordinates is over the strip, for a host routing a drag.
+    public func strip(contains point: NSPoint) -> Bool {
+        !strip.isHidden && strip.bounds.contains(strip.convert(point, from: nil)) && strip.frame.height > 0
     }
 
     /// Puts an attachment on the entry, as the host made it.
@@ -661,7 +955,7 @@ public final class UnderlingEntryView: NSView {
     }
 
     private func showAttachments() {
-        attachmentRow.show(attachments.items, tokens: textView.tokens)
+        strip.show(attachments.items, tokens: textView.tokens)
         needsLayout = true
         onAttachments?()
     }

@@ -75,12 +75,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The sidebar down the left side, its assistant and its library.
     private let sidebar = SidebarView()
     private var prompt: AssistantView { sidebar.assistant }
-    /// What `!` and `@` complete in the prompt, kept here: the sidebar holds them weakly.
+    /// What `!`, `&` and `#` complete in the prompt, and what `#` reads, kept here: the sidebar holds them weakly.
     private var motionCompletion: MotionCompletion?
     private var castCompletion: CastCompletion?
     private var fontCompletion: FontCompletion?
-    /// What `#` completes in the prompt: the script and the shots, made again as either changes.
+    /// The script and the shots `#` offers, made again as either changes.
     private var scriptCompletion: ScriptCompletion?
+    /// What `#` completes in the prompt: the cast, the script and the shots, made again as any of them changes.
+    private var mentionCompletion: MentionCompletion?
+    /// What `@` completes in the prompt: the files under the scene's folder, the folders of the files it refers to
+    /// and the library, kept across changes so its last walk serves while the next is made.
+    private var fileCompletion: UnderlingFileCompletion?
     private var libraryPanel: LibraryPanel { sidebar.library }
     private var breakdownPanel: BreakdownPanel { sidebar.breakdown }
     /// The shots selected in the Breakdown tab, by name, and the place of the shot the playhead is in.
@@ -494,6 +499,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         prompt.onHistory = { [weak self] history in
             if let url = self?.doc.sceneURL { Settings().setPromptHistory(history, for: url) }
         }
+        // A picture pasted on the prompt with no file behind it is kept beside the scene's transcript, for its link.
+        prompt.onKeepPicture = { [weak self] data in
+            guard let scene = self?.doc.sceneURL else { return nil }
+            return try? TranscriptStore().keepPasted(data, for: scene)
+        }
+        prompt.onOpenLink = { [weak self] url in self?.openLink(url) }
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.connectionSettingsChanged()
@@ -2816,6 +2827,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(mentionSelection(_:)):
             // The Script's selection, put into the prompt.
             return scriptShown && !doc.isCastMember && scriptPane.script.textView.selectedRange().length > 0
+        case #selector(insertFile(_:)):
+            // Files linked in the prompt, while it takes typing.
+            return (prompt.field as? NSTextView)?.isEditable ?? false
         case #selector(newShotHere(_:)):
             // A shot is made at the Script's caret, in a breakdown that reads.
             return scriptShown && doc.failure == nil && drawing?.breakdown != nil && !doc.isCastMember
@@ -3197,11 +3211,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A prompt sent while a request runs waits its turn behind it; one with attachments is never queued.
     private func sendPrompt(_ text: String, attachments: [Attachment] = []) {
         commitScript()
-        // A `#` mention that names nothing is said now, and nothing is sent: the text goes back into the entry, which
-        // the entry emptied as it sent, so it can be fixed there. A queued prompt is read again as it is sent.
+        // A `#` mention that names nothing, or a link the connection cannot send, is said now, and nothing is sent:
+        // the text goes back into the entry, which the entry emptied as it sent, so it can be fixed there. A queued
+        // prompt is read again as it is sent. Every mention is read with the links blanked, so a `#`, `!` or `&` in a
+        // path is never one.
+        let bare = PromptLinks.blanked(text)
         let mentions: [String]
+        let links: PromptLinks.Sent
         do {
-            mentions = try scriptMentions(in: text)
+            mentions = try scriptMentions(in: bare)
+            links = try PromptLinks.read(text, connection: Settings().connection ?? .claudeCode)
         } catch {
             if prompt.draft.isEmpty { prompt.draft = text }
             // In the window's bar, which stands over the Script as over the Stage.
@@ -3213,21 +3232,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return
         }
         prompt.sent()
-        var context = promptContext(for: text)
+        var context = promptContext(for: bare)
         // A cast member's assistant only draws, so the motion a sentence names is not told it.
         if !doc.isCastMember, let completion = motionCompletion {
             let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
-            context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
+            context.motions = MotionMentions.definitions(in: bare, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
         }
-        if let fonts = fontCompletion { context.fonts = FontMentions.definitions(in: text, fonts: fonts) }
+        if let fonts = fontCompletion { context.fonts = FontMentions.definitions(in: bare, fonts: fonts) }
         context.script = mentions
         context.scriptSelected = scriptSelected
+        context.links = links.files
         doc.send(text, attachments: attachments, context: context) { [weak self] in self?.showPrompt() }
     }
 
     /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves and
-    /// behaviors as it draws now (its own, the library's and the built-ins) and the curves, `&` over the faces a scene may name, and `@` over the cast, which the
-    /// provider reads from its folders as it is asked.
+    /// behaviors as it draws now (its own, the library's and the built-ins) and the curves, `&` over the faces a scene
+    /// may name, and `#` over the cast, which the provider reads from its folders as it is asked, beside the script and
+    /// the shots.
     private func showMotionCompletion() {
         let library = Settings().library?.folder(.moves)
         let behaviorsFolder = Settings().library?.folder(.behaviors), bingo = Settings().library?.folder(.bingo)
@@ -3243,19 +3264,84 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let cast = CastCompletion(scene: scene, library: Settings().library, style: scene == nil ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) },
                                   styles: Settings().stylesFolder)
         castCompletion = cast
-        prompt.castCompletion = cast
         scriptPane.castCompletion = doc.isCastMember ? nil : cast
         let fonts = FontCompletion(scene: scene, library: Settings().library)
         fontCompletion = fonts
         prompt.fontCompletion = fonts
+        let roots = fileRoots()
+        if let files = fileCompletion {
+            files.roots = roots
+        } else {
+            fileCompletion = UnderlingFileCompletion(roots: roots)
+        }
+        prompt.fileCompletion = fileCompletion
         showScriptCompletion()
     }
 
-    /// `#` over the script as committed and the shots as they draw; none for a cast member's window.
+    /// The folders `@` searches, in order, each once: the scene's own folder (none for an untitled scene, whose file
+    /// is a draft), the folders of the files its `refer` names, and the library; a cast member's window searches its
+    /// own folder and the library.
+    private func fileRoots() -> [UnderlingFileRoot] {
+        var folders: [URL] = []
+        if let file = doc.fileURL { folders.append(file.deletingLastPathComponent()) }
+        if !doc.isCastMember, let scene = doc.sceneURL {
+            folders += Referring.named(by: scene).map { $0.deletingLastPathComponent() }
+        }
+        if let library = Settings().library?.folder { folders.append(library) }
+        var seen = Set<String>()
+        return folders.map(\.standardizedFileURL).filter { seen.insert($0.path).inserted }.map { UnderlingFileRoot(url: $0) }
+    }
+
+    /// A link chip in the transcript clicked: a scene opened as a document, a cast member as Edit Cast Member opens one
+    /// with this window's scene as its setting, and anything else as the Finder would; a file gone beeps and says so.
+    private func openLink(_ url: URL) {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            NSSound.beep()
+            return tell(.refusal("`\(url.lastPathComponent)` is not there now."))
+        }
+        switch LinkOpening.target(of: url) {
+        case .scene:
+            NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+                if let error { NSAlert(error: error).runModal() }
+            }
+        case .castMember:
+            let scene = doc.isCastMember ? nil : doc.sceneURL
+            (NSApp.delegate as? AppDelegate)?.openCastMember(url, in: CastMemberDocument.Setting(scene: scene))
+        case .other:
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Edit ▸ Insert File…: files chosen in a sheet, linked at the prompt's caret with the assistant shown.
+    @objc func insertFile(_ sender: Any?) {
+        guard let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.prompt = "Insert"
+        if let file = doc.fileURL { panel.directoryURL = file.deletingLastPathComponent() }
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let self, !panel.urls.isEmpty else { return }
+            self.choose(.assistant)
+            self.prompt.insertLinks(panel.urls)
+        }
+    }
+
+    /// The script as committed and the shots as they draw, for `#`; none for a cast member's window.
     private func showScriptCompletion() {
         let completion = doc.isCastMember ? nil : ScriptCompletion(scene: doc.sceneURL, script: doc.scriptCommitted, breakdown: drawing?.breakdown)
         scriptCompletion = completion
-        prompt.scriptCompletion = completion
+        showMentionCompletion()
+    }
+
+    /// `#` over the cast, the script and the shots, made of what the two before it keep; in a cast member's window the
+    /// cast alone, the members to imitate.
+    private func showMentionCompletion() {
+        guard let cast = castCompletion else { return }
+        let completion = MentionCompletion(cast: cast, script: scriptCompletion)
+        mentionCompletion = completion
+        prompt.mentionCompletion = completion
     }
 
     /// What the prompt's `#` mentions name, read against the script as committed now; throws every mention that names
@@ -3263,7 +3349,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func scriptMentions(in text: String) throws -> [String] {
         guard !doc.isCastMember else { return [] }
         return try ScriptMentions.definitions(in: text, script: doc.scriptCommitted, scriptName: doc.scriptFile?.lastPathComponent,
-                                              breakdown: drawing?.breakdown, words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown))
+                                              breakdown: drawing?.breakdown, words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown),
+                                              cast: CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder))
     }
 
     /// The Script's selection as the prompt carries it, where the Script shows with text selected.
@@ -3297,12 +3384,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
     /// (the frame the cache holds is that image), with the cast as its folders hold it now, and each member `text`
-    /// names with `@` with its picture as the Cast panel draws it, and the narration as its words file holds it now,
+    /// names with `#` with its picture as the Cast panel draws it, and the narration as its words file holds it now,
     /// with the words selected in it. A cast member's goes with the cast as members to imitate, Built In among them, and no
     /// narration. In a state the frame is the state's picture and the state is named.
     private func promptContext(for text: String) -> PromptContext {
         let cast = doc.isCastMember ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder)
-        let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
+        let shotNames = Set(doc.isCastMember ? [] : drawing?.breakdown?.shots.map(\.name) ?? [])
+        let named = cast.named(inHash: text, shots: shotNames).map {
+            PromptContext.Named(entry: $0.entry, picture: memberPicture($0.entry), written: $0.written)
+        }
         let narration = NarrationList.read(scene: doc.isCastMember ? nil : doc.sceneURL)
         guard let drawing else {
             return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named, narration: narration, wordsSelected: words.range, state: doc.state)

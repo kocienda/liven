@@ -8,8 +8,9 @@ final class UnderlingCompletionDriver {
     weak var view: NSTextView?
     /// The type and color the list is drawn in.
     var tokens: () -> UnderlingTokens
-    /// An item accepted, with the token it replaces and the provider that offered it, if one did.
-    var accept: (UnderlingCompletionItem, NSRange, UnderlingCompletionProvider?) -> Void
+    /// An item accepted, with the token it replaces, the provider that offered it, if one did, and whether it was
+    /// accepted with Tab, which may go into what the item holds.
+    var accept: (UnderlingCompletionItem, NSRange, UnderlingCompletionProvider?, Bool) -> Void
 
     private lazy var panel = UnderlingCompletionPanel()
     private(set) var state: UnderlingCompletionState?
@@ -20,7 +21,7 @@ final class UnderlingCompletionDriver {
     private var dismissedAt: Int?
 
     init(view: NSTextView, tokens: @escaping () -> UnderlingTokens,
-         accept: @escaping (UnderlingCompletionItem, NSRange, UnderlingCompletionProvider?) -> Void) {
+         accept: @escaping (UnderlingCompletionItem, NSRange, UnderlingCompletionProvider?, Bool) -> Void) {
         self.view = view
         self.tokens = tokens
         self.accept = accept
@@ -61,7 +62,8 @@ final class UnderlingCompletionDriver {
         switch event.keyCode {
         case 125: move(by: 1)
         case 126: move(by: -1)
-        case 36, 76, 48: choose(state?.highlighted ?? 0)
+        case 36, 76: choose(state?.highlighted ?? 0, descending: false)
+        case 48: choose(state?.highlighted ?? 0, descending: true)
         case 53:
             dismissedAt = range?.location
             close()
@@ -85,7 +87,7 @@ final class UnderlingCompletionDriver {
         list.tokens = tokens
         list.font = view.font ?? tokens.entry
         list.provider = provider
-        list.onAccept = { [weak self] index in self?.choose(index) }
+        list.onAccept = { [weak self] index in self?.choose(index, descending: false) }
         let line = view.firstRect(forCharacterRange: range, actualRange: nil)
         panel.show(state, under: line, in: window, x: line.minX - 10 - UnderlingCompletionListView.preview - 10)
     }
@@ -97,11 +99,11 @@ final class UnderlingCompletionDriver {
         show(in: window)
     }
 
-    private func choose(_ index: Int) {
+    private func choose(_ index: Int, descending: Bool) {
         guard let state, state.items.indices.contains(index), let range else { return }
         let item = state.items[index]
         let provider = provider
         close()
-        accept(item, range, provider)
+        accept(item, range, provider, descending)
     }
 }

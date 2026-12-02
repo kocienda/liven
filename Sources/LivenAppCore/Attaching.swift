@@ -33,8 +33,28 @@ public enum Attaching {
         return !tracks.isEmpty
     }
 
-    /// What is said of a file Liven refused.
+    /// What is said of a file Liven refused, on its tile: what the strip takes, and that the file can be linked.
     public static func refusal(_ url: URL) -> String {
-        "\(url.lastPathComponent) can’t be attached: the prompt takes a script as a text file, a take as a recording or a movie with sound, or a picture as a reference."
+        "\(url.lastPathComponent) can’t be attached: the strip takes a script, a take or a picture. Link it instead."
+    }
+
+    /// The word under an attachment's tile: a script or a take is the narration, a picture a reference.
+    public static func role(of attachment: Attachment) -> String {
+        switch attachment.kind {
+        case .text, .audio: "Narration"
+        case .image: "Reference"
+        case .file: ""
+        }
+    }
+
+    /// What the strip says it would do with files dragged over it, each file's words joined.
+    public static func offer(for urls: [URL]) -> String {
+        urls.map { url in
+            switch Attachment.Kind.guess(for: url) {
+            case .text, .audio: "Narration from \(url.lastPathComponent)"
+            case .image: "Reference picture"
+            case .file: "\(url.lastPathComponent) can’t be attached: drop it on the text to link it"
+            }
+        }.joined(separator: " · ")
     }
 }

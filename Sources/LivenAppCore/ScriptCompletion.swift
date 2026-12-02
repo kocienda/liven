@@ -126,6 +126,8 @@ public enum ScriptMentions {
         case lines(ClosedRange<Int>, written: String)
         case quote(String)
         case shot(String)
+        /// A member written `#cast:<name>`, which `PromptContext.named` carries.
+        case cast(String)
 
         var written: String {
             switch self {
@@ -133,6 +135,7 @@ public enum ScriptMentions {
             case .lines(_, let written): return "#" + written
             case .quote(let quote): return "#script:\(quote)#"
             case .shot(let name): return "#" + name
+            case .cast(let name): return "#cast:" + name
             }
         }
     }
@@ -144,7 +147,7 @@ public enum ScriptMentions {
         var found: [(Int, Mention)] = quotes.map { ($0.range.location, .quote($0.quote)) }
         let isName: (unichar) -> Bool = { c in
             guard let scalar = Unicode.Scalar(c) else { return false }
-            return CharacterSet.alphanumerics.contains(scalar) || c == 0x2D || c == 0x5F || c == 0x3A
+            return CharacterSet.alphanumerics.contains(scalar) || c == 0x2D || c == 0x5F || c == 0x3A || c == 0x2E
         }
         var at = 0
         while at < string.length {
@@ -152,15 +155,17 @@ public enum ScriptMentions {
             guard string.character(at: at) == 0x23, UnderlingCompletion.opens(string, before: at) else { at += 1; continue }
             var end = at + 1
             while end < string.length, isName(string.character(at: end)) { end += 1 }
-            // A trailing colon is the sentence's, not the mention's.
+            // A trailing colon or full stop is the sentence's, not the mention's.
             var nameEnd = end
-            while nameEnd > at + 1, string.character(at: nameEnd - 1) == 0x3A { nameEnd -= 1 }
+            while nameEnd > at + 1, [0x3A, 0x2E].contains(string.character(at: nameEnd - 1)) { nameEnd -= 1 }
             if nameEnd > at + 1 {
                 let name = string.substring(with: NSRange(location: at + 1, length: nameEnd - at - 1))
                 if name == "script" {
                     found.append((at, .script))
                 } else if name.hasPrefix("script:") {
                     found.append((at, .lines(lines(name) ?? 0...0, written: name)))
+                } else if name.hasPrefix(MentionCompletion.castPrefix) {
+                    found.append((at, .cast(String(name.dropFirst(MentionCompletion.castPrefix.count)))))
                 } else {
                     found.append((at, .shot(name)))
                 }
@@ -170,10 +175,13 @@ public enum ScriptMentions {
         return found.sorted { $0.0 < $1.0 }.map(\.1)
     }
 
-    /// One paragraph a mention, in the order first written, each once; throws every problem at once. Nothing where
-    /// the scene has neither a script nor shots, whose `#` is then no mention at all.
+    /// One paragraph a mention of the script or a shot, in the order first written, each once; throws every problem
+    /// at once. A `#<name>` is the shot of that name, else the member of the cast of that name, which
+    /// `PromptContext.named` carries and this says nothing of, else a hex color left as written, else a problem.
+    /// Nothing where the scene has neither a script nor shots, whose `#` then names the cast alone.
     public static func definitions(in prompt: String, script: String?, scriptName: String?,
-                                   breakdown: Breakdown?, words: Narration?, map: TakeMap) throws -> [String] {
+                                   breakdown: Breakdown?, words: Narration?, map: TakeMap,
+                                   cast: CastList = CastList()) throws -> [String] {
         guard script != nil || breakdown != nil else { return [] }
         var said: [String] = []
         var seen = Set<String>()
@@ -216,9 +224,12 @@ public enum ScriptMentions {
                 said.append(head + ":\n" + numbered(first...last, in: script))
             case .shot(let name):
                 guard let shot = breakdown?.shots.first(where: { $0.name == name }) else {
+                    // A member of the cast is `PromptContext.named`'s to carry.
+                    if cast.entries.contains(where: { $0.name == name }) { continue }
                     // A color written as hex names no shot, and is the prompt's own text: it is left as written.
                     if isHexColor(name) { continue }
-                    problems.append(Problem(mention: mention.written, text: breakdown == nil ? "names a shot, but the scene has none" : "names no shot of the breakdown"))
+                    problems.append(Problem(mention: mention.written, text: breakdown == nil
+                        ? "names no member of the cast" : "names no member of the cast and no shot of the breakdown"))
                     continue
                 }
                 var line = "Shot \(shot.number), `\(shot.name)` (\(shot.kind.rawValue))"
@@ -230,6 +241,10 @@ public enum ScriptMentions {
                     line += " No words are spoken in it."
                 }
                 said.append(line)
+            case .cast(let name):
+                if !cast.entries.contains(where: { $0.name == name }) {
+                    problems.append(Problem(mention: mention.written, text: "names no member of the cast"))
+                }
             }
         }
         if !problems.isEmpty { throw Problems(problems: problems) }
@@ -272,6 +287,7 @@ public enum ScriptMentions {
         case .lines(let range, let written): return range == 0...0 ? written : "lines:\(range.lowerBound)-\(range.upperBound)"
         case .quote(let quote): return "quote:" + NarrationWords.comparableWords(quote).joined(separator: " ")
         case .shot(let name): return "shot:" + name
+        case .cast(let name): return "cast:" + name
         }
     }
 

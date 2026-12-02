@@ -16,12 +16,19 @@ public struct UnderlingCompletionItem: Equatable {
     public let section: String
     /// What its row shows for it where that is not the name itself: "Snell Roundhand Bold" for `SnellRoundhand-Bold`.
     public let title: String?
+    /// The letters of `shown` a query matched, which the row marks.
+    public let marks: [NSRange]
+    /// The letters of `detail` a query matched.
+    public let detailMarks: [NSRange]
 
-    public init(name: String, detail: String, section: String, title: String? = nil) {
+    public init(name: String, detail: String, section: String, title: String? = nil,
+                marks: [NSRange] = [], detailMarks: [NSRange] = []) {
         self.name = name
         self.detail = detail
         self.section = section
         self.title = title
+        self.marks = marks
+        self.detailMarks = detailMarks
     }
 
     /// What the row reads as: its title, else its name.
@@ -52,6 +59,20 @@ public protocol UnderlingCompletionProvider: AnyObject {
     /// Where the provider's chips stand in a text, for a provider whose chips are not all a trigger and a run of
     /// name characters; nil for the usual chips (`UnderlingCompletion.chips`).
     func chipRanges(in text: String) -> [NSRange]?
+    /// The token being completed at a collapsed caret and its query, for a provider whose token is not its trigger
+    /// and a run of name characters; nil for the usual token (`UnderlingCompletion.query`).
+    func token(in text: String, caret: Int) -> (range: NSRange, query: String)?
+    /// The items for a query in the order the list shows them, for a provider that ranks its own; nil for the usual
+    /// ranking (`UnderlingCompletion.rank`).
+    func ranked(for query: String) -> [UnderlingCompletionItem]?
+    /// The edit that accepts an item, for a provider that accepts in its own way, and whether the list stays open
+    /// after it; nil for the usual acceptance (`UnderlingCompletion.accept`). `descending` is true for Tab, which may
+    /// go into what the item holds rather than take it.
+    func acceptance(of item: UnderlingCompletionItem, replacing range: NSRange, in text: String,
+                    descending: Bool) -> UnderlingCompletionAcceptance?
+    /// Called when the provider's items changed on their own, so the entry updates its list; set by the entry. A
+    /// provider whose items never change on their own need not store it.
+    var onChange: (() -> Void)? { get set }
 }
 
 public extension UnderlingCompletionProvider {
@@ -59,6 +80,25 @@ public extension UnderlingCompletionProvider {
     func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int { count - 1 }
     func title(of name: String) -> String? { nil }
     func chipRanges(in text: String) -> [NSRange]? { nil }
+    func token(in text: String, caret: Int) -> (range: NSRange, query: String)? { nil }
+    func ranked(for query: String) -> [UnderlingCompletionItem]? { nil }
+    func acceptance(of item: UnderlingCompletionItem, replacing range: NSRange, in text: String,
+                    descending: Bool) -> UnderlingCompletionAcceptance? { nil }
+    var onChange: (() -> Void)? {
+        get { nil }
+        set {}
+    }
+}
+
+/// What accepting an item does: its edit, and whether the list stays open at the caret after it.
+public struct UnderlingCompletionAcceptance: Equatable {
+    public var edit: UnderlingEntryEditing.Edit
+    public var keepsOpen: Bool
+
+    public init(edit: UnderlingEntryEditing.Edit, keepsOpen: Bool = false) {
+        self.edit = edit
+        self.keepsOpen = keepsOpen
+    }
 }
 
 public enum UnderlingCompletion {

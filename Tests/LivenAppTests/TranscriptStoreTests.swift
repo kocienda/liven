@@ -1,3 +1,4 @@
+import AppKit
 import Underling
 @testable import LivenAppCore
 import XCTest
@@ -88,6 +89,34 @@ final class TranscriptStoreTests: XCTestCase {
         // A transcript that does not read is no transcript.
         try Data("{".utf8).write(to: store.transcriptFile(for: scene))
         XCTAssertEqual(store.load(for: scene), Transcript())
+    }
+
+    /// A picture pasted with no file behind it is kept as a PNG under the scene's pasted folder, and Save As… links
+    /// the copy's prompts to the copies while a link elsewhere stays as it was.
+    func testAPastedPictureIsKeptAndSaveAsRelinksIt() throws {
+        let store = TranscriptStore(root: temporary.appendingPathComponent("root"))
+        let scene = temporary.appendingPathComponent("hello.liven"), other = temporary.appendingPathComponent("copy.liven")
+        let image = NSImage(size: NSSize(width: 3, height: 3))
+        image.lockFocus()
+        NSColor.blue.setFill()
+        NSRect(x: 0, y: 0, width: 3, height: 3).fill()
+        image.unlockFocus()
+        let tiff = try XCTUnwrap(image.tiffRepresentation)
+        let kept = try store.keepPasted(tiff, for: scene)
+        XCTAssertEqual(kept.deletingLastPathComponent().standardizedFileURL, store.pastedFolder(for: scene).standardizedFileURL)
+        XCTAssertEqual(kept.pathExtension, "png")
+        XCTAssertNotNil(NSImage(contentsOf: kept))
+        XCTAssertThrowsError(try store.keepPasted(Data("not a picture".utf8), for: scene))
+
+        let elsewhere = URL(fileURLWithPath: "/tmp/notes.md")
+        var transcript = Transcript()
+        transcript.begin("look at " + UnderlingLinks.text(for: kept) + " and " + UnderlingLinks.text(for: elsewhere), at: Date(timeIntervalSince1970: 1))
+        try store.save(transcript, for: scene)
+        try store.copy(from: scene, to: other)
+        let copied = try XCTUnwrap(store.load(for: other).turns.first?.prompt)
+        let moved = store.pastedFolder(for: other).appendingPathComponent(kept.lastPathComponent)
+        XCTAssertEqual(UnderlingLinks.ranges(in: copied).map { $0.url.standardizedFileURL }, [moved.standardizedFileURL, elsewhere])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: moved.path))
     }
 
     /// A cast member's conversation is its own, kept as a scene's is: its transcript, the conversation to resume and its AI

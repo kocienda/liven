@@ -1,5 +1,5 @@
 import AppKit
-import Underling
+@testable import Underling
 import XCTest
 
 final class CompletionTests: XCTestCase {
@@ -271,5 +271,134 @@ final class CompletionTests: XCTestCase {
         var empty = UnderlingCompletionState(items: [])
         empty.move(by: 1)
         XCTAssertEqual(empty.highlighted, 0)
+    }
+
+    // MARK: A provider's own token, ranking and acceptance
+
+    /// A provider of paths: its token any run of characters but whitespace after `@`, its ranking its own, and Tab on
+    /// a folder going into it with the list kept open.
+    private final class Paths: UnderlingCompletionProvider {
+        let trigger: Character = "@"
+        let sections = ["Files"]
+        var onChange: (() -> Void)?
+        let all = ["dir", "dir/file.txt", "zeta.md"]
+        func items() -> [UnderlingCompletionItem] { all.map { UnderlingCompletionItem(name: $0, detail: "", section: "Files") } }
+        func knows(_ name: String) -> Bool { false }
+        func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
+        func token(in text: String, caret: Int) -> (range: NSRange, query: String)? {
+            let string = text as NSString
+            var start = caret
+            while start > 0, let s = Unicode.Scalar(string.character(at: start - 1)),
+                  !CharacterSet.whitespacesAndNewlines.contains(s), s != "@" { start -= 1 }
+            guard start > 0, string.character(at: start - 1) == 0x40, UnderlingCompletion.opens(string, before: start - 1) else { return nil }
+            return (NSRange(location: start - 1, length: caret - start + 1), string.substring(with: NSRange(location: start, length: caret - start)))
+        }
+        /// Its own order: last first, so the list is plainly its.
+        func ranked(for query: String) -> [UnderlingCompletionItem]? {
+            items().filter { $0.name.hasPrefix(query) }.reversed()
+        }
+        func acceptance(of item: UnderlingCompletionItem, replacing range: NSRange, in text: String,
+                        descending: Bool) -> UnderlingCompletionAcceptance? {
+            if descending, item.name == "dir" {
+                return .init(edit: .init(range: range, replacement: "@dir/", caret: range.location + 5), keepsOpen: true)
+            }
+            let words = "<" + item.name + "> "
+            return .init(edit: .init(range: range, replacement: words, caret: range.location + (words as NSString).length))
+        }
+    }
+
+    private func key(_ code: UInt16, _ characters: String, in window: NSWindow) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                       windowNumber: window.windowNumber, context: nil, characters: characters,
+                                       charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+    }
+
+    private func entryInWindow(_ providers: [UnderlingCompletionProvider]) -> (UnderlingEntryTextView, NSWindow) {
+        let entry = UnderlingEntryView()
+        let window = NSWindow(contentRect: NSRect(x: 200, y: 400, width: 300, height: 300), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = entry
+        entry.textView.completions = providers
+        window.makeFirstResponder(entry.textView)
+        return (entry.textView, window)
+    }
+
+    func testAProvidersOwnTokenTakesAnyCharactersButWhitespace() {
+        let paths = Paths()
+        let (text, window) = entryInWindow([paths])
+        text.insertText("see @a/b.txt", replacementRange: text.selectedRange())
+        let found = text.tokenAtCaret()
+        XCTAssertTrue(found?.provider === paths)
+        XCTAssertEqual(found?.range, NSRange(location: 4, length: 8))
+        XCTAssertEqual(found?.query, "a/b.txt")
+        window.close()
+    }
+
+    func testAProvidersOwnRankingIsTheList() {
+        let (text, window) = entryInWindow([Paths()])
+        text.insertText("@d", replacementRange: text.selectedRange())
+        XCTAssertTrue(text.isCompleting)
+        XCTAssertEqual(text.completionItems.map(\.name), ["dir/file.txt", "dir"])
+        window.close()
+    }
+
+    func testTabMayGoIntoAFolderAndKeepTheListOpen() throws {
+        let (text, window) = entryInWindow([Paths()])
+        text.insertText("@dir", replacementRange: text.selectedRange())
+        // Highlight `dir`, the second of the provider's own order.
+        XCTAssertEqual(text.completionItems.map(\.name), ["dir/file.txt", "dir"])
+        XCTAssertTrue(text.completionHandles(try key(125, "\u{F701}", in: window)))
+        XCTAssertTrue(text.completionHandles(try key(48, "\t", in: window)))
+        XCTAssertEqual(text.string, "@dir/")
+        XCTAssertTrue(text.isCompleting)
+        XCTAssertEqual(text.completionItems.map(\.name), ["dir/file.txt"])
+        XCTAssertTrue(text.completionHandles(try key(36, "\r", in: window)))
+        XCTAssertEqual(text.string, "<dir/file.txt> ")
+        XCTAssertFalse(text.isCompleting)
+        window.close()
+    }
+
+    func testReturnTakesAFolderWhereTabWouldGoIntoIt() throws {
+        let (text, window) = entryInWindow([Paths()])
+        text.insertText("@dir", replacementRange: text.selectedRange())
+        XCTAssertTrue(text.completionHandles(try key(125, "\u{F701}", in: window)))
+        XCTAssertTrue(text.completionHandles(try key(36, "\r", in: window)))
+        XCTAssertEqual(text.string, "<dir> ")
+        XCTAssertFalse(text.isCompleting)
+        window.close()
+    }
+
+    func testTheUsualAcceptanceTakesANameOnTabAsOnReturn() throws {
+        let (text, window) = entryInWindow([Names()])
+        text.insertText("!po", replacementRange: text.selectedRange())
+        XCTAssertTrue(text.completionHandles(try key(48, "\t", in: window)))
+        XCTAssertEqual(text.string, "!pop ")
+        XCTAssertFalse(text.isCompleting)
+        window.close()
+    }
+
+    func testAProvidersChangeUpdatesTheList() {
+        let paths = Paths()
+        let (text, window) = entryInWindow([paths])
+        text.insertText("@z", replacementRange: text.selectedRange())
+        XCTAssertEqual(text.completionItems.map(\.name), ["zeta.md"])
+        XCTAssertNotNil(paths.onChange)
+        text.closeCompletion()
+        XCTAssertFalse(text.isCompleting)
+        paths.onChange?()
+        XCTAssertTrue(text.isCompleting)
+        window.close()
+    }
+
+    func testMarkedLettersAreSemibold() {
+        let font = NSFont.systemFont(ofSize: 13)
+        let words = UnderlingCompletionListView.marked("lamp.png", [NSRange(location: 0, length: 4)],
+                                                       [.font: font, .foregroundColor: NSColor.textColor], color: .red)
+        XCTAssertEqual(words.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .red)
+        XCTAssertEqual(words.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? NSColor, .textColor)
+        let bold = words.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        XCTAssertNotEqual(bold, font)
+        XCTAssertEqual(words.attribute(.font, at: 5, effectiveRange: nil) as? NSFont, font)
     }
 }

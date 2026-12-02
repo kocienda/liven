@@ -59,10 +59,33 @@ public enum UnderlingMarkdownStyle {
             if let link = run.link {
                 attributes[.link] = link
                 attributes[.foregroundColor] = tokens.link
+                // A file linked in a prompt is a chip: the file's icon, then its name, in the atom tone on the atom
+                // ground, or the caution tone where the file is gone.
+                if let file = UnderlingLinks.url(fromLink: link) {
+                    let there = FileManager.default.fileExists(atPath: file.path)
+                    attributes[.foregroundColor] = there ? tokens.atom : tokens.caution
+                    attributes[.backgroundColor] = tokens.atomBackground
+                    attributes[.font] = face
+                    out.append(icon(for: file, font: face, attributes: attributes))
+                }
             }
             attributes[.font] = face
             out.append(NSAttributedString(string: text, attributes: attributes))
         }
+        return out
+    }
+
+    /// A file's icon as an attachment the height of the face's line, sitting on its descender, then a thin space,
+    /// both carrying the chip's attributes so a click on either opens the file.
+    static func icon(for file: URL, font: NSFont, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let image = NSWorkspace.shared.icon(forFile: file.path)
+        let side = (font.ascender - font.descender).rounded()
+        let attachment = NSTextAttachment()
+        attachment.image = image
+        attachment.bounds = CGRect(x: 0, y: font.descender, width: side, height: side)
+        let out = NSMutableAttributedString(attachment: attachment)
+        out.append(NSAttributedString(string: "\u{2009}"))
+        out.addAttributes(attributes, range: NSRange(location: 0, length: out.length))
         return out
     }
 

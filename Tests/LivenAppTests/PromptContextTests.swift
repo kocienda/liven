@@ -296,7 +296,7 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
     }
 
-    // MARK: Members named with @
+    // MARK: Members named with #
 
     let cast = CastList([
         CastList.Entry(name: "logo", kind: .picture, part: .scene, path: "pictures/logo.png"),
@@ -306,35 +306,45 @@ final class PromptContextTests: XCTestCase {
         CastList.Entry(name: "dot", kind: .castMember, part: .shared),
     ])
 
-    func testASentenceNamesTheMembersItsAtWordsName() {
+    func testASentenceNamesTheMembersItsHashWordsName() {
         XCTAssertEqual(cast.names, ["logo", "lamp", "lamp post", "dot"], "each name once, This Scene's first")
-        let named = cast.named(in: "put @logo by @dot, then @lamp post and @logo again")
-        XCTAssertEqual(named.map(\.name), ["logo", "dot", "lamp post"], "the order first named, each once, the longest name that fits")
-        XCTAssertEqual(named[0].part, .scene, "a name both parts have is This Scene's")
-        XCTAssertEqual(cast.named(in: "@lamp.").map(\.name), ["lamp"], "a mark ends a name")
-        XCTAssertEqual(cast.named(in: "@lamps @ghost mail@dot @").map(\.name), [], "a name that goes on, no member, or inside a word names nothing")
+        let named = cast.named(inHash: "put #logo by #dot, then #lamp post and #logo again")
+        XCTAssertEqual(named.map(\.entry.name), ["logo", "dot", "lamp post"], "the order first named, each once, the longest name that fits")
+        XCTAssertEqual(named[0].entry.part, .scene, "a name both parts have is This Scene's")
+        XCTAssertEqual(named.map(\.written), ["#logo", "#dot", "#lamp post"])
+        XCTAssertEqual(cast.named(inHash: "#lamp.").map(\.entry.name), ["lamp"], "a mark ends a name")
+        XCTAssertEqual(cast.named(inHash: "#lamps #ghost mail#dot #").map(\.entry.name), [], "a name that goes on, no member, or inside a word names nothing")
+    }
+
+    func testABareNameThatIsAShotsNamesTheShotAndCastNamesTheMember() {
+        XCTAssertEqual(cast.named(inHash: "#dot", shots: ["dot"]).map(\.entry.name), [], "the shot's, as before")
+        let member = cast.named(inHash: "(#cast:dot)", shots: ["dot"])
+        XCTAssertEqual(member.map(\.entry.name), ["dot"])
+        XCTAssertEqual(member.map(\.written), ["#cast:dot"])
+        let line = PromptContext(time: 1, named: member.map { PromptContext.Named(entry: $0.entry, picture: nil, written: $0.written) }).lines().last
+        XCTAssertEqual(line, "`#cast:dot` in the request names the member `dot`, a cast member of the External Cast.")
     }
 
     func testEachNamedMemberGetsALineSayingWhichMemberAndWhereItsPictureIs() {
-        let named = cast.named(in: "put @logo by @dot").map { PromptContext.Named(entry: $0, picture: Data([1])) }
+        let named = cast.named(inHash: "put #logo by #dot").map { PromptContext.Named(entry: $0.entry, picture: Data([1])) }
         let context = PromptContext(time: 1, named: named)
         let file = URL(fileURLWithPath: "/tmp/p/member-dot-2.png")
         XCTAssertEqual(Array(context.lines(members: [.image(2), .file(file)]).suffix(2)), [
-            "`@logo` in the request names the member `logo`, a picture of the Internal Cast, at `pictures/logo.png`. Image 2 is how it looks.",
-            "`@dot` in the request names the member `dot`, a cast member of the External Cast. How it looks is `/tmp/p/member-dot-2.png`; read it to see it.",
+            "`#logo` in the request names the member `logo`, a picture of the Internal Cast, at `pictures/logo.png`. Image 2 is how it looks.",
+            "`#dot` in the request names the member `dot`, a cast member of the External Cast. How it looks is `/tmp/p/member-dot-2.png`; read it to see it.",
         ])
         // The sentence is sent as typed, after the lines; a member that did not draw goes without its picture.
-        XCTAssertTrue(context.text(before: "put @logo by @dot", members: [nil, nil]).hasSuffix("a cast member of the External Cast.\n\nput @logo by @dot"))
-        XCTAssertEqual(PromptContext(time: 1).lines(), PromptContext(time: 1, named: []).lines(), "no @ adds nothing")
+        XCTAssertTrue(context.text(before: "put #logo by #dot", members: [nil, nil]).hasSuffix("a cast member of the External Cast.\n\nput #logo by #dot"))
+        XCTAssertEqual(PromptContext(time: 1).lines(), PromptContext(time: 1, named: []).lines(), "no # adds nothing")
     }
 
     func testTheAPITurnAttachesEachNamedMembersPictureAfterTheCanvas() throws {
         let frame = Data([0x89, 0x50]), logo = Data([1, 2]), dot = Data([3])
-        let named = cast.named(in: "@logo @dot @lamp").enumerated().map { i, entry in
-            PromptContext.Named(entry: entry, picture: [logo, dot, nil][i])
+        let named = cast.named(inHash: "#logo #dot #lamp").enumerated().map { i, found in
+            PromptContext.Named(entry: found.entry, picture: [logo, dot, nil][i])
         }
         let context = PromptContext(time: 0, frame: frame, named: named)
-        let turn = AnthropicAPI.userTurn(prompt: "@logo @dot @lamp", scene: URL(fileURLWithPath: "/s/a.toml"), text: "end = 1\n", context: context)
+        let turn = AnthropicAPI.userTurn(prompt: "#logo #dot #lamp", scene: URL(fileURLWithPath: "/s/a.toml"), text: "end = 1\n", context: context)
         let content = try XCTUnwrap(turn["content"] as? [[String: Any]])
         XCTAssertEqual(content.map { $0["type"] as? String }, ["image", "image", "image", "text"])
         XCTAssertEqual((content[1]["source"] as? [String: String])?["data"], logo.base64EncodedString())
@@ -342,7 +352,7 @@ final class PromptContextTests: XCTestCase {
         let text = try XCTUnwrap(content[3]["text"] as? String)
         XCTAssertTrue(text.contains("a picture of the Internal Cast, at `pictures/logo.png`. Image 2 is how it looks."))
         XCTAssertTrue(text.contains("a cast member of the External Cast. Image 3 is how it looks."))
-        XCTAssertTrue(text.contains("`@lamp` in the request names the member `lamp`, a cast member of the Internal Cast.\n"))
+        XCTAssertTrue(text.contains("`#lamp` in the request names the member `lamp`, a cast member of the Internal Cast.\n"))
     }
 
     func testANamedMembersEntryCarriesItsFileForItsPicture() throws {
@@ -353,8 +363,8 @@ final class PromptContextTests: XCTestCase {
         try FileManager.default.createDirectory(at: castMember.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "size = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
         try "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n".write(to: castMember, atomically: true, encoding: .utf8)
-        let named = CastList.read(scene: scene, library: nil).named(in: "add @lamp")
-        XCTAssertEqual(named.map { $0.file?.resolvingSymlinksInPath() }, [castMember.resolvingSymlinksInPath()])
+        let named = CastList.read(scene: scene, library: nil).named(inHash: "add #lamp")
+        XCTAssertEqual(named.map { $0.entry.file?.resolvingSymlinksInPath() }, [castMember.resolvingSymlinksInPath()])
         XCTAssertNotNil(LibraryPictures.castMember(castMember).flatMap { PromptFrame.png($0) }, "its picture, as the panel draws it, travels as a PNG")
     }
 
@@ -446,5 +456,15 @@ final class PromptContextTests: XCTestCase {
                        narration.words.listing(name: "narration.words.json")[0], "the header is the one `liven words` prints")
         XCTAssertNil(NarrationList.read(scene: examples.appendingPathComponent("hello.toml")), "a scene with no words file has no narration")
         XCTAssertNil(NarrationList.read(scene: nil))
+    }
+
+    /// Through Claude Code the linked files are named by their paths, to be read with its tools.
+    func testThroughClaudeCodeTheLinkedPathsAreNamed() {
+        var context = PromptContext()
+        context.links = [PromptLinks.Linked(url: URL(fileURLWithPath: "/w/notes.md"), kind: .named),
+                         PromptLinks.Linked(url: URL(fileURLWithPath: "/w/parts"), kind: .named)]
+        XCTAssertTrue(context.lines().contains("The request links files by their paths in backticks: `/w/notes.md`, `/w/parts`. "
+            + "Read one with your tools when the request needs what it holds."))
+        XCTAssertFalse(PromptContext().lines().contains { $0.contains("links files") })
     }
 }

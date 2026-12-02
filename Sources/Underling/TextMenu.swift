@@ -53,11 +53,12 @@ public enum UnderlingTextMenu {
 }
 
 extension NSTextView {
-    /// What one of the twelve does to this text and its selection, with the soft wraps Add Line Breaks reads.
-    func textCommandEdit(_ command: UnderlingTextCommands.Command) -> UnderlingTextCommands.Edit? {
+    /// What one of the twelve does to this text and its selection, with the soft wraps Add Line Breaks reads, the
+    /// spans of `keep` left as they are by the case and quote commands.
+    func textCommandEdit(_ command: UnderlingTextCommands.Command, keep: [NSRange] = []) -> UnderlingTextCommands.Edit? {
         let selection = selectedRange()
         let breaks = command == .addLineBreaks ? softWrapBreaks(touching: selection) : []
-        return UnderlingTextCommands.edit(command, in: string, selection: selection, breaks: breaks)
+        return UnderlingTextCommands.edit(command, in: string, selection: selection, breaks: breaks, keep: keep)
     }
 
     /// Where the text view wraps the lines a selection touches now: the first character of each row that does not

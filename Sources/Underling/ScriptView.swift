@@ -96,7 +96,7 @@ public final class UnderlingScriptTextView: NSTextView {
     private var pendingEdit: (range: NSRange, length: Int)?
 
     private lazy var completion = UnderlingCompletionDriver(view: self, tokens: { [unowned self] in self.tokens }) {
-        [unowned self] item, range, _ in
+        [unowned self] item, range, _, _ in
         self.replace(range, with: item.name)
     }
 

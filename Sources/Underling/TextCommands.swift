@@ -65,18 +65,20 @@ public enum UnderlingTextCommands {
     }
 
     /// What a command does to a text and its selection; nil where it does nothing. `breaks` are the places the
-    /// editor soft-wraps the text now, each the start of a continuation row, which only Add Line Breaks reads.
+    /// editor soft-wraps the text now, each the start of a continuation row, which only Add Line Breaks reads. `keep`
+    /// are spans whose characters the case and quote commands leave as they are, a linked file's among them; the line
+    /// commands move them with their lines.
     public static func edit(_ command: Command, in text: String, selection: NSRange,
-                            comments: Comments = .markdown, breaks: [Int] = []) -> Edit? {
+                            comments: Comments = .markdown, breaks: [Int] = [], keep: [NSRange] = []) -> Edit? {
         switch command {
-        case .makeUppercase: return cased(in: text, selection: selection, upper: true)
-        case .makeLowercase: return cased(in: text, selection: selection, upper: false)
+        case .makeUppercase: return cased(in: text, selection: selection, upper: true, keep: keep)
+        case .makeLowercase: return cased(in: text, selection: selection, upper: false, keep: keep)
         case .commentLines: return lineCommented(in: text, selection: selection, comments: comments)
         case .commentBlock: return blockCommented(in: text, selection: selection, comments: comments)
         case .addLineBreaks: return lineBreaksAdded(in: text, selection: selection, breaks: breaks)
         case .removeLineBreaks: return lineBreaksRemoved(in: text, selection: selection)
-        case .educateQuotes: return quotesEducated(in: text, selection: selection)
-        case .straightenQuotes: return quotesStraightened(in: text, selection: selection)
+        case .educateQuotes: return quotesEducated(in: text, selection: selection, keep: keep)
+        case .straightenQuotes: return quotesStraightened(in: text, selection: selection, keep: keep)
         case .increaseQuoteLevel: return quoteLevelIncreased(in: text, selection: selection)
         case .decreaseQuoteLevel: return quoteLevelDecreased(in: text, selection: selection)
         case .stripQuotes: return quotesStripped(in: text, selection: selection)
@@ -86,11 +88,23 @@ public enum UnderlingTextCommands {
 
     // MARK: Case
 
-    /// The selection in capitals or small letters, selected after; nothing at a bare caret.
-    public static func cased(in text: String, selection: NSRange, upper: Bool) -> Edit? {
+    /// The selection in capitals or small letters, selected after, the spans of `keep` as they were; nothing at a bare
+    /// caret.
+    public static func cased(in text: String, selection: NSRange, upper: Bool, keep: [NSRange] = []) -> Edit? {
         guard selection.length > 0 else { return nil }
-        let selected = (text as NSString).substring(with: selection)
-        let changed = upper ? selected.uppercased() : selected.lowercased()
+        let string = text as NSString
+        let selected = string.substring(with: selection)
+        var changed = ""
+        var at = selection.location
+        for span in keep.sorted(by: { $0.location < $1.location }) {
+            let kept = NSIntersectionRange(span, selection)
+            guard kept.length > 0, kept.location >= at else { continue }
+            let before = string.substring(with: NSRange(location: at, length: kept.location - at))
+            changed += (upper ? before.uppercased() : before.lowercased()) + string.substring(with: kept)
+            at = NSMaxRange(kept)
+        }
+        let rest = string.substring(with: NSRange(location: at, length: NSMaxRange(selection) - at))
+        changed += upper ? rest.uppercased() : rest.lowercased()
         guard changed != selected else { return nil }
         return Edit(range: selection, replacement: changed,
                     selection: NSRange(location: selection.location, length: (changed as NSString).length))
@@ -275,10 +289,10 @@ public enum UnderlingTextCommands {
     /// Educate Quotes: every straight quote in the selection, or in the whole text where nothing is selected, made
     /// curly, outside fenced and inline code. A quote opens after a line's start, a space, an opening bracket or a
     /// dash, or a quote that itself opened; otherwise it closes, so the apostrophe in "don't" is the ’ it is.
-    public static func quotesEducated(in text: String, selection: NSRange) -> Edit? {
+    public static func quotesEducated(in text: String, selection: NSRange, keep: [NSRange] = []) -> Edit? {
         let opensAfter = Set("([{<—–-".utf16)
         let openers: Set<unichar> = [0x201C, 0x2018]
-        return replacingCharacters(in: text, selection: selection) { string, at, before in
+        return replacingCharacters(in: text, selection: selection, keep: keep) { string, at, before in
             let character = string.character(at: at)
             guard character == 0x22 || character == 0x27 else { return nil }
             let previous = before ?? (at > 0 ? string.character(at: at - 1) : nil)
@@ -289,22 +303,22 @@ public enum UnderlingTextCommands {
     }
 
     /// Straighten Quotes: every curly quote in the selection, or in the whole text, made straight, outside code.
-    public static func quotesStraightened(in text: String, selection: NSRange) -> Edit? {
+    public static func quotesStraightened(in text: String, selection: NSRange, keep: [NSRange] = []) -> Edit? {
         let straight: [unichar: unichar] = [0x201C: 0x22, 0x201D: 0x22, 0x201E: 0x22, 0x201F: 0x22,
                                             0x2018: 0x27, 0x2019: 0x27, 0x201A: 0x27, 0x201B: 0x27]
-        return replacingCharacters(in: text, selection: selection) { string, at, _ in
+        return replacingCharacters(in: text, selection: selection, keep: keep) { string, at, _ in
             straight[string.character(at: at)]
         }
     }
 
     /// The single characters `pick` replaces over the selection, or the whole text where nothing is selected,
-    /// outside markdown code. `pick` sees the text, the place, and what it chose for the character before, if it
-    /// chose anything.
-    static func replacingCharacters(in text: String, selection: NSRange,
+    /// outside markdown code and the spans of `keep`. `pick` sees the text, the place, and what it chose for the
+    /// character before, if it chose anything.
+    static func replacingCharacters(in text: String, selection: NSRange, keep: [NSRange] = [],
                                     pick: (NSString, Int, unichar?) -> unichar?) -> Edit? {
         let string = text as NSString
         let scope = selection.length > 0 ? selection : NSRange(location: 0, length: string.length)
-        let code = markdownCodeSpans(text)
+        let code = (markdownCodeSpans(text) + keep).sorted { $0.location < $1.location }
         var changes: [UnderlingLineEditing.Change] = []
         var span = 0
         var before: unichar?
