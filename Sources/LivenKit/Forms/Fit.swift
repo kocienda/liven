@@ -81,4 +81,32 @@ enum Fit {
         if !current.isEmpty { out.append(current) }
         return (out, cut)
     }
+
+    /// Text measured in units of `s`, a form's one measure: every width and height read at one reference size and
+    /// divided by it, so a decision made in units holds at any `s`.
+    struct Units {
+        let env: Env
+        static let reference = 100.0
+        /// A width measured in units and multiplied back is a hair short of the width it was measured from, so a
+        /// place exactly as wide as its text is given this much more, lest the widest name be cut by rounding.
+        static let slack = 1e-6
+
+        func font(_ mult: Double, mono: Bool) -> NSFont { Fit.font(env, size: mult * Self.reference, mono: mono) }
+        func width(_ text: String, _ mult: Double, mono: Bool = false) -> Double {
+            Fit.width(text, font: font(mult, mono: mono)) / Self.reference
+        }
+        func lineHeight(_ mult: Double, mono: Bool = false) -> Double { Fit.lineHeight(font: font(mult, mono: mono)) / Self.reference }
+        func ascender(_ mult: Double, mono: Bool) -> Double { Double(font(mult, mono: mono).ascender) / Self.reference }
+        func xHeight(_ mult: Double, mono: Bool) -> Double { Double(font(mult, mono: mono).xHeight) / Self.reference }
+        func cut(_ text: String, _ mult: Double, mono: Bool = false, within: Double) -> (text: String, cut: Bool) {
+            Fit.cut(text, font: font(mult, mono: mono), within: (within + Self.slack) * Self.reference)
+        }
+        func wrap(_ text: String, _ mult: Double, within: Double) -> [String] {
+            Fit.wrap(text, font: font(mult, mono: false), within: (within + Self.slack) * Self.reference).lines
+        }
+        /// The top of a line of text set at `mult` turned into the `at` the pen takes, the middle of its x-height.
+        func middle(top: Double, _ mult: Double, mono: Bool = false) -> Double {
+            top + ascender(mult, mono: mono) - xHeight(mult, mono: mono) / 2 - 0.02 * mult
+        }
+    }
 }

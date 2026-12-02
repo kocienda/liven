@@ -1238,7 +1238,8 @@ public final class Scene: Drawing {
         self.diagrams = expanded.diagramGroups.keys.sorted().map { id in
             (id: id, form: expanded.diagramGroups[id]!, parts: expanded.diagramShapes.filter { n in
                 let group = shapeRest[n].parent.map { groupNames[$0] }
-                return group == id || group?.hasPrefix(id + "/layer-") == true
+                // Its own group's, or one of the groups its form made beneath it, a layer or a state.
+                return group == id || (group.map { expanded.diagramParts.contains($0) && $0.hasPrefix(id + "/") } ?? false)
             }.count)
         }
         let face = env.style.font

@@ -136,6 +136,17 @@ final class DiagramSceneTests: XCTestCase {
         }
     }
 
+    func testTheStatesExampleDrawsDownTheFrameInEveryLookWithNothingNoted() throws {
+        let example = package.appendingPathComponent("Examples/states-diagram.liven")
+        for style in ["tug", "neomod", "tooled"] {
+            let s = try XCTUnwrap(try loadDrawing(text: String(contentsOf: example, encoding: .utf8), at: example, style: style) as? Scene)
+            XCTAssertEqual(s.diagramNotes, [], style)
+            XCTAssertEqual(s.diagrams.map(\.id), ["link"], style)
+            XCTAssertEqual(s.groups.map(\.name).filter { $0.hasPrefix("link/state-") }.sorted(), (1...5).map { "link/state-\($0)" }, style)
+            XCTAssertNoThrow(try s.image(at: 1, panels: []), style)
+        }
+    }
+
     func testASlipIsNotedAndTheSceneStillLoads() throws {
         let colour = try scene(try fixture(entry: "colour = \"red\"\n"))
         XCTAssertTrue(colour.summary.contains("note: diagrams drawn with something left out, cut or over their budget (the scene draws as it is):"))

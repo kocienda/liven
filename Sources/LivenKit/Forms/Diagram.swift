@@ -7,12 +7,16 @@ import Foundation
 enum Diagrams {
     /// The six forms a diagram may name, and those Liven draws.
     static let forms = ["flow", "sequence", "layers", "stack", "states", "tree"]
-    static let drawn = ["layers"]
+    static let drawn = ["layers", "states"]
     /// A group's keys a diagram does not take: each works a thing out per copy or per frame, and a diagram is laid
     /// out once.
     static let refused = ["each", "frame", "physics", "behave"]
-    /// What an entry holds: its own keys, its form's fields and a group's keys but the refused.
-    static let keys = ["form", "id", "size", "title", "layers"] + Scene.groupKeys.filter { !refused.contains($0) }
+    /// Each drawn form's own fields.
+    static let fields = ["layers": ["layers"], "states": StatesForm.entryKeys]
+    /// What an entry of `form` holds: its own keys, its form's fields and a group's keys but the refused.
+    static func keys(_ form: String) -> [String] {
+        ["form", "id", "size", "title"] + (fields[form] ?? []) + Scene.groupKeys.filter { !refused.contains($0) }
+    }
 
     /// Each entry read, refused where it leaves nothing to draw, and laid out: its groups put into `out.groups`, its
     /// slips into `out.diagramNotes`, and its parts' shape tables returned in draw order, entry after entry.
@@ -40,17 +44,30 @@ enum Diagrams {
             if out.groups[id] != nil { throw LivenError("\(entry.here("id")): `\(id)` is already a group's name or another shape's `id`") }
 
             var notes: [String] = []
-            for key in entry.values.keys.sorted() where !keys.contains(key) {
+            let known = keys(form)
+            for key in entry.values.keys.sorted() where !known.contains(key) {
                 notes.append("\(entry.here(key)) is not a key of a diagram, so it is ignored")
             }
             out.groups[id] = Table(entry.values.filter { Scene.groupKeys.contains($0.key) }, path: entry.path, written: entry.written)
             out.diagramGroups[id] = form
-            let layers = try Layers.read(entry, notes: &notes)
-            let parts = layers.layout(in: (size[0], size[1]), title: try entry.string("title"), id: id, path: entry.path, env: env, notes: &notes)
-            for n in layers.layers.indices {
-                let name = "\(id)/layer-\(n + 1)"
-                out.groups[name] = Table(["at": [0.0, 0.0], "in": id], path: layers.layers[n].path)
-                out.diagramParts.insert(name)
+            var parts: [Pen.Part] = []
+            switch form {
+            case "states":
+                let figure = try StatesForm.read(entry, notes: &notes)
+                parts = figure.layout(in: (size[0], size[1]), title: try entry.string("title"), id: id, path: entry.path, env: env, notes: &notes)
+                for (n, state) in figure.states.enumerated() {
+                    let name = "\(id)/state-\(n + 1)"
+                    out.groups[name] = Table(["at": [0.0, 0.0], "in": id], path: state.path)
+                    out.diagramParts.insert(name)
+                }
+            default:
+                let layers = try Layers.read(entry, notes: &notes)
+                parts = layers.layout(in: (size[0], size[1]), title: try entry.string("title"), id: id, path: entry.path, env: env, notes: &notes)
+                for n in layers.layers.indices {
+                    let name = "\(id)/layer-\(n + 1)"
+                    out.groups[name] = Table(["at": [0.0, 0.0], "in": id], path: layers.layers[n].path)
+                    out.diagramParts.insert(name)
+                }
             }
             shapes += parts.compactMap { part in pen.table(part).map { Table($0, path: part.path) } }
             out.diagramNotes += notes

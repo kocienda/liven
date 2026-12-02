@@ -39,8 +39,20 @@ final class LayersLayoutTests: XCTestCase {
             return CGRect(x: x, y: Double(at.y) - size / 2, width: w, height: size)
         case let .rule(from, to, _), let .arrow(from, to, _):
             return CGRect(x: min(from.x, to.x), y: min(from.y, to.y), width: abs(from.x - to.x), height: abs(from.y - to.y))
-        case let .head(tip, direction, length, half, _):
-            return CGRect(x: Double(tip.x) - half, y: direction == .up ? Double(tip.y) : Double(tip.y) - length, width: 2 * half, height: length)
+        case let .head(tip, direction, length, half, _, _):
+            switch direction {
+            case .up, .down:
+                return CGRect(x: Double(tip.x) - half, y: direction == .up ? Double(tip.y) : Double(tip.y) - length, width: 2 * half, height: length)
+            case .left, .right:
+                return CGRect(x: direction == .left ? Double(tip.x) : Double(tip.x) - length, y: Double(tip.y) - half, width: length, height: 2 * half)
+            }
+        case let .route(points, _, _, _, _):
+            let xs = points.map(\.x), ys = points.map(\.y)
+            return CGRect(x: xs.min() ?? 0, y: ys.min() ?? 0, width: (xs.max() ?? 0) - (xs.min() ?? 0), height: (ys.max() ?? 0) - (ys.min() ?? 0))
+        case let .dot(center, radius, _):
+            return CGRect(x: Double(center.x) - radius, y: Double(center.y) - radius, width: 2 * radius, height: 2 * radius)
+        case let .state(r, _, _), let .ring(r, _, _):
+            return r
         }
     }
 
@@ -106,7 +118,10 @@ final class LayersLayoutTests: XCTestCase {
             case let .chip(r): return [r.minX, r.minY, r.width, r.height].map(Double.init)
             case let .text(_, at, size, _, _, _): return [Double(at.x), Double(at.y), size]
             case let .rule(f, t, w), let .arrow(f, t, w): return [f.x, f.y, t.x, t.y].map(Double.init) + [w]
-            case let .head(tip, _, l, h, w): return [Double(tip.x), Double(tip.y), l, h, w]
+            case let .head(tip, _, l, h, w, _): return [Double(tip.x), Double(tip.y), l, h, w]
+            case let .route(points, radius, w, _, _): return points.flatMap { [Double($0.x), Double($0.y)] } + [radius, w]
+            case let .dot(c, radius, _): return [Double(c.x), Double(c.y), radius]
+            case let .state(r, radius, _), let .ring(r, radius, _): return [r.minX, r.minY, r.width, r.height].map(Double.init) + [radius]
             }
         }
         for (a, b) in zip(whole, half) {

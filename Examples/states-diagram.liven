@@ -1,0 +1,38 @@
+# states-diagram — a diagram written as names and order alone: what a connection can be, and what moves it from one state to
+# the next, laid out by Liven inside its box and drawn in the look the scene names. Its main line is the path when all
+# goes well, a side state hangs beside the state it leaves, a lane runs back over the line, and an end state wears a
+# second outline. With no `orient`, it is laid out across and down its box and drawn the way that reads larger: down
+# this tall frame. The package's tests read it in every built-in look.
+#
+#     liven still Examples/states-diagram.liven --out /tmp/states.png
+#     liven still Examples/states-diagram.liven --out /tmp/states-tooled.png --style tooled
+
+size = [1080, 1920]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[[diagram]]
+id = "link"
+form = "states"
+at = [540, 960]
+size = [960, 1500]
+title = "A dropped connection retries until it is closed"
+start = "idle"
+states = [
+  { id = "idle", name = "idle", sub = "no socket yet" },
+  { id = "connecting", name = "connecting", sub = "handshake in flight" },
+  { id = "open", name = "open", sub = "frames flow", tone = "good" },
+  { id = "closed", name = "closed", sub = "closed on purpose", end = true },
+  { id = "backoff", name = "backoff", sub = "waiting to retry", tone = "caution", under = "connecting" },
+]
+transitions = [
+  { from = "idle", to = "connecting", label = "connect()" },
+  { from = "connecting", to = "open", label = "hello", tone = "good" },
+  { from = "open", to = "closed", label = "close()" },
+  { from = "open", to = "connecting", label = "the server drops it", dashed = true },
+  { from = "connecting", to = "backoff", label = "refused", tone = "caution" },
+  { from = "backoff", to = "connecting", label = "timer fires" },
+]

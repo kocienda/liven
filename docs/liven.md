@@ -3843,9 +3843,11 @@ size = [30, 15]
 A `[[diagram]]` is a figure of how something is built, written as names and
 order alone: Liven lays it out inside its box and draws it in the look, with
 no coordinates in the file. Its `form` names what kind of figure it is;
-Liven draws `layers` today, the strata a request passes down and what
-crosses each boundary. `flow`, `sequence`, `stack`, `states` and `tree` are
-the other forms a diagram names, and each is refused as not drawn yet.
+Liven draws `layers`, the strata a request passes down and what crosses
+each boundary, and `states`, what a thing can be and what moves it from one
+state to another ("A states diagram", below). `flow`, `sequence`, `stack`
+and `tree` are the other forms a diagram names, and each is refused as not
+drawn yet.
 
 ```toml
 [[diagram]]
@@ -3910,6 +3912,82 @@ crossing's parts are under `<id>/layer-<n>/below/`: `arrow`, `head-down`,
 `head-up`, `chip` and `label-<j>` for a string, and `down`, `up`, their
 `-head` and `-label-<j>`, `via-chip` and `via` for a table. No part is
 written by the file, so none is edited in the app: the entry is.
+
+#### A states diagram
+
+A `states` diagram is what a thing can be, and what moves it between
+states. It is written as two lists, as names and order alone:
+
+```toml
+[[diagram]]
+id = "link"
+form = "states"
+at = [540, 960]
+size = [960, 1500]
+title = "A dropped connection retries until it is closed"
+start = "idle"             # the state it begins in; the first on the main line when left out
+# orient = "vertical"      # or "horizontal"; left out, the layout chooses
+states = [
+  { id = "idle", name = "idle", sub = "no socket yet" },
+  { id = "connecting", name = "connecting", sub = "handshake in flight" },
+  { id = "open", name = "open", sub = "frames flow", tone = "good" },
+  { id = "closed", name = "closed", end = true },
+  { id = "backoff", name = "backoff", tone = "caution", under = "connecting" },
+]
+transitions = [
+  { from = "idle", to = "connecting", label = "connect()" },
+  { from = "connecting", to = "open", label = "hello", tone = "good" },
+  { from = "open", to = "closed", label = "close()" },
+  { from = "open", to = "connecting", label = "the server drops it", dashed = true },
+  { from = "connecting", to = "backoff", label = "refused", tone = "caution" },
+  { from = "backoff", to = "connecting", label = "timer fires" },
+]
+```
+
+A state is a box with its `name` and up to two lines of `sub`; `tone` is one
+of `good`, `bad`, `caution` and `outside`, painted from the look's `[pen]`,
+and `end = true` gives it a second outline inside its first. The states
+without `under` stand on the main line in the order written, the path when
+all goes well; a state `under` another on the main line hangs beside it,
+for a failure or a side exit. The start is a dot with a short arrow into
+`start`.
+
+A transition joins two states by their `id`s, with an optional `label` on a
+chip, a `tone` and `dashed = true`. Where it goes follows from where its two
+ends stand: to the next state on the line it is a straight arrow; between
+any other two on the line it runs round over the line in a lane of its own,
+the shorter lanes nearer; between a state and its side state it crosses the
+gap between the rows; and from a side state into another column it runs
+back along the side row, or round beyond it where another side state stands
+in its way. A transition from a state to itself, between two side states,
+or into a side state from anything but its own is dropped and noted.
+
+With `orient = "horizontal"` the main line runs across the box, its side
+states beneath it; with `"vertical"` it runs down, its side states to its
+right and its lanes down its left. A written `orient` is always followed.
+Left out, the figure is laid out both ways and drawn the way whose measure
+is larger, across where both reach the cap, so a tall box draws a long line
+down it and a wide one across it. The measure is held between the same
+floor and cap as `layers`', and the figure stands centered in its box; at
+the floor, a title wider than the box is cut with … and a figure too large
+for its box runs past it, each noted. A main line of over five states
+across, or seven down, more than one side state beside a state, and more
+than three lanes are each noted and drawn.
+
+A slip is noted and left out, and the scene draws: a state with no `id` or
+no `name`, an `id` given twice, an `under` that names nothing, itself or a
+side state, a `start` that names nothing, an `orient` that is neither word,
+an unknown key, a `tone` not one of the four, and a transition that names a
+state that is not there. A states diagram is refused only with no `states`,
+or none with both an `id` and a `name`.
+
+Each state is the group `<id>/state-<n>`, `n` counting the states as
+written, with its `box`, `ring` for an end state, `name` and `sub-<j>`, so
+`on = "link/state-2/box"` stands a thing at the middle of that state. The
+start is `<id>/start/` with its `dot`, `line` and `head`, and transition `k`
+is `<id>/transition-<k>/` with its `line`, `head`, `dot`, `chip` and
+`label-<j>`, all in the diagram's group. `Examples/states-diagram.liven` is one,
+drawn down a tall frame, in each look.
 
 In a breakdown, a diagram is written in a shot as `[[shot.<name>.diagram]]`,
 known as `<shot>/<id>` and in the shot's group, as a shot's shape is; one

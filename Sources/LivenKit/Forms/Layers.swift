@@ -163,30 +163,6 @@ struct Layers {
 
     // MARK: Laying out
 
-    /// Text measured in units of `s`: every width and height read at one reference size and divided by it, so a
-    /// decision made in units holds at any `s`.
-    private struct Metrics {
-        let env: Env
-        static let reference = 100.0
-        /// A width measured in units and multiplied back is a hair short of the width it was measured from, so a
-        /// place exactly as wide as its text is given this much more, lest the widest name be cut by rounding.
-        static let slack = 1e-6
-
-        func font(_ mult: Double, mono: Bool) -> NSFont { Fit.font(env, size: mult * Self.reference, mono: mono) }
-        func width(_ text: String, _ mult: Double, mono: Bool = false) -> Double {
-            Fit.width(text, font: font(mult, mono: mono)) / Self.reference
-        }
-        func lineHeight(_ mult: Double, mono: Bool = false) -> Double { Fit.lineHeight(font: font(mult, mono: mono)) / Self.reference }
-        func ascender(_ mult: Double, mono: Bool) -> Double { Double(font(mult, mono: mono).ascender) / Self.reference }
-        func xHeight(_ mult: Double, mono: Bool) -> Double { Double(font(mult, mono: mono).xHeight) / Self.reference }
-        func cut(_ text: String, _ mult: Double, mono: Bool = false, within: Double) -> (text: String, cut: Bool) {
-            Fit.cut(text, font: font(mult, mono: mono), within: (within + Self.slack) * Self.reference)
-        }
-        func wrap(_ text: String, _ mult: Double, within: Double) -> [String] {
-            Fit.wrap(text, font: font(mult, mono: false), within: (within + Self.slack) * Self.reference).lines
-        }
-    }
-
     /// The parts of this diagram laid out in a box `size` wide and high, centered on the origin, in draw order: the
     /// title; then each layer's band, rule, name, subs and cells, each cell's box, name and subs, then the crossing
     /// below it. `limits` holds `s` (nil: the frame's floor and cap); a binding floor, a cut name and a stack past the
@@ -194,7 +170,7 @@ struct Layers {
     func layout(in size: (w: Double, h: Double), title: String?, id: String, path: String, env: Env,
                 limits: ClosedRange<Double>? = nil, notes: inout [String]) -> [Pen.Part] {
         typealias L = Layers
-        let m = Metrics(env: env)
+        let m = Fit.Units(env: env)
         let (W, H) = size
         let lhName = m.lineHeight(1), lhTitle = m.lineHeight(L.titleType), lhSub = m.lineHeight(L.subType)
         let lhCell = max(m.lineHeight(L.cellType), m.lineHeight(L.cellType, mono: true))
@@ -362,7 +338,7 @@ struct Layers {
 
     /// The parts of a crossing in the gap whose top is `top`, about the box's center line.
     private func crossing(_ below: Below, top: Double, s: Double, W: Double, labelColumn: Double, group: String, path: String,
-                          metrics m: Metrics, lhSub: Double, lhVia: Double,
+                          metrics m: Fit.Units, lhSub: Double, lhVia: Double,
                           text: (String, Double, Double, Double, WordAlign, Pen.Role, Bool, String, String, String) -> Pen.Part) -> [Pen.Part] {
         var parts: [Pen.Part] = []
         typealias L = Layers
