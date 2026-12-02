@@ -64,17 +64,40 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertEqual(boards.map(\.frame), storyboard.boards.map(\.frame))
     }
 
-    func testABoardsBarIsTheSheets() throws {
+    func testOnlyADrawnShotThatHoldsThingsHasAnythingToPlay() throws {
         let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
         let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
-        let longest = try XCTUnwrap(boards.max { $0.model.length < $1.model.length })
-        let bar = longest.bar(width: 200)
-        XCTAssertEqual(bar.track, 200 - StoryboardSheet.lengthLabel)
-        XCTAssertEqual(bar.length, bar.track, accuracy: 1e-9, "the longest shot fills its track")
+        // The camera's cards play nothing; every drawn shot here holds things.
+        XCTAssertEqual(boards.map(\.playable), [true, false, true, true, false, true])
+
+        // A footage shot's card plays nothing either, and nor does a drawn shot that holds nothing yet.
+        let kinds = try loadDrawing(scene: package.appendingPathComponent("Examples/shot-kinds.liven"))
+        let breakdown = try XCTUnwrap(kinds.breakdown)
+        let listed = StoryboardListing.boards(of: try XCTUnwrap(kinds.storyboard), breakdown: breakdown)
+        for (board, shot) in zip(listed, breakdown.shots) {
+            XCTAssertEqual(board.playable, shot.kind.drawn && shot.holds, "\(shot.name), a \(shot.kind.rawValue) shot")
+        }
+        XCTAssertTrue(listed.contains { $0.model.kind == .footage && !$0.playable })
+    }
+
+    func testABoardsBarIsItsOwnShotsTime() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
         let numbers = try XCTUnwrap(boards.first { $0.name == "numbers" })
         XCTAssertEqual(numbers.bar(width: 200).ticks.count, 3, "a tick for each of hundred, forty and six")
         XCTAssertFalse(numbers.bar(width: 200).solid, "the default's pin is hollow")
-        for board in boards { XCTAssertEqual(board.bar(width: 260), StoryboardSheet.bar(board.model, width: 260)) }
+        // Every board's bar is the whole of its track, however long its shot is beside the others, and a marker
+        // and the pin stand at their share of the shot's own time. The sheet's bar is against the longest shot's.
+        for board in boards {
+            let bar = board.bar(width: 260), model = board.model
+            XCTAssertEqual(bar.track, 260 - StoryboardSheet.lengthLabel)
+            XCTAssertEqual(bar.length, bar.track, accuracy: 1e-9, "\(board.name)'s bar is its own time")
+            for (tick, marker) in zip(bar.ticks, model.markers) {
+                XCTAssertEqual(tick, bar.track * marker.time / model.length, accuracy: 1e-9)
+            }
+            if let own = model.ownTime, let pin = bar.pin { XCTAssertEqual(pin, bar.track * own / model.length, accuracy: 1e-9) }
+            XCTAssertEqual(bar.solid, StoryboardSheet.bar(model, width: 260).solid)
+        }
     }
 
     func testAPinAndItsRingAreWholeAtEitherEndOfTheBar() throws {
@@ -87,7 +110,7 @@ final class StoryboardGridTests: XCTestCase {
             // A pin at 0, every camera board's, and one at the end of the longest shot's bar, each with its ring.
             for place in [0, bar.length] {
                 let x = StoryboardGrid.point(ofBarPlace: place)
-                XCTAssertGreaterThanOrEqual(x - ring, 0, "a pin at \(place) on a \(width) pt board is whole at the left")
+                XCTAssertGreaterThanOrEqual(x - ring, StoryboardGrid.play, "a pin at \(place) on a \(width) pt board is whole, clear of the play button")
                 XCTAssertLessThanOrEqual(x + ring, width, "a pin at \(place) on a \(width) pt board is whole at the right")
                 XCTAssertEqual(StoryboardGrid.barPlace(ofPoint: x), place, accuracy: 1e-9, "a point maps to the bar and back")
             }

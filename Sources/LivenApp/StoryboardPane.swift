@@ -8,7 +8,10 @@
 // change to the scene, its words or its style draws again only what moved. A broken shot's board shows its reason in
 // its picture's place. A click on a board selects its shot everywhere and a double-click opens the Stage there; the
 // selected shot's board is drawn selected and brought into view when it is chosen elsewhere, and the board the playhead
-// is in is marked, a hairline on its bar at the playhead.
+// is in is marked, a hairline on its bar at the playhead. A board's play button plays its shot in place through the
+// window's own Play, sound and all, the board showing the frames as they come; a board with nothing to play has its
+// button off. Once the play ends or is paused, the board holds the frame it stopped on until it has been left alone
+// for `StoryboardPlay.hold`, and then shows its board frame again.
 
 import AppKit
 import LivenAppCore
@@ -56,6 +59,13 @@ final class StoryboardPane: NSView {
     var onUnpin: (String) -> Void = { _ in }
     /// A frame of the drawing the window holds already, which a scrub shows before drawing its own.
     var cached: (Int) -> CGImage? = { _ in nil }
+    /// A board's play button pressed, by its shot's name: the window plays the shot there, or pauses it.
+    var onPlay: (String) -> Void = { _ in }
+    /// Whether the window is playing; the board that played last with the frame it shows, held there once the play
+    /// stops until the hold runs out.
+    private var playing = false
+    private var played: (name: String, frame: BoardView.Scrub)?
+    private var holding: Timer?
     /// The shot whose pin is chosen, which Delete takes out.
     private var chosenPin: String?
     /// The scrub asked for last, by board and frame, and whether a frame for one is being drawn.
@@ -173,6 +183,8 @@ final class StoryboardPane: NSView {
         for view in visible {
             view.selected = view.board.map { selected.contains($0.name) } ?? false
             view.show(playhead: playhead, current: view.board.map { $0.model.number - 1 } == current)
+            view.playing = playing && view.board.map { $0.model.number - 1 } == current
+            view.played = view.board?.name == played?.name ? played?.frame : nil
         }
     }
 
@@ -186,6 +198,8 @@ final class StoryboardPane: NSView {
         } else {
             boards = []
         }
+        // A frame played from the drawing before is let go: the boards show their board frames of this one.
+        letGo()
         // Pictures of shots and frames the scene no longer has are let go.
         let keys = Set(boards.map(pictureKey))
         pictures = pictures.filter { keys.contains($0.key) }
@@ -211,8 +225,66 @@ final class StoryboardPane: NSView {
         let moved = shot != current || (shot != nil && time != playhead)
         playhead = time
         current = shot
+        if playing { takePlayed() }
         guard moved, !isHidden else { return }
-        for view in visible { view.show(playhead: time, current: view.board.map { $0.model.number - 1 } == shot) }
+        for view in visible {
+            view.show(playhead: time, current: view.board.map { $0.model.number - 1 } == shot)
+            view.playing = playing && view.board.map { $0.model.number - 1 } == shot
+        }
+    }
+
+    // MARK: playing
+
+    /// The window started or stopped playing: the board the playhead is in shows the frames as they come, and once
+    /// the play stops it holds the last of them until it has been left alone for the hold.
+    func show(playing now: Bool) {
+        guard now != playing else { return }
+        playing = now
+        holding?.invalidate()
+        holding = nil
+        if now { takePlayed() } else if played != nil { hold() }
+        for view in visible { view.playing = now && view.board.map { $0.model.number - 1 } == current }
+    }
+
+    /// A frame the window has drawn: while playing, the playhead's may just have come in.
+    func frameDrawn() {
+        if playing { takePlayed() }
+    }
+
+    /// The playhead's frame shown on the board it is in, where that board has anything to play and the window holds
+    /// the frame; until it does, the board keeps the frame it showed. Another board that played lets its frame go.
+    private func takePlayed() {
+        guard !isHidden, let drawing, let k = current, boards.indices.contains(k), boards[k].playable,
+              boards[k].model.number - 1 == k else { return letGo() }
+        let name = boards[k].name
+        if played?.name != name { letGo() }
+        let f = Int((playhead * drawing.env.fps).rounded())
+        guard let image = cached(f) else { return }
+        let frame = BoardView.Scrub(image: NSImage(cgImage: image, size: .zero), time: playhead)
+        played = (name, frame)
+        for view in visible where view.board?.name == name { view.played = frame }
+    }
+
+    /// The wait before the board that played shows its board frame again, started afresh.
+    private func hold() {
+        holding?.invalidate()
+        let timer = Timer(timeInterval: StoryboardPlay.hold, repeats: false) { [weak self] _ in self?.letGo() }
+        RunLoop.main.add(timer, forMode: .common)
+        holding = timer
+    }
+
+    /// The board that played shows its board frame again.
+    private func letGo() {
+        holding?.invalidate()
+        holding = nil
+        guard let name = played?.name else { return }
+        played = nil
+        for view in visible where view.board?.name == name { view.played = nil }
+    }
+
+    /// The pointer moved on a board or pressed it: a board holding the frame it played waits the whole hold again.
+    private func touched(_ name: String) {
+        if !playing, holding != nil, played?.name == name { hold() }
     }
 
     private var row: CastGrid.Row {
@@ -377,6 +449,14 @@ extension StoryboardPane: NSCollectionViewDataSource, NSCollectionViewDelegateFl
         view.show(board, frame: frameSize)
         view.selected = selected.contains(board.name)
         view.show(playhead: playhead, current: indexPath.item == current)
+        view.playing = playing && indexPath.item == current
+        view.played = played?.name == board.name ? played?.frame : nil
+        view.onPlay = { [weak self] name in
+            guard let self else { return }
+            self.window?.makeFirstResponder(self)
+            self.onPlay(name)
+        }
+        view.onTouch = { [weak self] name in self?.touched(name) }
         view.onClick = { [weak self] name, count in
             guard let self else { return }
             self.window?.makeFirstResponder(self)
@@ -469,6 +549,17 @@ final class BoardView: NSView {
     var scrub: Scrub? {
         didSet { needsDisplay = true }
     }
+    /// The frame shown while its shot plays, and held once the play stops; a scrub stands over it.
+    var played: Scrub? {
+        didSet { needsDisplay = true }
+    }
+    /// Whether the window is playing with the playhead in its shot: its button says Pause.
+    var playing = false {
+        didSet { if playing != oldValue { needsDisplay = true } }
+    }
+    /// Its play button pressed, where it has anything to play; the pointer moved on it or a press on it.
+    var onPlay: (String) -> Void = { _ in }
+    var onTouch: (String) -> Void = { _ in }
     /// Whether its pin is chosen, which Delete takes out: drawn ringed in the selection's color.
     var pinChosen = false {
         didSet { if pinChosen != oldValue { needsDisplay = true } }
@@ -487,6 +578,12 @@ final class BoardView: NSView {
     override func mouseDown(with event: NSEvent) {
         guard let board else { return }
         let point = convert(event.locationInWindow, from: nil)
+        onTouch(board.name)
+        // The play button plays the shot, or pauses it; off, it does nothing.
+        if playRect.insetBy(dx: -2, dy: -2).contains(point) {
+            if board.playable { onPlay(board.name) }
+            return
+        }
         // A press on the bar of a shot with a frame of its own sets its pin there, or takes up the pin it presses.
         if let x = barX(at: point), board.broken == nil, board.model.kind.drawn, board.frame != nil {
             onClick(board.name, 1)
@@ -591,11 +688,13 @@ final class BoardView: NSView {
 
     override func mouseMoved(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if let board { onTouch(board.name) }
         // Over the gap between two words, the cut a click would make is shown there.
         let gap = dragged == nil ? captionHit(point)?.gapRect : nil
         if gap != cut { cut = gap }
         let picture = pictureRect
-        guard dragged == nil, let board, board.broken == nil, board.frame != nil, picture.contains(point), picture.width > 0 else {
+        // While its shot plays, the picture is the play's and the pointer scrubs nothing.
+        guard dragged == nil, !playing, let board, board.broken == nil, board.frame != nil, picture.contains(point), picture.width > 0 else {
             if scrub != nil { onScrub(self, nil) }
             return
         }
@@ -714,6 +813,8 @@ final class BoardView: NSView {
         frameSize = frame
         image = nil
         scrub = nil
+        played = nil
+        playing = false
         dragged = nil
         toolTip = board.broken
         needsDisplay = true
@@ -724,6 +825,12 @@ final class BoardView: NSView {
     private var pictureRect: NSRect {
         let h = StoryboardGrid.pictureHeight(cell: Double(bounds.width), frameWidth: frameSize.width, frameHeight: frameSize.height)
         return NSRect(x: 0, y: StoryboardGrid.head, width: bounds.width, height: h)
+    }
+
+    /// The play button, at the left of the length bar's row.
+    private var playRect: NSRect {
+        let top = pictureRect.maxY + StoryboardGrid.inset
+        return NSRect(x: 0, y: top + (StoryboardGrid.bar - StoryboardGrid.play) / 2, width: StoryboardGrid.play, height: StoryboardGrid.play)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -763,7 +870,7 @@ final class BoardView: NSView {
             picture.fill()
             let text = NSAttributedString(string: reason, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
             text.draw(with: picture.insetBy(dx: 10, dy: 10), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-        } else if let image = scrub?.image ?? image {
+        } else if let image = scrub?.image ?? played?.image ?? image {
             image.draw(in: picture, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
         } else {
             NSColor.quaternaryLabelColor.setFill()
@@ -774,53 +881,62 @@ final class BoardView: NSView {
         well.lineWidth = 1
         well.stroke()
 
-        // The length bar: the track, the length against the longest shot's, a tick a marker, the pin and the length.
-        // It stands in from both sides by the pin's ring, so a pin at either end is drawn whole, chosen or not.
+        // The bar is the shot's own time, start to cut, whatever the other shots' lengths: the play button, then a
+        // track the whole width, filled as far as the playhead while it is in the shot, a notch a marker, and one
+        // dot, the board frame. It stands in from both sides so the dot is whole at either end.
         let barTop = picture.maxY + StoryboardGrid.inset
         let bar = board.bar(width: barWidth)
         let start = CGFloat(StoryboardGrid.point(ofBarPlace: 0))
         let mid = barTop + StoryboardGrid.bar / 2
-        let track = NSRect(x: start, y: mid - 2, width: bar.track, height: 4)
-        NSColor.quaternaryLabelColor.setFill()
-        NSBezierPath(roundedRect: track, xRadius: 2, yRadius: 2).fill()
-        NSColor.secondaryLabelColor.setFill()
-        NSBezierPath(roundedRect: NSRect(x: start, y: mid - 2, width: max(bar.length, 4), height: 4), xRadius: 2, yRadius: 2).fill()
-        NSColor.labelColor.setFill()
-        for tick in bar.ticks { NSRect(x: start + tick - 0.75, y: mid - 6, width: 1.5, height: 12).fill() }
-        // A pin being dragged stands where the drag has it, solid, on a marker's tick where it snapped to one.
-        let pinX = dragged.flatMap { StoryboardPin.x(of: $0, on: board.model, bar: bar) } ?? bar.pin
-        if let pin = pinX {
-            let r = StoryboardGrid.pinDot / 2
-            let dot = NSRect(x: start + pin - r, y: mid - r, width: 2 * r, height: 2 * r)
-            if bar.solid || dragged != nil {
-                NSColor.labelColor.setFill()
-                NSBezierPath(ovalIn: dot).fill()
-            } else {
-                NSColor.controlBackgroundColor.setFill()
-                NSBezierPath(ovalIn: dot).fill()
-                NSColor.labelColor.setStroke()
-                let ring = NSBezierPath(ovalIn: dot.insetBy(dx: 0.75, dy: 0.75))
-                ring.lineWidth = 1.5
-                ring.stroke()
-            }
-            if pinChosen {
-                NSColor.selectedContentBackgroundColor.setStroke()
-                let ring = NSBezierPath(ovalIn: dot.insetBy(dx: -StoryboardGrid.ringGap, dy: -StoryboardGrid.ringGap))
-                ring.lineWidth = StoryboardGrid.ringWidth
-                ring.stroke()
+        // The play button, Pause while its shot plays, drawn faint where there is nothing to play.
+        let symbol = playing ? "pause.fill" : "play.fill"
+        let tint: NSColor = board.playable ? .labelColor : .tertiaryLabelColor
+        if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: playing ? "Pause" : "Play")?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .regular).applying(.init(paletteColors: [tint]))) {
+            let place = playRect
+            let size = glyph.size
+            glyph.draw(in: NSRect(x: place.midX - size.width / 2, y: place.midY - size.height / 2, width: size.width, height: size.height),
+                       from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
+        NSColor.tertiaryLabelColor.setFill()
+        NSBezierPath(roundedRect: NSRect(x: start, y: mid - 2, width: bar.track, height: 4), xRadius: 2, yRadius: 2).fill()
+        // The playhead in the shot: the track filled from the shot's start as far as it has come.
+        if current, board.model.length > 0 {
+            let share = min(max((playhead - board.model.start) / board.model.length, 0), 1)
+            if share > 0 {
+                NSColor.controlAccentColor.setFill()
+                NSBezierPath(roundedRect: NSRect(x: start, y: mid - 2, width: max(bar.length * share, 4), height: 4), xRadius: 2, yRadius: 2).fill()
             }
         }
+        // A marker inside the shot, a notch across the track.
+        NSColor.secondaryLabelColor.setFill()
+        for tick in bar.ticks { NSRect(x: start + tick - 0.5, y: mid - 4, width: 1, height: 8).fill() }
         // The pointer scrubbing the picture, a hairline at the frame it shows.
         if let scrub, board.model.length > 0 {
             let share = min(max((scrub.time - board.model.start) / board.model.length, 0), 1)
             NSColor.labelColor.setFill()
-            NSRect(x: start + bar.length * share - 0.5, y: mid - 8, width: 1, height: 16).fill()
+            NSRect(x: start + bar.length * share - 0.5, y: mid - 6, width: 1, height: 12).fill()
         }
-        // The playhead on the bar of the board it is in, a hairline at its place in the shot.
-        if current, board.model.length > 0 {
-            let share = min(max((playhead - board.model.start) / board.model.length, 0), 1)
-            NSColor.controlAccentColor.setFill()
-            NSRect(x: start + bar.length * share - 0.5, y: mid - 8, width: 1, height: 16).fill()
+        // The board frame, one dot, on a shot Liven draws: solid where the shot's `board` pins it, open where Liven
+        // chose it, and in the selection's color while it is chosen. Dragged, it stands where the drag has it, on a
+        // marker's notch where it snapped to one.
+        let pinX = dragged.flatMap { StoryboardPin.x(of: $0, on: board.model, bar: bar) } ?? bar.pin
+        if let pin = pinX, board.model.kind.drawn {
+            let r = StoryboardGrid.pinDot / 2
+            let dot = NSRect(x: start + pin - r, y: mid - r, width: 2 * r, height: 2 * r)
+            // A rim of the ground under it, so the dot reads apart from the track and its fill.
+            (selected ? NSColor.windowBackgroundColor : NSColor.underPageBackgroundColor).setFill()
+            NSBezierPath(ovalIn: dot.insetBy(dx: -1.5, dy: -1.5)).fill()
+            let ink: NSColor = pinChosen ? .selectedContentBackgroundColor : .labelColor
+            if bar.solid || dragged != nil {
+                ink.setFill()
+                NSBezierPath(ovalIn: dot).fill()
+            } else {
+                ink.setStroke()
+                let ring = NSBezierPath(ovalIn: dot.insetBy(dx: 1, dy: 1))
+                ring.lineWidth = 2
+                ring.stroke()
+            }
         }
         let length = NSAttributedString(string: board.length, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor.secondaryLabelColor])
         let lengthSize = length.size()

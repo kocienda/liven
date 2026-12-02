@@ -327,6 +327,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self.perform(shots: BreakdownEditing.move(name, to: place, in: file))
         }
         storyboardPane.onSpace = { [weak self] in self?.playShotOnce() }
+        storyboardPane.onPlay = { [weak self] name in self?.playBoard(name) }
         scriptPane.onCommit = { [weak self] text in self?.commitScript(text) ?? false }
         scriptPane.onStart = { [weak self] in self?.startScript() }
         scriptPane.onPlace = { [weak self] caret in self?.caretPlaced(caret) }
@@ -731,6 +732,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if !playing { shotOnce = false }
     }
 
+    /// A board's play button: its shot played alone as Space plays it, from where the playhead stands in it, or from
+    /// its start; pressed while the playhead plays through that shot, the play pauses.
+    private func playBoard(_ name: String) {
+        let now = currentShot.flatMap { k in drawing?.breakdown?.shots.indices.contains(k) == true ? drawing?.breakdown?.shots[k].name : nil }
+        if playing, now == name { return pause() }
+        if shots.names != [name] { select(shots: [name]) } else { pause() }
+        playShotOnce()
+    }
+
     /// A board's shot split before word `word` of its caption, the new shot selected.
     private func splitShot(_ name: String, beforeWord word: Int) {
         guard let file = doc.scene?.file, let shot = drawing?.breakdown?.shots.first(where: { $0.name == name }),
@@ -964,6 +974,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 canvas.image = image
                 scheduler.satisfied()
             }
+            if f == playhead { storyboardPane.frameDrawn() }
         case .failure(let error):
             drawFailed = true
             pause()
@@ -1059,6 +1070,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .success(let image):
             cache.insert(image, bytes: image.bytesPerRow * image.height, frame: f, playhead: playhead)
             if show, stateImage == nil { canvas.image = image }
+            if f == playhead { storyboardPane.frameDrawn() }
         case .failure(let error):
             drawFailed = true
             pause()
@@ -1075,6 +1087,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func updateTransport() {
         showTransport()
+        storyboardPane.show(playing: playing)
         // Play's item in the toolbar says Pause while playing, and playing can end with no event to validate it.
         window?.toolbar?.validateVisibleItems()
     }

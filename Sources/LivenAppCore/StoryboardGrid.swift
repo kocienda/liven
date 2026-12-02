@@ -2,7 +2,9 @@
 // its slider sets, kept in the defaults for every window, how many boards of that size fit a row and how wide each is
 // drawn so the row ends flush at the pane's right margin, and how tall a board stands, its picture in the scene's own
 // proportions. `StoryboardListing` is what each board says: its head words with the stage it has reached, its note and
-// its words, and its length bar's geometry, all read from the engine's `Storyboard` so nothing is worked out twice.
+// its words, its length bar's geometry and whether it has anything to play, all read from the engine's `Storyboard` so
+// nothing is worked out twice. `StoryboardPlay` is how long a board that has played holds its last frame before it
+// shows its board frame again.
 
 import Foundation
 import LivenKit
@@ -24,13 +26,19 @@ public enum StoryboardGrid {
     /// its ring are whole at the bar's start and at its end. The head and the caption keep their own margin.
     public static var barInset: Double { pinDot / 2 + ringGap + ringWidth / 2 }
 
+    /// The play button at the bar's left, in points: its width and height, and the room between it and the bar's
+    /// lead, which the pin's ring then stands in from.
+    public static let play: Double = 16, playGap: Double = 4
+    /// Where the bar starts from the board's left side: past the play button and in by the pin's ring.
+    public static var barLead: Double { play + playGap + barInset }
+
     /// The width the bar is laid along on a board `board` points wide.
-    public static func barWidth(board: Double) -> Double { max(0, board - 2 * barInset) }
+    public static func barWidth(board: Double) -> Double { max(0, board - barLead - barInset) }
 
     /// A point's place along the bar, from the bar's start, for a point `x` points from the board's left side; and
     /// back again.
-    public static func barPlace(ofPoint x: Double) -> Double { x - barInset }
-    public static func point(ofBarPlace x: Double) -> Double { x + barInset }
+    public static func barPlace(ofPoint x: Double) -> Double { x - barLead }
+    public static func point(ofBarPlace x: Double) -> Double { x + barLead }
 
     /// `size` held to the slider's range.
     public static func held(_ size: Double) -> Double {
@@ -106,12 +114,20 @@ public enum StoryboardListing {
         public var time: Double?
         /// Whether its pin is the shot's own `board` key.
         public var pinned: Bool
+        /// Whether it has anything to play: a drawn shot that holds things, whose cue lands and which holds a frame.
+        /// A camera or footage shot's card, an empty shot and a broken one have none, and their play button is off.
+        public var playable: Bool
         /// The model's board, for the bar's geometry at any width.
         public var model: Storyboard.Board
 
-        /// The length bar laid along `width` points, as the sheet lays it: the track less the length's label, the
-        /// filled length against the longest shot's, a tick a marker and the pin.
-        public func bar(width: Double) -> StoryboardSheet.Bar { StoryboardSheet.bar(model, width: width) }
+        /// The bar laid along `width` points: the track less the length's label, and the whole of it the shot's own
+        /// time, start to cut, with a tick a marker and the pin. The sheet draws a shot's length against the longest
+        /// shot's; a board's bar is a control over its own shot alone, so its length is its track.
+        public func bar(width: Double) -> StoryboardSheet.Bar {
+            var own = model
+            own.share = 1
+            return StoryboardSheet.bar(own, width: width)
+        }
     }
 
     /// The boards of a storyboard, in the shots' order, each with its stage from the breakdown's shot.
@@ -121,11 +137,19 @@ public enum StoryboardListing {
             let stage = shots[board.name].map { BreakdownList.stage(of: $0, heard: breakdown.heard) } ?? .proposed
             let pinned: Bool
             if case .pinned = board.pin { pinned = true } else { pinned = false }
+            let playable = board.kind.drawn && board.broken == nil && board.frame != nil && shots[board.name]?.holds == true
             return Board(name: board.name, head: StoryboardSheet.headLine(board), stage: stage, note: board.note ?? "",
                          words: board.caption.isEmpty ? "" : "\u{201C}\(board.caption)\u{201D}", length: StoryboardSheet.length(board),
-                         broken: board.broken, frame: board.frame, time: board.time, pinned: pinned, model: board)
+                         broken: board.broken, frame: board.frame, time: board.time, pinned: pinned, playable: playable, model: board)
         }
     }
+}
+
+/// A board played in place: the window's own Play run inside its shot, the board showing the frames as they come.
+/// When the play ends, or is paused, the board holds the frame it stopped on for `hold` seconds, each touch of the
+/// board starting the wait again, and then shows its board frame once more.
+public enum StoryboardPlay {
+    public static let hold: Double = 1.5
 }
 
 /// The board frame retargeted from a board or the Score: what a point on a board's length bar writes into the shot's
