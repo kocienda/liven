@@ -53,7 +53,9 @@ Reading the PDF turned out to mean reconstructing the diagram from its picture a
 
 **[B09] The converter is also Insert ▸ Diagram from Tug….** It chooses a markdown file and inserts one drawable figure as a `[[diagram]]` at the frame's center, sized to the frame less a margin, as one undo step. When the file holds several drawable figures, a sheet lists them by title and the user picks one. A file with none says so and inserts nothing, naming any figure it could not draw.
 
-**[B10] This reverses two non-goals of `briefs/liven-diagrams-charts-brief.md`, and says so.** That brief ruled out "reading Tug's JSON specs as a file format" ("no importer is built") and "a movie made from a Tug explanation". The user now wants both. That brief's [B01] still holds: nothing of Tug's code is linked, vendored or run. The converter reads Tug's JSON as text, in Swift, on Foundation alone.
+**[B10] This reverses two non-goals of `briefs/liven-diagrams-charts-brief.md`, and says so.** That brief ruled out "reading Tug's JSON specs as a file format" ("no importer is built") and "a movie made from a Tug explanation". The user now wants both. That brief's [B01] still holds, and [B11] below makes it binding here.
+
+**[B11] The importer stays separate from Tug: no cross-project dependency of any kind.** This is the user's rule for this work. Nothing of Tug's is linked, vendored, fetched, run or read from disk: no Tug code, crate, tool, `tugtool` call, Tug checkout, Tug path or Tug app. Liven builds, tests and imports on a machine that has never had Tug. The converter reads the transcript's text alone, in Swift, on Foundation alone, and Liven owns its own reading of the `tugdiagram` format: the field names it accepts are written down in Liven's code and `docs/liven.md`, not taken from Tug. If Tug's format changes, Liven's reader is updated in Liven, or the two drift (diagrams brief [B14]); nothing in Tug is ever changed for Liven's sake. The tests' transcript is a fixture copied into `Tests/LivenKitTests/Fixtures/`, never read from outside the repo.
 
 ---
 
@@ -66,7 +68,7 @@ Reading the PDF turned out to mean reconstructing the diagram from its picture a
 ## Non-goals {#non-goals}
 
 - **PDF.** Deferred by the user [B01]. Reconstructing a diagram from page pictures and loose text was the first proposal and was set aside because it guesses what the markdown states.
-- **Looking up the Tug session a transcript names.** The export's header names its session, and `tugtool session show` could return the fence. That would tie Liven to Tug's tools, and the markdown already holds the fence.
+- **Looking up the Tug session a transcript names.** The export's header names its session, and `tugtool session show` could return the fence. Ruled out by [B11]: it would tie Liven to Tug's tools, and the markdown already holds the fence.
 - **Asking Tug to embed specs in its PDF.** A change to Tug, outside this repo, and only needed if PDF returns.
 - **Key discs, the keyed table, or `where` in a Liven diagram.** Still dropped, per the diagrams brief's [B11]. A `what` is reused as narration [B07], never drawn.
 - **Approximating Tug forms Liven does not draw.** A `flow` drawn as a `states` figure, or as hand-placed shapes, would claim a structure it does not have [B05].
@@ -78,7 +80,7 @@ Reading the PDF turned out to mean reconstructing the diagram from its picture a
 
 An arc. Its parts, in the order they depend on each other:
 
-- The converter in LivenKit, with tests that take the example transcript's figure to a `[[diagram]]` that `liven check` reads with no notes, plus a `layers` spec and one form not drawn yet.
+- The converter in LivenKit, depending on nothing of Tug's [B11], with tests that take the example transcript's figure, copied into the repo as a fixture, to a `[[diagram]]` that `liven check` reads with no notes, plus a `layers` spec and one form not drawn yet.
 - `liven import` given markdown.
 - The `.document` reading and the document branch of the treatment prompt, the menu panel's markdown type and the prompt's rule from [B03].
 - Insert ▸ Diagram from Tug… with its picking sheet.
