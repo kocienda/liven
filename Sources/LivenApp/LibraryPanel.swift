@@ -6,7 +6,7 @@
 // Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
 // holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
 // file a person or a model adds appears. A part with no member is its head alone, and with no library folder chosen
-// the External Cast is left out: File ▸ Choose Library Folder… and Settings choose one.
+// the External Cast is left out: Settings ▸ General chooses one.
 //
 // At its head are a search box and the arrangement's control (`CastListing`): each part's members by name in one
 // run, or under a head for each category, and in either less those the search leaves out as it is typed.
@@ -21,8 +21,8 @@
 // font's picture is its name in its own face. A member's menu inserts it in the scene,
 // edits its note, and for one of This Scene copies it to Shared or updates it from there, asking before replacing a
 // file that differs; a picture is also renamed, which carries every path in the scene that names it as one undo
-// step, and moved to the Trash, said first where the scene still uses it. Styles and templates are not cast: the
-// Style pop-up and File's template items are where they are used.
+// step, and moved to the Trash, said first where the scene still uses it. Styles are not cast: the
+// Style pop-up is where they are used.
 
 import AppKit
 import LivenAppCore

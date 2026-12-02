@@ -193,6 +193,8 @@ final class AssistantView: NSView, NSTextViewDelegate {
     var onKeepPicture: ((Data) -> URL?)?
     /// A link chip in the transcript was clicked: the window opens the file.
     var onOpenLink: ((URL) -> Void)?
+    /// What Next? was pressed, in the prompt's foot or the invitation.
+    var onWhatNext: (() -> Void)?
     /// The prompts sent before, which the arrows walk.
     var history = PromptHistory()
     /// The prompt's own undo, apart from the window's, which is the document's: ⌘Z with the prompt's keys undoes what
@@ -231,6 +233,11 @@ final class AssistantView: NSView, NSTextViewDelegate {
     private let sendButton = SubmitButton()
     private let queueButton = SubmitButton()
     private let attachButton = NSButton()
+    private let whatNextButton = NSButton()
+    /// The untitled window's invitation, in the empty transcript's place: what to drop, and What Next?.
+    private let invitation = NSTextField(wrappingLabelWithString: Importing.invitation)
+    private let invitationButton = NSButton(title: Importing.whatNext, target: nil, action: nil)
+    private var inviting = false
     private let queued = NSTextField(labelWithString: "")
     private let connection = AIChip()
     private let settingsButton = NSButton(title: "AI Settings…", target: nil, action: nil)
@@ -274,6 +281,20 @@ final class AssistantView: NSView, NSTextViewDelegate {
         attachButton.setAccessibilityLabel("Attach a script, a take or a reference picture")
         attachButton.target = self
         attachButton.action = #selector(chooseAttachments)
+        whatNextButton.isBordered = false
+        whatNextButton.imagePosition = .imageOnly
+        whatNextButton.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: Importing.whatNext)?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
+        whatNextButton.contentTintColor = .secondaryLabelColor
+        whatNextButton.toolTip = "Ask what comes next for this movie"
+        whatNextButton.setAccessibilityLabel(Importing.whatNext)
+        whatNextButton.target = self
+        whatNextButton.action = #selector(whatNext)
+        invitationButton.target = self
+        invitationButton.action = #selector(whatNext)
+        invitation.alignment = .center
+        invitation.textColor = .secondaryLabelColor
+        invitation.font = Pane.label
         sendButton.target = self
         sendButton.action = #selector(sendOrStop)
         queueButton.kind = .queue
@@ -308,8 +329,8 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
         let rule = NSBox()
         rule.boxType = .separator
-        for v in [transcriptView, statusBar, rule, entry, attachButton, settingsButton, queued, connection, queueButton,
-                  sendButton, setUp, setUpButton] as [NSView] {
+        for v in [transcriptView, statusBar, rule, entry, attachButton, whatNextButton, settingsButton, queued, connection, queueButton,
+                  sendButton, setUp, setUpButton, invitation, invitationButton] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -333,9 +354,16 @@ final class AssistantView: NSView, NSTextViewDelegate {
             queueButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
             attachButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             attachButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
-            settingsButton.leadingAnchor.constraint(equalTo: attachButton.trailingAnchor, constant: 8),
+            whatNextButton.leadingAnchor.constraint(equalTo: attachButton.trailingAnchor, constant: 8),
+            whatNextButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
+            settingsButton.leadingAnchor.constraint(equalTo: whatNextButton.trailingAnchor, constant: 8),
             settingsButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
-            queued.leadingAnchor.constraint(equalTo: attachButton.trailingAnchor, constant: 8),
+            queued.leadingAnchor.constraint(equalTo: whatNextButton.trailingAnchor, constant: 8),
+            invitation.centerXAnchor.constraint(equalTo: transcriptView.centerXAnchor),
+            invitation.centerYAnchor.constraint(equalTo: transcriptView.centerYAnchor, constant: -16),
+            invitation.widthAnchor.constraint(lessThanOrEqualTo: transcriptView.widthAnchor, constant: -48),
+            invitationButton.centerXAnchor.constraint(equalTo: transcriptView.centerXAnchor),
+            invitationButton.topAnchor.constraint(equalTo: invitation.bottomAnchor, constant: 12),
             queued.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
             connection.centerXAnchor.constraint(equalTo: centerXAnchor).withPriority(.defaultLow),
             connection.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
@@ -401,6 +429,11 @@ final class AssistantView: NSView, NSTextViewDelegate {
         let unready = ready == false
         entry.isHidden = unready
         attachButton.isHidden = unready
+        whatNextButton.isHidden = unready
+        whatNextButton.isEnabled = !running
+        invitationButton.isEnabled = !running
+        invitation.isHidden = !inviting
+        invitationButton.isHidden = !inviting
         sendButton.isHidden = unready
         connection.isHidden = unready
         setUp.isHidden = !unready
@@ -413,6 +446,15 @@ final class AssistantView: NSView, NSTextViewDelegate {
         queued.isHidden = !settingsButton.isHidden
         showQueueButton()
     }
+
+    /// Whether the untitled window's invitation stands in the empty transcript's place (`Importing.invites`).
+    func invite(_ shown: Bool) {
+        inviting = shown
+        invitation.isHidden = !shown
+        invitationButton.isHidden = !shown
+    }
+
+    @objc private func whatNext() { onWhatNext?() }
 
     /// The scene's narration as it stands, which every narration block shows; and a correction made in one, which
     /// answers whether it was kept.

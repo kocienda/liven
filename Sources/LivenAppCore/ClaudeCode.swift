@@ -85,9 +85,12 @@ public enum ClaudeCode {
     public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
                                  ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
                                  checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = [], referred: [URL] = [],
-                                 take: (library: URL, scene: URL)? = nil) -> [String] {
+                                 take: (library: URL, scene: URL)? = nil, questions: Bool = false) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
+        // The question tool is offered and never allowed outright, so each use of it asks over the control channel,
+        // where its choices are read.
+        if questions { tools.append(Proposal.questionTool) }
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
         if let checker {
             tools.append("Bash")
@@ -226,6 +229,7 @@ public enum ClaudeCode {
         lines.append(scripting)
         lines.append(behaving)
         lines.append(treating(treatment: "write that file and nothing else", script: "write the movie's script"))
+        lines.append(proposing(tool: Proposal.questionTool))
         lines.append(breakingDown)
         // A still is drawn only where there is a folder to draw it into, so only there is its `--cards` told.
         lines.append(checker.map { shotWorking(listing: "`\($0.path) breakdown \(scene.path)` prints the shots",
@@ -451,7 +455,13 @@ public enum ClaudeCode {
     /// reference's story, never its art, written and then stopped on until the user confirms it; a confirmed one's words
     /// become the scene's script, whose words file Liven makes; and the reference's sound never reaches the scene.
     public static func treating(treatment: String, script: String) -> String {
-        "A treatment is the story of a reference, an image, a video or a markdown document the user gave, told shot by shot so the movie can tell it in its own style and with its own cast: `<scene>.treatment.md` beside the movie, `<scene>` the movie file's name without its extension. It names roles and what they do, never how anything looks: no color, palette, layout or likeness is taken from the reference, and nothing of its pictures is traced, placed or sampled in the movie. Asked for a treatment, \(treatment) and stop: draw nothing and change nothing else until the user confirms it. Making a movie from a confirmed treatment, \(script), `<scene>.script.md`, from its spoken words, and name it in `[narration]` as `script` with the `rate` the treatment's prompt gave; Liven makes the words file from them, so name the script before any marker quotes it. \(annotatingScript) A document has no shots or spoken words, so its treatment proposes shots that follow its argument, its script is its prose rewritten to be spoken, and each figure its prompt handed over as a `[[diagram]]` table is pasted unchanged into the shot that shows it. The reference's own sound is never copied beside the movie or named as its `audio`."
+        "A treatment is the story of a reference, an image, a video or a markdown document the user gave, told shot by shot so the movie can tell it in its own style and with its own cast: `<scene>.treatment.md` beside the movie, `<scene>` the movie file's name without its extension. It names roles and what they do, never how anything looks: no color, palette, layout or likeness is taken from the reference, and nothing of its pictures is traced, placed or sampled in the movie. Asked for a treatment, \(treatment) and stop: draw nothing and change nothing else until the user confirms it. Making a movie from a confirmed treatment, \(script), `<scene>.script.md`, from its spoken words, and name it in `[narration]` as `script` with the `rate` the import gave; Liven makes the words file from them, so name the script before any marker quotes it. \(annotatingScript) A document has no shots or spoken words, so its treatment proposes shots that follow its argument, its script is its prose rewritten to be spoken, and each figure its prompt handed over as a `[[diagram]]` table is pasted unchanged into the shot that shows it. The reference's own sound is never copied beside the movie or named as its `audio`."
+    }
+
+    /// How a rung of the line ends, through either connection: proposing what comes next with `tool`, the
+    /// connection's own tool for choices, and nothing written after it.
+    public static func proposing(tool: String) -> String {
+        "A movie is made along a line: a reference, a treatment, a script, a breakdown, the cast, and the movie. When a rung of it is done and stopped on, such as a treatment written, a breakdown proposed or a cast made, end by proposing what comes next for the movie as it then stands with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and a sentence saying what choosing it would write. Write nothing after it: the user's choice, or what they type instead, is their next message. Propose with `\(tool)` only at a rung's end or when a message asks for choices, never in place of doing what the user asked."
     }
 
     /// How a script made from a confirmed treatment records its casting, in the same words in the instructions, the
@@ -641,6 +651,10 @@ public enum ClaudeCode {
         switch answer {
         case .allow: response = ["behavior": "allow", "updatedInput": request.inputObject]
         case .deny(let message): response = ["behavior": "deny", "message": message]
+        case .answered(let answers):
+            var input = request.inputObject
+            input["answers"] = answers
+            response = ["behavior": "allow", "updatedInput": input]
         }
         return json(["type": "control_response",
                      "response": ["subtype": "success", "request_id": request.id, "response": response]])
@@ -1119,7 +1133,7 @@ public final class ClaudeCodeConnection: Connection {
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
             referred: request.context.referred?.files ?? [],
-            take: request.castMember ? nil : settings.libraryFolder.map { ($0, request.scene) })
+            take: request.castMember ? nil : settings.libraryFolder.map { ($0, request.scene) }, questions: !request.castMember)
         let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, castMember: request.castMember)].compactMap { $0 }
             + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references, boards: boards)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()

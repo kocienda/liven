@@ -2,7 +2,7 @@ import LivenKit
 import XCTest
 @testable import LivenAppCore
 
-/// A scene's own extension, `.liven`: which files are scenes, what New, Save as Template and Save As… name their
+/// A scene's own extension, `.liven`: which files are scenes, what New and Save As… name their
 /// files, and a `.liven` scene read, edited and exported as its `.toml` twin is.
 final class SceneFilesTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -90,30 +90,6 @@ final class SceneFilesTests: XCTestCase {
         XCTAssertEqual(process.terminationStatus, 0)
     }
 
-    func testTemplatesAreSavedAsLivenAndBothKindsList() throws {
-        let scene = scratch.appendingPathComponent("project/scene.toml")
-        try FileManager.default.createDirectory(at: scene.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: hello, to: scene)
-        XCTAssertEqual(try library.template(named: "Hello", of: scene).lastPathComponent, "Hello.liven")
-        XCTAssertEqual(try library.template(named: "Hello", of: scratch.appendingPathComponent("j.json")).lastPathComponent, "Hello.json")
-        try library.saveTemplate(of: scene, named: "Hello", styles: nil).perform()
-        // A `.toml` template from before still lists beside it.
-        try FileManager.default.copyItem(at: hello, to: library.folder(.templates).appendingPathComponent("Older.toml"))
-        XCTAssertEqual(library.templates.map(\.file.lastPathComponent).sorted(), ["Hello.liven", "Older.toml"])
-        // A scene made from a template is TOML text either way, and draws as the template does: one that names no
-        // look names `tug`, the look it was drawn in, so the scene does not lean on the fallback.
-        let made = scratch.appendingPathComponent("other/new.liven")
-        try library.newScene(from: library.folder(.templates).appendingPathComponent("Older.toml"), at: made).perform()
-        var named = try SceneFile(contentsOf: hello)
-        XCTAssertNil(named.value(at: "style.name"))
-        try named.set("tug", at: "style.name")
-        XCTAssertEqual(try read(made), named.text)
-        XCTAssertNoThrow(try loadDrawing(scene: made, lenient: false))
-        // A `.liven` dropped on a scene is a scene, not a cast member or a style.
-        guard case .refused(let why) = Dropping.read(made, library: library) else { return XCTFail("a scene was dropped in") }
-        XCTAssertTrue(why.contains("is a movie"), why)
-    }
-
     func testSaveAsCopiesTheSceneWithWhatItDrawsFromAndLeavesTheTOMLAsItIs() throws {
         let project = scratch.appendingPathComponent("project")
         let scene = project.appendingPathComponent("card.toml")
@@ -124,13 +100,13 @@ final class SceneFilesTests: XCTestCase {
 
         // The panel's name is a `.liven` by default; one typed `.toml` stays, and anything else is a `.liven`.
         let elsewhere = scratch.appendingPathComponent("elsewhere")
-        XCTAssertEqual(TemplateCopy.saveAsExtensions(of: scene), ["liven", "toml"])
-        XCTAssertEqual(TemplateCopy.saveAsExtensions(of: project.appendingPathComponent("j.json")), ["json"])
-        XCTAssertEqual(TemplateCopy.saveAsTarget(elsewhere.appendingPathComponent("card.toml"), from: scene).lastPathComponent, "card.toml")
-        XCTAssertEqual(TemplateCopy.saveAsTarget(elsewhere.appendingPathComponent("card.txt"), from: scene).lastPathComponent, "card.liven")
-        let to = TemplateCopy.saveAsTarget(elsewhere.appendingPathComponent("card.liven"), from: scene)
+        XCTAssertEqual(SaveAsCopy.saveAsExtensions(of: scene), ["liven", "toml"])
+        XCTAssertEqual(SaveAsCopy.saveAsExtensions(of: project.appendingPathComponent("j.json")), ["json"])
+        XCTAssertEqual(SaveAsCopy.saveAsTarget(elsewhere.appendingPathComponent("card.toml"), from: scene).lastPathComponent, "card.toml")
+        XCTAssertEqual(SaveAsCopy.saveAsTarget(elsewhere.appendingPathComponent("card.txt"), from: scene).lastPathComponent, "card.liven")
+        let to = SaveAsCopy.saveAsTarget(elsewhere.appendingPathComponent("card.liven"), from: scene)
 
-        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertEqual(copy.files.map { $0.to.path.replacingOccurrences(of: elsewhere.path + "/", with: "") }, ["props/dot.toml", "card.bind.json"])
         try copy.perform()
         XCTAssertEqual(try read(to), before)

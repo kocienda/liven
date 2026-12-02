@@ -27,6 +27,21 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(ClaudeCode.environment(environment), ["PATH": "/usr/bin", "HOME": "/Users/someone"])
     }
 
+    /// A movie's run is offered the question tool, never allowed it outright, so each use asks over the control
+    /// channel; a run that does not ask for it is not offered it.
+    func testTheQuestionToolIsOfferedAndNeverAllowedOutright() throws {
+        func list(_ arguments: [String], _ flag: String) throws -> [String] {
+            let index = try XCTUnwrap(arguments.firstIndex(of: flag))
+            return arguments[index + 1].components(separatedBy: ",")
+        }
+        let asking = ClaudeCode.arguments(session: UUID(), resuming: false, systemPrompt: "S", checker: nil, questions: true)
+        XCTAssertTrue(try list(asking, "--tools").contains("AskUserQuestion"))
+        XCTAssertFalse(try list(asking, "--allowedTools").contains("AskUserQuestion"))
+        let plain = ClaudeCode.arguments(session: UUID(), resuming: false, systemPrompt: "S", checker: nil)
+        XCTAssertFalse(try list(plain, "--tools").contains("AskUserQuestion"))
+        XCTAssertFalse(try list(plain, "--allowedTools").contains("AskUserQuestion"))
+    }
+
     func testThePromptsArgumentsStartTheSessionThenResumeIt() throws {
         let session = try XCTUnwrap(UUID(uuidString: "8F6DDE47-20E5-4BB6-BC62-05D36B72ADE4"))
         let first = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", checker: nil,

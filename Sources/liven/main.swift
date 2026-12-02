@@ -381,7 +381,7 @@ func waitFor<T>(_ work: @escaping @Sendable () async throws -> T) throws -> T {
     return try outcome.result!.get()
 }
 
-// `shots` reads a reference as Make Treatment from Reference… does, with no model: its shots' strips, its cut times
+// `shots` reads a reference as the app's Import… does, with no model: its shots' strips, its cut times
 // and its words go into a folder, and no treatment is written. A movie past the reading's limit is refused before
 // anything is written.
 if command == "shots" {

@@ -19,8 +19,10 @@ public struct Transcript: Codable, Equatable, Sendable {
         return last
     }
 
-    /// Starts a turn for a prompt just sent.
+    /// Starts a turn for a prompt just sent. The choices an earlier reply still offers are retired, so only the last
+    /// reply's can be pressed.
     public mutating func begin(_ prompt: String, attachments: [Attachment] = [], at sent: Date = Date()) {
+        for turn in turns.indices { turns[turn].retireChoices() }
         turns.append(Turn(prompt: prompt, attachments: attachments, sent: sent))
     }
 
@@ -103,10 +105,21 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
         model = try c.decodeIfPresent(String.self, forKey: .model)
     }
 
-    /// Whether a tool call of the turn running waits on the user's answer.
+    /// Whether a tool call of the turn running waits on the user's answer before it runs. Choices offered under a
+    /// reply are not waited on.
     public var isAsking: Bool {
         isRunning && blocks.contains { block in
-            if case .tool(let call) = block.kind { return call.ask != nil } else { return false }
+            if case .tool(let call) = block.kind, let ask = call.ask { return ask.kind != .choices } else { return false }
+        }
+    }
+
+    /// Takes away the choices its calls still offer.
+    mutating func retireChoices() {
+        for index in blocks.indices {
+            if case .tool(var call) = blocks[index].kind, call.ask?.kind == .choices {
+                call.ask = nil
+                blocks[index].kind = .tool(call)
+            }
         }
     }
 
@@ -200,8 +213,8 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
-    /// Ends the turn. A tool call still running ends with it, failed unless the turn finished, and nothing is asked any
-    /// longer.
+    /// Ends the turn. A tool call still running ends with it, failed unless the turn finished, and no approval is asked
+    /// any longer; the choices a call offers stay, whatever the outcome, until the next turn begins.
     public mutating func finish(_ outcome: Outcome, at end: Date, tokens: Int? = nil) {
         self.outcome = outcome
         self.end = end
@@ -209,7 +222,7 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
         for index in blocks.indices {
             if case .tool(var call) = blocks[index].kind, call.state == .running || call.ask != nil {
                 if call.state == .running { call.state = outcome == .finished ? .done : .failed }
-                call.ask = nil
+                if call.ask?.kind != .choices { call.ask = nil }
                 blocks[index].kind = .tool(call)
             }
         }
@@ -377,19 +390,27 @@ public struct ToolPresentation: Codable, Equatable, Sendable {
     }
 }
 
-/// What a host asks the user about a tool call before it runs: what the call would do, in full, and the answers the
-/// user may give, each a button under it. The default answer is the one Return gives, the cancel answer Escape's.
+/// What a host asks the user about a tool call: before it runs, what the call would do, in full, and the answers the
+/// user may give, each a button under it, the default answer the one Return gives and the cancel answer Escape's; or,
+/// as `choices`, a question with what to do next, each button with what it does, which stays under the reply after its
+/// turn ends and is not waited on.
 public struct ToolAsk: Codable, Equatable, Sendable {
+    /// What kind of ask it is, where it is not an approval.
+    public enum Kind: String, Codable, Equatable, Sendable { case choices }
+
     /// The words the call's header ends on while it waits ("needs your approval").
     public var word: String
-    /// What the call would do, in full: the command, or the path.
+    /// What the call would do, in full: the command, or the path. For choices, the question.
     public var detail: String
     public var choices: [ToolChoice]
+    /// Nil for an approval asked before a call runs.
+    public var kind: Kind?
 
-    public init(word: String, detail: String, choices: [ToolChoice]) {
+    public init(word: String, detail: String, choices: [ToolChoice], kind: Kind? = nil) {
         self.word = word
         self.detail = detail
         self.choices = choices
+        self.kind = kind
     }
 
     /// The answer Return gives.
@@ -405,11 +426,14 @@ public struct ToolChoice: Codable, Equatable, Sendable {
     public var id: String
     public var title: String
     public var role: Role
+    /// What choosing it does, said beside its button; nil for an answer its title says whole.
+    public var detail: String?
 
-    public init(id: String, title: String, role: Role = .other) {
+    public init(id: String, title: String, role: Role = .other, detail: String? = nil) {
         self.id = id
         self.title = title
         self.role = role
+        self.detail = detail
     }
 }
 

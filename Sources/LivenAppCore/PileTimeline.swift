@@ -143,6 +143,6 @@ public enum PileTimeline {
     public static func cellsNote(_ cells: [(name: String, given: Given)]) -> String {
         let missing = cells.filter { $0.given == .none }.map(\.name)
         if missing.isEmpty { return "The pile's four slots and its tray are all given." }
-        return "Choose Bindings… to give \(missing.joined(separator: ", ")): until then each is drawn as a stand-in."
+        return "Bindings beside the movie give \(missing.joined(separator: ", ")): until then each is drawn as a stand-in."
     }
 }

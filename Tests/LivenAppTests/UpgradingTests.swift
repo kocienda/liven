@@ -180,7 +180,7 @@ final class UpgradingTests: XCTestCase {
         XCTAssertEqual(CastMemberDocument.scenes(using: scratch.appendingPathComponent("props/dot.toml")).map(\.lastPathComponent), ["old.liven"])
         // Save As…'s scan carries the member an old scene uses, and the one an old template casts.
         for scene in [url, scratch.appendingPathComponent("cast.liven")] {
-            let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("away/\(scene.lastPathComponent)"), styles: nil)
+            let copy = try SaveAsCopy.saveAs(scene, to: scratch.appendingPathComponent("away/\(scene.lastPathComponent)"), styles: nil)
             XCTAssertTrue(copy.files.contains { $0.to.lastPathComponent == "dot.toml" }, scene.lastPathComponent)
             XCTAssertEqual(copy.left, [])
         }

@@ -17,6 +17,19 @@ final class ToolPresentingTests: XCTestCase {
                                place: place)
     }
 
+    /// Both connections' choices calls are named Choices, their question the target, and open to nothing that repeats
+    /// the buttons drawn under them.
+    func testBothChoicesCallsAreNamedChoices() {
+        let api = present(Proposal.tool, ["question": "What next?", "choices": [["label": "A", "does": "a"]]], result: Proposal.shown)
+        XCTAssertEqual(api?.title, "Choices")
+        XCTAssertEqual(api?.target, "What next?")
+        XCTAssertEqual(api?.body, ToolBody.none)
+        let code = present(Proposal.questionTool, ["questions": [["question": "Which?", "options": []]]], result: "answered")
+        XCTAssertEqual(code?.title, "Choices")
+        XCTAssertEqual(code?.target, "Which?")
+        XCTAssertEqual(code?.body, ToolBody.none)
+    }
+
     func testAnEditOfTheSceneIsADiffOfTheSceneBeforeAndAfter() {
         let edit = present("Edit", ["file_path": scene.path, "old_string": "40", "new_string": "60"],
                            before: "a\nsize = 40\nb\n", after: "a\nsize = 60\nb\n")

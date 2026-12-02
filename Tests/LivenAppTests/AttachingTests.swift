@@ -36,9 +36,10 @@ final class AttachingTests: XCTestCase {
         let url = { URL(fileURLWithPath: "/w/" + $0) }
         XCTAssertEqual(Attaching.offer(for: [url("narration.txt")]), "Narration from narration.txt")
         XCTAssertEqual(Attaching.offer(for: [url("take.m4a")]), "Narration from take.m4a")
-        XCTAssertEqual(Attaching.offer(for: [url("still.png")]), "Reference picture")
+        XCTAssertEqual(Attaching.offer(for: [url("still.png")]), "Import still.png")
+        XCTAssertEqual(Attaching.offer(for: [url("ad.mov")]), "Import ad.mov", "a video is imported, never offered as a take")
         XCTAssertEqual(Attaching.offer(for: [url("bundle.zip")]), "Link to bundle.zip")
-        XCTAssertEqual(Attaching.offer(for: [url("take.m4a"), url("still.png")]), "Narration from take.m4a · Reference picture")
+        XCTAssertEqual(Attaching.offer(for: [url("take.m4a"), url("still.png")]), "Narration from take.m4a · Import still.png")
     }
 
     func testAScriptIsTakenAsText() async throws {

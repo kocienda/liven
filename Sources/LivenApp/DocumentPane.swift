@@ -307,7 +307,7 @@ final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
     @objc private func chose(_ sender: Any?) {
         let tag = selectedTag()
         guard names.indices.contains(tag) else {
-            // The library is chosen as File ▸ Choose Library Folder… chooses it, and the scene opens again with it.
+            // The library is chosen as Settings ▸ General chooses it, and the scene opens again with it.
             selectItem(withTag: names.firstIndex(of: current()) ?? 0)
             NSApp.sendAction(#selector(AppDelegate.chooseLibraryFolder(_:)), to: nil, from: self)
             fill()

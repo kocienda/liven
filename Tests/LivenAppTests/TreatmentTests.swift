@@ -6,7 +6,7 @@ import LivenKit
 import Underling
 import XCTest
 
-/// Make Treatment from Reference…: the treatment's file, the prepared prompt it sends in the scene's own conversation,
+/// A treatment from a reference: the treatment's file, the prepared prompt it sends in the scene's own conversation,
 /// what both connections are told of a treatment, and the words Liven makes for a script the assistant writes.
 final class TreatmentTests: XCTestCase {
     private var folder: URL!
@@ -44,7 +44,6 @@ final class TreatmentTests: XCTestCase {
         XCTAssertEqual(Treatment.file(for: scene).lastPathComponent, "ad.treatment.md")
         XCTAssertEqual(Treatment.file(for: scene).deletingLastPathComponent(), scene.deletingLastPathComponent())
         XCTAssertEqual(Treatment.stripName(0), "shot-1.png")
-        XCTAssertEqual(Treatment.title, "Make Treatment from Reference…")
     }
 
     func testEachWordBelongsToTheShotItStartsIn() {
@@ -52,16 +51,17 @@ final class TreatmentTests: XCTestCase {
         XCTAssertEqual(grouped.map { $0.map(\.text) }, [["Meet", "Pip."], [], ["He", "delivers."]])
     }
 
-    /// The prompt hands over the reading, asks for the treatment in its shape with the art left out, stops, and says
-    /// what a confirmed treatment becomes: members made, the words as the script at the measured rate, markers that
-    /// quote them, and the reference's sound never in the scene.
+    /// The reading hands over the shots and the words as heard; the rules ask for the treatment in its shape with the
+    /// art left out, stop, and say what a confirmed treatment becomes: members made, the words as the script at the
+    /// measured rate, markers that quote them, and the reference's sound never in the scene.
     func testThePromptForASpokenMovie() {
-        let told = Treatment.prompt(reference: "ad.mov", reading: Self.movie, heard: Self.heard, scene: scene)
-        XCTAssertTrue(told.contains("The reference is `ad.mov`, a video 8s long, read as 3 shots"))
-        XCTAssertTrue(told.contains("- Shot 1, 0 s to 2 s, `shot-1.png`; spoken: \u{201C}Meet Pip.\u{201D}."))
-        XCTAssertTrue(told.contains("- Shot 2, 2 s to 5 s, `shot-2.png`; no words spoken."))
-        XCTAssertTrue(told.contains("- Shot 3, 5 s to 8 s, `shot-3.png`; spoken: \u{201C}He delivers.\u{201D}."))
-        XCTAssertTrue(told.contains("4 words heard in ad.mov"))
+        let read = Treatment.reading(reference: "ad.mov", reading: Self.movie, heard: Self.heard)
+        XCTAssertTrue(read.contains("The reference is `ad.mov`, a video 8s long, read as 3 shots"))
+        XCTAssertTrue(read.contains("- Shot 1, 0 s to 2 s, `shot-1.png`; spoken: \u{201C}Meet Pip.\u{201D}."))
+        XCTAssertTrue(read.contains("- Shot 2, 2 s to 5 s, `shot-2.png`; no words spoken."))
+        XCTAssertTrue(read.contains("- Shot 3, 5 s to 8 s, `shot-3.png`; spoken: \u{201C}He delivers.\u{201D}."))
+        XCTAssertTrue(read.contains("4 words heard in ad.mov"))
+        let told = Treatment.rules(scene: scene, spoken: true, rate: 143)
         // Roles, never looks.
         XCTAssertTrue(told.contains("never by how it looks"))
         XCTAssertTrue(told.contains("take no color, palette, layout, framing or likeness from the reference"))
@@ -87,9 +87,10 @@ final class TreatmentTests: XCTestCase {
     /// A silent movie has no narration: its shots become markers at their starts.
     func testThePromptForASilentMovie() {
         let silent = ReferenceReading.Heard(words: [], rate: nil, line: "ad.mov has no sound, so it has no spoken words")
-        let told = Treatment.prompt(reference: "ad.mov", reading: Self.movie, heard: silent, scene: scene)
-        XCTAssertTrue(told.contains("Ad.mov has no sound, so it has no spoken words. The treatment's words are only what is written on screen."))
-        XCTAssertTrue(told.contains("- Shot 2, 2 s to 5 s, `shot-2.png`; no words spoken."))
+        let read = Treatment.reading(reference: "ad.mov", reading: Self.movie, heard: silent)
+        XCTAssertTrue(read.contains("Ad.mov has no sound, so it has no spoken words. The treatment's words are only what is written on screen."))
+        XCTAssertTrue(read.contains("- Shot 2, 2 s to 5 s, `shot-2.png`; no words spoken."))
+        let told = Treatment.rules(scene: scene, spoken: false, rate: nil)
         XCTAssertFalse(told.contains("[narration]"))
         XCTAssertFalse(told.contains("script.md"))
         XCTAssertFalse(told.contains("`cast:` annotations"), "a silent reference writes no script, so no annotations")
@@ -102,14 +103,14 @@ final class TreatmentTests: XCTestCase {
         let image = ReferenceReading.Reading(kind: .image, duration: 0, width: 1600, height: 900, cuts: [],
                                              shots: [.init(start: 0, end: 0, times: [], strip: Self.dot)])
         let none = ReferenceReading.Heard(words: [], rate: nil, line: "board.png is a picture, so it has no spoken words")
-        let told = Treatment.prompt(reference: "board.png", reading: image, heard: none, scene: scene)
-        XCTAssertTrue(told.contains("The reference is `board.png`, a picture. It comes with this message as `shot-1.png`; read it as one shot."))
-        XCTAssertFalse(told.contains("The shots:"))
-        XCTAssertTrue(told.contains("write the treatment and stop"))
+        let read = Treatment.reading(reference: "board.png", reading: image, heard: none)
+        XCTAssertTrue(read.contains("The reference is `board.png`, a picture. It comes with this message as `shot-1.png`; read it as one shot."))
+        XCTAssertFalse(read.contains("The shots:"))
+        XCTAssertTrue(Treatment.rules(scene: scene, spoken: false, rate: nil).contains("write the treatment and stop"))
     }
 
-    /// A reference sent with nothing typed, or chosen from the menu, is read for a treatment; a picture sent with
-    /// words goes with them; a script or a take is never a reference.
+    /// A picture sent with words goes with them; files sent with nothing typed are imported, so nothing goes as a
+    /// reference; a script or a take is never one.
     func testWhatAPromptsReferencesComeTo() {
         let board = URL(fileURLWithPath: "/r/board.png"), still = URL(fileURLWithPath: "/r/still.jpg")
         let ad = URL(fileURLWithPath: "/r/ad.mov"), script = URL(fileURLWithPath: "/r/s.md"), take = URL(fileURLWithPath: "/r/t.m4a")
@@ -117,10 +118,11 @@ final class TreatmentTests: XCTestCase {
         let text = Attachment(kind: .text, url: script), audio = Attachment(kind: .audio, url: take)
         XCTAssertEqual(Treatment.referring("", [text, audio]), .none)
         XCTAssertEqual(Treatment.referring("make it blue", []), .none)
-        XCTAssertEqual(Treatment.referring(" \n", [text, image, other]), .treatment(board, pictures: [still]))
-        XCTAssertEqual(Treatment.referring("", [Treatment.attachment(for: ad)]), .treatment(ad, pictures: []))
+        XCTAssertEqual(Treatment.referring(" \n", [text, image, other]), .none)
+        XCTAssertEqual(Treatment.referring("", [Treatment.attachment(for: ad)]), .none)
         XCTAssertEqual(Treatment.referring("tell this story", [image, audio, other]), .pictures([board, still]))
-        XCTAssertEqual(Treatment.attachment(for: ad).kind, .file, "a movie chosen from the menu is shown as a file, never a take")
+        XCTAssertEqual(Treatment.referring("tell this story", [text, audio]), .none)
+        XCTAssertEqual(Treatment.attachment(for: ad).kind, .file, "an imported movie is shown as a file, never a take")
         XCTAssertEqual(Treatment.attachment(for: board).kind, .image)
     }
 
@@ -138,21 +140,22 @@ final class TreatmentTests: XCTestCase {
         XCTAssertEqual(sent.width, Treatment.stripLongest)
     }
 
-    /// The menu's whole path short of the model: a silent movie read and its prompt made, with a strip for each shot,
+    /// An import's whole reading short of the model: a silent movie read with a strip for each shot, its prompt made,
     /// and the recognizer never asked.
     func testASilentMovieIsPreparedWithAStripForEachShot() async throws {
         let source = folder.appendingPathComponent("quiet.liven")
         try "size = [64, 36]\nfps = 10\nend = 1\n".write(to: source, atomically: true, encoding: .utf8)
         let movie = folder.appendingPathComponent("quiet.mp4")
         try writeMovie(try loadDrawing(scene: source, lenient: false), to: movie, format: .h264)
-        let prepared = try await Treatment.prepare(movie, scene: scene) { _, _ in
+        let reads = try await Importing.prepare(files: [(movie, .video)], scene: scene) { _, _ in
             XCTFail("a movie with no sound was heard")
             return Narration(source: "", duration: 0, locale: "en-US", words: [])
         }
-        XCTAssertEqual(prepared.references.map(\.name), ["shot-1.png"])
-        XCTAssertTrue(prepared.prompt.contains("The reference is `quiet.mp4`, a video"))
-        XCTAssertTrue(prepared.prompt.contains("Quiet.mp4 has no sound, so it has no spoken words."))
-        XCTAssertTrue(prepared.prompt.contains("write the treatment and stop"))
+        XCTAssertEqual(reads.flatMap(\.references).map(\.name), ["shot-1.png"])
+        let told = Importing.prompt(files: reads, development: Development(), scene: scene, tool: Proposal.tool)
+        XCTAssertTrue(told.contains("The reference is `quiet.mp4`, a video"))
+        XCTAssertTrue(told.contains("Quiet.mp4 has no sound, so it has no spoken words."))
+        XCTAssertTrue(told.contains("write the treatment and stop"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: Treatment.file(for: scene).path), "Liven writes no treatment itself")
     }
 
@@ -185,6 +188,25 @@ final class TreatmentTests: XCTestCase {
         XCTAssertEqual(context.lines(references: [.file(file), nil]).last,
                        "The reference's pictures, read for its story and never its look: `shot-1.png` is `/tmp/p/reference-shot-1-4.png`, which you read to see it.")
         XCTAssertEqual(PromptContext(time: 0).lines(), PromptContext(time: 0, references: []).lines(), "no reference adds nothing")
+    }
+
+    /// Both connections are told to end a rung by proposing what comes next, each naming its own tool for choices;
+    /// a cast member's run is told nothing of it, and the rate a treatment's script is written at is the import's.
+    func testBothConnectionsAreToldToProposeWithTheirOwnTool() {
+        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
+        XCTAssertTrue(code.contains(ClaudeCode.proposing(tool: Proposal.questionTool)))
+        XCTAssertFalse(code.contains(ClaudeCode.proposing(tool: Proposal.tool)))
+        let api = AnthropicAPI.system(reference: "# Liven").compactMap { $0["text"] as? String }.joined(separator: "\n")
+        XCTAssertTrue(api.contains(ClaudeCode.proposing(tool: Proposal.tool)))
+        XCTAssertFalse(api.contains(ClaudeCode.proposing(tool: Proposal.questionTool)))
+        XCTAssertTrue(ClaudeCode.proposing(tool: "T").contains("with `T`: two to four choices"))
+        let member = URL(fileURLWithPath: "/m/props/lamp.toml")
+        let memberCode = ClaudeCode.castMemberPrompt(castMember: member, reference: nil, checker: nil)
+        let memberAPI = AnthropicAPI.castMemberSystem(reference: nil).compactMap { $0["text"] as? String }.joined(separator: "\n")
+        for told in [memberCode, memberAPI] {
+            XCTAssertFalse(told.contains("When a rung of it is done and stopped on"))
+        }
+        XCTAssertTrue(ClaudeCode.treating(treatment: "T", script: "S").contains("with the `rate` the import gave"))
     }
 
     /// Both connections are told what a treatment is in the same words, but for how each writes its files.

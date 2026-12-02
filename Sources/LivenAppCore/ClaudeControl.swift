@@ -42,15 +42,17 @@ public struct PermissionRequest: Equatable, Sendable {
     }
 
     /// The input as an object, which an allow hands back as the input to run.
-    var inputObject: [String: Any] {
+    public var inputObject: [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any] ?? [:]
     }
 }
 
-/// Liven's answer to a request: run the call, or not, with the words the model is told.
+/// Liven's answer to a request: run the call, or not, with the words the model is told; or, for the question tool,
+/// run it with each question answered, by the question's text.
 public enum PermissionAnswer: Equatable, Sendable {
     case allow
     case deny(String)
+    case answered([String: String])
 }
 
 /// How a request is put to the user: as an ask on its tool call in the reply, the call in full and three answers,

@@ -44,18 +44,18 @@ public enum BreakdownForScript {
     /// and asks for them to be kept; with `selected` it names those shots and asks for a new proposal for their
     /// stretch of the script alone. `about` is the video's own line, where the file has one. `scenes` are the
     /// breakdown's scenes, listed and kept; with none, the script's headings are proposed as scenes. Each form ends
-    /// with the script's text.
+    /// with the script's text and the sentence that chains it to the next rung.
     public static func prompt(script: CastForScript.Script, shoot: Breakdown.Shoot, about: String? = nil,
                               rows: [BreakdownList.Row] = [], scenes: [BreakdownList.SceneRow] = [], selected: [String] = []) -> String {
         let how = shoot == .voiceOver
-            ? "The video is a voice-over: there is no camera, so every shot is `full` or `footage`."
-            : "The video is shot to camera: a shot is `camera`, `full`, `split`, `overlay`, `pip` or `footage`."
+            ? Rungs.voiceOver
+            : Rungs.toCamera
         let own = about.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
             .map { "\n\nThis video's own line, which comes before the house rules: \($0)" } ?? ""
         let headings = Narration.headings(script: script.text).map(\.title).filter { !$0.isEmpty }
         let scened = !scenes.isEmpty || !headings.isEmpty
         let lines = scened ? "one line a scene, its name and note, before its first shot's line, and one line a shot" : "one line a shot"
-        let ending = "Draw nothing: write no `[[shot.<name>.shape]]` and no `[shot.<name>.group.<g>]`. Check the file, then answer with \(lines), its name, its kind and its note, and stop."
+        let ending = "\(Rungs.drawNothing) Check the file, then answer with \(lines), its name, its kind and its note, and stop."
         let fromHeadings = headings.isEmpty ? "" : "\n\nThe script's headings open its scenes: write one `[scene.<name>]` a heading, named for it as a shot is named, with `from` the first shot under the heading and a `note` that is the heading's words. A shot before the first heading is in no scene. The headings, in order: "
             + headings.map { "“\($0)”" }.joined(separator: ", ") + "."
         let text = "The script:\n\n" + script.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -63,11 +63,13 @@ public enum BreakdownForScript {
             return """
             Make the breakdown for a script. This message holds the script and asks only for the shots; the drawing comes after I have read them.
 
-            The script is \(script.source.named). \(how) Write `[breakdown]` with `shoot = "\(shoot.rawValue)"` and one `[shot.<name>]` a shot in the script's order, each with its `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on.\(fromHeadings)\(own)
+            The script is \(script.source.named). \(how) Write `[breakdown]` with `shoot = "\(shoot.rawValue)"` and \(Rungs.shots)\(fromHeadings)\(own)
 
             \(ending)
 
             \(text)
+
+            \(Rungs.chain)
             """
         }
         let list = rows.map { row -> String in
@@ -106,6 +108,8 @@ public enum BreakdownForScript {
         \(ending)
 
         \(text)
+
+        \(Rungs.chain)
         """
     }
 }

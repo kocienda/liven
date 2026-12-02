@@ -109,7 +109,7 @@ public enum SettingsText {
     public static let noPresets = "No presets added."
 
     /// The help under the Presets row.
-    public static let presetsHelp = "A preset is a folder holding a preset.toml. Installing it copies its styles, cast members and templates into the library, and the app offers its shapes while it is installed. Movies that use them draw either way."
+    public static let presetsHelp = "A preset is a folder holding a preset.toml. Installing it copies its styles and cast members into the library, and the app offers its shapes while it is installed. Movies that use them draw either way."
 
     /// Add Preset… on a folder that is not a preset: which folder, and why.
     public static func notAPreset(_ folder: URL, _ error: Error) -> Alert {
@@ -127,7 +127,7 @@ public enum SettingsText {
     /// Install with no library chosen: the question before the folder is asked for.
     public static func needsLibrary(_ preset: Preset) -> Alert {
         Alert(message: "Installing \(preset.name) needs a library",
-              info: "A preset’s styles, cast members and templates are copied into the library folder. Choose the folder to install \(preset.name) into.")
+              info: "A preset’s styles and cast members are copied into the library folder. Choose the folder to install \(preset.name) into.")
     }
 
     /// Install over files that differ: what it would replace, asked before it does.

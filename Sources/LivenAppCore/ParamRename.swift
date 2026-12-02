@@ -2,9 +2,8 @@
 //
 // A use hands a param in by its `with` key, so a rename that changed only the cast member would leave each scene setting a
 // name the cast member no longer declares, which the engine refuses. The rename reaches the files that hold uses of this
-// cast member file: the scenes of the folder whose `props/` holds it (`CastMemberDocument.scenes(using:)`), and, for the library's
-// cast member, the library's `templates/`. A scene elsewhere has its own copy of the cast member, copied there by a drop, and is not
-// changed; the sheet says so.
+// cast member file: the scenes of the folder whose `props/` holds it (`CastMemberDocument.scenes(using:)`). A scene
+// elsewhere has its own copy of the cast member, copied there by a drop, and is not changed; the sheet says so.
 //
 // Every file's new text is made and checked to read before any is written, and one that would not (a `with` written
 // as a dotted key, a `.json` scene that sets the param) stops the whole rename with nothing changed. Each file is
@@ -55,18 +54,17 @@ public struct ParamRename: Equatable {
     public let old: String
     public let new: String
     public let castMember: URL
-    /// The cast member's change first, then each scene's and template's, in the order they are found.
+    /// The cast member's change first, then each scene's, in the order they are found.
     public let changes: [FileChange]
-    /// How many of `changes` are scenes, and how many the library's templates.
+    /// How many of `changes` are scenes.
     public let scenes: Int
-    public let templates: Int
 
     public var name: String { "Rename Param" }
 
     /// The sheet's words, asked before anything is written.
     public var question: (message: String, detail: String) {
         func count(_ n: Int, _ one: String) -> String? { n == 0 ? nil : n == 1 ? "1 \(one)" : "\(n) \(one)s" }
-        let uses = [count(scenes, "movie"), count(templates, "template")].compactMap { $0 }.joined(separator: " and ")
+        let uses = count(scenes, "movie") ?? ""
         let message = "Rename `\(old)` to `\(new)` in \(castMember.lastPathComponent)" + (uses.isEmpty ? "?" : " and \(uses) that set it?")
         let listed = changes.dropFirst().map { "  " + $0.file.lastPathComponent }
         var detail = listed.isEmpty ? "No movie of this cast member's folder sets `\(old)`." : (["Each sprite's `with` is renamed in:"] + listed).joined(separator: "\n")
@@ -77,9 +75,9 @@ public struct ParamRename: Equatable {
 
 public extension CastMemberDocument {
     /// The rename of `old` to the name `typed` across the cast member at `cast-member` and the files that set it, made in memory.
-    /// `library` is the library chosen, whose `templates/` are reached where the cast member is its own. Refused for a name
-    /// that is none, one the cast member already declares, a param it does not have, or a file that would not read after it.
-    static func rename(_ old: String, to typed: String, in castMember: URL, library: Library? = nil) throws -> ParamRename {
+    /// Refused for a name that is none, one the cast member already declares, a param it does not have, or a file that
+    /// would not read after it.
+    static func rename(_ old: String, to typed: String, in castMember: URL) throws -> ParamRename {
         guard let new = paramName(typed) else { throw Placing.Refusal(message: "A param's name is a letter or `_`, then letters, digits and `_`.") }
         var file = try SceneFile(contentsOf: castMember)
         let declared = names(in: file)
@@ -105,22 +103,15 @@ public extension CastMemberDocument {
         try reads(file.text, castMember)
         var changes = [FileChange(file: castMember, before: before, after: file.text)]
 
-        // The uses: the scenes of the cast member's folder, and the library's templates where it is the library's cast member.
+        // The uses: the scenes of the cast member's folder.
         let name = castMember.deletingPathExtension().lastPathComponent
-        var scenes = 0, templates = 0
-        let own = CastMemberDocument.scenes(using: castMember)
-        var reached = own.map { ($0, false) }
-        if let library, castMember.deletingLastPathComponent().standardizedFileURL == library.folder(.props).standardizedFileURL {
-            let held = Library.files(in: library.folder(.templates), extensions: Set(SceneFiles.extensions))
-                .filter { t in FolderExport.notAScene(t) == nil && !own.contains { $0.standardizedFileURL == t.standardizedFileURL } }
-            reached += held.map { ($0, true) }
-        }
-        for (url, isTemplate) in reached {
+        var scenes = 0
+        for url in CastMemberDocument.scenes(using: castMember) {
             guard let change = try renamedUses(of: name, old, new, in: url) else { continue }
             changes.append(change)
-            if isTemplate { templates += 1 } else { scenes += 1 }
+            scenes += 1
         }
-        return ParamRename(old: old, new: new, castMember: castMember, changes: changes, scenes: scenes, templates: templates)
+        return ParamRename(old: old, new: new, castMember: castMember, changes: changes, scenes: scenes)
     }
 
     /// A scene's change for the rename: `with.old` renamed in each use of the cast member `name`; nil where no use sets it.

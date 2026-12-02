@@ -80,6 +80,17 @@ final class PresetsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder(.moves).appendingPathComponent("nod.toml").path))
     }
 
+    func testAPresetsTemplatesFolderIsNotInstalled() throws {
+        let folder = scratch.appendingPathComponent("presets/old", isDirectory: true)
+        try write("name = \"Old\"\n", to: folder.appendingPathComponent("preset.toml"))
+        try write("size = [10, 10]\n", to: folder.appendingPathComponent("templates/x.liven"))
+        try write("role = \"accent\"\nsummary = \"Nods.\"\ndur = 0.4\n\n[acts]\naccent = { at = \"$at\", dur = \"$dur\", tilt = 6 }\n", to: folder.appendingPathComponent("moves/nod.toml"))
+        let preset = try Preset(folder: folder)
+        XCTAssertEqual(preset.files, ["moves/nod.toml"])
+        try Settings(defaults).install(preset.install(into: library))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: library.folder.appendingPathComponent("templates").path))
+    }
+
     func testAPresetsBehaviorsAndBingoAreInstalledWithIt() throws {
         let folder = scratch.appendingPathComponent("presets/motion", isDirectory: true)
         try write("name = \"Motion\"\n", to: folder.appendingPathComponent("preset.toml"))

@@ -221,9 +221,9 @@ class SettingsPane: NSViewController {
     }
 }
 
-/// General: the library folder, as File ▸ Choose Library Folder… sets it, the size, rate and look File ▸ New writes, and
+/// General: the library folder, which is chosen here, the size, rate and look File ▸ New writes, and
 /// the preset folders the user added, each installed into the library or removed from it, and Add Preset…. The
-/// library's menu sends the File menu's own actions, so choosing here reopens every scene just as the menu does.
+/// library's menu sends the app delegate's actions, so choosing here reopens every scene.
 final class GeneralPane: SettingsPane, NSPathControlDelegate {
     private let library = NSPathControl()
     private let older = SettingsPane.note("")
@@ -250,7 +250,7 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         library.widthAnchor.constraint(lessThanOrEqualToConstant: Self.controls).isActive = true
         row("Library", library)
         olderRow = row(nil, older)
-        help("The library holds the styles, the External Cast and the templates every movie can use. A movie that names a style Liven does not build in is drawn with the library’s style of that name.")
+        help("The library holds the styles and the External Cast every movie can use. A movie that names a style Liven does not build in is drawn with the library’s style of that name.")
         gap()
         size = Self.popUp(CanvasSizes.all.map(\.label), target: self, action: #selector(sizeChosen))
         rate = Self.popUp(FrameRates.standard.map(\.title), target: self, action: #selector(rateChosen))

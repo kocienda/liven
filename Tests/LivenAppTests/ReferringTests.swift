@@ -37,7 +37,7 @@ final class ReferringTests: XCTestCase {
         at = [200, 200]
 
         """, "s.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("saved/copy.liven"), styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: scratch.appendingPathComponent("saved/copy.liven"), styles: nil)
         XCTAssertEqual(copy.files.map { $0.to.lastPathComponent }, ["badge.toml"], "the member a casting names goes with the copy")
     }
 
@@ -46,7 +46,7 @@ final class ReferringTests: XCTestCase {
     func testSaveAsToAnotherFolderRewritesRefer() throws {
         _ = try write("size = [100, 100]\n", "show.liven")
         let scene = try write("refer = \"../show.liven\"\nend = 1\n", "shots/one.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("a/b/two.liven"), styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: scratch.appendingPathComponent("a/b/two.liven"), styles: nil)
         try copy.perform()
         let saved = try SceneFile(contentsOf: copy.scene)
         XCTAssertEqual(saved.value(at: "refer") as? String, "../../show.liven")
@@ -56,7 +56,7 @@ final class ReferringTests: XCTestCase {
         // A list in a JSON scene, through its object.
         _ = try write("size = [100, 100]\n", "other.liven")
         let json = try write(#"{"refer": ["../show.liven", "../other.liven"], "end": 1}"#, "shots/three.json")
-        let jcopy = try TemplateCopy.saveAs(json, to: scratch.appendingPathComponent("a/b/four.json"), styles: nil)
+        let jcopy = try SaveAsCopy.saveAs(json, to: scratch.appendingPathComponent("a/b/four.json"), styles: nil)
         try jcopy.perform()
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: jcopy.scene)) as? [String: Any]
         XCTAssertEqual(object?["refer"] as? [String], ["../../show.liven", "../../other.liven"])
@@ -67,27 +67,14 @@ final class ReferringTests: XCTestCase {
         _ = try write("size = [100, 100]\n", "show.liven")
         let text = "refer = \"../show.liven\" # the series\nend = 1\n"
         let scene = try write(text, "shots/one.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("shots/two.liven"), styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: scratch.appendingPathComponent("shots/two.liven"), styles: nil)
         XCTAssertNil(copy.text, "the copy is the movie's text as it stands")
-    }
-
-    func testNewFromTemplateAndSaveAsTemplateRewriteRefer() throws {
-        _ = try write("size = [100, 100]\n", "show.liven")
-        let scene = try write("refer = \"../show.liven\"\nend = 1\n\n[style]\nname = \"tooled\"\n", "shots/one.liven")
-        let library = Library(scratch.appendingPathComponent("library", isDirectory: true))
-        try library.saveTemplate(of: scene, named: "Shot", styles: nil).perform()
-        let template = library.folder(.templates).appendingPathComponent("Shot.liven")
-        XCTAssertEqual(try SceneFile(contentsOf: template).value(at: "refer") as? String, "../../show.liven")
-        let made = scratch.appendingPathComponent("shots/later/new.liven")
-        try library.newScene(from: template, at: made).perform()
-        XCTAssertEqual(try SceneFile(contentsOf: made).value(at: "refer") as? String, "../../show.liven")
-        XCTAssertEqual(try loadDrawing(scene: made).env.referral?.files.map(\.standardizedFileURL), [scratch.appendingPathComponent("show.liven")])
     }
 
     func testAWholeReferPathIsLeftAsWritten() throws {
         let show = try write("size = [100, 100]\n", "show.liven")
         let scene = try write("refer = \"\(show.path)\"\nend = 1\n", "shots/one.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("elsewhere/two.liven"), styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: scratch.appendingPathComponent("elsewhere/two.liven"), styles: nil)
         XCTAssertNil(copy.text)
         try copy.perform()
         XCTAssertEqual(try SceneFile(contentsOf: copy.scene).value(at: "refer") as? String, show.path)

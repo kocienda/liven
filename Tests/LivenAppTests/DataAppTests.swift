@@ -67,7 +67,7 @@ final class DataAppTests: XCTestCase {
         XCTAssertEqual(TimelineRows.make(plain.schedule, file: try SceneFile(text: counted)).filter { $0.copy != nil }.map(\.name), ["dot-1", "dot-2", "dot-3"])
     }
 
-    func testATemplateAndSaveAsCarryTheDataTheSceneReads() throws {
+    func testSaveAsCarriesTheDataTheSceneReads() throws {
         let project = scratch.appendingPathComponent("project")
         for name in ["leaderboard.liven", "leaderboard.csv", "props/board.toml"] {
             try write(try String(contentsOf: examples.appendingPathComponent(name), encoding: .utf8), to: project.appendingPathComponent(name))
@@ -77,25 +77,14 @@ final class DataAppTests: XCTestCase {
         // A words file beside the scene travels with it as its data does, under the copy's name.
         try write(#"{"source": "take.wav", "duration": 1, "locale": "en-US", "words": []}"#, to: FolderExport.wordsFile(for: scene))
 
-        let library = Library(scratch.appendingPathComponent("library", isDirectory: true))
-        try library.saveTemplate(of: scene, named: "Board", styles: nil).perform()
-        let templates = library.folder(.templates)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: templates.appendingPathComponent("leaderboard.csv").path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: templates.appendingPathComponent("Board.data.json").path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: templates.appendingPathComponent("Board.words.json").path))
-        let made = scratch.appendingPathComponent("elsewhere/new.liven")
-        try library.newScene(from: templates.appendingPathComponent("Board.liven"), at: made).perform()
-        XCTAssertTrue(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("elsewhere/leaderboard.csv").path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("elsewhere/new.words.json").path))
-        let drawn = try loadDrawing(scene: made, lenient: false)
-        XCTAssertEqual(DataListing.rows(of: drawn), [DataListing.Row(name: "players", detail: "1 row · new.data.json")])
-
-        // Save As carries the same.
         let to = scratch.appendingPathComponent("saved/copy.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertEqual(Set(copy.files.map { $0.to.lastPathComponent }), ["board.toml", "leaderboard.csv", "copy.data.json", "copy.words.json"])
         try copy.perform()
-        XCTAssertEqual(DataListing.rows(of: try loadDrawing(scene: to, lenient: false)).map(\.detail), ["1 row · copy.data.json"])
+        for name in ["leaderboard.csv", "copy.data.json", "copy.words.json"] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("saved/\(name)").path), name)
+        }
+        XCTAssertEqual(DataListing.rows(of: try loadDrawing(scene: to, lenient: false)), [DataListing.Row(name: "players", detail: "1 row · copy.data.json")])
     }
 
     func testAListParamsFieldShowsItsSampleBySize() throws {

@@ -67,7 +67,6 @@ final class ParamRenameTests: XCTestCase {
         XCTAssertEqual(rename.new, "tint")
         XCTAssertEqual(rename.changes.map(\.file.lastPathComponent), ["card.toml", "a.toml", "b.toml"])
         XCTAssertEqual(rename.scenes, 2)
-        XCTAssertEqual(rename.templates, 0)
         XCTAssertEqual(rename.question.message, "Rename `color` to `tint` in card.toml and 2 movies that set it?")
         XCTAssertTrue(rename.question.detail.contains("Movies in other folders hold their own copy of the cast member and are not changed."))
         XCTAssertEqual(try read(castMember), card, "making the rename wrote something")
@@ -83,19 +82,6 @@ final class ParamRenameTests: XCTestCase {
         for (url, text) in untouched { XCTAssertEqual(try read(url), text, url.lastPathComponent) }
         // Every scene draws strictly with the renamed cast member, the use's value handed in under its new name.
         for url in [a, b, plain] { XCTAssertNoThrow(try loadDrawing(scene: url, lenient: false), url.lastPathComponent) }
-    }
-
-    func testTheLibrarysCastMemberReachesTheLibrarysTemplates() throws {
-        let own = library.folder(.props).appendingPathComponent("card.toml")
-        try write(card, to: own)
-        let template = library.folder(.templates).appendingPathComponent("Card.toml")
-        try write(scene(#"{ color = "amber" }"#), to: template)
-        let rename = try CastMemberDocument.rename("color", to: "tint", in: own, library: library)
-        XCTAssertEqual(rename.changes.map(\.file), [own, template])
-        XCTAssertEqual(rename.templates, 1)
-        XCTAssertEqual(rename.question.message, "Rename `color` to `tint` in card.toml and 1 template that set it?")
-        // A cast member of a scene's own folder does not reach the library's templates.
-        XCTAssertEqual(try CastMemberDocument.rename("color", to: "tint", in: castMember, library: library).changes.map(\.file), [castMember])
     }
 
     func testARefusedRenameLeavesEveryFilesBytesAlone() throws {

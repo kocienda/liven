@@ -61,12 +61,10 @@ final class TreatmentDocumentTests: XCTestCase {
         let attached = try XCTUnwrap(maybe)
         XCTAssertEqual(attached.kind, .file)
         XCTAssertEqual(Attaching.role(of: attached), "Reference")
-        XCTAssertEqual(Attaching.offer(for: [transcript]), "Reference from lovely-halo.md")
-        XCTAssertEqual(Treatment.referring("", [attached]), .treatment(transcript, pictures: []))
-        XCTAssertEqual(Treatment.referring("make it short", [attached]), .treatment(transcript, pictures: []),
-                       "a document with typed words is still the treatment's reference, never dropped")
-        XCTAssertEqual(Treatment.typed("Make a treatment.", with: "  make it short\n"), "Make a treatment.\n\nWith the reference I wrote:\n\nmake it short")
-        XCTAssertEqual(Treatment.typed("Make a treatment.", with: " \n"), "Make a treatment.")
+        XCTAssertEqual(Attaching.offer(for: [transcript]), "Import lovely-halo.md")
+        let kind = await Importing.kind(of: transcript)
+        XCTAssertEqual(kind, .document, "a document is imported, with words typed or none")
+        XCTAssertEqual(Treatment.referring("make it short", [attached]), .none, "a document is never a picture to go with words")
 
         let script = folder.appendingPathComponent("script.md")
         try "# The pitch\n\nSay it plainly.\n\n```json\n{\"tugdiagram\": 1}\n```\n".write(to: script, atomically: true, encoding: .utf8)
@@ -75,41 +73,47 @@ final class TreatmentDocumentTests: XCTestCase {
         XCTAssertEqual(narration.kind, .text)
         XCTAssertEqual(Attaching.role(of: narration), "Narration")
         XCTAssertEqual(Attaching.offer(for: [script]), "Narration from script.md")
-        XCTAssertEqual(Treatment.referring("", [narration]), .none)
+        let scriptKind = await Importing.kind(of: script)
+        XCTAssertEqual(scriptKind, .script)
         XCTAssertEqual(Attaching.role(of: Treatment.attachment(for: transcript)), "Reference")
     }
 
     func testTheDocumentPromptHandsOverTheTableAndEachPartsLineButNoWhere() async throws {
-        let prepared = try await Treatment.prepare(transcript, scene: scene, hear: { _, _ in XCTFail("a document is never heard"); throw CancellationError() })
-        XCTAssertTrue(prepared.references.isEmpty)
-        let told = prepared.prompt
-        XCTAssertTrue(told.contains("The reference is `lovely-halo.md`, a document"))
-        XCTAssertTrue(told.contains("propose the shots yourself: follow the document's argument in order"))
-        XCTAssertTrue(told.contains("Read it top to bottom."))
-        XCTAssertTrue(told.contains("[Figure 1, \u{201C}Tug settles the work in writing, then hands each stage to a fresh reader\u{201D}, a states figure, given below as `tug-settles-the-work-in-writing-then`]"))
-        XCTAssertTrue(told.contains("paste it unchanged into the shot that shows it"))
-        XCTAssertTrue(told.contains("```toml\n[[diagram]]\nid = \"tug-settles-the-work-in-writing-then\"\nform = \"states\"\nat = [960, 540]\nsize = [1800, 960]\n"))
-        XCTAssertTrue(told.contains("[[diagram.transitions]]\nfrom = \"audit\"\nto = \"joined\"\nlabel = \"/arc-join\"\ntone = \"good\"\n"))
-        XCTAssertTrue(told.contains("- `on = \"tug-settles-the-work-in-writing-then/state-1/box\"`, sketch: \u{201C}The shape you and the model converge on in conversation, kept as numbered versions.\u{201D}"))
+        let reads = try await Importing.prepare(files: [(transcript, .document)], scene: scene, hear: { _, _ in XCTFail("a document is never heard"); throw CancellationError() })
+        XCTAssertTrue(reads.flatMap(\.references).isEmpty)
+        let prompt = Importing.prompt(files: reads, development: Development(), scene: scene, tool: Proposal.tool)
+        let reading = try await ReferenceReading.read(transcript, frame: Treatment.frame(of: scene))
+        let read = Treatment.documentReading(reference: "lovely-halo.md", blocks: reading.document)
+        XCTAssertTrue(prompt.contains(read))
+        XCTAssertTrue(read.contains("The reference is `lovely-halo.md`, a document"))
+        XCTAssertTrue(read.contains("propose the shots yourself: follow the document's argument in order"))
+        XCTAssertTrue(read.contains("Read it top to bottom."))
+        XCTAssertTrue(read.contains("[Figure 1, \u{201C}Tug settles the work in writing, then hands each stage to a fresh reader\u{201D}, a states figure, given below as `tug-settles-the-work-in-writing-then`]"))
+        XCTAssertTrue(read.contains("paste it unchanged into the shot that shows it"))
+        XCTAssertTrue(read.contains("```toml\n[[diagram]]\nid = \"tug-settles-the-work-in-writing-then\"\nform = \"states\"\nat = [960, 540]\nsize = [1800, 960]\n"))
+        XCTAssertTrue(read.contains("[[diagram.transitions]]\nfrom = \"audit\"\nto = \"joined\"\nlabel = \"/arc-join\"\ntone = \"good\"\n"))
+        XCTAssertTrue(read.contains("- `on = \"tug-settles-the-work-in-writing-then/state-1/box\"`, sketch: \u{201C}The shape you and the model converge on in conversation, kept as numbered versions.\u{201D}"))
+        XCTAssertEqual(Treatment.drawnFigures(reading.document), 1)
+        let told = Treatment.documentRules(scene: scene, drawn: 1)
         XCTAssertTrue(told.contains("stand a thing `on` that part, timed to a marker that quotes the line"))
         XCTAssertTrue(told.contains("with `rate = 150`, the default rate"))
         XCTAssertTrue(told.contains(ClaudeCode.annotatingScript))
         XCTAssertTrue(told.contains("write the treatment and stop"))
         for gone in ["where =", "tugrust/", "tugplug/", "SKILL.md", "\"key\"", "what ="] {
-            XCTAssertFalse(told.contains(gone), gone)
+            XCTAssertFalse(prompt.contains(gone), gone)
         }
     }
 
     func testAFigureNotDrawnIsNamedInThePrompt() {
         let blocks = TugDiagrams.document("# Why\n\nIt flows.\n\n```tugdiagram\n{\"form\": \"flow\", \"title\": \"A request\"}\n```\n", at: [540, 960], size: [960, 1800])
         let reading = ReferenceReading.Reading(kind: .document, duration: 0, width: 0, height: 0, cuts: [], shots: [], document: blocks)
-        let told = Treatment.prompt(reference: "why.md", reading: reading,
-                                    heard: ReferenceReading.Heard(words: [], rate: nil, line: ""), scene: scene)
-        XCTAssertTrue(told.contains("with 1 figure."))
-        XCTAssertTrue(told.contains("[Figure 1, \u{201C}A request\u{201D}, a flow figure]"))
-        XCTAssertTrue(told.contains("a flow figure, which Liven does not draw yet"))
-        XCTAssertFalse(told.contains("[[diagram]]"))
-        XCTAssertFalse(told.contains("stand a thing `on` that part"))
+        let read = Treatment.documentReading(reference: "why.md", blocks: reading.document)
+        XCTAssertTrue(read.contains("with 1 figure."))
+        XCTAssertTrue(read.contains("[Figure 1, \u{201C}A request\u{201D}, a flow figure]"))
+        XCTAssertTrue(read.contains("a flow figure, which Liven does not draw yet"))
+        XCTAssertFalse(read.contains("[[diagram]]"))
+        XCTAssertEqual(Treatment.drawnFigures(blocks), 0)
+        XCTAssertFalse(Treatment.documentRules(scene: scene, drawn: 0).contains("stand a thing `on` that part"))
     }
 
     func testBothConnectionsAreToldWhatADocumentsTreatmentBecomes() {

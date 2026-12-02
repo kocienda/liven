@@ -156,7 +156,7 @@ public enum Inserting {
     public static func refusal(_ kind: String, bindings: Bindings) -> String? {
         guard kind == "crop" else { return nil }
         if bindings.source == nil || bindings.crops.isEmpty {
-            return "A crop shows a piece of a capture. Choose bindings with a capture and a named crop (File ▸ Bindings)."
+            return "A crop shows a piece of a capture: it needs bindings beside the movie, with a capture and a named crop."
         }
         return nil
     }

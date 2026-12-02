@@ -1,7 +1,7 @@
 // The document: one scene file. It holds the file as written (`SceneFile`) beside the drawing made from it, and
 // changes the file through it, so an edit touches only what it names; and it watches the files the drawing was made
 // from, reading them again when one changes. A read that fails keeps the last good drawing, and says why. It opens
-// with the app's styles folder and the bindings file chosen for its path, both kept in the defaults.
+// with the app's styles folder, kept in the defaults, and the bindings beside it.
 //
 // Every change goes through `perform`: the edits, one guarded save, and one step in the document's own undo manager
 // (`Editing`). The app's own save coming back through the watch changes nothing; a scene file changed by anybody else
@@ -102,6 +102,10 @@ final class Document: NSDocument {
     private var promptUpdate: (() -> Void)?
     /// Claude Code's requests to run a call that wait on the user's answer, by the tool call each is about.
     private var asking: [String: (request: PermissionRequest, answered: CheckedContinuation<PermissionAnswer, Never>)] = [:]
+    /// The files the last request asked held as an Import, which a choice proposed in its reply may name as its landing.
+    private var imported: [URL] = []
+    /// A press of a choice the assistant proposed, set by the window: the choice's id, the choice and its proposal.
+    var onProposal: ((_ id: String, _ choice: Proposal.Choice, _ proposal: Proposal) -> Void)?
     /// The document's Claude Code connection, kept so that its prompts are one conversation.
     private var claudeCode: ClaudeCodeConnection {
         if let made = claudeCodeMade { return made }
@@ -358,7 +362,6 @@ final class Document: NSDocument {
         watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() }
         DispatchQueue.main.async { [weak self] in
             controller.focusPromptIfBlank()
-            self?.offerRememberedBindings()
             self?.offerUpgrade()
         }
     }
@@ -545,7 +548,7 @@ final class Document: NSDocument {
         let named = { [weak self] (response: NSApplication.ModalResponse) in
             guard response == .alertFirstButtonReturn, let self else { return }
             let rename: ParamRename
-            do { rename = try CastMemberDocument.rename(old, to: field.stringValue, in: url, library: Settings().libraryFolder.map(Library.init)) }
+            do { rename = try CastMemberDocument.rename(old, to: field.stringValue, in: url) }
             catch {
                 self.notice = .failure("\(error)")
                 self.changed()
@@ -713,8 +716,8 @@ final class Document: NSDocument {
     /// transcript takes what comes back as it arrives; `update` is told each time it changes. However it ends, the file
     /// it left is read and the prompt is one undo step. A script or a take attached to it makes the scene's narration
     /// first, as an undo step of its own; with nothing typed, that is all the prompt does, and the model is not asked.
-    /// A picture attached goes with what was typed as a reference; one sent with nothing typed, or the file Make
-    /// Treatment from Reference… chose, is read and sent as the treatment's prepared prompt (`Treatment.referring`).
+    /// A picture attached goes with what was typed as a reference (`Treatment.referring`); files sent with nothing
+    /// typed, and a document or a video with words, go to `importing` instead, which the window decides.
     /// `sent` is the text the request carries in the prompt's place, a kept mention written as the lines it names; the
     /// prompt itself is what the transcript keeps.
     func send(_ prompt: String, sent: String? = nil, attachments: [Attachment] = [], context: PromptContext, update: @escaping () -> Void) {
@@ -725,18 +728,16 @@ final class Document: NSDocument {
         if Narrating.narrates(attachments) {
             narrate(attachments, at: url) { [weak self] made in
                 guard let self else { return }
-                if made, !prompt.isEmpty || referring != .none { return self.refer(referring, prompt, sent: sent, at: url, context: context, update: update) }
-                self.endTurn(made ? .finished : .failed(self.notice?.text ?? "The narration was not set."), at: url, update: update)
+                if made != nil, !prompt.isEmpty { return self.refer(referring, prompt, sent: sent, at: url, context: context, update: update) }
+                self.endTurn(made != nil ? .finished : .failed(self.notice?.text ?? "The narration was not set."), at: url, update: update)
             }
             return update()
         }
         refer(referring, prompt, sent: sent, at: url, context: context, update: update)
     }
 
-    /// The prompt asked with its references: none, the pictures read and sent with what was typed, or a treatment's
-    /// reference read off the main thread, each line of the reading the running turn's text, and its prepared prompt
-    /// asked with the strips. Stop cancels the reading before anything is asked; a reference that cannot be read
-    /// ends the turn saying why.
+    /// The prompt asked with its references: none, or the pictures read and sent with what was typed. A picture that
+    /// cannot be read ends the turn saying why.
     private func refer(_ referring: Treatment.Referring, _ prompt: String, sent: String?, at url: URL, context given: PromptContext, update: @escaping () -> Void) {
         var context = given
         switch referring {
@@ -747,39 +748,73 @@ final class Document: NSDocument {
                 return endTurn(.failed("\(error)"), at: url, update: update)
             }
             ask(prompt, sent: sent, at: url, context: context, update: update)
-        case .treatment(let reference, let pictures):
-            prompting = Task { [weak self] in
-                let status: ReferenceReading.Status = { [weak self] line in
-                    DispatchQueue.main.async {
-                        guard let self, self.prompting != nil else { return }
-                        self.transcript.apply(.text(line.prefix(1).uppercased() + line.dropFirst() + "…\n\n"))
-                        update()
-                    }
-                }
-                let result: Result<Treatment.Prepared, Error>
-                do {
-                    let prepared = try await Treatment.prepare(reference, scene: url, status: status)
-                    let extra = try pictures.map(Treatment.picture)
-                    result = .success(Treatment.Prepared(prompt: prepared.prompt, references: prepared.references + extra))
-                } catch {
-                    result = .failure(error)
-                }
-                let cancelled = Task.isCancelled
+        }
+    }
+
+    /// Where the movie stands when an import is asked: its development, its script's text and the cast its script's
+    /// comments fix.
+    typealias Standing = (development: Development, script: String?, annotations: CastForScript.Annotations)
+
+    /// Import…, What Next?, a drop, a paste or the strip: one turn, the transcript showing what was typed or what is
+    /// imported. A script or a take lands first as the narration, one undo step needing no connection; where
+    /// `propose` is false the turn ends there. Otherwise the pictures, documents and videos in `files` are read off
+    /// the main thread, each line of the reading the running turn's text, and Stop cancels the reading before
+    /// anything is asked; then `standing` is read, now, so a narration just landed is in it, and the Import prompt is
+    /// asked, the strips going with it as pictures. Nothing is written for `files` before the user chooses.
+    func importing(_ files: [(url: URL, kind: Importing.Kind)], narration: [Attachment], typed: String, propose: Bool, context given: PromptContext,
+                   standing: @escaping () -> Standing, update: @escaping () -> Void) {
+        guard prompting == nil, let url = sceneURL else { return }
+        let said = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let names = (narration.map(\.url) + files.map(\.url)).map(\.lastPathComponent)
+        transcript.begin(said.isEmpty ? Importing.shown(names: names) : typed, attachments: narration + files.map { Treatment.attachment(for: $0.url) })
+        promptUpdate = update
+        guard !narration.isEmpty else {
+            if propose { readImport(files, landed: nil, typed: said, at: url, context: given, standing: standing, update: update) } else { endTurn(.finished, at: url, update: update) }
+            return
+        }
+        narrate(narration, at: url) { [weak self] change in
+            guard let self else { return }
+            guard let change else { return self.endTurn(.failed(self.notice?.text ?? "The narration was not set."), at: url, update: update) }
+            guard propose else { return self.endTurn(.finished, at: url, update: update) }
+            let landed = Importing.Landed(change, name: narration[0].url.lastPathComponent)
+            self.readImport(files, landed: landed, typed: said, at: url, context: given, standing: standing, update: update)
+        }
+        update()
+    }
+
+    /// The import's files read, then its prompt asked through the chosen connection, which names its own tool.
+    private func readImport(_ files: [(url: URL, kind: Importing.Kind)], landed: Importing.Landed?, typed: String, at url: URL,
+                            context given: PromptContext, standing: @escaping () -> Standing, update: @escaping () -> Void) {
+        prompting = Task { [weak self] in
+            let status: ReferenceReading.Status = { [weak self] line in
                 DispatchQueue.main.async {
-                    guard let self else { return }
-                    if cancelled { return self.endTurn(.stopped, at: url, update: update) }
-                    switch result {
-                    case .success(let prepared):
-                        var context = given
-                        context.references = prepared.references
-                        self.ask(Treatment.typed(prepared.prompt, with: sent ?? prompt), at: url, context: context, update: update)
-                    case .failure(let error):
-                        self.endTurn(.failed("The treatment was not asked for: \(error)"), at: url, update: update)
-                    }
+                    guard let self, self.prompting != nil else { return }
+                    self.transcript.apply(.text(line.prefix(1).uppercased() + line.dropFirst() + "…\n\n"))
+                    update()
                 }
             }
-            update()
+            let result: Result<[Importing.Read], Error>
+            do { result = .success(try await Importing.prepare(files: files, scene: url, status: status)) } catch { result = .failure(error) }
+            let cancelled = Task.isCancelled
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if cancelled { return self.endTurn(.stopped, at: url, update: update) }
+                switch result {
+                case .success(let reads):
+                    let now = standing()
+                    var context = given
+                    context.references = reads.flatMap(\.references)
+                    context.imported = files.map(\.url)
+                    let tool = Settings().connection == .anthropicAPI ? Proposal.tool : Proposal.questionTool
+                    let prompt = Importing.prompt(files: reads, landed: landed, development: now.development, script: now.script,
+                                                  annotations: now.annotations, typed: typed, scene: url, tool: tool)
+                    self.ask(typed, sent: prompt, at: url, context: context, update: update)
+                case .failure(let error):
+                    self.endTurn(.failed("The import was not asked: \(error)"), at: url, update: update)
+                }
+            }
         }
+        update()
     }
 
     /// The turn running ended without the model: what a prompt of attachments alone, or one whose narration failed,
@@ -795,6 +830,7 @@ final class Document: NSDocument {
     /// The prompt put to the model through the chosen connection, in the turn already begun.
     private func ask(_ prompt: String, sent: String? = nil, at url: URL, context: PromptContext, update: @escaping () -> Void) {
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
+        imported = context.imported
         guard let connection else {
             return endTurn(.failed("No AI connection is chosen."), at: url, update: update)
         }
@@ -843,14 +879,14 @@ final class Document: NSDocument {
     // MARK: narration
 
     /// The narration the attachments make worked out off the main thread, the take heard where there is one, then
-    /// written as one undo step, its report added to the reply; `done` is told whether it was made. While the take is
+    /// written as one undo step, its report added to the reply; `done` is told the change, or nil where none was made. While the take is
     /// heard, each line the recognizer says of what it is doing is the running turn's text. Stop cancels it
     /// before anything is written. A scene that does not read is narrated from its file as it stands, since a beat
     /// that quotes a narration the scene does not have yet is the very thing a narration mends.
-    private func narrate(_ attachments: [Attachment], at url: URL, done: @escaping (Bool) -> Void) {
+    private func narrate(_ attachments: [Attachment], at url: URL, done: @escaping (NarrationChange?) -> Void) {
         guard let text = failure == nil ? scene?.file?.text : try? String(contentsOf: url, encoding: .utf8) else {
             notice = .failure("The narration was not set: the movie file could not be read.")
-            return done(false)
+            return done(nil)
         }
         prompting = Task { [weak self] in
             let result: Result<NarrationChange, Error>
@@ -873,13 +909,13 @@ final class Document: NSDocument {
                 }
                 switch result {
                 case .success(let change):
-                    guard self.narrate(change, forward: true) else { return done(false) }
+                    guard self.narrate(change, forward: true) else { return done(nil) }
                     self.recordNarration(change, forward: true)
                     self.transcript.apply(.text(NarrationReport.text(change) + "\n\n"))
-                    done(true)
+                    done(change)
                 case .failure(let error):
                     self.notice = .failure("The narration was not set: \(error)")
-                    done(false)
+                    done(nil)
                 }
             }
         }
@@ -1084,6 +1120,18 @@ final class Document: NSDocument {
         let known = turn.blocks.contains { block in
             if case .tool(let call) = block.kind { return call.id == tool } else { return false }
         }
+        // The question tool is the assistant proposing choices: they are drawn under the call and it is answered at
+        // once, so nothing waits and the turn ends with the choices standing.
+        if request.tool == Proposal.questionTool {
+            guard let proposal = Proposal.read(question: request.inputObject, files: imported) else { return .deny(Proposal.unreadable) }
+            if !known {
+                transcript.apply(.toolStarted(id: tool, name: request.tool))
+                transcript.apply(.toolInput(id: tool, input: request.input, target: proposal.question))
+            }
+            transcript.apply(.toolAsked(id: tool, proposal.ask))
+            promptUpdate?()
+            return .answered(Proposal.answers(question: request.inputObject))
+        }
         if !known {
             transcript.apply(.toolStarted(id: tool, name: request.tool))
             transcript.apply(.toolInput(id: tool, input: request.input, target: PermissionAsking.detail(request)))
@@ -1099,7 +1147,7 @@ final class Document: NSDocument {
     /// The user's answer to the ask on a tool call: the request is answered, and Always Allow for This Scene keeps
     /// the call's exact rules with the scene's settings, so the scene's next prompts run it without asking.
     func choose(_ choice: String, for tool: String) {
-        guard let waiting = asking.removeValue(forKey: tool) else { return }
+        guard let waiting = asking.removeValue(forKey: tool) else { return chooseProposed(choice, for: tool) }
         let (answer, rules) = PermissionAsking.answer(waiting.request, choice: choice)
         if !rules.isEmpty {
             rules.forEach { sceneAI.allow($0) }
@@ -1109,6 +1157,21 @@ final class Document: NSDocument {
         transcript.apply(.toolAsked(id: tool, nil))
         promptUpdate?()
         waiting.answered.resume(returning: answer)
+    }
+
+    /// A press of a choice the assistant proposed under the last reply: the proposal is read again from the call's
+    /// input with the files the request held, or from the kept ask alone where the input no longer reads, and handed
+    /// to the window with the choice.
+    private func chooseProposed(_ choice: String, for tool: String) {
+        guard let turn = transcript.turns.last else { return }
+        for block in turn.blocks {
+            guard case .tool(let call) = block.kind, call.id == tool, let ask = call.ask, ask.kind == .choices else { continue }
+            let input = (try? JSONSerialization.jsonObject(with: Data(call.input.utf8))) as? [String: Any] ?? [:]
+            let read = call.name == Proposal.questionTool ? Proposal.read(question: input, files: imported) : Proposal.read(tool: input, files: imported)
+            guard let proposal = read ?? Proposal(ask: ask), let picked = proposal.choice(choice) else { return }
+            onProposal?(choice, picked, proposal)
+            return
+        }
     }
 
     /// Every request still waiting is denied with `message`, and asked no longer.
@@ -1185,70 +1248,6 @@ final class Document: NSDocument {
         changed()
     }
 
-    /// Gives the scene its cells' rects and its capture: the chosen `.bind.json` is copied beside the scene as
-    /// `<scene>.bind.json`, where every drawing of it reads them, asking first over bindings there that differ.
-    @objc func chooseBindings(_ sender: Any?) {
-        guard let url = sceneURL else { return }
-        let panel = NSOpenPanel()
-        panel.message = "Choose the bindings (.bind.json) this movie's cells and capture come from."
-        panel.prompt = "Choose"
-        panel.allowedContentTypes = [.json]
-        panel.directoryURL = url.deletingLastPathComponent()
-        let window = windowControllers.first?.window
-        let finish = { [weak self] (response: NSApplication.ModalResponse) in
-            guard response == .OK, let file = panel.url else { return }
-            switch SceneBindings.choosing(file, for: url) {
-            case .same:
-                return
-            case .place:
-                self?.placeBindings(file, for: url)
-            case .replace:
-                let beside = SceneBindings.file(for: url).lastPathComponent
-                self?.confirm("Replace “\(beside)”?", "The movie has bindings beside it already, and they differ from “\(file.lastPathComponent)”.",
-                              button: "Replace", in: window) { self?.placeBindings(file, for: url) }
-            }
-        }
-        if let window { panel.beginSheetModal(for: window, completionHandler: finish) } else { finish(panel.runModal()) }
-    }
-
-    /// Deletes the scene's `<scene>.bind.json`, after asking, so its cells draw as stand-in rects.
-    @objc func removeBindings(_ sender: Any?) {
-        guard let url = sceneURL else { return }
-        let beside = SceneBindings.file(for: url).lastPathComponent
-        confirm("Delete “\(beside)”?", "The movie's cells and capture come from this file beside it. Without it they draw as stand-in rects, and an export that needs them fails.",
-                button: "Delete", in: windowControllers.first?.window) { [weak self] in
-            do { try SceneBindings.remove(for: url) } catch { self?.presentError(error) }
-            self?.reload()
-        }
-    }
-
-    /// A scene's bindings put in place beside it, and the scene drawn with them.
-    private func placeBindings(_ file: URL, for url: URL) {
-        do { try SceneBindings.place(file, for: url) } catch { presentError(error) }
-        reload()
-    }
-
-    /// An older Liven remembered this scene's bindings in its defaults; offered once to copy them beside the scene,
-    /// where they are found now. The memory is gone whatever is answered.
-    private func offerRememberedBindings() {
-        guard castMember == nil, let url = sceneURL, let old = Settings().takeRememberedBindings(for: url) else { return }
-        let beside = SceneBindings.file(for: url).lastPathComponent
-        confirm("Copy this movie's bindings beside it?",
-                "This movie was opened with “\(old.lastPathComponent)” before. A movie's bindings are now the file “\(beside)” beside it, which Export Folder… and liven export read too. This is asked only once.",
-                button: "Copy", cancel: "Don't Copy", in: windowControllers.first?.window) { [weak self] in self?.placeBindings(old, for: url) }
-    }
-
-    /// A question with one button that does `then`, as a sheet on `window` where there is one.
-    private func confirm(_ message: String, _ detail: String, button: String, cancel: String = "Cancel", in window: NSWindow?, then: @escaping () -> Void) {
-        let alert = NSAlert()
-        alert.messageText = message
-        alert.informativeText = detail
-        alert.addButton(withTitle: button)
-        alert.addButton(withTitle: cancel)
-        let done = { (response: NSApplication.ModalResponse) in if response == .alertFirstButtonReturn { then() } }
-        if let window { alert.beginSheetModal(for: window, completionHandler: done) } else { done(alert.runModal()) }
-    }
-
     // MARK: an old file's upgrade
 
     /// Offers the pending upgrade as a sheet: what was renamed, and Save, Save As… or Close. Nothing is offered
@@ -1307,7 +1306,7 @@ final class Document: NSDocument {
     /// names and shown in this window's place. The old file is untouched. Canceling the panel offers the sheet again.
     private func saveUpgradeAs() {
         guard pendingUpgrade != nil, let url = sceneURL else { return }
-        let offered = TemplateCopy.saveAsExtensions(of: url)
+        let offered = SaveAsCopy.saveAsExtensions(of: url)
         let panel = NSSavePanel()
         panel.title = "Save As"
         panel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "." + offered[0]
@@ -1316,7 +1315,7 @@ final class Document: NSDocument {
         let finish = { [weak self] (response: NSApplication.ModalResponse) in
             guard let self else { return }
             guard response == .OK, let named = panel.url else { return self.offerUpgrade() }
-            let to = TemplateCopy.saveAsTarget(named, from: url)
+            let to = SaveAsCopy.saveAsTarget(named, from: url)
             guard to.standardizedFileURL != url.standardizedFileURL else { return self.saveUpgrade() }
             do {
                 // The save panel has already asked about the scene file it named.
@@ -1352,7 +1351,7 @@ final class Document: NSDocument {
         guard let url = sceneURL, !isCastMember, failure == nil, pendingUpgrade == nil else { return }
         // An untitled scene is saved where the panel says and stays in this window, as Save does.
         if isDraft { return save(sender) }
-        let offered = TemplateCopy.saveAsExtensions(of: url)
+        let offered = SaveAsCopy.saveAsExtensions(of: url)
         let panel = NSSavePanel()
         panel.title = "Save As"
         panel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "." + offered[0]
@@ -1360,10 +1359,10 @@ final class Document: NSDocument {
         panel.allowedContentTypes = offered.map(UTType.scene)
         let finish = { [weak self] (response: NSApplication.ModalResponse) in
             guard response == .OK, let self, let named = panel.url else { return }
-            let to = TemplateCopy.saveAsTarget(named, from: url)
+            let to = SaveAsCopy.saveAsTarget(named, from: url)
             guard to.standardizedFileURL != url.standardizedFileURL else { return }
             do {
-                let copy = try TemplateCopy.saveAs(url, to: to, styles: self.options.styles)
+                let copy = try SaveAsCopy.saveAs(url, to: to, styles: self.options.styles)
                 // The save panel has already asked about the scene file it named.
                 let differing = copy.differing.filter { $0.standardizedFileURL != named.standardizedFileURL }
                 guard Asking.replace("Replace what is beside the new movie?", differing) else { return }
@@ -1421,12 +1420,11 @@ final class Document: NSDocument {
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         // Save is for an untitled scene alone: every other is saved as it is edited.
         if item.action == #selector(save(_:)) { return isDraft && failure == nil && prompting == nil }
-        // A cast member has no bindings and no size of its own: both are the scene's it is drawn in.
-        if isCastMember, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
+        // A cast member has no size of its own: it is the scene's it is drawn in.
+        if isCastMember, item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
         // Not while a prompt runs: the copy would catch the scene part way through its edit, and the run would go on
         // changing the file this window is about to leave.
         if item.action == #selector(saveSceneAs(_:)) { return failure == nil && prompting == nil && pendingUpgrade == nil }
-        if item.action == #selector(removeBindings(_:)) { return sceneURL.map(SceneBindings.present(for:)) ?? false }
         // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
         if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }
         return super.validateMenuItem(item)
@@ -1467,8 +1465,8 @@ final class Document: NSDocument {
     /// The untitled scene's Save panel offers what Save As… offers: `.liven`, or `.toml` typed.
     override func prepareSavePanel(_ savePanel: NSSavePanel) -> Bool {
         guard let url = sceneURL else { return true }
-        savePanel.allowedContentTypes = TemplateCopy.saveAsExtensions(of: url).map(UTType.scene)
-        savePanel.nameFieldStringValue = displayName + "." + TemplateCopy.saveAsExtensions(of: url)[0]
+        savePanel.allowedContentTypes = SaveAsCopy.saveAsExtensions(of: url).map(UTType.scene)
+        savePanel.nameFieldStringValue = displayName + "." + SaveAsCopy.saveAsExtensions(of: url)[0]
         return true
     }
 
@@ -1479,9 +1477,9 @@ final class Document: NSDocument {
                        completionHandler: @escaping (Error?) -> Void) {
         commitScripts()
         guard let from = draftURL else { return completionHandler(LivenError("Liven writes a movie through its edits, not through Save")) }
-        let to = TemplateCopy.saveAsTarget(url, from: from)
+        let to = SaveAsCopy.saveAsTarget(url, from: from)
         do {
-            let copy = try TemplateCopy.saveAs(from, to: to, styles: options.styles)
+            let copy = try SaveAsCopy.saveAs(from, to: to, styles: options.styles)
             // The save panel has already asked about the scene file it named.
             let differing = copy.differing.filter { $0.standardizedFileURL != url.standardizedFileURL }
             guard Asking.replace("Replace what is beside the new movie?", differing) else {

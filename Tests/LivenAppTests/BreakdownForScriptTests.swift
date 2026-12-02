@@ -43,7 +43,7 @@ final class BreakdownForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("each with its `kind`, a `note` saying what it shows and, after the first, a `cue`"))
         XCTAssertTrue(told.contains("Draw nothing: write no `[[shot.<name>.shape]]`"))
         XCTAssertTrue(told.contains("answer with one line a shot, its name, its kind and its note, and stop."))
-        XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots."))
+        XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots.\n\n" + Rungs.chain), "the script comes last, and the chain to the next rung after it")
         XCTAssertFalse(told.contains("own line"))
         // A voice-over has no camera, and the video's own line goes with the prompt where there is one.
         let voiced = BreakdownForScript.prompt(script: script, shoot: .voiceOver, about: " Mostly numbers. ")
@@ -83,7 +83,7 @@ final class BreakdownForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("Keep every shot as it stands, its name, kind, note and cue unchanged"))
         XCTAssertFalse(told.contains("Propose again for"))
         XCTAssertTrue(told.contains("Draw nothing"))
-        XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots."))
+        XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots.\n\n" + Rungs.chain), "the script comes last, and the chain to the next rung after it")
     }
 
     /// With shots selected the prompt asks for their stretch alone, naming only those, in the shots' order.
@@ -108,7 +108,10 @@ final class BreakdownForScriptTests: XCTestCase {
         let noted = rows.filter { !$0.note.isEmpty }
         XCTAssertFalse(noted.isEmpty)
         let told = CastForScript.prompt(script, shots: rows)
-        XCTAssertTrue(told.hasPrefix(plain + "\n\nThe shots' notes:\n\n"))
+        let chained = "\n\n" + Rungs.chain
+        XCTAssertTrue(plain.hasSuffix(chained))
+        XCTAssertTrue(told.hasPrefix(String(plain.dropLast(chained.count)) + "\n\nThe shots' notes:\n\n"), "the notes follow the script")
+        XCTAssertTrue(told.hasSuffix(chained), "and the chain to the next rung follows the notes")
         XCTAssertTrue(told.contains("List what the notes name as you list what the script names."))
         for row in noted { XCTAssertTrue(told.contains("- `\(row.name)` (\(row.kind.rawValue)): \(row.note)"), row.name) }
         XCTAssertEqual(told.components(separatedBy: "\n- `").count - 1, noted.count)

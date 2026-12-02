@@ -407,7 +407,7 @@ swift run liven take Examples/chirp.toml badge --library ~/Liven
 ```
 
 `liven shots <video | image> --out <dir>` reads a reference as the app's
-Make Treatment from Reference… reads it ("The app"), with no model, and
+Import… reads one ("The app"), with no model, and
 writes what it read into a folder: each shot's strip as `shot-<n>.png`, a
 labeled grid of its frames; `shots.json`, with the reference's kind and
 size, a video's length and cut times, and each shot's strip with a video's
@@ -4176,7 +4176,7 @@ A movie's data is handed to it the same way, as `<movie>.data.json` beside it or
 
 ## A movie's file
 
-A movie's own extension is `.liven`. Its text is TOML, exactly as a `.toml` movie's is: the extension gives the Finder a type it opens in Liven and tells apart from any other TOML file, and leaves room to change later without changing what a movie is called. A `.toml` movie reads, edits and exports as it always has and is never renamed behind anyone's back, and a `.json` movie is the engine's other reader. Only movies take the extension: styles and cast members stay `.toml`, since each is found by its bare name in `styles/` and `props/`, and bindings stay `<movie>.bind.json`. Templates are movies, so one saved now is a `.liven`, and a `.toml` template still lists. Every place that picks movies by extension (`SceneFiles` in the engine) takes all three.
+A movie's own extension is `.liven`. Its text is TOML, exactly as a `.toml` movie's is: the extension gives the Finder a type it opens in Liven and tells apart from any other TOML file, and leaves room to change later without changing what a movie is called. A `.toml` movie reads, edits and exports as it always has and is never renamed behind anyone's back, and a `.json` movie is the engine's other reader. Only movies take the extension: styles and cast members stay `.toml`, since each is found by its bare name in `styles/` and `props/`, and bindings stay `<movie>.bind.json`. Every place that picks movies by extension (`SceneFiles` in the engine) takes all three.
 
 TOML stays the syntax on its merits. Notes are comments, and JSON has none, so a note written by hand would need a field and lose its place; `[[shape]]` reads as a list of things and diffs line by line; people and models write it well; and `SceneFile`'s lossless editing, every posted Short and `vids` stand on it. JSON5 and JSONC have no reader in Apple's frameworks and would be a second parser of the package's own for less, and YAML's meaningful indentation and implicit types are a hazard in a file a model writes.
 
@@ -4193,8 +4193,8 @@ over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
 `Tests/LivenAppTests/`.
 
 Down the window's left, the full height, is the sidebar: the assistant,
-where a sentence goes to an AI that writes the movie, and the library, one
-folder of styles, cast members and templates, its second tab. The app exports a
+where a sentence goes to an AI that writes the movie, and the Cast, its
+second tab. The app exports a
 movie, or every movie of a folder, as a video in three formats, as frames
 or as stills.
 
@@ -4203,6 +4203,11 @@ or as stills.
 open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json movie from the Finder
 ```
 
+- **The File menu.** New, New Cast Member…, Open…, Open Recent, Close,
+  Save…, Save As…, Import… and Export, a submenu. What is made from a
+  movie's script is reached where it is used: Make Cast for Script… from
+  the Cast's head and Make Breakdown for Script… from the Breakdown tab.
+  The library is chosen in Settings ▸ General.
 - **A new movie.** File, "New" (⌘N) opens an untitled movie at once, asking
   nothing: a `.liven` file holding `size` and `fps` on an empty Stage, the
   size and rate Settings' New movies give, Vertical HD at 30 fps until they
@@ -4216,8 +4221,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   where it keeps an application's windows, an untitled movie is not asked
   about and opens again, untitled, at the next launch, as it does after a
   crash; where it closes them, each is asked about. It writes `[style] name` too, the look Settings'
-  New movies names, `neomod` until that is changed; a template that names no
-  style is copied with `tug` written, so it keeps the look it was made in.
+  New movies names, `neomod` until that is changed.
   Format, "Stage Size…" sets `size` on an open movie, from the standard
   video sizes (4K UHD, HD, 720p, their vertical forms and square), each with
   its half width beside it, so two half-width movies stand side by side in
@@ -4436,7 +4440,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     `chart.data.json`) or `handed in`. The window watches the
     `<movie>.data.json` beside the movie whether or not it is there yet, and
     every file `[data]` names, so the movie reloads when its data changes.
-    New from Template… and Save As… carry the files `[data]` names and the
+    Save As… carries the files `[data]` names and the
     `.data.json` beside the movie, renamed to the copy's own.
   - *Markers:* every movie's window has it, a cast member's never. One row a
     marker the Score draws, earliest first, two at one time in the file's
@@ -4884,10 +4888,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   nothing typed, it sets the narration and asks nothing. A second take or
   script takes the place of the first, and the older file is left in the
   folder. A picture is a reference, never the narration: sent with nothing
-  typed, it makes a treatment, as Make Treatment from Reference… does; sent
-  with words, it goes with them as a picture read for its story and never
-  its look. A video on the prompt is always a take; a video is read as a
-  reference only through the menu.
+  typed, it is imported ("Import" below); sent with words, it goes with
+  them as a picture read for its story and never its look. A video on the
+  prompt is imported, with what was typed as the user's own words, and is
+  made the narration only when that choice is pressed; a recording with
+  no picture is a take.
 - **The narration block.** Under the prompt that sent it, a script or a
   take shows the movie's narration as the words file stands now, never a
   copy: a line with the take's name and length, or the script's and that
@@ -4923,9 +4928,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   when one changes, at the time it was showing, playing if it was. A change
   that does not read keeps the last picture under a red bar with the engine's
   message and line; the bar goes when the file reads again.
-- **The library.** File, "Choose Library Folder…" sets the one library
+- **The library.** Settings ▸ General's Library row, Choose…, sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
-  `props/`, `pictures/`, `templates/`, and the `moves/`, `behaviors/` and
+  `props/`, `pictures/`, `fonts/`, and the `moves/`, `behaviors/` and
   `bingo/` movies find their named moves, behaviors and shared Bingo in. Its `props/` and `pictures/` are
   the Cast's External Cast members, which every movie sees, each picture with its
   note beside it as a movie's are. Its `styles/` is the styles folder, where every
@@ -4993,9 +4998,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   points a member shows its name alone, without its note. The panel keeps
   nothing of its own: it shows what the folders hold and reads them again
   when a file is added, removed or changed. A part with no member shows its
-  head alone, and with no library chosen the External Cast is left out (File ▸
-  Choose Library Folder… chooses one). Styles and templates are not cast:
-  the Style pop-up and File's template items are where they are used.
+  head alone, and with no library chosen the External Cast is left out
+  (Settings ▸ General chooses one). Styles are not cast: the Style pop-up
+  is where one is chosen.
 - **Finding a member.** At the panel's head are a search box and a
   control of two segments. The control arranges each part's members "By
   Name", one run in alphabetical order, or "By Category", under a head for
@@ -5069,52 +5074,66 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   bar says so when the two differ. A double-click on a picture and "Insert
   in Movie" put one at the center of the frame. Undo takes the shape out
   and leaves the copy.
-- **Importing a drawing.** File, "Import SVG…" (⌥⇧⌘I), or an SVG file
-  dragged from the Finder onto the Stage, converts the drawing into paths
-  and brings them into the movie as one group named after the file, its
-  origin, the drawing's center, where it was dropped or at the center of the
-  frame. Each shape is `in` the group, at its place in the drawing, and a
-  clipping outline's `id` is named after the group, so nothing meets a name
-  the movie has. It is one edit, selected, with `end` written by Insert's
-  rule, and the bar says how many shapes it wrote and what it could not
-  carry. Each shape is then an ordinary `path`: double-click it, which goes
-  into the group and selects it, and press Return to edit its points.
-- **A diagram from Tug.** Insert, "Diagram from Tug…", hidden in a cast
-  member's window, asks for a Tug transcript saved as markdown and places
-  one of its figures as a `[[diagram]]` ("A figure from a Tug transcript",
-  under "Diagrams"), read with no Tug code, tool or checkout. The figure
-  stands at the center of the space a new thing goes into, the frame or, in
-  a breakdown, the shot under the playhead (a split's half), sized to that
-  space less 60 px on every side, and its `id` is made from its title and
-  kept apart from every name the movie has. It is one edit, selected. A
-  file of several drawable figures asks which by title; a figure Liven does
-  not draw yet, `flow`, `sequence`, `stack` or `tree`, is never offered,
-  and the bar names it. A file with no figure to draw inserts nothing and
-  says why.
+- **Import.** File, "Import…" (⌥⇧⌘I), is how a file comes into a movie
+  from outside it. Its panel says "Choose what to import: a script, a
+  take, a picture, a video, a Tug transcript, an SVG drawing or a font."
+  and takes several files at once. The same import is reached by dropping
+  files from the Finder on the window, by pasting files, and by the strip
+  under the prompt: a picture, a video or a Tug transcript there sent with
+  nothing typed is imported, and a Tug transcript or a video sent with
+  words is imported with the words as what was asked. A drop or a paste
+  that names a cast member, a style, a movie's own picture or a `.toml`
+  or `.liven` places it as before; everything else is imported together.
+  Liven sorts each file by what it is, and some land at once, by rule,
+  asking nothing: a font is copied into `fonts/` beside the movie; an SVG
+  drawing is converted by `liven import`'s rule into a cast member in
+  `props/` beside the movie, and the bar says "Added `<name>` to the
+  Internal Cast. Drag it onto the Stage to use it." and what it could not
+  carry; a script or a take becomes the movie's narration, as one sent on
+  the prompt does. A movie or a cast member's file is refused ("is a Liven
+  file, and is opened or dragged from the Cast, not imported."), as is a
+  file Liven does not import.
+  A picture, a video and a Tug transcript saved as markdown with a
+  `tugdiagram` figure are read with no model: a video cut into shots where
+  its picture changes, each shot a strip of up to eight frames, its sound
+  heard for its words and their speaking rate, and a video past three
+  minutes refused; a transcript read as its headings, paragraphs and
+  figures in order, each `states` or `layers` figure written as a
+  `[[diagram]]` ("A figure from a Tug transcript", under "Diagrams") in the
+  movie's frame. Then the assistant is asked, once, in the movie's own
+  conversation, with what it read, where the movie stands (its treatment,
+  script, words, shots, sprites and what its script's cast comments say
+  the cast lacks) and the line a movie is made along: a treatment of the
+  reference's story, never its art, a script, a breakdown where the movie
+  is a video, the cast, and the movie. It writes nothing yet: it proposes
+  two to four choices, shown under its reply as buttons, the likely one
+  first, each saying what it would write. A press sends that choice as the
+  next prompt, and typing instead answers just as well. A choice that
+  makes a video the narration, or a picture a member of the cast, is
+  carried out by Liven itself when pressed, as a script dropped on the
+  prompt is. The choices of the last reply stay pressable after the turn
+  ends, and a new prompt retires them; while a request runs, a press waits
+  ("A choice waits until the request running now has ended."), and so does
+  an import ("Import waits until the request running now has ended."). The
+  turn's prompt in the transcript reads "Import `<names>`", with the files
+  as its tiles. With no AI connection set up the files that land by rule
+  still land and the bar says "No AI connection is set up, so Liven cannot
+  propose what to do with `<names>`. Set one up in Settings ▸ AI." Each
+  rung of the line, once done, ends the same way, proposing what comes
+  next from the movie as it then stands, so a movie is made a step and a
+  choice at a time.
+- **What Next?** Edit, "What Next?", and the sparkles button beside the
+  prompt's paperclip, ask the same question with no file: the assistant
+  reads where the movie stands and proposes what comes next, as choices.
+  An untitled movie with nothing in its conversation shows, centered over
+  the transcript, "Drop a script, a take, a picture or a video on the
+  window, or type what you want." with What Next? under it; it goes once
+  a turn starts or the movie is saved. With no connection the button is
+  hidden, and the menu item says so in the bar.
 - **Using a style.** Drag a style's `.toml` from
   the Finder onto the window: it writes `style.name`, the edit the Style
   pop-up makes, and leaves the movie's own `[style]` overrides. A style in
   the styles folder is named by its bare name, any other by its path.
-- **Templates.** A template is an ordinary movie in the library's
-  `templates/`. File, "New from Template…" (⇧⌘N), asks which template,
-  copies it into an untitled movie, saved as New's is, with
-  the cast members it uses and their pictures in `props/` beside it and the
-  pictures the template itself names, and opens it. File, "Save as
-  Template…" copies the open movie into `templates/` under a name, its
-  cast members into the library's `props/`, and a style the library does not hold
-  into its `styles/`, asking before replacing anything that differs. A
-  template in the library draws from the library alone, and a movie made
-  from one draws from its own folder and the styles it names. A template is
-  not dropped into an open movie, which would be a merge of two movies: the
-  bar says so and points at New from Template…. Any other movie dropped on
-  a window is refused the same way.
-  A template carries its bindings both ways: Save as Template copies
-  `<movie>.bind.json` to `templates/<name>.bind.json`, and New from Template
-  copies the template's to the new movie's name, so a template whose cells
-  are bound makes a movie that draws its real rects. Its data and its
-  narration, the words file and the take and the script `[narration]` names, travel the same way. A template is saved as
-  a `.liven` (a `.json` one stays `.json`), and a movie made from one is a
-  `.liven`.
 - **Save Selection as Cast Member.** Modify, "Save Selection as Cast Member…" asks for a
   name, writes what is selected as `props/<name>.toml` beside the movie,
   and, as one edit, takes the selection out and leaves one sprite of the cast member
@@ -5214,8 +5233,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   comment beside it, to be drawn over by hand or through its assistant. A
   name that is no file's name, or one a cast member there already has, is refused
   in the sheet with the reason, and the name is asked for again.
-- **Make Cast for Script.** File, "Make Cast for Script…", or the page at
-  the head of "Internal Cast" in the panel, sends one prepared prompt in the
+- **Make Cast for Script.** The page at the head of "Internal Cast" in
+  the Cast panel sends one prepared prompt in the
   movie's own conversation. The script is the one `[narration].script`
   names, else the lines of the words file beside the movie; with neither,
   a text file is chosen in an open panel and read as a script attached to
@@ -5261,22 +5280,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and not cast, or one name given two notes or two `as` members. Every
   problem is said at once, each with its line. A script with no annotation
   sends the prompt as it always was.
-- **Make Treatment from Reference.** File, "Make Treatment from
-  Reference…", beside Make Cast for Script… and hidden where it is, asks
-  for an image, a video or a Tug transcript saved as markdown and reads it
-  with no model, the reading's lines
-  in the turn as it goes: a video is cut into shots where its picture
-  changes, each shot drawn as a strip of up to eight frames with each
-  frame's time under it, and its sound heard for its words and the rate
-  they are spoken at, as a take is heard; an image is one shot. A video
-  longer than three minutes is refused with the reason, and stopping the
-  turn stops the reading. It then sends one prepared prompt in the movie's
-  own conversation, with each shot's strip as a picture: the reference's
-  shots with their spans and spoken words, and the ask for a treatment,
-  the reference's story told shot by shot, a logline and for each shot its
-  roles, action, words, point and casting against the cast's three parts,
-  taking the narrative and never the art (no color, palette, layout,
-  framing or likeness). The assistant writes it to `<movie>.treatment.md`
+- **A treatment from a reference.** An Import of a picture, a video or a
+  Tug transcript proposes a treatment first where the movie has none.
+  Chosen, the assistant is sent each shot's strip as a picture, the
+  reference's shots with their spans and spoken words, and writes the
+  treatment, the reference's story told shot by shot, a logline and for
+  each shot its roles, action, words, point and casting against the cast's
+  three parts, taking the narrative and never the art (no color, palette,
+  layout, framing or likeness), to `<movie>.treatment.md`
   beside the movie and stops, changing nothing else. Confirmed, or
   confirmed with changes, it makes the movie: each member the treatment
   marks as to be made, first, one at a time, as Make Cast for Script…
@@ -5311,8 +5322,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   never sent. The script is written at the default rate. A markdown file
   on the prompt that holds a figure is a reference, tiled "Reference"; one
   that holds none is a script, as before. Sent with nothing typed or with
-  words, it makes a treatment, the words going with the prepared prompt as
-  the user's own.
+  words, it is imported, the words going with the import as the user's
+  own.
 - **The Breakdown.** The sidebar's third tab, and Window, "Breakdown",
   lists a breakdown's shots ("Breakdown: a whole video as shots"), a row a
   shot in the video's order: its number, kind, name and length, its note,
@@ -5372,7 +5383,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   channel stand at the video's times, later than the take's by each such
   shot's length.
 
-  File, "Make Breakdown for Script…", and the button in the tab, propose
+  Make Breakdown for Script…, the button in the tab, proposes
   the shots. The command finds the script as Make Cast for Script… does;
   where the movie has none it asks for a text file, which becomes the
   movie's narration, since a shot's cue quotes it. Where the movie does
@@ -5550,7 +5561,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Replace All is one change, undone as one. Return in the find field finds
   the next match, Shift-Return the previous, Return in the replace field
   replaces, Tab moves between the two, and Escape closes the bar. ⌘E is
-  also File ▸ Export Video: while the Script or the prompt has the keys it
+  also File ▸ Export ▸ Video…: while the Script or the prompt has the keys it
   finds the selection, and beeps with nothing selected; anywhere else it
   exports.
 
@@ -5643,19 +5654,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<movie>.bind.json` beside it, which the
   window watches, so a file that appears, changes or goes away redraws the
-  movie. File, "Choose Bindings…" copies the chosen file into that place,
-  asking first where bindings are there and differ; "Remove Bindings" deletes
-  it, after asking, and is offered only when there is one. A movie an older
-  Liven remembered a bindings file for in its settings, with none beside it,
-  is offered once to copy that file into place, and the memory is dropped
-  whatever is answered.
+  movie. A movie's bindings are that file and nothing else: it is put
+  there, changed or taken away in the Finder or by whatever writes it.
 - **Save As.** File, "Save As…" (⇧⌘S) copies the movie to a new name and
   place, as a `.liven` unless a `.toml` is typed, with the cast members, pictures,
   bindings, data and narration (its words file, take and script) it draws from, and opens the copy in the window's place. The
   file it came from is left as it was. A `.toml` movie opened and edited
-  stays a `.toml`.
-- **Exporting.** File, "Export Video…" (⌘E), "Export Frames…" (⇧⌘E, a
-  folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on screen) write
+  stays a `.toml`. Save As is how a movie is started from another, with
+  what it uses; a series that shares its start does so by `refer`.
+- **Exporting.** File ▸ Export holds Video…, Frames…, Frame…, Stills…,
+  Shots…, Storyboard… and Folder…, in that order. "Video…" (⌘E), "Frames…"
+  (⇧⌘E, a folder of PNGs) and "Frame…" (⌥⌘E, the frame on screen) write
   what `liven render --movie`, `liven render --frames` and `liven still`
   write for the same movie, styles and bindings. Export Video's panel has
   Format: ProRes 4444 with alpha (a `.mov`, the format until another is
@@ -5676,7 +5685,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `--no-ground`. A movie of one frame has no video and no folder of frames,
   so those two are disabled for it. Video, Frames and Stills run under a
   sheet with a bar and Cancel; a canceled export leaves nothing behind.
-- **Export Folder.** File, "Export Folder…" writes every movie of a folder
+- **Export Folder.** File ▸ Export ▸ Folder… writes every movie of a folder
   in one go, as `liven export` does. It asks for the folder of movies, then
   for the folder to write into, with Write under it: a video in each of the
   three formats, Frames, or Stills with Export Frame's Size and Background.
@@ -5696,7 +5705,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Cancel removes the file under way and keeps the movies already finished.
   It ends in a list: each file written, each file passed over with why,
   each movie that failed in the engine's words, with Show in Finder.
-- **Export Shots.** File, "Export Shots…" writes a breakdown out for an
+- **Export Shots.** File ▸ Export ▸ Shots… writes a breakdown out for an
   editor, as `liven export-shots` does ("Exporting the shots for an
   editor"): a video for each shot Liven draws, the shot list and the
   animatic, into a folder the panel offers as `<movie> shots`. Under the
@@ -5712,7 +5721,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and Cancel, which removes everything it wrote. It ends in the engine's
   report, the same lines the command prints, with Show in Finder. The menu
   item is enabled only for a breakdown.
-- **Export Storyboard.** File, "Export Storyboard…" saves a breakdown's
+- **Export Storyboard.** File ▸ Export ▸ Storyboard… saves a breakdown's
   storyboard as one PNG, the picture `liven storyboard` writes, offered as
   `<movie>.storyboard.png`. It exports the movie as edited, with the
   styles, library and bindings the window draws with, and refuses a movie

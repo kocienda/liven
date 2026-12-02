@@ -169,7 +169,7 @@ final class InsertingTests: XCTestCase {
 
     func testACropIsOfferedOnlyWithACaptureAndANamedCrop() {
         XCTAssertNil(Inserting.refusal("crop", bindings: bindings))
-        XCTAssertNotNil(Inserting.refusal("crop", bindings: Bindings()))
+        XCTAssertEqual(Inserting.refusal("crop", bindings: Bindings()), "A crop shows a piece of a capture: it needs bindings beside the movie, with a capture and a named crop.")
         var noCrops = bindings
         noCrops.crops = [:]
         XCTAssertNotNil(Inserting.refusal("crop", bindings: noCrops))

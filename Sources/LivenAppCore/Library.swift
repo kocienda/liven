@@ -1,4 +1,4 @@
-// The library: one folder the user chooses, holding `styles/`, `props/`, `pictures/`, `fonts/`, `templates/`, `moves/`,
+// The library: one folder the user chooses, holding `styles/`, `props/`, `pictures/`, `fonts/`, `moves/`,
 // `behaviors/` and `bingo/` (the shared `<name>.bingo` programs every scene's formulas may call), and what the app does
 // with it that needs no window. What each section lists is what the folders hold; nothing is made until something
 // is saved into it. A style is named from the library, so one change restyles every scene: a flat
@@ -21,7 +21,7 @@ public struct Library: Equatable {
     }
 
     public enum Section: String, CaseIterable {
-        case props, pictures, styles, templates, moves, fonts, behaviors, bingo
+        case props, pictures, styles, moves, fonts, behaviors, bingo
 
         /// The section's name as the panel heads it.
         public var title: String {
@@ -29,7 +29,6 @@ public struct Library: Equatable {
             case .props: return "Cast Members"
             case .pictures: return "Pictures"
             case .styles: return "Styles"
-            case .templates: return "Templates"
             case .moves: return "Moves"
             case .fonts: return "Fonts"
             case .behaviors: return "Behaviors"
@@ -67,13 +66,6 @@ public struct Library: Equatable {
     /// The library's styles, as the Style pop-up lists them: every `<name>.toml` of `styles/` that reads as a style,
     /// each look of a style folder there, and each look built into the engine where neither has its name.
     public var styles: [StyleChoice] { Styling.choices(in: folder(.styles)) }
-
-    /// The library's templates: every `.liven`, `.toml` and `.json` of `templates/` that reads as a scene, by name.
-    public var templates: [Item] {
-        Library.files(in: folder(.templates), extensions: Set(SceneFiles.extensions)).compactMap { file in
-            FolderExport.notAScene(file) == nil ? Item(name: file.deletingPathExtension().lastPathComponent, file: file) : nil
-        }
-    }
 
     /// The folders a panel watches for this library and a scene: the sections, there or not, and the scene's own
     /// `props/`, `pictures/`, `moves/`, `fonts/`, `behaviors/` and `bingo/`.

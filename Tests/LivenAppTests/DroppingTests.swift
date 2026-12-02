@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 import LivenKit
 import XCTest
 
-/// What a drop writes, a picture's on the canvas and on the Cast panel among them, Embed Style, and a template's copy
-/// in each direction.
+/// What a drop writes, a picture's on the canvas and on the Cast panel among them, Embed Style, and what Save As…'s
+/// copy carries of a movie's own pictures and bindings.
 final class DroppingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
@@ -195,13 +195,12 @@ final class DroppingTests: XCTestCase {
         guard case .refused(let why) = Dropping.read(wrong, library: nil) else { return XCTFail("a scene in props/ read as a cast member") }
         XCTAssertTrue(why.contains("`size` is not a key here"), why)
 
-        // A template, and any other scene, points at New from Template.
-        let template = library.folder(.templates).appendingPathComponent("card.toml")
-        try write(dot, to: template)
-        XCTAssertEqual(Dropping.read(template, library: library), .refused("A template starts a new movie and is not added to one: File ▸ New from Template…."))
+        // A movie is not added to another, a `.toml` that reads as one or a `.liven`.
         try write(styled, to: scene)
-        guard case .refused(let scene) = Dropping.read(scene, library: library) else { return XCTFail("a scene was taken") }
-        XCTAssertTrue(scene.hasPrefix("scene.toml is a movie") && scene.contains("New from Template"), scene)
+        XCTAssertEqual(Dropping.read(scene, library: library), .refused("scene.toml is a movie, and a movie is not added to another."))
+        let own = scratch.appendingPathComponent("project/card.liven")
+        try write(styled, to: own)
+        XCTAssertEqual(Dropping.read(own, library: library), .refused("card.liven is a movie, and a movie is not added to another."))
 
         let picture = scratch.appendingPathComponent("art.png")
         try write("png", to: picture)
@@ -271,135 +270,28 @@ final class DroppingTests: XCTestCase {
         try assertSameFrames(before, try loadDrawing(scene: scene, lenient: false))
     }
 
-    // MARK: Templates
 
-    /// A library with the `paper` style, the example phone as the cast member `pager` (a name no built-in member has, so a
-    /// template without it misses it), a cast member with a picture, and a template that uses them all.
-    func makeTemplate() throws -> URL {
-        try write(paper, to: library.folder(.styles).appendingPathComponent("paper.toml"))
-        try FileManager.default.createDirectory(at: library.folder(.props), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: phone, to: library.folder(.props).appendingPathComponent("pager.toml"))
-        try write(dot, to: library.folder(.props).appendingPathComponent("dot.toml"))
-        let template = library.folder(.templates).appendingPathComponent("card.toml")
-        try write(styled + "\n[[shape]]\ncast-member = \"pager\"\nat = [200, 150]\n\n[[shape]]\ncast-member = \"dot\"\nat = [40, 40]\n\n[[shape]]\ncast-member = \"dot\"\nat = [360, 40]\n", to: template)
-        return template
-    }
+    // MARK: Save As…'s copy
 
-    func testASceneMadeFromATemplateDrawsWhatTheTemplateDraws() throws {
-        let template = try makeTemplate()
-        let styles = library.folder(.styles)
-        let copy = try library.newScene(from: template, at: scene)
-        XCTAssertEqual(copy.scene, scene)
-        XCTAssertNil(copy.text)
-        XCTAssertEqual(copy.files.map(\.to.lastPathComponent), ["pager.toml", "dot.toml"])
-        XCTAssertEqual(copy.differing, [])
-        XCTAssertEqual(copy.left, [])
-        XCTAssertFalse(exists(scene), "making the copy wrote something")
-        try copy.perform()
-
-        XCTAssertEqual(try read(scene), try read(template))
-        XCTAssertTrue(exists(Library.propsFolder(of: scene).appendingPathComponent("pager.toml")))
-        // The template draws from the library alone; the scene from its own folder and the style it names.
-        let drawn = try loadDrawing(scene: template, styles: styles, props: library.folder(.props), lenient: false)
-        try assertSameFrames(drawn, try loadDrawing(scene: scene, styles: styles, lenient: false))
-    }
-
-    func testNewFromTemplateSaysWhatItWouldReplaceAndWhatIsNotThere() throws {
-        let template = try makeTemplate()
-        try FileManager.default.removeItem(at: library.folder(.props).appendingPathComponent("pager.toml"))
-        let own = Library.propsFolder(of: scene).appendingPathComponent("dot.toml")
-        try write(flier, to: own)
-        try write("size = [10, 10]\n", to: scene)
-        let copy = try library.newScene(from: template, at: scene)
-        XCTAssertEqual(copy.differing, [scene, own])
-        XCTAssertEqual(copy.left.count, 1)
-        XCTAssertTrue(copy.left[0].hasPrefix("the cast member `pager` is not there"), copy.left[0])
-
-        // What is no scene is refused.
-        XCTAssertThrowsError(try library.newScene(from: library.folder(.styles).appendingPathComponent("paper.toml"), at: scene)) {
-            XCTAssertTrue("\($0)".contains(": it is not a movie"), "\($0)")
-        }
-    }
-
-    func testSaveAsTemplateTakesTheSceneItsCastMembersAndAPathNamedStyleIntoTheLibrary() throws {
-        // A project that stands alone: its style beside it, named by a path; a cast member with a picture; a picture of its own.
-        let project = scene.deletingLastPathComponent()
-        try write(paper, to: project.appendingPathComponent("looks/paper.toml"))
-        try write(styled.replacingOccurrences(of: "name = \"paper\"", with: "name = \"looks/paper.toml\"") + "\n[[shape]]\ncast-member = \"dot\"\nat = [40, 40]\n", to: scene)
-        try write(dot, to: project.appendingPathComponent("props/dot.toml"))
-        let before = try loadDrawing(scene: scene, lenient: false)
-
-        let copy = try library.saveTemplate(of: scene, named: "Card", styles: nil)
-        // A template is saved as `.liven`, the scene's own extension, though the scene it was saved from is a `.toml`.
-        let template = library.folder(.templates).appendingPathComponent("Card.liven")
-        XCTAssertEqual(copy.scene, template)
-        XCTAssertEqual(copy.files.map(\.to), [library.folder(.props).appendingPathComponent("dot.toml"), library.folder(.styles).appendingPathComponent("paper.toml")])
-        XCTAssertEqual(copy.differing, [])
-        XCTAssertEqual(copy.left, [])
-        XCTAssertFalse(exists(library.folder), "making the copy wrote something")
-        try copy.perform()
-
-        // The template names the style by its bare name and is otherwise the scene as written; the scene is not touched.
-        XCTAssertEqual(try read(template), try read(scene).replacingOccurrences(of: "looks/paper.toml", with: "paper"))
-        XCTAssertEqual(library.templates.map(\.name), ["Card"])
-        XCTAssertEqual(library.styles.map(\.name), ["neomod", "tooled", "paper"])
-        let drawn = try loadDrawing(scene: template, styles: library.folder(.styles), props: library.folder(.props), lenient: false)
-        try assertSameFrames(before, drawn)
-
-        // Saved again it replaces nothing that differs; a different cast member of the name in the library is asked about.
-        XCTAssertEqual(try library.saveTemplate(of: scene, named: "Card", styles: nil).differing, [])
-        try write(flier, to: library.folder(.props).appendingPathComponent("dot.toml"))
-        XCTAssertEqual(try library.saveTemplate(of: scene, named: "Card", styles: nil).differing, [library.folder(.props).appendingPathComponent("dot.toml")])
-
-        XCTAssertThrowsError(try library.saveTemplate(of: scene, named: "a/b", styles: nil))
-        XCTAssertThrowsError(try library.saveTemplate(of: scene, named: " ", styles: nil))
-    }
-
-    func testSaveAsTemplateTakesABareNamedStyleFromAStylesFolderThatIsNotTheLibrarys() throws {
-        let older = scratch.appendingPathComponent("older-styles", isDirectory: true)
-        try write(paper, to: older.appendingPathComponent("paper.toml"))
-        try write(styled, to: scene)
-        let copy = try library.saveTemplate(of: scene, named: "card", styles: older)
-        XCTAssertNil(copy.text)
-        XCTAssertEqual(copy.files.map(\.to), [library.folder(.styles).appendingPathComponent("paper.toml")])
-        try copy.perform()
-        XCTAssertNoThrow(try loadDrawing(scene: copy.scene, styles: library.folder(.styles), lenient: false))
-
-        // With the library's own styles folder there is nothing to take.
-        XCTAssertEqual(try library.saveTemplate(of: scene, named: "card", styles: library.folder(.styles)).files.map(\.to), [])
-    }
-
-    func testATemplatesOwnPicturesGoWithItEachWay() throws {
+    func testAMoviesOwnPicturesGoWithItsSaveAs() throws {
         try write("size = [200, 200]\n\n[[shape]]\nkind = \"picture\"\npath = \"art/logo.png\"\nat = [100, 100]\nsize = 80\n\n[[shape]]\nkind = \"picture\"\npath = \"/tmp/whole.png\"\nat = [100, 100]\nsize = 80\n", to: scene)
         try write("logo", to: scene.deletingLastPathComponent().appendingPathComponent("art/logo.png"))
-        let saved = try library.saveTemplate(of: scene, named: "logo", styles: nil)
-        XCTAssertEqual(saved.files.map(\.to), [library.folder(.templates).appendingPathComponent("art/logo.png")])
-        XCTAssertEqual(saved.left, ["/tmp/whole.png is named whole, and is the same file from anywhere"])
-        try saved.perform()
-
         let made = scratch.appendingPathComponent("other/new.toml")
-        let copy = try library.newScene(from: saved.scene, at: made)
+        let copy = try SaveAsCopy.saveAs(scene, to: made, styles: nil)
+        XCTAssertEqual(copy.files.map(\.to), [made.deletingLastPathComponent().appendingPathComponent("art/logo.png")])
+        XCTAssertEqual(copy.left, ["/tmp/whole.png is named whole, and is the same file from anywhere"])
         try copy.perform()
         XCTAssertEqual(try read(made.deletingLastPathComponent().appendingPathComponent("art/logo.png")), "logo")
     }
 
-    func testATemplatesBindingsGoWithItEachWayAndTheSceneMadeDrawsItsRealRects() throws {
+    func testAMoviesBindingsGoWithItsSaveAsAndTheCopyDrawsItsRealRects() throws {
         try write("size = [200, 100]\nend = 1\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [0, 0]\nsize = [10, 10]\ntuck = { cell = \"row.a\", at = 0.5 }\n", to: scene)
         let cells = #"{"cells": {"row.a": [10, 20, 30, 40]}}"#
         try write(cells, to: scratch.appendingPathComponent("project/scene.bind.json"))
 
-        // Save as Template: the bindings go beside the template, under the template's name.
-        let saved = try library.saveTemplate(of: scene, named: "Row", styles: nil)
-        let kept = library.folder(.templates).appendingPathComponent("Row.bind.json")
-        XCTAssertEqual(saved.files.map(\.to), [kept])
-        try saved.perform()
-        XCTAssertEqual(try read(kept), cells)
-        // The bindings file is not listed as a template of its own.
-        XCTAssertEqual(library.templates.map(\.name), ["Row"])
-
-        // New from Template: beside the new scene under its name, and the scene draws strictly with them.
+        // The bindings go beside the copy under its name, and the copy draws strictly with them.
         let made = scratch.appendingPathComponent("other/new.toml")
-        let copy = try library.newScene(from: saved.scene, at: made)
+        let copy = try SaveAsCopy.saveAs(scene, to: made, styles: nil)
         let beside = scratch.appendingPathComponent("other/new.bind.json")
         XCTAssertEqual(copy.files.map(\.to), [beside])
         XCTAssertEqual(copy.differing, [])
@@ -411,9 +303,9 @@ final class DroppingTests: XCTestCase {
 
         // Bindings there already that differ are among what the copy would replace; the same ones are not.
         try write(#"{"cells": {"row.a": [1, 2, 3, 4]}}"#, to: beside)
-        XCTAssertEqual(try library.newScene(from: saved.scene, at: made).differing, [beside])
+        XCTAssertEqual(try SaveAsCopy.saveAs(scene, to: made, styles: nil).differing, [beside])
         try write(cells, to: beside)
-        XCTAssertEqual(try library.newScene(from: saved.scene, at: made).differing, [])
+        XCTAssertEqual(try SaveAsCopy.saveAs(scene, to: made, styles: nil).differing, [])
     }
 
     // MARK: A dropped picture
@@ -548,50 +440,6 @@ final class DroppingTests: XCTestCase {
         XCTAssertEqual(Dropping.name(forDrawing: svg, taken: []), "badge-icon")
         XCTAssertEqual(Dropping.name(forDrawing: svg, taken: ["badge-icon", "badge-icon-2"]), "badge-icon-3")
         XCTAssertEqual(Dropping.name(forDrawing: scratch.appendingPathComponent("§.svg"), taken: []), "drawing")
-    }
-
-    /// On the canvas a drawing is one group of its shapes where it fell, its clip renamed after the group, written
-    /// as one edit that the scene draws.
-    func testOnTheCanvasADrawingLandsAsOneGroupWhereItFell() throws {
-        let svg = scratch.appendingPathComponent("badge.svg")
-        try write(badge, to: svg)
-        try write("size = [400, 300]\n\n[group.badge]\nat = [0, 0]\n\n[[shape]]\nkind = \"rect\"\nat = [20, 20]\nsize = [10, 10]\n", to: scene)
-        let file = try SceneFile(contentsOf: scene)
-        let (edit, address, report) = try Dropping.use(ofDrawing: svg, at: (x: 200.4, y: 150), in: file, until: 0, frames: 1, still: true)
-        XCTAssertEqual(edit.name, "Import SVG")
-        XCTAssertEqual(address, try SceneFile.Address(parsing: "group.badge-2"), "the name the scene had already is not taken")
-        XCTAssertEqual(report, "Imported badge.svg as the group `badge-2`: 3 shapes in a box of 100 × 100; not carried: text ×1.")
-        let after = try SceneFile(text: try Editing.preview(edit, on: file).text)
-        XCTAssertEqual(after.value(at: "group.badge-2.at") as? [Int], [200, 150])
-        let shapes = try XCTUnwrap(after.value(at: "shape") as? [[String: Any]])
-        XCTAssertEqual(shapes.count, 4)
-        XCTAssertEqual(shapes.dropFirst().map { $0["in"] as? String }, ["badge-2", "badge-2", "badge-2"])
-        XCTAssertEqual(shapes[1]["at"] as? [Int], [-25, -25])
-        XCTAssertEqual(shapes[2]["id"] as? String, "badge-2-clip-1")
-        XCTAssertEqual(shapes[3]["clip"] as? String, "badge-2-clip-1")
-        XCTAssertNil(after.value(at: "end"), "a still stays one")
-        let drawn = try loadDrawing(text: after.text, at: scene)
-        XCTAssertEqual((drawn as? Scene)?.layout(at: 0).items.filter { $0.address?.description.hasPrefix("shape") == true }.count, 4)
-        // A scene that moves is given its length, as Insert gives it.
-        let moving = try Editing.preview(try Dropping.use(ofDrawing: svg, at: (x: 0, y: 0), in: file, until: 3, frames: 90, still: false).0, on: file).text
-        XCTAssertEqual(try SceneFile(text: moving).value(at: "end") as? Int, 3)
-        // What does not read as SVG is said, and nothing is written.
-        let broken = scratch.appendingPathComponent("broken.svg")
-        try write("<html/>", to: broken)
-        XCTAssertThrowsError(try Dropping.use(ofDrawing: broken, at: (x: 0, y: 0), in: file, until: 0, frames: 1, still: true))
-    }
-
-    /// A clipping outline's `id` is made from the group's name, so a scene that has that `id` already moves the
-    /// group's name on rather than meeting it.
-    func testADrawingsClipIdMeetsNoNameTheSceneHas() throws {
-        let svg = scratch.appendingPathComponent("badge.svg")
-        try write(badge, to: svg)
-        try write("size = [400, 300]\n\n[[shape]]\nkind = \"rect\"\nid = \"badge-clip-1\"\nat = [20, 20]\nsize = [10, 10]\n", to: scene)
-        let file = try SceneFile(contentsOf: scene)
-        let (edit, address, _) = try Dropping.use(ofDrawing: svg, at: (x: 200, y: 150), in: file, until: 0, frames: 1, still: true)
-        XCTAssertEqual(address, try SceneFile.Address(parsing: "group.badge-2"))
-        let after = try Editing.preview(edit, on: file).text
-        XCTAssertNoThrow(try loadDrawing(text: after, at: scene))
     }
 
     /// On the Cast panel a drawing is a cast member in that part's `props/`, beside the cast members it has.

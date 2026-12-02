@@ -72,7 +72,7 @@ public enum Upgrading {
     /// asked about the files beside the copy that are there already and differ; declining writes nothing and answers
     /// nil. Answers the copy and what could not be carried.
     public static func saveAs(_ scene: URL, to: URL, styles: URL?, replace: ([URL]) -> Bool = { _ in true }) throws -> (file: SceneFile, left: [String])? {
-        let copy = try TemplateCopy.saveAs(scene, to: to, styles: styles)
+        let copy = try SaveAsCopy.saveAs(scene, to: to, styles: styles)
         guard replace(copy.differing) else { return nil }
         try copy.perform()
         var (file, _) = try SceneFile.upgraded(contentsOf: to)

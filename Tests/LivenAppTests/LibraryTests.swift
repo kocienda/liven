@@ -132,23 +132,22 @@ final class LibraryTests: XCTestCase {
 
     func testAnEmptyLibraryListsNothingAndMakesNothing() throws {
         XCTAssertEqual(library.castMembers, [])
-        XCTAssertEqual(library.templates, [])
         XCTAssertEqual(library.styles, [StyleChoice(name: "neomod", title: "neomod · built-in", file: nil),
                                         StyleChoice(name: "tooled", title: "tooled · built-in", file: nil)])
         XCTAssertEqual(Library.castMembers(of: scene), [])
         XCTAssertFalse(exists(library.folder))
-        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "fonts", "behaviors", "bingo", "props", "pictures", "moves", "fonts", "behaviors", "bingo"])
+        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "moves", "fonts", "behaviors", "bingo", "props", "pictures", "moves", "fonts", "behaviors", "bingo"])
         XCTAssertEqual(Array(library.watched(scene: scene).suffix(6)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene), Cast.fontsFolder(of: scene), Library.behaviorsFolder(of: scene), Library.bingoFolder(of: scene)])
-        XCTAssertEqual(library.watched(scene: nil).count, 8)
+        XCTAssertEqual(library.watched(scene: nil).count, 7)
 
         // A section's folder is made when something is to be saved into it, and only that one.
-        XCTAssertEqual(try library.make(.templates), library.folder(.templates))
-        XCTAssertTrue(exists(library.folder(.templates)))
+        XCTAssertEqual(try library.make(.moves), library.folder(.moves))
+        XCTAssertTrue(exists(library.folder(.moves)))
         XCTAssertFalse(exists(library.folder(.props)))
     }
 
     func testEachSectionListsWhatReadsAsItsKindByName() throws {
-        let props = library.folder(.props), styles = library.folder(.styles), templates = library.folder(.templates)
+        let props = library.folder(.props), styles = library.folder(.styles)
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: phone, to: props.appendingPathComponent("phone.toml"))
         _ = try makeBadge(in: props)
@@ -162,13 +161,6 @@ final class LibraryTests: XCTestCase {
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
         XCTAssertEqual(library.styles.map(\.title), ["neomod · built-in", "tooled · built-in", "chalk"])
-
-        try FileManager.default.createDirectory(at: templates, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/hello.toml"), to: templates.appendingPathComponent("hello.toml"))
-        try write(#"{"size": [10, 10]}"#, to: templates.appendingPathComponent("card.json"))
-        try write("name = \"look\"\n", to: templates.appendingPathComponent("look.toml"))
-        try write("size = [10, 10]\n", to: templates.appendingPathComponent("props/inner.toml"))
-        XCTAssertEqual(library.templates.map(\.name), ["card", "hello"])
 
         // The scene's own cast members are listed apart.
         try FileManager.default.createDirectory(at: Library.propsFolder(of: scene), withIntermediateDirectories: true)

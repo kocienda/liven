@@ -311,18 +311,20 @@ final class UnderlingToolBlockView: NSView {
         let words = UnderlingToolText.header(call)
         if title.stringValue != words { title.stringValue = words }
         title.toolTip = words
+        // Choices under a reply are not a wait: the call keeps its own dot, and once it is done its own result word.
+        let offering = call.ask?.kind == .choices
         switch call.state {
-        case _ where call.ask != nil: dot.show(.caution)
+        case _ where call.ask != nil && !offering: dot.show(.caution)
         case .running: dot.show(.running)
         case .done, .failed:
             if UnderlingToolText.cautioned(call) { dot.show(.caution) } else { dot.show(call.state == .failed ? .failed : .done) }
         }
-        if let ask = call.ask {
+        if let ask = call.ask, !(offering && call.state != .running) {
             // Waiting on the user: no clock runs, and the header ends on what it waits for.
             clock.isHidden = true
             result.stringValue = ask.word
             result.isHidden = ask.word.isEmpty
-            result.textColor = tokens.caution
+            result.textColor = offering ? tokens.muted : tokens.caution
         } else if call.state == .running {
             if started == nil { started = now }
             clock.isHidden = false
@@ -396,9 +398,11 @@ final class UnderlingToolBlockView: NSView {
 
 // MARK: - An ask
 
-/// What a host asks about a tool call before it runs: the call in full, then a button for each answer. It takes the
-/// keyboard when it appears, so Return gives the default answer and Escape the cancel one while it has it; a click on
-/// it takes the keyboard back.
+/// What a host asks about a tool call. An approval, asked before the call runs, is the call in full, then a button for
+/// each answer; it takes the keyboard when it appears, so Return gives the default answer and Escape the cancel one
+/// while it has it, and a click on it takes the keyboard back. Choices are a question in the body face, then a row for
+/// each choice, its button with what it does beside it; they do not take the keyboard when shown, Escape does nothing,
+/// and Return presses the default only once a click has given the view the keyboard.
 final class UnderlingAskView: NSView {
     private let tokens: UnderlingTokens
     private let detail = NSTextField(wrappingLabelWithString: "")
@@ -444,29 +448,48 @@ final class UnderlingAskView: NSView {
 
     override func updateLayer() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = tokens.caution.withAlphaComponent(0.08).cgColor
-            layer?.borderColor = tokens.caution.withAlphaComponent(0.45).cgColor
+            let tone = ask?.kind == .choices ? tokens.accent : tokens.caution
+            layer?.backgroundColor = tone.withAlphaComponent(0.08).cgColor
+            layer?.borderColor = tone.withAlphaComponent(0.45).cgColor
         }
     }
 
     /// The text of what is asked about, for tests and for reading.
     var detailText: String { detail.stringValue }
     /// The buttons' titles, in order.
-    var choiceTitles: [String] { buttons.arrangedSubviews.compactMap { ($0 as? NSButton)?.title } }
+    var choiceTitles: [String] { choiceButtons.map(\.title) }
+    /// What each choice does, in order, as the rows say it; empty for an approval.
+    var choiceDetails: [String] {
+        buttons.arrangedSubviews.compactMap { row in
+            (row as? NSStackView)?.arrangedSubviews.compactMap { $0 as? NSTextField }.first?.stringValue
+        }
+    }
 
-    /// Shows the ask, or hides the view when there is none. A new ask takes the keyboard.
+    private var choiceButtons: [NSButton] {
+        buttons.arrangedSubviews.flatMap { view -> [NSButton] in
+            if let button = view as? NSButton { return [button] }
+            return (view as? NSStackView)?.arrangedSubviews.compactMap { $0 as? NSButton } ?? []
+        }
+    }
+
+    /// Shows the ask, or hides the view when there is none. A new approval takes the keyboard; choices do not.
     func show(_ ask: ToolAsk?) {
         guard ask != self.ask else { return }
         let fresh = ask != nil && self.ask == nil
         self.ask = ask
         isHidden = ask == nil
+        needsDisplay = true
         guard let ask else {
             if window?.firstResponder === self { window?.makeFirstResponder(nil) }
             return
         }
+        let offering = ask.kind == .choices
         detail.stringValue = ask.detail
+        detail.font = offering ? tokens.body : tokens.bodyMono
         setAccessibilityLabel(ask.word + ": " + ask.detail)
         buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        buttons.orientation = offering ? .vertical : .horizontal
+        buttons.alignment = offering ? .leading : .centerY
         for (index, choice) in ask.choices.enumerated() {
             let button = NSButton(title: choice.title, target: self, action: #selector(press(_:)))
             button.bezelStyle = .push
@@ -475,9 +498,26 @@ final class UnderlingAskView: NSView {
             button.tag = index
             // The default answer is drawn as the default, though Return reaches it only while this view has the keyboard.
             if choice.role == .default { button.bezelColor = .controlAccentColor }
-            buttons.addArrangedSubview(button)
+            guard offering else {
+                buttons.addArrangedSubview(button)
+                continue
+            }
+            // A choice is a row: its button, then what it does as wrapping secondary text.
+            button.setContentHuggingPriority(.required, for: .horizontal)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+            let does = NSTextField(wrappingLabelWithString: choice.detail ?? "")
+            does.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            does.textColor = tokens.muted
+            does.isSelectable = true
+            does.isHidden = (choice.detail ?? "").isEmpty
+            does.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            let row = NSStackView(views: [button, does])
+            row.orientation = .horizontal
+            row.alignment = .firstBaseline
+            row.spacing = 8
+            buttons.addArrangedSubview(row)
         }
-        if fresh { takeKeyboard() }
+        if fresh && !offering { takeKeyboard() }
     }
 
     private func takeKeyboard() {
@@ -520,6 +560,7 @@ final class UnderlingAskView: NSView {
     }
 
     override func cancelOperation(_ sender: Any?) {
+        guard ask?.kind != .choices else { return }
         if let choice = ask?.cancelChoice { choose(choice.id) }
     }
 

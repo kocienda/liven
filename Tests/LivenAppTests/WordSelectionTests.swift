@@ -90,7 +90,7 @@ final class WordSelectionTests: XCTestCase {
     func testSaveAsCarriesTheWordsTheTakeAndTheScript() throws {
         let scene = try narratedScene()
         let to = scratch.appendingPathComponent("saved/copy.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertEqual(Set(copy.files.map { $0.to.path(percentEncoded: false) }),
                        Set(["copy.words.json", "audio/take.wav", "talk.script.md"].map { scratch.appendingPathComponent("saved/\($0)").path(percentEncoded: false) }))
         XCTAssertEqual(copy.left, [])
@@ -100,25 +100,10 @@ final class WordSelectionTests: XCTestCase {
         XCTAssertEqual(block.narration?.words.count, 4)
     }
 
-    func testATemplateCarriesTheNarrationBothWays() throws {
-        let scene = try narratedScene()
-        let library = Library(scratch.appendingPathComponent("library", isDirectory: true))
-        try library.saveTemplate(of: scene, named: "Talk", styles: nil).perform()
-        let templates = library.folder(.templates)
-        for name in ["Talk.words.json", "audio/take.wav", "talk.script.md"] {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: templates.appendingPathComponent(name).path), name)
-        }
-        let made = scratch.appendingPathComponent("elsewhere/new.liven")
-        try library.newScene(from: templates.appendingPathComponent("Talk.liven"), at: made).perform()
-        for name in ["new.words.json", "audio/take.wav", "talk.script.md"] {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("elsewhere/\(name)").path), name)
-        }
-    }
-
     func testANarrationFileThatIsNotThereIsSaidNotCarried() throws {
         let scene = try narratedScene()
         try FileManager.default.removeItem(at: scratch.appendingPathComponent("project/talk.script.md"))
-        let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("saved/copy.liven"), styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: scratch.appendingPathComponent("saved/copy.liven"), styles: nil)
         XCTAssertEqual(copy.left, ["talk.script.md is not there"])
     }
 }

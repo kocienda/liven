@@ -53,6 +53,8 @@ public struct PromptContext: Equatable, Sendable {
     /// The boards of the shots the request names with `#`, in the order named, each the frame its Storyboard board
     /// shows as a PNG and named by the shot's name.
     public var boards: [Reference] = []
+    /// The files an Import holds, which a choice the assistant proposes may name as its landing (`Proposal`).
+    public var imported: [URL] = []
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {

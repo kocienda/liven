@@ -304,11 +304,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The library folder, one for every window: its `styles/` is where styles are looked up, and the library
-    /// panel lists its cast members, styles and templates. The open panel can make a new folder; nothing is made in it
+    /// panel lists its cast members and styles. The open panel can make a new folder; nothing is made in it
     /// until something is saved there. Choosing it opens every scene again with its styles.
     @objc func chooseLibraryFolder(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.message = "Choose the library folder: its `styles`, its `props` (the External Cast) and its `templates` are what every movie can use."
+        panel.message = "Choose the library folder: its `styles` and its `props` (the External Cast) are what every movie can use."
         panel.prompt = "Choose"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -437,37 +437,54 @@ enum MainMenu {
     }
 
     private static func fileMenu() -> NSMenu {
-        let m = NSMenu(title: "File")
-        m.addItem(item("New", #selector(AppDelegate.newScene(_:)), "n"))
-        m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
-        m.addItem(item("New Cast Member…", #selector(AppDelegate.newCastMember(_:))))
-        m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
-        m.addItem(item(Treatment.title, #selector(DocumentWindowController.makeTreatmentFromReference(_:))))
-        m.addItem(item(BreakdownForScript.title, #selector(DocumentWindowController.makeBreakdownForScript(_:))))
-        m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
-        m.addItem(item("Save…", #selector(NSDocument.save(_:)), "s"))
-        m.addItem(item("Save As…", #selector(Document.saveSceneAs(_:)), "s", [.command, .shift]))
+        // The items are `FileMenu`'s table, one a case, each sent to its selector here.
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.
-        m.addItem(.separator())
-        m.addItem(item("Choose Library Folder…", #selector(AppDelegate.chooseLibraryFolder(_:))))
-        m.addItem(item("Close Current Library", #selector(AppDelegate.clearLibrary(_:))))
-        m.addItem(item("Save as Template…", #selector(DocumentWindowController.saveAsTemplate(_:))))
-        m.addItem(.separator())
-        m.addItem(item("Import SVG…", #selector(DocumentWindowController.importSVG(_:)), "i", [.command, .option, .shift]))
-        m.addItem(.separator())
-        m.addItem(item("Choose Bindings…", #selector(Document.chooseBindings(_:))))
-        m.addItem(item("Remove Bindings", #selector(Document.removeBindings(_:))))
-        m.addItem(.separator())
-        m.addItem(item("Export Video…", #selector(DocumentWindowController.exportMovie(_:)), "e"))
-        m.addItem(item("Export Frames…", #selector(DocumentWindowController.exportFrames(_:)), "e", [.command, .shift]))
-        m.addItem(item("Export Frame…", #selector(DocumentWindowController.exportFrame(_:)), "e", [.command, .option]))
-        m.addItem(item("Export Stills…", #selector(DocumentWindowController.exportStills(_:))))
-        m.addItem(item("Export Folder…", #selector(AppDelegate.exportFolder(_:))))
-        m.addItem(item(ExportShots.title, #selector(DocumentWindowController.exportShots(_:))))
-        m.addItem(item(ExportStoryboard.title, #selector(DocumentWindowController.exportStoryboard(_:))))
-        m.addItem(.separator())
-        m.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
+        let m = NSMenu(title: FileMenu.title)
+        for command in FileMenu.Command.allCases {
+            if command.startsGroup { m.addItem(.separator()) }
+            let action: Selector?
+            switch command {
+            case .new: action = #selector(AppDelegate.newScene(_:))
+            case .newCastMember: action = #selector(AppDelegate.newCastMember(_:))
+            case .open: action = #selector(NSDocumentController.openDocument(_:))
+            case .close: action = #selector(NSWindow.performClose(_:))
+            case .save: action = #selector(NSDocument.save(_:))
+            case .saveAs: action = #selector(Document.saveSceneAs(_:))
+            case .importFile: action = #selector(DocumentWindowController.importFile(_:))
+            case .export:
+                m.addItem(submenu(exportMenu()))
+                continue
+            }
+            m.addItem(item(command.title, action, command.key, modifiers(shift: command.shift, option: command.option)))
+        }
         return m
+    }
+
+    /// File ▸ Export: the seven exports of `FileMenu.Export`, each sent to its selector.
+    private static func exportMenu() -> NSMenu {
+        let m = NSMenu(title: FileMenu.Export.menuTitle)
+        for export in FileMenu.Export.allCases {
+            let action: Selector
+            switch export {
+            case .video: action = #selector(DocumentWindowController.exportMovie(_:))
+            case .frames: action = #selector(DocumentWindowController.exportFrames(_:))
+            case .frame: action = #selector(DocumentWindowController.exportFrame(_:))
+            case .stills: action = #selector(DocumentWindowController.exportStills(_:))
+            case .shots: action = #selector(DocumentWindowController.exportShots(_:))
+            case .storyboard: action = #selector(DocumentWindowController.exportStoryboard(_:))
+            case .folder: action = #selector(AppDelegate.exportFolder(_:))
+            }
+            m.addItem(item(export.title, action, export.key, modifiers(shift: export.shift, option: export.option)))
+        }
+        return m
+    }
+
+    /// Command, with Shift and Option where the table says.
+    private static func modifiers(shift: Bool, option: Bool) -> NSEvent.ModifierFlags {
+        var flags: NSEvent.ModifierFlags = .command
+        if shift { flags.insert(.shift) }
+        if option { flags.insert(.option) }
+        return flags
     }
 
     private static func editMenu() -> NSMenu {
@@ -496,6 +513,7 @@ enum MainMenu {
         m.addItem(item("Edit Cast Member", #selector(DocumentWindowController.editCastMember(_:))))
         m.addItem(item("Mention Selection", #selector(DocumentWindowController.mentionSelection(_:))))
         m.addItem(item("Insert File…", #selector(DocumentWindowController.insertFile(_:)), "i", [.command, .shift]))
+        m.addItem(item(Importing.whatNext, #selector(DocumentWindowController.whatNext(_:)), ""))
         return m
     }
 
@@ -510,8 +528,7 @@ enum MainMenu {
     }
 
     /// One item per kind of `ShapeKinds.all`, with the kind's summary as its tooltip, so a kind added to the engine
-    /// is offered without another edit here; and after them Cast Member, whose submenu lists the cast members to place, and
-    /// Diagram from Tug…, which places a figure of a Tug transcript.
+    /// is offered without another edit here; and after them Cast Member, whose submenu lists the cast members to place.
     static func insertItems() -> [NSMenuItem] {
         let kinds = ShapeKinds.all.map { kind in
             let i = item(Inserting.title(kind.name) + (kind.name == "picture" ? "…" : ""), #selector(DocumentWindowController.insertShape(_:)))
@@ -524,7 +541,7 @@ enum MainMenu {
         // The front window answers for the item, and hides it in a cast member's window: a cast member file holds no other.
         let castMember = submenu(members)
         castMember.action = #selector(DocumentWindowController.castMembersMenu(_:))
-        return kinds + [.separator(), castMember, item(TugImport.title + "…", #selector(DocumentWindowController.insertDiagramFromTug(_:)))]
+        return kinds + [.separator(), castMember]
     }
 
     /// The sidebar and its tabs, the Breakdown on ⌥⌘B, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,

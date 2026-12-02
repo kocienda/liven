@@ -1,4 +1,4 @@
-// Where a new scene lives before it has a name: File ▸ New and New from Template… write it here, one folder a
+// Where a new scene lives before it has a name: File ▸ New writes it here, one folder a
 // scene, so it opens at once with no Save panel first. The app edits a scene by writing its file, so even an
 // untitled scene has one; it is kept in Liven's Application Support folder as the document's backing file, never
 // its own file: the document has no file URL, as an untitled document of any Mac app has none, and the first

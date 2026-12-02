@@ -1,32 +1,19 @@
-// A template is an ordinary scene file in the library's `templates/`, and what a new scene starts from. It is
-// copied in two directions, and the rule both keep is that a template in the library draws from the library alone
-// (its cast members in the library's `props/`, its style in `styles/`), and a scene made from one draws from its own
-// folder and the styles it names.
+
+// Save As…: a movie copied to another place it names, with what it draws from carried so the copy draws as the movie
+// did: the cast members it uses and their pictures into `props/` beside the copy, its own pictures, bindings, data and
+// narration (the words file, the take and the script) beside it, and a style named by a path named from the new
+// place. A `.toml` movie saved as `.liven` is the same text under the new name.
 //
-// - New from Template copies the template to where the user chose, the cast members it uses and their pictures into
-//   `props/` beside it, the pictures the template itself names to the same place beside the new scene, and the
-//   template's bindings, `templates/<name>.bind.json`, beside the new scene under its name.
-// - Save as Template copies the open scene into `templates/` under a name, its cast members into the library's `props/`,
-//   its own pictures and its bindings (`<scene>.bind.json`) beside the template under the template's name, and a
-//   style it names by a path, or one in a styles folder that is not the library's, into `styles/`, where the
-//   template names it by its bare name.
-//
-// A template whose cells are bound so makes a scene that draws its real rects, not the lenient stand-ins.
-//
-// Save As… is the same copy from a scene to another place it names: the cast members it uses and their pictures into
-// `props/` beside the copy, its own pictures, bindings, data and narration (the words file, the take and the script)
-// beside it, and a style named by a path named from the new place, so the copy draws as the scene did. A `.toml` scene saved as `.liven` is the same text under the new name.
-//
-// A scene's `refer` is named from the new place, so every copy refers to the same files the scene did; a referred
+// A movie's `refer` is named from the new place, so the copy refers to the same files the movie did; a referred
 // file is never copied, since it is shared, and one named by a whole path is left as written.
 //
-// Either says first which files it would replace that differ, and which things it could not carry.
+// The copy says first which files it would replace that differ, and which things it could not carry.
 
 import Foundation
 import LivenKit
 import Underling
 
-public struct TemplateCopy {
+public struct SaveAsCopy {
     /// The scene file to be written.
     public let scene: URL
     /// The scene it is copied from.
@@ -53,9 +40,8 @@ public struct TemplateCopy {
     /// The copy of the scene at `source` to `scene`, its cast members from one folder to another. `style` says what the
     /// copy's `style.name` is to be, given the style the source names and the file that is; it answers the name to
     /// write (nil to leave it) and a file to copy, or throws nothing and lists why it cannot in `left`.
-    /// `unnamed` is the style a TOML copy names where the source names none, so it does not lean on the fallback.
     init(of source: URL, to scene: URL, propsFrom: URL, propsTo: URL,
-         unnamed: String? = nil, styles: URL? = nil,
+         styles: URL? = nil,
          style: (_ named: String, _ file: URL?) -> (name: String?, copy: CastMemberCopy.File?, left: String?)) throws {
         if let why = FolderExport.notAScene(source) { throw LivenError("\(source.lastPathComponent): \(why)") }
         let toml = SceneFiles.isTOML(source)
@@ -74,7 +60,7 @@ public struct TemplateCopy {
         // The cast members it uses, each once, with the pictures they name. A use copied by `each` names its cast member from the
         // list's items, `cast-member = "$item"`, so it uses every name its copies fill in.
         var members: [String] = []
-        let filled = TemplateCopy.filledNames(values, source: source)
+        let filled = SaveAsCopy.filledNames(values, source: source)
         for shape in shapes {
             guard let name = shape["cast-member"] as? String else { continue }
             for one in filled(name, shape) where !members.contains(one) { members.append(one) }
@@ -172,9 +158,6 @@ public struct TemplateCopy {
                 files.append(copy)
             }
             if let why = moved.left { left.append(why) }
-        } else if let unnamed, var file {
-            try file.set(unnamed, at: "style.name")
-            text = file.text
         }
 
         // The files `refer` names, each named from the copy's place; whole paths, and a copy beside the scene, are
@@ -213,7 +196,7 @@ public struct TemplateCopy {
     }
 }
 
-extension TemplateCopy {
+extension SaveAsCopy {
     /// What a use's `cast-member` names as its copies fill it in: the name itself where it holds no `$`, and otherwise
     /// one name for each item of the lists the `each` of the use and of the groups it is in run over, filled from
     /// that item's fields. A name a list cannot fill (an `each` that is a count or a formula, data the scene cannot
@@ -265,12 +248,12 @@ extension TemplateCopy {
     }
 }
 
-public extension TemplateCopy {
+public extension SaveAsCopy {
     /// Save As…: the scene at `source` copied to `scene`, with what it draws from carried beside the copy. A style
     /// named by a path that is not whole is named from the new place: by its bare name where it is in `styles`, the
     /// folder the scene is drawn with, and otherwise by a path from the copy's folder.
-    static func saveAs(_ source: URL, to scene: URL, styles: URL?) throws -> TemplateCopy {
-        try TemplateCopy(of: source, to: scene, propsFrom: Library.propsFolder(of: source), propsTo: Library.propsFolder(of: scene), styles: styles) { named, file in
+    static func saveAs(_ source: URL, to scene: URL, styles: URL?) throws -> SaveAsCopy {
+        try SaveAsCopy(of: source, to: scene, propsFrom: Library.propsFolder(of: source), propsTo: Library.propsFolder(of: scene), styles: styles) { named, file in
             guard let file, !named.hasPrefix("/") else { return (nil, nil, nil) }
             return (Styling.reference(to: file, from: scene, styles: styles), nil, nil)
         }
@@ -288,46 +271,5 @@ public extension TemplateCopy {
         let allowed = saveAsExtensions(of: source)
         if allowed.contains(typed.pathExtension.lowercased()) { return typed }
         return typed.deletingPathExtension().appendingPathExtension(allowed[0])
-    }
-}
-
-public extension Library {
-    /// New from Template: the template copied to `scene`, with the cast members it uses and their pictures in `props/`
-    /// beside it. A style the template names by a path that is not whole is named from the new place: by its bare
-    /// name where it is in the library's `styles/`, and otherwise by a path from the new scene's folder. A template
-    /// that names no style is drawn in `tug`, the fallback, and its scene names `tug` so it looks as the template
-    /// did and does not lean on the fallback.
-    func newScene(from template: URL, at scene: URL) throws -> TemplateCopy {
-        let styles = folder(.styles)
-        return try TemplateCopy(of: template, to: scene, propsFrom: folder(.props), propsTo: Library.propsFolder(of: scene), unnamed: "tug", styles: styles) { named, file in
-            guard let file, !named.hasPrefix("/") else { return (nil, nil, nil) }
-            return (Styling.reference(to: file, from: scene, styles: styles), nil, nil)
-        }
-    }
-
-    /// Where a template named `name` is saved from a scene: `templates/<name>.liven`, or `.json` for a `.json`
-    /// scene, whose text is copied as written. It throws for a name that is empty or has a slash in it.
-    func template(named name: String, of scene: URL) throws -> URL {
-        let name = name.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { throw LivenError("A template's name is a file's name: some letters, and no slash.") }
-        return folder(.templates).appendingPathComponent(name).appendingPathExtension(SceneFiles.copyExtension(of: scene))
-    }
-
-    /// Save as Template: the scene copied into `templates/` under `name`, its cast members into the library's `props/`,
-    /// and its style into `styles/` under a bare name where the library does not already hold it: one named by a
-    /// path, or one read from `styles`, the folder the scene is drawn with, where that is not the library's.
-    func saveTemplate(of scene: URL, named name: String, styles: URL?) throws -> TemplateCopy {
-        let own = folder(.styles)
-        return try TemplateCopy(of: scene, to: template(named: name, of: scene), propsFrom: Library.propsFolder(of: scene), propsTo: folder(.props), styles: styles) { named, file in
-            let bare = (file?.deletingPathExtension().lastPathComponent ?? named)
-            let source = file ?? styles?.appendingPathComponent("\(named).toml")
-            let to = own.appendingPathComponent("\(bare).toml")
-            guard let source, FileManager.default.fileExists(atPath: source.path) else {
-                // The built-in look, or a style the library is the only place to look for.
-                return (nil, nil, file == nil ? nil : "the style \(named) is not there, and the template names it as the movie does")
-            }
-            if source.standardizedFileURL.path == to.standardizedFileURL.path { return (bare, nil, nil) }
-            return (bare, CastMemberCopy.File(from: source, to: to), nil)
-        }
     }
 }

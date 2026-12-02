@@ -250,7 +250,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_cast_member", "write_treatment", "write_script"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_cast_member", "write_treatment", "write_script", "propose_choices"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.
@@ -521,6 +521,51 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertNotNil(Data(base64Encoded: source["data"] ?? ""))
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
         XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: recorded.bodies[1]))
+    }
+
+    /// The choices tool is a movie's and never a cast member's; a call of it that reads is answered, shown as
+    /// choices under the reply, and ends the loop with no further request.
+    func testProposedChoicesEndTheLoopWithTheirAsk() async throws {
+        XCTAssertTrue(AnthropicAPI.tools.contains { $0["name"] as? String == Proposal.tool })
+        XCTAssertFalse(AnthropicAPI.castMemberTools.contains { $0["name"] as? String == Proposal.tool })
+        var tools = try tools()
+        let recorded = Recorded([try stream("propose"), try stream("done")])
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        var turn = turn()
+        var events: [TurnEvent] = []
+        var context = PromptContext()
+        context.imported = [URL(fileURLWithPath: "/work/in/talk.md")]
+        try await loop.run("import this", scene: scene, context: context, tools: &tools, over: recorded) { event in
+            events.append(event)
+            turn.apply(event)
+        }
+        XCTAssertEqual(recorded.bodies.count, 1, "no request after the choices")
+        let finished = try XCTUnwrap(events.firstIndex(of: .toolFinished(id: "toolu_05", result: Proposal.shown, failed: false)))
+        let asked = try XCTUnwrap(events.firstIndex { if case .toolAsked(id: "toolu_05", _) = $0 { return true } else { return false } })
+        XCTAssertLessThan(finished, asked)
+        let call = try XCTUnwrap(calls(turn).first)
+        XCTAssertEqual(call.target, "What should the script become?")
+        XCTAssertEqual(call.ask?.kind, .choices)
+        XCTAssertEqual(call.ask?.choices.map(\.id), ["choice-0-narration", "choice-1"])
+        XCTAssertEqual(call.ask?.choices.first?.detail, "Copies it beside the movie.")
+        // The answer is in the conversation, so the next prompt carries on from it.
+        let last = try XCTUnwrap((loop.history.last?["content"] as? [[String: Any]])?.first)
+        XCTAssertEqual(last["content"] as? String, Proposal.shown)
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+    }
+
+    /// Choices that do not read are answered as an error, nothing is shown, and the loop goes on.
+    func testUnreadableChoicesAreAnErrorAndTheLoopGoesOn() async throws {
+        var tools = try tools()
+        let recorded = Recorded([try stream("propose-bad"), try stream("done")])
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        var turn = turn()
+        try await loop.run("what next", scene: scene, tools: &tools, over: recorded) { turn.apply($0) }
+        XCTAssertEqual(recorded.bodies.count, 2)
+        let call = try XCTUnwrap(calls(turn).first)
+        XCTAssertNil(call.ask)
+        XCTAssertEqual(call.result, Proposal.unreadable)
+        XCTAssertEqual(call.state, .failed)
     }
 
     func testAChangeIsNotSavedOverAFileSomebodyElseChanged() throws {

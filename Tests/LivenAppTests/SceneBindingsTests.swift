@@ -2,8 +2,8 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// A scene's bindings are the `<scene>.bind.json` beside it: what a scene opens with and watches, what Choose and
-/// Remove Bindings write, and the one-time offer of a file an older Liven remembered in its defaults.
+/// A scene's bindings are the `<scene>.bind.json` beside it: what a scene opens with and watches. Nothing in
+/// the app writes the file.
 final class SceneBindingsTests: XCTestCase {
     var scratch: URL!
     var defaults: UserDefaults!
@@ -50,63 +50,5 @@ final class SceneBindingsTests: XCTestCase {
         XCTAssertFalse(detector.observe(ChangeDetector.read(watched)))
         XCTAssertTrue(detector.observe(ChangeDetector.read(watched)))
         XCTAssertNil(try cell(options))
-    }
-
-    func testChoosingCopiesTheFileIntoPlaceAndAsksOnlyOverBindingsThatDiffer() throws {
-        XCTAssertFalse(SceneBindings.present(for: scene))
-        XCTAssertEqual(SceneBindings.choosing(elsewhere, for: scene), .place)
-        try SceneBindings.place(elsewhere, for: scene)
-        XCTAssertEqual(try Data(contentsOf: beside), try Data(contentsOf: elsewhere))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: elsewhere.path), "the chosen file is copied, not moved")
-        // The same bytes again, or the file beside the scene itself, need nothing done.
-        XCTAssertEqual(SceneBindings.choosing(elsewhere, for: scene), .same)
-        XCTAssertEqual(SceneBindings.choosing(beside, for: scene), .same)
-        try SceneBindings.place(beside, for: scene)
-        XCTAssertEqual(try Data(contentsOf: beside), try Data(contentsOf: elsewhere))
-        // A file that differs from the one there is asked about, and replaces it when placed.
-        let other = scratch.appendingPathComponent("elsewhere/other.json")
-        try Data(#"{"cells": {"row.a": [1, 2, 3, 4]}}"#.utf8).write(to: other)
-        XCTAssertEqual(SceneBindings.choosing(other, for: scene), .replace)
-        try SceneBindings.place(other, for: scene)
-        XCTAssertEqual(try cell(Settings(defaults).options(for: scene)), [1, 2, 3, 4])
-    }
-
-    func testRemovingDeletesTheFileBesideTheScene() throws {
-        try SceneBindings.place(elsewhere, for: scene)
-        try SceneBindings.remove(for: scene)
-        XCTAssertFalse(SceneBindings.present(for: scene))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: elsewhere.path))
-        XCTAssertNil(try cell(Settings(defaults).options(for: scene)))
-        // Removing what is not there is nothing.
-        XCTAssertNoThrow(try SceneBindings.remove(for: scene))
-    }
-
-    /// The defaults an older Liven wrote: one bindings path per scene path, under `Bindings`.
-    func remember(_ files: [URL: URL]) {
-        defaults.set(Dictionary(uniqueKeysWithValues: files.map { ($0.key.standardizedFileURL.path, $0.value.path) }), forKey: "Bindings")
-    }
-
-    func testARememberedFileIsOfferedOnceAndTheEntryDroppedWhateverIsAnswered() throws {
-        let other = scratch.appendingPathComponent("t.toml")
-        remember([scene: elsewhere, other: elsewhere])
-        XCTAssertEqual(Settings(defaults).takeRememberedBindings(for: scene), elsewhere)
-        // Taken once: the next open, declined or not, is offered nothing, and nothing was copied by the taking.
-        XCTAssertNil(Settings(defaults).takeRememberedBindings(for: scene))
-        XCTAssertFalse(SceneBindings.present(for: scene))
-        // The other scene's entry is kept until that scene is opened, and the key is gone after it.
-        XCTAssertEqual(Settings(defaults).takeRememberedBindings(for: other), elsewhere)
-        XCTAssertNil(defaults.object(forKey: "Bindings"))
-    }
-
-    func testNothingIsOfferedWhereBindingsAreBesideTheSceneOrTheRememberedFileIsGone() throws {
-        try SceneBindings.place(elsewhere, for: scene)
-        remember([scene: scratch.appendingPathComponent("elsewhere/older.json")])
-        try Data("{}".utf8).write(to: scratch.appendingPathComponent("elsewhere/older.json"))
-        XCTAssertNil(Settings(defaults).takeRememberedBindings(for: scene))
-        XCTAssertNil(defaults.object(forKey: "Bindings"), "the entry is dropped though nothing was offered")
-        try SceneBindings.remove(for: scene)
-        remember([scene: scratch.appendingPathComponent("elsewhere/missing.json")])
-        XCTAssertNil(Settings(defaults).takeRememberedBindings(for: scene))
-        XCTAssertNil(defaults.object(forKey: "Bindings"))
     }
 }

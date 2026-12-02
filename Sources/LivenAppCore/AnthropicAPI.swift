@@ -207,6 +207,12 @@ public enum AnthropicAPI {
             ] as [String: Any],
             "eager_input_streaming": true,
         ],
+        [
+            "name": Proposal.tool,
+            "description": "Show the user two to four choices of what to do next as buttons under your reply, each with what it would write. Calling it ends your turn: write nothing after it, and change nothing before the user chooses. Their choice, or what they type instead, arrives as their next message.",
+            "input_schema": Proposal.schema,
+            "eager_input_streaming": true,
+        ],
     ]
 
     /// A cast member's tools: the two that change the cast member file, the one that draws it standing alone on a ground at a size
@@ -296,6 +302,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.behaving)
 
             \(ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the movie's script"))
+
+            \(ClaudeCode.proposing(tool: Proposal.tool))
 
             \(ClaudeCode.casting(manner))
             To take a member of the External Cast, call take_member with its name.
@@ -557,6 +565,7 @@ public struct MessageReader {
         case "evaluate_formula": return input["formula"] as? String ?? ""
         case "trace_values": return input["thing"] as? String ?? ""
         case "read_narration": return input["phrase"] as? String ?? ""
+        case Proposal.tool: return input["question"] as? String ?? ""
         case "draw_frame":
             func said(_ key: String) -> String {
                 if let number = input[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() { return "\(PromptContext.seconds(number.doubleValue)) s" }
@@ -636,6 +645,9 @@ public struct SceneTools {
         if name == "list_fonts" { return listFonts(input) }
         if name == "evaluate_formula" || name == "trace_values" { return readValues(name, input) }
         if name == "read_narration" { return readNarration(input) }
+        if name == Proposal.tool {
+            return Proposal.read(tool: input, files: []) == nil ? (Proposal.unreadable, true, nil) : (Proposal.shown, false, nil)
+        }
         let (answer, isError) = change(name, input)
         return (answer, isError, nil)
     }
@@ -1048,6 +1060,15 @@ public struct ToolLoop {
                     report(.toolFinished(id: call.id, result: answer, failed: isError))
                 }
                 history.append(["role": "user", "content": results])
+                // Choices that read are shown under the reply and the turn ends there: no further request is made,
+                // so the model writes nothing after them.
+                var proposed = false
+                for call in reader.calls where call.name == Proposal.tool {
+                    guard let proposal = Proposal.read(tool: call.input ?? [:], files: context.imported) else { continue }
+                    report(.toolAsked(id: call.id, proposal.ask))
+                    proposed = true
+                }
+                if proposed { return }
             case "max_tokens":
                 // A turn cut off may end in a call it never finished; it is answered, not carried out, so the
                 // conversation stays one the API takes on the document's next prompt.

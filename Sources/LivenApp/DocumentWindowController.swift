@@ -500,6 +500,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         prompt.onConfigure = { [weak self] in self?.configureAI() }
         // An answer to a request to run a call, given on its row in the reply.
         prompt.transcriptView.onChoose = { [weak self] tool, choice in self?.doc.choose(choice, for: tool) }
+        doc.onProposal = { [weak self] id, choice, proposal in self?.chose(id, choice, of: proposal) }
         if let url = doc.sceneURL {
             prompt.history = Settings().promptHistory(for: url)
             prompt.draft = Settings().promptDraft(for: url)
@@ -516,6 +517,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return try? TranscriptStore().keepPasted(data, for: scene)
         }
         prompt.onOpenLink = { [weak self] url in self?.openLink(url) }
+        prompt.onWhatNext = { [weak self] in self?.whatNext(nil) }
         // A sent prompt's mentions are chips by the entry's own rule, its links blanked so a `#` in a path is none;
         // a click goes to what each names as the script and the shots stand then.
         prompt.transcriptView.mentionChips = { [weak self] text in
@@ -1871,6 +1873,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return nil
     }
 
+    /// The files on the pasteboard, where it holds file URLs and no bar's clip: what a paste on the window imports.
+    private var pastedFiles: [URL]? {
+        let pasteboard = NSPasteboard.general
+        guard !doc.isCastMember, !(pasteboard.types ?? []).contains(NSPasteboard.PasteboardType(TimelineClipping.pasteboardType)),
+              let files = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              !files.isEmpty else { return nil }
+        return files
+    }
+
     /// The row a paste writes on: the one thing selected.
     private var pasteRow: TimelineRow? {
         guard selection.addresses.count == 1 else { return nil }
@@ -1905,6 +1916,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Edit ▸ Paste with one thing selected: the act on the pasteboard written on its row at the playhead, one undo
     /// step, with a line in the bar for the act it replaced or the reason it writes nothing.
     @objc func paste(_ sender: Any?) {
+        // Files pasted on the window, from the Finder, are imported; a bar's clip is pasted on its row.
+        if let files = pastedFiles {
+            return importFiles(files)
+        }
         guard let file = doc.scene?.file, doc.failure == nil, let row = pasteRow, let scene = drawing as? Scene else { return }
         if refusedInState(.paste) { return }
         pause()
@@ -2229,8 +2244,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The command an action gives that a state refuses (`StateFields`), or nil for one it allows.
     private func stateCommand(_ action: Selector?) -> StateFields.Command? {
         switch action {
-        case #selector(insertShape(_:)), #selector(insertCastMember(_:) as (Any?) -> Void), #selector(importSVG(_:)),
-             #selector(insertDiagramFromTug(_:)): return .insert
+        case #selector(insertShape(_:)), #selector(insertCastMember(_:) as (Any?) -> Void): return .insert
         case #selector(deleteSelection(_:)): return .delete
         case #selector(duplicateSelection(_:)): return .duplicate
         case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)): return .order
@@ -2248,32 +2262,36 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return true
     }
 
-    /// A drop on the window: a file from the Cast or the Finder, which is a cast member, a picture, a style, or something a
-    /// scene does not take.
+    /// A drop on the window: files from the Cast or the Finder. A cast member, a style, a movie or a picture already
+    /// cast is placed where it is dropped (`Importing.isPlacement`); every other file is imported, all together.
     private func dropped(_ pasteboard: NSPasteboard, at point: NSPoint) -> Bool {
         guard takesDrops else { return false }
         // A drop from the Finder leaves the Finder active: Liven comes forward, so a question the drop asks is seen.
         if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window?.makeKeyAndOrderFront(nil)
-        guard let file = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return false }
+        guard let files = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              !files.isEmpty, let scene = doc.sceneURL else { return false }
         // A cast member or a picture goes where it is dropped on the frame, and to the frame's center from anywhere else.
         let p = canvas.convert(point, from: nil)
-        take(file, at: canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil)
+        let at = canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil
+        let library = Settings().library
+        let placed = files.filter { Importing.isPlacement($0, scene: scene, library: library) }
+        for file in placed { take(file, at: at) }
+        let imported = files.filter { !placed.contains($0) }
+        if !imported.isEmpty { importFiles(imported) }
         return true
     }
 
-    /// A file dropped: a cast member or a picture is used, a style is named, and anything else is refused in the bar with
-    /// its line.
+    /// A file placed: a cast member or a picture is used, a style is named, and anything else is refused in the bar with
+    /// its line. A font or a drawing is imported.
     private func take(_ file: URL, at point: CGPoint?) {
         switch Dropping.read(file, library: Settings().library) {
         case .castMember(let castMember):
             insertCastMember(castMember, at: point)
         case .picture(let image):
             insertPicture(image, at: point)
-        case .font(let font):
-            insertFont(font, at: nil, insert: false)
-        case .drawing(let svg):
-            importDrawing(svg, at: point)
+        case .font, .drawing:
+            importFiles([file])
         case .style(let style):
             guard let scene = doc.sceneURL else { return }
             pause()
@@ -2429,23 +2447,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Make Treatment from Reference…: an image, a movie or a markdown document chosen here, read off the main thread
-    /// with each line of the reading shown in the turn, and the prepared prompt sent in this scene's own conversation
-    /// with the strips, or a document's text and figures. The assistant writes `<scene>.treatment.md` and stops;
-    /// nothing is drawn until the user confirms it.
-    @objc func makeTreatmentFromReference(_ sender: Any?) {
-        guard !doc.isCastMember, doc.sceneURL != nil, !doc.isPrompting, let window else { return }
-        let panel = NSOpenPanel()
-        panel.message = "Choose the image, video or markdown document, such as a Tug transcript, to make a treatment from. Its story is read; its pictures and sound never reach the movie, and a document's figures come over as diagrams."
-        panel.allowedContentTypes = [.image, .movie] + [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
-        panel.canChooseDirectories = false
-        panel.beginSheetModal(for: window) { [weak self] response in
-            guard let self, response == .OK, let file = panel.url else { return }
-            guard !self.doc.isPrompting else { return self.say("A treatment is asked for once the request running now has ended.") }
-            self.sendPrompt("", attachments: [Treatment.attachment(for: file)])
-        }
-    }
-
     /// One use of the cast member at `cast-member`, at a point of the frame or its center, selected. The scene's own copy is
     /// made first where it has none; where it has one of that name, that is the one used, and the bar says so. A
     /// built-in is used by name, with nothing copied.
@@ -2541,111 +2542,98 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let said { tell(said) }
     }
 
-    /// File ▸ Import SVG…: a drawing chosen in a sheet, brought in at the center of the frame.
-    @objc func importSVG(_ sender: Any?) {
-        if refusedInState(.insert) { return }
-        guard takesDrops, let scene = doc.sceneURL, let window else { return }
+    // MARK: Import
+
+    /// File ▸ Import…: files chosen in a sheet, several at once, each imported as what it is.
+    @objc func importFile(_ sender: Any?) {
+        guard !doc.isCastMember, doc.sceneURL != nil, doc.failure == nil, let window else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.svg]
-        panel.directoryURL = scene.deletingLastPathComponent()
+        panel.message = Importing.panelMessage
+        panel.allowedContentTypes = [.image, .movie, .audio, .text, .svg, .font]
+            + [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
         panel.prompt = "Import"
         panel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let file = panel.url else { return }
-            self?.importDrawing(file, at: nil)
+            guard response == .OK else { return }
+            self?.importFiles(panel.urls)
         }
     }
 
-    /// The SVG drawing at `svg` converted into paths, as one group of them at a point of the frame or its center,
-    /// written as one undo step and selected; the bar says what was made and what could not be carried.
-    private func importDrawing(_ svg: URL, at point: CGPoint?) {
-        guard takesDrops, let file = doc.scene?.file, let drawing else { return }
-        pause()
-        do {
-            guard let target = insertTarget(at: point.map { (x: Double($0.x), y: Double($0.y)) }) else { return }
-            let (edit, address, report) = try Dropping.use(ofDrawing: svg, at: target.at, in: file, until: drawing.until, frames: drawing.frames,
-                                                           still: drawing.isStill, list: target.list)
-            if performSelecting(edit, address) { tell(.done(report, partial: report.contains("not carried:"))) }
-        } catch {
-            tell(.failure("\(error)"))
+    /// What Next?: the Import prompt with no file, asking what comes next for the movie as it stands.
+    @objc func whatNext(_ sender: Any?) {
+        importFiles([])
+    }
+
+    /// The one entry every door to Import calls: File ▸ Import…, a drop, a paste, the strip and What Next?. Each file
+    /// is sorted by what it is; a font or an SVG drawing lands in the Internal Cast at once, a file Liven writes or
+    /// none of the kinds is refused in the bar, and what is left goes to the document, a script or a take to be made
+    /// the narration and a picture, a document or a video to be read and proposed about. With no connection the
+    /// by-rule landings are all an import does, and the bar says so.
+    func importFiles(_ files: [URL], typed: String = "") {
+        commitScript()
+        guard !doc.isCastMember, doc.sceneURL != nil else { return }
+        guard !doc.isPrompting else { return tell(.refusal(Importing.waiting)) }
+        Task { @MainActor [weak self] in
+            var sorted: [(url: URL, kind: Importing.Kind)] = []
+            for file in files { sorted.append((file, await Importing.kind(of: file))) }
+            self?.importSorted(sorted, asked: !files.isEmpty, typed: typed)
         }
     }
 
-    /// Insert ▸ Diagram from Tug…: a Tug transcript saved as markdown, chosen in a sheet, and one of its figures
-    /// written as a `[[diagram]]` at the center of the space a new thing goes into, sized to it less the margin, as
-    /// one undo step and selected. A file of several figures asks which by title; one of none inserts nothing and
-    /// the bar names each figure it could not draw.
-    @objc func insertDiagramFromTug(_ sender: Any?) {
-        if refusedInState(.insert) { return }
-        guard takesDrops, !doc.isCastMember, let scene = doc.sceneURL, let window else { return }
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
-        panel.directoryURL = scene.deletingLastPathComponent()
-        panel.prompt = "Insert"
-        panel.message = "Choose a Tug transcript saved as markdown. Its figures are placed as diagrams."
-        panel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let file = panel.url else { return }
-            // The open panel's sheet is still closing; the next sheet waits for it.
-            DispatchQueue.main.async { self?.insertDiagram(from: file) }
-        }
-    }
-
-    /// The figures of the markdown at `markdown` read into the space a new thing goes into, and the one chosen
-    /// written into the scene.
-    private func insertDiagram(from markdown: URL) {
-        guard takesDrops, let file = doc.scene?.file, let drawing, let window else { return }
-        pause()
-        guard let target = insertTarget(at: nil) else { return }
-        let shot = target.list.shot(in: drawing.breakdown)
-        let box = TugImport.box(of: shot, width: drawing.env.width, height: drawing.env.height)
-        let reading: TugDiagrams.Reading
-        do {
-            reading = try TugImport.read(markdown, box: box, in: file)
-        } catch {
-            return tell(.failure("\(error)"))
-        }
-        let place = { [weak self] (figure: TugDiagrams.Figure) in
-            guard let self, let file = self.doc.scene?.file else { return }
-            let (edit, address, said) = TugImport.use(of: figure, in: file, list: target.list)
-            let more = reading.lines.isEmpty ? "" : " Not drawn: " + reading.lines.joined(separator: "; ") + "."
-            if self.performSelecting(edit, address) { self.tell(.done(said + more, partial: !more.isEmpty)) }
-        }
-        switch reading.figures.count {
-        case 0:
-            tell(.note(TugImport.nothing(in: reading, from: markdown)))
-        case 1:
-            place(reading.figures[0])
-        default:
-            let alert = NSAlert()
-            alert.messageText = "Which figure?"
-            alert.informativeText = "\(markdown.lastPathComponent) holds \(reading.figures.count) figures Liven draws. One is inserted."
-            let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 360, height: 26), pullsDown: false)
-            choice.addItems(withTitles: reading.figures.map(TugImport.label))
-            alert.accessoryView = choice
-            alert.addButton(withTitle: "Insert")
-            alert.addButton(withTitle: "Cancel")
-            alert.beginSheetModal(for: window) { response in
-                guard response == .alertFirstButtonReturn else { return }
-                place(reading.figures[choice.indexOfSelectedItem])
+    /// The sorted files imported: what lands by rule landed now, the rest handed to the document in one turn.
+    private func importSorted(_ files: [(url: URL, kind: Importing.Kind)], asked: Bool, typed: String) {
+        guard !doc.isPrompting else { return tell(.refusal(Importing.waiting)) }
+        var narration: [Attachment] = []
+        var read: [(url: URL, kind: Importing.Kind)] = []
+        for (url, kind) in files {
+            switch kind {
+            case .font: insertFont(url, at: nil, insert: false)
+            case .drawing: addDrawing(url)
+            case .script: narration.append(Attachment(kind: .text, url: url))
+            case .take: narration.append(Attachment(kind: .audio, url: url))
+            case .picture, .document, .video: read.append((url, kind))
+            case .liven: tell(.refusal(Importing.liven(name: url.lastPathComponent)))
+            case .other: tell(.refusal(Importing.refused(name: url.lastPathComponent)))
             }
         }
+        // Files that all landed by rule, or were refused, are the whole of the import.
+        if asked, narration.isEmpty, read.isEmpty { return }
+        let propose = connectionReady == true
+        let names = (read.isEmpty ? narration.map(\.url) : read.map(\.url)).map(\.lastPathComponent)
+        guard propose || !narration.isEmpty else { return tell(.note(Importing.noConnection(names: names))) }
+        doc.importing(read, narration: narration, typed: typed, propose: propose, context: promptContext(for: typed),
+                      standing: { [weak self] in self?.standing() ?? (Development(), nil, CastForScript.Annotations()) }) { [weak self] in self?.showPrompt() }
+        if !propose { tell(.note(Importing.noConnection(names: names))) }
     }
 
-    /// File ▸ Save as Template…: the scene copied into the library's `templates/` under a name, with its cast members
-    /// and its style, asking before replacing what the library has that differs.
-    @objc func saveAsTemplate(_ sender: Any?) {
+    /// Where the movie stands as it is now: what the Import prompt states, read when the import is asked.
+    private func standing() -> Document.Standing {
+        guard let scene = doc.sceneURL, let file = doc.scene?.file else { return (Development(), nil, CastForScript.Annotations()) }
+        let cast = CastList.read(scene: scene, library: Settings().library, styles: Settings().stylesFolder)
+        let development = Development.read(scene: scene, file: file, breakdown: drawing?.breakdown, cast: cast)
+        let script = (try? CastForScript.script(for: scene)) ?? nil
+        let annotations = script.flatMap { try? CastForScript.annotations(in: $0.text, cast: cast) } ?? CastForScript.Annotations()
+        return (development, script?.text, annotations)
+    }
+
+    /// An SVG drawing converted into paths and written into the Internal Cast's `props/` as a cast member, the bar
+    /// saying to drag it onto the Stage and what the conversion could not carry.
+    private func addDrawing(_ svg: URL) {
         guard let scene = doc.sceneURL else { return }
-        guard let library = Settings().library else {
-            return Asking.say("No library folder is chosen.", "A template is saved into a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")
-        }
-        guard let typed = Asking.name("Save as Template", detail: "The movie is copied into the library's templates, its cast members into the External Cast, and its style into the library's styles.",
-                                      start: scene.deletingPathExtension().lastPathComponent, button: "Save") else { return }
-        do {
-            let copy = try library.saveTemplate(of: scene, named: typed.name, styles: Settings().stylesFolder)
-            guard Asking.replace("Replace what the library has?", copy.differing) else { return }
-            try copy.perform()
-            tell(.done("Saved the template `\(copy.scene.deletingPathExtension().lastPathComponent)`" + (copy.left.isEmpty ? "." : ", without: " + copy.left.joined(separator: "; ") + "."), partial: !copy.left.isEmpty))
-        } catch {
-            tell(.failure("\(error)"))
+        let props = Library.propsFolder(of: scene)
+        switch Dropping.onPanel(drawing: svg, intoProps: props, part: Cast.internalPart) {
+        case .nothing(let why):
+            tell(.refusal(why))
+        case .castMember(let text, let to, let report):
+            do {
+                try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
+                try text.write(to: to, atomically: true, encoding: .utf8)
+                let left = report.range(of: "not carried:").map { "Not carried:" + report[$0.upperBound...] } ?? ""
+                tell(.done(Importing.addedDrawing(name: to.deletingPathExtension().lastPathComponent, report: left), partial: !left.isEmpty))
+            } catch {
+                tell(.failure("\(error)"))
+            }
         }
     }
 
@@ -2959,20 +2947,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(castMembersMenu(_:)):
             item.isHidden = doc.isCastMember
             return takesDrops
-        case #selector(makeCastForScript(_:)), #selector(makeTreatmentFromReference(_:)), #selector(makeBreakdownForScript(_:)):
+        case #selector(makeCastForScript(_:)), #selector(makeBreakdownForScript(_:)):
             item.isHidden = doc.isCastMember
             return !doc.isCastMember && doc.sceneURL != nil && doc.failure == nil && !doc.isPrompting
         case #selector(editCastMember(_:)):
             return castMemberOfSelection != nil
         case #selector(saveSelectionAsCastMember(_:)):
             return takesDrops && !selection.isEmpty
-        case #selector(saveAsTemplate(_:)):
-            return doc.sceneURL != nil && doc.failure == nil && !doc.isCastMember
-        case #selector(importSVG(_:)):
-            return takesDrops
-        case #selector(insertDiagramFromTug(_:)):
-            item.isHidden = doc.isCastMember
-            return takesDrops && !doc.isCastMember
+        case #selector(importFile(_:)):
+            return !doc.isCastMember && doc.sceneURL != nil && doc.failure == nil
+        case #selector(whatNext(_:)):
+            return !doc.isCastMember && doc.sceneURL != nil && !doc.isPrompting
         case #selector(clearTranscript(_:)):
             return !doc.isPrompting && !doc.transcript.turns.isEmpty
         case #selector(showAISettings(_:)):
@@ -2980,6 +2965,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(copy(_:)), #selector(cut(_:)):
             return doc.failure == nil && doc.scene?.file != nil && selectedBar != nil
         case #selector(paste(_:)):
+            if pastedFiles != nil { return doc.sceneURL != nil && !doc.isPrompting }
             let types = NSPasteboard.general.types ?? []
             return doc.failure == nil && doc.scene?.file != nil && pasteRow != nil
                 && (types.contains(.string) || types.contains(NSPasteboard.PasteboardType(TimelineClipping.pasteboardType)))
@@ -3279,9 +3265,21 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func showPrompt() {
         prompt.show(doc.transcript, running: doc.isPrompting, ready: connectionReady, queued: queue.count)
+        showInvitation()
         showChip()
         // The request ended: the next prompt that waited on it goes.
         if !doc.isPrompting, connectionReady == true, let next = queue.next() { sendPrompt(next) }
+    }
+
+    /// The untitled window's invitation, while the movie is unsaved and its conversation has no turn.
+    private func showInvitation() {
+        prompt.invite(!doc.isCastMember && Importing.invites(untitled: doc.fileURL == nil, turns: doc.transcript.turns.count))
+    }
+
+    /// The document was saved, or renamed: the invitation goes once the movie has a file.
+    override func synchronizeWindowTitleWithDocumentName() {
+        super.synchronizeWindowTitleWithDocumentName()
+        showInvitation()
     }
 
     /// The entry's chip: the connection in use over the model, effort and mode the scene's next prompt runs with.
@@ -3312,8 +3310,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A prompt sent while a request runs waits its turn behind it; one with attachments is never queued.
-    private func sendPrompt(_ text: String, attachments: [Attachment] = []) {
+    private func sendPrompt(_ text: String, attachments: [Attachment] = [], prepared: String? = nil) {
         commitScript()
+        // Files on the strip sent with nothing typed are an import; with words, a script or a take and pictures go
+        // with them as ever, and a document or a video is imported with the words carried as the user's.
+        if !attachments.isEmpty, !doc.isCastMember, prepared == nil {
+            let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let imported = attachments.contains { $0.kind == .file || ($0.kind == .audio && Attaching.isVideo($0.url)) }
+            if said.isEmpty || imported {
+                prompt.sent()
+                return importFiles(attachments.map(\.url), typed: said)
+            }
+        }
         // A `#` mention that names nothing, or a link the connection cannot send, is said now, and nothing is sent:
         // the text goes back into the entry, which the entry emptied as it sent, so it can be fixed there. A queued
         // prompt is read again as it is sent. Every mention is read with the links blanked, so a `#`, `!` or `&` in a
@@ -3348,8 +3356,45 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         context.boards = boardPictures(in: bare)
         // A kept mention of lines reaches the model as the lines it names as the script stands; the transcript keeps
         // the prompt as typed.
-        let sent = doc.isCastMember ? nil : ScriptMentions.plain(text, script: doc.scriptCommitted)
+        let sent = prepared ?? (doc.isCastMember ? nil : ScriptMentions.plain(text, script: doc.scriptCommitted))
         doc.send(text, sent: sent, attachments: attachments, context: context) { [weak self] in self?.showPrompt() }
+    }
+
+    /// A choice the assistant proposed was pressed: what Liven carries out for it is done first, a script or take made
+    /// the narration as an attachment of the prompt is, or a picture copied into the Internal Cast, and then the choice
+    /// is sent as the next prompt, the transcript showing its label. A press while a request runs is refused, as is one
+    /// whose landing's file Liven no longer holds.
+    private func chose(_ id: String, _ choice: Proposal.Choice, of proposal: Proposal) {
+        if doc.isPrompting { return tell(.refusal(Proposal.busy)) }
+        let sent = proposal.sent(choice)
+        guard Proposal.hadLanding(id) else { return sendPrompt(choice.label, prepared: sent) }
+        guard let landing = choice.landing, let path = choice.file, FileManager.default.fileExists(atPath: path) else {
+            return tell(.refusal(Proposal.lost))
+        }
+        let file = URL(fileURLWithPath: path)
+        switch landing {
+        case .narration:
+            Task { @MainActor [weak self] in
+                guard let attachment = await Attaching.attachment(for: file), Narrating.narrates([attachment]) else {
+                    self?.tell(.refusal("`\(file.lastPathComponent)` is not a script or a take, so it was not made the narration."))
+                    return
+                }
+                self?.sendPrompt(choice.label, attachments: [attachment], prepared: sent)
+            }
+        case .cast:
+            guard let scene = doc.sceneURL else { return }
+            do {
+                let taking = try Dropping.take(picture: file, into: scene)
+                if case .copy(let copy) = taking {
+                    guard Asking.replace("Copy `\(copy.name)` beside this movie?", copy.differing) else { return }
+                    try copy.perform()
+                }
+                let now = FilePaths.path(to: taking.file, from: scene)
+                sendPrompt(choice.label, prepared: sent + " The picture is now `\(now)`, from the movie's folder.")
+            } catch {
+                tell(.refusal("\(error)"))
+            }
+        }
     }
 
     /// The board pictures of the shots the prompt names whole, each the frame its Storyboard board shows, drawn with

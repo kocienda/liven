@@ -91,6 +91,11 @@ public enum ToolPresenting {
                 shown.result = lines(after)
             }
             return shown
+        case Proposal.tool, Proposal.questionTool:
+            // The choices are drawn under the call as buttons, so it opens to nothing that repeats them.
+            let question = input["question"] as? String ?? ((input["questions"] as? [[String: Any]])?.first?["question"] as? String) ?? ""
+            return ToolPresentation(title: "Choices", target: question, result: call.failed ? nil : "",
+                                    body: call.failed ? .text(call.result ?? "") : ToolBody.none)
         case "Read":
             guard let path = input["file_path"] as? String else { return ToolPresentation(body: ToolBody.none) }
             let url = URL(fileURLWithPath: path)

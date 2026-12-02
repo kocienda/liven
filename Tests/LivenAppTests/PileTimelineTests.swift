@@ -123,7 +123,7 @@ final class PileTimelineTests: XCTestCase {
         let cells = PileTimeline.cells(in: file, bindings: bindings)
         XCTAssertEqual(cells.map(\.name), ["slots.0", "slots.1", "slots.2", "slots.3", "tray"])
         XCTAssertEqual(cells.map(\.given), [.bindings, .bindings, .none, .none, .scene])
-        XCTAssertEqual(PileTimeline.cellsNote(cells), "Choose Bindings… to give slots.2, slots.3: until then each is drawn as a stand-in.")
+        XCTAssertEqual(PileTimeline.cellsNote(cells), "Bindings beside the movie give slots.2, slots.3: until then each is drawn as a stand-in.")
         bindings.cells["slots.2"] = [0, 0, 1, 1]
         bindings.cells["slots.3"] = [0, 0, 1, 1]
         XCTAssertEqual(PileTimeline.cellsNote(PileTimeline.cells(in: file, bindings: bindings)), "The pile's four slots and its tray are all given.")

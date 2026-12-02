@@ -146,6 +146,9 @@ final class MannerInstructionsTests: XCTestCase {
         // Both connections were told what a treatment is, read from a reference, and how each writes its two files.
         ("\n\n" + ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the movie's script"), ""),
         ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the movie's script"), ""),
+        // Both connections were told to end a rung of the line by proposing what comes next, each with its own tool.
+        ("\n\n" + ClaudeCode.proposing(tool: Proposal.questionTool), ""),
+        ("\n\n" + ClaudeCode.proposing(tool: Proposal.tool), ""),
         // Both connections were told how a script is broken down into shots and how a thing is drawn in one, each
         // in its own words for listing the shots and seeing the cards, and Claude Code was given `liven breakdown`.
         ("\n\n" + ClaudeCode.breakingDown, ""),

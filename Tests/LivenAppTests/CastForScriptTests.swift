@@ -61,7 +61,9 @@ final class CastForScriptTests: XCTestCase {
     /// drawing, the loop each member is drawn by, and the rule that the scene file is not changed.
     func testThePromptNamesTheScriptTheCastAndTheRule() {
         let told = CastForScript.prompt(CastForScript.Script(text: "  A baker carries a crate.\n", source: .narration("talk.md")))
-        XCTAssertTrue(told.hasSuffix("The script:\n\nA baker carries a crate."))
+        XCTAssertTrue(told.hasSuffix("The script:\n\nA baker carries a crate.\n\n" + Rungs.chain), "the script comes last, and the chain to the next rung after it")
+        XCTAssertTrue(told.contains(Rungs.castList))
+        XCTAssertTrue(told.contains(Rungs.castMaking))
         XCTAssertTrue(told.contains("the movie's script, `talk.md`"))
         for part in ["Internal Cast", "External Cast", "Built-In Cast"] { XCTAssertTrue(told.contains(part), part) }
         XCTAssertTrue(told.contains("Draw nothing yet"))
@@ -169,7 +171,7 @@ final class CastForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("list none of these: `sun`."))
         XCTAssertTrue(told.contains("Then add what else the script names"))
         XCTAssertFalse(told.contains("cast only"))
-        XCTAssertTrue(told.hasSuffix("The script:\n\n" + text))
+        XCTAssertTrue(told.hasSuffix("The script:\n\n" + text + "\n\n" + Rungs.chain))
 
         var only = annotations
         only.only = true

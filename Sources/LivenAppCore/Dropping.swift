@@ -3,14 +3,14 @@
 // (`Library.take`). An image dropped on the canvas is a picture: copied into `pictures/` beside the scene unless it
 // is in the scene's folder already, and used by one `picture` shape where it fell, last and so on top. A style
 // dropped on the window is the edit the Style pop-up makes: `style.name`, with the scene's own `[style]` overrides
-// left as they are. A template is not dropped into a scene, since two scenes' beats, groups, names and sizes have no
-// rule to meet by; it is refused with a line that points at New from Template…. An image dropped on a part of the
+// left as they are. A movie is not dropped into a movie, since two movies' beats, groups, names and sizes have no
+// rule to meet by; it is refused with a line that says so. An image dropped on a part of the
 // Cast panel joins that part: it is copied into the part's `pictures/`. A font file dropped on the window is copied
 // into `fonts/` beside the scene, and one dropped on a part of the Cast panel into that part's `fonts/`; either way
-// a `text` shape's `font` may then name its faces. An SVG drawing is converted once into paths
-// (`SVGImport`): dropped on the canvas, or taken by File ▸ Import SVG…, it lands in the scene as one group of its
-// shapes where it fell, as one undo step; dropped on a part of the Cast panel, it is written into that part's
-// `props/` as a cast member. Either way the import ends with its report of what it could not carry.
+// a `text` shape's `font` may then name its faces. An SVG drawing is converted once into paths (`SVGImport`) and
+// written as a cast member into a part's `props/`: dropped on a part of the Cast panel, that part's; from outside, by
+// any door to Import (`Importing`), the Internal Cast's. Either way the import ends with its report of what it could
+// not carry.
 
 import Foundation
 import LivenKit
@@ -30,8 +30,8 @@ public enum Dropping {
         case refused(String)
     }
 
-    /// What the file at `file` is to a scene it is dropped on. An image file is a picture and a font file a font. A file in the library's
-    /// `templates/` is a template. Otherwise a file with `[params]`, or one in a folder named `props`, is a cast member; a
+    /// What the file at `file` is to a scene it is dropped on. An image file is a picture and a font file a font.
+    /// Otherwise a file with `[params]`, or one in a folder named `props`, is a cast member; a
     /// file holding only a style's tables is a style; a file of bare `[[shape]]` entries is a cast member; and any other
     /// scene is refused. A member of a style's cast, Built In (`Cast.builtInName(of:)`), is a cast member.
     public static func read(_ file: URL, library: Library?) -> Dropped {
@@ -42,12 +42,9 @@ public enum Dropping {
         if Cast.isImage(file) { return .picture(file) }
         if Cast.isFont(file) { return .font(file) }
         if file.pathExtension.lowercased() == SceneFiles.own {
-            return .refused("\(name) is a movie, and a movie is not added to another: File ▸ New from Template… starts one from a template.")
+            return .refused(movie(name))
         }
         guard file.pathExtension == "toml" else { return .refused("\(name) is not a cast member or a style: each is a `.toml` file.") }
-        if let library, file.standardizedFileURL.deletingLastPathComponent().path == library.folder(.templates).standardizedFileURL.path {
-            return .refused("A template starts a new movie and is not added to one: File ▸ New from Template….")
-        }
         guard let values = (try? SceneFile(contentsOf: file))?.values else { return .refused("\(name) does not read as a cast member or a style.") }
         func castMember() -> Dropped {
             do {
@@ -62,10 +59,13 @@ public enum Dropping {
         if !tables.isDisjoint(with: values.keys), (try? Style.load(name: file.path, dir: nil, overrides: [:])) != nil { return .style(file) }
         if (try? CastMemberFile(contentsOf: file)) != nil { return .castMember(file) }
         if FolderExport.notAScene(file) == nil {
-            return .refused("\(name) is a movie, and a movie is not added to another. A template starts a new one: File ▸ New from Template….")
+            return .refused(movie(name))
         }
         return .refused("\(name) is not a cast member or a style.")
     }
+
+    /// The refusal of a movie dropped on a movie.
+    public static func movie(_ name: String) -> String { "\(name) is a movie, and a movie is not added to another." }
 
     /// How long the cast member at `cast-member` moves, drawn alone in `scene`: nil where nothing in it moves, and otherwise
     /// until its last act is over and half a second more. It throws where the cast member does not draw there.
@@ -125,50 +125,6 @@ public enum Dropping {
     /// The line the bar shows when an import ends: what was made, and what was not carried.
     public static func report(of drawing: SVGImport, from file: URL, as what: String) -> String {
         "Imported \(file.lastPathComponent) as \(what): " + drawing.report.joined(separator: "; ") + "."
-    }
-
-    /// The edit that brings the drawing at `drawing` into the scene as one group of its shapes, its origin (the
-    /// drawing's center) at a point of the frame, named "Import SVG"; the group's address, which the window selects;
-    /// and the line to show. The group is named after the file, and a clipping outline's `id` after the group, so
-    /// neither meets a name the scene has. `end` is written as Insert writes it, where the file has none and the
-    /// scene moves. In a shot's `list` the shapes and the group are the shot's, the point is in the shot's space and
-    /// no `end` is written.
-    public static func use(ofDrawing drawing: URL, at point: (x: Double, y: Double), in file: SceneFile, until: Double, frames: Int,
-                           still: Bool, list: ShapeList = .root) throws -> (Edit, SceneFile.Address, String) {
-        let imported = try SVGImport(contentsOf: drawing)
-        let groups = Set(list.groups(in: file))
-        let ids = Set(list.shapes(in: file).compactMap { $0["id"] as? String })
-        let clips = Set(imported.entries.compactMap { e in e.first { $0.0 == "id" }?.1 as? String })
-        // The group's name, and every clipping outline's `id` made from it, each a name the scene does not have.
-        var taken = groups.union(ids)
-        var group = name(forDrawing: drawing, taken: taken)
-        while clips.contains(where: { taken.contains("\(group)-\($0)") }) {
-            taken.insert(group)
-            group = name(forDrawing: drawing, taken: taken)
-        }
-        let entries: [[(String, Any)]] = imported.entries.map { e in
-            var out: [(String, Any)] = []
-            for (k, v) in e {
-                if k == "id" || k == "clip", let s = v as? String, clips.contains(s) { out.append((k, "\(group)-\(s)")) } else { out.append((k, v)) }
-                if k == "kind" { out.append(("in", group)) }
-            }
-            return out
-        }
-        let at = [Int(point.x.rounded()), Int(point.y.rounded())]
-        let end = Inserting.end(until: until, frames: frames)
-        let stays = still || list.shot != nil
-        let edit = Edit("Import SVG") { file in
-            if !stays, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            for e in entries { try file.append(e, to: list.address) }
-            // A shot's group is written with the shot, after everything it holds, so its section stays in one piece.
-            if let shot = list.shot {
-                try file.insertTable(list.group(group), pairs: [("at", at)], after: SceneFile.Address([.key("shot"), .key(shot)]))
-                return
-            }
-            let text = file.text
-            try file.setText(text + (text.hasSuffix("\n") ? "\n" : "\n\n") + "[group.\(group)]\nat = [\(at[0]), \(at[1])]\n")
-        }
-        return (edit, list.group(group), report(of: imported, from: drawing, as: "the group `\(group)`"))
     }
 
     /// What an SVG drawing dropped on a part of the Cast panel writes.

@@ -2,13 +2,14 @@
 // AVFoundation reads, a recording or a movie's audio track, and a picture, as an image ImageIO reads, which goes with
 // the prompt as a reference, read for its story and never its look (`Treatment`). A markdown file holding a
 // `tugdiagram` figure, a Tug transcript, is a reference too, read as a document; any other text file is a script. A
-// movie on the prompt stays a take; one is read as a reference only through Make Treatment from Reference….
+// picture, a document or a video sent with nothing typed is imported (`Importing`), read and proposed about.
 // Anything else is refused, and the entry links it in the prompt's text instead.
 import AVFoundation
 import ImageIO
 import Foundation
 import LivenKit
 import Underling
+import UniformTypeIdentifiers
 
 public enum Attaching {
     /// The attachment a file makes on Liven's prompt, or nil when Liven takes no such file.
@@ -51,15 +52,22 @@ public enum Attaching {
         }
     }
 
-    /// What the strip says it would do with files dragged over it, each file's words joined.
+    /// What the strip says it would do with files dragged over it, each file's words joined: a script or a take is the
+    /// narration, and a picture, a document or a video is imported.
     public static func offer(for urls: [URL]) -> String {
         urls.map { url in
             switch Attachment.Kind.guess(for: url) {
-            case .text: isFigured(url) ? "Reference from \(url.lastPathComponent)" : "Narration from \(url.lastPathComponent)"
-            case .audio: "Narration from \(url.lastPathComponent)"
-            case .image: "Reference picture"
+            case .text: isFigured(url) ? "Import \(url.lastPathComponent)" : "Narration from \(url.lastPathComponent)"
+            case .audio: isVideo(url) ? "Import \(url.lastPathComponent)" : "Narration from \(url.lastPathComponent)"
+            case .image: "Import \(url.lastPathComponent)"
             case .file: "Link to \(url.lastPathComponent)"
             }
         }.joined(separator: " · ")
+    }
+
+    /// Whether a file's type is a movie rather than sound alone, by its name: what the strip can say while a drag is
+    /// over it, before anything is opened.
+    public static func isVideo(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) ?? false
     }
 }

@@ -73,20 +73,20 @@ public enum CastForScript {
     /// keeps unchanged, adding what else it finds, or nothing under `cast only`; with no annotation the prompt is as
     /// it always was. The script is sent whole either way, its comments in place. Where the scene is a breakdown,
     /// its shots' notes follow the script, since a note often names a thing the prose never does; with no shots the
-    /// prompt is as it always was.
+    /// prompt is as it always was. It ends with the sentence that chains it to the next rung.
     public static func prompt(_ script: Script, annotations: Annotations = Annotations(), shots: [BreakdownList.Row] = []) -> String {
         let fixed = annotations.isEmpty ? "" : "\n\n" + fixedList(annotations)
         return """
         Make the cast for a script. This message holds the script and asks only for a list; the drawing comes after I confirm it.
 
-        The script is \(script.source.named). Read it and list the things it names that a movie of it would show: the objects, the people and the animals, one line each, named as a member of the cast is named (lowercase words joined by hyphens). Mark each as already in the cast or missing. The cast as it stands is listed with this message in its three parts, Internal Cast, External Cast and Built-In Cast; a thing one of them has by name or plainly as another name is in the cast, say which part, and anything else is missing. Draw nothing yet, and change nothing: answer with the list and stop.\(fixed)
+        The script is \(script.source.named). \(Rungs.castList)\(fixed)
 
-        When I confirm the list, or confirm it with changes, make each missing member as its own cast member beside the movie, in `props/`, one at a time: draw it alone on the ground of the movie's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. Never change the movie's own file in this job; the members go beside it, and I will use them in the movie myself.
+        \(Rungs.castMaking)
 
         The script:
 
         \(script.text.trimmingCharacters(in: .whitespacesAndNewlines))
-        """ + notes(of: shots)
+        """ + notes(of: shots) + "\n\n" + Rungs.chain
     }
 
     /// The shots' notes as the prompt carries them after the script: one line a shot that has a note, and what the

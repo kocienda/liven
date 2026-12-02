@@ -109,6 +109,31 @@ final class ClaudeControlTests: XCTestCase {
         guard case .finished? = events.last else { return XCTFail("the turn did not go on after the denial") }
     }
 
+    /// Claude Code's question tool as Claude Code 2.1.332 asks it: read as a request, then as the assistant's choices,
+    /// and answered allowed with its input and the answers beside it.
+    func testTheQuestionToolIsReadAsChoicesAndAnsweredWithTheAnswers() throws {
+        let line = #"{"type":"control_request","request_id":"92192186-1555-4d28-a6cf-97f89c1e9c5a","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","display_name":"AskUserQuestion","input":{"questions":[{"question":"Which color do you prefer?","header":"Color","options":[{"label":"Red","description":"The color red."},{"label":"Blue","description":"The color blue."}],"multiSelect":false}]},"tool_use_id":"toolu_015u4JsPWZhvUhP3c6h4GK5b","requires_user_interaction":true}}"#
+        var reader = ClaudeStreamReader()
+        guard case .asked(let request)? = reader.read(line).first else { return XCTFail("the request was not read") }
+        XCTAssertEqual(request.tool, Proposal.questionTool)
+        XCTAssertEqual(request.toolUseID, "toolu_015u4JsPWZhvUhP3c6h4GK5b")
+        let proposal = try XCTUnwrap(Proposal.read(question: request.inputObject, files: []))
+        XCTAssertEqual(proposal.question, "Which color do you prefer?")
+        XCTAssertEqual(proposal.choices, [.init(label: "Red", does: "The color red."), .init(label: "Blue", does: "The color blue.")])
+
+        let answers = Proposal.answers(question: request.inputObject)
+        let sent = try object(ClaudeCode.answer(request, .answered(answers)))
+        var shown = try object(#"{"type":"control_response","response":{"subtype":"success","request_id":"92192186-1555-4d28-a6cf-97f89c1e9c5a","response":{"behavior":"allow","updatedInput":{"questions":[{"question":"Which color do you prefer?","header":"Color","options":[{"label":"Red","description":"The color red."},{"label":"Blue","description":"The color blue."}],"multiSelect":false}],"answers":{"Which color do you prefer?":"Blue"}}}}}"#)
+        var response = try XCTUnwrap(shown["response"] as? [String: Any])
+        var inner = try XCTUnwrap(response["response"] as? [String: Any])
+        var input = try XCTUnwrap(inner["updatedInput"] as? [String: Any])
+        input["answers"] = ["Which color do you prefer?": Proposal.shown]
+        inner["updatedInput"] = input
+        response["response"] = inner
+        shown["response"] = response
+        XCTAssertEqual(sent as NSDictionary, shown as NSDictionary)
+    }
+
     /// A request still waiting when the turn is stopped is denied, once, and waits no more; one answered or withdrawn
     /// is not answered again.
     func testARequestStillWaitingWhenTheTurnStopsIsDenied() throws {

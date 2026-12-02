@@ -171,7 +171,7 @@ final class BuiltInCastTests: XCTestCase {
     func testACopyOfASceneLeavesNothingBehindForABuiltIn() throws {
         try "size = [960, 540]\n\n[[shape]]\ncast-member = \"cat\"\nat = [480, 270]\n\n[[shape]]\ncast-member = \"gone\"\nat = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
         let to = scratch.appendingPathComponent("elsewhere/card.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertTrue(copy.files.isEmpty)
         XCTAssertEqual(copy.left.count, 1, "\(copy.left)")
         XCTAssertTrue(copy.left[0].hasPrefix("the cast member `gone` is not there"), copy.left[0])
@@ -212,7 +212,7 @@ final class BuiltInCastTests: XCTestCase {
         """
         try text.write(to: scene, atomically: true, encoding: .utf8)
         let to = scratch.appendingPathComponent("elsewhere/card.liven")
-        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        let copy = try SaveAsCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertEqual(copy.files.map(\.to.lastPathComponent), ["my-lamp.toml"])
         XCTAssertEqual(copy.left.count, 1, "\(copy.left)")
         XCTAssertTrue(copy.left[0].hasPrefix("the cast member `gone` is not there"), copy.left[0])
