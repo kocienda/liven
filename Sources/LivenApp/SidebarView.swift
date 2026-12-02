@@ -260,7 +260,6 @@ final class AssistantView: NSView, NSTextViewDelegate {
         input.keepPicture = { [weak self] data in self?.onKeepPicture?(data) }
         // A script or a take chosen with the paperclip stands on the entry until it is sent.
         entry.accepting = { url in await Attaching.attachment(for: url) }
-        entry.refusal = { Attaching.refusal($0) }
         entry.offer = { Attaching.offer(for: $0) }
         entry.role = { Attaching.role(of: $0) }
         // How Tab indents, and the line numbers, off until Settings ▸ Assistant turns them on.

@@ -37,10 +37,8 @@ final class AttachingTests: XCTestCase {
         XCTAssertEqual(Attaching.offer(for: [url("narration.txt")]), "Narration from narration.txt")
         XCTAssertEqual(Attaching.offer(for: [url("take.m4a")]), "Narration from take.m4a")
         XCTAssertEqual(Attaching.offer(for: [url("still.png")]), "Reference picture")
-        XCTAssertEqual(Attaching.offer(for: [url("bundle.zip")]), "bundle.zip can’t be attached: drop it on the text to link it")
+        XCTAssertEqual(Attaching.offer(for: [url("bundle.zip")]), "Link to bundle.zip")
         XCTAssertEqual(Attaching.offer(for: [url("take.m4a"), url("still.png")]), "Narration from take.m4a · Reference picture")
-        XCTAssertTrue(Attaching.refusal(url("bundle.zip")).hasPrefix("bundle.zip can’t be attached"))
-        XCTAssertTrue(Attaching.refusal(url("bundle.zip")).contains("Link it instead"))
     }
 
     func testAScriptIsTakenAsText() async throws {
@@ -85,7 +83,5 @@ final class AttachingTests: XCTestCase {
             let attachment = await Attaching.attachment(for: url)
             XCTAssertNil(attachment, url.lastPathComponent)
         }
-        XCTAssertEqual(Attaching.refusal(picture),
-                       "still.png can’t be attached: the strip takes a script, a take or a picture. Link it instead.")
     }
 }

@@ -807,7 +807,7 @@ public final class UnderlingEntryView: NSView {
         get { strip.role }
         set { strip.role = newValue }
     }
-    /// What the host says of a file it refused, on the refused file's tile.
+    /// What the host says of a file it refused, on the refused file's tile, where the text does not link files.
     public var refusal: ((URL) -> String)?
     /// What the host says it would do with files dragged over it, on the drop target.
     public var offer: (([URL]) -> String)?
@@ -926,7 +926,8 @@ public final class UnderlingEntryView: NSView {
     // MARK: Attachments
 
     /// Offers files to the host, each in turn: each stands as a tile being read until the host answers, then as its
-    /// attachment's tile, or as a refusal that says why and never joins the attachments.
+    /// attachment's tile; a file the host refuses is linked at the caret where the text links files, and elsewhere
+    /// stands as a refusal that says why. Either way it never joins the attachments.
     public func attach(_ urls: [URL]) {
         guard let accepting else { return }
         let pending = urls.map { (url: $0, token: strip.addPending($0)) }
@@ -937,6 +938,9 @@ public final class UnderlingEntryView: NSView {
                 if let attachment {
                     self.strip.resolve(token)
                     self.add(attachment)
+                } else if self.textView.linksFiles {
+                    self.strip.resolve(token)
+                    self.textView.insertLinks([url])
                 } else {
                     self.strip.refuse(token, words: self.refusal?(url) ?? "\(url.lastPathComponent) can’t be attached.")
                 }

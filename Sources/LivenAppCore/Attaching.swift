@@ -1,8 +1,8 @@
 // What Liven takes on the prompt as an attachment: a script, as text, a take, as anything with sound in it that
 // AVFoundation reads, a recording or a movie's audio track, and a picture, as an image ImageIO reads, which goes with
 // the prompt as a reference, read for its story and never its look (`Treatment`). A movie on the prompt stays a take;
-// one is read as a reference only through Make Treatment from Reference…. Anything else is refused, with the words
-// that say why.
+// one is read as a reference only through Make Treatment from Reference…. Anything else is refused, and the entry
+// links it in the prompt's text instead.
 import AVFoundation
 import ImageIO
 import Foundation
@@ -33,11 +33,6 @@ public enum Attaching {
         return !tracks.isEmpty
     }
 
-    /// What is said of a file Liven refused, on its tile: what the strip takes, and that the file can be linked.
-    public static func refusal(_ url: URL) -> String {
-        "\(url.lastPathComponent) can’t be attached: the strip takes a script, a take or a picture. Link it instead."
-    }
-
     /// The word under an attachment's tile: a script or a take is the narration, a picture a reference.
     public static func role(of attachment: Attachment) -> String {
         switch attachment.kind {
@@ -53,7 +48,7 @@ public enum Attaching {
             switch Attachment.Kind.guess(for: url) {
             case .text, .audio: "Narration from \(url.lastPathComponent)"
             case .image: "Reference picture"
-            case .file: "\(url.lastPathComponent) can’t be attached: drop it on the text to link it"
+            case .file: "Link to \(url.lastPathComponent)"
             }
         }.joined(separator: " · ")
     }

@@ -99,7 +99,12 @@ public struct UnderlingTokens {
     /// Markup in the entry: a `#`, a `*`, a backtick, a `>`, which stays on screen in this tone.
     public var marker: NSColor = .tertiaryLabelColor
     /// A name completion knows, drawn as a chip: its words, and the rounded fill behind them.
-    public var atom: NSColor = .controlAccentColor
+    /// In the dark appearance the accent is lifted toward white, so the words read over their own tinted fill.
+    public var atom: NSColor = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor.controlAccentColor.blended(withFraction: 0.55, of: .white) ?? .white
+            : .controlAccentColor
+    }
     public var atomBackground: NSColor = NSColor.controlAccentColor.withAlphaComponent(0.15)
     public var good: NSColor = .systemGreen
     public var caution: NSColor = .systemOrange

@@ -95,6 +95,24 @@ final class AttachmentTests: XCTestCase {
         XCTAssertTrue(entry.attachments.isEmpty)
     }
 
+    func testAFileTheHostRefusesIsLinkedWhereTheTextLinksFiles() async {
+        let entry = await MainActor.run { UnderlingEntryView() }
+        let taken = expectation(description: "taken")
+        await MainActor.run {
+            entry.textView.linksFiles = true
+            entry.accepting = { url in url.pathExtension == "txt" ? Attachment(kind: .text, url: url) : nil }
+            entry.onAttachments = { taken.fulfill() }
+            entry.attach([URL(fileURLWithPath: "/tmp/turns.pdf"), URL(fileURLWithPath: "/tmp/narration.txt")])
+        }
+        await fulfillment(of: [taken], timeout: 5)
+        let (names, tiles, links) = await MainActor.run {
+            (entry.attachments.items.map(\.name), entry.strip.tiles.map(\.url.lastPathComponent), entry.textView.links.map(\.url.lastPathComponent))
+        }
+        XCTAssertEqual(names, ["narration.txt"])
+        XCTAssertEqual(tiles, ["narration.txt"], "a refused file leaves no tile")
+        XCTAssertEqual(links, ["turns.pdf"], "it is linked in the text instead")
+    }
+
     func testFilesOfferedToTheEntryStandAsTheHostTakesThemAndTheRestAreRefusedInPlace() async {
         let entry = await MainActor.run { UnderlingEntryView() }
         let taken = expectation(description: "taken")
