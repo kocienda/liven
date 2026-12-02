@@ -29,6 +29,11 @@ public final class UnderlingTranscriptView: NSView {
     public var onOpenLink: ((URL) -> Void)?
     /// A link chip's Insert into Prompt was chosen: the file it links.
     public var onInsertLink: ((URL) -> Void)?
+    /// A sent prompt's mention chips, as the host's entry draws them; nil draws none.
+    public var mentionChips: ((String) -> [UnderlingMentions.Chip])?
+    /// A sent prompt's mention chip was clicked, or its Insert into Prompt chosen: the mention as written.
+    public var onOpenMention: ((String) -> Void)?
+    public var onInsertMention: ((String) -> Void)?
 
     private let scrollView = NSScrollView()
     private let list = FlippedView()
@@ -83,6 +88,11 @@ public final class UnderlingTranscriptView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// Each sent prompt drawn again where the chips `mentionChips` gives now differ: for a host whose providers changed.
+    public func redrawMentionChips() {
+        for row in rows { row.user.redrawChips() }
+    }
+
     /// Shows the transcript as it now stands. Rows already drawn are kept and brought up to date.
     public func show(_ transcript: Transcript) {
         shown = transcript
@@ -101,6 +111,9 @@ public final class UnderlingTranscriptView: NSView {
                 user.attachmentRole = { [weak self] in self?.attachmentRole?($0) }
                 user.onOpenLink = { [weak self] in self?.onOpenLink?($0) }
                 user.onInsertLink = { [weak self] in self?.onInsertLink?($0) }
+                user.mentionChips = { [weak self] in self?.mentionChips?($0) ?? [] }
+                user.onOpenMention = { [weak self] in self?.onOpenMention?($0) }
+                user.onInsertMention = { [weak self] in self?.onInsertMention?($0) }
                 for row in [user, reply] {
                     stack.addArrangedSubview(row)
                     row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(tokens.listInset + 12)).isActive = true
@@ -168,6 +181,9 @@ final class UnderlingRowView: NSView {
     private let body = NSStackView()
     private(set) var parts: [(block: UUID, view: NSView)] = []
     private(set) var prompt: UnderlingMarkdownView?
+    /// The words of the prompt drawn and the chips drawn on them, kept so the chips can be drawn again.
+    private var promptText = ""
+    private var promptChips: [UnderlingMentions.Chip] = []
     private(set) var wave: UnderlingWaveView?
     private(set) var endLine: UnderlingEndLineView?
     private(set) var promptFoot: UnderlingPromptFootView?
@@ -184,6 +200,10 @@ final class UnderlingRowView: NSView {
     /// A link chip in the prompt was clicked, or its Insert into Prompt chosen.
     var onOpenLink: ((URL) -> Void)?
     var onInsertLink: ((URL) -> Void)?
+    /// The prompt's mention chips, and a mention chip clicked or its Insert into Prompt chosen.
+    var mentionChips: ((String) -> [UnderlingMentions.Chip])?
+    var onOpenMention: ((String) -> Void)?
+    var onInsertMention: ((String) -> Void)?
 
     init(role: Role, tokens: UnderlingTokens) {
         self.role = role
@@ -236,6 +256,16 @@ final class UnderlingRowView: NSView {
         }
     }
 
+    /// The prompt's words drawn again where the chips the host gives now differ from those drawn.
+    func redrawChips() {
+        guard let prompt else { return }
+        let chips = mentionChips?(promptText) ?? []
+        guard chips != promptChips else { return }
+        promptChips = chips
+        prompt.setText(UnderlingMentions.markdown(promptText, chips: chips))
+        prompt.flush()
+    }
+
     private func updateUser(_ turn: Turn) {
         name.stringValue = UnderlingRowText.you
         stamp.stringValue = UnderlingFormat.stamp(turn.sent)
@@ -243,7 +273,11 @@ final class UnderlingRowView: NSView {
         let view = UnderlingMarkdownView(tokens: tokens)
         view.onOpenLink = { [weak self] in self?.onOpenLink?($0) }
         view.onInsertLink = { [weak self] in self?.onInsertLink?($0) }
-        view.setText(UnderlingLinks.markdown(turn.prompt))
+        view.onOpenMention = { [weak self] in self?.onOpenMention?($0) }
+        view.onInsertMention = { [weak self] in self?.onInsertMention?($0) }
+        promptText = turn.prompt
+        promptChips = mentionChips?(turn.prompt) ?? []
+        view.setText(UnderlingMentions.markdown(turn.prompt, chips: promptChips))
         view.flush()
         // A prompt sent with attachments and no words shows the attachments alone.
         view.isHidden = turn.prompt.isEmpty

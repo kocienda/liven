@@ -265,6 +265,30 @@ public final class UnderlingScriptTextView: NSTextView {
         setSelectedRange(NSRange(location: range.location + (text as NSString).length, length: 0))
     }
 
+    // MARK: Dragging the selection out
+
+    /// The mention for the text selected, which a drag of the selection carries beside its text; nil carries none.
+    public var mentionOfSelection: ((NSRange) -> String?)?
+    /// Whether the selection is being written for a drag rather than a copy.
+    private var draggingOut = false
+
+    public override func dragSelection(with event: NSEvent, offset mouseOffset: NSSize, slideBack: Bool) -> Bool {
+        draggingOut = true
+        defer { draggingOut = false }
+        return super.dragSelection(with: event, offset: mouseOffset, slideBack: slideBack)
+    }
+
+    /// A drag of the selection carries its mention as well, so a drop on the prompt puts in a chip rather than the
+    /// words; a copy carries the text alone.
+    public override func writeSelection(to board: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+        let written = super.writeSelection(to: board, types: types)
+        if written, draggingOut, let mention = mentionOfSelection?(selectedRange()) {
+            board.addTypes([UnderlingMentions.pasteboardType], owner: nil)
+            board.setString(mention, forType: UnderlingMentions.pasteboardType)
+        }
+        return written
+    }
+
     // MARK: Undo
 
     /// Undo is the document's: what waits is committed first, then the window's undo manager undoes. The text view's
@@ -717,7 +741,7 @@ public final class UnderlingScriptView: NSScrollView {
     public enum Placement { case nearest, third }
 
     public let textView: UnderlingScriptTextView
-    let ruler: UnderlingLineRuler
+    public let ruler: UnderlingLineRuler
     /// The line under the Script, its caret's place and its counts; the host stands it under the scroll view.
     public let statusBar = UnderlingScriptStatusBar()
     /// The counts of the text last counted, kept so a caret move counts nothing.

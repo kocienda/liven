@@ -42,7 +42,15 @@ public final class CastCompletion: UnderlingCompletionProvider {
         entry.note.map { "\(entry.kind.word) · \($0)" } ?? entry.kind.word
     }
 
-    public func knows(_ name: String) -> Bool { entries().contains { $0.name == name } }
+    /// The cast's names as they stand now, read from the folders' listings alone, no member's file opened: what
+    /// `knows` asks of every `#` token each time the entry redraws its chips, so a keystroke reads no file.
+    func names() -> Set<String> {
+        let own = scene.map(Cast.members(of:)) ?? []
+        let builtIn = Cast.builtIns(besides: scene, styles: library?.folder(.styles))
+        return Set((own + (library?.members ?? []) + builtIn).map(\.name))
+    }
+
+    public func knows(_ name: String) -> Bool { names().contains(name) }
 
     /// A member's name is its file's, so a letter of any case, a digit, a hyphen, an underscore or a dot may stand in
     /// it; a space may not, since the word ends there.

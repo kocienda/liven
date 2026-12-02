@@ -769,4 +769,22 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(text.contains("The file `/w/notes.md` the request links holds:\n\n```\nthe words\n```"))
         XCTAssertFalse(text.contains("Read one with your tools"))
     }
+
+    /// A board goes after the members and the reference's pictures, numbered among the request's images, and the
+    /// text names it by its shot's mention.
+    func testABoardIsNumberedAfterTheMembersAndTheReference() throws {
+        let frame = Data([0x89]), logo = Data([1]), strip = Data([2]), board = Data([3])
+        let entry = CastList.Entry(name: "logo", kind: .picture, part: .scene, path: "pictures/logo.png")
+        var context = PromptContext(time: 0, frame: frame, named: [.init(entry: entry, picture: logo)],
+                                    references: [.init(name: "shot-1.png", picture: strip)])
+        context.boards = [.init(name: "open", picture: board)]
+        let turn = AnthropicAPI.userTurn(prompt: "put #logo in #open", scene: URL(fileURLWithPath: "/s/a.liven"), text: "", context: context)
+        let content = try XCTUnwrap(turn["content"] as? [[String: Any]])
+        XCTAssertEqual(content.map { $0["type"] as? String }, ["image", "image", "image", "image", "text"])
+        XCTAssertEqual((content[3]["source"] as? [String: String])?["data"], board.base64EncodedString())
+        let text = try XCTUnwrap(content[4]["text"] as? String)
+        XCTAssertTrue(text.contains("Image 2 is how it looks."))
+        XCTAssertTrue(text.contains("`shot-1.png` is image 3."))
+        XCTAssertTrue(text.contains("the frame each shot's Storyboard board shows: `#open` is image 4."))
+    }
 }

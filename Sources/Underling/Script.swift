@@ -109,6 +109,52 @@ extension Narration {
                             linesLeftOut: leftOutLines)
     }
 
+    /// One ATX heading of a script: its level, its title, the line it stands on and the section under it.
+    public struct ScriptHeading: Equatable, Sendable {
+        /// 1 to 6, the count of its `#`.
+        public var level: Int
+        /// The text after the hashes, trimmed, a closing run of `#` dropped.
+        public var title: String
+        /// The line it stands on, counting from 1, as the ruler counts.
+        public var line: Int
+        /// Its own line through the line before the next heading of its level or a higher one (fewer `#`), or the
+        /// script's last line.
+        public var section: ClosedRange<Int>
+
+        public init(level: Int, title: String, line: Int, section: ClosedRange<Int>) {
+            self.level = level
+            self.title = title
+            self.line = line
+            self.section = section
+        }
+    }
+
+    /// A script's headings in order, read by the scan `spoken(script:)` reads by, so a heading inside fenced code or
+    /// a comment is none.
+    public static func headings(script: String) -> [ScriptHeading] {
+        let lines = lines(of: script)
+        let scanned = scan(lines, length: (script as NSString).length)
+        var found: [(level: Int, title: String, line: Int)] = []
+        for (i, line) in scanned.lines.enumerated() {
+            guard case let .text(text, _, _) = line else { continue }
+            let rest = text.trimmingCharacters(in: .whitespaces)
+            guard isHeading(rest) else { continue }
+            let level = rest.prefix(while: { $0 == "#" }).count
+            var title = rest.dropFirst(level).trimmingCharacters(in: .whitespaces)
+            if title.allSatisfy({ $0 == "#" }) {
+                title = ""
+            } else if let closing = title.range(of: "\\s#+$", options: .regularExpression) {
+                title = title[..<closing.lowerBound].trimmingCharacters(in: .whitespaces)
+            }
+            found.append((level, title, i + 1))
+        }
+        return found.enumerated().map { k, heading in
+            let next = found[(k + 1)...].first { $0.level <= heading.level }
+            let last = max(heading.line, (next?.line ?? lines.count + 1) - 1)
+            return ScriptHeading(level: heading.level, title: heading.title, line: heading.line, section: heading.line...last)
+        }
+    }
+
     /// One line of a script: its text without its break, and where it starts, in UTF-16 units.
     struct Line: Equatable {
         var text: String

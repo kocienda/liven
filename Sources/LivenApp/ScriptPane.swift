@@ -19,6 +19,14 @@ final class ScriptPane: NSView {
     static let pause: TimeInterval = 0.4
 
     let script = UnderlingScriptView()
+    /// The kept mention of a range of the script, which a drag of its selected lines from the ruler or of its
+    /// selection carries to the prompt; nil drags none.
+    var mentionOf: ((NSRange) -> String?)? {
+        didSet {
+            script.ruler.lineDrag = mentionOf
+            script.textView.mentionOfSelection = mentionOf
+        }
+    }
     private let placeholder = NSTextField(wrappingLabelWithString: "")
     /// Start Script, under the placeholder: writes the scene a script and names it.
     private let startButton = NSButton(title: "Start Script", target: nil, action: nil)

@@ -67,6 +67,10 @@ public enum UnderlingMarkdownStyle {
                     attributes[.backgroundColor] = tokens.atomBackground
                     attributes[.font] = face
                     out.append(icon(for: file, font: face, attributes: attributes))
+                } else if let mention = UnderlingMentions.written(fromLink: link) {
+                    // A mention in a sent prompt is a chip as a file's is, with no icon.
+                    attributes[.foregroundColor] = mention.gone ? tokens.caution : tokens.atom
+                    attributes[.backgroundColor] = tokens.atomBackground
                 }
             }
             attributes[.font] = face

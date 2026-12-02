@@ -233,4 +233,59 @@ final class LinkChipTests: XCTestCase {
         XCTAssertEqual(chip.items.map(\.title), ["Show in Finder", "Copy Path", "Insert into Prompt"])
         XCTAssertTrue(label.textView(view, menu: given, for: event, at: 6) === given)
     }
+
+    /// Chips and linked files are written in one pass in order, a link winning a chip that meets it, a title's
+    /// brackets escaped; a mention link reads back as what was written, gone or not.
+    func testMentionChipsAndLinksAreWrittenInOnePass() throws {
+        let link = UnderlingLinks.text(for: file)
+        let text = "#open and " + link + " then #⟨script:1:a⟩ end"
+        let string = text as NSString
+        let kept = string.range(of: "#⟨script:1:a⟩")
+        let chips = [UnderlingMentions.Chip(range: NSRange(location: 0, length: 5), title: "#open"),
+                     UnderlingMentions.Chip(range: kept, title: "#script:[1]", gone: true, titled: true),
+                     UnderlingMentions.Chip(range: NSRange(location: string.range(of: link).location, length: 3), title: "#x")]
+        let markdown = UnderlingMentions.markdown(text, chips: chips)
+        XCTAssertEqual(markdown, "[#open](underling-mention:%23open) and " + UnderlingLinks.markdown(for: file)
+                       + " then [#script:\\[1\\]](underling-mention-gone:%23%E2%9F%A8script%3A1%3Aa%E2%9F%A9) end")
+        XCTAssertEqual(UnderlingMentions.markdown(text, chips: []), UnderlingLinks.markdown(text), "no chips is the links alone")
+        let open = try XCTUnwrap(URL(string: "underling-mention:%23open"))
+        XCTAssertEqual(UnderlingMentions.written(fromLink: open)?.written, "#open")
+        XCTAssertEqual(UnderlingMentions.written(fromLink: open)?.gone, false)
+        let gone = try XCTUnwrap(URL(string: "underling-mention-gone:%23%E2%9F%A8script%3A1%3Aa%E2%9F%A9"))
+        XCTAssertEqual(UnderlingMentions.written(fromLink: gone)?.written, "#⟨script:1:a⟩")
+        XCTAssertEqual(UnderlingMentions.written(fromLink: gone)?.gone, true)
+        XCTAssertNil(UnderlingMentions.written(fromLink: URL(string: "https://example.com")!))
+    }
+
+    /// A mention is a chip in the atom tone on the atom ground with no icon, the caution tone when gone; a click
+    /// gives the host what was written, and its menu is Insert into Prompt alone.
+    func testAMentionChipIsDrawnClickedAndInserted() throws {
+        let tokens = UnderlingTokens.standard
+        let text = "see #open and #gone"
+        let chips = [UnderlingMentions.Chip(range: NSRange(location: 4, length: 5), title: "#open"),
+                     UnderlingMentions.Chip(range: NSRange(location: 14, length: 5), title: "#gone", gone: true)]
+        let block = try XCTUnwrap(UnderlingMarkdown.blocks(UnderlingMentions.markdown(text, chips: chips)).first)
+        let drawn = UnderlingMarkdownStyle.attributed(block, tokens: tokens)
+        XCTAssertEqual(drawn.string, text)
+        XCTAssertNil(drawn.attribute(.attachment, at: 4, effectiveRange: nil), "no icon")
+        XCTAssertEqual(drawn.attribute(.backgroundColor, at: 4, effectiveRange: nil) as? NSColor, tokens.atomBackground)
+        XCTAssertEqual(drawn.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor, tokens.atom)
+        XCTAssertEqual(drawn.attribute(.foregroundColor, at: 14, effectiveRange: nil) as? NSColor, tokens.caution)
+        let label = UnderlingLabel(NSAttributedString(string: "x"))
+        var opened: [String] = [], inserted: [String] = []
+        label.onMention = { opened.append($0) }
+        label.onInsertMention = { inserted.append($0) }
+        let link = try XCTUnwrap(drawn.attribute(.link, at: 4, effectiveRange: nil))
+        XCTAssertTrue(label.textView(NSTextView(), clickedOnLink: link, at: 4))
+        XCTAssertEqual(opened, ["#open"])
+        let view = NSTextView()
+        view.textStorage?.setAttributedString(drawn)
+        let event = try XCTUnwrap(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                     windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let menu = try XCTUnwrap(label.textView(view, menu: NSMenu(), for: event, at: 15))
+        XCTAssertEqual(menu.items.map(\.title), ["Insert into Prompt"])
+        let item = try XCTUnwrap(menu.items.first)
+        _ = item.target?.perform(item.action, with: item)
+        XCTAssertEqual(inserted, ["#gone"])
+    }
 }

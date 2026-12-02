@@ -87,14 +87,22 @@ public enum UnderlingLinks {
 
     /// Each link replaced by a markdown link of its own scheme, the file's name its words: what the transcript draws.
     public static func markdown(_ text: String) -> String {
-        replacing(text) { url in
-            var name = ""
-            for character in url.lastPathComponent {
-                if character == "[" || character == "]" || character == "\\" { name.append("\\") }
-                name.append(character)
-            }
-            return "[\(name)](\(scheme):\(encoded(url.path)))"
+        UnderlingMentions.markdown(text, chips: [])
+    }
+
+    /// One file's markdown link of the link scheme, its name the words.
+    static func markdown(for url: URL) -> String {
+        "[\(escaped(url.lastPathComponent))](\(scheme):\(encoded(url.path)))"
+    }
+
+    /// Words made safe as a markdown link's words: `[`, `]` and `\` escaped.
+    static func escaped(_ words: String) -> String {
+        var out = ""
+        for character in words {
+            if character == "[" || character == "]" || character == "\\" { out.append("\\") }
+            out.append(character)
         }
+        return out
     }
 
     /// The file an `underling-link:` URL names.
@@ -107,13 +115,6 @@ public enum UnderlingLinks {
     /// The links for these files put in at a place, one space between each, a space before where the character before
     /// is not one a token may follow and a space after unless one follows; the caret after them.
     public static func insertion(of urls: [URL], at location: Int, in text: String) -> UnderlingEntryEditing.Edit {
-        let string = text as NSString
-        var insert = urls.map { Self.text(for: $0) }.joined(separator: " ")
-        if !UnderlingCompletion.opens(string, before: location) { insert = " " + insert }
-        let next = location < string.length ? string.character(at: location) : nil
-        let spaced = next.map { Unicode.Scalar($0).map(CharacterSet.whitespacesAndNewlines.contains) ?? false } ?? false
-        if !spaced { insert += " " }
-        return .init(range: NSRange(location: location, length: 0), replacement: insert,
-                     caret: location + (insert as NSString).length)
+        UnderlingMentions.spaced(urls.map { Self.text(for: $0) }.joined(separator: " "), at: location, in: text)
     }
 }

@@ -13,6 +13,7 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 
 final class StoryboardPane: NSView {
     /// The room round the grid and between its boards.
@@ -523,6 +524,8 @@ final class BoardView: NSView {
             pressed = nil
             let item = NSPasteboardItem()
             item.setString(board.name, forType: StoryboardPane.shotType)
+            // Dropped on the prompt, the board is its shot's mention.
+            item.setString("#" + board.name, forType: UnderlingMentions.pasteboardType)
             let dragging = NSDraggingItem(pasteboardWriter: item)
             let picture = bitmapImageRepForCachingDisplay(in: bounds).map { rep -> NSImage in
                 cacheDisplay(in: bounds, to: rep)
@@ -835,7 +838,7 @@ final class BoardView: NSView {
 
 extension BoardView: NSDraggingSource, NSTextFieldDelegate {
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        context == .withinApplication ? .move : []
+        context == .withinApplication ? [.move, .copy] : []
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {

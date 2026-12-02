@@ -50,6 +50,9 @@ public struct PromptContext: Equatable, Sendable {
     public var scriptSelected: String?
     /// The files the request links, in the order linked, each as its connection sends it (`PromptLinks`).
     public var links: [PromptLinks.Linked] = []
+    /// The boards of the shots the request names with `#`, in the order named, each the frame its Storyboard board
+    /// shows as a PNG and named by the shot's name.
+    public var boards: [Reference] = []
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {
@@ -123,9 +126,10 @@ public struct PromptContext: Equatable, Sendable {
     /// The lines that go before the prompt: the playhead, the selection, the words selected, where the frame is, if
     /// one goes, the cast, where it has a member, the narration, where there is one, and a line for each member named,
     /// with how its picture reaches the model, by `members`, one a named member, nil for one that goes without, and
-    /// the reference's pictures, by `references`, one each, and the linked files, by `links`, one each.
+    /// the reference's pictures, by `references`, one each, the boards of the shots named, by `boards`, one each, and
+    /// the linked files, by `links`, one each.
     public func lines(picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = [],
-                      links: [MemberPicture?] = []) -> [String] {
+                      boards: [MemberPicture?] = [], links: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
         // A cast member's prompt is about a member at rest: it names the playhead only where the cast member has a time to be at,
         // and never calls what the canvas shows a scene.
@@ -169,6 +173,7 @@ public struct PromptContext: Equatable, Sendable {
         lines.append(contentsOf: script)
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         if let line = Self.referenceLine(self.references, references) { lines.append(line) }
+        if let line = Self.boardLine(self.boards, boards) { lines.append(line) }
         lines.append(contentsOf: Self.linkLines(self.links, links))
         return lines
     }
@@ -222,13 +227,27 @@ public struct PromptContext: Equatable, Sendable {
         return "The reference's pictures, read for its story and never its look: " + each.joined(separator: "; ") + "."
     }
 
+    /// The line that says how the boards of the shots the request names reach the model, each by its shot's mention;
+    /// nil where none reaches it.
+    public static func boardLine(_ boards: [Reference], _ pictures: [MemberPicture?]) -> String? {
+        let each = zip(boards, pictures).compactMap { board, picture -> String? in
+            switch picture {
+            case .image(let n): return "`#\(board.name)` is image \(n)"
+            case .file(let url): return "`#\(board.name)` is `\(url.path)`, which you read to see it"
+            case nil: return nil
+            }
+        }
+        guard !each.isEmpty else { return nil }
+        return "The boards of the shots the request names, the frame each shot's Storyboard board shows: " + each.joined(separator: "; ") + "."
+    }
+
     /// The prompt as the model gets it: the context, a blank line, then what the user typed, as typed, and after it
     /// what each motion and each font it names means.
     public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = [], references: [MemberPicture?] = [],
-                     links: [MemberPicture?] = []) -> String {
+                     boards: [MemberPicture?] = [], links: [MemberPicture?] = []) -> String {
         let motion = motions.isEmpty ? [] : ["Motion named in this prompt:\n\n" + motions.joined(separator: "\n\n")]
         let font = fonts.isEmpty ? [] : ["Fonts named in this prompt:\n\n" + fonts.joined(separator: "\n\n")]
-        return (lines(picture: picture, members: members, references: references, links: links) + [prompt] + motion + font).joined(separator: "\n\n")
+        return (lines(picture: picture, members: members, references: references, boards: boards, links: links) + [prompt] + motion + font).joined(separator: "\n\n")
     }
 
     /// A time in seconds as a person writes it: `0`, `2.5`, `1.25`.

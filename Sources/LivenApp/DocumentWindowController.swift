@@ -330,6 +330,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         scriptPane.onCommit = { [weak self] text in self?.commitScript(text) ?? false }
         scriptPane.onStart = { [weak self] in self?.startScript() }
         scriptPane.onPlace = { [weak self] caret in self?.caretPlaced(caret) }
+        scriptPane.mentionOf = { [weak self] range in self?.scriptMention(of: range) }
         scriptPane.onHeadEdit = { [weak self] shot, change in self?.commitScript(); self?.edit(shot: shot, change) }
         scriptPane.onHeadSelect = { [weak self] shot in self?.commitScript(); self?.select(shots: [shot]) }
         scriptPane.onHeadDrop = { [weak self] shot, character in self?.commitScript(); self?.cue(shot: shot, atCharacter: character) }
@@ -505,6 +506,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return try? TranscriptStore().keepPasted(data, for: scene)
         }
         prompt.onOpenLink = { [weak self] url in self?.openLink(url) }
+        // A sent prompt's mentions are chips by the entry's own rule, its links blanked so a `#` in a path is none;
+        // a click goes to what each names as the script and the shots stand then.
+        prompt.transcriptView.mentionChips = { [weak self] text in
+            guard let completion = self?.mentionCompletion else { return [] }
+            return UnderlingMentions.chips(in: PromptLinks.blanked(text), providers: [completion])
+        }
+        prompt.transcriptView.onOpenMention = { [weak self] written in self?.openMention(written) }
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.connectionSettingsChanged()
@@ -3242,7 +3250,25 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         context.script = mentions
         context.scriptSelected = scriptSelected
         context.links = links.files
-        doc.send(text, attachments: attachments, context: context) { [weak self] in self?.showPrompt() }
+        context.boards = boardPictures(in: bare)
+        // A kept mention of lines reaches the model as the lines it names as the script stands; the transcript keeps
+        // the prompt as typed.
+        let sent = doc.isCastMember ? nil : ScriptMentions.plain(text, script: doc.scriptCommitted)
+        doc.send(text, sent: sent, attachments: attachments, context: context) { [weak self] in self?.showPrompt() }
+    }
+
+    /// The board pictures of the shots the prompt names whole, each the frame its Storyboard board shows, drawn with
+    /// its ground at the prompt frame's size and named by the shot; none for a broken shot, one with no frame of its
+    /// own, or a cast member's window.
+    private func boardPictures(in text: String) -> [PromptContext.Reference] {
+        guard !doc.isCastMember, let drawing, let storyboard = drawing.storyboard else { return [] }
+        let scale = min(1, Double(PromptFrame.longest) / Double(max(drawing.env.width, drawing.env.height, 1)))
+        return ScriptMentions.pictured(in: text, breakdown: drawing.breakdown).compactMap { name in
+            guard let board = storyboard.boards.first(where: { $0.name == name }), board.broken == nil, let time = board.time,
+                  let image = try? drawing.image(at: time, scale: scale, ground: true),
+                  let data = PromptFrame.png(image) else { return nil }
+            return PromptContext.Reference(name: name, picture: data)
+        }
     }
 
     /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves and
@@ -3290,6 +3316,37 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let library = Settings().library?.folder { folders.append(library) }
         var seen = Set<String>()
         return folders.map(\.standardizedFileURL).filter { seen.insert($0.path).inserted }.map { UnderlingFileRoot(url: $0) }
+    }
+
+    /// A mention chip of a sent prompt clicked: the Script for the script; its lines selected and shown for lines, a
+    /// section or a quote; the shots selected on the Storyboard, or the Stage where the scene has none, for a shot, a
+    /// run or a part; a member's file opened as a linked file opens; and where what it named is gone, the bar says so.
+    private func openMention(_ written: String) {
+        let cast = CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder)
+        commitScript()
+        guard let target = ScriptMentions.target(of: written, script: doc.scriptCommitted, breakdown: drawing?.breakdown, cast: cast) else { return }
+        switch target {
+        case .script:
+            show(editor: .script)
+        case .lines(let lines):
+            show(editor: .script)
+            guard let script = doc.scriptCommitted, let first = ScriptAnnotating.range(ofLine: lines.lowerBound, in: script),
+                  let last = ScriptAnnotating.range(ofLine: lines.upperBound, in: script) else { return }
+            let range = NSRange(location: first.location, length: NSMaxRange(last) - first.location)
+            scriptPane.script.textView.setSelectedRange(range)
+            scriptPane.script.reveal(range, placement: .third)
+            window?.makeFirstResponder(scriptPane.script.textView)
+        case .shots(let names):
+            select(shots: names)
+            show(editor: storyboarded ? .storyboard : .stage)
+            if storyboarded { storyboardPane.show(selected: names) }
+        case .member(let name):
+            guard let file = cast.entries.first(where: { $0.name == name })?.file else { return }
+            openLink(file)
+        case .gone(let why):
+            NSSound.beep()
+            tell(.refusal(why))
+        }
     }
 
     /// A link chip in the transcript clicked: a scene opened as a document, a cast member as Edit Cast Member opens one
@@ -3342,6 +3399,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let completion = MentionCompletion(cast: cast, script: scriptCompletion)
         mentionCompletion = completion
         prompt.mentionCompletion = completion
+        // A sent prompt's chips follow the script and the shots as they stand.
+        prompt.transcriptView.redrawMentionChips()
     }
 
     /// What the prompt's `#` mentions name, read against the script as committed now; throws every mention that names
@@ -3350,7 +3409,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard !doc.isCastMember else { return [] }
         return try ScriptMentions.definitions(in: text, script: doc.scriptCommitted, scriptName: doc.scriptFile?.lastPathComponent,
                                               breakdown: drawing?.breakdown, words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown),
-                                              cast: CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder))
+                                              cast: CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder),
+                                              storyboard: drawing?.storyboard)
     }
 
     /// The Script's selection as the prompt carries it, where the Script shows with text selected.
@@ -3360,8 +3420,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                                        words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown))
     }
 
-    /// Mention Selection: the Script's selected lines put into the prompt as a `#script:` chip, at its caret, with the
-    /// assistant shown.
+    /// Mention Selection: the Script's selected lines put into the prompt as a kept chip, which names the same words
+    /// after the script is edited, at its caret, with the assistant shown.
     @objc func mentionSelection(_ sender: Any?) {
         commitScript()
         guard scriptShown, let script = doc.scriptCommitted else { return }
@@ -3369,11 +3429,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard selection.length > 0, NSMaxRange(selection) <= (script as NSString).length else { return }
         let mention = ScriptMentions.mention(of: selection, in: script)
         choose(.assistant)
-        guard let field = prompt.field as? NSTextView else { return }
-        let at = field.selectedRange()
-        let before = at.location > 0 ? (field.string as NSString).substring(with: NSRange(location: at.location - 1, length: 1)) : ""
-        let lead = before.isEmpty || before.rangeOfCharacter(from: .whitespacesAndNewlines) != nil ? "" : " "
-        field.insertText(lead + mention + " ", replacementRange: at)
+        (prompt.field as? UnderlingEntryTextView)?.insertMention(mention)
+    }
+
+    /// The kept mention of a range of the Script, its typing committed first, which a drag of its selected lines or
+    /// its selection carries to the prompt; nil where the scene names no script or the range is past it.
+    private func scriptMention(of range: NSRange) -> String? {
+        commitScript()
+        guard let script = doc.scriptCommitted, range.length > 0, NSMaxRange(range) <= (script as NSString).length else { return nil }
+        return ScriptMentions.mention(of: range, in: script)
     }
 
     /// Stop ends the request, and the prompts that waited on it go back into the editor instead of being sent.

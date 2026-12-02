@@ -13,6 +13,9 @@ public final class UnderlingMarkdownView: NSView {
     public var onOpenLink: ((URL) -> Void)?
     /// A link chip's Insert into Prompt was chosen: the file it links.
     public var onInsertLink: ((URL) -> Void)?
+    /// A mention chip (`UnderlingMentions.scheme`) was clicked, or its Insert into Prompt chosen: the mention as written.
+    public var onOpenMention: ((String) -> Void)?
+    public var onInsertMention: ((String) -> Void)?
     /// The blocks drawn, and the view drawing each.
     private(set) var blocks: [MarkdownBlock] = []
     private(set) var blockViews: [NSView] = []
@@ -110,6 +113,8 @@ public final class UnderlingMarkdownView: NSView {
     private func linked(_ label: UnderlingLabel) -> UnderlingLabel {
         label.onLink = { [weak self] in self?.onOpenLink?($0) }
         label.onInsertLink = { [weak self] in self?.onInsertLink?($0) }
+        label.onMention = { [weak self] in self?.onOpenMention?($0) }
+        label.onInsertMention = { [weak self] in self?.onInsertMention?($0) }
         return label
     }
 }
@@ -119,6 +124,9 @@ final class UnderlingLabel: NSTextField {
     /// A link chip was clicked, or its Insert into Prompt chosen: the file it links.
     var onLink: ((URL) -> Void)?
     var onInsertLink: ((URL) -> Void)?
+    /// A mention chip was clicked, or its Insert into Prompt chosen: the mention as written.
+    var onMention: ((String) -> Void)?
+    var onInsertMention: ((String) -> Void)?
 
     init(_ text: NSAttributedString) {
         super.init(frame: .zero)
@@ -155,14 +163,25 @@ final class UnderlingLabel: NSTextField {
 // since AppKit's own link items would open or copy the chip's private `underling-link:` address.
 extension UnderlingLabel: NSTextViewDelegate {
     func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        if let mention = Self.mention(of: link) {
+            onMention?(mention.written)
+            return true
+        }
         guard let file = Self.file(of: link) else { return false }
         onLink?(file)
         return true
     }
 
     func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
-        guard let storage = view.textStorage, charIndex < storage.length,
-              let file = Self.file(of: storage.attribute(.link, at: charIndex, effectiveRange: nil) as Any) else { return menu }
+        guard let storage = view.textStorage, charIndex < storage.length else { return menu }
+        let link = storage.attribute(.link, at: charIndex, effectiveRange: nil) as Any
+        if let mention = Self.mention(of: link) {
+            let chip = NSMenu()
+            let insert = onInsertMention
+            chip.addItem(UnderlingClosureMenuItem("Insert into Prompt") { insert?(mention.written) })
+            return chip
+        }
+        guard let file = Self.file(of: link) else { return menu }
         let chip = NSMenu()
         for item in Self.linkItems(for: file, insert: onInsertLink) { chip.addItem(item) }
         return chip
@@ -172,6 +191,12 @@ extension UnderlingLabel: NSTextViewDelegate {
     static func file(of link: Any) -> URL? {
         let url = (link as? URL) ?? (link as? String).flatMap(URL.init(string:))
         return url.flatMap(UnderlingLinks.url(fromLink:))
+    }
+
+    /// The mention a mention chip's link writes; nil for any other link.
+    static func mention(of link: Any) -> (written: String, gone: Bool)? {
+        let url = (link as? URL) ?? (link as? String).flatMap(URL.init(string:))
+        return url.flatMap(UnderlingMentions.written(fromLink:))
     }
 
     /// Show in Finder, Copy Path and Insert into Prompt, each for one file.

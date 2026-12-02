@@ -86,4 +86,30 @@ final class ScriptTests: XCTestCase {
         XCTAssertEqual(Narration.comments(script: script).map(\.text), [" a ", " b\n\nc "])
         XCTAssertTrue(Narration.comments(script: "No comment here.\n```\n<!-- x -->\n```").isEmpty)
     }
+
+    /// A heading's level, title and section: its line through the line before the next heading of its level or a
+    /// higher one, or the end; a heading inside fenced code or a comment is none.
+    func testHeadingsAndTheirSections() {
+        let script = """
+        # Lede ##
+        Every video starts.
+        ## The numbers
+        Three of them.
+        ### Detail
+        ```
+        # not a heading
+        ```
+        <!-- # nor this -->
+        # Close
+        Wrap it up.
+        """
+        let headings = Narration.headings(script: script)
+        XCTAssertEqual(headings, [
+            Narration.ScriptHeading(level: 1, title: "Lede", line: 1, section: 1...9),
+            Narration.ScriptHeading(level: 2, title: "The numbers", line: 3, section: 3...9),
+            Narration.ScriptHeading(level: 3, title: "Detail", line: 5, section: 5...9),
+            Narration.ScriptHeading(level: 1, title: "Close", line: 10, section: 10...11),
+        ])
+        XCTAssertEqual(Narration.headings(script: "#\n## C# rocks").map(\.title), ["", "C# rocks"])
+    }
 }

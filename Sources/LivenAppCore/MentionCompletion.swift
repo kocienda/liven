@@ -53,9 +53,24 @@ public final class MentionCompletion: UnderlingCompletionProvider {
         item.section == Self.castSection ? cast.previewFrames(for: item, side: side, scale: scale) : []
     }
 
-    /// A member written `#cast:<name>` shows as its name.
+    /// A member written `#cast:<name>` shows as its name; kept lines as the lines they name now.
     public func title(of name: String) -> String? {
-        name.hasPrefix(Self.castPrefix) ? String(name.dropFirst(Self.castPrefix.count)) : nil
+        name.hasPrefix(Self.castPrefix) ? String(name.dropFirst(Self.castPrefix.count)) : script?.title(of: name)
+    }
+
+    /// Kept lines whose words are gone.
+    public func caution(of name: String) -> Bool {
+        script?.caution(of: name) ?? false
+    }
+
+    /// Kept lines' words.
+    public func tip(of name: String) -> String? {
+        script?.tip(of: name)
+    }
+
+    /// The script's own ranking where it has one: lines typed by number, a run after `..`, a shot's parts after `:`.
+    public func ranked(for query: String) -> [UnderlingCompletionItem]? {
+        script?.ranked(for: query)
     }
 
     /// The script's chips and the cast's, merged in order; a trailing `.` or `:` is the sentence's and stays outside.
@@ -83,7 +98,8 @@ public final class MentionCompletion: UnderlingCompletionProvider {
     /// A member whose name is also a shot's is written `#cast:<name>`; everything else as usual.
     public func acceptance(of item: UnderlingCompletionItem, replacing range: NSRange, in text: String,
                            descending: Bool) -> UnderlingCompletionAcceptance? {
-        guard item.section == Self.castSection, shotNames.contains(item.name) else { return nil }
+        guard item.section == Self.castSection else { return script?.acceptance(of: item, replacing: range, in: text, descending: descending) }
+        guard shotNames.contains(item.name) else { return nil }
         let written = UnderlingCompletionItem(name: Self.castPrefix + item.name, detail: item.detail, section: item.section)
         return .init(edit: UnderlingCompletion.accept(written, replacing: range, in: text, trigger: trigger))
     }

@@ -12,6 +12,7 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 
 final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     static let margin: CGFloat = 12
@@ -87,6 +88,8 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         table.dataSource = self
         table.delegate = self
         table.setAccessibilityLabel("Shots")
+        // A row dragged to the prompt is its shot's mention.
+        table.setDraggingSourceOperationMask(.copy, forLocal: true)
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
@@ -231,6 +234,11 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+        guard rows.indices.contains(row) else { return nil }
+        return UnderlingMentions.item(for: "#" + rows[row].name)
+    }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let cell = (tableView.makeView(withIdentifier: Self.cellID, owner: self) as? ShotRowView) ?? ShotRowView()

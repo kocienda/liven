@@ -195,6 +195,35 @@ final class CompletionTests: XCTestCase {
         }
     }
 
+    private final class Marked: UnderlingCompletionProvider {
+        let trigger: Character = "#"
+        let sections = ["Things"]
+        func items() -> [UnderlingCompletionItem] { ["here", "gone", "plain"].map { UnderlingCompletionItem(name: $0, detail: "", section: "Things") } }
+        func knows(_ name: String) -> Bool { items().contains { $0.name == name } }
+        func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
+        func caution(of name: String) -> Bool { name == "gone" }
+        func tip(of name: String) -> String? { name == "plain" ? nil : "the \(name) one" }
+    }
+
+    /// A chip the provider says is gone is in the caution tone, and a chip with a tip keeps it for its tooltip; a
+    /// provider that says neither draws its chips as before.
+    func testAProviderMarksAChipGoneAndGivesItATip() {
+        let entry = UnderlingEntryView()
+        let text = entry.textView
+        text.completions = [Marked()]
+        text.insertText("#here and #gone and #plain", replacementRange: text.selectedRange())
+        let color = { (at: Int) in text.textStorage?.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor }
+        XCTAssertEqual(color(1), text.tokens.atom)
+        XCTAssertEqual(color(11), text.tokens.caution)
+        XCTAssertEqual(color(21), text.tokens.atom)
+        XCTAssertEqual(text.tippedChips.map(\.tip), ["the here one", "the gone one"])
+        XCTAssertEqual(text.tippedChips.map(\.range), [NSRange(location: 0, length: 5), NSRange(location: 10, length: 5)])
+        text.completions = [Names()]
+        text.string = "!pop"
+        XCTAssertTrue(text.tippedChips.isEmpty)
+        XCTAssertEqual(color(1), text.tokens.atom)
+    }
+
     /// A provider's own chip ranges stand in place of the usual ones, so a chip may hold spaces.
     func testAProvidersChipRangesAreDrawnAsChipsSpacesAndAll() {
         let entry = UnderlingEntryView()

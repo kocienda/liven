@@ -99,8 +99,10 @@ open class UnderlingEntryTextView: NSTextView {
     private(set) var titledChips: [(range: NSRange, title: String)] = []
     /// The linked files as the last restyle found them, each a chip of its own that shows the file's icon and name.
     public private(set) var links: [(range: NSRange, url: URL)] = []
-    /// The tooltips' owners, one a link's path: AppKit keeps no hold on a tooltip's owner.
-    private var linkTips: [NSString] = []
+    /// The provider chips that have a tooltip, with its words, as the last restyle found them.
+    private(set) var tippedChips: [(range: NSRange, tip: String)] = []
+    /// The tooltips' owners, one a link's path or a chip's tip: AppKit keeps no hold on a tooltip's owner.
+    private var chipTips: [NSString] = []
     private var restyling = false
 
     /// Styles the text now, as each change does.
@@ -112,25 +114,17 @@ open class UnderlingEntryTextView: NSTextView {
         // Chips after the grammar, so its colors do not cover them: every provider's known names.
         chipRanges = []
         titledChips = []
+        tippedChips = []
         if layoutManager?.delegate == nil { layoutManager?.delegate = self }
-        let text = storage.string as NSString
-        // Links first, so no provider's chip stands across one.
+        // Links first; no provider's chip stands across one (`UnderlingMentions.chips` keeps them out).
         links = UnderlingLinks.ranges(in: storage.string)
-        func meetsLink(_ range: NSRange) -> Bool {
-            links.contains { NSIntersectionRange($0.range, range).length > 0 }
-        }
-        for provider in completions {
-            let ranges = provider.chipRanges(in: storage.string)
-                ?? UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter)
-            for range in ranges where !meetsLink(range) {
-                chipRanges.append(range)
-                storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
-                let name = text.substring(with: NSRange(location: range.location + 1, length: range.length - 1))
-                guard let title = provider.title(of: name), title != name else { continue }
-                let shown = String(provider.trigger) + title
-                titledChips.append((range, shown))
-                storage.addAttribute(.underlingChipTitle, value: shown, range: range)
-            }
+        for chip in UnderlingMentions.chips(in: storage.string, providers: completions) {
+            chipRanges.append(chip.range)
+            storage.addAttributes([.foregroundColor: chip.gone ? tokens.caution : tokens.atom, .underlingChip: true], range: chip.range)
+            if let tip = chip.tip { tippedChips.append((chip.range, tip)) }
+            guard chip.titled else { continue }
+            titledChips.append((chip.range, chip.title))
+            storage.addAttribute(.underlingChipTitle, value: chip.title, range: chip.range)
         }
         // A link shows its file's name after its icon; one whose file is not there now is in the caution tone.
         for link in links {
@@ -146,21 +140,21 @@ open class UnderlingEntryTextView: NSTextView {
         selectedRanges = selection
         restyling = false
         typingAttributes = [.font: base, .foregroundColor: tokens.text]
-        showLinkTips()
+        showChipTips()
         needsDisplay = true
     }
 
-    /// Each link's whole path as its tooltip.
-    private func showLinkTips() {
-        guard !links.isEmpty || !linkTips.isEmpty else { return }
+    /// Each link's whole path as its tooltip, and each provider chip's tip.
+    private func showChipTips() {
+        guard !links.isEmpty || !tippedChips.isEmpty || !chipTips.isEmpty else { return }
         removeAllToolTips()
-        linkTips = []
+        chipTips = []
         guard let manager = layoutManager, let container = textContainer else { return }
         let origin = textContainerOrigin
-        for link in links {
-            let tip = link.url.path as NSString
-            linkTips.append(tip)
-            let glyphs = manager.glyphRange(forCharacterRange: link.range, actualCharacterRange: nil)
+        for (range, words) in links.map({ ($0.range, $0.url.path) }) + tippedChips.map({ ($0.range, $0.tip) }) {
+            let tip = words as NSString
+            chipTips.append(tip)
+            let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
             manager.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
                                             in: container) { rect, _ in
                 guard rect.width > 0 else { return }
@@ -263,6 +257,11 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if Self.mention(on: sender.draggingPasteboard) != nil {
+            guard isEditable else { return [] }
+            dropIndex = dropPlace(sender)
+            return .copy
+        }
         let files = Self.files(on: sender.draggingPasteboard)
         if !files.isEmpty { onFileDrag?(files) }
         if linksFiles, isEditable, !files.isEmpty {
@@ -273,6 +272,11 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if Self.mention(on: sender.draggingPasteboard) != nil {
+            guard isEditable else { return [] }
+            dropIndex = dropPlace(sender)
+            return .copy
+        }
         if linksFiles, isEditable, !Self.files(on: sender.draggingPasteboard).isEmpty {
             dropIndex = dropPlace(sender)
             return .copy
@@ -297,6 +301,11 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let mention = Self.mention(on: sender.draggingPasteboard) {
+            let at = dropIndex ?? dropPlace(sender)
+            dropIndex = nil
+            return dropMention(mention, at: at)
+        }
         let files = Self.files(on: sender.draggingPasteboard)
         if linksFiles, !files.isEmpty {
             let at = dropIndex ?? dropPlace(sender)
@@ -311,6 +320,35 @@ open class UnderlingEntryTextView: NSTextView {
     func drop(_ urls: [URL], at location: Int) -> Bool {
         guard linksFiles else { return false }
         return link(urls, at: location, named: "Drop")
+    }
+
+    /// The mention a pasteboard holds under the mention type, if any.
+    static func mention(on board: NSPasteboard) -> String? {
+        board.string(forType: UnderlingMentions.pasteboardType).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// The drag types the entry takes: the mention's beside the text view's own.
+    open override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+        [UnderlingMentions.pasteboardType] + super.acceptableDragTypes
+    }
+
+    /// A mention dropped at a place, kept out of any chip, spaced as a token, as one step named Drop.
+    func dropMention(_ mention: String, at location: Int) -> Bool {
+        let place = NSRange(location: min(location, (string as NSString).length), length: 0)
+        return insertMention(mention, at: Self.whole(place, chips: titledChips.map(\.range), from: place).location, named: "Drop")
+    }
+
+    /// A mention at the caret, as one step named Insert Mention.
+    public func insertMention(_ mention: String) {
+        _ = insertMention(mention, at: selectedRange().location, named: "Insert Mention")
+    }
+
+    /// A mention at a place, as one undo step under a name; false where nothing was put in.
+    func insertMention(_ mention: String, at location: Int, named name: String) -> Bool {
+        guard isEditable, !hasMarkedText(), !mention.isEmpty, location <= (string as NSString).length else { return false }
+        var done = false
+        named(name) { done = apply(UnderlingMentions.insertion(of: mention, at: location, in: string)) }
+        return done
     }
 
     open override func paste(_ sender: Any?) {
@@ -878,6 +916,11 @@ public final class UnderlingEntryView: NSView {
         textView.restyle()
         strip.show(attachments.items, tokens: tokens)
         fit()
+    }
+
+    /// A mention put in at the caret, spaced as a token, as one undo step.
+    public func insertMention(_ mention: String) {
+        textView.insertMention(mention)
     }
 
     // MARK: Attachments

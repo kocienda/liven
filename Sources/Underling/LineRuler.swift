@@ -7,7 +7,7 @@
 // press anywhere in its rows' height selects it. The ranges are `UnderlingLineEditing`'s.
 import AppKit
 
-public final class UnderlingLineRuler: NSRulerView {
+public final class UnderlingLineRuler: NSRulerView, NSDraggingSource {
     private weak var textView: NSTextView?
     private let tokens: () -> UnderlingTokens
     private var starts: [Int] = [0]
@@ -29,6 +29,11 @@ public final class UnderlingLineRuler: NSRulerView {
     /// The line the last gesture was anchored on and the selection it left, so a Shift-click after it extends from
     /// that line rather than from whichever end the selection reads as.
     private var last: (anchor: Int, selection: NSRange)?
+    /// The mention for whole lines selected, which a press on their numbers drags out instead of selecting; nil
+    /// drags nothing, and a press only selects.
+    public var lineDrag: ((NSRange) -> String?)?
+    /// How far the pointer moves before a press on a selection's numbers becomes a drag of it.
+    static let dragDistance: CGFloat = 4
 
     public init(textView: NSTextView, tokens: @escaping () -> UnderlingTokens) {
         self.textView = textView
@@ -111,6 +116,20 @@ public final class UnderlingLineRuler: NSRulerView {
         return UnderlingLineEditing.lineSpan(from: anchor, to: head, starts: lineStarts, length: length)
     }
 
+    /// The selection a press on a line's number drags out rather than selects: the selection, where a host drags
+    /// lines, the press has no Shift, and the selection is whole lines that hold the pressed one; nil otherwise.
+    func dragsOut(pressedLine line: Int, shift: Bool) -> NSRange? {
+        guard lineDrag != nil, !shift, let textView else { return nil }
+        let selection = textView.selectedRange()
+        guard selection.length > 0 else { return nil }
+        let starts = lineStarts
+        let touched = UnderlingLineEditing.touchedLines(selection, starts: starts)
+        let whole = UnderlingLineEditing.lineSpan(from: touched.lowerBound, to: touched.upperBound, starts: starts,
+                                                  length: (textView.string as NSString).length)
+        guard whole == selection, touched.contains(line) else { return nil }
+        return selection
+    }
+
     // MARK: The gesture
 
     public override func mouseDown(with event: NSEvent) {
@@ -120,6 +139,9 @@ public final class UnderlingLineRuler: NSRulerView {
         }
         window.makeFirstResponder(textView)
         let line = line(atY: textView.convert(event.locationInWindow, from: nil).y)
+        if let range = dragsOut(pressedLine: line, shift: event.modifierFlags.contains(.shift)) {
+            return dragOut(range, line: line, from: event, in: window)
+        }
         let (anchor, _) = pressed(line, shift: event.modifierFlags.contains(.shift))
         drag = Drag(anchor: anchor, head: line, event: event)
         select(stillSelecting: true)
@@ -159,6 +181,50 @@ public final class UnderlingLineRuler: NSRulerView {
         textView.setSelectedRange(dragged(from: drag.anchor, to: drag.head),
                                   affinity: drag.head < drag.anchor ? .upstream : .downstream,
                                   stillSelecting: stillSelecting)
+    }
+
+    /// A press on a whole-line selection's numbers: a move past `dragDistance` drags the lines out as their mention,
+    /// and a release without one selects the pressed line as a press would.
+    private func dragOut(_ range: NSRange, line: Int, from event: NSEvent, in window: NSWindow) {
+        let start = event.locationInWindow
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            if next.type == .leftMouseUp { break }
+            let moved = hypot(next.locationInWindow.x - start.x, next.locationInWindow.y - start.y)
+            guard moved >= Self.dragDistance else { continue }
+            guard let mention = lineDrag?(range) else { break }
+            let item = NSDraggingItem(pasteboardWriter: UnderlingMentions.item(for: mention))
+            let frame = rowsRect(of: range)
+            item.setDraggingFrame(frame, contents: snapshot(of: frame))
+            beginDraggingSession(with: [item], event: next, source: self)
+            return
+        }
+        let (anchor, selection) = pressed(line, shift: false)
+        textView?.setSelectedRange(selection)
+        last = (anchor, selection)
+    }
+
+    /// The ruler's rows beside a range of the text, in the ruler's coordinates and within its bounds.
+    private func rowsRect(of range: NSRange) -> NSRect {
+        guard let textView, let manager = textView.layoutManager, let container = textView.textContainer else { return bounds }
+        let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        var rect = manager.boundingRect(forGlyphRange: glyphs, in: container)
+        rect.origin.y += textView.textContainerOrigin.y
+        let inRuler = convert(rect, from: textView)
+        let rows = NSRect(x: bounds.minX, y: inRuler.minY, width: bounds.width, height: inRuler.height).intersection(visibleRect)
+        return rows.isEmpty ? NSRect(x: bounds.minX, y: visibleRect.minY, width: bounds.width, height: 16) : rows
+    }
+
+    /// The ruler as it draws a rect, for the image a drag carries.
+    private func snapshot(of rect: NSRect) -> NSImage {
+        let image = NSImage(size: rect.size)
+        guard let rep = bitmapImageRepForCachingDisplay(in: rect) else { return image }
+        cacheDisplay(in: rect, to: rep)
+        image.addRepresentation(rep)
+        return image
+    }
+
+    public func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? .copy : []
     }
 
     // MARK: Drawing

@@ -458,6 +458,29 @@ final class PromptContextTests: XCTestCase {
         XCTAssertNil(NarrationList.read(scene: nil))
     }
 
+    /// The boards of the shots a request names are said by their mentions, each as an image of the request or a file
+    /// to read, after the reference's pictures; none that reaches the model says nothing.
+    func testTheBoardsOfTheShotsNamedAreSaidAfterTheReference() {
+        var context = PromptContext(time: 0, references: [.init(name: "shot-1.png", picture: Data([1]))])
+        context.boards = [.init(name: "open", picture: Data([2])), .init(name: "numbers", picture: Data([3]))]
+        let file = URL(fileURLWithPath: "/p/board-numbers-4.png")
+        XCTAssertEqual(PromptContext.boardLine(context.boards, [.image(3), .file(file)]),
+                       "The boards of the shots the request names, the frame each shot's Storyboard board shows: "
+                       + "`#open` is image 3; `#numbers` is `/p/board-numbers-4.png`, which you read to see it.")
+        XCTAssertEqual(PromptContext.boardLine(context.boards, [.image(3), nil]),
+                       "The boards of the shots the request names, the frame each shot's Storyboard board shows: `#open` is image 3.")
+        XCTAssertNil(PromptContext.boardLine(context.boards, [nil, nil]))
+        XCTAssertNil(PromptContext.boardLine([], []))
+        let lines = context.lines(references: [.image(2)], boards: [.image(3), .image(4)])
+        let reference = lines.firstIndex { $0.hasPrefix("The reference's pictures") }
+        let boards = lines.firstIndex { $0.hasPrefix("The boards of the shots") }
+        XCTAssertNotNil(reference)
+        XCTAssertEqual(boards, reference.map { $0 + 1 }, "the boards follow the reference")
+        XCTAssertTrue(context.text(before: "make #open brighter", references: [.image(2)], boards: [.image(3), nil])
+            .hasSuffix("`#open` is image 3.\n\nmake #open brighter"))
+        XCTAssertFalse(PromptContext(time: 0).lines().contains { $0.contains("boards of the shots") })
+    }
+
     /// Through Claude Code the linked files are named by their paths, to be read with its tools.
     func testThroughClaudeCodeTheLinkedPathsAreNamed() {
         var context = PromptContext()

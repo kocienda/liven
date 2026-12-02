@@ -9,8 +9,9 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 
-final class ScriptHeadView: NSView {
+final class ScriptHeadView: NSView, NSDraggingSource {
     static let height: CGFloat = 44
 
     /// A field ended its edit, as the Breakdown list's rows send it.
@@ -41,6 +42,8 @@ final class ScriptHeadView: NSView {
     private let gone = NSTextField(labelWithString: "")
     private var press: NSPoint?
     private var dragging = false
+    /// Whether the press became a drag of the shot's mention out of the Script, after which the release does nothing.
+    private var draggedOut = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -178,9 +181,26 @@ final class ScriptHeadView: NSView {
     override func mouseDown(with event: NSEvent) {
         press = convert(event.locationInWindow, from: nil)
         dragging = false
+        draggedOut = false
     }
 
     override func mouseDragged(with event: NSEvent) {
+        // Carried out of the Script to either side, toward the sidebar's prompt, the head becomes the shot's mention:
+        // the move inside it ends. Past its top or bottom the head still moves its cut, the Script scrolling under it.
+        if let row, press != nil, !draggedOut, let text = superview,
+           Self.leavesSideways(text.convert(event.locationInWindow, from: nil), visible: text.visibleRect) {
+            if dragging {
+                NSCursor.pop()
+                onDrag(row.name, nil)
+            }
+            dragging = false
+            press = nil
+            draggedOut = true
+            let item = NSDraggingItem(pasteboardWriter: UnderlingMentions.item(for: "#" + row.name))
+            item.setDraggingFrame(bounds, contents: snapshot())
+            beginDraggingSession(with: [item], event: event, source: self)
+            return
+        }
         guard let row, let press, draggable, let text = superview else { return }
         let here = convert(event.locationInWindow, from: nil)
         if !dragging, hypot(here.x - press.x, here.y - press.y) < 4 { return }
@@ -192,7 +212,7 @@ final class ScriptHeadView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         defer { press = nil; dragging = false }
-        guard let row else { return }
+        guard let row, !draggedOut else { return }
         if dragging, let text = superview {
             NSCursor.pop()
             onDrag(row.name, nil)
@@ -200,6 +220,25 @@ final class ScriptHeadView: NSView {
         } else if press != nil {
             onSelect(row.name)
         }
+    }
+
+    /// Whether a point in the Script's text view has left its visible part to the left or the right, where a drag
+    /// carries the shot out; above or below it the Script autoscrolls and the cut moves on.
+    static func leavesSideways(_ point: NSPoint, visible: NSRect) -> Bool {
+        point.x < visible.minX || point.x > visible.maxX
+    }
+
+    /// The head as it draws, for the image a drag of its mention carries.
+    private func snapshot() -> NSImage {
+        let image = NSImage(size: bounds.size)
+        guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return image }
+        cacheDisplay(in: bounds, to: rep)
+        image.addRepresentation(rep)
+        return image
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? .copy : []
     }
 
     // MARK: fields

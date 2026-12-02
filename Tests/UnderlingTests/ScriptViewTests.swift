@@ -143,6 +143,26 @@ final class ScriptViewTests: XCTestCase {
         XCTAssertLessThan(took, 0.2, "a bound against quadratic behavior, not a target")
     }
 
+    /// A press on the numbers of a selection of whole lines drags them out, where a host drags lines; a press with
+    /// Shift, one outside the selection, a selection of part of a line, and a host with no drag all select instead.
+    func testAPressOnWholeSelectedLinesDragsThemOut() {
+        let view = UnderlingScriptView()
+        view.text = "one\ntwo\nthree\nfour"
+        let ruler = view.ruler
+        view.textView.setSelectedRange(NSRange(location: 4, length: 10))
+        XCTAssertNil(ruler.dragsOut(pressedLine: 1, shift: false), "no hook drags nothing")
+        ruler.lineDrag = { _ in "#script:2-3" }
+        XCTAssertEqual(ruler.dragsOut(pressedLine: 1, shift: false), NSRange(location: 4, length: 10))
+        XCTAssertEqual(ruler.dragsOut(pressedLine: 2, shift: false), NSRange(location: 4, length: 10))
+        XCTAssertNil(ruler.dragsOut(pressedLine: 1, shift: true))
+        XCTAssertNil(ruler.dragsOut(pressedLine: 0, shift: false))
+        XCTAssertNil(ruler.dragsOut(pressedLine: 3, shift: false))
+        view.textView.setSelectedRange(NSRange(location: 5, length: 6))
+        XCTAssertNil(ruler.dragsOut(pressedLine: 1, shift: false), "part of a line selects")
+        view.textView.setSelectedRange(NSRange(location: 4, length: 0))
+        XCTAssertNil(ruler.dragsOut(pressedLine: 1, shift: false), "a caret selects")
+    }
+
     func testLineStartsCountACarriageReturnAndLineFeedAsOneBreak() {
         XCTAssertEqual(UnderlingLineRuler.lineStarts("a\r\nb\nc\rd" as NSString), [0, 3, 5, 7])
         XCTAssertEqual(UnderlingLineRuler.lineStarts("" as NSString), [0])

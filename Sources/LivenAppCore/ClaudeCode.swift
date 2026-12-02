@@ -1086,20 +1086,23 @@ public final class ClaudeCodeConnection: Connection {
         let references = request.context.references.map { reference in
             write(reference.picture, name: "reference-" + (reference.name as NSString).deletingPathExtension).map(PromptContext.MemberPicture.file)
         }
+        let boards = request.context.boards.map { board in
+            write(board.picture, name: "board-" + board.name).map(PromptContext.MemberPicture.file)
+        }
         // The folder is there before the session runs, so a still it draws has somewhere to land.
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         do {
-            try await run(claude, request, picture: picture, members: members, references: references, report: report)
+            try await run(claude, request, picture: picture, members: members, references: references, boards: boards, report: report)
         } catch let failure as ConnectionFailure where (begun || forking != nil) && ClaudeCode.lostSession(failure.description) {
             // The session kept is gone from Claude Code: the prompt begins a new one, and says so.
             forget()
             report(.text(ClaudeCode.forgotten))
-            try await run(claude, request, picture: picture, members: members, references: references, report: report)
+            try await run(claude, request, picture: picture, members: members, references: references, boards: boards, report: report)
         }
     }
 
     private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, members: [PromptContext.MemberPicture?], references: [PromptContext.MemberPicture?],
-                     report: @escaping @Sendable (TurnEvent) -> Void) async throws {
+                     boards: [PromptContext.MemberPicture?], report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         // The manner the scene's style draws in, its own or the fallback's, read this turn.
         let manner = Manner.resolve(scene: request.scene, styles: settings.stylesFolder)
         let arguments = ClaudeCode.arguments(
@@ -1118,7 +1121,7 @@ public final class ClaudeCodeConnection: Connection {
             referred: request.context.referred?.files ?? [],
             take: request.castMember ? nil : settings.libraryFolder.map { ($0, request.scene) })
         let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, castMember: request.castMember)].compactMap { $0 }
-            + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references)]).joined(separator: "\n\n")
+            + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references, boards: boards)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
         let run = try ControlChannel(claude, arguments, directory: ClaudeCode.workFolder,

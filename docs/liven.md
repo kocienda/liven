@@ -5376,19 +5376,47 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Breakdown for Script… proposes again for the shots that stretch covers.
 
   The prompt names the script with `#`: `#script` is the whole of it,
-  `#script:12` and `#script:12-18` are lines by their numbers in the
-  Script's ruler, `#script:a few words#` is the stretch that says them,
-  found as a cue is and said once, and `#<shot>` is a shot. Each is drawn
-  as a chip, and the prompt carries what it names: the text, the numbered
-  lines, the stretch with when it is spoken, or the shot's kind, note,
-  span and words. A mention that names nothing, a line past the last, a
-  stretch said nowhere or twice, or no shot of that name, stops the
-  prompt with every problem in the bar, and the text stays to be fixed.
+  `#script:lede` is the section under the heading "Lede" (the heading's
+  words lowercased and joined by `-`, a second heading of the same words
+  `-2`), `#script:a few words#` is the stretch that says them, found as a
+  cue is and said once, `#<shot>` is a shot, `#open..numbers` the run of
+  shots from one to the other, in either order, and `#numbers:words`,
+  `#numbers:note` and `#numbers:markers` that part of a shot alone.
+  Lines are named by the lines themselves: choosing lines from the `#`
+  list, Mention Selection, or a drag of lines writes a chip that keeps
+  their words and is drawn as their numbers as the script stands, so an
+  edit above them moves the numbers and the chip still names the same
+  lines; once their words change, the chip turns the caution tone.
+  `#script:12` and `#script:12-18` typed by hand stay numbers, read
+  against the script when the prompt is sent. Each is drawn as a chip,
+  and the prompt carries what it names: the text, the numbered lines and
+  when they are spoken, the section with its lines, the stretch with when
+  it is spoken, the shot's kind, note, span and words, each shot of a run
+  the same, or the part asked for, said empty where it is. A shot named
+  whole, alone or in a run, also carries the picture its Storyboard board
+  shows, up to six to a prompt. A mention that names nothing, lines whose
+  words are gone, a line past the last, a section, a stretch or a shot
+  that is not there, or a part a shot does not have, stops the prompt
+  with every problem in the bar, and the text stays to be fixed.
   A color written as hex, as `#ff8800` or `#fff`, is the prompt's own
   text and no mention, unless a shot has that name.
   What is selected in the Script goes with a prompt, so "this" means it,
-  and Edit, "Mention Selection", puts its lines into the prompt as a
-  `#script:` chip.
+  and Edit, "Mention Selection", puts its lines into the prompt as a chip
+  that keeps them.
+
+  A mention can be dragged into the prompt, too: lines selected whole,
+  dragged from the Script's line numbers or from the text, a shot's head
+  dragged out of the Script's side (past its top or bottom the head
+  still moves its cut, the Script scrolling), a board from the
+  Storyboard, or a row from the Breakdown tab. Each lands as a chip
+  where it is dropped, or at the
+  caret when dropped elsewhere on the Message tab, and a drag held over
+  the sidebar's tabs for half a second shows the Message tab. In the
+  transcript, a sent prompt's mentions are chips as they were in the
+  prompt: a click on one shows the Script with those lines selected, the
+  Storyboard with those shots selected (the Stage where the scene has no
+  Storyboard), or opens a cast member's file, and one whose lines or shot
+  are gone says so in the bar; its menu puts it back into the prompt.
 
   Once the words were heard from a take, the script may still change: the
   words outside the edit keep their heard times, and each rewritten

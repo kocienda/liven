@@ -16,7 +16,13 @@ final class ScriptMentionsTests: XCTestCase {
         let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
         let words = Transcribing.present(at: examples.appendingPathComponent("breakdown.words.json"))
         return try ScriptMentions.definitions(in: prompt, script: try given ?? script, scriptName: "breakdown.txt",
-                                              breakdown: drawing.breakdown, words: words, map: TakeMap(drawing.breakdown), cast: cast)
+                                              breakdown: drawing.breakdown, words: words, map: TakeMap(drawing.breakdown), cast: cast,
+                                              storyboard: drawing.storyboard)
+    }
+
+    /// What a prompt carries over a script with no narration and no breakdown, so no span is said.
+    func unspoken(_ prompt: String, script: String) throws -> [String] {
+        try ScriptMentions.definitions(in: prompt, script: script, scriptName: nil, breakdown: nil, words: nil, map: TakeMap(nil))
     }
 
     func problems(_ prompt: String, script given: String? = nil, cast: CastList = CastList()) throws -> [String] {
@@ -149,7 +155,146 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertTrue(said.hasSuffix("\"This\" or \"here\" in the request may mean it."), said)
         XCTAssertNil(ScriptMentions.selected(NSRange(location: 3, length: 0), in: text, place: place, words: words, map: TakeMap(nil)))
         let lines = "a\nb\nc"
-        XCTAssertEqual(ScriptMentions.mention(of: NSRange(location: 2, length: 3), in: lines), "#script:2-3")
-        XCTAssertEqual(ScriptMentions.mention(of: NSRange(location: 0, length: 1), in: lines), "#script:1")
+        // Mention Selection writes the kept form, which names the same words after an edit.
+        XCTAssertEqual(ScriptMentions.mention(of: NSRange(location: 2, length: 3), in: lines), "#\u{27E8}script:2-3:b%0Ac\u{27E9}")
+        XCTAssertEqual(ScriptMentions.mention(of: NSRange(location: 0, length: 1), in: lines), "#\u{27E8}script:1:a\u{27E9}")
+    }
+
+    /// A heading's slug is markdown's anchor; a second of one slug is `-2`, and an empty slug or one that reads as lines
+    /// names no section.
+    func testSlugsAndSections() {
+        XCTAssertEqual(ScriptMentions.slug("The Numbers, again!"), "the-numbers-again")
+        XCTAssertEqual(ScriptMentions.slug("  !! "), "")
+        let script = "# Lede\nx\n# Lede\ny\n# 12\n# !!\n## The end"
+        XCTAssertEqual(ScriptMentions.sections(of: script).map(\.slug), ["lede", "lede-2", "the-end"])
+    }
+
+    /// A section carries its heading, its lines and the lines themselves; an unknown one is refused.
+    func testASectionCarriesItsLines() throws {
+        let text = "# Lede\nFirst line here.\n# Close\nLast line here."
+        XCTAssertEqual(try unspoken("tighten #script:lede.", script: text),
+                       ["The section \"Lede\" of the script, lines 1–2:\n1: # Lede\n2: First line here."])
+        XCTAssertEqual(try problems("#script:middle", script: text), ["`#script:middle` names no heading of the script"])
+    }
+
+    /// A quote never closes on a `#` that opens a mention of its own.
+    func testAQuoteDoesNotRunIntoTheNextMention() throws {
+        XCTAssertEqual(ScriptMentions.mentions(in: "#script:lede, as in #open"), [.section("lede"), .shot("open")])
+        XCTAssertEqual(ScriptMentions.mentions(in: "#script:lede# now"), [.quote("lede")])
+        let kept = ScriptMentions.KeptLines(hint: 1...1, text: "a")
+        XCTAssertEqual(ScriptMentions.mentions(in: "#script:x \(kept.written)"), [.section("x"), .kept(kept)])
+    }
+
+    /// Kept lines are found by their words after lines move above them, through a reflow, and not once a word changes.
+    func testKeptLinesAreFoundByTheirWords() throws {
+        let before = "Alpha one.\nBeta two.\nGamma three."
+        let kept = try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 2...3, in: before))
+        XCTAssertEqual(ScriptMentions.KeptLines.read(kept.written), kept)
+        XCTAssertEqual(ScriptMentions.KeptLines.read(String(kept.written.dropFirst())), kept)
+        XCTAssertNil(ScriptMentions.KeptLines.read("#\u{27E8}script:x:a\u{27E9}"))
+        XCTAssertEqual(kept.locate(in: before), 2...3)
+        XCTAssertEqual(kept.locate(in: "New.\n" + before), 3...4)
+        XCTAssertEqual(kept.locate(in: "Beta two.\nGamma three."), 1...2)
+        XCTAssertEqual(kept.locate(in: "Alpha one.\nBeta\nTWO! Gamma three."), 2...3)
+        XCTAssertNil(kept.locate(in: "Alpha one.\nBeta four.\nGamma three."))
+        // Of two runs that say the words, the one nearest where it was made.
+        let refrain = "Refrain here.\nx y.\nRefrain here."
+        XCTAssertEqual(try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 3...3, in: refrain)).locate(in: refrain), 3...3)
+        XCTAssertEqual(try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 1...1, in: refrain)).locate(in: refrain), 1...1)
+        // A blank line beside the run is the kept text's only where it kept one.
+        let blank = "One.\n\nTwo."
+        XCTAssertEqual(try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 1...1, in: blank)).locate(in: blank), 1...1)
+        XCTAssertEqual(try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 1...2, in: blank)).locate(in: blank), 1...2)
+        XCTAssertEqual(try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 2...3, in: blank)).locate(in: blank), 2...3)
+        XCTAssertEqual(try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 2...2, in: blank)).locate(in: "x\n" + blank), 3...3)
+    }
+
+    /// Kept lines carry the lines they name now, the model reads their title, and words gone refuse the prompt.
+    func testKeptLinesCarryTheirLinesNowAndRefuseWhenGone() throws {
+        let before = "Alpha one.\nBeta two.\nGamma three."
+        let after = "New.\n" + before
+        let kept = try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 2...3, in: before))
+        XCTAssertEqual(try unspoken("see \(kept.written) now", script: after),
+                       ["Lines 3–4 of the script:\n3: Beta two.\n4: Gamma three."])
+        XCTAssertEqual(ScriptMentions.plain("see \(kept.written) now", script: after), "see #script:3-4 now")
+        XCTAssertEqual(kept.title(in: nil), "#script:2-3")
+        let gone = ScriptMentions.KeptLines(hint: 1...2, text: "Gone words one two\nthree four five six")
+        XCTAssertEqual(try problems(gone.written, script: before),
+                       ["`#script:1-2` names lines whose words are no longer in the script: \"Gone words one two three …\""])
+    }
+
+    /// A run is every shot between its ends in the video's order, written either way.
+    func testARunCarriesEveryShotBetweenItsEnds() throws {
+        let forward = try definitions("#open..numbers")
+        XCTAssertEqual(forward, try definitions("#numbers..open"))
+        XCTAssertEqual(forward.count, 1)
+        let run = try XCTUnwrap(forward.first)
+        XCTAssertTrue(run.hasPrefix("Shots 1–3 of the video, `open` to `numbers`, from 0.00 s to "), run)
+        let lines = run.split(separator: "\n")
+        XCTAssertEqual(lines.count, 4)
+        XCTAssertTrue(lines[1].hasPrefix("Shot 1, `open`"), String(lines[1]))
+        XCTAssertTrue(lines[3].hasPrefix("Shot 3, `numbers`"), String(lines[3]))
+        XCTAssertEqual(try definitions("#hello..hello"), try definitions("#hello"))
+    }
+
+    /// A shot's words, note and markers each alone, an empty part said rather than refused.
+    func testAShotsPartsCarryThatPartAlone() throws {
+        XCTAssertEqual(try definitions("#open:note"), ["The note of shot 1, `open`: The title over a held beat"])
+        XCTAssertEqual(try definitions("#open:words"), ["No words are spoken in shot 1, `open`."])
+        let words = try XCTUnwrap(try definitions("#numbers:words").first)
+        XCTAssertTrue(words.hasPrefix("The words of shot 3, `numbers`, spoken from 13.90 s to "), words)
+        let markers = try XCTUnwrap(try definitions("#numbers:markers").first)
+        XCTAssertTrue(markers.hasPrefix("The markers of shot 3, `numbers`, in its own time: `"), markers)
+        XCTAssertEqual(try definitions("#hello:markers"), ["Shot 2, `hello`, has no markers."])
+        XCTAssertEqual(try problems("#open:colors and #open..nowhere"),
+                       ["`#open:colors` names no part of shot `open`: write `:words`, `:note` or `:markers`",
+                        "`#open..nowhere` names no shot `nowhere`"])
+    }
+
+    /// The shots whose boards go with a prompt: each named whole, in order, once.
+    func testThePicturedShotsAreThoseNamedWhole() throws {
+        let breakdown = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven")).breakdown
+        XCTAssertEqual(ScriptMentions.pictured(in: "#numbers then #open..hello, #numbers:words and #hello", breakdown: breakdown),
+                       ["numbers", "open", "hello"])
+        XCTAssertEqual(ScriptMentions.pictured(in: "#close..open #nowhere", breakdown: breakdown).count, ScriptMentions.pictureLimit)
+        XCTAssertEqual(ScriptMentions.pictured(in: "#open", breakdown: nil), [])
+    }
+
+    /// Where a click on each kind of mention goes, as the script and the shots stand, and what is said where what it
+    /// named is gone.
+    func testEachMentionsTargetAsTheScriptAndShotsStand() throws {
+        let breakdown = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven")).breakdown
+        let script = "# Lede\nFirst line here.\nSecond line here.\n# Close\nLast words of all."
+        let cast = CastList([CastList.Entry(name: "lamp", kind: .castMember, part: .scene),
+                             CastList.Entry(name: "hello", kind: .castMember, part: .scene)])
+        func target(_ written: String, script given: String? = script) -> ScriptMentions.Target? {
+            ScriptMentions.target(of: written, script: given, breakdown: breakdown, cast: cast)
+        }
+        XCTAssertEqual(target("#script"), .script)
+        XCTAssertEqual(target("#script:2-3"), .lines(2...3))
+        XCTAssertEqual(target("#script:9"), .gone("Those lines are not in the script."))
+        XCTAssertEqual(target("#script:lede"), .lines(1...3))
+        XCTAssertEqual(target("#script:close"), .lines(4...5))
+        XCTAssertEqual(target("#script:middle"), .gone("That section is no longer in the script."))
+        XCTAssertEqual(target("#script:second line#"), .lines(3...3))
+        XCTAssertEqual(target("#script:line here#"), .gone("Those words are said more than once in the script."))
+        XCTAssertEqual(target("#script:nowhere at all#"), .gone("Those words are not said in the script."))
+        // Kept lines go where their words are now, and are gone once the words are.
+        let kept = try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 2...3, in: script))
+        XCTAssertEqual(target(kept.written, script: "New first line.\n" + script), .lines(3...4))
+        XCTAssertEqual(target(kept.written, script: "Nothing of them."), .gone("These lines are no longer in the script."))
+        XCTAssertEqual(target("#script", script: nil), .gone("The scene's narration names no script."))
+        // Shots, runs in the video's order, and parts; a shot's name before a member's of the same.
+        XCTAssertEqual(target("#numbers"), .shots(["numbers"]))
+        XCTAssertEqual(target("#numbers..open"), .shots(["open", "hello", "numbers"]))
+        XCTAssertEqual(target("#numbers:words"), .shots(["numbers"]))
+        XCTAssertEqual(target("#hello"), .shots(["hello"]))
+        XCTAssertEqual(target("#nowhere"), .gone("There is no shot `nowhere` in the breakdown."))
+        XCTAssertEqual(target("#open..nowhere"), .gone("Those shots are no longer in the breakdown."))
+        // The cast.
+        XCTAssertEqual(target("#lamp"), .member("lamp"))
+        XCTAssertEqual(target("#cast:hello"), .member("hello"))
+        XCTAssertEqual(target("#cast:ghost"), .gone("There is no `ghost` in the cast."))
+        XCTAssertNil(ScriptMentions.target(of: "#nowhere", script: nil, breakdown: nil, cast: cast), "no shots: nothing to go to")
     }
 }

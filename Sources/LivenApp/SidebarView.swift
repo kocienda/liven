@@ -39,6 +39,9 @@ final class SidebarView: NSView {
     private var shownTabs: [SidebarTab] { SidebarTab.shown(castMember: castMember) }
     private let edge = SidebarEdge()
     private(set) var tab = SidebarTab.assistant
+    /// The wait before a mention held over the tabs springs the sidebar to the assistant.
+    private var spring: Timer?
+    static let springDelay: TimeInterval = 0.5
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -48,6 +51,7 @@ final class SidebarView: NSView {
         tabs.font = Pane.label
         tabs.segmentDistribution = .fillEqually
         tabs.setAccessibilityLabel("Sidebar")
+        registerForDraggedTypes([UnderlingMentions.pasteboardType])
         let line = NSBox()
         line.boxType = .separator
         let headRule = RailRule()
@@ -90,6 +94,40 @@ final class SidebarView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError("made in code") }
+
+    // MARK: Springing to the assistant
+
+    /// A mention held over the tabs while another tab shows springs the sidebar to the assistant, Finder's spring-
+    /// loaded folder, so it can be dropped on the prompt.
+    private func springs(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard sender.draggingPasteboard.string(forType: UnderlingMentions.pasteboardType) != nil else { return [] }
+        let over = tabs.frame.insetBy(dx: 0, dy: -4).contains(convert(sender.draggingLocation, from: nil))
+        if over, tab != .assistant {
+            if spring == nil {
+                spring = Timer.scheduledTimer(withTimeInterval: Self.springDelay, repeats: false) { [weak self] _ in
+                    self?.spring = nil
+                    self?.onTab?(.assistant)
+                }
+            }
+        } else {
+            cancelSpring()
+        }
+        return []
+    }
+
+    private func cancelSpring() {
+        spring?.invalidate()
+        spring = nil
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { springs(sender) }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { springs(sender) }
+    override func draggingExited(_ sender: NSDraggingInfo?) { cancelSpring() }
+    override func draggingEnded(_ sender: NSDraggingInfo) { cancelSpring() }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        cancelSpring()
+        return false
+    }
 
     /// The control's segments, one for each tab the window shows.
     private func setSegments() {
@@ -205,8 +243,9 @@ final class AssistantView: NSView, NSTextViewDelegate {
         super.init(frame: frame)
         statusBar.windowSize = ModelWindows.window(for:)
         // Files dragged over the assistant show the strip as a drop target; dropped on the strip, they are offered
-        // as attachments. Over the text the text view takes the drag itself, and links them.
-        registerForDraggedTypes([.fileURL])
+        // as attachments. Over the text the text view takes the drag itself, and links them. A mention dropped
+        // beside the text goes in at the caret.
+        registerForDraggedTypes([.fileURL, UnderlingMentions.pasteboardType])
 
         input.delegate = self
         input.placeholder = "Say what to liven."
@@ -266,6 +305,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
         // A link chip in a sent prompt opens its file through the window, or is put back in the prompt.
         transcriptView.onOpenLink = { [weak self] url in self?.onOpenLink?(url) }
         transcriptView.onInsertLink = { [weak self] url in self?.insertLinks([url]) }
+        transcriptView.onInsertMention = { [weak self] mention in self?.insertMention(mention) }
 
         let rule = NSBox()
         rule.boxType = .separator
@@ -327,6 +367,12 @@ final class AssistantView: NSView, NSTextViewDelegate {
     func insertLinks(_ urls: [URL]) {
         window?.makeFirstResponder(input)
         input.insertLinks(urls)
+    }
+
+    /// A mention at the prompt's caret, the prompt taking the keys.
+    func insertMention(_ mention: String) {
+        window?.makeFirstResponder(input)
+        input.insertMention(mention)
     }
 
     /// What is typed and not sent.
@@ -444,6 +490,9 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     /// The drop target shows while files are over the assistant, lit and taking them only over the strip.
     private func overStrip(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if sender.draggingPasteboard.string(forType: UnderlingMentions.pasteboardType) != nil {
+            return entry.isHidden || !input.isEditable ? [] : .copy
+        }
         let files = draggedFiles(sender)
         guard !files.isEmpty, !entry.isHidden else { return [] }
         entry.showDropTarget(files)
@@ -460,6 +509,11 @@ final class AssistantView: NSView, NSTextViewDelegate {
     override func concludeDragOperation(_ sender: NSDraggingInfo?) { entry.showDropTarget(nil) }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let mention = sender.draggingPasteboard.string(forType: UnderlingMentions.pasteboardType) {
+            guard !entry.isHidden, input.isEditable else { return false }
+            insertMention(mention)
+            return true
+        }
         let files = draggedFiles(sender)
         guard !files.isEmpty, entry.strip(contains: sender.draggingLocation) else { return false }
         entry.attach(files)

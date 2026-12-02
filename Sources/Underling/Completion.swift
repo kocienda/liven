@@ -56,6 +56,11 @@ public protocol UnderlingCompletionProvider: AnyObject {
     /// What a known name's chip shows in place of the name, after the trigger; nil for the name itself, which is
     /// what a provider's chips show unless it says otherwise.
     func title(of name: String) -> String?
+    /// Whether a known name's chip is drawn in the caution tone: it is known, but what it names is gone. False
+    /// unless the provider says otherwise.
+    func caution(of name: String) -> Bool
+    /// A known name's chip's tooltip; nil for none, unless the provider says otherwise.
+    func tip(of name: String) -> String?
     /// Where the provider's chips stand in a text, for a provider whose chips are not all a trigger and a run of
     /// name characters; nil for the usual chips (`UnderlingCompletion.chips`).
     func chipRanges(in text: String) -> [NSRange]?
@@ -79,6 +84,8 @@ public extension UnderlingCompletionProvider {
     func isNameCharacter(_ c: unichar) -> Bool { UnderlingCompletion.isNameCharacter(c) }
     func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int { count - 1 }
     func title(of name: String) -> String? { nil }
+    func caution(of name: String) -> Bool { false }
+    func tip(of name: String) -> String? { nil }
     func chipRanges(in text: String) -> [NSRange]? { nil }
     func token(in text: String, caret: Int) -> (range: NSRange, query: String)? { nil }
     func ranked(for query: String) -> [UnderlingCompletionItem]? { nil }

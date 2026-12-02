@@ -715,7 +715,9 @@ final class Document: NSDocument {
     /// first, as an undo step of its own; with nothing typed, that is all the prompt does, and the model is not asked.
     /// A picture attached goes with what was typed as a reference; one sent with nothing typed, or the file Make
     /// Treatment from Reference… chose, is read and sent as the treatment's prepared prompt (`Treatment.referring`).
-    func send(_ prompt: String, attachments: [Attachment] = [], context: PromptContext, update: @escaping () -> Void) {
+    /// `sent` is the text the request carries in the prompt's place, a kept mention written as the lines it names; the
+    /// prompt itself is what the transcript keeps.
+    func send(_ prompt: String, sent: String? = nil, attachments: [Attachment] = [], context: PromptContext, update: @escaping () -> Void) {
         guard prompting == nil, let url = sceneURL else { return }
         transcript.begin(prompt, attachments: attachments)
         promptUpdate = update
@@ -723,28 +725,28 @@ final class Document: NSDocument {
         if Narrating.narrates(attachments) {
             narrate(attachments, at: url) { [weak self] made in
                 guard let self else { return }
-                if made, !prompt.isEmpty || referring != .none { return self.refer(referring, prompt, at: url, context: context, update: update) }
+                if made, !prompt.isEmpty || referring != .none { return self.refer(referring, prompt, sent: sent, at: url, context: context, update: update) }
                 self.endTurn(made ? .finished : .failed(self.notice?.text ?? "The narration was not set."), at: url, update: update)
             }
             return update()
         }
-        refer(referring, prompt, at: url, context: context, update: update)
+        refer(referring, prompt, sent: sent, at: url, context: context, update: update)
     }
 
     /// The prompt asked with its references: none, the pictures read and sent with what was typed, or a treatment's
     /// reference read off the main thread, each line of the reading the running turn's text, and its prepared prompt
     /// asked with the strips. Stop cancels the reading before anything is asked; a reference that cannot be read
     /// ends the turn saying why.
-    private func refer(_ referring: Treatment.Referring, _ prompt: String, at url: URL, context given: PromptContext, update: @escaping () -> Void) {
+    private func refer(_ referring: Treatment.Referring, _ prompt: String, sent: String?, at url: URL, context given: PromptContext, update: @escaping () -> Void) {
         var context = given
         switch referring {
         case .none:
-            ask(prompt, at: url, context: context, update: update)
+            ask(prompt, sent: sent, at: url, context: context, update: update)
         case .pictures(let pictures):
             do { context.references = try pictures.map(Treatment.picture) } catch {
                 return endTurn(.failed("\(error)"), at: url, update: update)
             }
-            ask(prompt, at: url, context: context, update: update)
+            ask(prompt, sent: sent, at: url, context: context, update: update)
         case .treatment(let reference, let pictures):
             prompting = Task { [weak self] in
                 let status: ReferenceReading.Status = { [weak self] line in
@@ -791,7 +793,7 @@ final class Document: NSDocument {
     }
 
     /// The prompt put to the model through the chosen connection, in the turn already begun.
-    private func ask(_ prompt: String, at url: URL, context: PromptContext, update: @escaping () -> Void) {
+    private func ask(_ prompt: String, sent: String? = nil, at url: URL, context: PromptContext, update: @escaping () -> Void) {
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         guard let connection else {
             return endTurn(.failed("No AI connection is chosen."), at: url, update: update)
@@ -810,7 +812,7 @@ final class Document: NSDocument {
         prompting = Task { [weak self] in
             let outcome: Outcome
             do {
-                try await connection.send(PromptRequest(prompt: UnderlingLinks.plain(prompt), scene: url, context: context, castMember: castMember, setting: setting)) { event in
+                try await connection.send(PromptRequest(prompt: UnderlingLinks.plain(sent ?? prompt), scene: url, context: context, castMember: castMember, setting: setting)) { event in
                     DispatchQueue.main.async {
                         for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()
