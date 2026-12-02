@@ -1,17 +1,21 @@
 // One shot's head in the Script, standing above the line of the shot's first word: its number, kind, name and note,
 // the fields its kind alone has (a split's side, a pip's corner, inset and window, an overlay's scrim), and its
 // length, which a shot that adds its own time takes typed. Its fields edit the shot as the
-// Breakdown list's row does, through the same handler. A press on the head's ground selects the shot; one dragged
-// by its number, which is its grip, carries the head to another word, the ghost of where it would land drawn by the
-// Script; the first shot, which starts at 0, does not drag. A shot whose cue lands on no word says its words are
+// Breakdown list's row does, through the same handler. The whole head is its grip: a press anywhere on it but the
+// kind's popup and a kind's own fields that moves four points before release carries the head to another word, the
+// ghost of where it would land drawn by the Script, and the open hand shows over it. A click that does not move
+// selects the shot on its ground or number and edits the name or note under it. The first shot, which starts at 0,
+// does not drag, and its fields take clicks as any field does. A shot whose cue lands on no word says its words are
 // gone, in the caution tone, and is cued again by a drag or by its menu's Cue Shot at Caret.
+// A head clicked or gone to takes the keys, its outline heavier: ⌥← and ⌥→ move its cut a word, with Shift a
+// sentence, Delete removes the shot, and Return opens its name.
 
 import AppKit
 import LivenAppCore
 import LivenKit
 import Underling
 
-final class ScriptHeadView: NSView, NSDraggingSource {
+final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
     static let height: CGFloat = 44
 
     /// A field ended its edit, as the Breakdown list's rows send it.
@@ -24,6 +28,14 @@ final class ScriptHeadView: NSView, NSDraggingSource {
     var onDrop: (String, NSPoint) -> Void = { _, _ in }
     /// Cue Shot at Caret was chosen from the head's menu.
     var onCueAtCaret: (String) -> Void = { _ in }
+    /// A key the head takes while it has the keys: its cut moved, the shot removed.
+    var onKey: (String, Key) -> Void = { _, _ in }
+
+    /// The keys a head takes: ⌥← and ⌥→ move its cut a word, with Shift a sentence; Delete removes the shot.
+    enum Key: Equatable {
+        case nudge(forward: Bool, sentence: Bool)
+        case remove
+    }
 
     private(set) var row: BreakdownList.Row?
     /// Whether the head may be dragged: false for the first shot.
@@ -41,9 +53,13 @@ final class ScriptHeadView: NSView, NSDraggingSource {
     /// What a broken shot shows in its note's place: that its words are gone, and why.
     private let gone = NSTextField(labelWithString: "")
     private var press: NSPoint?
+    /// The name or note a press landed on, which a click that does not drag edits.
+    private var pressedField: NSTextField?
     private var dragging = false
     /// Whether the press became a drag of the shot's mention out of the Script, after which the release does nothing.
     private var draggedOut = false
+    /// Set while New Shot has given the name the keys: what puts them back in the text, on Return or Escape.
+    private var namingDone: (() -> Void)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -65,6 +81,8 @@ final class ScriptHeadView: NSView, NSDraggingSource {
         length.alignment = .right
         length.action = #selector(typedLength(_:))
         for field in [name, note, length] { field.target = self }
+        for field in [name, note] { field.delegate = self }
+        name.nextKeyView = note
         side.onChange = { [weak self] change in self?.send(change) }
         gone.font = Pane.label
         gone.textColor = .systemOrange
@@ -104,15 +122,27 @@ final class ScriptHeadView: NSView, NSDraggingSource {
 
     override var isFlipped: Bool { true }
 
-    /// The number is the grip a head is dragged by.
+    /// The whole head is the grip a head is dragged by, but for the controls that stay controls.
     override func resetCursorRects() {
         guard draggable else { return }
-        addCursorRect(convert(number.bounds, from: number).insetBy(dx: -6, dy: -8), cursor: .openHand)
+        addCursorRect(bounds, cursor: .openHand)
+        for control in [kind, side, length] as [NSView] where !control.isHidden {
+            addCursorRect(convert(control.bounds, from: control), cursor: .arrow)
+        }
+    }
+
+    /// A press on the number, the ground, the name or the note is the head's own, so a drag from any of them carries
+    /// the head; a field being typed in, the kind's popup and a kind's own fields keep their presses.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard draggable, let hit, hit !== side else { return hit }
+        if hit === name || hit === note || hit === number || hit === gone || hit.superview === self { return self }
+        return hit
     }
 
     /// A field of the head: plain text that takes typing and sends when its edit ends.
     private static func field(_ label: String) -> NSTextField {
-        let field = NSTextField(string: "")
+        let field = GripField(string: "")
         field.isBordered = false
         field.drawsBackground = false
         field.isEditable = true
@@ -136,7 +166,9 @@ final class ScriptHeadView: NSView, NSDraggingSource {
         length.isEditable = row.given != nil
         length.isSelectable = row.given != nil
         length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
-        number.toolTip = draggable ? "Drag to start the shot on another word" : "The first shot starts at 0"
+        toolTip = draggable ? "Drag to start the shot on another word" : nil
+        number.toolTip = draggable ? nil : "The first shot starts at 0"
+        for field in [name, note] { (field as? GripField)?.grip = draggable }
         // A shot whose words are gone shows that in its note's place, with why, until it is cued again.
         note.isHidden = row.broken != nil
         gone.isHidden = row.broken == nil
@@ -157,7 +189,7 @@ final class ScriptHeadView: NSView, NSDraggingSource {
         ground.setFill()
         path.fill()
         (selected ? NSColor.controlAccentColor : row?.broken != nil ? NSColor.systemOrange : NSColor.separatorColor).setStroke()
-        path.lineWidth = 1
+        path.lineWidth = hasKeys ? 2 : 1
         path.stroke()
     }
 
@@ -180,6 +212,9 @@ final class ScriptHeadView: NSView, NSDraggingSource {
 
     override func mouseDown(with event: NSEvent) {
         press = convert(event.locationInWindow, from: nil)
+        pressedField = [name, note].first { field in
+            !field.isHidden && convert(field.bounds, from: field).contains(press ?? .zero)
+        }
         dragging = false
         draggedOut = false
     }
@@ -211,14 +246,62 @@ final class ScriptHeadView: NSView, NSDraggingSource {
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { press = nil; dragging = false }
+        defer { press = nil; dragging = false; pressedField = nil }
         guard let row, !draggedOut else { return }
         if dragging, let text = superview {
             NSCursor.pop()
             onDrag(row.name, nil)
             onDrop(row.name, text.convert(event.locationInWindow, from: nil))
+        } else if press != nil, let field = pressedField {
+            edit(field, at: event)
         } else if press != nil {
             onSelect(row.name)
+            window?.makeFirstResponder(self)
+        }
+    }
+
+    /// A click on the name or note that did not drag: the field takes the keys with the caret where it was clicked.
+    private func edit(_ field: NSTextField, at event: NSEvent) {
+        guard window?.makeFirstResponder(field) == true, let editor = field.currentEditor() as? NSTextView else { return }
+        let at = editor.characterIndexForInsertion(at: editor.convert(event.locationInWindow, from: nil))
+        editor.setSelectedRange(NSRange(location: min(at, (editor.string as NSString).length), length: 0))
+    }
+
+    // MARK: keys
+
+    /// A head takes the keys once pressed or gone to, so its own keys reach it; the fields still take theirs.
+    override var acceptsFirstResponder: Bool { row != nil }
+
+    override func becomeFirstResponder() -> Bool {
+        needsDisplay = true
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        needsDisplay = true
+        return true
+    }
+
+    /// Whether the head has the keys.
+    var hasKeys: Bool { window?.firstResponder === self }
+
+    /// ⌥← and ⌥→, with Shift a sentence, Delete, and Return, which opens the name for typing and gives the keys back
+    /// to the head when the typing ends. Any other key goes on up the chain.
+    override func keyDown(with event: NSEvent) {
+        guard let row else { return super.keyDown(with: event) }
+        let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        let key = event.specialKey
+        if key == .leftArrow || key == .rightArrow, flags.subtracting(.shift) == .option {
+            onKey(row.name, .nudge(forward: key == .rightArrow, sentence: flags.contains(.shift)))
+        } else if key == .delete || key == .deleteForward || key == .backspace, flags.isEmpty {
+            onKey(row.name, .remove)
+        } else if key == .carriageReturn || key == .enter || key == .newline, flags.isEmpty {
+            beginNaming { [weak self] in
+                guard let self else { return }
+                self.window?.makeFirstResponder(self)
+            }
+        } else {
+            super.keyDown(with: event)
         }
     }
 
@@ -228,8 +311,8 @@ final class ScriptHeadView: NSView, NSDraggingSource {
         point.x < visible.minX || point.x > visible.maxX
     }
 
-    /// The head as it draws, for the image a drag of its mention carries.
-    private func snapshot() -> NSImage {
+    /// The head as it draws, for the image a drag of its mention carries and the ghost the Script shows.
+    func snapshot() -> NSImage {
         let image = NSImage(size: bounds.size)
         guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return image }
         cacheDisplay(in: bounds, to: rep)
@@ -239,6 +322,47 @@ final class ScriptHeadView: NSView, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         context == .withinApplication ? .copy : []
+    }
+
+    // MARK: naming
+
+    /// The name and the note: while the head drags, the open hand shows over them until they are typed in, when the
+    /// field editor's own cursor stands over them instead.
+    private final class GripField: NSTextField {
+        var grip = false { didSet { if grip != oldValue { window?.invalidateCursorRects(for: self) } } }
+
+        override func resetCursorRects() {
+            if grip && currentEditor() == nil { addCursorRect(bounds, cursor: .openHand) } else { super.resetCursorRects() }
+        }
+    }
+
+    /// New Shot made this shot: its name takes the keys with its text selected, Tab goes to the note, and Return or
+    /// Escape in either ends the typing, which is kept, and calls `done` to put the keys back in the text.
+    func beginNaming(done: @escaping () -> Void) {
+        guard let window, window.makeFirstResponder(name) else { return }
+        name.currentEditor()?.selectAll(nil)
+        namingDone = done
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard let done = namingDone, control === name || control === note,
+              selector == #selector(NSResponder.insertNewline(_:)) || selector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        namingDone = nil
+        // Putting the keys elsewhere ends the field's edit, which sends what was typed.
+        done()
+        return true
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        // Leaving both fields by a click ends the naming, so a later Return is the field's own again; Tab from the
+        // name to the note keeps it. Where the keys went is known only once they have gone.
+        guard namingDone != nil else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let editor = self.window?.firstResponder as? NSText
+            let ours = editor != nil && (editor === self.name.currentEditor() || editor === self.note.currentEditor())
+            if !ours { self.namingDone = nil }
+        }
     }
 
     // MARK: fields

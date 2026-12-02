@@ -4,7 +4,7 @@
 // breakdown's order, so heads at one place stack as the shots run.
 //
 // The Script's places are characters, and a shot's start is a word of the narration: these are the turns between
-// the two for New Shot Here, which splits the shot holding the caret's word on that word, and for a head dragged to
+// the two for New Shot, which splits the shot holding the caret's word on that word, and for a head dragged to
 // a character, which cues the shot on the word that character stands for.
 
 import Foundation
@@ -42,7 +42,7 @@ public enum ScriptHeads {
         breakdown.shots.first { $0.words?.contains(word) ?? false }
     }
 
-    /// New Shot Here: the shot holding the caret's word split on that word, the new shot cued there. Refused where
+    /// New Shot in a breakdown: the shot holding the caret's word split on that word, the new shot cued there. Refused where
     /// the caret stands for no word, or for a shot's first word, which a shot starts on already.
     public static func split(atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?,
                              in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
@@ -58,7 +58,127 @@ public enum ScriptHeads {
         return BreakdownEditing.split(shot.name, atWord: word, lane: lane, start: shot.start, in: file)
     }
 
-    /// A shot's head dropped on a character of the script: the shot cued on the word that character stands for.
+    /// New Shot in the Script, at the caret: in a breakdown, `split`; in a movie with no shots, the first, made as Add
+    /// Shot makes it and running from 0, and where the caret stands for a word past the narration's first a second cut
+    /// there, which is the one answered. One undo step either way. `hasWords` says the movie has narration words, as
+    /// Add Shot reads it.
+    public static func newShot(atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?, hasWords: Bool,
+                               in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        let named = { (made: (edit: Edit, name: String)) in
+            (edit: Edit(NewShot.title, needs: made.edit.needs, make: made.edit.make), name: made.name)
+        }
+        guard BreakdownEditing.names(in: file).isEmpty else {
+            return split(atCharacter: character, place: place, lane: lane, in: file).map(named)
+        }
+        let added = BreakdownEditing.add(after: nil, hasWords: hasWords, in: file)
+        guard case .success(let first) = added else { return added.map(named) }
+        guard let lane, let word = narrationWord(atCharacter: character, place: place), word > 0 else { return .success(named(first)) }
+        var staged = file
+        do { try first.edit.make(&staged) } catch { return .success(named(first)) }
+        switch BreakdownEditing.split(first.name, atWord: word, lane: lane, start: 0, in: staged) {
+        case .failure:
+            // A word with nothing a cue can quote: the first shot alone.
+            return .success(named(first))
+        case .success(let second):
+            let edit = Edit(NewShot.title, needs: first.edit.needs) { file in
+                try first.edit.make(&file)
+                try second.edit.make(&file)
+            }
+            return .success((edit, second.name))
+        }
+    }
+
+    /// The narration words a selection of the script holds: from its first spoken word through its last. Nil where
+    /// it holds none.
+    public static func narrationWords(in selection: NSRange, place: ScriptPlace) -> ClosedRange<Int>? {
+        let end = NSMaxRange(selection)
+        let held = place.places.words.indices.filter { i in
+            let range = place.places.words[i].range
+            return range.location < end && NSMaxRange(range) > selection.location
+        }.compactMap(place.narrationWord(ofScriptWord:))
+        guard let first = held.min(), let last = held.max() else { return nil }
+        return first...last
+    }
+
+    /// New Shot over a selection: a shot of exactly the words selected, cut at the selection's first spoken word and
+    /// at the first spoken word after its last, as one undo step. A cut that stands at either end already is not
+    /// made again, and cuts inside the selection stay. The shot carved out is `full` where the shot it divides is
+    /// `camera` and otherwise takes that shot's kind; the tail after it always takes the divided shot's kind. In a
+    /// movie with no shots the first is made, as New Shot at a caret makes it, and carved from. A collapsed selection
+    /// is New Shot at the caret. Answers with the carved shot's name, the one to name.
+    public static func newShot(over selection: NSRange, place: ScriptPlace, lane: NarrationLane?, hasWords: Bool,
+                               in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        guard selection.length > 0 else {
+            return newShot(atCharacter: selection.location, place: place, lane: lane, hasWords: hasWords, in: file)
+        }
+        guard let lane, !lane.words.isEmpty else {
+            return .failure(Placing.Refusal(message: "A shot is made of words of the script, and this movie has no words yet"))
+        }
+        guard let words = narrationWords(in: selection, place: place) else {
+            return .failure(Placing.Refusal(message: "Select words of the script that are spoken to make a shot of them"))
+        }
+        // The shots as their words run: the breakdown's, or in a movie with none the first, made here.
+        var staged = file
+        var steps: [Edit] = []
+        var spans: [(name: String, words: Range<Int>, kind: String, start: Double)]
+        if BreakdownEditing.names(in: file).isEmpty {
+            guard case .success(let first) = BreakdownEditing.add(after: nil, hasWords: hasWords, in: file) else {
+                return .failure(Placing.Refusal(message: "The first shot could not be made"))
+            }
+            do { try first.edit.make(&staged) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+            steps.append(first.edit)
+            let kind = (staged.value(at: BreakdownEditing.address(first.name) + "kind") as? String) ?? Breakdown.Kind.camera.rawValue
+            spans = [(first.name, 0..<lane.words.count, kind, 0)]
+        } else {
+            guard let breakdown = place.breakdown else {
+                return .failure(Placing.Refusal(message: "A shot is made in a breakdown that reads"))
+            }
+            spans = breakdown.shots.compactMap { shot in shot.words.map { (shot.name, $0, shot.kind.rawValue, shot.start) } }
+        }
+        func holder(_ word: Int) -> (name: String, words: Range<Int>, kind: String, start: Double)? {
+            spans.first { $0.words.contains(word) }
+        }
+        guard let opening = holder(words.lowerBound) else {
+            return .failure(Placing.Refusal(message: "No shot holds the first word selected"))
+        }
+        let tail = words.upperBound + 1 < lane.words.count ? words.upperBound + 1 : nil
+        let tailHolder = tail.flatMap(holder)
+        let cutsStart = opening.words.lowerBound != words.lowerBound
+        let cutsTail = tailHolder.map { $0.words.lowerBound != tail } ?? false
+        guard cutsStart || cutsTail else {
+            return .failure(Placing.Refusal(message: bothEndsCut))
+        }
+        var carved = opening.name
+        if cutsStart {
+            let split = BreakdownEditing.split(opening.name, atWord: words.lowerBound, lane: lane, start: opening.start, in: staged)
+            guard case .success(let made) = split else { return split }
+            let kind = opening.kind == Breakdown.Kind.camera.rawValue ? Breakdown.Kind.scene.rawValue : opening.kind
+            let set = Edit("Kind") { file in try file.set(kind, at: BreakdownEditing.address(made.name) + "kind") }
+            do {
+                try made.edit.make(&staged)
+                try set.make(&staged)
+            } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+            steps += [made.edit, set]
+            carved = made.name
+        }
+        if cutsTail, let tail, let divided = tailHolder {
+            // The tail's shot is now the carved one where the selection lies inside the shot it divided.
+            let now = cutsStart && divided.name == opening.name ? (carved, lane.words[words.lowerBound].start) : (divided.name, divided.start)
+            switch BreakdownEditing.split(now.0, atWord: tail, lane: lane, start: now.1, in: staged) {
+            case .failure(let refusal): return .failure(refusal)
+            case .success(let made):
+                let set = Edit("Kind") { file in try file.set(divided.kind, at: BreakdownEditing.address(made.name) + "kind") }
+                steps += [made.edit, set]
+            }
+        }
+        let needs = BreakdownEditing.names(in: file).map(BreakdownEditing.address)
+        return .success((Edit(NewShot.title, needs: needs) { file in for step in steps { try step.make(&file) } }, carved))
+    }
+
+    /// New Shot's refusal of a selection whose both ends a shot starts on already.
+    static let bothEndsCut = "A shot starts at each end of the selection already"
+
+    /// A shot's head dropped on a character of the script: `drop` on the word that character stands for.
     public static func cue(_ shot: String, atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?,
                            in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = TimelineShots.held(shot, in: file) { return .failure(refusal) }
@@ -68,6 +188,181 @@ public enum ScriptHeads {
         guard let word = narrationWord(atCharacter: character, place: place) else {
             return .failure(Placing.Refusal(message: "Drop a shot's head on a word of the script"))
         }
-        return TimelineShots.cue(shot, onto: word, lane: lane, in: file)
+        guard let breakdown = place.breakdown else {
+            return .failure(Placing.Refusal(message: "A shot's head is dropped in a breakdown that reads"))
+        }
+        return drop(shot, onto: word, lane: lane, breakdown: breakdown, in: file)
+    }
+
+    /// A shot's head dropped on narration word `word`: the shot starts on that word, wherever it is. Where the word is
+    /// the shot's own or the last shot's before it that has words, this is a move of the cut, `TimelineShots.cue`, and a
+    /// title card between the two stays before the shot. Past a neighbor, the
+    /// shot's table moves in the file to follow the shot holding the word and is cued there, carrying its kind, name,
+    /// note and sprites, and the words it leaves join the shot before it, as when a shot is removed. A scene that opened
+    /// on the shot stays at its place in the script and opens on the shot that followed, or where that shot opens a
+    /// scene already, or there is none, the scene's table goes, as on a remove. A board at seconds past the end of a
+    /// shot the drop shortens is taken out, since the engine refuses it. One undo step. Refused for the first shot,
+    /// which starts at 0, and on a word a shot starts on already, the first word among them.
+    public static func drop(_ shot: String, onto word: Int, lane: NarrationLane, breakdown: Breakdown,
+                            in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard lane.words.indices.contains(word) else {
+            return .failure(Placing.Refusal(message: "Drop a shot's head on a word a shot holds"))
+        }
+        let landing: Landing
+        switch self.landing(shot, onto: word, breakdown: breakdown, in: file) {
+        case .failure(let refusal): return .failure(refusal)
+        case .success(let found): landing = found
+        }
+        let shots = breakdown.shots
+        let i = landing.index, holder = landing.holder
+        let at = lane.words[word].start
+        if landing.inPlace {
+            // The shot that loses words: the shot itself where its cut moves later, else the one before it.
+            let trims = holder.name == shot ? [(shot, shots[i].end - at)] : [(holder.name, at - holder.start)]
+            return TimelineShots.cue(shot, onto: word, lane: lane, in: file).map { cue in
+                Edit(cue.name, needs: cue.needs) { file in
+                    try cue.make(&file)
+                    try trimBoards(trims, in: &file)
+                }
+            }
+        }
+        // Past a neighbor.
+        guard let quote = lane.quote(of: word) else {
+            return .failure(Placing.Refusal(message: "“\(lane.words[word].text)” has no letters or digits for a shot to quote"))
+        }
+        let order = shots.map(\.name)
+        let cue = TimelineShots.cueEdit(shot, quote: quote, in: file)
+        let trims = [(holder.name, at - holder.start), (shot, holder.end - at)]
+        let moved = BreakdownEditing.address(shot), after = BreakdownEditing.address(holder.name)
+        return .success(Edit("Move Shot", needs: [moved, after]) { file in
+            var opened = Set(BreakdownEditing.scenes(in: file).compactMap(\.from))
+            for scene in BreakdownEditing.scenes(in: file) where scene.from == shot {
+                let address = BreakdownEditing.sceneAddress(scene.name)
+                if order.indices.contains(i + 1), !opened.contains(order[i + 1]) {
+                    opened.insert(order[i + 1])
+                    try file.set(order[i + 1], at: address + "from")
+                } else {
+                    try file.removeTable(at: address)
+                }
+            }
+            try file.moveTable(at: moved, after: after)
+            try cue.make(&file)
+            try trimBoards(trims, in: &file)
+        })
+    }
+
+    /// Where a shot's head dropped on a word lands: the shot's place among the breakdown's shots, the shot holding the
+    /// word, and whether the drop moves only the cut, the word being the shot's own or the last shot's before it that
+    /// has words.
+    struct Landing {
+        var index: Int
+        var holder: Breakdown.Shot
+        var inPlace: Bool
+    }
+
+    /// The landing of `shot`'s head on narration word `word`, or why it is refused: the first shot, a word no shot
+    /// holds, or a word a shot starts on.
+    static func landing(_ shot: String, onto word: Int, breakdown: Breakdown, in file: SceneFile) -> Result<Landing, Placing.Refusal> {
+        if let refusal = TimelineShots.held(shot, in: file) { return .failure(refusal) }
+        let shots = breakdown.shots
+        guard let i = shots.firstIndex(where: { $0.name == shot }) else {
+            return .failure(Placing.Refusal(message: "The file has no shot `\(shot)`"))
+        }
+        guard let holder = self.shot(holding: word, in: breakdown) else {
+            return .failure(Placing.Refusal(message: "Drop a shot's head on a word a shot holds"))
+        }
+        if holder.words?.first == word {
+            return .failure(Placing.Refusal(message: "`\(holder.name)` starts on that word already"))
+        }
+        // The shot before it that holds words: a title card or a broken shot between the two has none to cross, so a
+        // drop on that shot's words moves only the cut, and the card stays before the shot.
+        let before = shots[..<i].last { $0.words?.isEmpty == false }
+        return .success(Landing(index: i, holder: holder, inPlace: holder.name == shot || before?.name == holder.name))
+    }
+
+    /// The narration words that change hands where `shot`'s head is dropped on word `word`, each stretch with whether
+    /// the shot gains it or loses it: a cut moved earlier gains the words up to the shot's old first, one moved later
+    /// loses those before the word, and a shot moved past a neighbor loses all its own words and gains the holder's
+    /// from the word on. Empty where the drop is refused.
+    public static func change(dropping shot: String, onto word: Int, breakdown: Breakdown,
+                              in file: SceneFile) -> [(words: Range<Int>, gained: Bool)] {
+        guard case .success(let landing) = landing(shot, onto: word, breakdown: breakdown, in: file),
+              let theirs = landing.holder.words else { return [] }
+        let own = breakdown.shots[landing.index].words
+        if landing.inPlace {
+            if landing.holder.name == shot { return [(theirs.lowerBound..<word, false)] }
+            return [(word..<(own?.lowerBound ?? theirs.upperBound), true)]
+        }
+        return (own.map { [($0, false)] } ?? []) + [(word..<theirs.upperBound, true)]
+    }
+
+    /// `change` as stretches of the script's text, from the first spoken word of each stretch to its last; a stretch
+    /// the script says none of is left out.
+    public static func change(dropping shot: String, atCharacter character: Int, place: ScriptPlace,
+                              in file: SceneFile) -> [(range: NSRange, gained: Bool)] {
+        guard let breakdown = place.breakdown, let word = narrationWord(atCharacter: character, place: place) else { return [] }
+        return change(dropping: shot, onto: word, breakdown: breakdown, in: file).compactMap { stretch in
+            textRange(of: stretch.words, place: place).map { ($0, stretch.gained) }
+        }
+    }
+
+    // MARK: keys on a head
+
+    /// The word ⌥← or ⌥→ moves `shot`'s cut to: one word earlier or later, or with `sentence` to the previous or next
+    /// sentence's start (`ScriptSnap.pulls` over the script's `text`, which `place` was read from). The cut moves
+    /// only between its neighbors, after the previous shot's first word and no later than the shot's own last, so a
+    /// key never carries the shot past another. Nil where it cannot move: the first shot, a shot with no words, or no
+    /// such word between its neighbors.
+    public static func nudged(_ shot: String, forward: Bool, sentence: Bool, text: String, place: ScriptPlace) -> Int? {
+        guard let breakdown = place.breakdown, let i = breakdown.shots.firstIndex(where: { $0.name == shot }), i > 0,
+              let own = breakdown.shots[i].words, !own.isEmpty else { return nil }
+        // The previous shot's first word, which the cut must stay after; none where no shot before has words.
+        let floor = breakdown.shots[..<i].last { $0.words?.isEmpty == false }?.words?.lowerBound
+        let allowed = { (w: Int) in w != own.lowerBound && w < own.upperBound && (floor.map { w > $0 } ?? (w >= 0)) }
+        let target: Int?
+        if sentence {
+            let words = place.places.words.map(\.range)
+            let pulls = ScriptSnap.pulls(text: text, words: words)
+            let starts = words.indices.filter { pulls[$0] != .word }.compactMap(place.narrationWord(ofScriptWord:))
+            target = forward ? starts.filter { $0 > own.lowerBound }.min() : starts.filter { $0 < own.lowerBound }.max()
+        } else {
+            target = own.lowerBound + (forward ? 1 : -1)
+        }
+        guard let target, allowed(target) else { return nil }
+        return target
+    }
+
+    /// The head ⌃⌘↑ or ⌃⌘↓ goes to: from the head `from`, the one before or after it in the heads' order; from the
+    /// text, with no head chosen, the last head standing before the caret or the first standing after it. Nil where
+    /// there is none that way.
+    public static func neighbor(of from: String?, caret: Int, forward: Bool, heads: [Head]) -> String? {
+        if let from, let i = heads.firstIndex(where: { $0.row.name == from }) {
+            let j = i + (forward ? 1 : -1)
+            return heads.indices.contains(j) ? heads[j].row.name : nil
+        }
+        return forward ? heads.first { $0.location > caret }?.row.name : heads.last { $0.location < caret }?.row.name
+    }
+
+    /// The stretch of the script a shot's words stand on, from its first spoken word to its last; nil for a shot the
+    /// script says none of.
+    public static func stretch(of shot: String, place: ScriptPlace) -> NSRange? {
+        guard let words = place.breakdown?.shots.first(where: { $0.name == shot })?.words else { return nil }
+        return textRange(of: words, place: place)
+    }
+
+    /// The script's text narration words stand on, from the first of them the script says to the last.
+    private static func textRange(of words: Range<Int>, place: ScriptPlace) -> NSRange? {
+        let said = words.compactMap(place.scriptWord(ofNarrationWord:))
+        guard let first = said.min().flatMap(place.range(ofScriptWord:)), let last = said.max().flatMap(place.range(ofScriptWord:))
+        else { return nil }
+        return NSRange(location: first.location, length: NSMaxRange(last) - first.location)
+    }
+
+    /// Each shot's `board` at seconds taken out where it stands past the length the shot is left with.
+    private static func trimBoards(_ shots: [(name: String, length: Double)], in file: inout SceneFile) throws {
+        for shot in shots {
+            let at = BreakdownEditing.address(shot.name) + "board"
+            if let x = Placing.number(file.value(at: at)), x > shot.length - 1e-6 { try file.remove(at: at) }
+        }
     }
 }

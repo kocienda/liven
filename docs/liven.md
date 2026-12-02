@@ -5347,7 +5347,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   puts a silent shot of three seconds after the selected one; Remove Shot
   asks first where the shot holds sprites, since it takes them with it;
   Split at Playhead starts a new shot of the same kind on the first word at
-  or after the playhead, and the sprites stay in the first half; Move Shot
+  or after the playhead, and the sprites stay in the first half; New Shot,
+  ⌘Return, in the Score menu and the toolbar, does the same from the Stage,
+  the Score and the Storyboard, on the selected shot or else the one the
+  playhead is in; Move Shot
   Up and Down change a shot's place with its neighbor's, and the two
   exchange their starts, so each place in the video keeps its cut.
 
@@ -5506,10 +5509,77 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   words, each with its number, kind, name, note and length; the kind,
   name and note are fields, as in the tab. A head is never a character of
   the file: the movie file is still the one place that says where the
-  cuts are. Score, "New Shot Here", and the Script's menu, start a shot on
-  the word at the caret, of the kind of the shot it divides, its `cue` the
-  fewest words said once; dragging a head to another word moves the cut
-  there, as a Marker dropped on the Sound channel does.
+  cuts are. New Shot, ⌘Return, in the Score menu, the Script's menu and
+  the toolbar, starts a shot on the word at the caret, of the kind of the
+  shot it divides, its `cue` the fewest words said once. In a movie with
+  no shots it makes the first, as Add Shot does, and where the caret is
+  past the first word cuts a second there. With words selected it makes
+  a shot of exactly those words, cutting at the selection's first spoken
+  word and at the first spoken word after its last, as one undo step: an
+  end that stands on a cut already is not cut again, and cuts inside the
+  selection stay. Words carved out of a `camera` shot are `full`, since
+  they are nearly always a cutaway, and otherwise take the divided
+  shot's kind; the shot after them keeps it. The new head is scrolled to
+  and its name is selected for typing: type the name, Tab to the note,
+  and Return or Escape puts the keys back in the text where they were.
+  A head is dragged from anywhere on it, its number, its ground, its name
+  or its note, once the press moves four points; a click that does not
+  move selects the shot, or edits the name or note under it, and the
+  kind's menu and a kind's own fields stay controls. While it is dragged,
+  a ghost of the head stands above the line it would land on, and the
+  words the shot would gain are tinted green and those it would lose
+  orange. It lands on the start of a word, the nearest, with a sentence's
+  start pulling from a little farther and a paragraph's from farther
+  still; within a few points of any word's start it lands on that word.
+  A head dropped on any word starts its shot on that word. Within the
+  shot's own words or the shot's before it, this moves the cut, as a
+  Marker dropped on the Sound channel does. Past a neighbor, the shot
+  moves to follow the shot holding that word, carrying its kind, name,
+  note and sprites, and the words it leaves join the shot before it, as
+  on Remove Shot. A scene stays at its place in the script: one that
+  opened on the shot opens on the shot that followed it, and one left
+  with no shot goes. A `board` in seconds past the end of a shot the
+  drop shortens is taken out. It is one undo step. The first shot does
+  not drag, and no shot is dropped on a word a shot starts on.
+
+  A head clicked takes the keys, its outline drawn heavier: ⌥← and ⌥→
+  move its cut one word, and with Shift one sentence, never past the
+  shot before or after it; Delete removes the shot as Remove Shot does,
+  asking first where it holds sprites; and Return opens its name for
+  typing, Return or Escape giving the keys back to the head. Score ▸
+  Previous Shot (⌃⌘↑) and Next Shot (⌃⌘↓) go to the head before or
+  after, from a head or from the caret in the text, selecting the shot
+  and scrolling to it. The selected shot's words are marked by a bar
+  beside the line numbers, down every line they stand on, so where it
+  ends shows without reading down to the next head.
+
+  A shot can be asked for while writing, in a comment:
+  `<!-- shot projects-note: the note as written -->`, with an optional
+  kind before the name, as in `<!-- shot split projects-note: … -->`; with
+  none the shot is `full`. A comment that names a shot the movie already
+  has is an ordinary comment, read by nothing. Any other is a pending
+  shot, drawn as a dashed head above its comment's line with a Make Shot
+  button. Make Shot, or New Shot with the caret in the comment, makes the
+  shot over the paragraph after the comment: it starts on the first
+  spoken word after the comment, and a cut is made at the next paragraph's
+  first spoken word unless one stands there, that tail keeping the kind of
+  the shot it divided. The comment is then taken out of the script, and
+  the shot takes the comment's name, kind and note, as one undo
+  step across the script and the movie. Score ▸ Make All Shots from
+  Comments makes every pending shot as one step, the last first so each
+  paragraph keeps its own shot; one that cannot be made, a name already
+  taken or a kind that is no kind, stays in the script and the bar says
+  why. One that lands on the wrong words is fixed by dragging its head.
+  Typed just inside `<!-- `, the Script offers `shot` and `cast:` to
+  complete the comment's opening word. Insert Shot Note, in the Script's
+  menu and the Score menu, types `<!-- shot name: what it shows -->` on
+  its own line before the caret's, with `name` selected so typing names
+  the shot, as its own undo step. A pending comment whose name a shot
+  cannot take (letters, digits, `_` and `-`, and not `cut`, `script`, a
+  marker's or a scene's name) or whose kind is no kind is underlined on
+  its line, the reason its tip, as a cast annotation's problem is. Make
+  Breakdown for Script… sends the pending comments as a fixed list, each
+  shot to be written as it says, and proposes the rest around them.
 
   The cuts follow the script. An edit that changes a shot's opening words,
   or makes its quote said twice, rewrites its `cue` so the shot starts on
@@ -5585,7 +5655,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   in as the file changes. Liven did not see it, so a cut whose words it
   took out cannot follow: the shot's head and its row say its words are
   gone, the rest of the video still draws, and the fix is to drag the
-  head onto a word, or put the caret on one and choose New Shot Here.
+  head onto a word, or put the caret on one and choose Cue Shot at Caret
+  from the head's menu.
 
   The cast annotations are checked as they are typed: inside a `cast:` or
   `not cast:` comment the Cast's names are completed, and a problem Make

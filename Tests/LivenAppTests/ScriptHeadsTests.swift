@@ -5,7 +5,7 @@ import Underling
 import XCTest
 
 /// The shots' heads in the Script: one a shot, at its first word, and a shot with no words before the next one's;
-/// and New Shot Here and a head's drop, turned from a character of the script into a word of the narration.
+/// and New Shot and a head's drop, turned from a character of the script into a word of the narration.
 final class ScriptHeadsTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     private var folder: URL!
@@ -67,7 +67,7 @@ final class ScriptHeadsTests: XCTestCase {
         XCTAssertEqual(end.location, (try text as NSString).length)
     }
 
-    func testNewShotHereCuesTheCaretsWord() throws {
+    func testNewShotCuesTheCaretsWord() throws {
         let place = try place()
         let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try breakdown()))
         // The caret in the middle of "camera" in "You read it to camera".
@@ -92,7 +92,7 @@ final class ScriptHeadsTests: XCTestCase {
         XCTAssertEqual(heads.first { $0.row.name == split.name }?.location, camera.location)
     }
 
-    func testNewShotHereOnAShotsFirstWordIsRefused() throws {
+    func testNewShotOnAShotsFirstWordIsRefused() throws {
         let place = try place()
         let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try breakdown()))
         let heads = try heads()
@@ -100,5 +100,264 @@ final class ScriptHeadsTests: XCTestCase {
         guard case .failure = ScriptHeads.split(atCharacter: cued.location, place: place, lane: lane, in: try file) else {
             return XCTFail("a split on a shot's first word was made")
         }
+    }
+
+    // MARK: a shot from a selection
+
+    private struct NotSaved: Error {}
+
+    /// New Shot over the script's characters from `from` through `to`, saved; answers the carved shot's name and the
+    /// breakdown after.
+    private func carve(from: String, through to: String) throws -> (name: String, after: Breakdown) {
+        let script = try text as NSString
+        let start = script.range(of: from).location
+        let end = NSMaxRange(script.range(of: to, range: NSRange(location: start, length: script.length - start)))
+        let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try breakdown()))
+        let before = try String(contentsOf: scene, encoding: .utf8)
+        let made = try ScriptHeads.newShot(over: NSRange(location: start, length: end - start), place: try place(), lane: lane,
+                                           hasWords: true, in: try file).get()
+        guard case .saved(_, let step) = Editing.perform(made.edit, on: try file) else { throw NotSaved() }
+        // One undo step takes every cut out.
+        XCTAssertEqual(step.before, before)
+        XCTAssertEqual(step.name, NewShot.title)
+        return (made.name, try breakdown())
+    }
+
+    /// The shot of `after` whose first word is the script's `word`, as the narration has it.
+    private func shot(startingOn word: String, in after: Breakdown) throws -> Breakdown.Shot? {
+        let place = try place()
+        let at = (try text as NSString).range(of: word).location
+        let w = try XCTUnwrap(ScriptHeads.narrationWord(atCharacter: at, place: place))
+        return after.shots.first { $0.words?.first == w }
+    }
+
+    func testASelectionInsideACameraShotIsCarvedAsFullWithACameraTail() throws {
+        let (name, after) = try carve(from: "You read it", through: "to camera")
+        let carved = try XCTUnwrap(after.shots.first { $0.name == name })
+        XCTAssertEqual(carved.kind, .scene)
+        XCTAssertEqual(try shot(startingOn: "You read it", in: after)?.name, name)
+        let tail = try XCTUnwrap(try shot(startingOn: "and in it", in: after))
+        XCTAssertEqual(tail.kind, .camera)
+        let names = after.shots.map(\.name)
+        XCTAssertEqual(Array(names.prefix(5)), ["open", "hello", name, tail.name, "numbers"])
+    }
+
+    func testAnEndOnACutMakesOnlyTheOtherCut() throws {
+        let (name, after) = try carve(from: "Every video starts", through: "a script.")
+        // The selection starts where `hello` does: it is the shot named, and only the tail is cut.
+        XCTAssertEqual(name, "hello")
+        XCTAssertEqual(after.shots.count, 7)
+        let tail = try XCTUnwrap(try shot(startingOn: "You read it", in: after))
+        XCTAssertEqual(tail.kind, .camera)
+        XCTAssertEqual(after.shots.first { $0.name == "hello" }?.kind, .camera)
+    }
+
+    func testCutsInsideTheSelectionStayAndTheTailTakesItsOwnShotsKind() throws {
+        let (name, after) = try carve(from: "camera, and in it", through: "three numbers")
+        XCTAssertEqual(after.shots.first { $0.name == name }?.kind, .scene)
+        // The cut at "three numbers tell" stays, and the tail cut in `numbers` is a split, as `numbers` is.
+        XCTAssertEqual(try shot(startingOn: "three numbers tell", in: after)?.name, "numbers")
+        let tail = try XCTUnwrap(try shot(startingOn: "tell the story", in: after))
+        XCTAssertEqual(tail.kind, .split)
+        XCTAssertEqual(after.shots.count, 8)
+    }
+
+    func testANonCameraShotIsCarvedInItsOwnKind() throws {
+        let (name, after) = try carve(from: "a hundred words", through: "forty seconds")
+        XCTAssertEqual(after.shots.first { $0.name == name }?.kind, .split)
+        XCTAssertEqual(try shot(startingOn: "six shots", in: after)?.kind, .split)
+    }
+
+    func testASelectionHoldingNoSpokenWordIsRefused() throws {
+        let script = try text as NSString
+        let space = NSRange(location: NSMaxRange(script.range(of: "a script.")), length: 1)
+        XCTAssertEqual(script.substring(with: space), " ")
+        let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try breakdown()))
+        guard case .failure = ScriptHeads.newShot(over: space, place: try place(), lane: lane, hasWords: true, in: try file) else {
+            return XCTFail("a shot of no words was made")
+        }
+    }
+
+    // MARK: a head dropped on any word
+
+    /// `shot`'s head dropped on the script's `phrase`, as the Script's drop makes it.
+    private func dropResult(_ shot: String, on phrase: String) throws -> Result<Edit, Placing.Refusal> {
+        let at = (try text as NSString).range(of: phrase).location
+        XCTAssertNotEqual(at, NSNotFound, phrase)
+        let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try breakdown()))
+        return ScriptHeads.cue(shot, atCharacter: at, place: try place(), lane: lane, in: try file)
+    }
+
+    /// The drop saved: answers the undo step and the breakdown after, which the engine has read, its shots in order.
+    private func drop(_ dropped: String, on phrase: String) throws -> (step: UndoStep, after: Breakdown) {
+        let before = try String(contentsOf: scene, encoding: .utf8)
+        let edit = try dropResult(dropped, on: phrase).get()
+        guard case .saved(_, let step) = Editing.perform(edit, on: try file) else { throw NotSaved() }
+        XCTAssertEqual(step.before, before)
+        let after = try breakdown()
+        for (a, b) in zip(after.shots, after.shots.dropFirst()) { XCTAssertLessThan(a.start, b.start, "\(a.name), \(b.name)") }
+        XCTAssertEqual(try shot(startingOn: phrase, in: after)?.name, dropped)
+        return (step, after)
+    }
+
+    private func scenes() throws -> [String: String] {
+        Dictionary(uniqueKeysWithValues: BreakdownEditing.scenes(in: try file).map { ($0.name, $0.from ?? "") })
+    }
+
+    func testADropInsideTheShotBeforeMovesTheCut() throws {
+        let (step, after) = try drop("numbers", on: "Here, three")
+        XCTAssertEqual(step.name, "Cue Shot on Word")
+        XCTAssertEqual(after.shots.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
+    }
+
+    func testADropPastTheNextShotMovesTheShotAfterItWithItsSprites() throws {
+        let sprites = BreakdownEditing.sprites(in: ["numbers"], of: try file)
+        let (step, after) = try drop("numbers", on: "comes up over")
+        XCTAssertEqual(step.name, "Move Shot")
+        XCTAssertEqual(after.shots.map(\.name), ["open", "hello", "quiet", "numbers", "back", "close"])
+        let numbers = try XCTUnwrap(after.shots.first { $0.name == "numbers" })
+        XCTAssertEqual(numbers.kind, .split)
+        XCTAssertEqual(BreakdownEditing.sprites(in: ["numbers"], of: try file), sprites)
+        XCTAssertEqual(try file.value(at: BreakdownEditing.address("numbers") + "note") as? String, "The three numbers beside the speaker")
+        // Its old words join the shot before it.
+        XCTAssertEqual(try shot(startingOn: "Every video starts", in: after)?.words?.contains(try XCTUnwrap(
+            ScriptHeads.narrationWord(atCharacter: (try text as NSString).range(of: "a hundred").location, place: try place()))), true)
+        // The scene it opened stays at its place and opens on the shot that followed.
+        XCTAssertEqual(try scenes()["story"], "quiet")
+    }
+
+    func testADropBackPastTheShotBeforeMovesTheShotEarlier() throws {
+        let (_, after) = try drop("back", on: "forty seconds")
+        XCTAssertEqual(after.shots.map(\.name), ["open", "hello", "numbers", "back", "quiet", "close"])
+        XCTAssertEqual(try scenes()["wrap"], "close")
+    }
+
+    func testACutMovedOverATitleCardStaysBehindTheCard() throws {
+        // A title card between `hello` and `numbers` adds its time before `numbers`. Moving `numbers`'s cut back into
+        // `hello`'s words, by ⌥← or by a drop, moves the cut alone: the card has no words to cross, so it stays
+        // before `numbers`.
+        var edited = try file
+        try edited.insertTable(BreakdownEditing.address("card"), pairs: [("kind", "full"), ("length", 2.0)],
+                               after: BreakdownEditing.address("hello"))
+        try edited.save()
+        XCTAssertEqual(try scriptText(ofWord: try nudged("numbers", forward: false)), "Here,")
+        let (step, after) = try drop("numbers", on: "Here, three")
+        XCTAssertEqual(step.name, "Cue Shot on Word")
+        XCTAssertEqual(after.shots.map(\.name), ["open", "hello", "card", "numbers", "quiet", "back", "close"])
+    }
+
+    func testAScenesLastShotDraggedAwayTakesTheSceneOut() throws {
+        // `story` holds `numbers` alone where `wrap` opens on `quiet`.
+        var edited = try file
+        try edited.set("quiet", at: BreakdownEditing.sceneAddress("wrap") + "from")
+        try edited.save(to: scene)
+        let (_, after) = try drop("numbers", on: "wrap it up")
+        XCTAssertEqual(after.shots.map(\.name), ["open", "hello", "quiet", "back", "numbers", "close"])
+        XCTAssertNil(try scenes()["story"])
+        XCTAssertEqual(try scenes()["wrap"], "quiet")
+    }
+
+    func testABoardPastTheEndOfAShortenedShotIsTakenOut() throws {
+        // A board near the end of `numbers`, which loses its last sentence to `quiet`.
+        let numbers = try XCTUnwrap(try breakdown().shots.first { $0.name == "numbers" })
+        var edited = try file
+        try edited.set(Placing.hundredths(numbers.length - 0.2), at: BreakdownEditing.address("numbers") + "board")
+        try edited.save(to: scene)
+        XCTAssertNotNil(try breakdown().shots.first { $0.name == "numbers" }?.board)
+        _ = try drop("quiet", on: "Each number lands")
+        XCTAssertNil(try file.value(at: BreakdownEditing.address("numbers") + "board"))
+    }
+
+    // MARK: the words a drag would change hands
+
+    /// The script's text of each stretch `shot` would gain or lose dropped on `phrase`.
+    private func change(_ shot: String, on phrase: String) throws -> [(text: String, gained: Bool)] {
+        let script = try text as NSString
+        return ScriptHeads.change(dropping: shot, atCharacter: script.range(of: phrase).location, place: try place(), in: try file)
+            .map { (script.substring(with: $0.range), $0.gained) }
+    }
+
+    func testACutMovedEarlierGainsTheWordsUpToItsOldStart() throws {
+        let change = try change("numbers", on: "Here, three")
+        XCTAssertEqual(change.map(\.text), ["Here,"])
+        XCTAssertEqual(change.map(\.gained), [true])
+    }
+
+    func testACutMovedLaterLosesTheWordsBeforeIt() throws {
+        let change = try change("numbers", on: "a hundred words")
+        XCTAssertEqual(change.map(\.text), ["three numbers tell the story:"])
+        XCTAssertEqual(change.map(\.gained), [false])
+    }
+
+    func testAShotMovedPastANeighborLosesItsOwnWordsAndGainsTheHolders() throws {
+        let change = try change("numbers", on: "comes up over")
+        XCTAssertEqual(change.count, 2)
+        XCTAssertTrue(try XCTUnwrap(change.first?.text).hasPrefix("three numbers tell"))
+        XCTAssertFalse(try XCTUnwrap(change.first?.gained))
+        XCTAssertEqual(change.last?.text, "comes up over your face.")
+        XCTAssertEqual(change.last?.gained, true)
+    }
+
+    func testARefusedDropChangesNothing() throws {
+        XCTAssertTrue(try change("numbers", on: "Every video").isEmpty)
+        XCTAssertTrue(try change("open", on: "You read it").isEmpty)
+    }
+
+    // MARK: keys on a head
+
+    /// The script's word narration word `word` stands for.
+    private func scriptText(ofWord word: Int?) throws -> String? {
+        let place = try place()
+        guard let word, let range = place.scriptWord(ofNarrationWord: word).flatMap(place.range(ofScriptWord:)) else { return nil }
+        return (try text as NSString).substring(with: range)
+    }
+
+    private func nudged(_ shot: String, forward: Bool, sentence: Bool = false) throws -> Int? {
+        ScriptHeads.nudged(shot, forward: forward, sentence: sentence, text: try text, place: try place())
+    }
+
+    func testOptionArrowMovesACutOneWord() throws {
+        // `numbers` starts on "three", after "Here,".
+        XCTAssertEqual(try scriptText(ofWord: try nudged("numbers", forward: false)), "Here,")
+        XCTAssertEqual(try scriptText(ofWord: try nudged("numbers", forward: true)), "numbers")
+    }
+
+    func testShiftOptionArrowMovesACutOneSentence() throws {
+        // Back to "Here,", which opens a sentence; on to "Each", which opens the next.
+        XCTAssertEqual(try scriptText(ofWord: try nudged("numbers", forward: false, sentence: true)), "Here,")
+        XCTAssertEqual(try scriptText(ofWord: try nudged("numbers", forward: true, sentence: true)), "Each")
+    }
+
+    func testAKeyNeverCarriesACutPastANeighbor() throws {
+        // `quiet` runs "a thought worth stopping on comes up over your face." alone: no sentence starts inside it.
+        XCTAssertNil(try nudged("quiet", forward: true, sentence: true))
+        // `hello` starts on the first word: nothing before it.
+        XCTAssertNil(try nudged("hello", forward: false))
+        // The first shot does not move.
+        XCTAssertNil(try nudged("open", forward: true))
+    }
+
+    func testPreviousAndNextHeadFromAHeadAndFromTheCaret() throws {
+        let heads = try heads()
+        XCTAssertEqual(ScriptHeads.neighbor(of: "numbers", caret: 0, forward: true, heads: heads), "quiet")
+        XCTAssertEqual(ScriptHeads.neighbor(of: "numbers", caret: 0, forward: false, heads: heads), "hello")
+        XCTAssertNil(ScriptHeads.neighbor(of: "close", caret: 0, forward: true, heads: heads))
+        // From the caret in "a hundred", inside `numbers`: back to `numbers`' head, on to `quiet`'s.
+        let caret = (try text as NSString).range(of: "a hundred").location
+        XCTAssertEqual(ScriptHeads.neighbor(of: nil, caret: caret, forward: false, heads: heads), "numbers")
+        XCTAssertEqual(ScriptHeads.neighbor(of: nil, caret: caret, forward: true, heads: heads), "quiet")
+    }
+
+    func testAShotsStretchRunsFromItsFirstWordToItsLast() throws {
+        let stretch = try XCTUnwrap(ScriptHeads.stretch(of: "quiet", place: try place()))
+        XCTAssertEqual((try text as NSString).substring(with: stretch), "a thought worth stopping on comes up over your face.")
+        // A shot that adds its own time stands on no words.
+        XCTAssertNil(ScriptHeads.stretch(of: "open", place: try place()))
+    }
+
+    func testTheFirstShotAndAShotsFirstWordAreRefused() throws {
+        guard case .failure = try dropResult("open", on: "You read it") else { return XCTFail("the first shot was dropped") }
+        guard case .failure = try dropResult("numbers", on: "Every video") else { return XCTFail("a shot was dropped on the first word") }
+        guard case .failure = try dropResult("quiet", on: "Back to camera") else { return XCTFail("a shot was dropped on a cut") }
     }
 }

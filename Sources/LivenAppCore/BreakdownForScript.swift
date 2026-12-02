@@ -59,11 +59,13 @@ public enum BreakdownForScript {
         let fromHeadings = headings.isEmpty ? "" : "\n\nThe script's headings open its scenes: write one `[scene.<name>]` a heading, named for it as a shot is named, with `from` the first shot under the heading and a `note` that is the heading's words. A shot before the first heading is in no scene. The headings, in order: "
             + headings.map { "“\($0)”" }.joined(separator: ", ") + "."
         let text = "The script:\n\n" + script.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pending = ScriptShotComments.pending(in: script.text, shots: Set(rows.map(\.name)))
+        let asked = pending.isEmpty ? "" : "\n\n" + ScriptShotComments.fixedList(pending)
         guard !rows.isEmpty else {
             return """
             Make the breakdown for a script. This message holds the script and asks only for the shots; the drawing comes after I have read them.
 
-            The script is \(script.source.named). \(how) Write `[breakdown]` with `shoot = "\(shoot.rawValue)"` and \(Rungs.shots)\(fromHeadings)\(own)
+            The script is \(script.source.named). \(how) Write `[breakdown]` with `shoot = "\(shoot.rawValue)"` and \(Rungs.shots)\(fromHeadings)\(own)\(asked)
 
             \(ending)
 
@@ -89,12 +91,12 @@ public enum BreakdownForScript {
         }
         let keepScenes = scenes.isEmpty ? fromHeadings
             : " Keep every scene as it stands, its name and note unchanged; where the shot a scene opens on is replaced, set its `from` to the shot that opens it now."
-        let asked: String
+        let keep: String
         if names.isEmpty {
-            asked = "Keep every shot as it stands, its name, kind, note and cue unchanged, and everything drawn in it, unless I ask otherwise. Propose shots only for a stretch of the script no shot covers as it should, and say which you added."
+            keep = "Keep every shot as it stands, its name, kind, note and cue unchanged, and everything drawn in it, unless I ask otherwise. Propose shots only for a stretch of the script no shot covers as it should, and say which you added."
         } else {
             let named = names.map { "`\($0)`" }.joined(separator: ", ")
-            asked = "Propose again for \(names.count == 1 ? "the shot" : "the shots") \(named) alone: break the stretch of the script \(names.count == 1 ? "it covers" : "they cover") down anew, into as many shots as it wants. Keep a shot's name where the shot survives, since its name is what holds what is drawn in it, and keep every other shot as it stands, its name, kind, note and cue unchanged."
+            keep = "Propose again for \(names.count == 1 ? "the shot" : "the shots") \(named) alone: break the stretch of the script \(names.count == 1 ? "it covers" : "they cover") down anew, into as many shots as it wants. Keep a shot's name where the shot survives, since its name is what holds what is drawn in it, and keep every other shot as it stands, its name, kind, note and cue unchanged."
         }
         return """
         Make the breakdown for a script again. This message holds the script and the shots as they stand, and asks only for shots.
@@ -103,7 +105,7 @@ public enum BreakdownForScript {
 
         \(list)\(sceneList)
 
-        \(asked)\(keepScenes)\(own)
+        \(keep)\(keepScenes)\(own)\(asked)
 
         \(ending)
 

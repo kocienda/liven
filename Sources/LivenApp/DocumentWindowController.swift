@@ -235,6 +235,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let items = DocumentToolbar(validate: { [weak self] in self?.validateMenuItem($0) ?? false })
         toolbarItems = items
         w.toolbar = items.make()
+        if let toolbar = w.toolbar { items.offerNewShot(in: toolbar) }
         w.toolbarStyle = .unified
 
         let content = DropView()
@@ -341,11 +342,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         scriptPane.onHeadEdit = { [weak self] shot, change in self?.commitScript(); self?.edit(shot: shot, change) }
         scriptPane.onHeadSelect = { [weak self] shot in self?.commitScript(); self?.select(shots: [shot]) }
         scriptPane.onHeadDrop = { [weak self] shot, character in self?.commitScript(); self?.cue(shot: shot, atCharacter: character) }
+        scriptPane.onHeadKey = { [weak self] shot, key in self?.commitScript(); self?.headKey(shot, key) }
+        scriptPane.onMakePending = { [weak self] pending in self?.make(pending: [pending], name: ScriptShotComments.makeTitle) }
+        scriptPane.dropChange = { [weak self] shot, character in
+            guard let self, let file = self.doc.scene?.file, let place = self.scriptPlace else { return [] }
+            return ScriptHeads.change(dropping: shot, atCharacter: character, place: place, in: file)
+        }
         scriptPane.script.contextMenu = { [weak self] _ in self?.scriptMenu() }
         scriptPane.annotationProblems = { [weak self] text in
             guard let self, !self.doc.isCastMember else { return [] }
-            return ScriptAnnotating.problems(in: text, cast: CastList.read(scene: self.doc.sceneURL, library: Settings().library,
-                                                                          styles: Settings().stylesFolder))
+            let cast = ScriptAnnotating.problems(in: text, cast: CastList.read(scene: self.doc.sceneURL, library: Settings().library,
+                                                                              styles: Settings().stylesFolder))
+            guard let file = self.doc.scene?.file else { return cast }
+            return cast + ScriptShotComments.problems(in: text, file: file)
         }
         showInspector(Settings().inspectorShown)
         showSidebar(Settings())
@@ -861,10 +870,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Split at Playhead: the chosen shot split on the first of its words at or after the playhead, and the new
-    /// shot selected.
+    /// Split at Playhead: the chosen shot, or with none chosen the one the playhead is in, split on the first of its
+    /// words at or after the playhead, and the new shot selected.
     private func splitShot() {
-        guard let file = doc.scene?.file, let shot = chosenShot else { return }
+        let atPlayhead = drawing?.breakdown.flatMap { b in b.shots.isEmpty ? nil : b.shots[b.shot(at: timeline.time(of: playhead))] }
+        guard let file = doc.scene?.file, let shot = chosenShot ?? atPlayhead else { return }
         let lane = timelineView.narration
         let word = BreakdownEditing.word(at: timeline.time(of: playhead), in: shot, lane: lane)
         // A scene with no words has no word to split at, and says so.
@@ -2918,9 +2928,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(insertFile(_:)):
             // Files linked in the prompt, while it takes typing.
             return (prompt.field as? NSTextView)?.isEditable ?? false
-        case #selector(newShotHere(_:)):
-            // A shot is made at the Script's caret, in a breakdown that reads.
-            return scriptShown && doc.failure == nil && drawing?.breakdown != nil && !doc.isCastMember
+        case #selector(insertShotNote(_:)):
+            // In the Script of a movie, which shots are made in.
+            return scriptShown && !doc.isCastMember && scriptPane.script.textView.isEditable
+        case #selector(makeAllShotsFromComments(_:)):
+            // Where the script asks for a shot the movie lacks.
+            return doc.failure == nil && !pendingShots.isEmpty
+        case #selector(previousShotHead(_:)), #selector(nextShotHead(_:)):
+            // In the Script, among the heads of a breakdown.
+            return scriptShown && !scriptHeads.isEmpty
+        case #selector(newShot(_:)):
+            // In the Script at its caret, a movie's first shot among them; elsewhere a split at the playhead.
+            return NewShot.enabled(inScript: scriptShown, reads: doc.failure == nil, hasFile: doc.scene?.file != nil,
+                                   isCastMember: doc.isCastMember, hasBreakdown: drawing?.breakdown != nil)
         case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
             // Both are markers of the ruler, which a still's window does not have.
             // A cast member file holds no beats and no stills: they are the scene's.
@@ -3915,15 +3935,52 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             scriptPane.mark(current: current, shot: nil)
             scriptPane.want(place.wanting())
             scriptPane.mark(heads: chosen, current: gap)
+            scriptPane.showStretch(chosen.flatMap { ScriptHeads.stretch(of: $0, place: place) })
         } else if current != scriptMarks.current || chosen != scriptMarks.chosen || gap != scriptMarks.gap {
             if current != scriptMarks.current { scriptPane.mark(current: current, shot: nil) }
             scriptMarks = (current, chosen, gap)
             scriptPane.mark(heads: chosen, current: gap)
+            scriptPane.showStretch(chosen.flatMap { ScriptHeads.stretch(of: $0, place: place) })
         }
         guard let reveal, let range = current ?? gap.flatMap(gapShotPlace) else { return }
         // While playing, the Script turns over only when the word leaves what shows.
         if reveal == .third, playing, scriptPane.script.textView.visibleRect.contains(wordRect(range)) { return }
         scriptPane.script.reveal(range, placement: reveal)
+    }
+
+    /// A key a head took: ⌥← and ⌥→ move its cut a word, with Shift a sentence, between its neighbors, and Delete
+    /// removes the shot as Remove Shot does, asking first where it holds sprites.
+    private func headKey(_ shot: String, _ key: ScriptHeadView.Key) {
+        switch key {
+        case .nudge(let forward, let sentence):
+            guard let file = doc.scene?.file, let place = scriptPlace, let breakdown = place.breakdown,
+                  let text = doc.scriptCommitted, let lane = timelineView.narration else { return }
+            guard let word = ScriptHeads.nudged(shot, forward: forward, sentence: sentence, text: text, place: place) else {
+                NSSound.beep()
+                return
+            }
+            perform(shots: ScriptHeads.drop(shot, onto: word, lane: lane, breakdown: breakdown, in: file))
+            scriptPane.focus(head: shot)
+        case .remove:
+            select(shots: [shot])
+            removeShots()
+        }
+    }
+
+    /// Previous Shot and Next Shot, ⌃⌘↑ and ⌃⌘↓ in the Script: from the head that has the keys, or from the text's
+    /// caret, to the head before or after, its shot selected and its head scrolled to with the keys.
+    @objc func previousShotHead(_ sender: Any?) { goToHead(forward: false) }
+    @objc func nextShotHead(_ sender: Any?) { goToHead(forward: true) }
+
+    private func goToHead(forward: Bool) {
+        commitScript()
+        let caret = scriptPane.script.textView.selectedRange().location
+        guard let shot = ScriptHeads.neighbor(of: scriptPane.headWithKeys, caret: caret, forward: forward, heads: scriptHeads) else {
+            NSSound.beep()
+            return
+        }
+        select(shots: [shot])
+        scriptPane.focus(head: shot)
     }
 
     /// Where a shot's head stands in the script, as a place to scroll to.
@@ -3943,15 +4000,73 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             scriptHeads = []
         }
         scriptPane.show(heads: scriptHeads, selected: shots.chosen, current: nil, held: place.breakdown?.shots.first?.name)
+        scriptPane.show(pending: pendingShots)
     }
 
-    /// The Script's own items in its contextual menu, New Shot Here and Mention Selection, which the Script shows after
+    /// The shots the committed script's comments ask for that the movie lacks.
+    private var pendingShots: [ScriptShotComments.Pending] {
+        guard let text = doc.scriptCommitted, let file = doc.scene?.file, !doc.isCastMember else { return [] }
+        return ScriptShotComments.pending(in: text, shots: Set(BreakdownEditing.names(in: file)))
+    }
+
+    /// Make Shot, New Shot in a shot comment and Make All Shots from Comments: the shots made in the movie and their
+    /// comments taken out of the script, as one undo step named `name`, the shots made selected. Those that cannot be
+    /// made stay in the script, and why is said.
+    private func make(pending asked: [ScriptShotComments.Pending], name: String) {
+        commitScript()
+        // Each read again from the script as committed now, which the commit may have moved.
+        let fresh = pendingShots
+        let pending = asked.compactMap { p in fresh.first { $0.name == p.name && $0.line == p.line } ?? fresh.first { $0.name == p.name } }
+        guard let scene = doc.sceneURL, let scriptFile = doc.scriptFile, let script = doc.scriptCommitted,
+              let sceneText = doc.scene?.file?.text, doc.failure == nil else {
+            return tell(.refusal("\(name) needs the movie and its script to read; fix what the bar says first."))
+        }
+        let rate = (try? NarrationSettings.read(scene: scene))??.rate
+        let made = ScriptShotComments.make(pending, name: name, scene: scene, sceneText: sceneText, scriptFile: scriptFile,
+                                           script: script, words: doc.narrationBlock?.narration, lane: timelineView.narration,
+                                           rate: rate) { text in
+            try? loadDrawing(text: text, at: scene, lenient: true, bake: .through(0)).breakdown
+        }
+        switch made {
+        case .failure(let refusal):
+            tell(.refusal(refusal.message))
+        case .success(let made):
+            guard doc.changeScript(made.change) else { return }
+            select(shots: made.made)
+            let refused = made.refused.map { "`\($0.name)`: \($0.why)" }
+            tell(refused.isEmpty ? nil : .refusal("Not made, so left in the script: " + refused.joined(separator: "; ")))
+        }
+    }
+
+    /// Insert Shot Note, in the Score menu and the Script's: a shot comment's frame typed on its own line before the
+    /// caret's, its name selected so typing names the shot, as its own undo step.
+    @objc func insertShotNote(_ sender: Any?) {
+        guard scriptShown else { return }
+        let view = scriptPane.script.textView
+        let frame = ScriptShotComments.noteFrame(at: view.selectedRange().location, in: view.string)
+        window?.makeFirstResponder(view)
+        view.named("Insert Shot Note") {
+            view.insertText(frame.text, replacementRange: NSRange(location: frame.location, length: 0))
+        }
+        view.setSelectedRange(frame.name)
+    }
+
+    /// Score ▸ Make All Shots from Comments: every shot the script's comments ask for, as one undo step.
+    @objc func makeAllShotsFromComments(_ sender: Any?) {
+        make(pending: pendingShots, name: ScriptShotComments.makeAllTitle)
+    }
+
+    /// The Script's own items in its contextual menu, New Shot and Mention Selection, which the Script shows after
     /// Tug's.
     private func scriptMenu() -> NSMenu? {
         let menu = NSMenu()
-        let here = NSMenuItem(title: "New Shot Here", action: #selector(newShotHere(_:)), keyEquivalent: "")
+        let here = NSMenuItem(title: NewShot.title, action: #selector(newShot(_:)), keyEquivalent: "\r")
+        here.keyEquivalentModifierMask = .command
         here.target = self
         menu.addItem(here)
+        let note = NSMenuItem(title: "Insert Shot Note", action: #selector(insertShotNote(_:)), keyEquivalent: "")
+        note.target = self
+        menu.addItem(note)
         let mention = NSMenuItem(title: "Mention Selection", action: #selector(mentionSelection(_:)), keyEquivalent: "")
         mention.target = self
         menu.addItem(mention)
@@ -3975,14 +4090,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if perform(shots: BreakdownEditing.setBoard(pin, of: shot, in: file)) { tell(nil) }
     }
 
-    /// Score ▸ New Shot Here: the shot holding the caret's word split on it, while the Script shows a breakdown.
-    @objc func newShotHere(_ sender: Any?) {
+    /// Score ▸ New Shot, ⌘Return: in the Script, a shot made at the caret or of the words selected, a movie's first
+    /// where it has none, its head scrolled to and its name taking the keys; on the Stage, in the Score and in the
+    /// Storyboard, Split at Playhead.
+    @objc func newShot(_ sender: Any?) {
         commitScript()
-        guard scriptShown, let file = doc.scene?.file, let place = scriptPlace else { return }
-        let caret = scriptPane.script.textView.selectedRange().location
-        let split = ScriptHeads.split(atCharacter: caret, place: place, lane: timelineView.narration, in: file)
-        guard perform(shots: split.map(\.edit)), case .success(let made) = split else { return }
-        select(shots: [made.name])
+        guard scriptShown else { return splitShot() }
+        // The caret in a shot comment: the shot it asks for.
+        if let asked = ScriptShotComments.pending(at: scriptPane.script.textView.selectedRange().location, in: pendingShots) {
+            return make(pending: [asked], name: ScriptShotComments.makeTitle)
+        }
+        guard let file = doc.scene?.file, let place = scriptPlace else { return }
+        let selection = scriptPane.script.textView.selectedRange()
+        let hasWords = !(doc.narrationBlock?.narration?.words.isEmpty ?? true)
+        let made = ScriptHeads.newShot(over: selection, place: place, lane: timelineView.narration, hasWords: hasWords, in: file)
+        guard perform(shots: made.map(\.edit)), case .success(let shot) = made else { return }
+        select(shots: [shot.name])
+        scriptPane.name(shot: shot.name, returningTo: selection)
     }
 
     /// A shot's head dropped on a character of the Script: the shot cued on that character's word.

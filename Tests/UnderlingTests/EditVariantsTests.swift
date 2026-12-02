@@ -114,7 +114,7 @@ final class EditVariantsTests: XCTestCase {
         let view = script("hello teh world", NSRange(location: 0, length: 0))
         view.contextMenu = { _ in
             let menu = NSMenu()
-            menu.addItem(NSMenuItem(title: "New Shot Here", action: nil, keyEquivalent: ""))
+            menu.addItem(NSMenuItem(title: "New Shot", action: nil, keyEquivalent: ""))
             return menu
         }
         let menu = view.menu(for: rightClick(at: pointAt(7, in: view), in: view))!
@@ -122,7 +122,7 @@ final class EditVariantsTests: XCTestCase {
         XCTAssertTrue(titles.contains("the"), "\(titles)")
         XCTAssertTrue(titles.contains("Ignore Spelling"))
         XCTAssertTrue(titles.contains("Learn Spelling"))
-        XCTAssertEqual(Array(titles.suffix(6)), ["Look Up “teh”", "Cut", "Copy", "Paste", "Select All", "New Shot Here"])
+        XCTAssertEqual(Array(titles.suffix(6)), ["Look Up “teh”", "Cut", "Copy", "Paste", "Select All", "New Shot"])
         // The host's items stand after a rule.
         XCTAssertTrue(menu.items[menu.items.count - 2].isSeparatorItem)
         // A guess replaces the word, as the Script's own change.

@@ -1,11 +1,12 @@
 // The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, the Control Panel (Director's
 // transport: Back One Frame, Play, Forward One Frame and Loop), and Insert's items (Shape, a pull-down of the kinds with
 // their symbols; Path, which starts the pen; Text, Symbol and Picture; Cast Member, a pull-down of the cast members to
-// place), then flexible space, and at the right Day and Night, which switches the style to its twin, and the Property
-// Inspector toggle. Every item sends the menu bar's own action through the responder chain and is
+// place) and New Shot, then flexible space, and at the right Day and Night, which switches the style to its twin, and
+// the Property Inspector toggle. Every item sends the menu bar's own action through the responder chain and is
 // validated by the menu bar's own rule (`validate`, which is the window's `validateMenuItem`), so the toolbar and the
 // menus never disagree. It holds no tab selector: the sidebar's tabs and the inspector's segments stand at the head of
-// their own rails. It is customizable and its arrangement kept.
+// their own rails. It is customizable and its arrangement kept; an item added later is put once into an arrangement
+// saved before it, where the default set alone would never show it (`offerNewShot`).
 
 import AppKit
 import LivenAppCore
@@ -28,13 +29,13 @@ import LivenKit
         toolbar.autosavesConfiguration = true
         toolbar.displayMode = .iconOnly
         // Insert's items stand in the middle of the bar, as Keynote's do; the title takes the space to their left.
-        toolbar.centeredItemIdentifiers = Set([Item.shape, .path, .text, .symbol, .picture, .castMember].map(\.id))
+        toolbar.centeredItemIdentifiers = Set([Item.shape, .path, .text, .symbol, .picture, .castMember, .newShot].map(\.id))
         return toolbar
     }
 
     private enum Item: String, CaseIterable {
         // The Control Panel keeps the identifier Play had, so an arrangement saved with Play shows the Control Panel.
-        case sidebar, controlPanel = "play", shape, path, text, symbol, picture, castMember, dayNight, inspector
+        case sidebar, controlPanel = "play", shape, path, text, symbol, picture, castMember, newShot, dayNight, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
@@ -48,6 +49,7 @@ import LivenKit
             case .symbol: return "Symbol"
             case .picture: return "Picture"
             case .castMember: return "Cast Member"
+            case .newShot: return NewShot.title
             case .dayNight: return "Day and Night"
             case .inspector: return "Property Inspector"
             }
@@ -63,6 +65,7 @@ import LivenKit
             case .symbol: return "Insert an SF Symbol"
             case .picture: return "Insert a picture"
             case .castMember: return "Insert a sprite of a cast member"
+            case .newShot: return "Make a shot at the Script's caret, or split one at the playhead (⌘Return)"
             case .dayNight: return "Switch the style to its twin, day to night or night to day"
             case .inspector: return "Show or hide the Property Inspector"
             }
@@ -75,6 +78,7 @@ import LivenKit
             case .shape: return "square.on.circle"
             case .path, .text, .symbol, .picture: return Inserting.symbol(rawValue)
             case .castMember: return "shippingbox"
+            case .newShot: return "film.stack"
             case .dayNight: return "moon"
             case .inspector: return "sidebar.right"
             }
@@ -84,7 +88,7 @@ import LivenKit
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
         [Item.sidebar.id, Item.controlPanel.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.castMember.id,
-         .flexibleSpace, Item.dayNight.id, Item.inspector.id]
+         Item.newShot.id, .flexibleSpace, Item.dayNight.id, Item.inspector.id]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -102,6 +106,7 @@ import LivenKit
             // The sun while it would switch to day, the moon while it would switch to night.
             made = Button(id, action: #selector(DocumentWindowController.switchDayNight(_:)), validate: validate) { $0 == "Switch to Day" ? "sun.max" : "moon" }
         case .inspector: made = Button(id, action: #selector(DocumentWindowController.toggleInspector(_:)), validate: validate)
+        case .newShot: made = Button(id, action: #selector(DocumentWindowController.newShot(_:)), validate: validate)
         case .path, .text, .symbol, .picture:
             made = Button(id, action: #selector(DocumentWindowController.insertShape(_:)), kind: item.rawValue, validate: validate)
         case .shape:
@@ -127,6 +132,19 @@ import LivenKit
         made.toolTip = item.help
         if made.view == nil, !(made is ControlPanel) { made.image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: item.label) }
         return made
+    }
+
+    /// New Shot put once into an arrangement the toolbar saved before the item existed, after Insert's items there;
+    /// an arrangement saved since, with the item taken out, is left as the user made it.
+    func offerNewShot(in toolbar: NSToolbar) {
+        let defaults = UserDefaults.standard
+        let offered = defaults.bool(forKey: NewShot.toolbarKey)
+        defaults.set(true, forKey: NewShot.toolbarKey)
+        let saved = defaults.dictionary(forKey: "NSToolbar Configuration \(toolbar.identifier)") != nil
+            ? toolbar.items.map(\.itemIdentifier.rawValue) : nil
+        let insert = [Item.shape, .path, .text, .symbol, .picture, .castMember].map(\.id.rawValue)
+        guard let at = NewShot.insertion(saved: saved, item: Item.newShot.id.rawValue, after: insert, offered: offered) else { return }
+        toolbar.insertItem(withItemIdentifier: Item.newShot.id, at: at)
     }
 
     /// A menu item standing in for a toolbar item, for the menu bar's rule to read and retitle.

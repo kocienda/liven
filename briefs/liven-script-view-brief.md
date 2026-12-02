@@ -124,7 +124,7 @@ A quoted stretch is found as a cue is: whole words in order, case and punctuatio
 
 ## Non-goals {#non-goals}
 
-- **A shot note read from the script.** Rejected by [B16]: it was a way round the script being edited elsewhere.
+- **A shot note read from the script.** Rejected by [B16]: it was a way round the script being edited elsewhere. Since reversed: see [B16].
 - **The script beside the Stage.** Rejected by [B01] for the Stage's place.
 - **Hidden marks, a preview, or rich text.** Rejected by [B02] and [B03].
 - **The cuts kept in the script.** The scene file is the only place a cut is written ([B05]); a head is drawn, never saved as text.

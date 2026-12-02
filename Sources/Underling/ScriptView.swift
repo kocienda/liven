@@ -18,6 +18,10 @@ public struct UnderlingScriptDecoration: Equatable {
         case caution
         /// The highlight of a selected part.
         case selectedShot
+        /// A soft tint in the good tone: what a gesture under way would add to a part.
+        case gained
+        /// A soft tint in the caution tone: what a gesture under way would take from a part.
+        case lost
     }
 
     public var kind: Kind
@@ -208,6 +212,8 @@ public final class UnderlingScriptTextView: NSTextView {
                 storage.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: tokens.caution],
                                       range: range)
             case .selectedShot: storage.addAttribute(.backgroundColor, value: tokens.atomBackground, range: range)
+            case .gained: storage.addAttribute(.backgroundColor, value: tokens.good.withAlphaComponent(0.2), range: range)
+            case .lost: storage.addAttribute(.backgroundColor, value: tokens.caution.withAlphaComponent(0.2), range: range)
             }
             if let tip = decoration.tip { storage.addAttribute(.toolTip, value: tip, range: range) }
         }
@@ -345,7 +351,7 @@ public final class UnderlingScriptTextView: NSTextView {
 
     /// A change that is its own undo step under its own name: what was typed before it is committed first, then the
     /// change alone, named.
-    func named(_ name: String, _ change: () -> Void) {
+    public func named(_ name: String, _ change: () -> Void) {
         onBeforeUndo?()
         changeName = name
         change()

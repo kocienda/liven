@@ -515,6 +515,8 @@ final class ClaudeCodeTests: XCTestCase {
             XCTAssertTrue(ClaudeCode.breakingDown.contains(rule), rule)
         }
         XCTAssertTrue(ClaudeCode.breakingDown.contains("never a time typed in"))
+        // A shot comment is a shot asked for, and one naming a shot the movie has is read by nothing.
+        XCTAssertTrue(ClaudeCode.breakingDown.contains("`<!-- shot <name>: <note> -->`"))
         // A script's headings open its scenes.
         XCTAssertTrue(ClaudeCode.breakingDown.contains("Where the script has headings, each heading opens a scene: one `[scene.<name>]` a heading"))
         let working = ClaudeCode.shotWorking(listing: "LISTING", cards: "CARDS")

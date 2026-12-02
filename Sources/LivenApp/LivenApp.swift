@@ -629,8 +629,13 @@ enum MainMenu {
         m.addItem(item("Add Marker at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
         m.addItem(item("Add Still at Playhead", #selector(DocumentWindowController.addStillAtPlayhead(_:))))
         m.addItem(.separator())
-        m.addItem(item("New Shot Here", #selector(DocumentWindowController.newShotHere(_:))))
+        m.addItem(item(NewShot.title, #selector(DocumentWindowController.newShot(_:)), "\r"))
         m.addItem(item("Set Board Frame at Playhead", #selector(DocumentWindowController.setBoardFrameAtPlayhead(_:))))
+        m.addItem(item("Insert Shot Note", #selector(DocumentWindowController.insertShotNote(_:))))
+        m.addItem(item(ScriptShotComments.makeAllTitle, #selector(DocumentWindowController.makeAllShotsFromComments(_:))))
+        m.addItem(.separator())
+        m.addItem(item("Previous Shot", #selector(DocumentWindowController.previousShotHead(_:)), key(NSUpArrowFunctionKey), [.control, .command]))
+        m.addItem(item("Next Shot", #selector(DocumentWindowController.nextShotHead(_:)), key(NSDownArrowFunctionKey), [.control, .command]))
         return m
     }
 

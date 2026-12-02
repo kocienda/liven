@@ -34,6 +34,9 @@ public final class UnderlingLineRuler: NSRulerView, NSDraggingSource {
     public var lineDrag: ((NSRange) -> String?)?
     /// How far the pointer moves before a press on a selection's numbers becomes a drag of it.
     static let dragDistance: CGFloat = 4
+    /// A stretch of the text the host marks with a bar down the ruler's trailing edge, beside every line it stands on;
+    /// nil draws none.
+    public var bar: NSRange? { didSet { if bar != oldValue { needsDisplay = true } } }
 
     public init(textView: NSTextView, tokens: @escaping () -> UnderlingTokens) {
         self.textView = textView
@@ -267,5 +270,23 @@ public final class UnderlingLineRuler: NSRulerView, NSDraggingSource {
             label.draw(at: NSPoint(x: ruleThickness - size.width - 8, y: y))
             index += 1
         }
+        drawBar()
+    }
+
+    /// The host's stretch as a bar beside its lines, from the top of its first line to the foot of its last.
+    private func drawBar() {
+        guard let bar, bar.length > 0, let textView, let manager = textView.layoutManager else { return }
+        let length = (textView.string as NSString).length
+        guard bar.location < length else { return }
+        let first = manager.glyphIndexForCharacter(at: bar.location)
+        let last = manager.glyphIndexForCharacter(at: min(NSMaxRange(bar), length) - 1)
+        let top = manager.lineFragmentUsedRect(forGlyphAt: first, effectiveRange: nil).minY
+        let bottom = manager.lineFragmentUsedRect(forGlyphAt: last, effectiveRange: nil).maxY
+        let origin = textView.textContainerOrigin
+        let a = convert(NSPoint(x: 0, y: origin.y + top), from: textView).y
+        let b = convert(NSPoint(x: 0, y: origin.y + bottom), from: textView).y
+        let rect = NSRect(x: ruleThickness - 4, y: min(a, b), width: 3, height: abs(b - a))
+        tokens().atom.setFill()
+        NSBezierPath(roundedRect: rect, xRadius: 1.5, yRadius: 1.5).fill()
     }
 }

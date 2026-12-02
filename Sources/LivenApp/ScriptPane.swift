@@ -5,10 +5,12 @@
 // since. The parts the reader leaves out of the words, headings, comments, rules, table rows and fences, are drawn
 // quiet. The word spoken at the playhead and the selected shot's first word are marked over them, and the caret,
 // moved by the user while nothing waits to be committed, is handed to the window as a place. A breakdown's shots
-// stand as heads above their first words, one view a shot kept across reloads, and a head dragged shows a ghost tick
-// at the word it would land on. Its cast annotations are checked at the same pause, each problem underlined in the
-// caution tone over its line, and inside a `cast:` or `not cast:` comment the cast's names are completed. A scene
-// whose narration names no script says so in the pane's place; the window's one bar stands over it.
+// stand as heads above their first words, one view a shot kept across reloads. A head dragged lands on a word's
+// start, sentence and paragraph starts pulling harder (`ScriptSnap`); a ghost of it stands above the line it would
+// land on, and the words the shot would gain or lose are tinted. Its cast annotations are checked at the same pause,
+// each problem underlined in the caution tone over its line, and inside a `cast:` or `not cast:` comment the cast's
+// names are completed. A scene whose narration names no script says so in the pane's place; the window's one bar
+// stands over it.
 
 import AppKit
 import LivenAppCore
@@ -42,16 +44,31 @@ final class ScriptPane: NSView {
     var onHeadSelect: (String) -> Void = { _ in }
     /// A head was dropped on a character of the text.
     var onHeadDrop: (String, Int) -> Void = { _, _ in }
+    /// The stretches of the text a shot's head dropped on a character would gain or lose; nil tints nothing.
+    var dropChange: ((String, Int) -> [(range: NSRange, gained: Bool)])?
+    /// A key a head took while it had the keys.
+    var onHeadKey: (String, ScriptHeadView.Key) -> Void = { _, _ in }
     /// The problems with a text's cast annotations, each a range and its words.
     var annotationProblems: ((String) -> [(range: NSRange, text: String)])?
-    /// The cast's names, completed inside a `cast:` comment; nil completes nothing.
+    /// The cast's names, completed inside a `cast:` comment, and a comment's opener, `shot` or `cast:`, completed just
+    /// inside `<!--`; nil completes nothing.
     var castCompletion: CastCompletion? {
         didSet { script.completer = castCompletion == nil ? nil : { [weak self] text, caret in self?.complete(text, caret) } }
     }
     /// The heads shown, by shot name, kept so a reload does not rebuild a field being typed in.
     private var heads: [String: ScriptHeadView] = [:]
-    /// Where a dragged head would land.
-    private let ghost = NSView()
+    /// Make Shot pressed on a pending shot's head.
+    var onMakePending: (ScriptShotComments.Pending) -> Void = { _ in }
+    /// The heads of the shots the script's comments ask for, kept by line and name, and the bands of both kinds of head.
+    private var pendingHeads: [String: PendingShotHeadView] = [:]
+    private var headBands: [UnderlingScriptBand] = []
+    private var pendingBands: [UnderlingScriptBand] = []
+    /// A ghost of a dragged head, above the line it would land on.
+    private let ghost = NSImageView()
+    /// The character a dragged head would land on, while one is dragged.
+    private var landing: Int?
+    /// The spoken words' places in the text and how hard each start pulls, kept for the text they were read from.
+    private var snapping: (text: String, words: [NSRange], pulls: [ScriptSnap.Pull])?
     /// The text the document last committed, or nil where the scene names no script.
     private var committed: String?
     private var timer: Timer?
@@ -96,8 +113,8 @@ final class ScriptPane: NSView {
         script.onResign = { [weak self] in self?.commit() }
         script.hasPendingChange = { [weak self] in self?.pending ?? false }
         script.onCaret = { [weak self] range in self?.caretMoved(range) }
-        ghost.wantsLayer = true
-        ghost.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
+        ghost.imageScaling = .scaleNone
+        ghost.alphaValue = 0.55
         ghost.isHidden = true
         show(nil)
     }
@@ -216,10 +233,16 @@ final class ScriptPane: NSView {
         script.decorations.filter { $0.kind == .caution }
     }
 
-    /// The cast's names for the name typed at the caret inside a `cast:` or `not cast:` comment.
+    /// A comment's opener for the word typed at the caret just inside `<!--`, or the cast's names for the name typed
+    /// inside a `cast:` or `not cast:` comment.
     private func complete(_ text: String, _ caret: Int) -> (range: NSRange, items: [UnderlingCompletionItem])? {
+        let comments = Narration.scriptPlaces(script: text).comments
+        if let opener = ScriptShotComments.openerToken(in: text, caret: caret, comments: comments) {
+            let items = UnderlingCompletion.rank(ScriptShotComments.openers, query: opener.query)
+            return items.isEmpty ? nil : (opener.range, items)
+        }
         guard let castCompletion,
-              let token = ScriptAnnotating.castToken(in: text, caret: caret, comments: Narration.scriptPlaces(script: text).comments,
+              let token = ScriptAnnotating.castToken(in: text, caret: caret, comments: comments,
                                                      isName: castCompletion.isNameCharacter) else { return nil }
         let items = UnderlingCompletion.rank(castCompletion.items(), query: token.query)
         return items.isEmpty ? nil : (token.range, items)
@@ -230,6 +253,12 @@ final class ScriptPane: NSView {
     func show(heads shown: [ScriptHeads.Head], selected: String?, current: String?, held: String?) {
         var kept: [String: ScriptHeadView] = [:]
         var bands: [UnderlingScriptBand] = []
+        // A shot renamed keeps its head, so a field the keys are going to, as Tab takes them from the name to the
+        // note, stays where it is: one name gone and one come is a rename.
+        let names = Set(shown.map(\.row.name))
+        let gone = heads.keys.filter { !names.contains($0) }
+        let come = shown.map(\.row.name).filter { heads[$0] == nil }
+        if gone.count == 1, come.count == 1 { heads[come[0]] = heads[gone[0]] }
         for head in shown {
             let name = head.row.name
             let view = heads[name] ?? makeHead()
@@ -241,7 +270,75 @@ final class ScriptPane: NSView {
             bands.append(UnderlingScriptBand(location: head.location, height: ScriptHeadView.height, view: view))
         }
         heads = kept
-        script.bands = bands
+        headBands = bands
+        script.bands = headBands + pendingBands
+        nameIfShown()
+    }
+
+    /// The shots the script's comments ask for, each a dashed head above its comment's line with Make Shot.
+    func show(pending shown: [ScriptShotComments.Pending]) {
+        var kept: [String: PendingShotHeadView] = [:]
+        pendingBands = shown.map { pending in
+            let key = "\(pending.line):\(pending.name)"
+            let view = pendingHeads[key] ?? {
+                let made = PendingShotHeadView(frame: .zero)
+                made.onMake = { [weak self] pending in self?.onMakePending(pending) }
+                return made
+            }()
+            view.show(pending)
+            kept[key] = view
+            return UnderlingScriptBand(location: pending.range.location, height: ScriptHeadView.height, view: view)
+        }
+        pendingHeads = kept
+        script.bands = headBands + pendingBands
+    }
+
+    /// The shot whose name New Shot gave the keys to once its head shows, and the selection the keys go back to.
+    private var naming: (shot: String, selection: NSRange)?
+
+    /// New Shot made `shot`: its head is scrolled to and its name selected for typing, Tab going to its note and
+    /// Return or Escape putting the keys back in the text at `selection`. The head may show only once the movie has
+    /// read again, so this waits for it.
+    func name(shot: String, returningTo selection: NSRange) {
+        naming = (shot, selection)
+        nameIfShown()
+    }
+
+    private func nameIfShown() {
+        guard let (shot, selection) = naming, let view = heads[shot] else { return }
+        naming = nil
+        // After the bands are placed, which is the turn after they are set.
+        DispatchQueue.main.async { [weak self, weak view] in
+            guard let self, let view else { return }
+            view.scrollToVisible(view.bounds.insetBy(dx: 0, dy: -8))
+            view.beginNaming { [weak self] in
+                guard let self else { return }
+                let text = self.script.textView
+                self.window?.makeFirstResponder(text)
+                let length = (text.string as NSString).length
+                text.setSelectedRange(NSRange(location: min(selection.location, length),
+                                              length: min(selection.length, length - min(selection.location, length))))
+            }
+        }
+    }
+
+    /// The shot whose head has the keys, or nil where the text or anything else has them.
+    var headWithKeys: String? {
+        heads.first { $0.value.hasKeys }?.key
+    }
+
+    /// Goes to `shot`'s head, as ⌃⌘↑ and ⌃⌘↓ do: scrolled to and given the keys, once its band is placed.
+    func focus(head shot: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let view = self.heads[shot] else { return }
+            view.scrollToVisible(view.bounds.insetBy(dx: 0, dy: -8))
+            self.window?.makeFirstResponder(view)
+        }
+    }
+
+    /// The selected shot's stretch of the text, drawn as a bar beside the line numbers; nil draws none.
+    func showStretch(_ range: NSRange?) {
+        script.ruler.bar = range
     }
 
     /// Only the marks of the heads, where nothing else about them changed.
@@ -256,9 +353,13 @@ final class ScriptPane: NSView {
         let view = ScriptHeadView(frame: .zero)
         view.onEdit = { [weak self] name, change in self?.onHeadEdit(name, change) }
         view.onSelect = { [weak self] name in self?.onHeadSelect(name) }
-        view.onDrag = { [weak self] _, point in self?.drag(to: point) }
+        view.onKey = { [weak self] name, key in self?.onHeadKey(name, key) }
+        view.onDrag = { [weak self, weak view] name, point in
+            guard let view else { return }
+            self?.drag(view, name, to: point)
+        }
         view.onDrop = { [weak self] name, point in
-            guard let self, let character = self.script.characterIndex(at: point) else { return }
+            guard let self, let character = self.target(at: point) else { return }
             self.onHeadDrop(name, character)
         }
         // Cue Shot at Caret: the shot cued as a drop on the caret's character is.
@@ -269,21 +370,59 @@ final class ScriptPane: NSView {
         return view
     }
 
-    /// The ghost tick at the character under `point`, in the text view's coordinates; nil takes it away.
-    private func drag(to point: NSPoint?) {
+    /// The start of the spoken word a head dragged to `point`, in the text view's coordinates, lands on: the nearest,
+    /// or a sentence's or paragraph's start that pulls from farther (`ScriptSnap`). Nil where the text says no word.
+    private func target(at point: NSPoint) -> Int? {
         let text = script.textView
-        guard let point, let character = script.characterIndex(at: point),
-              let manager = text.layoutManager, let container = text.textContainer else {
+        guard let character = script.characterIndex(at: point) else { return nil }
+        if snapping?.text != text.string {
+            let words = Narration.scriptPlaces(script: text.string).words.map(\.range)
+            snapping = (text.string, words, ScriptSnap.pulls(text: text.string, words: words))
+        }
+        guard let snapping else { return nil }
+        // The words near the pointer's character; a start farther along the text is lines away.
+        let near = snapping.words.indices.filter { abs(snapping.words[$0].location - character) <= 400 }
+        let candidates = near.compactMap { i -> (word: Int, pull: ScriptSnap.Pull, distance: CGFloat)? in
+            guard let box = glyphBox(at: snapping.words[i].location) else { return nil }
+            return (i, snapping.pulls[i], hypot(point.x - box.minX, point.y - box.midY))
+        }
+        return ScriptSnap.snap(candidates).map { snapping.words[$0].location }
+    }
+
+    /// The box the glyph at a character is drawn in, in the text view's coordinates.
+    private func glyphBox(at character: Int) -> NSRect? {
+        let text = script.textView
+        guard let manager = text.layoutManager, let container = text.textContainer else { return nil }
+        let length = (text.string as NSString).length
+        let glyph = manager.glyphIndexForCharacter(at: min(character, max(0, length - 1)))
+        return manager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+            .offsetBy(dx: text.textContainerOrigin.x, dy: text.textContainerOrigin.y)
+    }
+
+    /// A head dragged to `point`, in the text view's coordinates: its ghost above the line of the word it would land
+    /// on, and the words the shot would gain or lose tinted. Nil takes both away.
+    private func drag(_ head: ScriptHeadView, _ shot: String, to point: NSPoint?) {
+        let text = script.textView
+        guard let point, let character = target(at: point), let box = glyphBox(at: character) else {
             ghost.isHidden = true
+            ghost.image = nil
+            tint(nil, shot)
             return
         }
         if ghost.superview !== text { text.addSubview(ghost) }
-        let length = (text.string as NSString).length
-        let glyph = manager.glyphIndexForCharacter(at: min(character, max(0, length - 1)))
-        let box = manager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
-            .offsetBy(dx: text.textContainerOrigin.x, dy: text.textContainerOrigin.y)
-        ghost.frame = NSRect(x: box.minX - 1, y: box.minY, width: 2, height: box.height)
+        if ghost.image == nil { ghost.image = head.snapshot() }
+        ghost.frame = NSRect(x: head.frame.minX, y: box.minY - head.frame.height, width: head.frame.width, height: head.frame.height)
         ghost.isHidden = false
+        tint(character, shot)
+    }
+
+    /// The words `shot` would gain or lose dropped on `character` tinted, where they changed; nil takes the tint away.
+    private func tint(_ character: Int?, _ shot: String) {
+        guard character != landing else { return }
+        landing = character
+        let change = character.flatMap { c in dropChange?(shot, c) } ?? []
+        let marks = change.map { UnderlingScriptDecoration(kind: $0.gained ? .gained : .lost, range: $0.range) }
+        script.decorations = script.decorations.filter { $0.kind != .gained && $0.kind != .lost } + marks
     }
 
     /// The caret the user moved: a place, where it is collapsed and nothing typed waits to be committed.
