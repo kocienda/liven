@@ -119,6 +119,214 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertEqual(camera.bar(width: StoryboardGrid.barWidth(board: 220)).pin, 0, "a camera board's pin is at the bar's start")
     }
 
+    // MARK: the scrubber
+
+    func testTheKnobStandsAtTheFrameTheBoardShows() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let storyboard = try XCTUnwrap(drawing.storyboard)
+        let numbers = try XCTUnwrap(storyboard.boards.first { $0.name == "numbers" })
+        let length = StoryboardScrubber.trackLength(board: StoryboardGrid.standard)
+        XCTAssertGreaterThan(length, 0)
+
+        // At rest, the board frame; while played or held, the playhead; while seeking, the pointer's own time.
+        let rest = try XCTUnwrap(StoryboardScrubber.knob(.rest, of: numbers, length: length))
+        XCTAssertEqual(rest, length * (try XCTUnwrap(numbers.ownTime)) / numbers.length, accuracy: 1e-9)
+        let played = numbers.start + numbers.length / 4
+        XCTAssertEqual(try XCTUnwrap(StoryboardScrubber.knob(.played(played), of: numbers, length: length)), length / 4, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(StoryboardScrubber.knob(.seeking(numbers.length / 2), of: numbers, length: length)), length / 2, accuracy: 1e-9)
+        // Held to the track at either end.
+        XCTAssertEqual(StoryboardScrubber.knob(.played(numbers.start - 3), of: numbers, length: length), 0)
+        XCTAssertEqual(StoryboardScrubber.knob(.played(numbers.end + 3), of: numbers, length: length), length)
+
+        // A camera shot's card has no frame, so its board has no knob, playing or not.
+        let hello = try XCTUnwrap(storyboard.boards.first { $0.name == "hello" })
+        XCTAssertNil(StoryboardScrubber.knob(.rest, of: hello, length: length))
+        XCTAssertNil(StoryboardScrubber.knob(.played(hello.start + 1), of: hello, length: length))
+        // A broken shot's board has none either.
+        var broken = numbers
+        broken.broken = "its cue lands on no word"
+        XCTAssertNil(StoryboardScrubber.knob(.rest, of: broken, length: length))
+    }
+
+    func testAPointOnTheTrackSeeksToTheShotsFrameThere() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let storyboard = try XCTUnwrap(drawing.storyboard)
+        let fps = drawing.env.fps
+        let frames = try XCTUnwrap(drawing.shotFrames)
+        let k = try XCTUnwrap(storyboard.boards.firstIndex { $0.name == "numbers" })
+        let numbers = storyboard.boards[k], shot = frames[k]
+        let length = 200.0
+
+        // The track is the shot, start to cut: its start seeks to the shot's first frame and its end to its last.
+        XCTAssertEqual(StoryboardScrubber.ownTime(atX: 0, of: numbers, length: length), 0)
+        XCTAssertEqual(StoryboardScrubber.ownTime(atX: length, of: numbers, length: length), numbers.length, accuracy: 1e-9)
+        XCTAssertEqual(StoryboardScrubber.frame(atX: 0, of: numbers, length: length, fps: fps, frames: shot), shot.lowerBound)
+        XCTAssertEqual(StoryboardScrubber.frame(atX: length, of: numbers, length: length, fps: fps, frames: shot), shot.upperBound - 1)
+        XCTAssertEqual(StoryboardScrubber.frame(atX: -40, of: numbers, length: length, fps: fps, frames: shot), shot.lowerBound)
+        XCTAssertEqual(StoryboardScrubber.frame(atX: length + 40, of: numbers, length: length, fps: fps, frames: shot), shot.upperBound - 1)
+
+        // Between, the frame showing at the shot's own time under the point, and the knob stands back there.
+        for x in stride(from: 10.0, to: length, by: 23) {
+            let f = try XCTUnwrap(StoryboardScrubber.frame(atX: x, of: numbers, length: length, fps: fps, frames: shot))
+            XCTAssertTrue(shot.contains(f))
+            let own = StoryboardScrubber.ownTime(atX: x, of: numbers, length: length)
+            XCTAssertLessThanOrEqual(Double(f) / fps, numbers.start + own + 1e-6, "never a frame after the time pointed at")
+            XCTAssertGreaterThan(Double(f + 1) / fps, numbers.start + own - 1e-6, "and never one before the frame showing there")
+            XCTAssertEqual(try XCTUnwrap(StoryboardScrubber.knob(.seeking(own), of: numbers, length: length)), x, accuracy: 1e-9)
+        }
+        XCTAssertNil(StoryboardScrubber.frame(atX: 50, of: numbers, length: length, fps: fps, frames: 10..<10), "a shot with no frames seeks nowhere")
+    }
+
+    func testTheReadoutSaysWhereTheKnobIsAgainstTheShotsLength() throws {
+        XCTAssertEqual(StoryboardScrubber.clock(0), "0:00.0")
+        XCTAssertEqual(StoryboardScrubber.clock(12.4), "0:12.4")
+        XCTAssertEqual(StoryboardScrubber.clock(12.49), "0:12.4", "tenths cut down, never ahead of the frame")
+        XCTAssertEqual(StoryboardScrubber.clock(86.2), "1:26.2")
+        XCTAssertEqual(StoryboardScrubber.clock(600), "10:00.0")
+        XCTAssertEqual(StoryboardScrubber.clock(-2), "0:00.0")
+
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let storyboard = try XCTUnwrap(drawing.storyboard)
+        let numbers = try XCTUnwrap(storyboard.boards.first { $0.name == "numbers" })
+        let total = StoryboardScrubber.clock(numbers.length)
+        // At rest, the board frame's time in the shot; while played, the playhead's; held to the shot's length.
+        XCTAssertEqual(StoryboardScrubber.readout(own: StoryboardScrubber.ownTime(.rest, of: numbers), of: numbers),
+                       "\(StoryboardScrubber.clock(try XCTUnwrap(numbers.ownTime))) / \(total)")
+        XCTAssertEqual(StoryboardScrubber.readout(own: StoryboardScrubber.ownTime(.played(numbers.start + 1.25), of: numbers), of: numbers),
+                       "0:01.2 / \(total)")
+        XCTAssertEqual(StoryboardScrubber.readout(own: numbers.length + 9, of: numbers), "\(total) / \(total)")
+        // A camera board reads from its shot's start.
+        let hello = try XCTUnwrap(storyboard.boards.first { $0.name == "hello" })
+        XCTAssertEqual(StoryboardScrubber.readout(own: nil, of: hello), "0:00.0 / \(StoryboardScrubber.clock(hello.length))")
+    }
+
+    func testTheScrubbersRowIsLargerAndItsTrackLeavesTheButtonAndTheReadoutRoom() {
+        XCTAssertEqual(StoryboardScrubber.row, 26, "a row easier to grab than the old bar's 18")
+        XCTAssertEqual(StoryboardScrubber.track, 6)
+        XCTAssertGreaterThan(StoryboardScrubber.knob, StoryboardScrubber.track, "the knob stands proud of the track")
+        XCTAssertLessThanOrEqual(StoryboardScrubber.knob, StoryboardScrubber.row)
+        // The track stands low in the row, the knob whole beneath its top edge and the flag clear above it.
+        XCTAssertEqual(StoryboardGrid.bar, StoryboardScrubber.row, "the board counts the scrubber's row")
+        XCTAssertLessThanOrEqual(StoryboardScrubber.trackMid + StoryboardScrubber.knob / 2, StoryboardScrubber.row)
+        XCTAssertGreaterThan(StoryboardScrubber.trackMid - StoryboardScrubber.knob / 2, 1 + StoryboardFlag.height, "the flag above the knob's top")
+        XCTAssertEqual(StoryboardScrubber.trackTop, StoryboardScrubber.trackMid - StoryboardScrubber.track / 2)
+        // A marker's notch is short and under the track, whole inside the row.
+        XCTAssertGreaterThan(StoryboardScrubber.notchTop, StoryboardScrubber.trackMid + StoryboardScrubber.track / 2, "the notch under the track")
+        XCTAssertLessThanOrEqual(StoryboardScrubber.notchTop + StoryboardScrubber.notch, StoryboardScrubber.row)
+        XCTAssertLessThan(StoryboardScrubber.notch, StoryboardScrubber.track, "a short notch")
+        let button = StoryboardScrubber.button + StoryboardScrubber.buttonGap
+        for width in stride(from: StoryboardGrid.range.lowerBound, through: StoryboardGrid.range.upperBound, by: 10) {
+            let layout = StoryboardScrubber.layout(board: width), bar = StoryboardGrid.barWidth(board: width)
+            let room = layout.compact ? StoryboardScrubber.compactReadout : StoryboardScrubber.readout
+            XCTAssertEqual(layout.track + button + room, bar, accuracy: 1e-9, "the track, the button's room and the readout's fill the bar at \(width)")
+            XCTAssertEqual(StoryboardScrubber.trackLength(board: width), layout.track)
+            XCTAssertEqual(layout.compact, bar - button - StoryboardScrubber.readout < StoryboardScrubber.leastTrack, "compact only where the whole readout would cramp the track")
+            XCTAssertGreaterThan(layout.track, 30, "a track to grab on every board, \(width) pt")
+        }
+        XCTAssertFalse(StoryboardScrubber.layout(board: StoryboardGrid.standard).compact, "the standard board reads the whole readout")
+        XCTAssertTrue(StoryboardScrubber.layout(board: StoryboardGrid.range.lowerBound).compact, "the smallest drops the shot's length")
+    }
+
+    func testAPointerOnAMarkersNotchNamesIt() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let numbers = try XCTUnwrap(drawing.storyboard?.boards.first { $0.name == "numbers" })
+        XCTAssertFalse(numbers.markers.isEmpty)
+        let length = StoryboardScrubber.trackLength(board: StoryboardGrid.standard)
+        for marker in numbers.markers {
+            let x = StoryboardScrubber.place(ofOwn: marker.time, of: numbers, length: length)
+            XCTAssertEqual(StoryboardScrubber.marker(atX: x, of: numbers, length: length)?.name, marker.name)
+        }
+        // Between two notches, the nearer one's; past the reach of every notch, none.
+        let places = numbers.markers.map { StoryboardScrubber.place(ofOwn: $0.time, of: numbers, length: length) }
+        XCTAssertGreaterThan(places[1] - places[0], 2, "two notches apart at the standard size")
+        XCTAssertEqual(StoryboardScrubber.marker(atX: places[1] - 1, of: numbers, length: length)?.name, numbers.markers[1].name)
+        XCTAssertEqual(StoryboardScrubber.marker(atX: places[0] + 1, of: numbers, length: length)?.name, numbers.markers[0].name)
+        let clear = (0...Int(length)).map(Double.init).first { x in places.allSatisfy { abs($0 - x) > StoryboardScrubber.notchReach } }
+        XCTAssertNil(StoryboardScrubber.marker(atX: try XCTUnwrap(clear), of: numbers, length: length))
+    }
+
+    func testAFootageBoardKeepsItsTrackAndReadoutWithNoKnobFlagOrSeek() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shot-kinds.liven"), lenient: true)
+        let storyboard = try XCTUnwrap(drawing.storyboard)
+        let boards = StoryboardListing.boards(of: storyboard, breakdown: try XCTUnwrap(drawing.breakdown))
+        let workshop = try XCTUnwrap(boards.first { $0.name == "workshop" })
+        let length = StoryboardScrubber.trackLength(board: StoryboardGrid.standard)
+        // Its track and readout stand as any board's, the shot's own length.
+        XCTAssertGreaterThan(length, 0)
+        XCTAssertEqual(StoryboardScrubber.readout(own: StoryboardScrubber.ownTime(.rest, of: workshop.model), of: workshop.model),
+                       "0:00.0 / \(StoryboardScrubber.clock(workshop.model.length))")
+        // No knob, no flag, nothing to set, and nothing to play.
+        XCTAssertNil(StoryboardScrubber.knob(.rest, of: workshop.model, length: length))
+        XCTAssertNil(StoryboardScrubber.knob(.played(workshop.model.start + 1), of: workshop.model, length: length))
+        XCTAssertNil(StoryboardFlag.place(of: workshop.model, length: length))
+        XCTAssertFalse(StoryboardFlag.offersSet(.played(workshop.model.start + 1), of: workshop.model, fps: drawing.env.fps))
+        XCTAssertFalse(workshop.playable)
+    }
+
+    // MARK: the flag and Set as Board Frame
+
+    func testTheFlagStandsAtTheBoardFrameAndIsTakenUpAboveTheTrack() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let storyboard = try XCTUnwrap(drawing.storyboard)
+        let boards = StoryboardListing.boards(of: storyboard, breakdown: try XCTUnwrap(drawing.breakdown))
+        let numbers = try XCTUnwrap(boards.first { $0.name == "numbers" })
+        let length = 180.0
+        let flag = try XCTUnwrap(StoryboardFlag.place(of: numbers.model, length: length))
+        XCTAssertEqual(flag, try XCTUnwrap(StoryboardScrubber.knob(.rest, of: numbers.model, length: length)), "the knob comes home to the flag")
+        // The track bar the flag is dragged against stands where the knob's track does.
+        let bar = numbers.track(length: length)
+        XCTAssertEqual(bar.length, length, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(bar.pin), flag, accuracy: 1e-9)
+        for (tick, marker) in zip(bar.ticks, numbers.model.markers) {
+            XCTAssertEqual(tick, StoryboardScrubber.place(ofOwn: marker.time, of: numbers.model, length: length), accuracy: 1e-9)
+        }
+        // Taken up above the track and within reach of its pole; below the track's top a press seeks instead.
+        XCTAssertTrue(StoryboardFlag.hits(x: flag, y: 2, flag: flag, trackTop: 9))
+        XCTAssertTrue(StoryboardFlag.hits(x: flag + StoryboardFlag.reach, y: 8, flag: flag, trackTop: 9))
+        XCTAssertFalse(StoryboardFlag.hits(x: flag + StoryboardFlag.reach + 1, y: 2, flag: flag, trackTop: 9))
+        XCTAssertFalse(StoryboardFlag.hits(x: flag, y: 9, flag: flag, trackTop: 9), "on the track, a seek")
+        // A camera board has no flag to take up.
+        let hello = try XCTUnwrap(boards.first { $0.name == "hello" })
+        XCTAssertNil(StoryboardFlag.place(of: hello.model, length: length))
+        XCTAssertFalse(StoryboardFlag.hits(x: 0, y: 0, flag: nil, trackTop: 9))
+    }
+
+    func testSetAsBoardFrameIsOfferedAwayFromTheFlagAndPinsTheFrameShown() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let storyboard = try XCTUnwrap(drawing.storyboard)
+        let fps = drawing.env.fps
+        let k = try XCTUnwrap(storyboard.boards.firstIndex { $0.name == "numbers" })
+        let numbers = storyboard.boards[k]
+        let home = try XCTUnwrap(numbers.ownTime)
+
+        // At rest, and anywhere within half a frame of the board frame, nothing to set.
+        XCTAssertFalse(StoryboardFlag.offersSet(.rest, of: numbers, fps: fps))
+        XCTAssertFalse(StoryboardFlag.offersSet(.played(numbers.start + home + 0.4 / fps), of: numbers, fps: fps))
+        // Elsewhere, played, held or seeking, it is offered.
+        let away = home > numbers.length / 2 ? home / 3 : (home + numbers.length) / 2
+        XCTAssertTrue(StoryboardFlag.offersSet(.played(numbers.start + away), of: numbers, fps: fps))
+        XCTAssertTrue(StoryboardFlag.offersSet(.seeking(away), of: numbers, fps: fps))
+        // Never on a camera board, which has no frame to pin.
+        let hello = try XCTUnwrap(storyboard.boards.first { $0.name == "hello" })
+        XCTAssertFalse(StoryboardFlag.offersSet(.played(hello.start + 2), of: hello, fps: fps))
+
+        // It pins the frame shown as Set Board Frame at Playhead would at that frame: a marker's name on a marker's
+        // frame, else seconds in the shot.
+        let marker = numbers.markers[0]
+        let onMarker = try StoryboardFlag.pin(own: marker.time, shot: k, in: storyboard, fps: fps).get()
+        XCTAssertEqual(onMarker.shot, "numbers")
+        XCTAssertEqual(onMarker.board, .marker(marker.name))
+        let frame = Int(((numbers.start + away) * fps).rounded())
+        let set = try StoryboardFlag.pin(own: away, shot: k, in: storyboard, fps: fps).get()
+        let playhead = try StoryboardPin.board(atFrame: frame, fps: fps, shot: k, in: storyboard).get()
+        XCTAssertEqual(set.shot, playhead.shot)
+        XCTAssertEqual(set.board, playhead.board)
+        // A camera shot is refused in the words Set Board Frame at Playhead uses.
+        let h = try XCTUnwrap(storyboard.boards.firstIndex { $0.name == "hello" })
+        guard case .failure(let refusal) = StoryboardFlag.pin(own: 1, shot: h, in: storyboard, fps: fps) else { return XCTFail("refused") }
+        XCTAssertEqual(refusal.message, "`hello` is a camera shot, whose board is its card: it has no frame to set")
+    }
+
     // MARK: the pin
 
     func testAPointOnTheBarWritesSecondsOrSnapsToAMarker() throws {

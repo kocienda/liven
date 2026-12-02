@@ -5321,39 +5321,66 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   breakdown's shots in the Stage's place as an even grid of boards, one a
   shot in reading order, as `liven storyboard` draws them ("A shot's
   board"): its head with its number, kind, name and stage, its picture at
-  its board frame with the camera's cards on, its length bar with a tick
-  at each marker and the pin, standing in from the board's sides so the
-  pin and the ring round it when chosen are whole at either end, and its
-  caption, the note over the words spoken. Every board is the same size,
-  the row filling the pane's width;
+  its board frame with the camera's cards on, its bar, and its caption,
+  the note over the words spoken. Every board is the same size, the row
+  filling the pane's width;
   the slider at the pane's foot sets the size, which is kept for every
   window. The pictures are drawn off the main thread, and a change to the
   scene draws again only the boards it moved. A broken shot's board says
   why in its picture's place. A board whose `board` names no marker inside
-  its shot draws its pin hollow, as Liven's own choice is.
+  its shot draws its flag hollow, as Liven's own choice is.
+
+  A board's bar is its shot's own timeline, from the shot's start to its
+  cut whatever the other shots' lengths: the play button, the track, and
+  at the right a readout of where the knob stands against the shot's
+  length, as `0:05.1 / 0:10.4` (on the smallest boards the knob's time
+  alone). The one knob on the track stands at the frame the board shows,
+  its board frame at rest, and the track is filled in the accent from the
+  shot's start up to it. A marker inside the shot is a short notch under
+  the track, and the pointer resting on it names the marker. The board
+  frame is a small flag above the track where the knob comes home, hollow
+  where Liven chose it and solid where `board` pins it.
+
+  The play button plays the shot in place through the window's Play: the
+  knob rides the playhead, and once the shot ends or is stopped the board
+  holds the last frame it played for a moment, longer while the pointer
+  moves over it, then shows its board frame again. A press or a drag on
+  the track moves the window's playhead to the shot's frame under the
+  pointer, and the board shows it, stopping a play as a drag on the
+  Score's ruler does; the board holds it the same way after the release.
+  A camera or footage shot's board keeps its track and its readout but
+  has no knob and no flag, takes no seek and no pin, and its play button
+  stays faint, since its card is the same on every frame.
 
   A click on a board selects its shot everywhere, in the Breakdown tab and
   on the Score, and puts the playhead on its start; the board of the shot
-  the playhead is in carries a hairline on its bar at the playhead. A
-  double-click on the picture opens the Stage there. The arrows move the
+  the playhead is in carries a dot before its head. A double-click on the
+  picture opens the Stage there. The arrows move the
   selection, left and right a board, up and down a row, and Space plays
   the selected shot alone, stopping at its end, or looping it while Loop
   is on, as Play Shot Only does.
 
-  The pointer across a picture scrubs it: the board shows the shot at that
-  point, its left edge the shot's first frame and its right its last. The
-  playhead does not move, and the board's own frame comes back when the
-  pointer leaves. The gestures that edit are each one undo step:
+  The pointer across a picture glances through it: the board shows the
+  shot at that point, its left edge the shot's first frame and its right
+  its last, with a hairline on the track there. The playhead does not
+  move, and the board's own frame comes back when the pointer leaves. The
+  gestures that edit are each one undo step:
 
-  - **Pin the board frame.** A click or a drag on the length bar writes the
+  - **Set the board frame.** Whenever the knob stands away from the flag,
+    after a seek or a play, a small flag button between the track and the
+    readout, Set as Board Frame, writes the frame the board shows as the
     shot's `board`, seconds in its own time cut down to hundredths, or a
-    marker's name where the point is within 6 points of the marker's
-    tick, so the board follows the marker. A click on the pin chooses it,
-    and Delete, or Remove Board Frame in the board's menu, takes the
-    `board` out, back to the frame Liven chooses. Score, "Set Board Frame
-    at Playhead" writes the frame the playhead is on into the shot it is
-    in, a marker's name where one falls within half a frame; it is refused
-    outside a shot and for a camera or footage shot, whose board is its card.
+    marker's name where the frame is within half a frame of one. The same
+    command is in the board's menu. The flag itself is taken up by a press
+    above the track and dragged to another frame, which writes `board` the
+    same way, a marker's name where it is dropped within 6 points of the
+    marker's notch, so the board follows the marker. A press on a solid flag
+    chooses it, and Delete, or Remove Board Frame in the board's menu,
+    takes the `board` out, back to the frame Liven chooses. A press on the
+    track seeks and never pins. Score, "Set Board Frame at Playhead" writes
+    the frame the playhead is on into the shot it is in, a marker's name
+    where one falls within half a frame; it is refused outside a shot and
+    for a camera or footage shot, whose board is its card.
   - **Note.** A double-click on the caption's note edits it in place;
     Return or a click away writes it, and Escape keeps the old one.
   - **Split.** Between two words of the caption a cut mark stands under

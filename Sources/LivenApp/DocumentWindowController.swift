@@ -328,6 +328,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         storyboardPane.onSpace = { [weak self] in self?.playShotOnce() }
         storyboardPane.onPlay = { [weak self] name in self?.playBoard(name) }
+        // A seek on a board's track stops a play, as a drag on the Score's ruler does: a play left running would
+        // carry the playhead straight back to its own clock's frame.
+        storyboardPane.onSeek = { [weak self] f in
+            self?.pause()
+            self?.go(to: f)
+        }
         scriptPane.onCommit = { [weak self] text in self?.commitScript(text) ?? false }
         scriptPane.onStart = { [weak self] in self?.startScript() }
         scriptPane.onPlace = { [weak self] caret in self?.caretPlaced(caret) }

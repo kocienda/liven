@@ -4,7 +4,9 @@
 // proportions. `StoryboardListing` is what each board says: its head words with the stage it has reached, its note and
 // its words, its length bar's geometry and whether it has anything to play, all read from the engine's `Storyboard` so
 // nothing is worked out twice. `StoryboardPlay` is how long a board that has played holds its last frame before it
-// shows its board frame again.
+// shows its board frame again. `StoryboardScrubber` is a board's bar as a control over its own shot: the track from
+// the shot's start to its cut, the knob at the frame the board shows, the frame a point on the track seeks to and the
+// readout of where the knob stands against the shot's length.
 
 import Foundation
 import LivenKit
@@ -14,8 +16,9 @@ public enum StoryboardGrid {
     public static let range: ClosedRange<Double> = 140...420
     /// The width a board is asked for where none was chosen.
     public static let standard: Double = 220
-    /// The board's bands above and below its picture, in points: the head, the length bar and the caption's lines.
-    public static let head: Double = 22, bar: Double = 18, captionLine: Double = 15, captionLines = 3
+    /// The board's bands above and below its picture, in points: the head, the bar's row, `StoryboardScrubber.row`,
+    /// and the caption's lines.
+    public static let head: Double = 22, bar: Double = StoryboardScrubber.row, captionLine: Double = 15, captionLines = 3
     /// The room between the picture and the bands, in points.
     public static let inset: Double = 4
 
@@ -150,6 +153,177 @@ public enum StoryboardListing {
 /// board starting the wait again, and then shows its board frame once more.
 public enum StoryboardPlay {
     public static let hold: Double = 1.5
+}
+
+/// A board's bar as the shot's own timeline. The track runs from the shot's start to its cut whatever the other shots'
+/// lengths; the one knob stands at the frame the board shows, its board frame at rest, the playhead while the shot
+/// plays or holds what it played and the pointer while the track is dragged; a press or a drag on the track seeks the
+/// window's playhead to the frame under it; and the readout at the bar's right says the knob's time in the shot against
+/// the shot's length.
+public enum StoryboardScrubber {
+    /// The bar's row and its track's thickness, in points: the row tall enough to grab, the track thick enough to read.
+    public static let row: Double = 26, track: Double = 6
+    /// The knob's width, the one big handle on the track.
+    public static let knob: Double = 14
+    /// Where the track's middle stands down the bar's row, from its top: low in the row, the knob whole beneath it,
+    /// so the flag above the track stands clear of the knob; and the track's top, above which a press takes up the
+    /// flag.
+    public static var trackMid: Double { row - knob / 2 - 1 }
+    public static var trackTop: Double { trackMid - track / 2 }
+    /// The readout's room at the bar's right, in points, which the track stops short of: `0:12.4 / 1:26.2` and a gap.
+    public static let readout: Double = 96
+    /// The readout's room on a board too narrow for the whole of it, which says the knob's time alone: `0:12.4`.
+    public static let compactReadout: Double = 46
+    /// Set as Board Frame's button, between the track's end and the readout: its width and the gap before it. Its
+    /// room is kept whether it shows or not, so the track never moves under the knob.
+    public static let button: Double = 16, buttonGap: Double = 4
+    /// The shortest track a board keeps before its readout drops the shot's length.
+    public static let leastTrack: Double = 60
+    /// A marker's notch, short under the track: how far below the track's bottom edge it starts, its length and its
+    /// width; and how far either side of it the pointer names its marker.
+    public static let notchGap: Double = 1, notch: Double = 3, notchWidth: Double = 1.5, notchReach: Double = 4
+    /// The notch's top down the bar's row, from its top.
+    public static var notchTop: Double { trackMid + track / 2 + notchGap }
+
+    /// The marker whose notch stands nearest `x` points along a track `length` points long, within `notchReach`; nil
+    /// where none does. A camera or footage shot's board names its markers too.
+    public static func marker(atX x: Double, of board: Storyboard.Board, length: Double) -> Storyboard.Marker? {
+        board.markers
+            .map { (marker: $0, gap: abs(place(ofOwn: $0.time, of: board, length: length) - x)) }
+            .filter { $0.gap <= notchReach }
+            .min { $0.gap < $1.gap }?.marker
+    }
+
+    /// The frame a board shows, which its knob stands at: its board frame at rest; the playhead's time in the video
+    /// while its shot plays or holds the frame it stopped on; the shot's own time under the pointer while its track is
+    /// pressed or dragged.
+    public enum Shown: Equatable {
+        case rest
+        case played(Double)
+        case seeking(Double)
+    }
+
+    /// The shot's own time a board shows, held to the shot: nil at rest for a board with no board frame, a broken
+    /// shot's.
+    public static func ownTime(_ shown: Shown, of board: Storyboard.Board) -> Double? {
+        let own: Double?
+        switch shown {
+        case .rest: own = board.broken == nil ? board.ownTime : nil
+        case .played(let time): own = time - board.start
+        case .seeking(let time): own = time
+        }
+        return own.map { min(max($0, 0), max(board.length, 0)) }
+    }
+
+    /// The place along a track `length` points long of the shot's own time `own`.
+    public static func place(ofOwn own: Double, of board: Storyboard.Board, length: Double) -> Double {
+        guard board.length > 0 else { return 0 }
+        return length * min(max(own / board.length, 0), 1)
+    }
+
+    /// Where the knob stands along a track `length` points long: nil for a camera or footage shot's board, whose card
+    /// has no frame to show, and for a broken shot's.
+    public static func knob(_ shown: Shown, of board: Storyboard.Board, length: Double) -> Double? {
+        guard board.kind.drawn, board.broken == nil, let own = ownTime(shown, of: board) else { return nil }
+        return place(ofOwn: own, of: board, length: length)
+    }
+
+    /// The shot's own time at `x` points along a track `length` points long, held to the shot.
+    public static func ownTime(atX x: Double, of board: Storyboard.Board, length: Double) -> Double {
+        guard length > 0, board.length > 0 else { return 0 }
+        return min(max(x / length, 0), 1) * board.length
+    }
+
+    /// The frame of the video a press or a drag at `x` points along the track seeks to: the frame showing at the
+    /// shot's own time there, held to `frames`, the frames the shot holds; nil for a shot that holds none.
+    public static func frame(atX x: Double, of board: Storyboard.Board, length: Double, fps: Double, frames: Range<Int>) -> Int? {
+        guard !frames.isEmpty, fps > 0 else { return nil }
+        let time = board.start + ownTime(atX: x, of: board, length: length)
+        let f = Int((time * fps + 1e-6).rounded(.down))
+        return min(max(f, frames.lowerBound), frames.upperBound - 1)
+    }
+
+    /// The readout: the knob's time in the shot against the shot's length, as `0:12.4 / 1:26.2`, or the knob's time
+    /// alone where the board is compact; a board with no knob time reads from the shot's start.
+    public static func readout(own: Double?, of board: Storyboard.Board, compact: Bool = false) -> String {
+        let length = max(board.length, 0)
+        let at = clock(min(max(own ?? 0, 0), length))
+        return compact ? at : "\(at) / \(clock(length))"
+    }
+
+    /// Seconds as minutes, seconds and tenths, `1:26.2`, the tenths cut down so the readout never runs ahead of the
+    /// frame it names.
+    public static func clock(_ seconds: Double) -> String {
+        let tenths = Int((max(seconds, 0) * 10 + 1e-6).rounded(.down))
+        let minutes = tenths / 600, rest = tenths % 600
+        let whole = rest / 10
+        return "\(minutes):\(whole < 10 ? "0" : "")\(whole).\(rest % 10)"
+    }
+
+    /// How a board `board` points wide lays its bar out after the play button: the track's length, then the button's
+    /// room, then the readout's, whole where the track keeps `leastTrack` and compact where it would not.
+    public struct Layout: Equatable {
+        public let track: Double
+        public let compact: Bool
+    }
+
+    public static func layout(board: Double) -> Layout {
+        let bar = StoryboardGrid.barWidth(board: board), button = button + buttonGap
+        let whole = bar - button - readout
+        if whole >= leastTrack { return Layout(track: whole, compact: false) }
+        return Layout(track: max(0, bar - button - compactReadout), compact: true)
+    }
+
+    /// The track's length on a board `board` points wide.
+    public static func trackLength(board: Double) -> Double { layout(board: board).track }
+}
+
+extension StoryboardListing.Board {
+    /// The bar laid along a track `length` points long: its ticks and its pin at their share of the shot's own time,
+    /// which `StoryboardPin` reads a point on the track against.
+    public func track(length: Double) -> StoryboardSheet.Bar {
+        bar(width: length + StoryboardSheet.lengthLabel)
+    }
+}
+
+/// The board frame on a board's bar: a small flag standing above the track where the knob comes home, solid where the
+/// shot's `board` key pins it and hollow where Liven chose it. A press on the flag takes it up and a drag moves it,
+/// written through `StoryboardPin` with the marker snap; a press on the track below it seeks. Set as Board Frame,
+/// offered while the knob stands anywhere but the flag, pins the frame the board shows.
+public enum StoryboardFlag {
+    /// How far either side of the flag's pole a press takes it up, in points.
+    public static let reach: Double = 6
+    /// The pennant's width and height, in points.
+    public static let width: Double = 7, height: Double = 6
+
+    /// Where the flag stands along a track `length` points long: the board frame's place, nil for a camera or
+    /// footage shot's board and a broken one's, which have no frame to pin.
+    public static func place(of board: Storyboard.Board, length: Double) -> Double? {
+        StoryboardScrubber.knob(.rest, of: board, length: length)
+    }
+
+    /// Whether a point `x` points along the track and `y` points from the bar's row's top takes up the flag at
+    /// `flag`: above the track, whose top is `trackTop` points from the row's top, and within `reach` of the pole.
+    public static func hits(x: Double, y: Double, flag: Double?, trackTop: Double) -> Bool {
+        guard let flag else { return false }
+        return y < trackTop && abs(x - flag) <= reach
+    }
+
+    /// Whether Set as Board Frame is offered: the knob stands at a frame other than the board frame, by half a frame
+    /// or more at `fps`, on a board that has a frame to pin.
+    public static func offersSet(_ shown: StoryboardScrubber.Shown, of board: Storyboard.Board, fps: Double) -> Bool {
+        guard board.kind.drawn, board.broken == nil, fps > 0, let home = board.ownTime,
+              let own = StoryboardScrubber.ownTime(shown, of: board) else { return false }
+        return abs(own - home) >= 0.5 / fps
+    }
+
+    /// What Set as Board Frame writes for the knob at the shot's own time `own` on the `k`th board: the frame shown
+    /// there, pinned as Set Board Frame at Playhead pins it, a marker's name where a marker falls within half a frame.
+    public static func pin(own: Double, shot k: Int, in storyboard: Storyboard, fps: Double) -> Result<(shot: String, board: Breakdown.Board), Placing.Refusal> {
+        guard storyboard.boards.indices.contains(k) else { return StoryboardPin.board(atFrame: 0, fps: fps, shot: nil, in: storyboard) }
+        let frame = Int(((storyboard.boards[k].start + own) * fps).rounded())
+        return StoryboardPin.board(atFrame: frame, fps: fps, shot: k, in: storyboard)
+    }
 }
 
 /// The board frame retargeted from a board or the Score: what a point on a board's length bar writes into the shot's
