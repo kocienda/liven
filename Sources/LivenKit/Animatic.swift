@@ -68,7 +68,7 @@ public struct Animatic {
     public init(text: String, at url: URL, load: Loader = Animatic.plainLoader) throws {
         drawing = try load(text, url, true)
         guard let scene = drawing as? Scene, let breakdown = drawing.breakdown, let ranges = drawing.shotFrames else {
-            throw LivenError("the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
+            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
         }
         self.scene = scene
         self.ranges = ranges
@@ -104,7 +104,7 @@ public struct Animatic {
             }
         } else {
             sound = nil
-            silence = "the scene's `[narration]` names no take"
+            silence = "the movie's `[narration]` names no take"
         }
     }
 

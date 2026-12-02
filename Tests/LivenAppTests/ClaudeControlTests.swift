@@ -151,7 +151,7 @@ final class ClaudeControlTests: XCTestCase {
         let ask = PermissionAsking.ask(request)
         XCTAssertEqual(ask.word, "needs your approval")
         XCTAssertEqual(ask.detail, touch, "the command, not the path it is blocked on")
-        XCTAssertEqual(ask.choices.map(\.title), ["Allow", "Deny", "Always Allow for This Scene"])
+        XCTAssertEqual(ask.choices.map(\.title), ["Allow", "Deny", "Always Allow for This Movie"])
         XCTAssertEqual(ask.defaultChoice?.title, "Allow", "Return allows")
         XCTAssertEqual(ask.cancelChoice?.title, "Deny", "Escape denies")
         let kept = ["Bash(\(touch))", "Read(//tmp/liven-cap/work/made.txt)", "Edit(//tmp/liven-cap/work/made.txt)"]

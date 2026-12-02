@@ -1244,7 +1244,7 @@ public final class Scene: Drawing {
         }
         let face = env.style.font
         fontNote = env.fontCatalog.styleFont(env.style, 12) != nil ? nil
-            : "note: no font `\(face)`, the style's, in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the scene draws as it is)"
+            : "note: no font `\(face)`, the style's, in `fonts/` beside the movie, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the movie draws as it is)"
 
         // A track is followed where it is drawn, so it may not itself be finding its place from a track: neither the
         // shape nor any group it is in travels along a named shape. That also keeps a thing off a track inside it.
@@ -1350,7 +1350,7 @@ public final class Scene: Drawing {
                 let gone = Scene.gone(a, groups: groups)
                 guard gone.isFinite else {
                     let clocked = a.underClock ? " (a thing under a clock that loops, holds past its leaving or runs backward never leaves for good)" : ""
-                    throw LivenError("\(a.name) never leaves (no tuck, no exit, no move with `gone`, no blink with `stay = false`), so the scene has no end: give `end` at the top of the file\(clocked)")
+                    throw LivenError("\(a.name) never leaves (no tuck, no exit, no move with `gone`, no blink with `stay = false`), so the movie has no end: give `end` at the top of the file\(clocked)")
                 }
                 last = max(last, gone)
             }
@@ -2694,39 +2694,39 @@ public final class Scene: Drawing {
         }
         let tracks = trackNotes
         if !tracks.isEmpty {
-            out.append("note: things that jump to the track they travel along as the move starts (the scene draws as it is):")
+            out.append("note: things that jump to the track they travel along as the move starts (the movie draws as it is):")
             out += tracks.map { "  " + $0 }
         }
         if !goNotes.isEmpty {
-            out.append("note: things a `go` moves while another of their moves runs (the scene draws as it is):")
+            out.append("note: things a `go` moves while another of their moves runs (the movie draws as it is):")
             out += goNotes.map { "  " + $0 }
         }
         if !rigNotes.isEmpty {
-            out.append("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the scene draws as it is):")
+            out.append("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the movie draws as it is):")
             out += rigNotes.map { "  " + $0 }
         }
         if !namingNotes.isEmpty {
-            out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")
+            out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the movie draws as it is):")
             out += namingNotes.map { "  " + $0 }
         }
         if !diagramNotes.isEmpty {
-            out.append("note: diagrams drawn with something left out, cut or over their budget (the scene draws as it is):")
+            out.append("note: diagrams drawn with something left out, cut or over their budget (the movie draws as it is):")
             out += diagramNotes.map { "  " + $0 }
         }
         if let notes = storyboard?.notes, !notes.isEmpty {
-            out.append("note: boards whose `board` names no marker inside their shot, each drawn at the frame Liven chooses (the scene draws as it is):")
+            out.append("note: boards whose `board` names no marker inside their shot, each drawn at the frame Liven chooses (the movie draws as it is):")
             out += notes.map { "  " + $0 }
         }
         if let note = env.style.missingNote { out.append(note) }
         if let fontNote { out.append(fontNote) }
         if let narration = env.narration, narration.estimated {
-            out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued markers move when a take is transcribed (the scene draws as it is)")
+            out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued markers move when a take is transcribed (the movie draws as it is)")
         }
         // A shot that adds its own time beside a heard take may count a pause the take already holds.
         if let narration = env.narration, !narration.estimated, let breakdown = env.breakdown {
             let adding = breakdown.shots.filter { $0.given != nil }
             if !adding.isEmpty {
-                out.append("note: shots that add their own `length` to a heard take, which may count a pause twice if the take already holds it; write such a shot with a `cue` and `edge = \"end\"` on the last word before the pause (the scene draws as it is):")
+                out.append("note: shots that add their own `length` to a heard take, which may count a pause twice if the take already holds it; write such a shot with a `cue` and `edge = \"end\"` on the last word before the pause (the movie draws as it is):")
                 out += adding.map { "  shot.\($0.name) adds \(s($0.given!)) s" }
             }
         }
@@ -2734,7 +2734,7 @@ public final class Scene: Drawing {
         if let narration = env.narration, !narration.estimated {
             let runs = narration.wanting
             if !runs.isEmpty {
-                out.append("note: words rewritten after the take, their times estimated between the heard words either side until it is recorded again (the scene draws as it is):")
+                out.append("note: words rewritten after the take, their times estimated between the heard words either side until it is recorded again (the movie draws as it is):")
                 out += runs.map { run in
                     let said = narration.words[run.prefix(4)].map(\.text).joined(separator: " ") + (run.count > 4 ? "…" : "")
                     return "  words at \(NarrationWords.time(narration.words[run.lowerBound].start)) (\"\(said)\") were rewritten after the take: record it again there"

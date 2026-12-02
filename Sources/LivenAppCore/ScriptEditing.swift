@@ -103,7 +103,7 @@ public enum ScriptEditing {
     public static func start(scene: URL, sceneText: String) throws -> ScriptChange {
         var file = try SceneFile(text: sceneText)
         let narration = file.value(at: "narration") as? [String: Any]
-        guard narration?["script"] == nil else { throw LivenError("the scene's narration already names a script") }
+        guard narration?["script"] == nil else { throw LivenError("the movie's narration already names a script") }
         let scriptFile = Narrating.scriptFile(for: scene)
         let present = try? String(contentsOf: scriptFile, encoding: .utf8)
         var text = present ?? ""

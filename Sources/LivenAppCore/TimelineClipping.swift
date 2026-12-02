@@ -58,7 +58,7 @@ public enum TimelineClipping {
     /// The clip of the act `part` names on its row: its table as the file writes it, template's or own.
     public static func copy(_ part: TimelinePart, bar: TimelineBar, in file: SceneFile) -> Result<Clip, Placing.Refusal> {
         guard case .act = part, let row = part.actsRow(in: file), let table = file.value(at: row.address) as? [String: Any] else {
-            return .failure(refusal("This act is not written in the scene file"))
+            return .failure(refusal("This act is not written in the movie file"))
         }
         do {
             let text = try self.text(row.act, table)
@@ -122,7 +122,7 @@ public enum TimelineClipping {
     public static func paste(_ clip: Clip, on row: TimelineRow, at time: Double, beats: [SceneSchedule.Beat], fps: Double, in file: SceneFile) -> Result<Pasted, Placing.Refusal> {
         let thing = row.address, act = clip.act
         if row.locked { return .failure(refusal("`\(thing)` is locked: unlock it with its lock to paste on it")) }
-        guard file.value(at: thing) != nil else { return .failure(refusal("`\(thing)` is not in the scene file")) }
+        guard file.value(at: thing) != nil else { return .failure(refusal("`\(thing)` is not in the movie file")) }
         guard case .success(let read) = self.clip(text: clip.text, lead: clip.lead),
               let parsed = try? SceneFile(text: read.text), var table = parsed.values[act] as? [String: Any] else {
             return .failure(refusal("The pasteboard holds no act"))

@@ -11,7 +11,7 @@ final class NamingNoteTests: XCTestCase {
         try XCTUnwrap(try loadDrawing(text: toml, at: package.appendingPathComponent("Examples/naming.toml")) as? Scene)
     }
 
-    let heading = "note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):"
+    let heading = "note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the movie draws as it is):"
 
     func testNamesThatSayNothingAreNotedAtTheEnd() throws {
         let d = try scene("""

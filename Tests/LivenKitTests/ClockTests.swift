@@ -18,7 +18,7 @@ final class ClockTests: XCTestCase {
 
     func scene(_ text: String, end: Double? = 2) throws -> Scene {
         let head = "size = [1080, 1080]\nfps = 30\n" + (end.map { "end = \($0)\n" } ?? "")
-        guard let s = try loadDrawing(text: head + text, at: url) as? Scene else { throw LivenError("not a scene") }
+        guard let s = try loadDrawing(text: head + text, at: url) as? Scene else { throw LivenError("not a movie") }
         return s
     }
 
@@ -39,7 +39,7 @@ final class ClockTests: XCTestCase {
         }
         let at = scratch.appendingPathComponent("s.liven")
         try Data(("size = [1080, 1080]\nfps = 30\nend = 2\n" + text).utf8).write(to: at)
-        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a scene") }
+        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a movie") }
         return s
     }
 
@@ -346,7 +346,7 @@ final class ClockTests: XCTestCase {
 
     func testGoUnderClockRefused() {
         let text = "\n[group.g]\nat = [540, 540]\nclock = { start = 1 }\n\n[state.wide]\ncard = { at = [200, 0] }\n\n[[go]]\nto = \"wide\"\nat = 1\n" + disc("id = \"card\"")
-        XCTAssertTrue(refusal(text).contains("the `go` to `wide` changes `shape[0]`, which runs on `group.g`'s clock: a state's change is on the scene's time; give the thing its own acts"))
+        XCTAssertTrue(refusal(text).contains("the `go` to `wide` changes `shape[0]`, which runs on `group.g`'s clock: a state's change is on the movie's time; give the thing its own acts"))
     }
 
     func testUnclockedIsUnchanged() throws {
@@ -400,7 +400,7 @@ final class ClockTests: XCTestCase {
         // Under a formula clock: refused from outside, the local time for a sibling under the same clock.
         let formula = "\n[group.g]\nat = [540, 540]\nclock = \"= t / 2\"\n" + kid
         XCTAssertTrue(refusal(formula + loose("frame = { at = \"= [land('kid'), 0]\" }"))
-            .contains("`kid` runs on a clock given by a formula, whose times do not map back to the scene's"))
+            .contains("`kid` runs on a clock given by a formula, whose times do not map back to the movie's"))
         let sibling = try scene(formula + disc("frame = { at = \"= [land('kid'), 0]\" }"))
         XCTAssertEqual(try XCTUnwrap(x(sibling, 1.5, 1)), 0.3, accuracy: 1e-9)
     }
@@ -446,7 +446,7 @@ final class ClockTests: XCTestCase {
 
         let stepped = refusal("\n[group.g]\nat = [540, 540]\nclock = { speed = 2 }\n"
             + disc("physics = { gravity = [0, 100], state = { h = 0 }, step = { h = \"= h + dt\" } }"))
-        XCTAssertTrue(stepped.contains("`shape[0]`'s `physics.step` works in the scene's seconds, so it cannot run under `group.g`'s clock at speed 2"), stepped)
+        XCTAssertTrue(stepped.contains("`shape[0]`'s `physics.step` works in the movie's seconds, so it cannot run under `group.g`'s clock at speed 2"), stepped)
     }
 
     func testSpinnerLoops() throws {

@@ -48,7 +48,7 @@ public enum StateChoice {
 
     /// What the band in the Editor Header says while a state is chosen.
     public static func band(_ state: String) -> String {
-        "State \u{201C}\(state)\u{201D}: what you change here is kept in [state.\(state)]. Play or Rest returns to the scene in time."
+        "State \u{201C}\(state)\u{201D}: what you change here is kept in [state.\(state)]. Play or Rest returns to the movie in time."
     }
 
     /// Whether a window has the States section: a scene with a file to write states into, not a cast member or a pile.

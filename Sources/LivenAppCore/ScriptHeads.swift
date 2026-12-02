@@ -47,7 +47,7 @@ public enum ScriptHeads {
     public static func split(atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?,
                              in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
         guard let lane, let breakdown = place.breakdown else {
-            return .failure(Placing.Refusal(message: "A shot is made at a word of the script, and this scene has no words yet"))
+            return .failure(Placing.Refusal(message: "A shot is made at a word of the script, and this movie has no words yet"))
         }
         guard let word = narrationWord(atCharacter: character, place: place), let shot = shot(holding: word, in: breakdown) else {
             return .failure(Placing.Refusal(message: "Put the caret on a word of the script that a shot holds"))
@@ -63,7 +63,7 @@ public enum ScriptHeads {
                            in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = TimelineShots.held(shot, in: file) { return .failure(refusal) }
         guard let lane else {
-            return .failure(Placing.Refusal(message: "A shot starts on a word of the script, and this scene has no words yet"))
+            return .failure(Placing.Refusal(message: "A shot starts on a word of the script, and this movie has no words yet"))
         }
         guard let word = narrationWord(atCharacter: character, place: place) else {
             return .failure(Placing.Refusal(message: "Drop a shot's head on a word of the script"))

@@ -132,14 +132,14 @@ public struct ShapeList: Hashable, Sendable {
     public static func target(in file: SceneFile, breakdown: Breakdown?, at time: Double) -> Result<ShapeList, Placing.Refusal> {
         guard hasShots(file) else { return .success(.root) }
         guard let breakdown, !breakdown.shots.isEmpty else {
-            return .failure(Placing.Refusal(message: "The scene's shots do not read: a sprite goes into a shot, so mend the breakdown first"))
+            return .failure(Placing.Refusal(message: "The movie's shots do not read: a sprite goes into a shot, so mend the breakdown first"))
         }
         let shot = breakdown.shots[breakdown.shot(at: time)]
         if shot.kind == .camera {
-            return .failure(Placing.Refusal(message: "`\(shot.name)` is a camera shot, which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown."))
+            return .failure(Placing.Refusal(message: "`\(shot.name)` is a camera shot, which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown."))
         }
         if shot.kind == .footage {
-            return .failure(Placing.Refusal(message: "`\(shot.name)` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown."))
+            return .failure(Placing.Refusal(message: "`\(shot.name)` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown."))
         }
         return .success(ShapeList(shot: shot.name))
     }

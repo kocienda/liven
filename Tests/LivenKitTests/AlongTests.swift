@@ -93,7 +93,7 @@ final class AlongTests: XCTestCase {
 
         // One that does not stand at the start jumps there, and `check` says so.
         let off = try scene(road + dot("move = { at = 1, along = \"road\" }", at: "[50, 50]"))
-        XCTAssertTrue(off.summary.contains("note: things that jump to the track they travel along as the move starts (the scene draws as it is):"), "\(off.summary)")
+        XCTAssertTrue(off.summary.contains("note: things that jump to the track they travel along as the move starts (the movie draws as it is):"), "\(off.summary)")
         XCTAssertTrue(off.summary.contains("  `shape[1].move.along` names `road`, whose start is 112 px from where it stands as the move starts"), "\(off.summary)")
     }
 

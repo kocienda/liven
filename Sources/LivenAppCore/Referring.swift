@@ -61,12 +61,12 @@ public enum Referring {
     public static func add(_ url: URL, to scene: URL) -> Edit {
         Edit("Add Reference") { file in
             let url = url.standardizedFileURL
-            if url == scene.standardizedFileURL { throw LivenError("A scene cannot refer to itself.") }
+            if url == scene.standardizedFileURL { throw LivenError("A movie cannot refer to itself.") }
             guard SceneFiles.isScene(url), !CastMemberFile.isCastMember(url) else {
-                throw LivenError("`\(url.lastPathComponent)` is not a scene file, so a scene cannot refer to it.")
+                throw LivenError("`\(url.lastPathComponent)` is not a movie file, so a movie cannot refer to it.")
             }
             let have = rows(file: file, scene: scene)
-            if have.contains(where: { $0.url == url }) { throw LivenError("The scene already refers to `\(url.lastPathComponent)`.") }
+            if have.contains(where: { $0.url == url }) { throw LivenError("The movie already refers to `\(url.lastPathComponent)`.") }
             let path = FilePaths.path(to: url, from: scene)
             if have.isEmpty {
                 try file.set(path, at: "refer")
@@ -137,10 +137,10 @@ public struct ReferredList: Equatable, Sendable {
         guard let referral = drawing?.env.referral, !referral.files.isEmpty else { return nil }
         let one = referral.files.count == 1
         let names = referral.files.map { "`\($0.path)`" }.joined(separator: ", ")
-        var lines = ["The scene refers to \(names), which \(one ? "gives" : "give") it the values it does not write itself. Read \(one ? "it" : "them") as you need, and never change \(one ? "it" : "them"): to change what one gives, write the scene's own value over it."]
+        var lines = ["The movie refers to \(names), which \(one ? "gives" : "give") it the values it does not write itself. Read \(one ? "it" : "them") as you need, and never change \(one ? "it" : "them"): to change what one gives, write the movie's own value over it."]
         let castings = referral.castings
         if !castings.isEmpty {
-            lines.append("The castings the scene may place with `like`:")
+            lines.append("The castings the movie may place with `like`:")
             for c in castings { lines.append(line(c, scene: scene)) }
         }
         return ReferredList(files: referral.files, lines: lines)
@@ -155,7 +155,7 @@ public struct ReferredList: Equatable, Sendable {
         }
         if let size = c.size { parts.append("size \(PromptContext.seconds(size))") }
         if !parts.isEmpty { line += ", with " + parts.joined(separator: ", ") }
-        line += c.file.map { " (from \(Referring.name(of: $0, scene: scene)))" } ?? " (the scene's own)"
+        line += c.file.map { " (from \(Referring.name(of: $0, scene: scene)))" } ?? " (the movie's own)"
         return line
     }
 

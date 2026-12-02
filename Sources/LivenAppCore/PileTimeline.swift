@@ -124,7 +124,7 @@ public enum PileTimeline {
         public var text: String {
             switch self {
             case .bindings: return "from the bindings"
-            case .scene: return "from the scene"
+            case .scene: return "from the movie"
             case .none: return "not given"
             }
         }

@@ -62,16 +62,16 @@ final class BatchExportTests: XCTestCase {
 
     func testWhatIsOfferedForEachScene() {
         XCTAssertEqual(BatchExport.Kind.allCases, [.movie(.prores), .movie(.h264), .movie(.hevc), .frames, .stills])
-        XCTAssertEqual(BatchExport.Kind.allCases.map(\.title), ["Movie: ProRes 4444 with alpha", "Movie: H.264", "Movie: HEVC with alpha", "Frames", "Stills"])
+        XCTAssertEqual(BatchExport.Kind.allCases.map(\.title), ["Video: ProRes 4444 with alpha", "Video: H.264", "Video: HEVC with alpha", "Frames", "Stills"])
         XCTAssertEqual(BatchExport.what(.movie(.h264), .init()), .movie(.h264))
         XCTAssertEqual(BatchExport.what(.frames, .init(size: .two)), .frames)
         XCTAssertEqual(BatchExport.what(.stills, .init(size: .two, ground: false)), .stills(size: .scale(2), ground: false))
         XCTAssertEqual(BatchExport.what(.stills, .init(size: .custom, side: .height, pixels: 720)), .stills(size: .height(720), ground: true))
         // A custom size with no side typed is each scene's own, since there is no one frame to take it from.
         XCTAssertEqual(BatchExport.stillSize(.init(size: .custom)), .scale(1))
-        XCTAssertEqual(BatchExport.label(.init()), "each scene at its own size")
-        XCTAssertEqual(BatchExport.label(.init(size: .two)), "each scene at 2 times its size")
-        XCTAssertEqual(BatchExport.label(.init(size: .custom, side: .width, pixels: 400)), "each scene 400 pixels wide")
+        XCTAssertEqual(BatchExport.label(.init()), "each movie at its own size")
+        XCTAssertEqual(BatchExport.label(.init(size: .two)), "each movie at 2 times its size")
+        XCTAssertEqual(BatchExport.label(.init(size: .custom, side: .width, pixels: 400)), "each movie 400 pixels wide")
         XCTAssertEqual(BatchExport.Kind.stills.noun, "still")
         XCTAssertEqual(BatchExport.Kind.movie(.hevc).noun, "frame")
     }
@@ -119,7 +119,7 @@ final class BatchExportTests: XCTestCase {
         XCTAssertEqual(headings, ["Exporting alpha.toml (1 of 2)", "Exporting beta.toml (2 of 2)"])
         XCTAssertEqual(BatchExport.summary(result), "2 scenes written, 1 skipped, 2 failed")
         let report = BatchExport.report(result)
-        XCTAssertEqual(report.prefix(3), ["wrote alpha/", "wrote beta.png", "skipped notes.toml: it is not a scene: it has no `size` and no shapes"])
+        XCTAssertEqual(report.prefix(3), ["wrote alpha/", "wrote beta.png", "skipped notes.toml: it is not a movie: it has no `size` and no shapes"])
         XCTAssertEqual(report.count, 5)
         XCTAssertTrue(report[3].hasPrefix("failed needs.toml: "))
         XCTAssertTrue(report[4].hasPrefix("failed stuck.toml: "))

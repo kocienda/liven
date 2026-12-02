@@ -234,7 +234,7 @@ public struct TranscriptStore {
         let from = scene.standardizedFileURL.path, to = other.standardizedFileURL.path
         conversation.formerScenes = conversation.formerScenes.filter { $0 != from && $0 != to } + [from]
         try saveConversation(conversation, for: other)
-        // Always Allow for This Scene's rules that named the old scene name the new one.
+        // Always Allow for This Movie's rules that named the old scene name the new one.
         var ai = loadSceneAI(for: other)
         if ai.allowed.contains(where: { $0.contains(from) }) {
             ai.allowed = ai.allowed.map { $0.replacingOccurrences(of: from, with: to) }

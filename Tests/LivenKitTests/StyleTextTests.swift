@@ -91,7 +91,7 @@ final class StyleTextTests: XCTestCase {
         XCTAssertEqual(drawn.shadow.blur, 7)
         XCTAssertEqual(drawn.ground.color, "#f4efe6")
         XCTAssertEqual(try Style.resolve(scene.path, style: "liven", styles: styles).ground.pattern, "dots")
-        XCTAssertTrue(message { _ = try Style.resolve("paper", style: "liven", styles: styles) }.contains("--style is for a scene"))
+        XCTAssertTrue(message { _ = try Style.resolve("paper", style: "liven", styles: styles) }.contains("--style is for a movie"))
     }
 
     /// The command prints the text and nothing else, and draws nothing.

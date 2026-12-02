@@ -66,7 +66,7 @@ The Window menu lists the windows by these names: Stage, Score, Cast, Property I
 
 **[B02] Every thing with a Score channel is a sprite, and a shape's sprite has no member.** In Director every sprite came from a cast member. In Liven a `rect` or a `text` is written straight into the scene, so it has no member. Calling all of them sprites gives the user one word for "a thing on the Stage", and "sprite" becomes a little looser than Director's meaning. The user agreed to this on 2026-11-26.
 
-**[B03] The document stays a scene.** Export Movie… already writes a real movie, and the app also saves stills, so calling the document a "movie" would give the word two meanings. "Scene" is film language that still sounds Director-ish. The user decided this.
+**[B03] The document stays a scene.** Export Movie… already writes a real movie, and the app also saves stills, so calling the document a "movie" would give the word two meanings. "Scene" is film language that still sounds Director-ish. The user decided this. **Reversed by `briefs/liven-movie-words-brief.md` [B01] and [B02], 2026-12-02:** the document is a movie, and what Export Video… writes is a video, so neither word has two meanings.
 
 **[B04] The assistant sidebar stays the Assistant.** Director's Message window was a Lingo command line, which is closer to `liven bingo --eval` than to a conversation. If Liven ever gets a Bingo command line, it gets the name "Message window". The user agreed.
 
@@ -96,7 +96,7 @@ A scene's instructions name every older word beside the new one (`ClaudeCode.old
 
 ## Non-goals {#non-goals}
 
-- **Renaming the document to "movie".** Rejected in [B03].
+- **Renaming the document to "movie".** Rejected in [B03]. **Reversed by `briefs/liven-movie-words-brief.md` [B01] and [B02], 2026-12-02:** the document is a movie and the export a video.
 - **Calling the Assistant the Message window.** Rejected in [B04]. The name is kept for a Bingo command line.
 - **Renaming file keys, or accepting new aliases for them.** Rejected in [B07]. An alias such as `sprite` for `use` would give every scene two spellings for one thing.
 - **Renaming Swift types.** Deferred by [B08].

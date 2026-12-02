@@ -23,7 +23,7 @@ public enum Hiding {
     /// What a click on the row's eye (`.hide`) or lock (`.lock`) writes: the key taken away where the thing says it,
     /// `false` where its template says `true`, else `true`. Refused for a thing hidden or locked by a group it is in.
     public static func toggle(_ key: Key, of address: SceneFile.Address, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
-        guard file.value(at: address) != nil else { return .failure(Placing.Refusal(message: "`\(address)` is not in the scene file")) }
+        guard file.value(at: address) != nil else { return .failure(Placing.Refusal(message: "`\(address)` is not in the movie file")) }
         let at = SceneFile.Address(address.steps + [.key(key.rawValue)])
         let own = file.value(at: at) as? Bool
         if own != true, let group = group(saying: key, above: address, in: file) {
@@ -96,6 +96,6 @@ public enum Hiding {
         guard total > 0 else { return nil }
         let things = total == 1 ? "1 hidden thing is" : "\(total) hidden things are"
         guard counts.count > 1 else { return "\(things) left out." }
-        return "\(things) left out, in \(scenes == 1 ? "1 scene" : "\(scenes) scenes")."
+        return "\(things) left out, in \(scenes == 1 ? "1 movie" : "\(scenes) movies")."
     }
 }

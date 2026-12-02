@@ -125,7 +125,7 @@ final class TimelinePartsTests: XCTestCase {
     }
 
     func testAJsonSceneSaysWhyItHasNothingToChange() {
-        XCTAssertEqual(TimelineParts.note(writable: false), "A .json scene is read, not written: change it in its text")
+        XCTAssertEqual(TimelineParts.note(writable: false), "A .json movie is read, not written: change it in its text")
         XCTAssertNil(TimelineParts.note(writable: true))
     }
 }

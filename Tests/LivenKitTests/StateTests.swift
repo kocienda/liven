@@ -292,7 +292,7 @@ final class StateTests: XCTestCase {
     // MARK: Refusals
 
     func testEveryStateRefusal() {
-        refused("[state.rest]\n" + "card = { at = [1, 1] }\n" + rect("card"), "`rest` is the scene as written")
+        refused("[state.rest]\n" + "card = { at = [1, 1] }\n" + rect("card"), "`rest` is the movie as written")
         refused("[state.\"fo-cus\"]\ncard = { at = [1, 1] }\n" + rect("card"), "a state's name is letters, digits and `_`")
         refused("[state.focus]\nnobody = { at = [1, 1] }\n" + rect("card"), "names `nobody`, which is no shape's `id` and no group's name (there are: card)")
         refused("[state.focus]\ncard = { radius = 4 }\n" + rect("card"), "`state.focus.card.radius`: a state changes what a move can")

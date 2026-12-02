@@ -25,9 +25,9 @@ public enum CastForScript {
         /// How the prompt names it.
         public var named: String {
             switch self {
-            case .narration(let name): return "the scene's script, `\(name)`"
-            case .words: return "the scene's narration, as its words file holds it"
-            case .chosen(let name): return "the script `\(name)`, chosen for this job and not the scene's narration"
+            case .narration(let name): return "the movie's script, `\(name)`"
+            case .words: return "the movie's narration, as its words file holds it"
+            case .chosen(let name): return "the script `\(name)`, chosen for this job and not the movie's narration"
             }
         }
     }
@@ -79,9 +79,9 @@ public enum CastForScript {
         return """
         Make the cast for a script. This message holds the script and asks only for a list; the drawing comes after I confirm it.
 
-        The script is \(script.source.named). Read it and list the things it names that a scene of it would show: the objects, the people and the animals, one line each, named as a member of the cast is named (lowercase words joined by hyphens). Mark each as already in the cast or missing. The cast as it stands is listed with this message in its three parts, Internal Cast, External Cast and Built-In Cast; a thing one of them has by name or plainly as another name is in the cast, say which part, and anything else is missing. Draw nothing yet, and change nothing: answer with the list and stop.\(fixed)
+        The script is \(script.source.named). Read it and list the things it names that a movie of it would show: the objects, the people and the animals, one line each, named as a member of the cast is named (lowercase words joined by hyphens). Mark each as already in the cast or missing. The cast as it stands is listed with this message in its three parts, Internal Cast, External Cast and Built-In Cast; a thing one of them has by name or plainly as another name is in the cast, say which part, and anything else is missing. Draw nothing yet, and change nothing: answer with the list and stop.\(fixed)
 
-        When I confirm the list, or confirm it with changes, make each missing member as its own cast member beside the scene, in `props/`, one at a time: draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. Never change the scene's own file in this job; the members go beside it, and I will use them in the scene myself.
+        When I confirm the list, or confirm it with changes, make each missing member as its own cast member beside the movie, in `props/`, one at a time: draw it alone on the ground of the movie's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. Never change the movie's own file in this job; the members go beside it, and I will use them in the movie myself.
 
         The script:
 
@@ -96,7 +96,7 @@ public enum CastForScript {
             "- `\(shot.name)` (\(shot.kind.rawValue)): " + shot.note.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
         }
         guard !lines.isEmpty else { return "" }
-        return "\n\nThe shots' notes:\n\nThe scene is a breakdown, and each shot's note says what it shows. List what the notes name as you list what the script names.\n\n" + lines.joined(separator: "\n")
+        return "\n\nThe shots' notes:\n\nThe movie is a breakdown, and each shot's note says what it shows. List what the notes name as you list what the script names.\n\n" + lines.joined(separator: "\n")
     }
 
     /// The cast a script's annotations say, as the prompt carries it: each member as written, in the cast with its
@@ -125,7 +125,7 @@ public enum CastForScript {
         }
         said.append(annotations.only
             ? "The script says `cast only`: these members are the whole of the list. Add nothing to it."
-            : "Then add what else the script names that a scene of it would show, marked in the cast or missing as above.")
+            : "Then add what else the script names that a movie of it would show, marked in the cast or missing as above.")
         return said.joined(separator: "\n\n")
     }
 

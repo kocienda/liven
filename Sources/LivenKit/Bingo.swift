@@ -203,7 +203,7 @@ public enum Bingo {
                 continue
             }
             if c == "$" {
-                throw Failure(offset: at, expected: "a `$name` is a cast member's param; in a scene write the name bare")
+                throw Failure(offset: at, expected: "a `$name` is a cast member's param; in a movie write the name bare")
             }
             let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
             switch c {
@@ -561,7 +561,7 @@ public enum Bingo {
             }
             let nameAt = parser.here
             if taken.contains(name) {
-                throw Failure(offset: nameAt, expected: "a name of its own: `\(name)` is one Bingo or the scene already has")
+                throw Failure(offset: nameAt, expected: "a name of its own: `\(name)` is one Bingo or the movie already has")
             }
             if lets[name] != nil || functions[name] != nil {
                 throw Failure(offset: nameAt, expected: "a name of its own: `\(name)` is defined above")
@@ -1308,7 +1308,7 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a shot's name in quotes, as `shot_length('intro')`")
             }
             guard let shots = scope.shots else {
-                throw Failure(offset: offset, expected: "`\(signature)` reads a breakdown's shots, and this scene has no `[shot.<name>]`")
+                throw Failure(offset: offset, expected: "`\(signature)` reads a breakdown's shots, and this movie has no `[shot.<name>]`")
             }
             guard let length = shots[name] else {
                 throw Failure(offset: offset, expected: "`\(signature)`: no shot `\(name)` (there are: \(shots.keys.sorted().joined(separator: ", ")))")
@@ -1577,7 +1577,7 @@ public enum Bingo {
             return rgb(word)
         }
         guard let style = scope.style else {
-            throw Refusal(text: "reads the color `\(word)` in a scene's style, and there is none here: give a scene, or write the color in hex, as `#e05a3a`")
+            throw Refusal(text: "reads the color `\(word)` in a movie's style, and there is none here: give a movie, or write the color in hex, as `#e05a3a`")
         }
         guard style.has(word) else {
             let roles = style.palette.keys.sorted().joined(separator: ", ")
@@ -1820,11 +1820,11 @@ public enum Bingo {
             "Names:",
             "  i, n         the copy and the count, under `each`",
             "  let names    the file's own, from its `bingo` block",
-            "  beats        the scene's beats, by name: `= snap + i * 0.05`",
+            "  beats        the movie's beats, by name: `= snap + i * 0.05`",
             "  frame_w, frame_h   the frame's size",
             "  pi",
-            "  lists        the scene's data, by name, read by the list functions: `count(team)`, `column(team, 'score')`",
-            "  t            the thing's time in seconds, in a `frame` formula: the scene's, or its group's `clock`'s",
+            "  lists        the movie's data, by name, read by the list functions: `count(team)`, `column(team, 'score')`",
+            "  t            the thing's time in seconds, in a `frame` formula: the movie's, or its group's `clock`'s",
             "  pose         what the acts give the key now, in a `frame` formula",
             "",
             "Functions (angles in degrees, y grows downward):",
@@ -1847,7 +1847,7 @@ public enum Bingo {
             "",
             "each = n on a [[shape]] or a group makes n copies of it, with i from 0 to n - 1; an `id` names them",
             "  <id>-1 to <id>-n, and they take consecutive places in the draw order and in `index`.",
-            "each = \"team\" names a list under the scene's [data] and makes one copy per item or row, n the count;",
+            "each = \"team\" names a list under the movie's [data] and makes one copy per item or row, n the count;",
             "  each copy's `$score` and `$name` are its row's fields, and a plain list's item is `$item`, filled before",
             "  anything else reads the copy: `size = [40, \"= $score * 6\"]`, `text = \"$name\"`, `text = \"$score%\"`.",
             "",
@@ -1870,7 +1870,7 @@ public enum Bingo {
             "  A name is quoted, a thing's `id` or a group's name; a thing may not read itself, through others or not.",
             "  A copy may be a sum's index: `sum(k, 4, at('boid', k)) * 0.25` is where four boids' center is.",
             "  vel('name', k)    how fast it moves, a point in px/s",
-            "  hit('a', ka, 'b', kb)       when two colliding things first touched; the scene's end + 1 if never",
+            "  hit('a', ka, 'b', kb)       when two colliding things first touched; the movie's end + 1 if never",
             "  overlaps('a', ka, 'b', kb)  1 while their bodies overlap now, else 0",
             "  along('name', f, k)    the point a share f of the way along its outline, in the reader's space; f wraps round a closed outline",
             "  heading('name', f, k)  the direction its outline runs there, in degrees, as `tilt` takes it",

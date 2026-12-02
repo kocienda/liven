@@ -60,7 +60,7 @@ final class BuiltInCastTests: XCTestCase {
             XCTAssertEqual(Cast.builtInFile(named: name, scene: scene), member.file)
             XCTAssertTrue(try XCTUnwrap(member.note, name).contains("in the Neomod manner"), name)
         }
-        XCTAssertFalse(members.contains { $0.name == "gear" }, "the scene's own gear is the one it draws")
+        XCTAssertFalse(members.contains { $0.name == "gear" }, "the movie's own gear is the one it draws")
         XCTAssertFalse(members.contains { StyleFolder.holding(member: $0.file)?.name != "neomod" }, "neomod holds every built-in name, so none is the fallback chain's")
         // The gear is a built-in name too, so the scene's own gear keeps it out of the listing in every look.
         let theirs = BuiltInCastMembers.names.filter { $0 != "gear" }
@@ -89,7 +89,7 @@ final class BuiltInCastTests: XCTestCase {
 
     func testTheCastListsLinesNameBuiltInAndItsNote() throws {
         let text = try XCTUnwrap(CastList.read(scene: scene, library: nil).text)
-        XCTAssertTrue(text.contains("the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take"), text)
+        XCTAssertTrue(text.contains("the Built-In Cast's are the cast members Liven carries, which a movie uses by name with nothing to take"), text)
         XCTAssertTrue(text.contains("\n- `flamingo`: cast member, Built-In Cast; a flamingo in the Neomod manner"), text)
         // `#flamingo` names it, as a built-in with no path.
         let named = CastList.read(scene: scene, library: nil).named(inHash: "put #flamingo on the left")
@@ -132,7 +132,7 @@ final class BuiltInCastTests: XCTestCase {
 
         // The scene's own cast member of the name is the one used, and the built-in is no longer offered.
         try write(castMember, to: project.appendingPathComponent("props/flamingo.toml"))
-        guard case .own = try Library.take(flamingo.file, into: scene) else { return XCTFail("not the scene's own") }
+        guard case .own = try Library.take(flamingo.file, into: scene) else { return XCTFail("not the movie's own") }
         XCTAssertFalse(Inserting.castMembers(scene: scene, library: library).joined().contains { $0.file == flamingo.file })
     }
 

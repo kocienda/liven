@@ -119,7 +119,7 @@ final class AnimaticTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "scene"
+        kind = "full"
         length = 1
 
           [[shot.title.shape]]
@@ -130,7 +130,7 @@ final class AnimaticTests: XCTestCase {
           size = 60
 
         [shot.later]
-        kind = "scene"
+        kind = "full"
         note = "The logo, to be drawn"
         length = 1
         """.write(to: url, atomically: true, encoding: .utf8)
@@ -214,7 +214,7 @@ final class AnimaticTests: XCTestCase {
         let url = scratch.appendingPathComponent("plain.liven")
         try "size = [200, 200]\n".write(to: url, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try Animatic(scene: url)) {
-            XCTAssertEqual("\($0)", "the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
+            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
         }
     }
 }

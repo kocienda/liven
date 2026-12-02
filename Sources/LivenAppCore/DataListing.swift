@@ -39,7 +39,7 @@ public enum DataListing {
     /// Where the list came from: `in the scene`, a file's name, or `handed in`.
     static func source(_ source: SceneData.Source) -> String {
         switch source {
-        case .scene: return "in the scene"
+        case .scene: return "in the movie"
         case .file(let url), .beside(let url): return url.lastPathComponent
         case .handed: return "handed in"
         }

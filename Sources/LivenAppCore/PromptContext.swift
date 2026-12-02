@@ -136,8 +136,8 @@ public struct PromptContext: Equatable, Sendable {
         let castMember = cast.imitated
         if let time, !castMember || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
         if let state, !castMember {
-            lines.append("The Stage shows the state `\(state)`, chosen in the States section: each thing as `[state.\(state)]` sets it over the scene as written. "
-                + "A change to where a thing is or how it is painted that the request means for what the Stage shows goes in `[state.\(state)]`; one meant for the scene as written goes on the thing.")
+            lines.append("The Stage shows the state `\(state)`, chosen in the States section: each thing as `[state.\(state)]` sets it over the movie as written. "
+                + "A change to where a thing is or how it is painted that the request means for what the Stage shows goes in `[state.\(state)]`; one meant for the movie as written goes on the thing.")
         }
         if selection.isEmpty {
             lines.append("Nothing is selected on the Stage.")
@@ -157,12 +157,12 @@ public struct PromptContext: Equatable, Sendable {
         switch picture {
         case .attached:
             lines.append(castMember ? "The image is the cast member as its Stage shows it now, standing alone."
-                              : state.map { "The image is the Stage showing the state `\($0)`, drawn as the scene stands now." }
-                              ?? "The image is the Stage at the playhead, drawn as the scene stands now.")
+                              : state.map { "The image is the Stage showing the state `\($0)`, drawn as the movie stands now." }
+                              ?? "The image is the Stage at the playhead, drawn as the movie stands now.")
         case .file(let url):
             lines.append(castMember ? "A picture of the cast member as its Stage shows it now, standing alone, is `\(url.path)`. Read it to see what the cast member draws."
-                              : state.map { "A picture of the Stage showing the state `\($0)`, drawn as the scene stands now, is `\(url.path)`. Read it to see what the state draws." }
-                              ?? "A picture of the Stage at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
+                              : state.map { "A picture of the Stage showing the state `\($0)`, drawn as the movie stands now, is `\(url.path)`. Read it to see what the state draws." }
+                              ?? "A picture of the Stage at the playhead, drawn as the movie stands now, is `\(url.path)`. Read it to see what the movie draws.")
         case nil:
             break
         }
@@ -406,7 +406,7 @@ public struct CastList: Equatable, Sendable {
         let brief = shared.count > Self.limit
         var lines = [imitated
             ? "The cast, the members already drawn: the External Cast's are the library's, and the Built-In Cast's are the cast members Liven carries. Where one is the thing you are drawing or near it, imitate its shape; never place it in this cast member:"
-            : "The cast, the cast members, pictures and fonts this scene can use by name. The Internal Cast's stand beside the scene file; the External Cast's are the library's, which every scene sees; the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take:"]
+            : "The cast, the cast members, pictures and fonts this movie can use by name. The Internal Cast's stand beside the movie file; the External Cast's are the library's, which every movie sees; the Built-In Cast's are the cast members Liven carries, which a movie uses by name with nothing to take:"]
         lines += entries.filter { $0.part == .scene }.map(\.line)
         if brief {
             lines.append("The External Cast has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")
@@ -474,7 +474,7 @@ public struct ShotList: Equatable, Sendable {
             out.append(line)
             out.append(chosenWords.isEmpty ? "No words are spoken in it." : "The words spoken in it: \"\(chosenWords)\"")
         }
-        out.append("The scene is a breakdown, shot \(shoot == "voice-over" ? "as a voice-over" : "to camera"), of \(rows.count == 1 ? "1 shot" : "\(rows.count) shots"):")
+        out.append("The movie is a breakdown, shot \(shoot == "voice-over" ? "as a voice-over" : "to camera"), of \(rows.count == 1 ? "1 shot" : "\(rows.count) shots"):")
         out.append(rows.map { row in
             "\(row.number). `\(row.name)` (\(row.kind))" + (row.note.isEmpty ? "" : ": \(row.note)")
         }.joined(separator: "\n"))
@@ -527,7 +527,7 @@ public struct NarrationList: Equatable, Sendable {
         var listing = words.listing(name: name)
         let header = listing.removeFirst()
         var out = [
-            "The scene's narration, the words spoken over it, as `liven words` prints it, each line with the time it starts. A phrase the request quotes means these words, where they are spoken.",
+            "The movie's narration, the words spoken over it, as `liven words` prints it, each line with the time it starts. A phrase the request quotes means these words, where they are spoken.",
             words.estimated
                 ? "Its times are estimated from a speaking rate, not heard in a take, so they move when a take is recorded."
                 : "Its times are heard in a take.",

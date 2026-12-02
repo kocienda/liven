@@ -144,8 +144,8 @@ final class MannerInstructionsTests: XCTestCase {
         // The assistant was given `liven sheet`, to see members of the cast together, beside `liven still`.
         ("\n\n" + ClaudeCode.sheeting(checker: URL(fileURLWithPath: "/fixed/liven"), pictures: URL(fileURLWithPath: "/fixed/pictures"), styles: ""), ""),
         // Both connections were told what a treatment is, read from a reference, and how each writes its two files.
-        ("\n\n" + ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the scene's script"), ""),
-        ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"), ""),
+        ("\n\n" + ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the movie's script"), ""),
+        ("\n\n" + ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the movie's script"), ""),
         // Both connections were told how a script is broken down into shots and how a thing is drawn in one, each
         // in its own words for listing the shots and seeing the cards, and Claude Code was given `liven breakdown`.
         ("\n\n" + ClaudeCode.breakingDown, ""),
@@ -172,7 +172,15 @@ final class MannerInstructionsTests: XCTestCase {
             let before = try golden("tooled-\(name).toml")
             then = then.replacingOccurrences(of: now.trimmingCharacters(in: .whitespacesAndNewlines), with: before.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        return rewritten.reduce(then) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        // The document was a scene when the goldens were taken and is a movie now, and the goldens say movie nowhere:
+        // today's text and each rewritten sentence are read in the old word before the sentences are put back.
+        let scened = { (text: String) in
+            text.replacingOccurrences(of: "This Scene, Shared and Built In for the Internal, External and Built-In Cast, and a scene for a movie, the file the user works in.",
+                                      with: "and This Scene, Shared and Built In for the Internal, External and Built-In Cast.")
+                .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
+                .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
+        }
+        return rewritten.reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
 
     func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }
@@ -249,7 +257,7 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertEqual(resolved.manner.night, "ink", "one look is both grounds")
         XCTAssertFalse(resolved.manner.twoGrounds)
         let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
-        XCTAssertTrue(told.contains("This scene is in Ink, whose rules are given after the reference: follow them, with every line one stroke of the brush."))
+        XCTAssertTrue(told.contains("This movie is in Ink, whose rules are given after the reference: follow them, with every line one stroke of the brush."))
         XCTAssertTrue(told.contains("# Ink, the drawing manner\n\n# Ink\n\n## The rules\n\nOne stroke of the brush."))
         XCTAssertTrue(told.contains("write it in the Ink manner"))
         XCTAssertTrue(told.contains("--style ink --size <px> --out /fixed/pictures/<name>.png`, on its manner's one ground"))
@@ -257,7 +265,7 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertFalse(told.contains("tooled"))
         XCTAssertFalse(told.contains("Tooled"))
         let api = blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own))
-        XCTAssertTrue(api.contains("Ink, the drawing manner of the scene's style:"))
+        XCTAssertTrue(api.contains("Ink, the drawing manner of the movie's style:"))
         XCTAssertFalse(api.contains("Tooled"))
         // Ink carries no cast, so a cast member drawn in it is told there are no members to write from, not an empty list.
         XCTAssertEqual(ClaudeCode.members(resolved.manner), "# The built-in members\n\nThe Ink style carries no members yet: write a cast member from the reference and Ink's rules alone.")
@@ -297,7 +305,7 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertEqual(resolved.manner.name, "Neomod")
         XCTAssertTrue(resolved.own)
         let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
-        XCTAssertTrue(told.contains("This scene is in Neomod, whose rules are given after the reference: follow them, "))
+        XCTAssertTrue(told.contains("This movie is in Neomod, whose rules are given after the reference: follow them, "))
         XCTAssertTrue(told.contains("# Neomod, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
         XCTAssertTrue(told.contains("--style neomod --size <px>"))
         XCTAssertFalse(Reference.manner(resolved.manner.text).contains("## Known gaps in the engine"))

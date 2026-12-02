@@ -148,7 +148,7 @@ public enum ClaudeCode {
     /// says. Nil where it has left none.
     public static func moved(to scene: URL, from former: [URL], castMember: Bool = false) -> String? {
         guard !former.isEmpty else { return nil }
-        let thing = castMember ? "cast member" : "scene"
+        let thing = castMember ? "cast member" : "movie"
         let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
         return "This window's \(thing) is `\(scene.path)`: read, change and check that file. "
             + "\(names) \(former.count == 1 ? "is the file" : "are the files") it was saved from with Save As…; "
@@ -214,8 +214,8 @@ public enum ClaudeCode {
         // there, and a scene that names one is refused without it.
         let fonts = library.map { " --fonts \($0.appendingPathComponent("fonts").path)" } ?? ""
         var lines = [
-            "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
-            "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
+            "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a movie file written in TOML.",
+            "The user is looking at the movie `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the movie. Keep its comments, keep it a movie the engine reads, and do not edit other files unless the user asks.",
             naming,
         ]
         lines.append(casting(manner))
@@ -225,7 +225,7 @@ public enum ClaudeCode {
         lines.append(drawing(manner, own: own))
         lines.append(scripting)
         lines.append(behaving)
-        lines.append(treating(treatment: "write that file and nothing else", script: "write the scene's script"))
+        lines.append(treating(treatment: "write that file and nothing else", script: "write the movie's script"))
         lines.append(breakingDown)
         // A still is drawn only where there is a folder to draw it into, so only there is its `--cards` told.
         lines.append(checker.map { shotWorking(listing: "`\($0.path) breakdown \(scene.path)` prints the shots",
@@ -235,23 +235,23 @@ public enum ClaudeCode {
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
-            lines.append("The user has saved the scene under a new name since this conversation began. The scene is now `\(scene.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the scene: the app does not show \(former.count == 1 ? "it" : "them"), and you must never read, change, check or draw \(former.count == 1 ? "it" : "them") again. Whenever earlier work names \(former.count == 1 ? "that path" : "those paths"), do that work on `\(scene.path)` instead, and read it first, since it may differ from what you last saw.")
+            lines.append("The user has saved the movie under a new name since this conversation began. The movie is now `\(scene.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the movie: the app does not show \(former.count == 1 ? "it" : "them"), and you must never read, change, check or draw \(former.count == 1 ? "it" : "them") again. Whenever earlier work names \(former.count == 1 ? "that path" : "those paths"), do that work on `\(scene.path)` instead, and read it first, since it may differ from what you last saw.")
         }
         if text != nil {
             let app = reference.map { " The file `\($0.path)` holds the same reference and goes on to say how the app itself is used, under \"The app\"; read that part, and only that part, when the user asks about the app." } ?? ""
-            lines.append("You already hold everything a scene and a style can say: the reference is given whole at the end of these instructions, and after it the kinds of shape, the curves, the named moves and the behaviors. Write and change the scene from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
+            lines.append("You already hold everything a movie and a style can say: the reference is given whole at the end of these instructions, and after it the kinds of shape, the curves, the named moves and the behaviors. Write and change the movie from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
         } else if let reference {
-            lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.")
+            lines.append("The reference for a movie and a style is `\(reference.path)`. Read it before you write or change the movie.")
         }
         if let checker {
             lines.append(commands(checker: checker, scene: scene, lookup: lookup, fonts: fonts))
             lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)\(fonts)` and fix whatever it reports.")
             if let library {
-                lines.append("To take a member of the External Cast, run `\(take(checker: checker, library: library, scene: scene)) <name>`. It copies the member beside the scene with the files it carries, or says the scene already has one of that name, and either way answers with how to use it.")
+                lines.append("To take a member of the External Cast, run `\(take(checker: checker, library: library, scene: scene)) <name>`. It copies the member beside the movie with the files it carries, or says the movie already has one of that name, and either way answers with how to use it.")
             }
         }
         if let checker, let pictures {
-            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)\(fonts)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)\(fonts)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish. To see one of the scene's `[state.*]` pictures, `\(checker.path) still \(scene.path) --out \(pictures.path)/<name>.png --state <name>\(lookup)\(fonts)` draws the scene as it stands in that state, with no timing; draw each state's picture and read it before you look at the motion between them.")
+            lines.append("To see a moment of the movie, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)\(fonts)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the movie. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)\(fonts)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish. To see one of the movie's `[state.*]` pictures, `\(checker.path) still \(scene.path) --out \(pictures.path)/<name>.png --state <name>\(lookup)\(fonts)` draws the movie as it stands in that state, with no timing; draw each state's picture and read it before you look at the motion between them.")
             lines.append(guiding("add `--guides` to the still or the strip"))
             lines.append(sheeting(checker: checker, pictures: pictures, styles: styles.map { " --styles \($0.path)" } ?? ""))
             let props = scene.deletingLastPathComponent().appendingPathComponent("props").path
@@ -271,13 +271,13 @@ public enum ClaudeCode {
         }
         lines.append("Finish with one or two sentences saying what you changed.")
         if let text {
-            lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
+            lines.append("# The reference for a movie and a style\n\n" + Reference.writing(text))
             if let manner { lines.append("# \(manner.name), the drawing manner\n\n" + Reference.manner(manner.text)) }
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
             lines.append(ClaudeCode.bingo)
             lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
-            lines.append("# The named moves\n\nThe moves a shape or group can `enter`, `leave` or `accent` with, as `liven moves` prints them for this scene as this turn began; run it again only after a move file changes:\n\n" + MotionCatalog.text(moves: catalog.moves).joined(separator: "\n"))
-            lines.append("# The behaviors\n\nThe behaviors a shape, sprite or group can `behave` by, as `liven behaviors` prints them for this scene as this turn began; run it again only after a behavior file changes:\n\n" + BehaviorCatalog.text(behaviors: behaviorCatalog.entries).joined(separator: "\n"))
+            lines.append("# The named moves\n\nThe moves a shape or group can `enter`, `leave` or `accent` with, as `liven moves` prints them for this movie as this turn began; run it again only after a move file changes:\n\n" + MotionCatalog.text(moves: catalog.moves).joined(separator: "\n"))
+            lines.append("# The behaviors\n\nThe behaviors a shape, sprite or group can `behave` by, as `liven behaviors` prints them for this movie as this turn began; run it again only after a behavior file changes:\n\n" + BehaviorCatalog.text(behaviors: behaviorCatalog.entries).joined(separator: "\n"))
         }
         return lines.joined(separator: "\n\n")
     }
@@ -351,17 +351,17 @@ public enum ClaudeCode {
     public static let overStarter = "The cast member may be a starter, a tag on a cord written to be drawn over, and then you draw the member over it and rewrite the comments that describe the starter, the opening one and those beside its shapes, to say what the member is. Keep every other comment"
 
     /// That a cast member's assistant draws and never animates, and how it answers a request to.
-    public static let stillness = "Draw the member and nothing else. A cast member is drawn at rest; it is given motion only in a scene that uses it. Write nothing in the cast member that moves it: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for the member to move, say that a scene is where a member moves, and draw it as it stands at rest."
+    public static let stillness = "Draw the member and nothing else. A cast member is drawn at rest; it is given motion only in a movie that uses it. Write nothing in the cast member that moves it: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for the member to move, say that a movie is where a member moves, and draw it as it stands at rest."
 
     /// How a cast member's assistant is told to name the cast member's parts, which a scene reaches by them.
-    public static let castMemberNaming = "Give every shape you make in the cast member an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A scene that uses the cast member knows each part as `<use>/<id>`, so a part's name is how a scene reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
+    public static let castMemberNaming = "Give every shape you make in the cast member an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A movie that uses the cast member knows each part as `<use>/<id>`, so a part's name is how a movie reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
 
     /// How a cast member's assistant is told to draw: in the manner, from a member near it, in the members' shape, the full
     /// form first and the small forms only when they are wanted. With no manner, in the scene's manner, unnamed.
     public static func castMemberDrawing(_ manner: Manner?) -> String {
         let start = "Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the cast member as the built-in members are, three of which are given whole at the end of these instructions"
         let settle = "Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
-        guard let manner else { return "Draw the cast member in the scene's manner. " + start + ". " + settle }
+        guard let manner else { return "Draw the cast member in the movie's manner. " + start + ". " + settle }
         return "Draw the cast member in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle
     }
 
@@ -422,13 +422,13 @@ public enum ClaudeCode {
     /// How the AI is told to look at a path it wrote, the same through either connection but for how it asks for the
     /// guides: `how` is that, as a clause.
     public static func guiding(_ how: String) -> String {
-        "Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor, and each move's `along` as a hairline. Beziers written without looking are usually wrong; the handles show what the numbers did. The guides also draw the path a thing a `frame` formula or a simulation moves takes over the whole scene, a hairline with a tick at each frame, so the ticks spread where it is fast and bunch where it is slow."
+        "Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor, and each move's `along` as a hairline. Beziers written without looking are usually wrong; the handles show what the numbers did. The guides also draw the path a thing a `frame` formula or a simulation moves takes over the whole movie, a hairline with a tick at each frame, so the ticks spread where it is fast and bunch where it is slow."
     }
 
     /// How the AI is told to read a value as a number rather than judge it from a picture, the same through either
     /// connection but for how it asks: `formula` works one formula out, `trace` prints a thing's values over time.
     public static func reading(formula: String, trace: String) -> String {
-        "A value worked out by a formula or a simulation is read as a number, not judged from a picture. To work one formula out, \(formula): it prints the value at that time, with the scene's names and things in scope, and with a thing named, as one of that thing's own formulas with `pose` its acts' value. To see a thing's values over the scene, \(trace): one line a moment, its formulas' keys and a simulated thing's `place`, `velocity` and states, then each thing it hit and when. Whenever a change is about where or when something lands, stops or touches, such as a ball meeting the floor at a marker, check it by reading the number before you finish."
+        "A value worked out by a formula or a simulation is read as a number, not judged from a picture. To work one formula out, \(formula): it prints the value at that time, with the movie's names and things in scope, and with a thing named, as one of that thing's own formulas with `pose` its acts' value. To see a thing's values over the movie, \(trace): one line a moment, its formulas' keys and a simulated thing's `place`, `velocity` and states, then each thing it hit and when. Whenever a change is about where or when something lands, stops or touches, such as a ball meeting the floor at a marker, check it by reading the number before you finish."
     }
 
     /// How the AI is told to time a scene to its narration, the same through either connection but for how it asks:
@@ -438,11 +438,11 @@ public enum ClaudeCode {
     /// one pass, then a check by number, and a reply that says which beat stands on which word.
     public static func pacing(words: String, find: String, check: String, trace: String) -> String {
         """
-        A scene with a narration is timed to its words, which each request lists with the time each line starts; to read them again, \(words). A phrase the user quotes means those words of the narration, and words selected in it come with the request as the Stage's selection does. To put something on a word, give the scene a marker in `[beats]` that quotes the narration, such as `picture = { cue = "comes back as a picture", on = "picture" }`, and time the act to that marker by name, with an offset where it should come a little after: `at = "picture"` or `at = "picture+0.2"`. Never write a word's time as digits: a new take moves the words, and a marker that quotes them moves with them, while a typed number is left behind. Where a phrase is spoken more than once, \(find), and say which place you took. A cue the scene refuses is mended by quoting more of its line, or by `nth` where the quote is spoken more than once. The words file is the user's, corrected by them in the app: never write or change it, and never change a cue to match a word you think was misheard; say so instead.
+        A movie with a narration is timed to its words, which each request lists with the time each line starts; to read them again, \(words). A phrase the user quotes means those words of the narration, and words selected in it come with the request as the Stage's selection does. To put something on a word, give the movie a marker in `[beats]` that quotes the narration, such as `picture = { cue = "comes back as a picture", on = "picture" }`, and time the act to that marker by name, with an offset where it should come a little after: `at = "picture"` or `at = "picture+0.2"`. Never write a word's time as digits: a new take moves the words, and a marker that quotes them moves with them, while a typed number is left behind. Where a phrase is spoken more than once, \(find), and say which place you took. A cue the movie refuses is mended by quoting more of its line, or by `nth` where the quote is spoken more than once. The words file is the user's, corrected by them in the app: never write or change it, and never change a cue to match a word you think was misheard; say so instead.
 
-        Unless the user asks otherwise, pace to the voice by these defaults. The first act starts at 0 s, whatever the first word's time. One thing arrives at a time, never several together. A thing lands on its word or just after it, never before. A thing that must be read stays on screen at least as long as its line takes to speak. The scene's `end` is a marker cued to the last word's end, plus 0.5 s: `end = "last+0.5"`, with `last = { cue = "<the last words>", on = "<the last word>", edge = "end" }`.
+        Unless the user asks otherwise, pace to the voice by these defaults. The first act starts at 0 s, whatever the first word's time. One thing arrives at a time, never several together. A thing lands on its word or just after it, never before. A thing that must be read stays on screen at least as long as its line takes to speak. The movie's `end` is a marker cued to the last word's end, plus 0.5 s: `end = "last+0.5"`, with `last = { cue = "<the last words>", on = "<the last word>", edge = "end" }`.
 
-        Asked to pace a scene to its narration, work in one pass, then check. Read the lines; give each idea a marker cued to its key word; time the things already in the scene to those markers; then \(check), and read each landing back as a number, never by eye: where each marker's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which marker stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
+        Asked to pace a movie to its narration, work in one pass, then check. Read the lines; give each idea a marker cued to its key word; time the things already in the movie to those markers; then \(check), and read each landing back as a number, never by eye: where each marker's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which marker stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
         """
     }
 
@@ -451,12 +451,12 @@ public enum ClaudeCode {
     /// reference's story, never its art, written and then stopped on until the user confirms it; a confirmed one's words
     /// become the scene's script, whose words file Liven makes; and the reference's sound never reaches the scene.
     public static func treating(treatment: String, script: String) -> String {
-        "A treatment is the story of a reference, an image, a movie or a markdown document the user gave, told shot by shot so the scene can tell it in its own style and with its own cast: `<scene>.treatment.md` beside the scene, `<scene>` the scene file's name without its extension. It names roles and what they do, never how anything looks: no color, palette, layout or likeness is taken from the reference, and nothing of its pictures is traced, placed or sampled in the scene. Asked for a treatment, \(treatment) and stop: draw nothing and change nothing else until the user confirms it. Making a scene from a confirmed treatment, \(script), `<scene>.script.md`, from its spoken words, and name it in `[narration]` as `script` with the `rate` the treatment's prompt gave; Liven makes the words file from them, so name the script before any marker quotes it. \(annotatingScript) A document has no shots or spoken words, so its treatment proposes shots that follow its argument, its script is its prose rewritten to be spoken, and each figure its prompt handed over as a `[[diagram]]` table is pasted unchanged into the shot that shows it. The reference's own sound is never copied beside the scene or named as its `audio`."
+        "A treatment is the story of a reference, an image, a video or a markdown document the user gave, told shot by shot so the movie can tell it in its own style and with its own cast: `<scene>.treatment.md` beside the movie, `<scene>` the movie file's name without its extension. It names roles and what they do, never how anything looks: no color, palette, layout or likeness is taken from the reference, and nothing of its pictures is traced, placed or sampled in the movie. Asked for a treatment, \(treatment) and stop: draw nothing and change nothing else until the user confirms it. Making a movie from a confirmed treatment, \(script), `<scene>.script.md`, from its spoken words, and name it in `[narration]` as `script` with the `rate` the treatment's prompt gave; Liven makes the words file from them, so name the script before any marker quotes it. \(annotatingScript) A document has no shots or spoken words, so its treatment proposes shots that follow its argument, its script is its prose rewritten to be spoken, and each figure its prompt handed over as a `[[diagram]]` table is pasted unchanged into the shot that shows it. The reference's own sound is never copied beside the movie or named as its `audio`."
     }
 
     /// How a script made from a confirmed treatment records its casting, in the same words in the instructions, the
     /// API's `write_script` tool and the treatment's prompt: `cast:` annotations, which Make Cast for Script… reads.
-    public static let annotatingScript = "Write the script with the treatment's casting in `cast:` annotations, HTML comments the narration never speaks, each role and member named as a member of the cast is named (lowercase words joined by hyphens, such as `delivery-van`): beside the line that first speaks of each role, `<!-- cast: <role> as <member> -->` for a role cast as a member the cast already has, and `<!-- cast: <member> = <note> -->` for one made for the scene, the note saying what it is in the story and never how the reference drew it; end the script with `<!-- cast only -->` where the casting covers every role."
+    public static let annotatingScript = "Write the script with the treatment's casting in `cast:` annotations, HTML comments the narration never speaks, each role and member named as a member of the cast is named (lowercase words joined by hyphens, such as `delivery-van`): beside the line that first speaks of each role, `<!-- cast: <role> as <member> -->` for a role cast as a member the cast already has, and `<!-- cast: <member> = <note> -->` for one made for the movie, the note saying what it is in the story and never how the reference drew it; end the script with `<!-- cast only -->` where the casting covers every role."
 
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
     /// Bingo, never by a program that writes the answers.
@@ -464,7 +464,7 @@ public enum ClaudeCode {
 
     /// The part of `scripting` that holds for a thing at rest, which a cast member's assistant is told: no program, and what
     /// repeats or is worked out written in the file.
-    public static let stillScripting = "Never produce a scene or a cast member with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
+    public static let stillScripting = "Never produce a movie or a cast member with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
 
     /// The part of `scripting` on what repeats in time and what is drawn from data.
     static let scriptingInTime = "What repeats in time is a group on a `loop` clock, never the same acts written out again. Things that differ only by their data are one thing with `each` over that data, and the numbers are never typed into shapes."
@@ -475,7 +475,7 @@ public enum ClaudeCode {
 
     /// How a Claude Code run is told to change a file: with its file tools, never through the shell it has for
     /// `liven`. The API connection has no shell, so this is said only here; `shellEditors` makes it binding.
-    public static let editing = editing("the scene")
+    public static let editing = editing("the movie")
 
     /// `editing` for the file a conversation is about, `what` naming it: the scene, or the cast member.
     public static func editing(_ what: String) -> String {
@@ -486,23 +486,23 @@ public enum ClaudeCode {
     public static var bingo: String { "# Bingo\n\nWhat `liven bingo` prints:\n\n" + Bingo.listing.joined(separator: "\n") }
 
     /// How the AI is told to name what it makes, the same through either connection.
-    public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
+    public static let naming = "Give every shape and group you make an `id` that says what the thing is in the movie, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a movie you are editing may be left as it is unless the user asks."
 
     /// What both connections are told of the States section: the user can choose a state and arrange it on the Stage,
     /// and a prompt sent while one is chosen names it.
-    public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the Property Inspector's States section and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
+    public static let arrangingStates = "The user can choose one of the movie's `[state.*]` states in the Property Inspector's States section and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the movie as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
 
     /// How a script is broken down into shots: what a breakdown writes and the house rules for choosing each shot's
     /// kind and where it cuts. The format itself is in the reference; this is what to choose.
-    public static let breakingDown = "A breakdown holds a whole video in the scene file: `[breakdown]` and one `[shot.<name>]` a shot, in the script's order. Each shot has a `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on, never a time typed in; a shot with no spoken words gives a `length` instead. A shot's name is a short lowercase word, or a few joined by hyphens. Where a message carries the breakdown's `about`, that is this video's own line, and it comes before the house rules. The house rules for breaking a script down: \(shotRules.joined(separator: " "))"
+    public static let breakingDown = "A breakdown holds a whole video in the movie file: `[breakdown]` and one `[shot.<name>]` a shot, in the script's order. Each shot has a `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on, never a time typed in; a shot with no spoken words gives a `length` instead. A shot's name is a short lowercase word, or a few joined by hyphens. Where a message carries the breakdown's `about`, that is this video's own line, and it comes before the house rules. The house rules for breaking a script down: \(shotRules.joined(separator: " "))"
 
     /// The house rules of a breakdown, one sentence each.
     public static let shotRules = [
-        "A named thing, number or process gets a `scene`.",
+        "A named thing, number or process gets a `full` shot.",
         "Opinion, story and transitions stay on `camera`.",
         "A list or comparison talked through gets a `split`.",
         "A title or a name over the speaker gets an `overlay`.",
-        "A scene the speaker stays beside, still talking it through, gets a `pip`: the scene on the full frame and the speaker in a window at its `corner`.",
+        "A drawing the speaker stays beside, still talking it through, gets a `pip`: the drawing on the full frame and the speaker in a window at its `corner`.",
         "B-roll, a screen recording or anything filmed elsewhere gets `footage`, which Liven draws nothing for.",
         "On a vertical frame a `split` takes the `top` or `bottom` half; on a wide one, `left` or `right`.",
         "A lower third is an `overlay` with `scrim = { opacity = 0 }`, the name or title low in the frame and the speaker clear above it; it needs no kind of its own.",
@@ -512,7 +512,7 @@ public enum ClaudeCode {
     /// How a thing is drawn in a shot, with each connection's own words for how the shots are listed and how the
     /// camera's cards are seen, where it has a way to see them.
     public static func shotWorking(listing: String, cards: String?) -> String {
-        "In a breakdown every thing is drawn inside a shot's own table, as `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, never as a `[[shape]]` of the scene. A shot runs on its own time: 0 is its marker, where it starts, and `cut` is its end, so time a thing from 0 and nothing past `cut`. A `split` shot's things are placed in its half's own space, whose corner is the half's top left: half the frame's width for a `left` or `right` split, half its height for a `top` or `bottom` one. A `pip` shot's things are drawn on the full frame, kept clear of the speaker's window in its `corner`, whose height is its `inset` of the frame's. A name is bare inside its shot and `<shot>/<name>` from outside it. A `camera` shot draws nothing, and a `footage` shot holds nothing: its picture comes from elsewhere. To see the shots, \(listing)\(cards.map { "; to see a shot as it will sit with the speaker, \($0)" } ?? "")."
+        "In a breakdown every thing is drawn inside a shot's own table, as `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, never as a `[[shape]]` of the movie. A shot runs on its own time: 0 is its marker, where it starts, and `cut` is its end, so time a thing from 0 and nothing past `cut`. A `split` shot's things are placed in its half's own space, whose corner is the half's top left: half the frame's width for a `left` or `right` split, half its height for a `top` or `bottom` one. A `pip` shot's things are drawn on the full frame, kept clear of the speaker's window in its `corner`, whose height is its `inset` of the frame's. A name is bare inside its shot and `<shot>/<name>` from outside it. A `camera` shot draws nothing, and a `footage` shot holds nothing: its picture comes from elsewhere. To see the shots, \(listing)\(cards.map { "; to see a shot as it will sit with the speaker, \($0)" } ?? "")."
     }
 
     /// How the shots are listed and the cards seen where there is no command to run.
@@ -521,18 +521,18 @@ public enum ClaudeCode {
 
     /// How the AI is told of a scene's `refer`, the same through either connection: the files a series shares, the
     /// castings they give, `take`, and that a referred file is read and never changed.
-    public static let referring = "A scene's top-level `refer` names other scene files it shares with the rest of its series; they give it their size, rate, style, physics, templates, data, cells and `bingo` block below its own values. A `[template.<name>]` holding `cast-member` is a casting: a person or thing of the series. To put one a casting names on the Stage, write a `[[shape]]` with `like = \"<name>\"` and its own `at`, and a `with` of only what this scene changes, before casting anyone anew. To use a group or a shape a referred file draws, write a `[[shape]]` with `take = \"<name>\"` and its `at`. Never change a file the scene refers to, since other scenes read it too: to change what it gives, write the scene's own value over it in the scene."
+    public static let referring = "A movie's top-level `refer` names other movie files it shares with the rest of its series; they give it their size, rate, style, physics, templates, data, cells and `bingo` block below its own values. A `[template.<name>]` holding `cast-member` is a casting: a person or thing of the series. To put one a casting names on the Stage, write a `[[shape]]` with `like = \"<name>\"` and its own `at`, and a `with` of only what this movie changes, before casting anyone anew. To use a group or a shape a referred file draws, write a `[[shape]]` with `take = \"<name>\"` and its `at`. Never change a file the movie refers to, since other movies read it too: to change what it gives, write the movie's own value over it in the movie."
 
     /// How the AI is told to use the cast the prompt lists, the same through either connection: a member that fits is
     /// used, and one that no part of the cast has is made first as a cast member beside the scene, by the loop a cast member's own
     /// assistant works by, and only then used and animated, the two kept apart.
     public static func casting(_ manner: Manner?) -> String {
-        "Each message lists the cast: the cast members, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A cast member is put on the Stage as a sprite, a `[[shape]]` entry naming it in `cast-member`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of the External Cast stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of the External Cast's draws from the library as it is, and is taken for the scene to carry it. A member of the Built-In Cast is a cast member Liven carries: never take it or write a file for it, but use it by name in `cast-member` as it is, in any style, since it brings the colors it needs; give its sprite `label = true` to draw its name under it, which shows at 96 px and up. A cast member beside the scene of the same name is used in its place. " + olderWords + " " + makingMembers(manner)
+        "Each message lists the cast: the cast members, pictures and fonts the movie can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A cast member is put on the Stage as a sprite, a `[[shape]]` entry naming it in `cast-member`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of the External Cast stands in the library, not beside the movie: take it before you use it, and use it as the answer says; a font of the External Cast's draws from the library as it is, and is taken for the movie to carry it. A member of the Built-In Cast is a cast member Liven carries: never take it or write a file for it, but use it by name in `cast-member` as it is, in any style, since it brings the colors it needs; give its sprite `label = true` to draw its name under it, which shows at 96 px and up. A cast member beside the movie of the same name is used in its place. " + olderWords + " " + makingMembers(manner)
     }
 
     /// The words the app used before it spoke Director's, which a user may still type: each named beside the word
     /// the app says now, so the assistant reads either and answers in the new.
-    public static let olderWords = "The user may still say the app's older words: a use for a sprite, the canvas for the Stage, the timeline for the Score and a timeline row for a channel, a beat for a marker, the narration lane for the Sound channel, the inspector for the Property Inspector, and This Scene, Shared and Built In for the Internal, External and Built-In Cast. Each means the same thing; read either, and answer in the words the app says now."
+    public static let olderWords = "The user may still say the app's older words: a use for a sprite, the canvas for the Stage, the timeline for the Score and a timeline row for a channel, a beat for a marker, the narration lane for the Sound channel, the inspector for the Property Inspector, This Scene, Shared and Built In for the Internal, External and Built-In Cast, and a scene for a movie, the file the user works in. Each means the same thing; read either, and answer in the words the app says now."
 
     /// The older words a cast member's window can be spoken of in: its own, with nothing of a scene's.
     public static let olderMemberWords = "The user may still say the app's older words: the canvas for the Stage and the inspector for the Property Inspector. Each means the same thing; read either, and answer in the words the app says now."
@@ -542,8 +542,8 @@ public enum ClaudeCode {
         let drawn = twoGrounds(manner)
             ? "draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass"
             : "draw it standing alone on its manner's ground, look at it, and fix what fails until it passes"
-        let named = manner.map { "the \($0.name) manner" } ?? "the scene's manner"
-        return "When what the user asks for needs a member that the Internal, External and Built-In Cast do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the scene by name and animate it there. Keep the two apart: the member's file holds the member at rest, and the scene holds where it stands and how it moves."
+        let named = manner.map { "the \($0.name) manner" } ?? "the movie's manner"
+        return "When what the user asks for needs a member that the Internal, External and Built-In Cast do not have, make it first, as `props/<name>.toml` beside the movie, and never as shapes drawn in the movie: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the movie by name and animate it there. Keep the two apart: the member's file holds the member at rest, and the movie holds where it stands and how it moves."
     }
 
     /// How the AI is told to set type, the same through either connection: what `font`, `case` and a draw's `pen`
@@ -578,9 +578,9 @@ public enum ClaudeCode {
 
     /// The manner a scene draws in, and that a thing drawn in it follows its rules.
     static func drawingLead(_ manner: Manner?, own: Bool) -> String {
-        let lead = "Draw in the scene's manner, the look its style gives everything on screen. "
+        let lead = "Draw in the movie's manner, the look its style gives everything on screen. "
         guard let manner else { return lead }
-        return lead + (own ? "This scene is in \(manner.name), whose rules are given after the reference: follow them, "
+        return lead + (own ? "This movie is in \(manner.name), whose rules are given after the reference: follow them, "
             : "The cast falls back to \(manner.name), whose rules are given after the reference: a thing drawn in \(manner.name) follows them, ")
     }
 
@@ -596,11 +596,11 @@ public enum ClaudeCode {
         }
         var said: [String] = []
         if !kinds.isEmpty {
-            said.append("The app does not offer the \(kinds.count == 1 ? "kind" : "kinds") of shape \(list(kinds)), though the engine draws \(kinds.count == 1 ? "it" : "them"). Never use \(kinds.count == 1 ? "it" : "one") unless the scene already has one.")
+            said.append("The app does not offer the \(kinds.count == 1 ? "kind" : "kinds") of shape \(list(kinds)), though the engine draws \(kinds.count == 1 ? "it" : "them"). Never use \(kinds.count == 1 ? "it" : "one") unless the movie already has one.")
         }
         if !choreographies.isEmpty {
             let one = choreographies.count == 1
-            said.append("Nor does it offer the \(one ? "choreography" : "choreographies") \(list(choreographies)): never write `choreography` as \(one ? "it" : "one of them") unless the scene already does.")
+            said.append("Nor does it offer the \(one ? "choreography" : "choreographies") \(list(choreographies)): never write `choreography` as \(one ? "it" : "one of them") unless the movie already does.")
         }
         return said.isEmpty ? nil : said.joined(separator: " ")
     }
@@ -614,7 +614,7 @@ public enum ClaudeCode {
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String, fonts: String = "") -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the ones built in, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colors among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `neomod`. `\(checker.path) words \(scene.path)` prints the scene's narration as lines with their times, and `\(checker.path) words \(scene.path) --find \"<phrase>\"` each place a phrase is spoken, with its time and its line. `\(checker.path) breakdown \(scene.path)` prints a breakdown's shots, one line each with its kind, its span and its note. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a movie can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the movie first, then the library's, then the ones built in, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the movie is drawn in, its palette's colors among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `neomod`. `\(checker.path) words \(scene.path)` prints the movie's narration as lines with their times, and `\(checker.path) words \(scene.path) --find \"<phrase>\"` each place a phrase is spoken, with its time and its line. `\(checker.path) breakdown \(scene.path)` prints a breakdown's shots, one line each with its kind, its span and its note. Read the reference and these commands' output for what a movie or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames

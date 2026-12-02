@@ -168,7 +168,7 @@ public struct FolderExport {
                 case .stills(let size, _):
                     stills = (drawing as? Scene)?.schedule.stills ?? []
                     if stills.isEmpty {
-                        skipped.append(Note(file: file, why: "the scene has no stills"))
+                        skipped.append(Note(file: file, why: "the movie has no stills"))
                         continue
                     }
                     _ = try drawing.scale(for: size)
@@ -254,9 +254,9 @@ public struct FolderExport {
     /// size. A cast member of bare `[[shape]]` entries is a scene by this, which it also is. A `.data.json` is a scene's
     /// data, a `.words.json` its narration, and a `.json` that is an array is data.
     public static func notAScene(_ file: URL) -> String? {
-        if file.lastPathComponent.hasSuffix(".bind.json") { return "it is a scene's bindings" }
-        if file.lastPathComponent.lowercased().hasSuffix(".data.json") { return "it is a scene's data" }
-        if file.lastPathComponent.lowercased().hasSuffix(".words.json") { return "it is a scene's words" }
+        if file.lastPathComponent.hasSuffix(".bind.json") { return "it is a movie's bindings" }
+        if file.lastPathComponent.lowercased().hasSuffix(".data.json") { return "it is a movie's data" }
+        if file.lastPathComponent.lowercased().hasSuffix(".words.json") { return "it is a movie's words" }
         if file.pathExtension.lowercased() == "json", let bytes = FileManager.default.contents(atPath: file.path), (try? JSONSerialization.jsonObject(with: bytes)) is [Any] { return "it is data" }
         let values: [String: Any]
         do {
@@ -265,7 +265,7 @@ public struct FolderExport {
             return "it does not read: \(error is LivenError ? "\(error)" : error.localizedDescription)"
         }
         if values["params"] != nil { return "it is a cast member" }
-        if values["size"] == nil, values["shape"] == nil, values["choreography"] == nil, values["refer"] == nil { return "it is not a scene: it has no `size` and no shapes" }
+        if values["size"] == nil, values["shape"] == nil, values["choreography"] == nil, values["refer"] == nil { return "it is not a movie: it has no `size` and no shapes" }
         return nil
     }
 

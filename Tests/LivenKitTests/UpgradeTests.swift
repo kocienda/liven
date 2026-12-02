@@ -30,7 +30,7 @@ final class UpgradeTests: XCTestCase {
         ("[template.x]\nprop = \"phone\"\n", "[template.x]\ncast-member = \"phone\"\n", "template.x"),
         ("template.x.prop = \"phone\"\n", "template.x.cast-member = \"phone\"\n", "template.x"),
         ("[template]\nx = {prop = \"phone\", size = 90}\n", "[template]\nx = {cast-member = \"phone\", size = 90}\n", "template.x"),
-        ("[shot.a]\nkind = \"scene\"\n\n[[shot.a.shape]]\nprop = \"phone\"\n", "[shot.a]\nkind = \"scene\"\n\n[[shot.a.shape]]\ncast-member = \"phone\"\n", "shot.a.shape[0]"),
+        ("[shot.a]\nkind = \"full\"\n\n[[shot.a.shape]]\nprop = \"phone\"\n", "[shot.a]\nkind = \"full\"\n\n[[shot.a.shape]]\ncast-member = \"phone\"\n", "shot.a.shape[0]"),
         ("[[form.small.shape]]\nprop = \"phone\"\n", "[[form.small.shape]]\ncast-member = \"phone\"\n", "form.small.shape[0]"),
     ]
 
@@ -140,6 +140,83 @@ final class UpgradeTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), old, "reading writes nothing")
         try file.save()
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "[[shape]]\ncast-member = \"phone\"\n")
+    }
+
+    // MARK: Values
+
+    /// Each way a file may write an old value, with the same text in the new value and what the report says.
+    let valueForms: [(old: String, new: String, renamed: Upgrade.Report.Renamed)] = [
+        // A trailing note keeps its column, as every edit of `SceneFile` keeps it.
+        ("[shot.a]\nkind = \"scene\"   # whole frame\nnote = \"x\"\n", "[shot.a]\nkind = \"full\"    # whole frame\nnote = \"x\"\n",
+         .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"full\"")),
+        ("shot.a.kind = \"scene\"\n", "shot.a.kind = \"full\"\n", .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"full\"")),
+        ("[shot]\na = {kind = \"scene\", length = 2}\n", "[shot]\na = {kind = \"full\", length = 2}\n", .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"full\"")),
+        ("# A scene.\nchoreography = \"scene\"\nsize = [10, 10]\n", "# A scene.\nchoreography = \"movie\"\nsize = [10, 10]\n", .init(address: "", old: "choreography = \"scene\"", new: "choreography = \"movie\"")),
+    ]
+
+    func testEachFormOfAnOldValueIsRewrittenAndNothingElse() throws {
+        for form in valueForms {
+            let made = try upgraded(form.old)
+            XCTAssertEqual(made.text, form.new, form.old)
+            XCTAssertEqual(made.report, Upgrade.Report(renamed: [form.renamed]), form.old)
+            let written = try SceneFile(text: form.old)
+            XCTAssertEqual(try Upgrade.values(written.values) as NSDictionary, try SceneFile(text: form.new).values as NSDictionary, form.old)
+            XCTAssertEqual(try Upgrade.report(written.values), made.report)
+        }
+    }
+
+    func testAKeyAndAValueInOneFileAreBothUpgraded() throws {
+        let old = "choreography = \"scene\"\n\n[shot.b]\nkind = \"scene\"\n\n[shot.a]\nkind = \"split\"\n\n[[shot.b.shape]]\nprop = \"phone\"\n"
+        let made = try upgraded(old)
+        XCTAssertEqual(made.text, "choreography = \"movie\"\n\n[shot.b]\nkind = \"full\"\n\n[shot.a]\nkind = \"split\"\n\n[[shot.b.shape]]\ncast-member = \"phone\"\n")
+        XCTAssertEqual(made.report.renamed.map(\.address), ["shot.b.shape[0]", "shot.b", ""])
+    }
+
+    /// A value is renamed only in the tables its row names: the same word under the same key anywhere else is the
+    /// file's own, and stays.
+    func testTheSameValueElsewhereIsLeftAlone() throws {
+        let text = """
+        choreography = "pile"
+
+        [params]
+        kind = "scene"
+
+        [[data.team]]
+        kind = "scene"
+        choreography = "scene"
+
+        [[shape]]
+        cast-member = "phone"
+        with.kind = "scene"
+
+        [group.g]
+        choreography = "scene"
+
+        [shot.a]
+        kind = "overlay"
+        note = "scene"
+        """
+        let made = try upgraded(text)
+        XCTAssertEqual(made.text, text)
+        XCTAssertTrue(made.report.isEmpty)
+    }
+
+    /// A value has one spelling in one place: one address written twice, a dotted key and a header, is refused by
+    /// the reader before the step sees it, so there is no mix of an old value and a new one to refuse.
+    func testOneAddressCannotHoldTheOldValueAndTheNew() throws {
+        XCTAssertThrowsError(try SceneFile(text: "shot.x.kind = \"scene\"\n\n[shot.x]\nkind = \"full\"\n"))
+        XCTAssertThrowsError(try SceneFile(text: "[shot.x]\nkind = \"scene\"\nkind = \"full\"\n"))
+    }
+
+    func testTheCommandSaysTheValuesItRewrites() throws {
+        let url = scratch.appendingPathComponent("talk.liven")
+        let old = "choreography = \"scene\"\n\n[shot.a]\nkind = \"scene\"\n\n[shot.b]\nkind = \"scene\"\n"
+        try old.write(to: url, atomically: true, encoding: .utf8)
+        let dry = Upgrade.run([url.path], dryRun: true)
+        XCTAssertEqual(dry.lines, ["\(url.path): would rename kind = \"scene\" → kind = \"full\" ×2, choreography = \"scene\" → choreography = \"movie\" ×1"])
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), old)
+        XCTAssertEqual(Upgrade.run([url.path]).summary, "1 files upgraded, 0 refused, 0 already current")
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "choreography = \"movie\"\n\n[shot.a]\nkind = \"full\"\n\n[shot.b]\nkind = \"full\"\n")
     }
 
     // MARK: Through the engine's reads

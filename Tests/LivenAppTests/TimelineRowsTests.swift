@@ -227,7 +227,7 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(top.map { $0.shot?.number }, [1, 2, 3, 4, 5, 6])
         XCTAssertEqual(top.map { $0.shot?.kind }, [.scene, .camera, .split, .overlay, .camera, .scene])
         XCTAssertEqual(top.map(\.shown), ["1 open", "2 hello", "3 numbers", "4 quiet", "5 back", "6 close"])
-        XCTAssertEqual(top.map(\.caption), ["scene", "camera", "split", "overlay", "camera", "scene"])
+        XCTAssertEqual(top.map(\.caption), ["full", "camera", "split", "overlay", "camera", "full"])
         // Each stands for its shot's whole stretch.
         XCTAssertEqual(top.map(\.arrives), breakdown.shots.map(\.start))
         XCTAssertEqual(top.map(\.leaves), breakdown.shots.map(\.end))

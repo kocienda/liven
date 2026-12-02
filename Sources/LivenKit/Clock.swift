@@ -202,8 +202,8 @@ struct Clock {
 
     /// Why a local time on this clock has no one outer time, in the words of a reader's refusal; nil where it has.
     var unmappable: String? {
-        if formula != nil { return "runs on a clock given by a formula, whose times do not map back to the scene's" }
-        if speed == 0 { return "runs on a clock that stands still, whose times do not map back to the scene's" }
+        if formula != nil { return "runs on a clock given by a formula, whose times do not map back to the movie's" }
+        if speed == 0 { return "runs on a clock that stands still, whose times do not map back to the movie's" }
         return nil
     }
 
@@ -285,7 +285,7 @@ struct Clock {
             for (n, a) in things.enumerated() where a.underClock {
                 guard let use = a.moves.lazy.compactMap(\.state).first, let g = nearest(a.parent) else { continue }
                 let label = n < labels.count ? labels[n] : a.name
-                throw LivenError("the `go` to `\(use.state)` changes `\(label)`, which runs on `\(groups[g].clock!.path)`'s clock: a state's change is on the scene's time; give the thing its own acts")
+                throw LivenError("the `go` to `\(use.state)` changes `\(label)`, which runs on `\(groups[g].clock!.path)`'s clock: a state's change is on the movie's time; give the thing its own acts")
             }
         }
         // A bake runs one way, from one handover: only a forward `once` maps the local motion onto the scene's line.
@@ -301,7 +301,7 @@ struct Clock {
                     steps += 1
                 }
                 if a.pace != 1, !(a.physics?.step.isEmpty ?? true), let g = nearest(a.parent) {
-                    throw LivenError("`\(label)`'s `physics.step` works in the scene's seconds, so it cannot run under `\(groups[g].clock!.path)`'s clock at speed \(CastMembers.written(a.pace))")
+                    throw LivenError("`\(label)`'s `physics.step` works in the movie's seconds, so it cannot run under `\(groups[g].clock!.path)`'s clock at speed \(CastMembers.written(a.pace))")
                 }
             }
         }
@@ -463,7 +463,7 @@ extension Scene {
     func readerTimeRefusal(of target: Actor, inParent reader: Int?) -> String {
         let (up, _) = unsharedClocks(of: target, inParent: reader)
         for i in up { if let why = groups[i].clock!.unmappable { return why } }
-        return "runs on a clock whose times do not map back to the scene's"
+        return "runs on a clock whose times do not map back to the movie's"
     }
 
     /// Each formula clock worked out at every frame time of the scene, strictly: drawing never throws, so one that

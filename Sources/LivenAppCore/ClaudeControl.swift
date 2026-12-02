@@ -54,12 +54,12 @@ public enum PermissionAnswer: Equatable, Sendable {
 }
 
 /// How a request is put to the user: as an ask on its tool call in the reply, the call in full and three answers,
-/// Allow, Deny and Always Allow for This Scene, the last only where the call has an exact rule to keep.
+/// Allow, Deny and Always Allow for This Movie, the last only where the call has an exact rule to keep.
 public enum PermissionAsking {
     public static let word = "needs your approval"
     public static let allow = ToolChoice(id: "allow", title: "Allow", role: .default)
     public static let deny = ToolChoice(id: "deny", title: "Deny", role: .cancel)
-    public static let always = ToolChoice(id: "always", title: "Always Allow for This Scene")
+    public static let always = ToolChoice(id: "always", title: "Always Allow for This Movie")
 
     /// The tools whose rule names a file, by the input key naming it.
     static let fileTools = ["Read", "Edit", "Write", "MultiEdit", "NotebookEdit"]

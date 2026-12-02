@@ -25,7 +25,7 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(text.hasPrefix("You are working in shot `numbers` (`split`), from \(NarrationWords.time(numbers.start)) to \(NarrationWords.time(numbers.end)) of the video: \(numbers.note ?? "")"))
         XCTAssertTrue(text.contains("\(numbers.note ?? ""). \"This shot\" in the request means it"), "the note is closed before the next sentence")
         XCTAssertTrue(text.contains("The words spoken in it: \"\(spoken)\""))
-        XCTAssertTrue(text.contains("The scene is a breakdown, shot to camera, of 6 shots:"))
+        XCTAssertTrue(text.contains("The movie is a breakdown, shot to camera, of 6 shots:"))
         for shot in breakdown.shots {
             XCTAssertTrue(text.contains("\n\(shot.number). `\(shot.name)` (\(shot.kind.rawValue)): \(shot.note ?? "")"), shot.name)
         }
@@ -38,7 +38,7 @@ final class PromptContextTests: XCTestCase {
         for chosen in [nil, "gone"] as [String?] {
             let plain = ShotList(breakdown, chosen: chosen, narration: words)
             XCTAssertNil(plain.chosen)
-            XCTAssertTrue(plain.text.hasPrefix("The scene is a breakdown, shot to camera, of 6 shots:\n1. `open` (scene)"))
+            XCTAssertTrue(plain.text.hasPrefix("The movie is a breakdown, shot to camera, of 6 shots:\n1. `open` (full)"))
             XCTAssertFalse(plain.text.contains("You are working in"))
         }
         // The shots follow the narration's lines, and a scene with no shots says what it always did.
@@ -75,7 +75,7 @@ final class PromptContextTests: XCTestCase {
 
     func testTheContextSaysWhereThePictureIs() {
         let context = PromptContext(time: 1)
-        XCTAssertEqual(context.lines(picture: .attached).last, "The image is the Stage at the playhead, drawn as the scene stands now.")
+        XCTAssertEqual(context.lines(picture: .attached).last, "The image is the Stage at the playhead, drawn as the movie stands now.")
         let file = URL(fileURLWithPath: "/tmp/Liven/abc/canvas-1.png")
         XCTAssertTrue(context.lines(picture: .file(file)).last!.contains("`/tmp/Liven/abc/canvas-1.png`. Read it"))
     }
@@ -88,7 +88,7 @@ final class PromptContextTests: XCTestCase {
         XCTAssertFalse(lines.contains { $0.hasPrefix("The playhead") }, "\(lines)")
         XCTAssertTrue(lines[0].hasPrefix("The Stage shows the state `focus`, chosen in the States section"), lines[0])
         XCTAssertTrue(lines[0].contains("goes in `[state.focus]`"), lines[0])
-        XCTAssertEqual(lines.last, "The image is the Stage showing the state `focus`, drawn as the scene stands now.")
+        XCTAssertEqual(lines.last, "The image is the Stage showing the state `focus`, drawn as the movie stands now.")
         let file = URL(fileURLWithPath: "/tmp/Liven/abc/canvas-1.png")
         XCTAssertTrue(context.lines(picture: .file(file)).last!.hasPrefix("A picture of the Stage showing the state `focus`"))
         let rest = PromptContext(time: 0, selection: ["shape[0]"])
@@ -135,7 +135,7 @@ final class PromptContextTests: XCTestCase {
         let cast = CastList.read(scene: scene, library: library)
         let text = try XCTUnwrap(cast.text)
         XCTAssertTrue(text.hasPrefix("""
-            The cast, the cast members, pictures and fonts this scene can use by name. The Internal Cast's stand beside the scene file; the External Cast's are the library's, which every scene sees; the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take:
+            The cast, the cast members, pictures and fonts this movie can use by name. The Internal Cast's stand beside the movie file; the External Cast's are the library's, which every movie sees; the Built-In Cast's are the cast members Liven carries, which a movie uses by name with nothing to take:
             - `phone`: cast member, Internal Cast; params lit = 0, water = blue; an original iPhone
             - `logo`: picture, Internal Cast; path `pictures/logo.png`; the company mark
             - `dot`: cast member, External Cast
@@ -170,7 +170,7 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(text.contains("imitate its shape; never place it in this cast member"))
         XCTAssertTrue(text.contains("- `cat`: cast member, Built-In Cast"))
         XCTAssertFalse(text.contains("can use by name"))
-        XCTAssertTrue(CastList.read(scene: nil, library: nil).text?.hasPrefix("The cast, the cast members, pictures and fonts this scene can use by name.") == true)
+        XCTAssertTrue(CastList.read(scene: nil, library: nil).text?.hasPrefix("The cast, the cast members, pictures and fonts this movie can use by name.") == true)
         let lines = PromptContext(time: 0, cast: cast, narration: NarrationList.read(scene: nil)).lines()
         XCTAssertFalse(lines.contains { $0.contains("narration") })
         // What goes with it never calls the cast member a scene, and names no playhead for a member at rest.
@@ -183,7 +183,7 @@ final class PromptContextTests: XCTestCase {
         // A cast member with acts of its own is still told where its playhead stands.
         XCTAssertEqual(PromptContext(time: 0.5, cast: cast).lines().first, "The playhead is at 0.5 s.")
         // A scene's is as it was.
-        XCTAssertEqual(PromptContext(time: 0).lines(picture: .attached), ["The playhead is at 0 s.", "Nothing is selected on the Stage.", "The image is the Stage at the playhead, drawn as the scene stands now."])
+        XCTAssertEqual(PromptContext(time: 0).lines(picture: .attached), ["The playhead is at 0 s.", "Nothing is selected on the Stage.", "The image is the Stage at the playhead, drawn as the movie stands now."])
     }
 
     func testSharedPastTheLimitGoesAsNamesAndKindsAlone() {
@@ -214,10 +214,10 @@ final class PromptContextTests: XCTestCase {
             // One sentence through both: a member no part of the cast has is made first as a cast member beside the scene,
             // drawn alone on its manner's one ground, and only then used and animated, never drawn as shapes in the scene.
             XCTAssertTrue(said.contains(ClaudeCode.casting(manner)), said)
-            XCTAssertTrue(said.contains("make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene"))
+            XCTAssertTrue(said.contains("make it first, as `props/<name>.toml` beside the movie, and never as shapes drawn in the movie"))
             XCTAssertTrue(said.contains("draw it standing alone on its manner's ground, look at it"))
-            XCTAssertTrue(said.contains("Only then use it in the scene by name and animate it there."))
-            XCTAssertFalse(said.contains("drawn as shapes in the scene."))
+            XCTAssertTrue(said.contains("Only then use it in the movie by name and animate it there."))
+            XCTAssertFalse(said.contains("drawn as shapes in the movie."))
             XCTAssertTrue(said.contains("naming it in `cast-member`"), said)
             XCTAssertTrue(said.contains("a `picture` shape whose `path` names its file"), said)
             XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
@@ -262,7 +262,7 @@ final class PromptContextTests: XCTestCase {
         let source = try XCTUnwrap(content[0]["source"] as? [String: String])
         XCTAssertEqual(source, ["type": "base64", "media_type": "image/png", "data": frame.base64EncodedString()])
         let text = try XCTUnwrap(content[1]["text"] as? String)
-        XCTAssertTrue(text.hasPrefix("The scene file is `/s/hello.toml`."))
+        XCTAssertTrue(text.hasPrefix("The movie file is `/s/hello.toml`."))
         XCTAssertTrue(text.hasSuffix(context.text(before: "make this one blue", picture: .attached)))
 
         let bare = AnthropicAPI.userTurn(prompt: "hi", scene: URL(fileURLWithPath: "/s/hello.toml"), text: "")
@@ -378,7 +378,7 @@ final class PromptContextTests: XCTestCase {
     func testTheNarrationGoesAsItsLinesWithTheirTimes() throws {
         let heard = NarrationList(spoken, name: "card.words.json")
         XCTAssertEqual(heard.text, """
-            The scene's narration, the words spoken over it, as `liven words` prints it, each line with the time it starts. A phrase the request quotes means these words, where they are spoken.
+            The movie's narration, the words spoken over it, as `liven words` prints it, each line with the time it starts. A phrase the request quotes means these words, where they are spoken.
             Its times are heard in a take.
             card.words.json: 10 words in 3 lines, to 4.00 s
                0.00 s  A chart appears.
@@ -454,7 +454,7 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(narration.words.estimated)
         XCTAssertEqual(narration.text?.components(separatedBy: "\n")[2],
                        narration.words.listing(name: "narration.words.json")[0], "the header is the one `liven words` prints")
-        XCTAssertNil(NarrationList.read(scene: examples.appendingPathComponent("hello.toml")), "a scene with no words file has no narration")
+        XCTAssertNil(NarrationList.read(scene: examples.appendingPathComponent("hello.toml")), "a movie with no words file has no narration")
         XCTAssertNil(NarrationList.read(scene: nil))
     }
 

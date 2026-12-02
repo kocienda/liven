@@ -308,7 +308,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// until something is saved there. Choosing it opens every scene again with its styles.
     @objc func chooseLibraryFolder(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.message = "Choose the library folder: its `styles`, its `props` (the External Cast) and its `templates` are what every scene can use."
+        panel.message = "Choose the library folder: its `styles`, its `props` (the External Cast) and its `templates` are what every movie can use."
         panel.prompt = "Choose"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -458,7 +458,7 @@ enum MainMenu {
         m.addItem(item("Choose Bindings…", #selector(Document.chooseBindings(_:))))
         m.addItem(item("Remove Bindings", #selector(Document.removeBindings(_:))))
         m.addItem(.separator())
-        m.addItem(item("Export Movie…", #selector(DocumentWindowController.exportMovie(_:)), "e"))
+        m.addItem(item("Export Video…", #selector(DocumentWindowController.exportMovie(_:)), "e"))
         m.addItem(item("Export Frames…", #selector(DocumentWindowController.exportFrames(_:)), "e", [.command, .shift]))
         m.addItem(item("Export Frame…", #selector(DocumentWindowController.exportFrame(_:)), "e", [.command, .option]))
         m.addItem(item("Export Stills…", #selector(DocumentWindowController.exportStills(_:))))
@@ -668,7 +668,7 @@ enum MainMenu {
 
     /// Edit ▸ Find: the find bar's seven commands on Tug's chords, answered by the Script or the prompt, whichever has
     /// the keys, and by the bar while its fields do; disabled elsewhere, so the Stage's keys are as they were. ⌘E is
-    /// also File's Export Movie: an editor with the keys takes it first, as Use Selection for Find, and everywhere
+    /// also File's Export Video: an editor with the keys takes it first, as Use Selection for Find, and everywhere
     /// else it exports.
     static func findMenu() -> NSMenu {
         let m = NSMenu(title: "Find")

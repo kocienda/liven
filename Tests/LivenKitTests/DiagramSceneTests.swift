@@ -37,7 +37,7 @@ final class DiagramSceneTests: XCTestCase {
             XCTAssertFalse(parts.isEmpty)
             for n in parts { XCTAssertNil(s.actors[n].address) }
             let marker = try XCTUnwrap(s.actors.firstIndex { $0.address == SceneFile.Address([.key("shape"), .index(0)]) })
-            XCTAssertTrue(parts.allSatisfy { $0 < marker }, "a diagram draws beneath the scene's own shapes")
+            XCTAssertTrue(parts.allSatisfy { $0 < marker }, "a diagram draws beneath the movie's own shapes")
             XCTAssertEqual(s.diagrams.first?.parts, parts.count)
             XCTAssertTrue(s.summary.contains { $0.hasPrefix("  diagram stack (layers, \(parts.count) parts)") }, "\(s.summary)")
             XCTAssertFalse(s.summary.contains { $0.contains("stack/layer-") })
@@ -119,7 +119,7 @@ final class DiagramSceneTests: XCTestCase {
     }
 
     func testADiagramABreakdownCannotHoldIsRefused() throws {
-        let outside = try fixture().replacingOccurrences(of: "size = [1080, 1920]\n", with: "size = [1080, 1920]\n\n[breakdown]\nshoot = \"camera\"\n\n[shot.intro]\nkind = \"scene\"\nlength = 3\n")
+        let outside = try fixture().replacingOccurrences(of: "size = [1080, 1920]\n", with: "size = [1080, 1920]\n\n[breakdown]\nshoot = \"camera\"\n\n[shot.intro]\nkind = \"full\"\nlength = 3\n")
         XCTAssertTrue(refusal(outside).contains("`[[shot.<name>.diagram]]`"), refusal(outside))
         XCTAssertTrue(refusal(try shotFixture(kind: "camera")).contains("which Liven draws nothing for"))
         let on = refusal(try shotFixture(entry: "on = \"somewhere\"\n"))
@@ -149,7 +149,7 @@ final class DiagramSceneTests: XCTestCase {
 
     func testASlipIsNotedAndTheSceneStillLoads() throws {
         let colour = try scene(try fixture(entry: "colour = \"red\"\n"))
-        XCTAssertTrue(colour.summary.contains("note: diagrams drawn with something left out, cut or over their budget (the scene draws as it is):"))
+        XCTAssertTrue(colour.summary.contains("note: diagrams drawn with something left out, cut or over their budget (the movie draws as it is):"))
         XCTAssertTrue(colour.summary.contains { $0.contains("`diagram[0].colour`") }, "\(colour.summary)")
 
         let extra = (1...2).map { _ in "\n[[diagram.layers]]\nname = \"more\"\ncells = [{ name = \"c\" }]\n" }.joined()

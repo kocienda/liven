@@ -54,7 +54,7 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let scroll = NSScrollView()
     private let table = NSTableView()
     private let summary = NSTextField(labelWithString: "")
-    private let empty = NSTextField(wrappingLabelWithString: "This scene has no breakdown. A breakdown holds a whole video as shots, proposed from its script.")
+    private let empty = NSTextField(wrappingLabelWithString: "This movie has no breakdown. A breakdown holds a whole video as shots, proposed from its script.")
     private let make = NSButton(title: BreakdownForScript.title, target: nil, action: nil)
     private let again = NSButton(title: BreakdownForScript.title, target: nil, action: nil)
     private let footRule = NSBox()

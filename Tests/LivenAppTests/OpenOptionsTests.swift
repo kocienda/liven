@@ -106,7 +106,7 @@ final class OpenOptionsTests: XCTestCase {
         try Data("size = [100, 100]\nend = 1\n[style]\nname = \"chalk\"\n[[shape]]\nkind = \"rect\"\nat = [50, 50]\nsize = [10, 10]\n".utf8).write(to: scene)
         let none = try SceneLoad.open(scene, with: OpenOptions()).get().drawing.env.style
         XCTAssertEqual(none.name, Style.fallbackLook)
-        XCTAssertEqual(none.missingNote, "note: no style `chalk` was found (no styles folder given); the scene is drawn in `\(Style.fallbackLook)` until it is (the scene draws as it is)")
+        XCTAssertEqual(none.missingNote, "note: no style `chalk` was found (no styles folder given); the movie is drawn in `\(Style.fallbackLook)` until it is (the movie draws as it is)")
         let missing = try SceneLoad.open(scene, with: OpenOptions(styles: try stylesFolder())).get().drawing.env.style
         XCTAssertEqual(missing.name, Style.fallbackLook)
         XCTAssertTrue(try XCTUnwrap(missing.missingNote).hasPrefix("note: no style `chalk` was found (looked for"), missing.missingNote ?? "")

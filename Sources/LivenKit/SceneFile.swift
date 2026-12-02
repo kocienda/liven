@@ -256,12 +256,12 @@ extension SceneFile {
         case let t as KeyValuePairs<String, Any>: return try writeTable(t.map { ($0.key, $0.value) })
         case let t as [String: Any]: return try writeTable(t.keys.sorted().map { ($0, t[$0]!) })
         case let a as [Any]: return "[" + (try a.map(write)).joined(separator: ", ") + "]"
-        default: throw LivenError("a \(type(of: v)) cannot be written in a scene file")
+        default: throw LivenError("a \(type(of: v)) cannot be written in a movie file")
         }
     }
 
     static func write(number x: Double) throws -> String {
-        guard x.isFinite else { throw LivenError("\(x) cannot be written in a scene file") }
+        guard x.isFinite else { throw LivenError("\(x) cannot be written in a movie file") }
         if x == x.rounded(), abs(x) < 1e15 { return String(Int(x)) }
         return "\(x)"
     }
@@ -795,7 +795,7 @@ extension SceneFile {
                 table = keys
                 if under(keys) { headers.append(i) }
             case .pair(let keys, _, _):
-                // A key line of a table above it that reaches into it: `shot.open.kind = "scene"`.
+                // A key line of a table above it that reaches into it: `shot.open.kind = "full"`.
                 if table.count < path.count, under(table + keys) {
                     throw refuse(address, "is written by dotted keys: edit it in the text")
                 }
@@ -997,7 +997,7 @@ extension SceneFile {
     /// the bytes this file read there or last wrote there; a file that holds anything else — or a file at a place
     /// this one never read — throws `ChangedOnDisk` with what is there, and nothing is written.
     public mutating func save(to url: URL? = nil) throws {
-        guard let target = url ?? self.url else { throw LivenError("no file to save to: the scene was read from text") }
+        guard let target = url ?? self.url else { throw LivenError("no file to save to: the movie was read from text") }
         let now = try? Data(contentsOf: target)
         let mine = self.url?.standardizedFileURL == target.standardizedFileURL ? known : nil
         guard now == mine else {

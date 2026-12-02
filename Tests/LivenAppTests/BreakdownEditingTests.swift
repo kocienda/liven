@@ -59,7 +59,7 @@ final class BreakdownEditingTests: XCTestCase {
 
     func testAKindChangeTakesOutWhatTheNewKindMayNotSay() throws {
         let (changed, after, _) = try made(try BreakdownEditing.setKind(.scene, of: "numbers", in: try file).get())
-        XCTAssertEqual(shot("numbers", in: changed)["kind"] as? String, "scene")
+        XCTAssertEqual(shot("numbers", in: changed)["kind"] as? String, "full")
         XCTAssertNil(shot("numbers", in: changed)["side"])
         XCTAssertEqual(after.shots[2].kind, .scene)
         XCTAssertNil(after.shots[2].side)
@@ -295,7 +295,7 @@ final class BreakdownEditingTests: XCTestCase {
         try write("size = [1080, 1920]\nfps = 30\n\n[breakdown]\nshoot = \"voice-over\"\n")
         let (silent, _) = try BreakdownEditing.add(after: nil, hasWords: false, in: try file).get()
         let (bare, alone, _) = try made(silent)
-        XCTAssertEqual(shot("shot1", in: bare)["kind"] as? String, "scene")
+        XCTAssertEqual(shot("shot1", in: bare)["kind"] as? String, "full")
         XCTAssertEqual(shot("shot1", in: bare)["length"] as? Int, 3)
         XCTAssertEqual(alone.shots.map(\.length), [3])
 
@@ -377,7 +377,7 @@ final class BreakdownEditingTests: XCTestCase {
                        "No word of `numbers` starts at or after the playhead")
         XCTAssertEqual(message(BreakdownEditing.word(at: 1, in: before.shots[0], lane: lane)), "No word of `open` starts at or after the playhead")
         XCTAssertEqual(message(BreakdownEditing.word(at: 1, in: numbers, lane: nil)),
-                       "A shot is split at a word of the Sound channel, and this scene has no words yet")
+                       "A shot is split at a word of the Sound channel, and this movie has no words yet")
     }
 
     // MARK: moving

@@ -276,7 +276,7 @@ final class CastMemberSavingTests: XCTestCase {
         let file = try SceneFile(contentsOf: scene)
         let drawn = try XCTUnwrap(try loadDrawing(text: file.text, at: scene, lenient: true) as? Scene)
         XCTAssertThrowsError(try CastMemberSaving(named: "x", of: ["shape[0]"], in: file, drawn: drawn)) {
-            XCTAssertEqual("\($0)", "`shape[0]` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a cast member.")
+            XCTAssertEqual("\($0)", "`shape[0]` has a `tuck`, which goes to a cell of the movie's picture and cannot be in a cast member.")
         }
     }
 

@@ -7,11 +7,12 @@ import Foundation
 /// `liven breakdown`, `liven check`, the app and the export. A scene with no `[shot]` table has none, and never
 /// enters any of this.
 public struct Breakdown: Equatable, Sendable {
-    /// How the video is shot: mostly to camera, or as a voice-over, where every shot is a scene.
+    /// How the video is shot: mostly to camera, or as a voice-over, where every shot is full.
     public enum Shoot: String, Sendable { case camera, voiceOver = "voice-over" }
-    /// What a shot is: the speaker to camera, a full-frame scene, half of each, an overlay over the speaker, a
-    /// full-frame scene with the speaker in a small window (`pip`), or film from elsewhere that Liven does not draw.
-    public enum Kind: String, Sendable, CaseIterable { case camera, scene, split, overlay, pip, footage }
+    /// What a shot is: the speaker to camera, a full-frame drawing (`full`, the case `scene`), half of each, an
+    /// overlay over the speaker, a full-frame drawing with the speaker in a small window (`pip`), or film from
+    /// elsewhere that Liven does not draw.
+    public enum Kind: String, Sendable, CaseIterable { case camera, scene = "full", split, overlay, pip, footage }
     /// The half of the frame a split's scene takes: of the width for `left` and `right`, of the height for `top`
     /// and `bottom`.
     public enum Side: String, Sendable { case left, right, top, bottom }
@@ -209,8 +210,8 @@ public struct Breakdown: Equatable, Sendable {
         if values["clear"] != nil {
             throw LivenError("`clear` is not in a breakdown: the ground is drawn shot by shot, so there is no one ground to clear")
         }
-        if let c = try file.string("choreography"), c != "scene" {
-            throw LivenError("`choreography` is \"\(c)\", but a breakdown is a scene: leave `choreography` out")
+        if let c = try file.string("choreography"), c != "movie" {
+            throw LivenError("`choreography` is \"\(c)\", but a breakdown is a movie: leave `choreography` out")
         }
         let beats = (values["beats"] as? [String: Any]) ?? [:]
         if beats["cut"] != nil {
@@ -229,10 +230,10 @@ public struct Breakdown: Equatable, Sendable {
             let kind: Kind
             switch (try choice(s, "kind", Kind.self), shoot) {
             case (nil, .camera):
-                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"scene\", \"split\", \"overlay\", \"pip\" or \"footage\"")
+                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"full\", \"split\", \"overlay\", \"pip\" or \"footage\"")
             case (nil, .voiceOver): kind = .scene
             case (let k?, .voiceOver) where k != .scene && k != .footage:
-                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `breakdown.shoot = \"voice-over\"` every shot is a scene or footage: there is no camera")
+                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `breakdown.shoot = \"voice-over\"` every shot is full or footage: there is no camera")
             case (let k?, _): kind = k
             }
             let note = try s.string("note")
@@ -304,7 +305,7 @@ public struct Breakdown: Equatable, Sendable {
             let cue = Table(all.filter { ["cue", "on", "edge", "nth"].contains($0.key) }, path: "shot.\(s.name)")
             do {
                 guard let narration else {
-                    throw LivenError("\(cue.here("cue")) quotes the narration, but the scene has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
+                    throw LivenError("\(cue.here("cue")) quotes the narration, but the movie has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
                 }
                 take[i] = try Cues.time(of: cue, in: narration)
             } catch where lenient {
@@ -445,7 +446,7 @@ public struct Breakdown: Equatable, Sendable {
                 return d
             }
             if groups[shot.name] != nil {
-                throw LivenError("`shot.\(shot.name)` makes a group of its name, which the scene already has")
+                throw LivenError("`shot.\(shot.name)` makes a group of its name, which the movie already has")
             }
             for name in ownGroups.keys.sorted() {
                 guard let g = ownGroups[name] as? [String: Any] else {
@@ -629,7 +630,7 @@ public struct Breakdown: Equatable, Sendable {
             throw LivenError("`shot.cut` is not a shot's name: inside a shot, `cut` is the shot's end")
         }
         if name == "script" {
-            throw LivenError("`shot.script` is not a shot's name: `#script` in a prompt names the scene's script")
+            throw LivenError("`shot.script` is not a shot's name: `#script` in a prompt names the movie's script")
         }
         if beats[name] != nil {
             throw LivenError("`shot.\(name)` and `beats.\(name)` are both markers of one name: a shot's start is a marker of its name, so rename one")
@@ -772,8 +773,8 @@ extension Breakdown.Window: CaseIterableName { static var names: [String] { ["re
 extension Breakdown.Kind {
     /// Whether Liven draws the shot's things: false for `camera` and `footage`, which hold none.
     public var drawn: Bool { self != .camera && self != .footage }
-    /// The kind with its article, as a refusal says it: "a scene", "an overlay".
-    var named: String { (self == .overlay ? "an " : "a ") + rawValue }
+    /// The kind with its article, as a refusal says it: "a full shot", "an overlay".
+    var named: String { self == .scene ? "a full shot" : (self == .overlay ? "an " : "a ") + rawValue }
 }
 
 extension SceneFile.Address: @unchecked Sendable {}

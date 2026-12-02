@@ -577,10 +577,10 @@ public extension Cast {
         }
         guard differing.isEmpty else {
             let names = differing.map { "`\(shown($0))`" }.joined(separator: ", ")
-            throw LivenError("`\(name)` was not taken: it would replace \(names) beside the scene, which \(differing.count == 1 ? "differs" : "differ") from the External Cast's; nothing was written")
+            throw LivenError("`\(name)` was not taken: it would replace \(names) beside the movie, which \(differing.count == 1 ? "differs" : "differ") from the External Cast's; nothing was written")
         }
         try CastMemberCopy.write(files)
-        var answer = "Took the \(shared.kind.word) `\(name)` from the External Cast: " + files.map { "`\(shown($0.to))`" }.joined(separator: ", ") + " beside the scene."
+        var answer = "Took the \(shared.kind.word) `\(name)` from the External Cast: " + files.map { "`\(shown($0.to))`" }.joined(separator: ", ") + " beside the movie."
         if !left.isEmpty { answer += " Not carried: " + left.joined(separator: "; ") + "." }
         return answer + " " + use(member)
     }

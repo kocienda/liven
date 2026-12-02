@@ -50,8 +50,8 @@ final class StoryboardGridTests: XCTestCase {
         let storyboard = try XCTUnwrap(drawing.storyboard)
         let boards = StoryboardListing.boards(of: storyboard, breakdown: breakdown)
         XCTAssertEqual(boards.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(boards.map(\.head), ["1  scene  open", "2  camera  hello", "3  split  numbers",
-                                            "4  overlay  quiet", "5  camera  back", "6  scene  close"])
+        XCTAssertEqual(boards.map(\.head), ["1  full  open", "2  camera  hello", "3  split  numbers",
+                                            "4  overlay  quiet", "5  camera  back", "6  full  close"])
         // The stage is the Breakdown tab's: a camera shot on estimated words is proposed, a drawn one drawn.
         XCTAssertEqual(boards.map(\.stage), BreakdownList.rows(of: breakdown).map(\.stage))
         XCTAssertEqual(boards.map(\.stage), [.drawn, .proposed, .drawn, .drawn, .proposed, .drawn])

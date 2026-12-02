@@ -28,7 +28,7 @@ import UniformTypeIdentifiers
     /// The section's panes for `doc`. `why` is the reason its controls write nothing, or nil; `edit` makes and saves a
     /// change, and `track` shows one a color well is in the middle of.
     static func panes(_ doc: Document, why: String?, edit: @escaping (Edit) -> Void, track: @escaping (Edit) -> Void) -> [NSView] {
-        guard doc.scene != nil else { return [PaneStack("Style", [paneNote(why ?? "The scene did not open.")])] }
+        guard doc.scene != nil else { return [PaneStack("Style", [paneNote(why ?? "The movie did not open.")])] }
         let writable = why == nil
         let file = { [weak doc] in doc?.scene?.file }
         let style = { [weak doc] in doc?.scene?.drawing.env.style }
@@ -39,7 +39,7 @@ import UniformTypeIdentifiers
         name.alignment = .right
         name.widthAnchor.constraint(lessThanOrEqualToConstant: 180).isActive = true
         let edited = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) {
-            file().map { Styling.hasOverrides(in: $0) } == true ? "Changed in this scene" : "As the style has it"
+            file().map { Styling.hasOverrides(in: $0) } == true ? "Changed in this movie" : "As the style has it"
         }
         sized(edited, Pane.content, 14)
         var head: [NSView] = [LabelRow("Style", name), edited]
@@ -183,8 +183,8 @@ import UniformTypeIdentifiers
         panel.allowsOtherFileTypes = false
         panel.nameFieldStringValue = "\(stem)-copy.toml"
         panel.message = styles == nil
-            ? "The style is saved beside the scene, which names it by its path."
-            : "A style saved in the styles folder is named by the scene; one saved elsewhere is named by its path."
+            ? "The style is saved beside the movie, which names it by its path."
+            : "A style saved in the styles folder is named by the movie; one saved elsewhere is named by its path."
         panel.prompt = "Save Style"
         panel.beginSheetModal(for: window) { [weak doc] response in
             guard response == .OK, var url = panel.url else { return }
@@ -197,7 +197,7 @@ import UniformTypeIdentifiers
                 alert.beginSheetModal(for: window)
             }
             guard url.standardizedFileURL != scene.standardizedFileURL else {
-                return refuse("The style was not saved.", "That file is the scene itself. Give the style a name of its own.")
+                return refuse("The style was not saved.", "That file is the movie itself. Give the style a name of its own.")
             }
             // The look is read again as the panel closes: an edit from elsewhere while it was open is in it.
             let look = doc?.scene?.drawing.env.style ?? style
@@ -275,8 +275,8 @@ final class OverrideDot: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.cornerRadius = 3
-        toolTip = "This scene overrides the style here"
-        setAccessibilityLabel("Overridden in this scene")
+        toolTip = "This movie overrides the style here"
+        setAccessibilityLabel("Overridden in this movie")
         sized(self, 6, 6)
     }
 
@@ -402,7 +402,7 @@ final class RoleRow: NSView, Refreshing, Enabling {
             button.image = NSImage(systemSymbolName: "minus.circle", accessibilityDescription: "Remove Role")
             button.imagePosition = .imageOnly
             button.isBordered = false
-            button.toolTip = "Remove this role, which the scene added"
+            button.toolTip = "Remove this role, which the movie added"
             sized(button, 16, 16)
             views.append(button)
             addSubview(button)

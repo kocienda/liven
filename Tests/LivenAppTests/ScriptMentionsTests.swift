@@ -283,7 +283,7 @@ final class ScriptMentionsTests: XCTestCase {
         let kept = try XCTUnwrap(ScriptMentions.KeptLines.make(lines: 2...3, in: script))
         XCTAssertEqual(target(kept.written, script: "New first line.\n" + script), .lines(3...4))
         XCTAssertEqual(target(kept.written, script: "Nothing of them."), .gone("These lines are no longer in the script."))
-        XCTAssertEqual(target("#script", script: nil), .gone("The scene's narration names no script."))
+        XCTAssertEqual(target("#script", script: nil), .gone("The movie's narration names no script."))
         // Shots, runs in the video's order, and parts; a shot's name before a member's of the same.
         XCTAssertEqual(target("#numbers"), .shots(["numbers"]))
         XCTAssertEqual(target("#numbers..open"), .shots(["open", "hello", "numbers"]))

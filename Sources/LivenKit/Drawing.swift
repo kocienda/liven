@@ -149,12 +149,12 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     // A font file carried beside the scene or in the library is registered before anything is drawn, so a style's
     // face may be one of them.
     _ = env.fontCatalog
-    switch try t.string("choreography") ?? "scene" {
-    case "scene": return try Scene(t, env, picture: picture, bake: bake)
+    switch try t.string("choreography") ?? "movie" {
+    case "movie": return try Scene(t, env, picture: picture, bake: bake)
     case "pile":
         if picture != nil { throw LivenError("a pile has no states: it is drawn at a time, not in a state") }
         return try Pile(t, env)
-    case let other: throw LivenError("no choreography `\(other)` (there are: scene, pile)")
+    case let other: throw LivenError("no choreography `\(other)` (there are: movie, pile)")
     }
 }
 
@@ -171,7 +171,7 @@ func sceneWords(handed: URL?, scene url: URL) -> () throws -> NarrationWords? {
 /// The choreographies a scene file can name with `choreography`, and which of them a preset brings: the engine
 /// draws every one, and an app offers a preset's only while a preset that names it is installed.
 public enum Choreographies {
-    public static let all = ["scene", "pile"]
+    public static let all = ["movie", "pile"]
     public static let presets: Set<String> = ["pile"]
 }
 

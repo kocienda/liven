@@ -27,7 +27,7 @@ extension CastMembers {
                 throw LivenError("`\(entry.path)`: a take holds `take`, `id` and a group's keys; `\(k)` is not one of them")
             }
             guard let name = try entry.string("take"), !name.isEmpty else {
-                throw LivenError("\(entry.here("take")) is the name of a group or a shape's `id` in a file the scene refers to")
+                throw LivenError("\(entry.here("take")) is the name of a group or a shape's `id` in a file the movie refers to")
             }
             if BingoValues.isExpression(name) {
                 throw LivenError("\(entry.here("take")) is `\(name)`: `take` names a thing and is written as it stands, never worked out by a formula")

@@ -325,10 +325,10 @@ final class CastMemberDocumentTests: XCTestCase {
         try write("size = [100, 100]\n", to: "plain.toml")
         try write("[ground]\ncolor = \"#000000\"\n", to: "look.toml")
         XCTAssertEqual(CastMemberDocument.scenes(using: phone), [chirp])
-        XCTAssertEqual(CastMemberDocument.subtitle(for: phone), "Cast Member · placed in 1 scene of its folder")
+        XCTAssertEqual(CastMemberDocument.subtitle(for: phone), "Cast Member · placed in 1 movie of its folder")
         try write("size = [600, 900]\nend = 2\n\n[[shape]]\nprop = \"phone\"\nat = [300, 450]\n", to: "second.toml")
-        XCTAssertEqual(CastMemberDocument.subtitle(for: phone), "Cast Member · placed in 2 scenes of its folder")
+        XCTAssertEqual(CastMemberDocument.subtitle(for: phone), "Cast Member · placed in 2 movies of its folder")
         let other = try write(slider, to: "props/slider.toml")
-        XCTAssertEqual(CastMemberDocument.subtitle(for: other), "Cast Member · no scene of its folder places it")
+        XCTAssertEqual(CastMemberDocument.subtitle(for: other), "Cast Member · no movie of its folder places it")
     }
 }

@@ -1,6 +1,6 @@
-# A breakdown: one scene file holding a whole video as six shots, shot to camera. Each `[shot.<name>]` starts on
+# A breakdown: one movie file holding a whole video as six shots, shot to camera. Each `[shot.<name>]` starts on
 # the words its `cue` quotes, or adds its own `length` of time where it has none, and runs until the next shot
-# starts. A `camera` shot draws nothing, so the speaker shows through; a `scene` shot is the whole frame; a `split`
+# starts. A `camera` shot draws nothing, so the speaker shows through; a `full` shot is the whole frame; a `split`
 # draws on one half beside the speaker; an `overlay` draws over the speaker under a scrim. A shot's things are
 # written in its own time: `0` is its start, a marker reads from its start, and `cut` is its end.
 #
@@ -30,7 +30,7 @@ six = { cue = "six shots" }
 
 # The title, held for two and a half seconds before the speaker says a word.
 [shot.open]
-kind = "scene"
+kind = "full"
 note = "The title over a held beat"
 length = 2.5
 
@@ -122,7 +122,7 @@ cue = "Back to camera"
 
 # The end card, three seconds after the last word.
 [shot.close]
-kind = "scene"
+kind = "full"
 note = "The end card"
 length = 3
 

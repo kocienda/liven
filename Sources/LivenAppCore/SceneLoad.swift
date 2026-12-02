@@ -70,7 +70,7 @@ public enum SceneLoad {
     /// With a `picture`, the scene as it stands in that state, with no timing. A cast member file is drawn standing alone,
     /// as `liven check` draws one, in the built-in look or the style it is given; it has no states for a `picture`.
     public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
-        guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
+        guard let url = file.url else { return .failure(LoadFailure("the movie has no file to be drawn from")) }
         do {
             if CastMemberFile.isCastMember(url) {
                 if picture != nil { return .failure(LoadFailure("a cast member has no states")) }
@@ -87,7 +87,7 @@ public enum SceneLoad {
     /// `drawing` as an export may write it, or the refusal of its first broken shot. The Stage draws a breakdown
     /// leniently, so a shot whose cue lands on no word is carried with why and holds no time; every output refuses
     /// such a drawing with that shot's reason, as `liven render` refuses its scene, so no video is written with a shot
-    /// silently missing. Export Movie, Frames, Frame and Stills and Export Shots all ask here.
+    /// silently missing. Export Video, Frames, Frame and Stills and Export Shots all ask here.
     public static func exportable(_ drawing: Drawing) throws -> Drawing {
         if let broken = drawing.breakdown?.shots.lazy.compactMap(\.broken).first { throw LivenError(broken) }
         return drawing

@@ -41,10 +41,10 @@ public extension Drawing {
 
     /// The second a still of the scene's `[stills]` names.
     func time(ofStill name: String) throws -> Double {
-        guard let scene = self as? Scene else { throw LivenError("no still `\(name)`: only a scene keeps `[stills]`") }
+        guard let scene = self as? Scene else { throw LivenError("no still `\(name)`: only a movie keeps `[stills]`") }
         guard let t = scene.stills[name] else {
             let have = scene.stills.keys.sorted()
-            throw LivenError("no still `\(name)` (the scene has: \(have.isEmpty ? "none" : have.joined(separator: ", ")))")
+            throw LivenError("no still `\(name)` (the movie has: \(have.isEmpty ? "none" : have.joined(separator: ", ")))")
         }
         return t
     }

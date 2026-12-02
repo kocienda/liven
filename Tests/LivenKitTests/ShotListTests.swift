@@ -39,7 +39,7 @@ final class ShotListTests: XCTestCase {
         let ranges = try XCTUnwrap(d.shotFrames)
         let list = try ShotList(d, movies: .prores)
         XCTAssertEqual(list.rows.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(list.rows.map(\.kind), ["scene", "camera", "split", "overlay", "camera", "scene"])
+        XCTAssertEqual(list.rows.map(\.kind), ["full", "camera", "split", "overlay", "camera", "full"])
         XCTAssertEqual(list.rows.map(\.movie), ["01-open.mov", nil, "03-numbers.mov", "04-quiet.mov", nil, "06-close.mov"])
         XCTAssertEqual(list.slateFrames, 30)
         XCTAssertEqual(list.video.frame, d.frames)
@@ -105,7 +105,7 @@ final class ShotListTests: XCTestCase {
         XCTAssertEqual(list.slateFrames, 30)
         let md = list.markdown(title: "breakdown")
         XCTAssertTrue(md.contains("at 29.97 fps"), md)
-        XCTAssertTrue(md.contains("Timecode is non-drop frame, counted at 30 frames a second for a scene that runs at 29.97."), md)
+        XCTAssertTrue(md.contains("Timecode is non-drop frame, counted at 30 frames a second for a movie that runs at 29.97."), md)
         // Seconds are the movie's: a frame at 29.97 is stamped at exactly 1001/30000 s a frame.
         XCTAssertEqual(list.rows[1].video.in.seconds, Double(list.rows[1].video.in.frame) * 1001 / 30000, accuracy: 1e-12)
     }
@@ -120,7 +120,7 @@ final class ShotListTests: XCTestCase {
         length = 1
 
         [shot.later]
-        kind = "scene"
+        kind = "full"
         note = "The logo, to be drawn."
         length = 1
         """
@@ -130,7 +130,7 @@ final class ShotListTests: XCTestCase {
         XCTAssertEqual(list.rows[1].omitted, "holds nothing yet")
         let md = list.markdown(title: "two")
         XCTAssertFalse(md.contains("estimated"))
-        XCTAssertTrue(md.contains("## 2 · later (scene)\n\nThe logo, to be drawn.\n\nMovie: none, it holds nothing yet"), md)
+        XCTAssertTrue(md.contains("## 2 · later (full)\n\nThe logo, to be drawn.\n\nMovie: none, it holds nothing yet"), md)
     }
 
     func testWrittenAndReadBack() throws {
@@ -207,7 +207,7 @@ final class ShotListTests: XCTestCase {
     func testRefusesAPlainScene() throws {
         let plain = try loadDrawing(text: "size = [200, 200]\n", at: scratch.appendingPathComponent("plain.liven"))
         XCTAssertThrowsError(try ShotList(plain, movies: .prores)) {
-            XCTAssertEqual("\($0)", "the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no shot list")
+            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shot list")
         }
     }
 }

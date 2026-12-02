@@ -66,11 +66,11 @@ public struct ParamRename: Equatable {
     /// The sheet's words, asked before anything is written.
     public var question: (message: String, detail: String) {
         func count(_ n: Int, _ one: String) -> String? { n == 0 ? nil : n == 1 ? "1 \(one)" : "\(n) \(one)s" }
-        let uses = [count(scenes, "scene"), count(templates, "template")].compactMap { $0 }.joined(separator: " and ")
+        let uses = [count(scenes, "movie"), count(templates, "template")].compactMap { $0 }.joined(separator: " and ")
         let message = "Rename `\(old)` to `\(new)` in \(castMember.lastPathComponent)" + (uses.isEmpty ? "?" : " and \(uses) that set it?")
         let listed = changes.dropFirst().map { "  " + $0.file.lastPathComponent }
-        var detail = listed.isEmpty ? "No scene of this cast member's folder sets `\(old)`." : (["Each sprite's `with` is renamed in:"] + listed).joined(separator: "\n")
-        detail += "\n\nScenes in other folders hold their own copy of the cast member and are not changed."
+        var detail = listed.isEmpty ? "No movie of this cast member's folder sets `\(old)`." : (["Each sprite's `with` is renamed in:"] + listed).joined(separator: "\n")
+        detail += "\n\nMovies in other folders hold their own copy of the cast member and are not changed."
         return (message, detail)
     }
 }
@@ -129,7 +129,7 @@ public extension CastMemberDocument {
             let values = Upgrading.values((try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any] ?? [:])
             let shapes = ShapeList.all(in: values).flatMap(\.shapes)
             if shapes.contains(where: { $0["cast-member"] as? String == name && ($0["with"] as? [String: Any])?[old] != nil }) {
-                throw Placing.Refusal(message: "\(url.lastPathComponent) sets `\(old)`, and a `.json` scene cannot be edited here. Rename it there by hand first.")
+                throw Placing.Refusal(message: "\(url.lastPathComponent) sets `\(old)`, and a `.json` movie cannot be edited here. Rename it there by hand first.")
             }
             return nil
         }

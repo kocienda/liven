@@ -70,7 +70,7 @@
 //                                             the take cannot be heard
 //     liven words <scene> [--find "<phrase>"] the scene's narration as lines with their times; with `--find`, each
 //                                             place the phrase is spoken, as a beat's `cue` matches it
-//     liven shots <movie | image> --out <dir> a reference read for a treatment, with no model: each shot's strip as
+//     liven shots <video | image> --out <dir> a reference read for a treatment, with no model: each shot's strip as
 //                                             `shot-<n>.png`, the cut times and each shot's span in `shots.json`,
 //                                             and the words heard in `words.json` where it has speech. A movie is
 //                                             read up to 3 minutes. It writes no treatment
@@ -143,30 +143,30 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--cards] [--style …] [--bind …] [--data …] [--words …]
-       liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
-       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
-       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven still <movie> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--cards] [--style …] [--bind …] [--data …] [--words …]
+       liven still <movie> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
+       liven still <movie> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
+       liven check <movie> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
-       liven export-shots <scene> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven storyboard <scene> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven export-shots <movie> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven storyboard <movie> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven shapes
        liven curves
        liven bingo
-       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key <frame key>] [--style …] [--bind …] [--data …] [--words …]
-       liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …] [--words …]
-       liven moves [<scene>] [--moves <dir>] [--library <dir>]
-       liven behaviors [<scene>] [--behaviors <dir>] [--library <dir>]
-       liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
-       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
-       liven transcribe <scene> [--words <file>]
-       liven words <scene> [--find "<phrase>"] [--words <file>]
-       liven breakdown <scene> [--words <file>]
-       liven shots <movie | image> --out <dir>
-       liven take <scene> <name> --library <dir>
+       liven bingo --eval '<formula>' [--scene <movie>] [--at <t>] [--thing <id | shape[n]>] [--key <frame key>] [--style …] [--bind …] [--data …] [--words …]
+       liven trace <movie> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …] [--words …]
+       liven moves [<movie>] [--moves <dir>] [--library <dir>]
+       liven behaviors [<movie>] [--behaviors <dir>] [--library <dir>]
+       liven fonts [<movie>] [--fonts <dir>] [--library <dir>]
+       liven outline <movie> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven style [<name> | <style file> | <movie>] [--style <s>] [--styles <dir>]
+       liven transcribe <movie> [--words <file>]
+       liven words <movie> [--find "<phrase>"] [--words <file>]
+       liven breakdown <movie> [--words <file>]
+       liven shots <video | image> --out <dir>
+       liven take <movie> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
        liven import <transcript.md> [--out <diagrams.toml>]
        liven upgrade <file | folder>… [--dry-run]
@@ -334,19 +334,19 @@ guard ["render", "still", "check", "export", "export-shots", "storyboard", "styl
 /// `transcribe`, where the words are written.
 let wordsGiven = options["--words"]?.last.map { URL(fileURLWithPath: $0) }
 if command == "export", wordsGiven != nil {
-    fail("--words is not for export: each scene's narration is the `<scene>.words.json` beside it", code: 2)
+    fail("--words is not for export: each movie's narration is the `<movie>.words.json` beside it", code: 2)
 }
 
 // `words` prints a scene's narration as lines with their times, or with `--find` where a phrase is spoken, and draws
 // nothing. It reads the words file alone, so a scene whose cue is refused can still be looked into.
 if command == "words" {
     if let one = options.keys.sorted().first(where: { !["--words", "--find"].contains($0) }) {
-        fail("\(one) is not for words: it prints a scene's narration and draws nothing", code: 2)
+        fail("\(one) is not for words: it prints a movie's narration and draws nothing", code: 2)
     }
     let scene = URL(fileURLWithPath: positional[0])
     let file = wordsGiven ?? FolderExport.wordsFile(for: scene)
     guard FileManager.default.fileExists(atPath: file.path) else {
-        fail("\(positional[0]) has no words: there is no \(file.lastPathComponent) (`liven transcribe` makes one from the scene's `[narration]`)")
+        fail("\(positional[0]) has no words: there is no \(file.lastPathComponent) (`liven transcribe` makes one from the movie's `[narration]`)")
     }
     do {
         let narration = try NarrationWords.read(file)
@@ -413,13 +413,13 @@ if command == "shots" {
 // nothing, since an estimate is not a take.
 if command == "transcribe" {
     if let one = options.keys.sorted().first(where: { $0 != "--words" }) {
-        fail("\(one) is not for transcribe: it makes a scene's words file and draws nothing", code: 2)
+        fail("\(one) is not for transcribe: it makes a movie's words file and draws nothing", code: 2)
     }
     let scene = URL(fileURLWithPath: positional[0])
     let out = wordsGiven ?? FolderExport.wordsFile(for: scene)
     do {
         guard let settings = try NarrationSettings.read(scene: scene), settings.audio != nil || settings.script != nil else {
-            fail("\(positional[0]) has nothing to make its words from: it needs a `[narration]` with `audio`, its take, `script`, its text, or both, as paths from the scene's folder")
+            fail("\(positional[0]) has nothing to make its words from: it needs a `[narration]` with `audio`, its take, `script`, its text, or both, as paths from the movie's folder")
         }
         let made: Transcribing.Made
         do {
@@ -455,7 +455,7 @@ let bingo = options["--bingo"]?.last.map { URL(fileURLWithPath: $0) } ?? options
 // `breakdown` prints a scene's shot list, read as `check` reads the scene, and draws nothing.
 if command == "breakdown" {
     if let one = options.keys.sorted().first(where: { $0 != "--words" }) {
-        fail("\(one) is not for breakdown: it prints a scene's shots and draws nothing", code: 2)
+        fail("\(one) is not for breakdown: it prints a movie's shots and draws nothing", code: 2)
     }
     do {
         let drawing = try loadDrawing(scene: URL(fileURLWithPath: positional[0]), styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, words: wordsGiven, lenient: true)
@@ -499,7 +499,7 @@ func given(forAll: Bool = false) -> GivenData {
     for pair in options["--data"] ?? [] {
         let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
-            fail("--data \(pair): it is <name>=<file>, the scene's data name and a .csv or .json file", code: 2)
+            fail("--data \(pair): it is <name>=<file>, the movie's data name and a .csv or .json file", code: 2)
         }
         files[String(parts[0])] = URL(fileURLWithPath: String(parts[1]))
     }
@@ -608,7 +608,7 @@ if command == "outline" {
             try paths.apply(to: &file)
             report = paths.report
         }
-        do { _ = try drawing(file.text) } catch { fail("nothing was written: converted, the scene no longer reads: \(error)") }
+        do { _ = try drawing(file.text) } catch { fail("nothing was written: converted, the movie no longer reads: \(error)") }
         try file.save(to: url)
         print(report)
         exit(0)
@@ -652,9 +652,9 @@ func movieFormat() -> MovieFormat {
 if command == "export" {
     guard let out = options["--out"]?.last else { fail("export needs --out <dir>", code: 2) }
     let asked = ["--movie", "--frames", "--stills"].filter { options[$0] != nil }
-    guard asked.count == 1 else { fail("export writes one of --movie, --frames and --stills for each scene", code: 2) }
+    guard asked.count == 1 else { fail("export writes one of --movie, --frames and --stills for each movie", code: 2) }
     if asked[0] != "--stills", let one = ["--scale", "--width", "--height", "--no-ground"].first(where: { options[$0] != nil }) {
-        fail("\(one) is for --stills: a movie and its frames are the scene's own size, on its ground", code: 2)
+        fail("\(one) is for --stills: a video and its frames are the movie's own size, on its ground", code: 2)
     }
     if asked[0] != "--movie", options["--codec"] != nil { fail("--codec is for --movie", code: 2) }
     let what: FolderExport.What = asked[0] == "--movie" ? .movie(movieFormat()) : asked[0] == "--frames" ? .frames : .stills(size: stillSize(), ground: options["--no-ground"] == nil)
@@ -674,8 +674,8 @@ if command == "export" {
 if command == "export-shots" {
     guard let out = options["--out"]?.last else { fail("export-shots needs --out <dir>", code: 2) }
     let drawn = ["--frames", "--movie", "--stills", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--no-ground"]
-    if let one = drawn.first(where: { options[$0] != nil }) { fail("\(one) is not for export-shots: it writes the shots' movies, the list and the animatic", code: 2) }
-    if options["--no-movies"] != nil, options["--codec"] != nil { fail("--codec is for the shots' movies, which --no-movies leaves out", code: 2) }
+    if let one = drawn.first(where: { options[$0] != nil }) { fail("\(one) is not for export-shots: it writes the shots' videos, the list and the animatic", code: 2) }
+    if options["--no-movies"] != nil, options["--codec"] != nil { fail("--codec is for the shots' videos, which --no-movies leaves out", code: 2) }
     let choices = ShotsExport.Choices(movies: options["--no-movies"] == nil, list: options["--no-list"] == nil, animatic: options["--no-animatic"] == nil, format: movieFormat())
     let scene = URL(fileURLWithPath: positional[0])
     do {
@@ -707,7 +707,7 @@ let builtInCastMember = FileManager.default.fileExists(atPath: sceneURL.path) ||
 let isCastMember = builtInCastMember != nil || CastMemberFile.isCastMember(sceneURL)
 if isCastMember {
     for flag in ["--bind", "--data", "--words", "--props"] where options[flag] != nil {
-        fail("`\(flag)` is for a scene: a cast member takes its values by `--with`, and its members' folder is its own", code: 2)
+        fail("`\(flag)` is for a movie: a cast member takes its values by `--with`, and its members' folder is its own", code: 2)
     }
     // A cast member's `--state` is one of its poses, which it is drawn standing in; it keeps no stills.
     if options["--still"] != nil { fail("a cast member has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
@@ -738,14 +738,14 @@ do {
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
     let state = options["--state"]?.last
     if state != nil {
-        if command != "still", !isCastMember { fail("--state is for still: it draws the scene as it stands in one state", code: 2) }
+        if command != "still", !isCastMember { fail("--state is for still: it draws the movie as it stands in one state", code: 2) }
         if let one = ["--at", "--still", "--strip", "--panel"].first(where: { options[$0] != nil }) {
             fail("\(one) is not for --state: a state is a picture with no timing", code: 2)
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
     // `--cards` draws a breakdown's camera shots as placeholder cards; a member drawn alone has no shots.
-    if isCastMember, options["--cards"] != nil { fail("--cards is for a scene written as a breakdown: a cast member has no shots", code: 2) }
+    if isCastMember, options["--cards"] != nil { fail("--cards is for a movie written as a breakdown: a cast member has no shots", code: 2) }
     let drawing: Drawing = isCastMember
         ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)

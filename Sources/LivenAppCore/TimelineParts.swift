@@ -14,7 +14,7 @@ public enum TimelineParts {
     /// What the scene's line says where the timeline cannot change the file, or nil: a `.json` scene is read and
     /// never written. A pile's windows and times are rows and markers, as a scene's things and beats are.
     public static func note(writable: Bool) -> String? {
-        if !writable { return "A .json scene is read, not written: change it in its text" }
+        if !writable { return "A .json movie is read, not written: change it in its text" }
         return nil
     }
 

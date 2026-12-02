@@ -91,7 +91,7 @@ public struct ShotList: Equatable, Sendable, Codable {
     /// in, which names each, or nil where none are written. Refused for a drawing that is not a breakdown.
     public init(_ drawing: Drawing, movies format: MovieFormat?) throws {
         guard let breakdown = drawing.breakdown, let ranges = drawing.shotFrames else {
-            throw LivenError("the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no shot list")
+            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shot list")
         }
         let fps = drawing.env.fps, nominal = max(1, Int(fps.rounded())), slateFrames = ShotList.slateFrames(fps: fps)
         self.fps = fps
@@ -143,7 +143,7 @@ public struct ShotList: Equatable, Sendable, Codable {
         let rate = fps == fps.rounded() ? "\(Int(fps))" : String(format: "%.3f", fps).replacingOccurrences(of: #"0+$"#, with: "", options: .regularExpression)
         out.append("\(rows.count) shot\(rows.count == 1 ? "" : "s") at \(rate) fps: the video runs \(ShotList.readable(video)). The animatic puts a \(slateFrames)-frame slate before every shot and runs \(ShotList.readable(animatic)).")
         out.append("")
-        out.append("An in is a shot's first frame and an out the frame after its last. Timecode is non-drop frame" + (Double(nominal) == fps ? "." : ", counted at \(nominal) frames a second for a scene that runs at \(rate)."))
+        out.append("An in is a shot's first frame and an out the frame after its last. Timecode is non-drop frame" + (Double(nominal) == fps ? "." : ", counted at \(nominal) frames a second for a movie that runs at \(rate)."))
         if estimated {
             out.append("")
             out.append("**The times are estimated from a speaking rate, not heard in a take.** They move when a take is transcribed.")

@@ -397,9 +397,9 @@ enum BingoValues {
         if let name = value as? String, !isExpression(name) {
             guard let list = scope.lists[name] else {
                 if scope.lists.isEmpty {
-                    throw LivenError("`\(path)` is `\(name)`: it is a whole number from 1 up, a formula giving one, or the name of a list under `[data]`, and the scene has none")
+                    throw LivenError("`\(path)` is `\(name)`: it is a whole number from 1 up, a formula giving one, or the name of a list under `[data]`, and the movie has none")
                 }
-                throw LivenError("`\(path)` is `\(name)`, which is no data of the scene (it has: \(scope.lists.keys.sorted().joined(separator: ", ")))")
+                throw LivenError("`\(path)` is `\(name)`, which is no data of the movie (it has: \(scope.lists.keys.sorted().joined(separator: ", ")))")
             }
             return try capped(Repeat(n: list.count, list: list, name: name), at: path)
         }
@@ -492,8 +492,8 @@ enum BingoValues {
         // A data name is read by the list functions by its name, so no other name may take it.
         for name in env.data.lists.keys.sorted() {
             let taken: String? = Bingo.reserved.contains(name) ? "a name Bingo keeps"
-                : program.lets[name] != nil ? "a `let` the scene reads"
-                : program.functions[name] != nil ? "a `fn` the scene reads"
+                : program.lets[name] != nil ? "a `let` the movie reads"
+                : program.functions[name] != nil ? "a `fn` the movie reads"
                 : beats[name] != nil ? "a beat" : nil
             if let taken { throw LivenError("`data.\(name)`: `\(name)` is \(taken)") }
         }

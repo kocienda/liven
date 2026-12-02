@@ -87,7 +87,7 @@ final class CarriedStyleRemovedTests: XCTestCase {
             let gone = try write(people(in: removed), "gone.liven", in: place)
             let check = try liven(["check", gone.path], root: root)
             XCTAssertEqual(check.status, 0, "\(removed): \(check.text)")
-            XCTAssertTrue(check.text.contains("note: no style `\(removed)` was found (no styles folder given); the scene is drawn in `\(fallback)`"), "\(removed): \(check.text)")
+            XCTAssertTrue(check.text.contains("note: no style `\(removed)` was found (no styles folder given); the movie is drawn in `\(fallback)`"), "\(removed): \(check.text)")
             XCTAssertTrue(check.text.contains("style \(fallback),"), "\(removed): \(check.text)")
 
             // New writes the fallback look, which opens with no note.

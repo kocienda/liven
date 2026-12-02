@@ -59,7 +59,7 @@ final class NarrationTests: XCTestCase {
     func refusal(beats: String, words: String? = NarrationTests.wordsJSON(), file: StaticString = #filePath, line: UInt = #line) -> String {
         do {
             _ = try scene(beats: beats, words: words)
-            XCTFail("the scene was read", file: file, line: line)
+            XCTFail("the movie was read", file: file, line: line)
             return ""
         } catch {
             return "\(error)"
@@ -163,7 +163,7 @@ final class NarrationTests: XCTestCase {
 
     func testACuedBeatWithNoWordsIsRefused() {
         let message = refusal(beats: "picture = { cue = \"a picture\" }", words: nil)
-        XCTAssertEqual(message, "`beats.picture` quotes the narration, but the scene has no words: there is no `<scene>.words.json` beside it and none was handed in (`liven transcribe` makes one)")
+        XCTAssertEqual(message, "`beats.picture` quotes the narration, but the movie has no words: there is no `<movie>.words.json` beside it and none was handed in (`liven transcribe` makes one)")
     }
 
     func testACuesKeysAreChecked() {

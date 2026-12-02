@@ -1,4 +1,4 @@
-// Export Folder…: every scene of a folder written in one go, and the movie format Export Movie… and the batch
+// Export Folder…: every scene of a folder written in one go, and the video format Export Video… and the batch
 // share. The walk is the engine's `FolderExport`, which `liven export` calls too; what is here is how the app makes
 // one (with the library's styles, and each scene's bindings beside it as the command finds them), the choices it
 // offers and keeps, the one question it asks before replacing files, and what its sheet says as the run goes.
@@ -16,7 +16,7 @@ public enum BatchExport {
 
         public var title: String {
             switch self {
-            case .movie(let format): return "Movie: \(format.title)"
+            case .movie(let format): return "Video: \(format.title)"
             case .frames: return "Frames"
             case .stills: return "Stills"
             }
@@ -41,9 +41,9 @@ public enum BatchExport {
     /// The size as the panel says it, where there is no one frame to give pixels for.
     public static func label(_ options: Exporting.Options) -> String {
         switch stillSize(options) {
-        case .scale(let n): return n == 1 ? "each scene at its own size" : "each scene at \(Int(n)) times its size"
-        case .width(let px): return "each scene \(px) pixels wide"
-        case .height(let px): return "each scene \(px) pixels high"
+        case .scale(let n): return n == 1 ? "each movie at its own size" : "each movie at \(Int(n)) times its size"
+        case .width(let px): return "each movie \(px) pixels wide"
+        case .height(let px): return "each movie \(px) pixels high"
         }
     }
 

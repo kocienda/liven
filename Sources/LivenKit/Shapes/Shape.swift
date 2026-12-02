@@ -112,7 +112,7 @@ public enum ShapeKinds {
         ShapeKind(name: "star", summary: "a star of `points` points in the box, the first at 12 o'clock, its inner corners at `inner` of the way out, its points and inner corners rounded by `radius` px", keys: ["points", "inner", "radius"] + Paint.keys) { try StarShape($0, $1) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one color, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
         ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters, `align` saying whether its place is the line's center, left or right, and `case` setting its letters `upper`, `lower` or `title` without changing `text`; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align", "case"] + Paint.keys) { try Word($0, $1) },
-        ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
+        ShapeKind(name: "picture", summary: "an image file by `path`, relative to the movie file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
     ]
 
     public static func kind(_ name: String) throws -> ShapeKind {

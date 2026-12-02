@@ -14,13 +14,13 @@ public enum StateCommands {
         let name = name.trimmingCharacters(in: .whitespaces)
         if name.isEmpty { return Placing.Refusal(message: "A state needs a name") }
         if name == "rest" || name == StateChoice.rest {
-            return Placing.Refusal(message: "`rest` is the scene as written: give the state another name")
+            return Placing.Refusal(message: "`rest` is the movie as written: give the state another name")
         }
         if name.contains(where: { $0.isWhitespace || $0 == "." || $0 == "\"" }) {
             return Placing.Refusal(message: "A state's name is one word, with no dots or quotes")
         }
         if name != old, StateChoice.states(in: file).contains(name) {
-            return Placing.Refusal(message: "The scene has a state `\(name)` already")
+            return Placing.Refusal(message: "The movie has a state `\(name)` already")
         }
         return nil
     }
@@ -32,7 +32,7 @@ public enum StateCommands {
     }
 
     /// What New State… says in a breakdown, whose things are its shots' and not the scene's own.
-    public static let notInBreakdown = "States are not in a breakdown yet: a state names the scene's own sprites."
+    public static let notInBreakdown = "States are not in a breakdown yet: a state names the movie's own sprites."
 
     /// New State…: an empty `[state.<name>]`, written under a header of its own after the last state's table, or,
     /// in a scene with none, before its first array of tables (its gos and shapes). Refused in a breakdown.
@@ -85,7 +85,7 @@ public enum StateCommands {
     public static func question(deleting state: String, in file: SceneFile) -> (message: String, detail: String) {
         let n = gos(to: state, in: file).count
         let gos = n == 0 ? "No go goes to it." : n == 1 ? "The one go that goes to it is deleted with it." : "The \(n) gos that go to it are deleted with it."
-        return ("Delete the state \u{201C}\(state)\u{201D}?", gos + " Its values are taken out of the scene; the things themselves stay as written.")
+        return ("Delete the state \u{201C}\(state)\u{201D}?", gos + " Its values are taken out of the movie; the things themselves stay as written.")
     }
 
     /// Delete State…: every go to the state taken out, last first so the others keep their places, then the table.
@@ -114,9 +114,9 @@ public enum StateCommands {
     /// `dur` left to the style's move.
     public static func addGo(to state: String, at time: Double) -> Edit {
         Edit("Add Go") { file in
-            guard StateChoice.states(in: file).contains(state) else { throw Placing.Refusal(message: "The scene has no state `\(state)`") }
+            guard StateChoice.states(in: file).contains(state) else { throw Placing.Refusal(message: "The movie has no state `\(state)`") }
             if file.values["go"] is [String: Any] {
-                throw Placing.Refusal(message: "The scene writes its one go as `[go]`: write it as `[[go]]` to add a second")
+                throw Placing.Refusal(message: "The movie writes its one go as `[go]`: write it as `[[go]]` to add a second")
             }
             try file.append([("to", state), ("at", Placing.hundredths(max(time, 0)))], to: SceneFile.Address([.key("go")]))
         }

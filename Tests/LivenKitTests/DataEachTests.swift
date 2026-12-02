@@ -122,8 +122,8 @@ final class DataEachTests: XCTestCase {
         func taken(_ top: String, beats: String = "") -> String {
             refusal { try self.scene(top: top, beats: beats) }
         }
-        XCTAssertEqual(taken("bingo = \"let team = 3\"\n"), "`data.team`: `team` is a `let` the scene reads")
-        XCTAssertEqual(taken("bingo = \"fn scores(k) = k\"\n"), "`data.scores`: `scores` is a `fn` the scene reads")
+        XCTAssertEqual(taken("bingo = \"let team = 3\"\n"), "`data.team`: `team` is a `let` the movie reads")
+        XCTAssertEqual(taken("bingo = \"fn scores(k) = k\"\n"), "`data.scores`: `scores` is a `fn` the movie reads")
         XCTAssertEqual(taken("", beats: "[beats]\nnames = 1\n"), "`data.names`: `names` is a beat")
         let url = scratch.appendingPathComponent("n.liven")
         try? Data("size = [64, 48]\n\n[data]\nn = [1, 2]\n".utf8).write(to: url)
@@ -324,7 +324,7 @@ final class DataEachTests: XCTestCase {
         XCTAssertEqual(raj, try s.env.style.color("blue"))
         XCTAssertEqual(ann, try s.env.style.color("ink"))
         let bare = refusal { try self.drawn("[[shape]]\neach = \"team\"\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"= if $name == 'Ann' then 'a' else 'b'\"\n") }
-        XCTAssertTrue(bare.contains("`$name` is the word `Ann`, the field `name` of row 1 of `team` (in the scene), and a formula reads a word in quotes: write it `'$name'`"), bare)
+        XCTAssertTrue(bare.contains("`$name` is the word `Ann`, the field `name` of row 1 of `team` (in the movie), and a formula reads a word in quotes: write it `'$name'`"), bare)
         let quote = refusal { try self.overCSV("name\nAnn\nO'Neil\n", self.word + "text = \"= join('$name', '!')\"\n") }
         XCTAssertTrue(quote.contains("`$name` is `O'Neil`, the field `name` of row 2 of `cells` (from cells.csv), which holds a `'`"), quote)
     }
@@ -463,12 +463,12 @@ final class DataEachTests: XCTestCase {
 
     func testWhatEachOverAListRefuses() throws {
         let unknown = refusal { try self.drawn("[[shape]]\neach = \"team\"\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"$nmae\"\n") }
-        XCTAssertTrue(unknown.contains("asks for `$nmae`, which is no field of `team` (in the scene): it has name, score, and `$$` writes a `$`"), unknown)
+        XCTAssertTrue(unknown.contains("asks for `$nmae`, which is no field of `team` (in the movie): it has name, score, and `$$` writes a `$`"), unknown)
         let missing = refusal { try self.drawn("[[shape]]\neach = \"teams\"\nkind = \"disc\"\ncolor = \"blue\"\nat = [1, 1]\nsize = 2\n") }
-        XCTAssertEqual(missing, "`shape[0].each` is `teams`, which is no data of the scene (it has: names, none, scores, spots, team)")
+        XCTAssertEqual(missing, "`shape[0].each` is `teams`, which is no data of the movie (it has: names, none, scores, spots, team)")
         let url = scratch.appendingPathComponent("none.liven")
         try Data("size = [64, 48]\n\n[[shape]]\neach = \"teams\"\nkind = \"disc\"\ncolor = \"blue\"\nat = [1, 1]\nsize = 2\n".utf8).write(to: url)
-        XCTAssertTrue(refusal { try loadDrawing(scene: url) }.contains("or the name of a list under `[data]`, and the scene has none"))
+        XCTAssertTrue(refusal { try loadDrawing(scene: url) }.contains("or the name of a list under `[data]`, and the movie has none"))
         let many = "[" + Array(repeating: "1", count: 1_204).joined(separator: ",") + "]"
         let big = scratch.appendingPathComponent("big.liven")
         try Data("size = [64, 48]\n\n[data]\nv = \(many)\n\n[[shape]]\neach = \"v\"\nkind = \"disc\"\ncolor = \"blue\"\nat = [1, 1]\nsize = 2\n".utf8).write(to: big)
@@ -565,7 +565,7 @@ final class DataEachTests: XCTestCase {
     func testWhatACastMembersListParamRefuses() throws {
         try castMember("board", board)
         XCTAssertEqual(refusal { try self.drawn(self.use("rows = \"teams\"")) },
-                       "`shape[0].with.rows` is `teams`, which is no data of the scene (it has: names, none, scores, spots, team)")
+                       "`shape[0].with.rows` is `teams`, which is no data of the movie (it has: names, none, scores, spots, team)")
         XCTAssertEqual(refusal { try self.drawn(self.use("rows = \"scores\"")) },
                        "`shape[0].with.rows` names `scores`, a list of numbers: the cast member's `rows` takes rows")
         XCTAssertEqual(refusal { try self.drawn(self.use("rows = [\"Kim\"]")) },

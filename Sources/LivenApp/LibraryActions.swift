@@ -187,18 +187,18 @@ extension AppDelegate {
     /// The same, with `chosen` the template the panel starts on.
     func newScene(fromTemplate chosen: URL?) {
         guard let library = Settings().library else {
-            return Asking.say("No library folder is chosen.", "A template is a scene in a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")
+            return Asking.say("No library folder is chosen.", "A template is a movie in a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")
         }
         let templates = library.templates
         guard !templates.isEmpty else {
-            return Asking.say("The library has no templates yet.", "File ▸ Save as Template… saves the open scene as one.")
+            return Asking.say("The library has no templates yet.", "File ▸ Save as Template… saves the open movie as one.")
         }
         let pick = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 240, height: 26), pullsDown: false)
         pick.addItems(withTitles: templates.map { $0.file.lastPathComponent })
         if let chosen, let i = templates.firstIndex(where: { $0.file.standardizedFileURL == chosen.standardizedFileURL }) { pick.selectItem(at: i) }
         let alert = NSAlert()
         alert.messageText = "New from Template"
-        alert.informativeText = "The new scene starts as a copy of the template, untitled until it is saved."
+        alert.informativeText = "The new movie starts as a copy of the template, untitled until it is saved."
         alert.addButton(withTitle: "Create")
         alert.addButton(withTitle: "Cancel")
         alert.accessoryView = pick
@@ -211,7 +211,7 @@ extension AppDelegate {
             let copy = try library.newScene(from: template, at: url)
             try copy.perform()
             if !copy.left.isEmpty {
-                Asking.say("The scene was made without some of what its template uses.", copy.left.joined(separator: "\n"))
+                Asking.say("The movie was made without some of what its template uses.", copy.left.joined(separator: "\n"))
             }
         } catch {
             NSAlert(error: error).runModal()

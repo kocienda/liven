@@ -250,11 +250,11 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         library.widthAnchor.constraint(lessThanOrEqualToConstant: Self.controls).isActive = true
         row("Library", library)
         olderRow = row(nil, older)
-        help("The library holds the styles, the External Cast and the templates every scene can use. A scene that names a style Liven does not build in is drawn with the library’s style of that name.")
+        help("The library holds the styles, the External Cast and the templates every movie can use. A movie that names a style Liven does not build in is drawn with the library’s style of that name.")
         gap()
         size = Self.popUp(CanvasSizes.all.map(\.label), target: self, action: #selector(sizeChosen))
         rate = Self.popUp(FrameRates.standard.map(\.title), target: self, action: #selector(rateChosen))
-        row("New scenes", size)
+        row("New movies", size)
         row(nil, rate)
         look = Self.popUp([], target: self, action: #selector(lookChosen))
         row(nil, look)
@@ -461,9 +461,9 @@ final class TimelinePane: SettingsPane {
         row("New windows", expanded)
         help("Collapsed, the Score shows its transport and ruler; its disclosure button or View ▸ Expand Score shows the channels.")
         gap()
-        sound = Self.checkbox("Play the Sound channel’s take with the scene", target: self, action: #selector(soundChosen))
+        sound = Self.checkbox("Play the Sound channel’s take with the movie", target: self, action: #selector(soundChosen))
         row("Sound", sound)
-        help("The take leads: the scene follows its time, and a frame not drawn in time is skipped.")
+        help("The take leads: the movie follows its time, and a frame not drawn in time is skipped.")
         gap()
         units = Self.popUp(RulerUnits.allCases.map(\.title), target: self, action: #selector(unitsChosen))
         row("Ruler units", units)
@@ -472,7 +472,7 @@ final class TimelinePane: SettingsPane {
         step = Self.popUp([], target: self, action: #selector(stepChosen))
         row("Onion skin", count)
         row(nil, step)
-        help("View ▸ Onion Skin shows these ghosts around the playhead while the scene is paused.")
+        help("View ▸ Onion Skin shows these ghosts around the playhead while the movie is paused.")
         gap()
         beats = Self.checkbox("Markers", target: self, action: #selector(snapChosen))
         acts = Self.checkbox("Acts’ starts and ends", target: self, action: #selector(snapChosen))
@@ -518,12 +518,12 @@ final class ExportPane: SettingsPane {
     private var format: NSPopUpButton!
     private var folder: NSPopUpButton!
     /// Export Folder…'s choices: a movie, in the format above, frames or stills.
-    private static let kinds = ["Movies", "Frames", "Stills"]
+    private static let kinds = ["Videos", "Frames", "Stills"]
 
     override func build() {
         format = Self.popUp(MovieFormat.allCases.map(\.title), target: self, action: #selector(formatChosen))
-        row("Movie format", format)
-        help("Export Movie… and Export Folder… start on this format.")
+        row("Video format", format)
+        help("Export Video… and Export Folder… start on this format.")
         gap()
         folder = Self.popUp(Self.kinds, target: self, action: #selector(folderChosen))
         row("Export Folder writes", folder)

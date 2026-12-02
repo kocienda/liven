@@ -362,7 +362,7 @@ public enum ScriptMentions {
     /// a click can go to.
     public static func target(of written: String, script: String?, breakdown: Breakdown?, cast: CastList) -> Target? {
         guard let mention = mentions(in: written).first else { return nil }
-        let noScript = Target.gone("The scene's narration names no script.")
+        let noScript = Target.gone("The movie's narration names no script.")
         let shots = breakdown?.shots ?? []
         func member(_ name: String) -> Target? { cast.entries.contains { $0.name == name } ? .member(name) : nil }
         switch mention {
@@ -426,10 +426,10 @@ public enum ScriptMentions {
             guard seen.insert(key(mention)).inserted else { continue }
             switch mention {
             case .script:
-                guard let script else { problems.append(Problem(mention: mention.written, text: "names the script, but the scene's narration names none")); continue }
+                guard let script else { problems.append(Problem(mention: mention.written, text: "names the script, but the movie's narration names none")); continue }
                 said.append("The script, `\(scriptName ?? "script")`, whole, comments and all:\n```\n\(script)\n```")
             case .lines(let range, let written):
-                guard let script else { problems.append(Problem(mention: "#" + written, text: "names lines of the script, but the scene's narration names none")); continue }
+                guard let script else { problems.append(Problem(mention: "#" + written, text: "names lines of the script, but the movie's narration names none")); continue }
                 let count = Narration.lineStarts(of: script).count
                 guard range.lowerBound >= 1, range.upperBound <= count else {
                     problems.append(Problem(mention: "#" + written, text: range.lowerBound >= 1
@@ -439,7 +439,7 @@ public enum ScriptMentions {
                 said.append((range.count == 1 ? "Line \(range.lowerBound) of the script:" : "Lines \(range.lowerBound)–\(range.upperBound) of the script:")
                     + "\n" + numbered(range, in: script))
             case .kept(let kept):
-                guard let script, let place else { problems.append(Problem(mention: kept.title(in: nil), text: "names lines of the script, but the scene's narration names none")); continue }
+                guard let script, let place else { problems.append(Problem(mention: kept.title(in: nil), text: "names lines of the script, but the movie's narration names none")); continue }
                 guard let range = kept.locate(in: script) else {
                     problems.append(Problem(mention: kept.title(in: nil), text: "names lines whose words are no longer in the script: \"\(kept.opening)\""))
                     continue
@@ -448,7 +448,7 @@ public enum ScriptMentions {
                 if let span = span(lines: range, in: script, place: place, words: words, map: map) { head += ", spoken \(span)" }
                 said.append(head + ":\n" + numbered(range, in: script))
             case .section(let slug):
-                guard let script, let place else { problems.append(Problem(mention: mention.written, text: "names a section of the script, but the scene's narration names none")); continue }
+                guard let script, let place else { problems.append(Problem(mention: mention.written, text: "names a section of the script, but the movie's narration names none")); continue }
                 guard let heading = sections(of: script).first(where: { $0.slug == slug })?.heading else {
                     problems.append(Problem(mention: mention.written, text: "names no heading of the script"))
                     continue
@@ -459,7 +459,7 @@ public enum ScriptMentions {
                 if let span = span(lines: range, in: script, place: place, words: words, map: map) { head += ", spoken \(span)" }
                 said.append(head + ":\n" + numbered(range, in: script))
             case .quote(let quote):
-                guard let script, let place else { problems.append(Problem(mention: mention.written, text: "quotes the script, but the scene's narration names none")); continue }
+                guard let script, let place else { problems.append(Problem(mention: mention.written, text: "quotes the script, but the movie's narration names none")); continue }
                 let spoken = NarrationWords(words: place.places.words.enumerated().map { NarrationWords.Word($1.text, Double($0), Double($0) + 1) })
                 let matches = spoken.find(quote)
                 guard let match = matches.first, matches.count == 1 else {

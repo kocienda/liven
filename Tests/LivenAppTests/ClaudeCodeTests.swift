@@ -65,11 +65,11 @@ final class ClaudeCodeTests: XCTestCase {
         // conversation names it.
         XCTAssertEqual(run[run.firstIndex(of: "--disallowedTools")! + 1], "Edit(//s/hello.liven)")
         let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, former: [left])
-        XCTAssertTrue(prompt.contains("The scene is now `/s/copy.liven`, and only that file. The file `/s/hello.liven`"))
+        XCTAssertTrue(prompt.contains("The movie is now `/s/copy.liven`, and only that file. The file `/s/hello.liven`"))
         XCTAssertTrue(prompt.contains("never read, change, check or draw it again"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("new name"))
         // Every prompt names the file too, since the conversation before the move names only the left one.
-        XCTAssertEqual(ClaudeCode.moved(to: scene, from: [left]), "This window's scene is `/s/copy.liven`: read, change and check that file. "
+        XCTAssertEqual(ClaudeCode.moved(to: scene, from: [left]), "This window's movie is `/s/copy.liven`: read, change and check that file. "
             + "`/s/hello.liven` is the file it was saved from with Save As…; every write to it is refused, so do any work that names it on `/s/copy.liven`.")
         XCTAssertNil(ClaudeCode.moved(to: scene, from: []))
     }
@@ -147,7 +147,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.bingo.contains("count(list)"))
         // A marker that quotes the narration, its keys and the commands that make its words reach both connections.
         XCTAssertTrue(part.contains("### Narration: markers on the words"))
-        XCTAssertTrue(part.contains("`liven transcribe <scene>`"))
+        XCTAssertTrue(part.contains("`liven transcribe <movie>`"))
         // What a move may change beside its place reaches both connections.
         XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
         XCTAssertTrue(part.contains("`opacity`, `color`, `stroke`, `stroke_width`"))
@@ -172,7 +172,7 @@ final class ClaudeCodeTests: XCTestCase {
         let prompt = ClaudeCode.systemPrompt(scene: URL(fileURLWithPath: "/tmp/s/hello.toml"), reference: nil,
                                              checker: URL(fileURLWithPath: "/R/liven"), text: "## The three layers\n\nx\n\n## The app\n")
         XCTAssertTrue(prompt.contains(ClaudeCode.scripting))
-        XCTAssertTrue(ClaudeCode.scripting.hasPrefix("Never produce a scene or a cast member with a script or a program of any kind."))
+        XCTAssertTrue(ClaudeCode.scripting.hasPrefix("Never produce a movie or a cast member with a script or a program of any kind."))
         XCTAssertTrue(prompt.contains(try XCTUnwrap(Bingo.listing.first)))
         XCTAssertTrue(prompt.contains("`/R/liven bingo`"))
     }
@@ -200,7 +200,7 @@ final class ClaudeCodeTests: XCTestCase {
         let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/p"))
         XCTAssertTrue(prompt.contains("one command per call: never after `cd`, never piped"))
         XCTAssertTrue(prompt.contains("`/R/liven shapes` lists the kinds of shape"))
-        XCTAssertTrue(prompt.contains("`/R/liven style /tmp/s/hello.toml` prints the values of the style the scene is drawn in"))
+        XCTAssertTrue(prompt.contains("`/R/liven style /tmp/s/hello.toml` prints the values of the style the movie is drawn in"))
         XCTAssertTrue(prompt.contains("`/R/liven style <name>` prints a style by name"))
         XCTAssertTrue(prompt.contains("never the engine's source"))
         XCTAssertFalse(prompt.contains("--styles"))
@@ -220,7 +220,7 @@ final class ClaudeCodeTests: XCTestCase {
         let said = ClaudeCode.pacing(words: "WORDS", find: "FIND", check: "CHECK", trace: "TRACE")
         for rule in [
             "to read them again, WORDS.",
-            "give the scene a marker in `[beats]` that quotes the narration",
+            "give the movie a marker in `[beats]` that quotes the narration",
             "`at = \"picture\"` or `at = \"picture+0.2\"`",
             "Never write a word's time as digits",
             "Where a phrase is spoken more than once, FIND, and say which place you took.",
@@ -275,7 +275,7 @@ final class ClaudeCodeTests: XCTestCase {
         let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: pictures)
         XCTAssertTrue(prompt.contains("`/R/liven still /tmp/s/hello.toml --at <seconds> --out /private/var/tmp/Liven/8f6dde47/<name>.png`"))
         XCTAssertTrue(prompt.contains("read the PNG"))
-        XCTAssertTrue(prompt.contains("never beside the scene"))
+        XCTAssertTrue(prompt.contains("never beside the movie"))
         XCTAssertTrue(prompt.contains("draw a still of it and read it before you finish"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, pictures: pictures).contains("--out"))
     }
@@ -296,9 +296,9 @@ final class ClaudeCodeTests: XCTestCase {
         let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
         XCTAssertTrue(bare.contains(ClaudeCode.drawing(nil, own: true)))
         let drawing = ClaudeCode.drawing(try XCTUnwrap(tooledManner), own: true)
-        XCTAssertTrue(drawing.contains("Draw in the scene's manner"))
+        XCTAssertTrue(drawing.contains("Draw in the movie's manner"))
         // A scene in a style with its own manner is told it is in it; one in another style, that its cast falls back to it.
-        XCTAssertTrue(drawing.contains("This scene is in Tooled, whose rules are given after the reference: follow them"))
+        XCTAssertTrue(drawing.contains("This movie is in Tooled, whose rules are given after the reference: follow them"))
         XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(tooledManner), own: false).contains("The cast falls back to Tooled"))
         // The fallback itself is Neomod, whose folder holds the fallback cast.
         XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: false).contains("The cast falls back to Neomod"))
@@ -493,7 +493,7 @@ final class ClaudeCodeTests: XCTestCase {
     /// command a run may make.
     func testTheInstructionsSayHowToBreakAScriptDownAndWorkInAShot() {
         let liven = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"), scene = URL(fileURLWithPath: "/work/talk.liven")
-        for rule in ["A named thing, number or process gets a `scene`.", "Opinion, story and transitions stay on `camera`.",
+        for rule in ["A named thing, number or process gets a `full` shot.", "Opinion, story and transitions stay on `camera`.",
                      "A list or comparison talked through gets a `split`.", "A title or a name over the speaker gets an `overlay`.",
                      "No cut inside a sentence, and no shot under about three seconds."] + ["`pip`", "`footage`", "`top` or `bottom` half",
                      "A lower third is an `overlay` with `scrim = { opacity = 0 }`"] {
@@ -553,12 +553,12 @@ final class ClaudeCodeTests: XCTestCase {
         let told = ClaudeCode.castMemberPrompt(castMember: castMember, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
                                          styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"), manner: tooledManner)
         XCTAssertTrue(told.contains("The user is looking at the cast member `/tmp/c/props/robin.toml` in the app: a member of the cast"))
-        XCTAssertFalse(told.contains("the scene `/tmp/c/props/robin.toml`"))
+        XCTAssertFalse(told.contains("the movie `/tmp/c/props/robin.toml`"))
         for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.castMemberNaming, ClaudeCode.castMemberDrawing(tooledManner), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the cast member")] {
             XCTAssertTrue(told.contains(part), part)
         }
         XCTAssertTrue(ClaudeCode.castMemberNaming.contains("`<use>/<id>`"))
-        XCTAssertTrue(ClaudeCode.stillness.contains("say that a scene is where a member moves"))
+        XCTAssertTrue(ClaudeCode.stillness.contains("say that a movie is where a member moves"))
         // A member drawn over New Cast Member…'s starter does not keep the comments that call it a tag on a cord.
         XCTAssertTrue(ClaudeCode.overStarter.contains("rewrite the comments that describe the starter"))
         XCTAssertTrue(NewCastMember.starter(named: "lamp", from: try XCTUnwrap(tooledManner?.starter)).contains("rewrite this comment and those beside the shapes"))

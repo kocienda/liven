@@ -19,7 +19,7 @@ final class MarkersPane: NSView {
     var onAdd: () -> Void = {}
 
     private let list = NSStackView()
-    private let empty = paneNote("The scene has no markers. Add one at the playhead with +.")
+    private let empty = paneNote("The movie has no markers. Add one at the playhead with +.")
     private let plusMinus = NSSegmentedControl(images: [NSImage(systemSymbolName: "plus", accessibilityDescription: "Add Marker")!,
                                                         NSImage(systemSymbolName: "minus", accessibilityDescription: "Remove Marker")!],
                                                trackingMode: .momentary, target: nil, action: nil)

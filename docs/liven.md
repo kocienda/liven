@@ -1,11 +1,11 @@
 # Liven
 
-Full-frame graphics drawn frame by frame from two files: a **scene** (what is on
+Full-frame graphics drawn frame by frame from two files: a **movie** (what is on
 screen and when) and a **style** (what it looks like). The engine is
 `Sources/LivenKit/` in this package (Swift; AppKit and Core Graphics, no
 SwiftUI, nothing fetched to build), and `liven` is its command. In `vids`,
 which takes this package as a dependency, `vid scene` is the same command with
-the same arguments, and the scenes and styles below are paths in that repo.
+the same arguments, and the movies and styles below are paths in that repo.
 What a Short's overture must be is in `vids`' `docs/pipeline.md`, "The
 overture"; this page is how one is written and drawn.
 
@@ -19,14 +19,14 @@ swift run liven still Examples/props/phone.toml --out /tmp/phone.png --at 1.1 --
 swift run liven render Examples/hello.toml --movie /tmp/hello.mp4 --codec h264
 ```
 
-A movie is ProRes 4444 with alpha, for Final Cut, unless `--codec` says
+A video is ProRes 4444 with alpha, for Final Cut, unless `--codec` says
 otherwise: `prores`, `h264` or `hevc`.
 
 | `--codec` | File | Alpha | For |
 |---|---|---|---|
 | `prores` | `.mov` | yes | Final Cut. What `--movie` writes when nothing is said. |
-| `h264` | `.mp4` | no | Anywhere a movie plays. |
-| `hevc` | `.mov` | yes | The small transparent movie Keynote and Safari play. |
+| `h264` | `.mp4` | no | Anywhere a video plays. |
+| `hevc` | `.mov` | yes | The small transparent video Keynote and Safari play. |
 
 H.264 has no alpha, so its frames are drawn on the style's ground color
 (`ground.color`) wherever they would be transparent: round the shapes under a
@@ -36,27 +36,27 @@ ProRes takes any. Neither has a setting for its quality, and neither is
 promised to be the same bytes twice, since the Mac's own encoder writes them.
 The file is written where `--movie` says, whatever its extension.
 
-A movie runs at the scene's `fps`. The fractional rates are timed exactly: a rate within 0.01 of 24000/1001, 30000/1001 or 60000/1001 (written `23.976`, `29.97`, `59.94`) is written on that rational timebase, so a movie at 23.976 of `n` frames lasts `n × 1001/24000` seconds and each frame stands at its own exact time. Every other rate is timed in hundredths of a frame, as it always was. Frames are numbered the same either way, so no frame's picture changes with its movie's timing.
+A video runs at the movie's `fps`. The fractional rates are timed exactly: a rate within 0.01 of 24000/1001, 30000/1001 or 60000/1001 (written `23.976`, `29.97`, `59.94`) is written on that rational timebase, so a video at 23.976 of `n` frames lasts `n × 1001/24000` seconds and each frame stands at its own exact time. Every other rate is timed in hundredths of a frame, as it always was. Frames are numbered the same either way, so no frame's picture changes with its video's timing.
 
-`liven export` writes every scene of a folder in one go:
+`liven export` writes every movie of a folder in one go:
 
 ```bash
-swift run liven export Examples --out /tmp/out --movie --codec h264    # <scene>.mp4 for each
-swift run liven export Examples --out /tmp/out --frames                # a folder <scene>/ of frames for each
-swift run liven export Examples --out /tmp/out --stills --scale 2      # <scene> <still>.png for each still
+swift run liven export Examples --out /tmp/out --movie --codec h264    # <movie>.mp4 for each
+swift run liven export Examples --out /tmp/out --frames                # a folder <movie>/ of frames for each
+swift run liven export Examples --out /tmp/out --stills --scale 2      # <movie> <still>.png for each still
 ```
 
 It takes every `.liven`, `.toml` and `.json` directly in the folder that reads as a
-scene, by name, and does not enter folders within it, so `props/` is passed
-over. A file that is no scene (a style, a cast member with `[params]`, a
+movie, by name, and does not enter folders within it, so `props/` is passed
+over. A file that is no movie (a style, a cast member with `[params]`, a
 `.bind.json`, a file that does not parse) is listed as skipped, as is a
-scene with no stills when stills are asked for. A scene of one frame asked
-for a movie or for frames is written as `<scene>.png`. `--stills` takes a
-still's `--scale`, `--width` or `--height` and `--no-ground`. Each scene is
-drawn as `render` draws it, not leniently, with `<scene>.bind.json` beside
-it as its bindings where there is one, or `--bind` for them all. A scene
+movie with no stills when stills are asked for. A movie of one frame asked
+for a video or for frames is written as `<movie>.png`. `--stills` takes a
+still's `--scale`, `--width` or `--height` and `--no-ground`. Each movie is
+drawn as `render` draws it, not leniently, with `<movie>.bind.json` beside
+it as its bindings where there is one, or `--bind` for them all. A movie
 that fails is said in the engine's words and the rest go on. What is
-already in `--out` under those names is replaced, a `<scene>/` folder
+already in `--out` under those names is replaced, a `<movie>/` folder
 emptied first. It prints a line for each file written, skipped and failed,
 then the count, and exits 1 if any failed. The walk is `FolderExport` in
 the engine, which the app's Export Folder… calls too.
@@ -66,25 +66,25 @@ stands for `--styles <dir>/styles`; where both are given `--styles` wins.
 It also stands for `--moves <dir>/moves`, the library's moves, where
 `--moves` is not given, and for `--behaviors <dir>/behaviors` and
 `--bingo <dir>/bingo`, the library's behaviors and shared Bingo files,
-where those are not given. Every command that reads a scene takes
+where those are not given. Every command that reads a movie takes
 `--behaviors <dir>` and `--bingo <dir>`.
 
-`--data <name>=<file>` draws the scene's data `name` from a `.csv` or
-`.json` file in the place of its own, on every command that reads a scene,
-`export` among them, once for each name. `<scene>.data.json` beside a
-scene stands in for its data wherever it is drawn, and `--data` wins over
+`--data <name>=<file>` draws the movie's data `name` from a `.csv` or
+`.json` file in the place of its own, on every command that reads a movie,
+`export` among them, once for each name. `<movie>.data.json` beside a
+movie stands in for its data wherever it is drawn, and `--data` wins over
 it ("Data: each over rows", below).
 
 `liven curves` lists the curves an act's `ease` can name, each with a line
-of its character, and `liven moves [<scene>]` lists the named moves a shape
+of its character, and `liven moves [<movie>]` lists the named moves a shape
 or group can `enter`, `leave` or `accent` with: under each of the three, the
-move, its duration, its character and its params. With a scene its own
+move, its duration, its character and its params. With a movie its own
 `moves/` comes first, and `--moves <dir>` or `--library <dir>` adds a
 library's; a move from a folder names the folder, and a file there that
 does not read is one line with its error. Neither draws anything.
-`liven behaviors [<scene>]` lists the behaviors a shape, a sprite or a
+`liven behaviors [<movie>]` lists the behaviors a shape, a sprite or a
 group can `behave` by ("Behaviors", below): each one's name, its character
-and its params, with a scene's own `behaviors/` first, then a library's
+and its params, with a movie's own `behaviors/` first, then a library's
 (`--behaviors <dir>` or `--library <dir>`), then the built-ins; a behavior
 from a folder names the folder, and a file there that does not read is one
 line with its error.
@@ -101,7 +101,7 @@ swift run liven behaviors Examples/behaviors.liven
 A value a formula or a simulation works out is read as a number, and two
 commands read one without drawing. `liven bingo --eval '<formula>'` works
 one formula out and prints its value, a number or a point. Plain
-arithmetic needs nothing else; with `--scene <scene>` the scene's `bingo`
+arithmetic needs nothing else; with `--scene <movie>` the movie's `bingo`
 block, its markers and its things are in scope and the readers reach them,
 `--at <t>` is the time (0 where it is not given), and `--thing <name>`
 works it out as one of that thing's own formulas, its names where the
@@ -109,10 +109,10 @@ thing's are and `pose` its acts' value of `--key` (`at` unless `size`,
 `tilt` or `opacity` is given). A formula that breaks is refused as
 `liven check` refuses one, with the offset and what was expected there.
 
-`liven trace <scene> <thing>` prints a thing's values down the scene's
+`liven trace <movie> <thing>` prints a thing's values down the movie's
 time, `<thing>` its `id`, a group's name or its address (`shape[3]`): a
 header, then one line every `--every` seconds (0.25 unless given) from 0
-to the scene's end, the time and each key's value to two places, `—` where
+to the movie's end, the time and each key's value to two places, `—` where
 it has none (out of the frame, or past what the bake has reached). Its keys
 are its `frame` formulas', then a simulated thing's `place`, `velocity` and
 states; a thing with neither shows `at`, and `--key` shows one key alone.
@@ -126,8 +126,8 @@ swift run liven trace Examples/bounce.liven ball-3 --every 0.5
 swift run liven trace Examples/nudge.liven window-2 --key at
 ```
 
-`liven fonts [<scene>]` lists the fonts a `text` shape's `font` can name,
-under where each was found: the font files in `fonts/` beside the scene,
+`liven fonts [<movie>]` lists the fonts a `text` shape's `font` can name,
+under where each was found: the font files in `fonts/` beside the movie,
 then the library's `fonts/` (`--fonts <dir>`, or `--library <dir>` for
 `<dir>/fonts`), then the faces built into Liven (IBM Plex Sans, Sans
 Condensed, Serif and Mono, every weight with its italic), then the faces
@@ -136,8 +136,8 @@ person reads. The built-in faces are IBM's, under the SIL Open Font
 License 1.1, whose text stands beside them as `LICENSE.txt`;
 `THIRD-PARTY-NOTICES.md` names them, and the app's About panel credits
 them. A built-in file copied into a `fonts/` folder carries the license
-with it, as `IBM-Plex-LICENSE.txt`. `liven outline <scene> <shape>`
-writes a `text` shape as a group of paths in the scene file, `<shape>` its
+with it, as `IBM-Plex-LICENSE.txt`. `liven outline <movie> <shape>`
+writes a `text` shape as a group of paths in the movie file, `<shape>` its
 `id` or its address (`shape[3]`); "Converting text to paths" below says
 what it writes and when it refuses. With `--pen` it writes instead the pen
 path of a text written by hand, as "Correcting a pen path" says. Neither
@@ -155,9 +155,9 @@ In `vids`:
 ./vid scene check videos/short-atoms/overture.toml   # read it, say what is in it and what it needs
 ./vid scene shapes                                   # the vocabulary
 ./vid scene style paper                              # a style's values as TOML
-./vid scene still <scene> --out /tmp/a.png --at 2.5 [--style paper] [--bind <json>]
+./vid scene still <movie> --out /tmp/a.png --at 2.5 [--style paper] [--bind <json>]
 ./vid overture <slug> [--style paper] [--still 2.5] [--open]   # art/<slug>.overture.mov, ProRes 4444 with alpha
-./vid short <slug>                                   # a Short: draws the scene over the head of the movie
+./vid short <slug>                                   # a Short: draws the movie over the head of the video
 ```
 
 `./vid` builds the binary when a source is newer than it (into
@@ -168,12 +168,12 @@ In `vids`:
 | Layer | File | Says |
 |---|---|---|
 | Style | `styles/overture/<name>.toml` | ground, palette, shadow, timing, type |
-| Scene | `videos/<slug>/overture.toml` | shapes, their resting poses, their acts, the markers |
+| Movie | `videos/<slug>/overture.toml` | shapes, their resting poses, their acts, the markers |
 | Bindings | made by `vid short` | the rects of the real picture the shapes end on, by name |
 
-A scene never names a hex color or a curve. It asks for `blue` and for a
+A movie never names a hex color or a curve. It asks for `blue` and for a
 `fly`; the style decides what those are. That is where the consistency comes
-from, and why `--style paper` redraws any scene in another look.
+from, and why `--style paper` redraws any movie in another look.
 
 ## A style
 
@@ -181,13 +181,13 @@ from, and why `--style paper` redraws any scene in another look.
 second one. Every key is optional: one left out takes the value built into
 the package, which is the `tug` look.
 
-Four looks are built in. `tug` is the Shorts' look and the one a scene that
+Four looks are built in. `tug` is the Shorts' look and the one a movie that
 names no style gets, so their frames stay as posted. `neomod` is the
 fallback and the look New writes (below).
 
 `liven` is the app's old look: a near-black ground
 of dots at a pitch of 40, a palette of the system's colors and a softer
-shadow. It is carried so a scene that names it draws as it did, and the
+shadow. It is carried so a movie that names it draws as it did, and the
 examples drawn for that dark ground name it. It is loaded by name and never
 offered (`Style.withheld`): neither the app's style pop-up nor New lists it.
 
@@ -195,10 +195,10 @@ offered (`Style.withheld`): neither the app's style pop-up nor New lists it.
 look: a plain dark hide ground, `#594831`, on which every thing reads as a
 bold, bright piece of hide, with cream names and a dim light edge. It
 carries the manner's palette (`hide`, `line`, `edge`, `letter` and its eight
-paints, with the common role names mapped onto them so a scene written for
+paints, with the common role names mapped onto them so a movie written for
 another look draws in its colors), its `[drawing]` table, no shadow and IBM
 Plex Serif Bold, and names no `twin`. It was first named `carved`, and once
-had a night look, `tooled-night`, first `carved-night`; a scene that still
+had a night look, `tooled-night`, first `carved-night`; a movie that still
 names any of the three draws in `tooled`, unless the styles folder has a
 file of the old name.
 
@@ -210,9 +210,9 @@ each thing lit. It carries the manner's palette (`panel`, `hood`, `plate`,
 `cream`, `steel`, `black`, `brass`, the caps, the lights and `letter`, with
 `white`, `gray` and `ink` mapped onto cream, steel and black), wobble 0, IBM
 Plex Sans Condensed Bold and an engraved label, and names no `twin`. It is the
-fallback: File ▸ New writes it, a scene whose style is found nowhere is drawn
+fallback: File ▸ New writes it, a movie whose style is found nowhere is drawn
 in it, and its cast and its manner are what a style with none of its own
-falls back to. A scene that still names `default`, the look Neomod replaced,
+falls back to. A movie that still names `default`, the look Neomod replaced,
 takes that path and is drawn in `neomod` with the note.
 
 `liven`, Neomod and Tooled are style folders (below, "Style folders")
@@ -225,7 +225,7 @@ in Tooled, second in the chain.
 
 `twin` is a top-level key any style may carry: the name of its other half,
 the night of a day look or the day of a night one. The app switches a
-scene between a style and its twin in one gesture ("The app"), so a pair of
+movie between a style and its twin in one gesture ("The app"), so a pair of
 your own, `dawn.toml` with `twin = "dusk"` and `dusk.toml` with `twin =
 "dawn"`, gets the switch, as a style folder's day and night looks do. The engine reads the
 key and draws nothing by it.
@@ -247,7 +247,7 @@ twin       the name of the style's other half, which the app switches to (option
 
 A style may carry two grounds. `second` is its other ground's color, and
 `second_line` the color its pattern is ruled in there, where that differs. A
-scene is drawn on the first unless it says otherwise, and takes the second
+movie is drawn on the first unless it says otherwise, and takes the second
 with one override, `use`:
 
 ```toml
@@ -258,7 +258,7 @@ ground = { use = "second" }   # Neomod's deep teal, in place of its slate
 
 Everything else of the look is the same on either ground. `neomod` and
 `tooled` each carry a second (a deep teal, a bottle green); a style with one
-ground is drawn on it whichever a scene asks for. In the app it is the
+ground is drawn on it whichever a movie asks for. In the app it is the
 Ground control at the head of the Style pane's Ground section.
 
 `[drawing]` says how wide lines are drawn, by the height a thing is drawn
@@ -319,7 +319,7 @@ bent by up to `wobble` pixels, the more the faster it goes, and redrawn about
 eight times a second, held between. At rest the outline is true. A long
 side bends along its length, a `rect`'s or a `line`'s as a path's does: an
 outline is cut into pieces no longer than 16 px before it is bent. The bend is
-worked out from the frame's time alone, so a scene draws the same on every
+worked out from the frame's time alone, so a movie draws the same on every
 render, and each shape's bend is its own by its `id`, or with none by the
 group or sprite it is in and its place there, so a shape added elsewhere in
 the file leaves it as it was. It is one value of the look, stated at `height` and scaled as a line
@@ -327,7 +327,7 @@ is, so a row takes none. `tooled` sets 3; every other
 built-in look sets 0, which is none.
 
 `[pen]` says how a diagram is drawn in the look ("Diagrams", under "A
-scene"): which role each of its parts is painted in, and whether its boxes
+movie"): which role each of its parts is painted in, and whether its boxes
 are outlined, cast the light edge or cast the shadow. Each color is a
 palette role or a `#rrggbb`, and `liven check` refuses a role the style
 lacks, an unknown key and a `series` that is not eight roles. These are
@@ -361,9 +361,9 @@ one hard shadow straight down, and a layer outside the system on `navy`;
 `tooled` draws on `hide` with every box cut in `line`, its arrows as tubes
 and the light edge on its bands and arrows.
 
-A scene overrides its style under `[style]`, key by key, and those overrides
+A movie overrides its style under `[style]`, key by key, and those overrides
 win over whatever style is named, on the command line too. A gradient is the
-exception: `[style.gradient.<name>]` in a scene adds a gradient, or replaces
+exception: `[style.gradient.<name>]` in a movie adds a gradient, or replaces
 the style's of that name whole, never key by key. Two of the five
 Shorts carry one, kept so their frames stay exactly as posted:
 `short-language` (its own amber and green, a lighter shadow) and
@@ -371,7 +371,7 @@ Shorts carry one, kept so their frames stay exactly as posted:
 
 `[style] name` is a style's bare name, looked up in the styles folder, or a
 path ending `.toml`, which names the file itself: a relative path is read
-from the scene's folder, so a scene and a style saved beside it travel
+from the movie's folder, so a movie and a style saved beside it travel
 together. `--style <path>` on the command line stays relative to where the
 command is run.
 
@@ -385,32 +385,32 @@ swift run liven style                          # the built-in `tug`
 swift run liven style default                  # a built-in, or a style of the library by name
 swift run liven style paper --library <dir>    # `<dir>/styles/paper.toml`; `--styles <dir>` names the folder itself
 swift run liven style styles/paper.toml        # a style file
-swift run liven style Examples/chirp.toml      # the style a scene is drawn in, its `[style]` overrides applied
-swift run liven style Examples/chirp.toml --style default   # the scene's overrides over another style
+swift run liven style Examples/chirp.toml      # the style a movie is drawn in, its `[style]` overrides applied
+swift run liven style Examples/chirp.toml --style default   # the movie's overrides over another style
 ```
 
 A file of only a style's keys (`name`, `ground`, `palette`, `shadow`,
-`motion`, `type`, `gradient`, `drawing`, `label`, `twin`) is a style; any other file is a scene. `--style` is for a
-scene: given with a style's name or file, it is refused.
+`motion`, `type`, `gradient`, `drawing`, `label`, `twin`) is a style; any other file is a movie. `--style` is for a
+movie: given with a style's name or file, it is refused.
 
-`liven take <scene> <name> --library <dir>` copies the library's cast member or
-picture `<name>` beside the scene, as dropping it on the Stage would: a
+`liven take <movie> <name> --library <dir>` copies the library's cast member or
+picture `<name>` beside the movie, as dropping it on the Stage would: a
 cast member into `props/` with the pictures it draws, a picture into `pictures/`
-with its note. It prints what it copied and how the scene uses the member.
-Where the scene already has a member of that name, that one is used and
+with its note. It prints what it copied and how the movie uses the member.
+Where the movie already has a member of that name, that one is used and
 nothing is copied. It refuses a name the External Cast does not have, and a copy that
-would replace a different file beside the scene, writing nothing. It is the
+would replace a different file beside the movie, writing nothing. It is the
 command the assistant takes a member with, and names `--library` once.
 
 ```sh
 swift run liven take Examples/chirp.toml badge --library ~/Liven
 ```
 
-`liven shots <movie | image> --out <dir>` reads a reference as the app's
+`liven shots <video | image> --out <dir>` reads a reference as the app's
 Make Treatment from Reference… reads it ("The app"), with no model, and
 writes what it read into a folder: each shot's strip as `shot-<n>.png`, a
 labeled grid of its frames; `shots.json`, with the reference's kind and
-size, a movie's length and cut times, and each shot's strip with a movie's
+size, a video's length and cut times, and each shot's strip with a video's
 span and frame times, kept to the thousandth of a second, and what was
 heard with the rate it was spoken at; and `words.json`, the words as heard
 in the words file's form, where the reference has speech. An image is one
@@ -419,7 +419,7 @@ needs a model; the folder is what a person or an assistant reads to write
 one. It prints a line for what it wrote, one for each shot and one for what
 was heard. It writes into a new or empty folder, or one it wrote before,
 whose strips it clears first; a folder holding anything else is refused
-before the reference is read, as is a movie longer than three minutes.
+before the reference is read, as is a video longer than three minutes.
 
 ```sh
 swift run liven shots ad.mov --out /tmp/ad-shots
@@ -443,7 +443,7 @@ ink/
 
 Each look file is a style file, as above, named by its folder: `style.toml`
 is the look `<folder>` and `style-night.toml` the look `<folder>-night`,
-whatever `name` the file writes. A scene names a look as it names any
+whatever `name` the file writes. A movie names a look as it names any
 style, `[style] name = "ink-night"`, and each look writes its own `twin`, so
 `ink`'s `style.toml` says `twin = "ink-night"` for the app's Day and Night
 switch. When a member is drawn alone, its day is the folder's look with the
@@ -455,23 +455,23 @@ styles folder's `<name>.toml`; its folder `<name>/` (or, for
 `<name>-night`, that folder's `style-night.toml`); the folders the engine
 carries; a former name (`carved`, `tooled-night`, `carved-night`); and last `tug`.
 So a flat file of a name wins over a folder of it, and a library's folder
-over a carried one. A style a scene names that is found nowhere does not
-stop the scene: it is drawn in the fallback look, the folder that holds
+over a carried one. A style a movie names that is found nowhere does not
+stop the movie: it is drawn in the fallback look, the folder that holds
 the fallback cast (`neomod`), and `liven check` and the app say which style
-was not found and which was used, a note that fails nothing. The scene's
-file still names its style, so the scene is drawn in it again once it can be
+was not found and which was used, a note that fails nothing. The movie's
+file still names its style, so the movie is drawn in it again once it can be
 found. A style named on the command line (`--style`, `liven style <name>`)
 that is found nowhere is refused.
 
-**Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
-then in the `props/` of the folder the scene's style comes from, then in
+**Its cast.** A sprite's cast member is looked for in `props/` beside the movie,
+then in the `props/` of the folder the movie's style comes from, then in
 the cast the engine falls back to: `neomod`'s, then `tooled`'s, the first
-that has the name. Both carry the same built-in members, so a scene in a
-style with no cast of its own draws Neomod's, and a scene in `tooled`
+that has the name. Both carry the same built-in members, so a movie in a
+style with no cast of its own draws Neomod's, and a movie in `tooled`
 draws Tooled's from its own folder; a style folder's own member
-of a name is drawn in its place, and switching the scene's style switches
+of a name is drawn in its place, and switching the movie's style switches
 the cast it draws from. The External Cast is not read by the engine: a member of
-the External Cast is taken beside the scene first (`liven take`, "Insert in Scene"),
+the External Cast is taken beside the movie first (`liven take`, "Insert in Movie"),
 as before. A style that shares the built-in cast's names is drop-in for it,
 so its members should take the same params.
 
@@ -510,10 +510,10 @@ rules = "with every line a cut in `line`, …"      # one clause: what every dra
 shape = "a cast member with `height` and …"              # one clause: what a new member is written as
 ```
 
-A scene's assistant is sent its style folder's manner, or, where the folder
+A movie's assistant is sent its style folder's manner, or, where the folder
 has none or the style is a flat file, the manner of the cast it falls back
 to, the manner of the folder the fallback cast is drawn from, which today is
-Neomod's: so a scene in `liven` or `tug` is told Neomod's manner and draws
+Neomod's: so a movie in `liven` or `tug` is told Neomod's manner and draws
 Neomod's members, the two falling back together. A member is drawn alone on that manner's
 folder's day and night looks, or on its one look where it has one, as
 Tooled does. `starter.toml` is the cast member New Cast Member… writes,
@@ -531,12 +531,12 @@ engine's drawing keys can say, and nothing more. A manner that needs a way
 of drawing the engine does not have, a brush or a texture it cannot make
 from shapes, still needs that added to the engine first.
 
-## A scene
+## A movie
 
 ```toml
 size = [1080, 1920]        # the Stage's size; the default
 fps = 30                   # the tempo, frames a second; the default
-end = 4.2                  # only for a scene nothing tucks or exits from
+end = 4.2                  # only for a movie nothing tucks or exits from
 
 [style]
 name = "tug"               # the default; `[style.palette]` and the rest override it
@@ -591,20 +591,20 @@ A template's `like` that names no template, and a chain that comes back to
 a template it has passed (`template.a` is like itself, `a → b → a`), are
 refused. A cast member's templates chain the same way.
 
-A scene with no `[[shape]]` is its ground alone, one frame long unless it
+A movie with no `[[shape]]` is its ground alone, one frame long unless it
 gives `end`: the app's File ▸ New writes one, `size` and `fps` and nothing
 else.
 
-A scene in which nothing has an act (no `fly`, `appear`, `move`, `accent`, `tuck`,
+A movie in which nothing has an act (no `fly`, `appear`, `move`, `accent`, `tuck`,
 `exit`, `blink` or `type`, a cast member's shapes included, and no ground that
 clears) is a still: one frame, and it needs no `end`. Given `end`, it holds
-that long as a movie. The first act a scene gains makes it a scene that
+that long as a video. The first act a movie gains makes it a movie that
 moves, which needs `end` where nothing tucks or exits. So does a shape that
 moves while it stands, with no act written: a `wave`, a `crop`, and a `mark`
-whose state is working, awaiting or background. A scene holding one is not
+whose state is working, awaiting or background. A movie holding one is not
 a still.
 
-`[stills]` names moments of the scene, a name and a time each, the time
+`[stills]` names moments of the movie, a name and a time each, the time
 written as any time is, so a still marked on a marker follows the marker. A name
 is letters, digits and `_`. A still changes no frame: it is what
 `liven still --still <name>` draws and what the app's Export Stills writes.
@@ -636,8 +636,8 @@ template may say either for the shapes that take it.
 | `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light`, `ease` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
 | `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `color`, `wave` (`bump`), `count` (1), `decay` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
 | `draw` | `at`, `stagger`, `dur`, `from` (0), `to` (1), `ease` | On a `path`, `rect` or `disc` with a stroke: the stroke revealed along its length, its drawn end running from `from` to `to`, shares of the outline's length from its start; with `to` below `from` it erases. The fill is left alone. One table or a list. |
-| `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `ease` | For a scene with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes. |
-| `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the scene. On a shape or a group. |
+| `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `ease` | For a movie with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes. |
+| `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the movie. On a shape or a group. |
 | `type` | `at`, and `cps` (20) or `dur` | On a `text` shape only: its characters arrive one at a time from `at`, `cps` a second, or the whole line over `dur` seconds. |
 
 A shape with neither `fly` nor `appear` is there from frame 0. `stagger` is
@@ -762,7 +762,7 @@ said where they belong: a `text` takes a `draw` with no stroke and fills
 each letter as the pen finishes it ("Text and fonts"), and a shape a
 `trace` names takes one too, since its line is read and need not be seen
 ("Tracing a line"). A stroke erased to nothing on a
-shape with no fill has left the scene.
+shape with no fill has left the movie.
 
 ```toml
 [[shape]]
@@ -910,8 +910,8 @@ size = [14, 28]
 blink = { at = 4.24, on = 0.52, off = 0.38, count = 3 }
 ```
 
-The scene ends when its last shape has gone (a `tuck`, an `exit`, a `move`
-with `gone`, or a `blink` with `stay = false`). A scene whose shapes never
+The movie ends when its last shape has gone (a `tuck`, an `exit`, a `move`
+with `gone`, or a `blink` with `stay = false`). A movie whose shapes never
 leave says `end`.
 
 #### Tracing a line
@@ -1035,12 +1035,12 @@ move that writes a `draw` is only for a shape with a stroke, or a text.
 | `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
 
 A move is a file, `<name>.toml`, and these twenty-one are built in. Moves are
-looked for in `moves/` beside the scene file first, then in the library's
+looked for in `moves/` beside the movie file first, then in the library's
 `moves/` (the app's library, or `--moves <dir>` or `--library <dir>` on the
 command), then among the built-ins; the first with the name wins, so a
-`moves/pop.toml` beside a scene changes `pop` for that scene alone. A
-folder's file is read when a scene first names it, so one that does not
-read fails only the scenes that use it, with its path.
+`moves/pop.toml` beside a movie changes `pop` for that movie alone. A
+folder's file is read when a movie first names it, so one that does not
+read fails only the movies that use it, with its path.
 
 ```toml
 # moves/move-in.toml
@@ -1092,7 +1092,7 @@ of like things arrives one after another, 0.04 to 0.08 s apart (`stagger`),
 rather than all at once. Call attention to one thing at a time: two accents
 at once pull the eye two ways.
 
-Look at every motion you write: `liven still <scene> --strip <from>,<to>
+Look at every motion you write: `liven still <movie> --strip <from>,<to>
 --out <png>` draws a stretch of it as one picture (see "Stills and
 posters").
 
@@ -1136,7 +1136,7 @@ where two children overlap the lower one shows through during the fade. The
 style's shadow is cast under each child, as for any shape, and does not grow
 with the group.
 
-A child is gone when its group is, so a scene whose group exits needs no
+A child is gone when its group is, so a movie whose group exits needs no
 `end`. A shape in a group cannot `tuck`: a tuck goes to a rect of the frame,
 and a child's space is its group's.
 
@@ -1173,7 +1173,7 @@ beside it.
 `n`: children written for a part `n` px wide then follow the target when it
 is resized in the file. It takes the place of `scale`.
 
-An anchor is resolved once, when the scene is read, with the target standing
+An anchor is resolved once, when the movie is read, with the target standing
 at rest (through the resting place, scale and tilt of any group the target is
 in; acts are ignored). The target may come later in the file. Nothing follows
 a target as it moves: things that move together belong in one group. A
@@ -1181,9 +1181,9 @@ group's name and a shape's `id` are one set of names, and none has a dot.
 
 ### States
 
-A scene may name pictures of itself, `[state.<name>]`, and go from one to another with `[[go]]`, the way a slide show goes from slide to slide. A state is a table keyed by a shape's `id` or a group's name, each entry holding what a move can change, as absolute values: `at`, `size` (a shape), `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke` and `stroke_width` (as a move takes them) and a path's `d`. A shape's `scale` in a state is its true scale, one number for both axes or two; a group's is its scale. `at` is in the space the thing's own `at` is written in: its group's, the frame's, or an offset from the part it is placed `on`. A shape of a sprite is named `"<use>/<id>"`, quoted. A kind's own keys (`text`, `radius`, `glyph`) are not a state's to change.
+A movie may name pictures of itself, `[state.<name>]`, and go from one to another with `[[go]]`, the way a slide show goes from slide to slide. A state is a table keyed by a shape's `id` or a group's name, each entry holding what a move can change, as absolute values: `at`, `size` (a shape), `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke` and `stroke_width` (as a move takes them) and a path's `d`. A shape's `scale` in a state is its true scale, one number for both axes or two; a group's is its scale. `at` is in the space the thing's own `at` is written in: its group's, the frame's, or an offset from the part it is placed `on`. A shape of a sprite is named `"<use>/<id>"`, quoted. A kind's own keys (`text`, `radius`, `glyph`) are not a state's to change.
 
-A state is complete: it is the scene as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The scene as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
+A state is complete: it is the movie as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The movie as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
 A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
@@ -1220,23 +1220,23 @@ dur = 0.9
 stagger = 0.06
 ```
 
-Draw each picture before you look at the motion between them: `liven still <scene> --out <png> --state <name>` draws the scene as it stands in that state, with no timing, every act cleared and every thing at rest with the state's values; `--state rest` draws the scene as written with no acts. A scene that ends in a state says `end`, as any scene whose shapes never leave does.
+Draw each picture before you look at the motion between them: `liven still <movie> --out <png> --state <name>` draws the movie as it stands in that state, with no timing, every act cleared and every thing at rest with the state's values; `--state rest` draws the movie as written with no acts. A movie that ends in a state says `end`, as any movie whose shapes never leave does.
 
-A go that starts while another move of the same thing is still running is noted by `liven check`, which draws the scene as it is: the later move starts from where the earlier one would end, so the thing jumps there.
+A go that starts while another move of the same thing is still running is noted by `liven check`, which draws the movie as it is: the later move starts from where the earlier one would end, so the thing jumps there.
 
 ### Names
 
-A thing's name is what the Score shows it by and what `in`, `on`, `clip`, `of` and `along` use, so it should say what the thing is in the scene: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a sprite is named by its `id`, else `<member>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
+A thing's name is what the Score shows it by and what `in`, `on`, `clip`, `of` and `along` use, so it should say what the thing is in the movie: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a sprite is named by its `id`, else `<member>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
 
-`liven check` ends with a note when names say nothing: a shape or a sprite the scene writes that has acts and no `id`, and any `id` or group name of one or two characters. The note fails nothing and the scene draws as it is; give each thing it lists an `id` that says what it is. A still shape with no `id` is not noted, and a cast member's own shapes are the member's file's.
+`liven check` ends with a note when names say nothing: a shape or a sprite the movie writes that has acts and no `id`, and any `id` or group name of one or two characters. The note fails nothing and the movie draws as it is; give each thing it lists an `id` that says what it is. A still shape with no `id` is not noted, and a cast member's own shapes are the member's file's.
 
 ```
-note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):
+note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the movie draws as it is):
   `ab` (group.ab) is too short to say what it is
   shape[1], a disc with acts, has no `id`
 ```
 
-In the app anything in a scene is renamed in place, and the rename carries through the file (see "The Property Inspector" and "The Score" under "The app").
+In the app anything in a movie is renamed in place, and the rename carries through the file (see "The Property Inspector" and "The Score" under "The app").
 
 ### Cast members
 
@@ -1262,7 +1262,7 @@ size = [276, 414]
 appear = { at = "$lit", dur = 0.3, scale = 1.0 }
 ```
 
-A scene puts a sprite of it on the Stage, one appearance of the member, with a
+A movie puts a sprite of it on the Stage, one appearance of the member, with a
 `[[shape]]` entry whose `cast-member` names it:
 
 ```toml
@@ -1289,7 +1289,7 @@ param's value with its type (a number, a color's name, a marker's name), and
 a `$`, so a terminal line `"$ ls"` is itself.
 
 **A casting.** A template that holds `cast-member` is a casting: a cast member with its
-params set, under a name a scene places it by. A `[[shape]]` entry whose `like`
+params set, under a name a movie places it by. A `[[shape]]` entry whose `like`
 names one is a sprite of that member, the template's keys merged under the
 entry's own before the use is read, `with` table into table, so the entry
 writes only what it changes:
@@ -1308,13 +1308,13 @@ with = { blouse = "green" }   # her casting's skin, her own blouse
 
 A casting holds only what a sprite holds, and `like`. It is how a series keeps
 its people the same from shot to shot: written once in a file every shot
-refers to ("Referring to another scene" below), and placed in each shot by name.
+refers to ("Referring to another movie" below), and placed in each shot by name.
 
-Times inside a cast member are seconds, or the scene's markers. A cast member is best written
-from 0, the moment it starts, and placed in the scene with its sprite's
+Times inside a cast member are seconds, or the movie's markers. A cast member is best written
+from 0, the moment it starts, and placed in the movie with its sprite's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
-below); with no clock its times are the scene's. A cast member's shape cannot carry `on`, `cast-member` or
-`tuck`, which belong to the scene that uses it, and its `in` names one of the
+below); with no clock its times are the movie's. A cast member's shape cannot carry `on`, `cast-member` or
+`tuck`, which belong to the movie that uses it, and its `in` names one of the
 cast member's own parts (below). A cast member's file holds only `about`, `category`, `params`,
 `template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `bingo`, and the `height`, `lines`
 and `form` of its sizes (below). `about` is the cast member's note, which
@@ -1323,14 +1323,14 @@ is one word the app's Cast groups it under, as `category = "people"`; the
 built-in cast's are `people`, `animals`, `things`, `tech`, `signs` and `plants`, and
 a cast member may write any other word. It draws nothing either. A cast member's
 shape may carry an `id`, which its other shapes' `clip`, `of` and `along`
-name as they would in a scene; each sprite has its own, which the scene knows
+name as they would in a movie; each sprite has its own, which the movie knows
 as `<use>/<id>` (`phone#1/screen`), so two uses never share one.
 
 **A cast member's parts.** A part is a thing of the member that moves on its own: an
 arm, a lid, a flap. It is a `[group.<name>]` of the member's file, and every sprite
 makes it a group of its own, `<use>/<name>` (`kid-a/arm-right`), in the sprite's
-group, which a scene's state, a `frame` formula's `at('kid-a/hand-right')`
-and anything a scene names a group by reach. A part stands at its `joint`,
+group, which a movie's state, a `frame` formula's `at('kid-a/hand-right')`
+and anything a movie names a group by reach. A part stands at its `joint`,
 the point it turns, scales and skews about, written in the cast member's own space
 (`[0, 0]` if it says none), and may be `in` another part, so a hand turns
 with the forearm it is on. A cast member's shape that says `in = "<part>"` is drawn in
@@ -1371,10 +1371,10 @@ shapes' ids, so no shape's `id` may take it; `order` and `span` are kept.
 A part's `in` that names no part, a part inside itself and an `at` on a part
 are refused. A shape of a smaller form (`[form.<name>]`) has no parts and may
 not say `in`; a sprite drawn in one still makes its parts' groups, empty, so
-every name a scene writes is there.
+every name a movie writes is there.
 
 **A cast member's poses.** A pose is a picture of the member, `[pose.<name>]`, as a
-state is a picture of a scene: a table keyed by a part or a shape's `id`, each
+state is a picture of a movie: a table keyed by a part or a shape's `id`, each
 entry holding what a state takes, a part's `at`, `scale`, `tilt`, `skew` and
 `opacity`, and a shape's as well its `size`, paint and `d`. Its numbers are
 written in the cast member's own space, as everything in the file is: a part's `at` is
@@ -1385,9 +1385,9 @@ names no part and no shape's `id` is refused, as is a key a state would refuse. 
 entry that names a shape repeated by `each` is given to every copy, as a
 gesture's is.
 
-A scene takes one sprite to a pose with a `[[go]]` that names the sprite, `use =
+A movie takes one sprite to a pose with a `[[go]]` that names the sprite, `use =
 "<use>"`, and the pose as its `to`, with `at`, `dur`, `ease` and `stagger` as a
-scene's go takes them. It moves that sprite's things alone, each that any of its
+movie's go takes them. It moves that sprite's things alone, each that any of its
 poses names to its value in the pose, or its written value where the pose says
 nothing; `to = "rest"` takes every one back. So two folders open and shut on
 their own, with no state for each pairing of them:
@@ -1402,7 +1402,7 @@ order = ["flap", "sheet"]     # the flap opens first, and shuts last
 flap = { tilt = -60 }
 sheet = { at = [0, -30] }
 
-# the scene
+# the movie
 [[go]]
 use = "folder-b"
 to = "open"
@@ -1417,30 +1417,30 @@ stagger = 0.15
 ```
 
 `order` lists the pose's entries a go to it moves first, in that order; the
-rest follow, parts and then shapes as a scene's go takes them. A go back to
+rest follow, parts and then shapes as a movie's go takes them. A go back to
 `rest` takes the order of the pose the sprite's last go went to, reversed, so the
 sheet goes back in before the flap shuts. A go with `use` names a sprite whose cast member
 has poses and one of its poses or `rest`; anything else is refused with what
-there is. A scene's go without `use` never moves a thing only a pose names; a
-thing a scene's state and a sprite's pose both name is one thing, and each go moves
+there is. A movie's go without `use` never moves a thing only a pose names; a
+thing a movie's state and a sprite's pose both name is one thing, and each go moves
 it from where the last left it. A sprite drawn in a smaller form rests: a go to one
 of its poses moves nothing, and `liven check` notes it. A pose, like a state,
 may not move a thing under a clock (`liven check` refuses it). `liven still
 <member> --state <pose>` draws a cast member standing alone in a pose, and `check` and
 `render` take it too.
 
-**A cast member's slots.** A slot is a place in the member that a scene fills: the
+**A cast member's slots.** A slot is a place in the member that a movie fills: the
 laptop's screen, the inside of a folder between its back and its flap. It is a
 `[slot.<name>]` of the member's file with `at`, its center in the cast member's space, and
 `size`, the box the content is drawn for, `[w, h]`; it may be `in` a part, so
 it turns with the lid it is on, `clip` the content by one of the cast member's shapes
 named by `id`, and stand `after` or `before` one of them in the member's draw
 order (one, not both; with neither, after the member's last shape). Every sprite
-makes it a group of its own, `<use>/<name>`, and a scene puts content in it by
-naming that group as `in`: a shape, a group of the scene's, or another cast member's
+makes it a group of its own, `<use>/<name>`, and a movie puts content in it by
+naming that group as `in`: a shape, a group of the movie's, or another cast member's
 use. Whatever reaches the slot through its `in`, however many groups up, is
-drawn at the slot's place among the member's shapes, wherever the scene writes
-it; two things in one slot are drawn in the order the scene writes them.
+drawn at the slot's place among the member's shapes, wherever the movie writes
+it; two things in one slot are drawn in the order the movie writes them.
 
 ```toml
 # props/laptop.toml
@@ -1457,7 +1457,7 @@ at = [0, 0]
 size = [80, 100]
 after = "back"                # drawn on the back, under the flap
 
-# the scene
+# the movie
 [[shape]]
 cast-member = "document"
 id = "letter"
@@ -1466,10 +1466,10 @@ scale = 0.4
 in = "folder-a/inside"        # drawn between folder-a's back and its flap
 ```
 
-A slot's content stays the scene's: its `id`, its address and its acts are its
-own, and `on`, `clip` and every name the scene writes reach it where it is
-drawn. A thing a scene puts `in` a part rather than a slot is moved with the
-part and drawn where the scene writes it, above or below the whole member. A
+A slot's content stays the movie's: its `id`, its address and its acts are its
+own, and `on`, `clip` and every name the movie writes reach it where it is
+drawn. A thing a movie puts `in` a part rather than a slot is moved with the
+part and drawn where the movie writes it, above or below the whole member. A
 use drawn in a smaller form keeps its slots' groups, drawn at `opacity = 0`, so
 the content of a slot rests unseen with it. A slot's name is a part's kind of
 name and no other name of the cast member; a slot with both `after` and `before`, an
@@ -1478,7 +1478,7 @@ slot of a member it holds itself are refused.
 
 A socket, the point a member holds something by (`hand-left`, `hand-right`),
 needs nothing of its own: it is a part, or a shape with an `id`, at the point.
-A scene holds a lolly in the kid's hand by putting it `in = "kid-a/hand-right"`,
+A movie holds a lolly in the kid's hand by putting it `in = "kid-a/hand-right"`,
 so it turns with the hand, or reads the point with `at('kid-a/hand-right')`. A
 socket that must be drawn among the member's parts, behind the fingers and in
 front of the palm, is a slot with no `clip`.
@@ -1502,9 +1502,9 @@ carries it the way it faces, drawn 240 px tall, whatever the cast member's own
 `height`, so every manner's drawing of a name states its stride in the same
 px. Each drawing works its stride out from its own legs, so the numbers differ
 from manner to manner (the dog's walk is 34 in `tooled` and
-46 in `neomod`), and a scene that changes its style carries the sprite by the
+46 in `neomod`), and a movie that changes its style carries the sprite by the
 new one's.
-Nothing moves by it; it is said so the scene's writer carries the sprite
+Nothing moves by it; it is said so the movie's writer carries the sprite
 `stride` × its drawn height ÷ 240 every `span` seconds, and a planted foot
 stays where it was put rather than sliding. A gesture played in place with no
 travel, a nod or a hover, states none. A `stride` that is not a number above 0
@@ -1529,7 +1529,7 @@ leg-right = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }  # half a stride 
 foot-right = { at = 0.4, dur = 0.8, tilt = -16, wave = "swing" }
 shin-right = { at = 0.6, dur = 0.4, tilt = 40 }
 
-# the scene
+# the movie
 [[shape]]
 cast-member = "kid"
 id = "kid-a"
@@ -1552,18 +1552,18 @@ lists them as the thing's `accents` and the Score draws each one. An accent
 moves a thing about wherever it stands, so a gesture plays on any pose: the
 hand of the pose `wave` swings about the raised arm, and a nod nods the head
 however it is turned. A gesture holds accents alone, no `move`, `fly` or named
-move: a named move is the scene's `accent = "<move>"` on the sprite, as before. It
+move: a named move is the movie's `accent = "<move>"` on the sprite, as before. It
 needs no clock, so a gesture repeated by `count` plays on a posed part, which a
-looped clock may not. A play's `at` is in the time the sprite runs on, the scene's
+looped clock may not. A play's `at` is in the time the sprite runs on, the movie's
 or its clock's. A play naming no gesture of the cast member, a `count` outside 1 to
 100, an entry naming no part and no shape's `id`, an accent's `at` below 0 and
 more than 10,000 accents made by one sprite's plays are refused. A sprite drawn in a
 smaller form rests: its plays move nothing, and `liven check` notes each.
 
-Cast members are looked for in `props/` beside the scene file, or in the folder
+Cast members are looked for in `props/` beside the movie file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`), then among the
 style's cast and then the built-in cast members ("Style folders"); the first of the
-name wins, so a `props/clock.toml` beside the scene stands in for the
+name wins, so a `props/clock.toml` beside the movie stands in for the
 built-in `clock`.
 
 **The built-in cast members.** Liven carries a cast of its own, drawn twice: the
@@ -1580,7 +1580,7 @@ the same skin, animals, plants, tech, devices, hardware, the interface, the
 things of a conversation, of making, of ideas and of a home, and glyphs, each
 glyph taking its paint through a `paint` param. `liven sheet` draws them
 together, or those of one `--category`, and `ls` on a cast's `props/` names
-them. A scene uses one as it uses any cast member, `cast-member = "clock"`, with no
+them. A movie uses one as it uses any cast member, `cast-member = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
 alone by its bare name where no file has that name. Each has its full form
 at its `height`, which is the one form a member must have; a `[form.small]`
@@ -1593,7 +1593,7 @@ is made from.
 
 A thing drawn in Tooled's colors draws in any style: a built-in member, a
 cast member of your own, a copy of a built-in you have changed, or a shape in the
-scene. Tooled's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
+movie. Tooled's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
 `sun`, `leaf`, `peony`, `cream`, `walnut`, `coal`) stand under every style's
 palette, beside the style's own rather than in it: a role the style lacks is
 read from Tooled's, and a role the style does define wins. The borrowed
@@ -1620,12 +1620,12 @@ that does not ask draws no name; a cast member with no
 `label` has none to draw, and `label = true` on it is refused.
 
 A `picture` in a cast member names its file from the cast member's own folder, not the
-scene's: `path = "art/badge.png"` in `props/badge.toml` is
+movie's: `path = "art/badge.png"` in `props/badge.toml` is
 `props/art/badge.png`. So a cast member and its pictures are copied together and
-draw the same in every scene that uses them. An absolute path is itself.
+draw the same in every movie that uses them. An absolute path is itself.
 
 A picture is any image file ImageIO reads (PNG, JPEG, HEIC and the rest),
-drawn as it is. The app keeps a scene's pictures in `pictures/` beside it,
+drawn as it is. The app keeps a movie's pictures in `pictures/` beside it,
 each a member of its Cast by its file's name without the extension, and a
 picture's note in `<name>.toml` beside the image, holding `about` alone:
 `pictures/lake.png` and `pictures/lake.toml` with `about = "the team at the
@@ -1633,17 +1633,17 @@ lake"`. The engine reads neither the folder nor the note; a sprite is a
 `picture` shape whose `path` names the file, `path = "pictures/lake.png"`.
 
 A cast member can be drawn standing alone, which is how an editor shows one:
-`loadDrawing(castMember:)` gives the scene that holds one sprite of it, with every
+`loadDrawing(castMember:)` gives the movie that holds one sprite of it, with every
 shape at its address in the member's file (`shape[0]` onward) in the layout and
 the schedule, and the layout's `origin` saying where the cast member's origin
-stands in the frame. Given a scene that uses the cast member, it is drawn in that
-scene's style, size and markers with that sprite's `with`, at the center of the
-frame, for the scene's `end`. Given none, it is drawn with its params'
+stands in the frame. Given a movie that uses the cast member, it is drawn in that
+movie's style, size and markers with that sprite's `with`, at the center of the
+frame, for the movie's `end`. Given none, it is drawn with its params'
 defaults in the built-in look, on a frame fitted to its shapes at rest, or in
 the pose it is drawn in, so a lid a pose lifts is drawn whole. A
-sprite's `clock` comes with it, as its `with` does, so beside a scene the cast member
+sprite's `clock` comes with it, as its `with` does, so beside a movie the cast member
 plays on its sprite's clock; alone, on the frame's. A
-time that names a marker nothing supplies reads as 0 there, where a scene
+time that names a marker nothing supplies reads as 0 there, where a movie
 would refuse it, and the drawing's `env.missingBeats` lists it.
 
 The command draws a cast member's file the same way. `liven check`, `still` and
@@ -1655,7 +1655,7 @@ a number is one, `true` and `false` are a flag, and anything else is a
 word. A cast member takes its values only by `--with` and its members' folder is its
 own, so `--bind`, `--data`, `--words` and `--props` are refused for one, as
 are `--state` and `--still`, which a cast member has none of; `--size` and
-`--with` are refused for a scene.
+`--with` are refused for a movie.
 
 ```bash
 swift run liven check Examples/props/phone.toml
@@ -1674,7 +1674,7 @@ at, where that is not `height` itself: a cast member written 450 px tall with
 `drawn = 240` stands 240 tall wherever a sprite does not say, a sprite's `scale`
 multiplying that. Every member of the built-in cast, in every style, is
 written for one box, 240 px tall and drawn at 240, so a member is the same
-size in a scene whatever style draws it, and stands in the same proportion
+size in a movie whatever style draws it, and stands in the same proportion
 to the others: a kid shorter than an adult, a dog smaller still.
 `lines = "scale"` makes its lines follow the
 sprite's scale (the default, `"frame"`, keeps every line the width it is
@@ -1809,20 +1809,20 @@ the width it is written; its light edge takes the style's edge at the
 cast member's height where it states one.
 
 In the app a cast member is made, kept and edited without writing its file by
-hand: "Save Selection as Cast Member…" writes one from shapes of a scene, the
+hand: "Save Selection as Cast Member…" writes one from shapes of a movie, the
 library folder's `props/` keeps the ones worth using again, a cast member dragged
-into a scene is copied to `props/` beside it and used there, and a cast member
+into a movie is copied to `props/` beside it and used there, and a cast member
 opens in a window of its own, where its shapes and its params are edited as
-a scene's are. "The app" below says each. A file is taken for a cast member there
+a movie's are. "The app" below says each. A file is taken for a cast member there
 when it has `[params]` or stands in a folder named `props`.
 
 **Rigging a member.** A member is rigged in its file once, and every sprite
 of it is moved by name: its parts (`[group.<name>]`, each at its `joint`), its
 poses, its gestures and its slots, the four sections above. `liven check` on a
 cast member's file prints its rig on one line after its summary, a gait with its stride, as `rig: parts flap;
-poses open; gestures take; slots inside (200 × 140)`, so a scene's writer reads
+poses open; gestures take; slots inside (200 × 140)`, so a movie's writer reads
 what a member offers without opening it. The names are standard by the kind of
-thing a member is, so a scene written for one person works for another, and for
+thing a member is, so a movie written for one person works for another, and for
 the same member drawn in another manner:
 
 | Kind | Parts | Slots and sockets | Poses | Gestures |
@@ -1847,7 +1847,7 @@ against it so the foot stays flat, lowers its `body` a little as the legs
 spread so the foot stays on the ground, and states its `stride`.
 
 An animal moves by its own gait, and each one that carries it states its
-`stride`, worked out from the limb that makes it, so a scene that carries the
+`stride`, worked out from the limb that makes it, so a movie that carries the
 sprite `stride` every `span` keeps its planted feet still. Four legs step in
 their real order: the dog's, the cat's and the turtle's in diagonal pairs, the
 horse's walk four beats a quarter apart. A foot that is down for more or less
@@ -1866,7 +1866,7 @@ humps down its rounds, each a part of its own, `segment-1` behind the head to
 stands still on the ground. The butterfly is no bird: `fly` beats its wings,
 `wing` and `wing-far`, through edge-on by a two-number `scale`, the body rising
 with each downstroke, and `closed` presses them together over its back; it has
-no `take-off` or `land`. A play of a gait is one cycle, so a scene plays it
+no `take-off` or `land`. A play of a gait is one cycle, so a movie plays it
 with `count` while a move carries the sprite, as `Examples/animals.liven` does.
 
 A bird flies, perches and sings. `body` holds every other part, so a gesture
@@ -1896,25 +1896,25 @@ its own text (`docs/tooled.md`, `docs/neomod.md`).
 A part that no kind's list names takes a plain word for the thing it is: a
 clock's `hour` and `minute`, a lock's `shackle`, a robot's `antenna`, a code
 window's `cursor`, a sign's or a screen's `content`. A built-in member's own
-words are in its rig ("The built-in cast's rigs", below), so a scene's writer
+words are in its rig ("The built-in cast's rigs", below), so a movie's writer
 need not guess them.
 
 **The built-in cast's contract.** The built-in cast is drawn in more than one
-manner, and a scene switched from one style to another draws each member in
+manner, and a movie switched from one style to another draws each member in
 the other's drawing. So two members of one name in two styles carry the same
 `label`, the same param names, the same part names (sockets among them), the
 same slot names, the same pose names and the same gesture names: the names a
 `with`, an `in`, a `[[go]]` with `use` and a `play` reach, which the engine
 refuses when a member lacks one. What a pose does and what a gesture moves are
 each drawing's own, as are its shapes' `id`s, the box of each slot and a
-param's default color. A scene that passes a shared role (`red`, `blue`,
+param's default color. A movie that passes a shared role (`red`, `blue`,
 `green`, `yellow`, `pink`, `amber`, `orange`, `teal`, `violet`) to a color
 param reads in every look.
 
 **A stand-in.** A member whose slot is mostly what it is for, a document's
 `face` or a screen, draws a stand-in in it so it reads as what it is alone:
 its full form's shapes in a part named `content`, each with `opacity =
-"$stand_in"`, and a number param `stand_in`, 1 by default. A scene that fills
+"$stand_in"`, and a number param `stand_in`, 1 by default. A movie that fills
 the slot writes `with = { stand_in = 0 }`. A sprite drawn in a smaller form draws
 a slot's content at `opacity = 0`, so the small and mark forms keep their
 stand-in whatever `stand_in` says.
@@ -1929,7 +1929,7 @@ adds to or changes in the names its kind fills in, and which the member is held
 to in every style. What each part draws is said in the member's own file, its
 `about` and its comments. Every member's `label` is its file's name.
 
-The rigs hold in `neomod` too, for every built-in name, so a scene that rigs a
+The rigs hold in `neomod` too, for every built-in name, so a movie that rigs a
 member plays the same in both styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare
@@ -1937,21 +1937,21 @@ limb are painted, `skin` by default. Every style offers two tones and no other,
 `skin-gray` and `skin-yellow`, its own values or Tooled's beneath it, and `skin` is the
 one a person takes unless a sprite says otherwise: the gray in `neomod`, the
 yellow in `tooled`. A sprite asks for the other by name, as
-`with = { skin = "skin-gray" }`, and a scene changes all its people at once by
+`with = { skin = "skin-gray" }`, and a movie changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
 
 A gesture moves a part and brings it back, so a gear
-that keeps turning is turned by the scene, which reaches its part as
+that keeps turning is turned by the movie, which reaches its part as
 `<use>/wheel`.
 
 A person whose `rest` already has its hands on its hips answers to `hips` all
 the same, restating rest, so a go to it from `wave` lands where it stood. A
 gesture is accents on the member's parts and shape `id`s; a slot takes none,
-so what a scene puts in a slot stays where the scene put it while the member
+so what a movie puts in a slot stays where the movie put it while the member
 plays a gesture.
 
 A socket is a part at the point a member holds something by, `hand-left` or
-`hand-right` at the palm, so it turns with the forearm it is in; a scene holds
+`hand-right` at the palm, so it turns with the forearm it is in; a movie holds
 a thing there by `frame = { at = "= at('kid-a/hand-right')" }`, or by putting
 it `in` the part. `Examples/rig.liven` is two rigged kids in different poses,
 one nodding with a lolly at its right hand's socket and one walking, and a
@@ -1971,7 +1971,7 @@ is written from 0 and placed with one key:
 cast-member = "firework"
 at = [340, 620]
 with = { color = "pink" }
-clock = { start = 0.9 }        # the member's 0 is the scene's 0.9
+clock = { start = 0.9 }        # the member's 0 is the movie's 0.9
 ```
 
 The clock takes five keys, every one optional:
@@ -1981,7 +1981,7 @@ The clock takes five keys, every one optional:
 | `start` | the time, in seconds or a marker with an offset (`"intro+0.5"`), at which the clock's time is 0; 0 if none |
 | `span` | the clock's seconds one pass plays; by default, to the end of the last act inside |
 | `mode` | `once` (the default), `loop`, `ping-pong` or `hold` |
-| `count` | how many passes a `loop` or `ping-pong` plays; without it, to the scene's end |
+| `count` | how many passes a `loop` or `ping-pong` plays; without it, to the movie's end |
 | `speed` | the clock's seconds per second outside it, 1 by default; a negative one plays backward |
 
 A `once` runs from `start` on and keeps running past its span, so a cast member
@@ -2016,10 +2016,10 @@ clock = { mode = "ping-pong", speed = 0.5, start = 1 }   # out and back at half 
 
 `Examples/spinner.liven` is those two, and `Examples/walk.liven` a figure
 whose legs swing on a `loop` inside a group that crosses the frame on the
-scene's time.
+movie's time.
 
 Clocks nest: a clocked group inside a clocked group runs on a time worked out
-from the outer clock's, which is worked out from the scene's.
+from the outer clock's, which is worked out from the movie's.
 
 A clock may be a formula, for a remap the keys cannot say, such as time that
 eases to a stop:
@@ -2036,29 +2036,29 @@ would then be worked out from itself.
 
 A reader reads a thing on its own clock: `at('spinner/arm')` is where the arm
 is drawn now. `land` and `leave` give a time on the reader's own clock: read
-from outside, the scene's time of the first pass; read from inside the same
+from outside, the movie's time of the first pass; read from inside the same
 clock, the thing's own time, so `t - land('sibling')` means inside a cast member
 what it means outside one. A `land` or `leave` read from outside a clock
 given by a formula, or one whose `speed` is 0, is refused, since its times do
-not map back to the scene's. Under a clock, `ago` and `at_time` name the
+not map back to the movie's. Under a clock, `ago` and `at_time` name the
 clock's moments and wrap through a loop, and `echo`'s `gap` is in the same
 seconds: both look back along the thing's own time as it runs now, so a trail
 and a follower of the same number agree at any `speed`. At `speed = 2` a gap
-of 0.1 is 0.05 of the scene's seconds; running backward, or on a ping-pong's
-return leg, the thing's own past is the scene's future, and that is what both
+of 0.1 is 0.05 of the movie's seconds; running backward, or on a ping-pong's
+return leg, the thing's own past is the movie's future, and that is what both
 show. Under a formula clock they look back at the rate the formula runs at
 that moment.
 
 A thing that leaves under a clock that loops, holds past its leaving or runs
-backward never leaves for good, so a scene of one needs `end`.
+backward never leaves for good, so a movie of one needs `end`.
 
 A simulated thing may be under a `once` with a positive `speed` and no other
 clock: a simulation runs one way. Under one, its `physics.from` is in the
 clock's time and its forces are scaled to it, and a `step` formula, which
-works in the scene's seconds, is refused at a speed other than 1. Anything
-else is refused when the scene is read, naming the thing and the clock. A
+works in the movie's seconds, is refused at a speed other than 1. Anything
+else is refused when the movie is read, naming the thing and the clock. A
 `go` may not change a thing under a clock, since a state's change is on the
-scene's time.
+movie's time.
 
 ### Bingo
 
@@ -2067,7 +2067,7 @@ file is read. A value written as a string that starts with `=` is a formula:
 `at = "= polar(300, turn(i / n))"` is a place on a ring, worked out once,
 and the shape draws there as if the point had been written. With `each`, one
 `[[shape]]` stands for many, each copy working the formula out for itself.
-So a scene or a cast member keeps the rule that made it, never a list of answers a
+So a movie or a cast member keeps the rule that made it, never a list of answers a
 program printed. A formula under `frame` is worked out again in every frame,
 from the time and from where other things stand ("In each frame: frame",
 below). `liven bingo` prints all of it in short.
@@ -2077,7 +2077,7 @@ below). `liven bingo` prints all of it in short.
 A formula is any value of a shape, a sprite (its `with` too), a group
 or a template, a `[state.*]` and a `go`, and the top-level `end` and
 `clear`, `[stills]` and `[beats]`.
-`size`, `fps`, `style`, `cells` and `choreography` are read before the scene
+`size`, `fps`, `style`, `cells` and `choreography` are read before the movie
 is, and stay plain. In a cast member, its shapes and templates take formulas and
 its `[params]` defaults do not. A whole value can be one (`at = "= …"`), or
 one element of a list (`at = ["= i * 40", 300]`). A named move's `[acts]`
@@ -2122,11 +2122,11 @@ has; a total may hold another. A file that defines its own `fn sum` keeps it,
 and there `sum(…)` calls the file's.
 
 A bare name is looked for, innermost first, among a function's parameters,
-then `i` and `n` under an `each`, then the file's `let`s, then the scene's
-markers by name (`= snap + i * 0.05`, in a scene's shapes and in the cast members it
+then `i` and `n` under an `each`, then the file's `let`s, then the movie's
+markers by name (`= snap + i * 0.05`, in a movie's shapes and in the cast members it
 uses, not in `[beats]` itself), then `frame_w` and `frame_h`, the frame's
 size, and last `pi`. A `$name` is a cast member's param and is filled before the
-formula is read; in a scene a name is written bare.
+formula is read; in a movie a name is written bare.
 
 A text that really begins with `=` is written with two: `text = "== 4"`
 draws `= 4`. No formula starts with `==`, so the two never meet.
@@ -2138,7 +2138,7 @@ it, in place of the one written. Under it, `i` is the copy, from 0 to
 `n - 1`, and `n` is the count, so `turn(i / n)` steps once round a circle.
 `n` is a whole number from 1 up, or a formula giving one, worked out outside
 the copies; one `each` makes at most 1,000, and a file at most 10,000 shapes
-and groups in all. `each` may instead name a list of the scene's data,
+and groups in all. `each` may instead name a list of the movie's data,
 `each = "team"`, for one copy per row, each filling `$name` and `$score`
 from its row ("Data: each over rows", below).
 
@@ -2177,7 +2177,7 @@ physics = { from = 0.15, gravity = [0, 1000], drag = 8 }
 
 #### The bingo block
 
-A scene or a cast member may name its own values and functions in `bingo`, a
+A movie or a cast member may name its own values and functions in `bingo`, a
 top-level string:
 
 ```toml
@@ -2199,18 +2199,18 @@ from. A name is used once in a block, and none may be `i`, `n`, `t`,
 `then`, `else`, `let`, `fn`). A `let` or `fn` may take the name of a
 function below, and in that file the name is its own: a file that defines
 `fn dist(a, b)` gets its `dist`, so a function Liven adds later never stops
-a scene that already used the name. A `let` or a `fn` that reaches itself is
+a movie that already used the name. A `let` or a `fn` that reaches itself is
 refused: there is no recursion, and `sum` is the one repetition, with its
 count held to 1,000, so every formula ends.
 
 Functions and values a library shares are kept in its `bingo/` folder,
 each a `<name>.bingo` file of the same `let` and `fn` lines. Every file in
-`bingo/` beside the scene, then in the library's `bingo/` (`--bingo <dir>`,
-or `--library <dir>`), is offered to every scene, cast member and behavior under
-that scene, below each file's own block: a file's own name wins over a
-shared one, a name beside the scene wins over the library's, and two files
+`bingo/` beside the movie, then in the library's `bingo/` (`--bingo <dir>`,
+or `--library <dir>`), is offered to every movie, cast member and behavior under
+that movie, below each file's own block: a file's own name wins over a
+shared one, a name beside the movie wins over the library's, and two files
 of one folder that define one name are refused, naming both. A shared name
-that is one of the scene's markers is left out of that scene. A failure inside
+that is one of the movie's markers is left out of that movie. A failure inside
 a shared definition names its file and line: `` in `fn ring(k)`
 (bingo/geometry.bingo, line 3) ``.
 
@@ -2257,10 +2257,10 @@ from `rand`'s hash, eased into the next. `ease` names a curve `liven curves`
 lists; a spring of its own bounce or a bezier has no spelling in a formula.
 
 `format` writes its digits with a comma for thousands and a point for
-decimals whatever the Mac's region, so a scene draws the same frames on every
+decimals whatever the Mac's region, so a movie draws the same frames on every
 machine; a negative number starts with `-`, and one that rounds to zero has
-no sign. A color `mix` reads its roles in the scene's style, Tooled's under
-its own; where no scene is read (`liven bingo --eval` without `--scene`) two
+no sign. A color `mix` reads its roles in the movie's style, Tooled's under
+its own; where no movie is read (`liven bingo --eval` without `--scene`) two
 hex colors still mix and a role is refused.
 
 #### When an expression breaks
@@ -2277,7 +2277,7 @@ expected at which offset, counted in characters from the `=`; under an
 An unknown name lists the names there are. A bad `each` says what it gave:
 `` `shape[2].each` is 2.5: it is a whole number from 1 up ``. A line of the
 `bingo` block names its line, `` `bingo`, line 4: `let r = 3 +`: … ``, and
-a `$name` in a scene says it is a cast member's param. `liven check` prints each
+a `$name` in a movie says it is a cast member's param. `liven check` prints each
 and exits 1.
 
 Everything above is worked out once, when the file is read; a value worked
@@ -2295,7 +2295,7 @@ decides the thing's place, size, angle, opacity or paint outright; a
 group's carries its children with it. A value under `frame` must be a
 formula.
 
-Two names are known only here. `t` is the scene's time in seconds, and
+Two names are known only here. `t` is the movie's time in seconds, and
 `pose` is what the acts give the key now: a point for `at` and `size`, a
 number for `tilt` and `opacity`, and for the other keys what the table
 says. A formula over `pose` keeps the acts and
@@ -2321,7 +2321,7 @@ frame a move that reached the same value draws:
 | `text` | `text` | a word, or a number written as Bingo writes it, set as the line in this frame | the `text` as written | `text = "= format(t * 1000, 'count')"` |
 
 A word for `color` or `stroke` that names no color is refused when the
-scene is read; so is a key the thing's kind does not have, naming the kind
+movie is read; so is a key the thing's kind does not have, naming the kind
 and the keys its `frame` takes: `text` on a `rect`, `radius` on a `disc`.
 A text's line is set in its `case` and measured as it stands in each
 frame. A text whose `frame` sets its `text` takes no `type`, no `draw`
@@ -2352,19 +2352,19 @@ optional copy number from 0 for a thing made by `each`:
 | `land('name', k)` | when its arrival ends: a fly's `land`, an appear's end, else 0 |
 | `leave('name', k)` | when it leaves the frame; one that never leaves is refused |
 | `vel('name', k)` | how fast it moves now, a point in px/s ("Physics", below) |
-| `hit('a', ka, 'b', kb)` | when two colliding things first touched; the scene's end plus one second if never |
+| `hit('a', ka, 'b', kb)` | when two colliding things first touched; the movie's end plus one second if never |
 | `overlaps('a', ka, 'b', kb)` | 1 while their bodies overlap now, else 0 |
 
 A name is quoted because an `id` may carry a hyphen, which bare would read
 as a minus: `at('window-2')`. It is found as a `clip` finds one: inside a
 copied group, a name is that copy's; `at('spark', 3)` reads the fourth
-copy; in a cast member, a name is the cast member's own shape; and a scene reads a cast member's
+copy; in a cast member, a name is the cast member's own shape; and a movie reads a cast member's
 shape as `'<use>/<id>'`. A place, size or angle comes back in the space the
 reader is written in, through its group, so `at('flash') + [0, 10]` stands
 just under the flash whatever groups the two are in. A thing out of the
 frame is read where it rests.
 
-No thing may read itself, through others or not. When the scene is read,
+No thing may read itself, through others or not. When the movie is read,
 every loop that passes through a read is refused, naming each thing round
 it and how it reaches the next (`` `window-1` reads `window-2`, which reads
 `window-6`, which reads `window-1` ``): a read, a group a thing is in, a
@@ -2376,15 +2376,15 @@ boids' center. Such a read counts as one of copies 0 to `count - 1` when the
 copy is the index itself, else of every copy: a boid whose `frame` totals
 over every boid reads itself and is refused; a thing outside them is not.
 
-Every `frame` formula is then worked out at every frame of the scene, once,
+Every `frame` formula is then worked out at every frame of the movie, once,
 when it is read, and the first that fails stops it with the frame it failed
 at: `` `shape[3].frame.at` is `= …`: … at t = 2.03 s (frame 61) ``. So a
-scene that loads draws every frame. `t`, `pose` and the readers are refused
+movie that loads draws every frame. `t`, `pose` and the readers are refused
 outside `frame`, saying a formula that reads them is written under `frame`.
 
 A formula's value is read, not guessed from a picture: `liven bingo
 --eval` works one out and `liven trace` prints a thing's values down the
-scene's time (both under the commands, above); in the app the Property Inspector
+movie's time (both under the commands, above); in the app the Property Inspector
 shows each formula's value at the playhead, the Score graphs it, and
 the Stage draws the selected thing's path ("The app", below). There is no
 console in the app for typing a formula to try: that is `--eval`'s.
@@ -2422,7 +2422,7 @@ facing ("Behaviors", below).
 
 They are readers with the readers' rules: written wherever `at` may be,
 looked through by `ago` and `at_time`, and refused in a loop when the
-scene is read. A name that gives no outline is refused, saying which kinds
+movie is read. A name that gives no outline is refused, saying which kinds
 do: a group and a sprite have none, and a shape inside a sprite is
 read as `'<use>/<id>'`. `Examples/ride.liven` has a square and a triangle
 riding a ring, one by `ride` and one by the formulas, and a dot running a
@@ -2465,25 +2465,25 @@ at('ball')))`, and any thing may read a simulated thing's past.
 Within one sweep or one frame drawn, each formula's value at each moment
 is worked out once and kept, so a chain of followers is worked out once
 for each thing and moment it reaches, not once for every way of reaching
-it; a scene with no moment keeps nothing.
+it; a movie with no moment keeps nothing.
 
 Under a clock, `t` and the moments `ago` and `at_time` name are the clock's
 own, and they wrap through a loop as `t` does ("Clocks", above).
 
 ### Data: each over rows
 
-A scene can be drawn from data: a list of numbers, of points, of words, or of rows, each row a few named fields. The data is written once under `[data]`, or kept in a file beside the scene, and the thing it draws is written once with `each` over it. So a bar chart of five teams is one bar, copied once per team, and handing the scene other teams draws other bars with nothing else changed.
+A movie can be drawn from data: a list of numbers, of points, of words, or of rows, each row a few named fields. The data is written once under `[data]`, or kept in a file beside the movie, and the thing it draws is written once with `each` over it. So a bar chart of five teams is one bar, copied once per team, and handing the movie other teams draws other bars with nothing else changed.
 
 **Things that differ only by their data are one thing with `each` over that data, and the numbers are never typed into shapes.** Five rects with five heights written in are five answers; one rect over five rows keeps the rule.
 
-#### The data a scene holds
+#### The data a movie holds
 
 ```toml
 [data]
 scores = [12, 40, 33, 27]                       # numbers
 spots = [[100, 200], [300, 200]]                # points
 names = ["Ann", "Raj"]                          # words
-players = { file = "leaderboard.csv" }          # a CSV with a header row, beside the scene
+players = { file = "leaderboard.csv" }          # a CSV with a header row, beside the movie
 results = { file = "results.json" }             # a JSON array of objects, or of numbers, points or words
 
 [[data.team]]                                   # rows
@@ -2491,7 +2491,7 @@ name = "Ann"
 score = 40
 ```
 
-Each key under `[data]` is a data name: letters, digits and `_`, not starting with a digit, and no name Bingo keeps (`i`, `n`, `t`, a function's), nor the file's own `let` or `fn`, nor a marker. A value is a list written in place, or `{ file = "…" }`, a `.csv` or `.json` file named relative to the scene's folder (or absolute). `[]` is an empty list.
+Each key under `[data]` is a data name: letters, digits and `_`, not starting with a digit, and no name Bingo keeps (`i`, `n`, `t`, a function's), nor the file's own `let` or `fn`, nor a marker. A value is a list written in place, or `{ file = "…" }`, a `.csv` or `.json` file named relative to the movie's folder (or absolute). `[]` is an empty list.
 
 Data is strict, and `liven check` says where it is not. A plain list is all of the first item's kind; every row has exactly the first row's fields, in any order; a field is named as a `$name` can be, and its value is a number, a point `[x, y]` or a word. A list holds at most 100,000 items. A row's fields keep the order they are written in, and the first names the copy on the Score.
 
@@ -2560,7 +2560,7 @@ frame = { size = "= [100, mix(item(before, i), item(after, i), ease('out-cubic',
 
 #### A cast member's list
 
-A cast member does not read the scene's data itself; its sprite hands it a list through a list param. A param whose default is a non-empty list of rows, words or points is a list param, and that default is the cast member's sample, what it draws alone. A default of numbers alone is a point or a size, never a list, so a list of numbers reaches a cast member as rows (`[{ v = 12 }, …]`).
+A cast member does not read the movie's data itself; its sprite hands it a list through a list param. A param whose default is a non-empty list of rows, words or points is a list param, and that default is the cast member's sample, what it draws alone. A default of numbers alone is a point or a size, never a list, so a list of numbers reaches a cast member as rows (`[{ v = 12 }, …]`).
 
 ```toml
 # props/board.toml
@@ -2585,31 +2585,31 @@ cast-member = "board"
 with = { rows = "players" }
 ```
 
-A sprite's `with` names the scene's data by a word, or writes a list in place; either is refused where its kind is not the sample's, or where the scene has no such data. In the cast member, `each = "$rows"` runs over the list and its formulas read it by the param's name, `count(rows)`. Inside a copy a row's field wins over a param of the same name. A list param's name may not be one the cast member's `bingo` block takes. `Examples/leaderboard.liven` hands `Examples/props/board.toml` the six players of `Examples/leaderboard.csv`.
+A sprite's `with` names the movie's data by a word, or writes a list in place; either is refused where its kind is not the sample's, or where the movie has no such data. In the cast member, `each = "$rows"` runs over the list and its formulas read it by the param's name, `count(rows)`. Inside a copy a row's field wins over a param of the same name. A list param's name may not be one the cast member's `bingo` block takes. `Examples/leaderboard.liven` hands `Examples/props/board.toml` the six players of `Examples/leaderboard.csv`.
 
-#### Handing a scene its data
+#### Handing a movie its data
 
-The scene's `[data]` is the sample it is designed with, and it names every list the scene reads. Two things stand in for it, name by name:
+The movie's `[data]` is the sample it is designed with, and it names every list the movie reads. Two things stand in for it, name by name:
 
-- `<scene>.data.json` beside the scene, a JSON object of data names and lists, `{"team": [{"name": "Ann", "score": 40}]}`, read wherever the scene is drawn: `render`, `still`, `export` and the app all read it, and the app reloads the scene when it appears, changes or goes away.
+- `<movie>.data.json` beside the movie, a JSON object of data names and lists, `{"team": [{"name": "Ann", "score": 40}]}`, read wherever the movie is drawn: `render`, `still`, `export` and the app all read it, and the app reloads the movie when it appears, changes or goes away.
 - `--data <name>=<file>`, a `.csv` or `.json` file relative to the current directory, on `render`, `still`, `check`, `bingo --eval`, `trace`, `outline` and `export`, given as often as there are names.
 
-A name handed in wins over the beside file's, which wins over the scene's own. A name the scene's `[data]` does not hold is refused, saying the names it has, except that `liven export --data` passes over a scene of the folder that does not hold the name, since one file is handed to them all.
+A name handed in wins over the beside file's, which wins over the movie's own. A name the movie's `[data]` does not hold is refused, saying the names it has, except that `liven export --data` passes over a movie of the folder that does not hold the name, since one file is handed to them all.
 
 ```bash
 swift run liven render Examples/chart.liven --data team=scores.csv --movie /tmp/chart.mov
 swift run liven export reports --out /tmp/out --stills --data team=week-47.csv
 ```
 
-`liven check` refuses, with the place and what would fit: an `each` naming no data, a `$name` that is no field, a row whose fields differ from the first's, a list of two kinds, a value that is no number, point or word, a CSV field that is no name, a line short of cells or an empty cell in a column of numbers, a word from data written bare in a formula, a file that is missing or does not read, too many copies or items, a data name another name takes, a handed name the scene does not hold, and a list read as a value.
+`liven check` refuses, with the place and what would fit: an `each` naming no data, a `$name` that is no field, a row whose fields differ from the first's, a list of two kinds, a value that is no number, point or word, a CSV field that is no name, a line short of cells or an empty cell in a column of numbers, a word from data written bare in a formula, a file that is missing or does not read, too many copies or items, a data name another name takes, a handed name the movie does not hold, and a list read as a value.
 
 ### Narration: markers on the words
 
-A scene with a voice over it times its markers to the words. A marker in `[beats]` may quote the narration in place of a number, and lands on the time a word of the quote is spoken. The times come from the scene's words file, made by `liven transcribe`, so a new take moves every quoted marker, and everything timed to it, with nothing in the scene edited.
+A movie with a voice over it times its markers to the words. A marker in `[beats]` may quote the narration in place of a number, and lands on the time a word of the quote is spoken. The times come from the movie's words file, made by `liven transcribe`, so a new take moves every quoted marker, and everything timed to it, with nothing in the movie edited.
 
 #### The words file
 
-`<scene>.words.json` beside the scene holds each spoken word with its start and end in seconds, in the format Phraso reads and writes, so a file corrected in one opens in the other:
+`<movie>.words.json` beside the movie holds each spoken word with its start and end in seconds, in the format Phraso reads and writes, so a file corrected in one opens in the other:
 
 ```json
 {
@@ -2623,19 +2623,19 @@ A scene with a voice over it times its markers to the words. A marker in `[beats
 }
 ```
 
-Three marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. A word's `"estimated": true` says the script was rewritten there after the take, so its time is estimated between the heard words either side and the take wants recording again there; `liven check` notes each such run with its time and first words. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a scene, and the scene draws as it is. A word may also carry Phraso's `"break": true`, a card break after it. `source` is the file's record of where its times came from, the take or the script, and is shown as its name; it is never read as a path. The take a scene plays and draws is the one `[narration].audio` names.
+Three marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. A word's `"estimated": true` says the script was rewritten there after the take, so its time is estimated between the heard words either side and the take wants recording again there; `liven check` notes each such run with its time and first words. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a movie, and the movie draws as it is. A word may also carry Phraso's `"break": true`, a card break after it. `source` is the file's record of where its times came from, the take or the script, and is shown as its name; it is never read as a path. The take a movie plays and draws is the one `[narration].audio` names.
 
-The words file is read only by a scene that has a quoted marker. A scene with none never opens it, so a broken words file beside it changes nothing.
+The words file is read only by a movie that has a quoted marker. A movie with none never opens it, so a broken words file beside it changes nothing.
 
 #### `[narration]`
 
-`[narration]` says what the words are made from. Every key is optional, and each path is from the scene's folder:
+`[narration]` says what the words are made from. Every key is optional, and each path is from the movie's folder:
 
 - `audio`, the take: a sound file the recognizer hears (on macOS 26 and later).
 - `script`, the text the take reads: a plain text file.
 - `rate`, words per minute for an estimate, a number above 0 (150 when absent).
 
-With a take alone, the words are those heard, each marked `heard`. With a script and a take, the words are the script's, at the times they were heard. The two are aligned word against word, with case and punctuation ignored, and a word with a hyphen or a dash in it is compared part by part: `on-device` in the script pairs with `on device` heard, and two script words heard run together as one share its time by their length. A script word the speaker dropped shares the gap between its neighbors. A word the speaker added is kept and marked `heard`. With a script alone, each word is given an even share of a minute at `rate`, with a pause after a comma, semicolon, colon or dash and a longer one at a sentence's end, and the file is marked `estimated`. A scene can then be timed before its take is recorded, and run through `liven transcribe` again once it is.
+With a take alone, the words are those heard, each marked `heard`. With a script and a take, the words are the script's, at the times they were heard. The two are aligned word against word, with case and punctuation ignored, and a word with a hyphen or a dash in it is compared part by part: `on-device` in the script pairs with `on device` heard, and two script words heard run together as one share its time by their length. A script word the speaker dropped shares the gap between its neighbors. A word the speaker added is kept and marked `heard`. With a script alone, each word is given an even share of a minute at `rate`, with a pause after a comma, semicolon, colon or dash and a longer one at a sentence's end, and the file is marked `estimated`. A movie can then be timed before its take is recorded, and run through `liven transcribe` again once it is.
 
 A script is read as spoken prose, and is often markdown, so what is plainly not spoken is left out before its words are taken: a heading line (`#` to `######`), a table row (a line starting with `|`, or a run of lines with `|` in them that holds a separator row such as `|---|---|`), a rule (`---`, `* * *`), a fenced code block (` ``` ` or `~~~`, the fences too) and an HTML comment (`<!-- … -->`, within a line or across lines). Emphasis marks are dropped from a word's ends, so `*so*` is `so`; everything else is kept as the script writes it. A script with no spoken word in it is refused before a take is heard.
 
@@ -2646,7 +2646,7 @@ Words made again keep what was done to the words already there. With a take alon
 ```toml
 [beats]
 files = { cue = "from two files", on = "files" }
-scene = { cue = "The scene says" }
+scene = { cue = "The movie says" }
 follows = { cue = "the picture follows", on = "follows", edge = "end" }
 twice = { cue = "is yours", nth = 2 }
 ```
@@ -2656,13 +2656,13 @@ twice = { cue = "is yours", nth = 2 }
 - `edge`, `"start"` (the default) or `"end"`: which edge of that word.
 - `nth`, a whole number from 1: which place, when the narration speaks the quote more than once.
 
-A quoted marker is a number like any other once the scene is read: an act's `at = "files+0.2"`, a formula's `= scene + i * 0.1`, a still and the Score all read its time, and `liven check` writes it among the markers with `(cued)` after it. The examples' `narration.liven` is a scene timed this way, its words estimated from `narration.txt`.
+A quoted marker is a number like any other once the movie is read: an act's `at = "files+0.2"`, a formula's `= scene + i * 0.1`, a still and the Score all read its time, and `liven check` writes it among the markers with `(cued)` after it. The examples' `narration.liven` is a movie timed this way, its words estimated from `narration.txt`.
 
-The scene's `end` may name a marker as an act's `at` does, so a scene ends with its narration however a take moves it: `end = "last+0.5"` with `last = { cue = "the picture follows", on = "follows", edge = "end" }` ends half a second after the last word.
+The movie's `end` may name a marker as an act's `at` does, so a movie ends with its narration however a take moves it: `end = "last+0.5"` with `last = { cue = "the picture follows", on = "follows", edge = "end" }` ends half a second after the last word.
 
 `liven check` refuses a quoted marker, saying what it found:
 
-- when the scene has no words file and none was handed in;
+- when the movie has no words file and none was handed in;
 - when the narration does not say the quote, naming the nearest lines with their times;
 - when it says it more than once and no `nth` says which, listing each place;
 - when `nth` is past the places it is said;
@@ -2678,15 +2678,15 @@ swift run liven words Examples/narration.liven --find "the picture follows"
 swift run liven check Examples/narration.liven --words other-take.words.json
 ```
 
-`liven transcribe <scene>` makes the words file from `[narration]` and draws nothing, keeping what the file already there holds as above. It says how many words it wrote and from what, and how many lines of the script were left out as not spoken; with a script and a take, how many paired, and each word not heard or not in the script, with its time; with a take alone over words already there, how many corrections were kept, how many words are no longer said, each with its old time, and how many are said for the first time. While a take is heard, the recognizer's lines, such as downloading its model, are printed as they come. Where a take cannot be heard, because the Mac is older than macOS 26, its recognizer has no model for the language or the file holds no sound, it fails and writes nothing rather than estimate. `--words <file>` writes the words there in place of beside the scene.
+`liven transcribe <movie>` makes the words file from `[narration]` and draws nothing, keeping what the file already there holds as above. It says how many words it wrote and from what, and how many lines of the script were left out as not spoken; with a script and a take, how many paired, and each word not heard or not in the script, with its time; with a take alone over words already there, how many corrections were kept, how many words are no longer said, each with its old time, and how many are said for the first time. While a take is heard, the recognizer's lines, such as downloading its model, are printed as they come. Where a take cannot be heard, because the Mac is older than macOS 26, its recognizer has no model for the language or the file holds no sound, it fails and writes nothing rather than estimate. `--words <file>` writes the words there in place of beside the movie.
 
-`liven words <scene>` prints the narration as lines with the time each starts. A line ends at a sentence's end, a pause of 0.6 s or more, or twelve words. With `--find "<phrase>"` it prints each place the phrase is spoken, with its time and its line. Where the phrase is not spoken, it prints the nearest lines and exits 1. It reads the words file alone, so a scene whose quoted marker is refused can still be looked into.
+`liven words <movie>` prints the narration as lines with the time each starts. A line ends at a sentence's end, a pause of 0.6 s or more, or twelve words. With `--find "<phrase>"` it prints each place the phrase is spoken, with its time and its line. Where the phrase is not spoken, it prints the nearest lines and exits 1. It reads the words file alone, so a movie whose quoted marker is refused can still be looked into.
 
-`--words <file>` on `render`, `still`, `check`, `bingo --eval`, `trace` and `outline` reads the scene's narration from that file in place of the one beside it. `liven export` takes none: each scene of the folder reads its own.
+`--words <file>` on `render`, `still`, `check`, `bingo --eval`, `trace` and `outline` reads the movie's narration from that file in place of the one beside it. `liven export` takes none: each movie of the folder reads its own.
 
 ### Breakdown: a whole video as shots
 
-A breakdown is one scene file that holds a whole video as a list of shots, each starting on the words that open it. It is written before anything is shot: the script says what is said, and the breakdown says what is seen while it is said. Most of a talking video is the speaker to camera; a breakdown says where a picture takes over, beside the speaker, over the speaker, or in place of the speaker, and holds that picture's things under its shot.
+A breakdown is one movie file that holds a whole video as a list of shots, each starting on the words that open it. It is written before anything is shot: the script says what is said, and the breakdown says what is seen while it is said. Most of a talking video is the speaker to camera; a breakdown says where a picture takes over, beside the speaker, over the speaker, or in place of the speaker, and holds that picture's things under its shot.
 
 ```toml
 size = [1080, 1920]
@@ -2704,7 +2704,7 @@ window = "rect"             # a pip's window: "rect", a rounded rectangle (the d
 about = "Mostly to camera; a picture where the words want one."
 
 [shot.open]
-kind = "scene"
+kind = "full"
 note = "The title over a held beat"
 length = 2.5
 
@@ -2760,7 +2760,7 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 
 | Key | Value |
 |---|---|
-| `kind` | `"camera"`, `"scene"`, `"split"`, `"overlay"`, `"pip"` or `"footage"`; required when shot to camera, and under a voice-over only `"scene"` (its default) or `"footage"` |
+| `kind` | `"camera"`, `"full"`, `"split"`, `"overlay"`, `"pip"` or `"footage"`; required when shot to camera, and under a voice-over only `"full"` (its default) or `"footage"` |
 | `note` | what the shot is, in a few words |
 | `cue`, `on`, `edge`, `nth` | where it starts: the words it opens on, as a quoted marker takes them ("Narration", above) |
 | `length` | in place of a `cue`: seconds the shot adds to the video, above 0 |
@@ -2768,36 +2768,36 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 | `scrim` | an overlay's own scrim, merged over `[breakdown].scrim` key by key |
 | `corner`, `inset`, `window` | a pip's own window, each over the `[breakdown]` key of its name |
 | `board` | the frame its board shows on the Storyboard: a marker's name, as `board = "hundred"`, or seconds in the shot's own time, as `board = 1.5` ("A shot's board", below) |
-| `shape`, `group` | its things: `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, written as a scene's own are |
+| `shape`, `group` | its things: `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, written as a movie's own are |
 
 #### The six kinds
 
 - **`camera`**: the speaker. Liven draws nothing, and the frame is transparent, so the footage shows through. It holds no things.
-- **`scene`**: a picture over the whole frame, on the style's ground.
+- **`full`**: a picture over the whole frame, on the style's ground. A file written before the kind took this name says `"scene"`, which is read as `"full"` and offered for upgrade.
 - **`split`**: a picture on one half, on the style's ground there, beside the speaker on the other half, which is transparent. Its things are written in the half's own space from its top-left corner, `width / 2` wide for a `left` or `right` split and `height / 2` high for a `top` or `bottom` one, and nothing it draws strays onto the other half. A tall frame is split `top` and `bottom`, so each half keeps a usable shape.
 - **`overlay`**: a picture over the speaker, on its scrim, which is drawn even with the ground left out, since it is the shot's own.
-- **`pip`**: the picture on the whole frame, on the style's ground, with the speaker in a window the editor lays over it. The window stands in a `corner`, in from the frame's two edges by 0.04 of the frame's height; its height is `inset` of the frame's, and its width keeps the frame's proportions for a `rect`, with corners rounded by 0.08 of its height, or equals its height for a `disc`. Its things are written on the full frame, as a scene's are, and kept clear of the window. Liven draws nothing in the window: the movie is the picture alone.
+- **`pip`**: the picture on the whole frame, on the style's ground, with the speaker in a window the editor lays over it. The window stands in a `corner`, in from the frame's two edges by 0.04 of the frame's height; its height is `inset` of the frame's, and its width keeps the frame's proportions for a `rect`, with corners rounded by 0.08 of its height, or equals its height for a `disc`. Its things are written on the full frame, as a movie's are, and kept clear of the window. Liven draws nothing in the window: the video is the picture alone.
 - **`footage`**: a picture filmed elsewhere, B-roll or a screen recording, which the editor cuts in. Liven draws nothing, and it holds no things. It is allowed under a voice-over, where there is no camera.
 
 A lower third is no kind of its own: it is an `overlay` whose scrim is clear, `scrim = { opacity = 0 }`, with the name or title low in the frame, so the speaker shows whole above it.
 
-In a breakdown every thing is in a shot: a top-level `[[shape]]` or `[group.<g>]` is refused, as are `clear` and a `choreography` other than `"scene"`.
+In a breakdown every thing is in a shot: a top-level `[[shape]]` or `[group.<g>]` is refused, as are `clear` and a `choreography` other than `"movie"`.
 
 #### A shot's own time
 
-A shot is written as a small scene of its own. Its things run on its time: `0` is the moment it starts, every marker it names reads from that moment, and the marker `cut` is its end, its length in its own time. `exit = { at = "cut-0.5" }` leaves half a second before the next shot, whatever the words make its length. From outside a shot, the Bingo function `shot_length("<name>")` gives a shot's length in seconds.
+A shot is written as a small movie of its own. Its things run on its time: `0` is the moment it starts, every marker it names reads from that moment, and the marker `cut` is its end, its length in its own time. `exit = { at = "cut-0.5" }` leaves half a second before the next shot, whatever the words make its length. From outside a shot, the Bingo function `shot_length("<name>")` gives a shot's length in seconds.
 
-A shot's names are its own, so two shots may each have a `title`. Inside the shot a name is written bare, and its `in`, `clip`, `trace`, `of`, a move's `along` and a formula all read it so; from outside, the scene knows it as `<shot>/<name>`, as it knows a cast member's parts. A thing in a shot may not stand `on` an anchor, since it is already in the shot's group.
+A shot's names are its own, so two shots may each have a `title`. Inside the shot a name is written bare, and its `in`, `clip`, `trace`, `of`, a move's `along` and a formula all read it so; from outside, the movie knows it as `<shot>/<name>`, as it knows a cast member's parts. A thing in a shot may not stand `on` an anchor, since it is already in the shot's group.
 
 A shot is cut hard: an act still running when the next shot starts is not drawn from then on. A clock on a group inside a shot runs as any clock does, and what a clock refuses, such as a `[[go]]` that changes a thing under it, is refused inside a shot too.
 
 #### When a shot starts
 
-A shot with a `cue` starts when its words are spoken. The first shot starts at 0 and takes no `cue`. A shot with a `length` adds that much time to the video, at the place it stands: before the next shot with a `cue`, or after the last word where none follows. Everything after it, every word and every quoted marker, is that much later than the words file says. Each shot ends where the next starts; the last ends at the scene's `end` where written, else after its `length`, else at the last word's end.
+A shot with a `cue` starts when its words are spoken. The first shot starts at 0 and takes no `cue`. A shot with a `length` adds that much time to the video, at the place it stands: before the next shot with a `cue`, or after the last word where none follows. Everything after it, every word and every quoted marker, is that much later than the words file says. Each shot ends where the next starts; the last ends at the movie's `end` where written, else after its `length`, else at the last word's end.
 
 So, with shots `a` cued at 10.0 s, `l` with `length = 2` and `b` cued at 20.0 s: `a` runs from 10.0 to 20.0, `l` from 20.0 to 22.0, `b` from 22.0, and a marker quoting a word spoken at 25.0 lands at 27.0. A shot's name is a marker at its start, for anything that wants to name it.
 
-A `length` belongs to a pause the take does not hold: a title before the first word, an end card after the last. Where the words are heard from a take rather than estimated, the take may already hold the pause, and the shot would count it twice, so `liven check` notes each `length` shot then; write such a shot with a `cue` and `edge = "end"` on the last word before the pause. The scene draws as it is.
+A `length` belongs to a pause the take does not hold: a title before the first word, an end card after the last. Where the words are heard from a take rather than estimated, the take may already hold the pause, and the shot would count it twice, so `liven check` notes each `length` shot then; write such a shot with a `cue` and `edge = "end"` on the last word before the pause. The movie draws as it is.
 
 It is refused, naming the shot and what it found:
 
@@ -2827,7 +2827,7 @@ cue = "three numbers tell"
 board = "six"        # the moment the third number lands
 ```
 
-A camera or footage shot takes no `board`, since its board is its card, and seconds past the shot's length are refused. A name that is no marker inside the shot is a note, not a refusal: `liven check` says so, and the board shows the frame Liven chooses, as if no `board` were written. `board` changes nothing a scene draws: it is read only by the storyboard.
+A camera or footage shot takes no `board`, since its board is its card, and seconds past the shot's length are refused. A name that is no marker inside the shot is a note, not a refusal: `liven check` says so, and the board shows the frame Liven chooses, as if no `board` were written. `board` changes nothing a movie draws: it is read only by the storyboard.
 
 #### The commands
 
@@ -2838,9 +2838,9 @@ swift run liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakd
 swift run liven storyboard Examples/breakdown.liven --out /tmp/breakdown.storyboard.png
 ```
 
-`liven breakdown <scene>` loads the scene as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Its first line says how many shots, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a scene with no shots. `liven check` carries one line of the same, the shots counted by kind.
+`liven breakdown <movie>` loads the movie as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Its first line says how many shots, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a movie with no shots. `liven check` carries one line of the same, the shots counted by kind.
 
-`liven storyboard <scene>` draws the breakdown as one picture of boards, one a shot in reading order, every board the same size whatever its shot's length, on a gray sheet under a head that names the file, the count of shots and the video's length. Each board is its head (number, kind and name), its picture (the scene at its board frame with the camera's cards on, or a broken shot's reason in the picture's place), its length bar drawn against the longest shot's, with a tick at each marker inside the shot, the pin where the board frame stands, hollow where Liven chose it and solid where `board` pins it, and the length at its right end, and its caption, the shot's note and then the words spoken across it. The scene is read leniently, as the app reads it, so a shot whose cue lands on no word still has its board. It writes `<scene>.storyboard.png` beside the scene unless `--out` says where, prints a `note:` for each `board` that names no marker inside its shot, and takes the load options `render` does: `--style`, `--styles`, `--library`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. It fails for a scene with no shots.
+`liven storyboard <movie>` draws the breakdown as one picture of boards, one a shot in reading order, every board the same size whatever its shot's length, on a gray sheet under a head that names the file, the count of shots and the video's length. Each board is its head (number, kind and name), its picture (the movie at its board frame with the camera's cards on, or a broken shot's reason in the picture's place), its length bar drawn against the longest shot's, with a tick at each marker inside the shot, the pin where the board frame stands, hollow where Liven chose it and solid where `board` pins it, and the length at its right end, and its caption, the shot's note and then the words spoken across it. The movie is read leniently, as the app reads it, so a shot whose cue lands on no word still has its board. It writes `<movie>.storyboard.png` beside the movie unless `--out` says where, prints a `note:` for each `board` that names no marker inside its shot, and takes the load options `render` does: `--style`, `--styles`, `--library`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. It fails for a movie with no shots.
 
 #### Exporting the shots for an editor
 
@@ -2854,28 +2854,28 @@ swift run liven export-shots Examples/breakdown.liven --out /tmp/shots --codec h
 
 The folder holds:
 
-- **A movie for each shot Liven draws**, at the scene's full frame, so it drops onto the editor's timeline in place, with no card and no slate: a `scene` shot is the whole frame on the style's ground, a `split` its half with the camera's half transparent, an `overlay` its scrim and content with the scrim's opacity in the alpha, and a `pip` the whole frame, opaque, with nothing in its window, since the editor lays the speaker there. A `camera` shot has no movie, nor has a `footage` shot, which comes from elsewhere, and nor has a drawn shot that holds nothing yet or one too short to hold a frame; the report names each. Every frame of the video belongs to exactly one shot, the one whose stretch holds the frame's time, so the movies and the camera's shots laid end to end are the video, no frame dropped or doubled. The movies are ProRes 4444 with alpha unless `--codec` says otherwise.
-- **The names.** A movie is `<number>-<name>`, the number its shot's place among all the shots, camera shots counted, with as many digits as the last shot's number needs and at least two: `01-open.mov`, `03-numbers.mov`. So the folder sorts in the shots' order, the gaps in the numbers are the camera's shots, and a movie's name matches its row in the list.
-- **The shot list**, `shots.md` to read and `shots.json` for a program: one row a shot, camera shots included, with its number, kind, name, note, its in, out and length, its movie's name, and the lines spoken in it. For a camera shot the lines are what is said to camera, so the list is the shooting script too. A pip's row gives its window, where the editor lays the speaker, as a box in the frame's pixels from its top left with its corner and form; a footage shot's says its movie comes from elsewhere. An in is a shot's first frame and an out the frame after its last, written as non-drop frame timecode at the rate rounded to whole frames and as seconds, the exact time a movie at that rate stamps the frame. Where the words are estimated from a speaking rate, the list says so at its head.
-- **The animatic**, `animatic.mp4`, the whole video as one H.264 movie with the camera's cards on, to lay on a track as a guide: a camera shot is its card, a split shows the card on the camera's half, an overlay its scrim and content over the card, a pip its picture with the card in its window, a footage shot its own card, and a drawn shot that holds nothing yet a card with its note. Before every shot stands a one-second slate: the cast's `clapperboard` in the scene's manner on the style's ground, clapping once, with the shot's number, kind, name and note set under it. Where `[narration]` names a take and the words were heard from it, the take is its sound, silent under each slate and under the time a `length` shot adds and taking up where it left off; with no take, or words that are an estimate, the animatic is silent and the report says why.
+- **A video for each shot Liven draws**, at the movie's full frame, so it drops onto the editor's timeline in place, with no card and no slate: a `full` shot is the whole frame on the style's ground, a `split` its half with the camera's half transparent, an `overlay` its scrim and content with the scrim's opacity in the alpha, and a `pip` the whole frame, opaque, with nothing in its window, since the editor lays the speaker there. A `camera` shot has no video, nor has a `footage` shot, which comes from elsewhere, and nor has a drawn shot that holds nothing yet or one too short to hold a frame; the report names each. Every frame of the video belongs to exactly one shot, the one whose stretch holds the frame's time, so the videos and the camera's shots laid end to end are the video, no frame dropped or doubled. The videos are ProRes 4444 with alpha unless `--codec` says otherwise.
+- **The names.** A video is `<number>-<name>`, the number its shot's place among all the shots, camera shots counted, with as many digits as the last shot's number needs and at least two: `01-open.mov`, `03-numbers.mov`. So the folder sorts in the shots' order, the gaps in the numbers are the camera's shots, and a video's name matches its row in the list.
+- **The shot list**, `shots.md` to read and `shots.json` for a program: one row a shot, camera shots included, with its number, kind, name, note, its in, out and length, its video's name, and the lines spoken in it. For a camera shot the lines are what is said to camera, so the list is the shooting script too. A pip's row gives its window, where the editor lays the speaker, as a box in the frame's pixels from its top left with its corner and form; a footage shot's says its video comes from elsewhere. An in is a shot's first frame and an out the frame after its last, written as non-drop frame timecode at the rate rounded to whole frames and as seconds, the exact time a video at that rate stamps the frame. Where the words are estimated from a speaking rate, the list says so at its head.
+- **The animatic**, `animatic.mp4`, the whole video as one H.264 video with the camera's cards on, to lay on a track as a guide: a camera shot is its card, a split shows the card on the camera's half, an overlay its scrim and content over the card, a pip its picture with the card in its window, a footage shot its own card, and a drawn shot that holds nothing yet a card with its note. Before every shot stands a one-second slate: the cast's `clapperboard` in the movie's manner on the style's ground, clapping once, with the shot's number, kind, name and note set under it. Where `[narration]` names a take and the words were heard from it, the take is its sound, silent under each slate and under the time a `length` shot adds and taking up where it left off; with no take, or words that are an estimate, the animatic is silent and the report says why.
 
-**Two timelines.** The slates make the animatic a second longer for every shot, so the list writes each shot's in, out and length twice: on the video's own timeline, which the shots' movies are cut on, and on the animatic's, where shot number `n` starts `n` slates later and its slate one slate before that.
+**Two timelines.** The slates make the animatic a second longer for every shot, so the list writes each shot's in, out and length twice: on the video's own timeline, which the shots' videos are cut on, and on the animatic's, where shot number `n` starts `n` slates later and its slate one slate before that.
 
-`--no-movies`, `--no-list` and `--no-animatic` leave a part out. The command takes the load options `render` does: `--style`, `--styles`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. Everything is read and planned before anything is written, so these are refused with nothing written: a scene that is not a breakdown, nothing chosen, H.264 for the movies where a split or an overlay is to be written, since H.264 has no alpha and would fill what must be transparent with the ground (a pip's movie is opaque, so H.264 serves it), and `--codec` with `--no-movies`. A failure part way removes what the export wrote. It ends on a report: the movies in their format, the camera's shots and the footage with no movie, each shot left out and why, the list, the animatic and whether it carries its take, and whether the times are estimated.
+`--no-movies`, `--no-list` and `--no-animatic` leave a part out. The command takes the load options `render` does: `--style`, `--styles`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. Everything is read and planned before anything is written, so these are refused with nothing written: a movie that is not a breakdown, nothing chosen, H.264 for the videos where a split or an overlay is to be written, since H.264 has no alpha and would fill what must be transparent with the ground (a pip's video is opaque, so H.264 serves it), and `--codec` with `--no-movies`. A failure part way removes what the export wrote. It ends on a report: the videos in their format, the camera's shots and the footage with no video, each shot left out and why, the list, the animatic and whether it carries its take, and whether the times are estimated.
 
 ### Physics
 
 A thing may be simulated from a moment on: from then its place is worked out
 step by step from forces, collisions and rules of its own, rather than read
 from its acts. So a frame is a function of its time and the file, no longer
-of its time alone. The simulation is worked out once, when the scene is read,
-and kept, so every frame is still a lookup and a scene draws the same every
+of its time alone. The simulation is worked out once, when the movie is read,
+and kept, so every frame is still a lookup and a movie draws the same every
 time it is drawn.
 
 A simulated thing may stand under no clock but a `once` with a positive
 `speed`, since a simulation runs one way ("Clocks", above).
 
-The scene says what its simulated things share in `[physics]`:
+The movie says what its simulated things share in `[physics]`:
 
 ```toml
 [physics]
@@ -2899,7 +2899,7 @@ physics = { state = { heat = 0 }, step = { heat = "= heat + dt", velocity = "= p
 | `from` | when the simulation takes it: seconds, a marker, or a marker and an offset | 0 |
 | `until` | when the simulation hands it back to its acts: seconds, a marker, or a marker and an offset, after `from` | none: to its end |
 | `mass` | a number above 0 | 1 |
-| `gravity` | a point in px/s², in place of the scene's | the scene's |
+| `gravity` | a point in px/s², in place of the movie's | the movie's |
 | `drag` | a number from 0, per second | 0 |
 | `spring` | a table, or a list of up to 8: `to` (a thing's name, or a point in the thing's own space), `stiffness`, `damping`, `length`, each from 0 | 50, 5, 0 |
 | `collide` | `true`, or `{ bounce, friction }`, each from 0 to 1 | 0.5, 0.2 |
@@ -2923,7 +2923,7 @@ first step at or after that moment, and its acts own it again from there.
 It is at rest where the bake left it: its velocity is dropped, so `vel`
 reads `[0, 0]`; it is no longer a body, so nothing collides with it,
 `overlaps` reads 0 and a ball still falling passes through it; and the bake
-works it out no further, so a scene whose simulated things all have an
+works it out no further, so a movie whose simulated things all have an
 `until` is baked only to the last of them. Its acts carry on from where it
 lay: an `exit`, an `accent` or a `move` that starts after `until` moves it
 from that place, a `move`'s `to` taking it from there to the place it
@@ -2936,7 +2936,7 @@ app, and write that moment, a marker or a time, as its `until`.
 and every simulated place is in the frame's pixels, so things in different
 groups and cast members collide with each other, and moving one thing's `from`
 moves no other thing's steps. A frame between two steps stands between
-them, on the straight line. So a scene drawn at 24, 30, 60 or 29.97 fps puts
+them, on the straight line. So a movie drawn at 24, 30, 60 or 29.97 fps puts
 each simulated thing at the very same place at every time the rates share.
 Each step, worked out from the state at the end of the one before:
 
@@ -2990,7 +2990,7 @@ they reach any other: a `frame` formula reads where the simulation has it.
 `vel('name', k)` is how fast a thing moves, a point in px/s in the reader's
 space: a simulated thing's from the simulation, any other's from its acts
 over one step. `hit('a', ka, 'b', kb)` is when two colliding bodies first
-touched, or the scene's end plus one second if they never do, so `t >
+touched, or the movie's end plus one second if they never do, so `t >
 hit('ball', 'floor')` is true from the touch on; one of the two must be
 simulated. `overlaps('a', ka, 'b', kb)` is 1 while their bodies overlap now.
 A ball may fade from the moment it lands, or turn to face where it goes:
@@ -3015,11 +3015,11 @@ things moved by their acts alone. So a step formula, a spring's `to`, a
 pusher, a simulated thing's own groups and a colliding thing's `frame.size`
 may not reach a thing whose place is worked out from the simulation,
 through any read, group, `op` or `along`; such a read is refused when the
-scene is read, naming both things and the way between them. A `frame`
+movie is read, naming both things and the way between them. A `frame`
 formula of a thing moved by its acts may read a simulated thing freely, and
 a copy's `frame` may read its mates'.
 
-**Refused when the scene is read**, each naming the value, as
+**Refused when the movie is read**, each naming the value, as
 `` `shape[3].physics.drag` ``: a key the tables above do not list; a value
 of the wrong kind or out of its range; `pushed = false` with anything but
 `collide` and `body`, or without `collide`; a simulated thing in a simulated
@@ -3027,23 +3027,23 @@ group, at any depth; a spring's `to` naming no thing, or itself; `frame.at`
 or `tuck` on a simulated thing, whose place is the simulation's; an `until` at or before its `from`; a `step`
 key that names nothing it carries, or a value under `step` that is not a
 formula; `hit` of two things not both colliding, or neither simulated. A step
-formula that fails at some step stops the scene with the step it failed at:
+formula that fails at some step stops the movie with the step it failed at:
 `` `shape[3].physics.step.velocity` is `= …`: … at t = 2.03 s (step 243) ``.
 A spring, a drag or a spring's `damping` too strong to be worked out stably at
-the scene's `rate` is refused, naming the thing and the least `rate` that
+the movie's `rate` is refused, naming the thing and the least `rate` that
 holds it, as `` `ball.physics`: its spring is too strong to be worked out
 stably at 120 steps a second … `[physics] rate = 121` holds it ``; a heavier
 thing is held where a light one is not. A simulation that leaves the numbers,
 a place more than a million pixels outside the frame or no number at all,
-stops the scene with the thing, the moment and its likely cause, rather than
+stops the movie with the thing, the moment and its likely cause, rather than
 stopping the program.
 
-**Baked once.** The simulation is worked out when the scene is read,
+**Baked once.** The simulation is worked out when the movie is read,
 `liven render`, `liven export` and `liven check` to its end, and
 `liven still --at 6` only as far as second 6. Its every step is kept while
 its things times steps stay under two million; past that, the whole state is
 kept every so many steps and the steps between are worked out again when a
-frame asks, to the same bits. A scene with no simulated thing is read and
+frame asks, to the same bits. A movie with no simulated thing is read and
 drawn exactly as before. In the app, the simulation is worked out off the
 main thread, and the window keeps the frames it has meanwhile ("The app").
 
@@ -3052,7 +3052,7 @@ main thread, and the window keeps the frames it has meanwhile ("The app").
 A behavior is a named piece of motion in every frame: a file of `frame`
 formulas, `physics` and `echo` that a shape, a sprite or a group puts on
 itself with `behave` and a few params, rather than writing the formulas
-out. `orbit`, `follow` and `wiggle` are behaviors; so is anything a scene
+out. `orbit`, `follow` and `wiggle` are behaviors; so is anything a movie
 writes as a file of its own.
 
 ```toml
@@ -3076,7 +3076,7 @@ behave = [{ use = "orbit", around = "sun", radius = "= 80 + i * 20" }, "wiggle"]
 
 A param's value may be an `=` formula, worked out where the thing is, so a
 copy made by `each` gets its own (`radius` above). `liven behaviors` lists
-the behaviors a scene can use, each with its params and their defaults.
+the behaviors a movie can use, each with its params and their defaults.
 
 **One after another.** Each behavior's `frame` formula for a key works on
 what the one before it gave: its `pose` is that value, the first one's the
@@ -3092,11 +3092,11 @@ thing's own `physics` that is no table is refused. The thing's own `echo`
 wins; else the last behavior's that has one.
 
 **Where they are found.** A behavior is looked for in `behaviors/` beside
-the scene file first, then in the library's `behaviors/` (the app's
+the movie file first, then in the library's `behaviors/` (the app's
 library, or `--behaviors <dir>` or `--library <dir>`), then among the
 built-ins, the first of the name winning, so a `behaviors/wiggle.toml`
-beside a scene changes `wiggle` for that scene alone. A file that does not
-read fails only the scenes that use it, naming its path.
+beside a movie changes `wiggle` for that movie alone. A file that does not
+read fails only the movies that use it, naming its path.
 
 **A behavior's file.** `behaviors/<name>.toml`:
 
@@ -3138,11 +3138,11 @@ at the use, naming the param, since a name is read quoted.
 A behavior's formulas see their own file: its `bingo` block over the
 library's shared files, the thing's `i` and `n`, `frame_w` and `frame_h`,
 and in a `frame` formula `t`, `pose`, `place` and the readers. They do not
-see the scene's or cast member's own block, nor its markers by name: a time param
+see the movie's or cast member's own block, nor its markers by name: a time param
 reaches them as seconds already.
 
-A behavior reads neither the scene's markers nor its data, so that a library
-file means the same in every scene. A marker or a count reaches one as a param,
+A behavior reads neither the movie's markers nor its data, so that a library
+file means the same in every movie. A marker or a count reaches one as a param,
 written in the thing's own scope, where the markers and the data are:
 
 ```toml
@@ -3154,11 +3154,11 @@ behave = { use = "fall", from = "drop + 0.2" }                         # a marke
 [[shape]]
 kind = "disc"
 id = "ring"
-behave = { use = "orbit", around = "dot", radius = "= 40 + 10 * count(team)" }  # a count of the scene's data
+behave = { use = "orbit", around = "dot", radius = "= 40 + 10 * count(team)" }  # a count of the movie's data
 ```
 
 **The built-ins.** Twelve, each a file as above, which `liven behaviors`
-prints and a scene's own file of the name replaces:
+prints and a movie's own file of the name replaces:
 
 | Name | What it does | Params, with defaults |
 |---|---|---|
@@ -3176,7 +3176,7 @@ prints and a scene's own file of the name replaces:
 | `flock` | Moves with its fellow copies: apart, aligned and together. | `from` (time) 0, `radius` 120, `separation` 1, `alignment` 1, `cohesion` 1, `speed` 200 |
 
 The first eight write `frame` formulas; the last four write `physics`, so
-they need nothing else of the scene but, for `bounce`, something to meet:
+they need nothing else of the movie but, for `bounce`, something to meet:
 `[physics] walls = true` makes the frame's edges solid. `Examples/behaviors.liven`
 and `Examples/behaviors-physics.liven` use every one but `ride`, which
 `Examples/ride.liven` uses.
@@ -3210,7 +3210,7 @@ does not read. A formula that breaks at some frame names its use:
 | `path` | `d`, `box`, `rule`, `radius` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; `radius` rounds its straight corners; see "A path" and "Rounded corners" below |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one color |
 | `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
-| `picture` | `path` | an image file beside the scene file, or beside the member's file for one a cast member names: any format ImageIO reads, such as PNG, JPEG or HEIC |
+| `picture` | `path` | an image file beside the movie file, or beside the member's file for one a cast member names: any format ImageIO reads, such as PNG, JPEG or HEIC |
 | `line` | `from`, `to` and the paint keys but `color` and `fill` | a straight line from `from` to `to`, in the space `at` is written in; see "Lines, arcs, polygons and stars" below |
 | `arc` | `angles`, `close` and the paint keys | part of the ellipse in the box, from `angles[0]` to `angles[1]` degrees clockwise from 12 o'clock, open or closed by `close` |
 | `polygon` | `sides`, `radius` and the paint keys | a regular polygon of `sides` corners in the box, the first at 12 o'clock, filled in `color` (blue), its corners rounded by `radius` |
@@ -3222,12 +3222,12 @@ and `shadow`, `hide`, `lock` and `wobble`; `liven shapes` lists them.
 
 A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,
-written once and then free to every scene. Before that, draw it: a thing
+written once and then free to every movie. Before that, draw it: a thing
 the kinds lack is drawn from `path`, `rect`, `disc` and the figures
 (`line`, `arc`, `polygon` and `star`), or taken from the cast, which has
 a cast member for many a thing. A `picture` is for a photograph or supplied art,
 never a stand-in for a drawing. A `symbol` comes last, for an interface
-glyph a scene quotes on purpose.
+glyph a movie quotes on purpose.
 
 #### A path
 
@@ -3262,7 +3262,7 @@ wide, with round ends and corners. `liven check` names a `d` that does not read
 by the shape's address and the character where it breaks: "`shape[2].d`: a
 number after `C` at offset 14".
 
-Look at every path you write with its points over it: `liven still <scene>
+Look at every path you write with its points over it: `liven still <movie>
 --at <t> --guides --out <png>` draws each anchor and control point (see
 "Stills and posters").
 
@@ -3285,7 +3285,7 @@ things below keep it right.
   round numbers, reads as itself: its points are few and easy to check, and
   the same text draws it at any `size`, from a 40-pixel badge to the whole
   frame. Write a large drawing in its own pixels only where the path is the
-  scene's own picture at one size. A `stroke_width` is in the frame's pixels
+  movie's own picture at one size. A `stroke_width` is in the frame's pixels
   whatever the box, so a small box never thins a line.
 - **Two outlines that morph well are written alike.** A move's `d` blends
   point with point in order ("Morphing an outline"), so write the second
@@ -3297,7 +3297,7 @@ things below keep it right.
   is best written as four quarter curves, so it can become any four-sided
   shape.
 
-Then look at it: `liven still <scene> --at <t> --guides --out <png>` draws
+Then look at it: `liven still <movie> --at <t> --guides --out <png>` draws
 each anchor as a dot and each control point as a smaller dot on its handle, so a
 point in the wrong place or a curve bent the wrong way shows at once. A
 drawing made elsewhere is better imported than retyped ("Importing an SVG
@@ -3591,7 +3591,7 @@ Plex, which is built in: the `tug` look sets its type in Plex Sans Bold, the
 `neomod` look in Plex Sans Condensed Bold and the `tooled` look in Plex Serif Bold, and
 a face that cannot be found, the style's or a fallback's, is drawn in Plex
 Sans Bold. Apple's system face (SF) is drawn only where a
-scene or a style asks for it by name, as `system`:
+movie or a style asks for it by name, as `system`:
 
 ```toml
 [[shape]]
@@ -3606,7 +3606,7 @@ size = [1000, 140]
 ```
 
 `font` is looked for in four places, the nearest first: the font files in
-`fonts/` beside the scene (`.ttf`, `.otf`, `.ttc`, `.otc`), then those in
+`fonts/` beside the movie (`.ttf`, `.otf`, `.ttc`, `.otc`), then those in
 the library's `fonts/`, then the faces built into Liven, which are IBM
 Plex Sans, Sans Condensed, Serif and Mono in every weight with its italic,
 then the faces installed on the Mac. It takes a
@@ -3616,8 +3616,8 @@ the family's regular face, or `system` for the system's bold, Apple's SF,
 which nothing draws unless it is named. The built-in regular faces are
 `IBMPlexSans`, `IBMPlexMono` and `IBMPlexSerif-Regular`, and Sans
 Condensed's faces are named `IBMPlexSansCond-…`. A font file
-in either folder is used by the scene alone and installed nowhere, so a
-scene that keeps its font in `fonts/` beside it draws the same on any Mac,
+in either folder is used by the movie alone and installed nowhere, so a
+movie that keeps its font in `fonts/` beside it draws the same on any Mac,
 as one in a built-in face does, the copy Liven carries winning over any
 the Mac has installed; one that names a face of the Mac's draws only where
 that face is. A name none of the four has is refused, in words that name
@@ -3692,14 +3692,14 @@ unchanged.
 The pen path the rules worked out is drawn by `still --guides`,
 `draw_frame`'s `guides` and the Stage, over the text: each stroke as a
 line, with a dot where the pen comes down and a ring where it lifts. Where
-it is wrong, Convert to Pen Path writes it into the scene to be mended
+it is wrong, Convert to Pen Path writes it into the movie to be mended
 ("Correcting a pen path").
 
 #### Converting text to paths
 
 A text's letters can be written out as paths, for what a live outline
 cannot do: editing a letter's points, or morphing one letter by a move's
-`d`. `liven outline <scene> <shape>` does it from the command, and Edit,
+`d`. `liven outline <movie> <shape>` does it from the command, and Edit,
 "Convert to Paths" in the app. It is one way: the paths no longer know the
 text, its font or its spacing.
 
@@ -3721,33 +3721,33 @@ What it writes:
   letter and no longer the word, and each letter casts its own shadow.
 
 A text that another shape names as its `clip`, `trace`, `along` or `of` is
-not converted, since a group has no outline: the scene is read again before
+not converted, since a group has no outline: the movie is read again before
 it is saved, and the error is shown.
 
 **A font whose file restricts it is refused.** A font file declares what
 may be done with it in the `fsType` field of its `OS/2` table, and
 converting is refused where that says Restricted License embedding, where
 Preview & Print is the most it allows (that level is for a document opened
-read-only, and paths in a scene are there to be edited), and where only the
+read-only, and paths in a movie are there to be edited), and where only the
 font's bitmaps may be embedded. It goes ahead for Installable and Editable
 embedding, and for a font with no such table. Every font the line is set in
 is asked, a fallback for a missing character among them, and the refusal
 names the font and the reason:
 
 ```
-Convert to Paths is refused for the font Example Script (`ExampleScript-Regular`): its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission. The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene
+Convert to Paths is refused for the font Example Script (`ExampleScript-Regular`): its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission. The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the movie
 ```
 
 Nothing else is gated: a text drawn, drawn on with `draw` or `write-on`, or
 revealed with `trace` renders frames from the font and writes none of its
 outlines anywhere. A refusal is not to be worked round by writing the
 letters as `path` data by hand. A font's license may restrict more than its
-file declares; which fonts a scene uses is its author's choice to make.
+file declares; which fonts a movie uses is its author's choice to make.
 
 #### Correcting a pen path
 
 A text written by hand can have its pen path written out, for a letter the
-rules got wrong: `liven outline <scene> <shape> --pen` does it from the
+rules got wrong: `liven outline <movie> <shape> --pen` does it from the
 command, and Edit, "Convert to Pen Path" in the app, as one undo step.
 
 ```
@@ -3767,7 +3767,7 @@ What it writes:
 - On the text, `trace` naming the path and a `trace_width` wide enough that
   every letter is whole once the line is drawn.
 
-The text keeps its font and its letters, and the scene draws as before:
+The text keeps its font and its letters, and the movie draws as before:
 nothing before the draw, and the text whole after it. From then on it is
 an ordinary trace ("Tracing a line"): drag the path's points, or edit its
 `d`, and the letters follow. A text that is not written by hand, one whose
@@ -3787,7 +3787,7 @@ writes the transcript's figures as `[[diagram]]` tables ("A figure from a
 Tug transcript", under "Diagrams"); given anything else, an SVG drawing.
 
 `liven import <drawing.svg> --out <member.toml>` converts an SVG file once into
-a cast member of `path` shapes, which is then ordinary scene text: each shape can be
+a cast member of `path` shapes, which is then ordinary movie text: each shape can be
 edited point by point, restyled, drawn on with `draw` and morphed by a move's
 `d`. It is a conversion and not a picture format, so nothing reads the SVG
 again. The command ends by saying how many shapes it wrote and what it could
@@ -3906,7 +3906,7 @@ layer are noted and left out; over six layers or four cells in a layer is
 noted and drawn. `liven check` prints a diagram as one line, its form and
 how many parts it drew, and its notes under their own heading.
 
-A diagram draws beneath the scene's own shapes, in the file's order among
+A diagram draws beneath the movie's own shapes, in the file's order among
 diagrams, and its parts are named so a thing can stand `on` one: the group
 is `<id>`, its title `<id>/title`, layer `n` the group `<id>/layer-<n>`
 with its `band`, `rule`, `name` and `sub-<j>`, and cell `c`
@@ -3978,7 +3978,7 @@ for its box runs past it, each noted. A main line of over five states
 across, or seven down, more than one side state beside a state, and more
 than three lanes are each noted and drawn.
 
-A slip is noted and left out, and the scene draws: a state with no `id` or
+A slip is noted and left out, and the movie draws: a state with no `id` or
 no `name`, an `id` given twice, an `under` that names nothing, itself or a
 side state, a `start` that names nothing, an `orient` that is neither word,
 an unknown key, a `tone` not one of the four, and a transition that names a
@@ -4009,7 +4009,7 @@ with no model, so names, labels and order arrive exactly as written:
 liven import <transcript.md> [--out <diagrams.toml>]
 ```
 
-Without `--out` it prints the tables, ready to paste into a scene, each
+Without `--out` it prints the tables, ready to paste into a movie, each
 placed at the default frame's center in a box of the frame less 60 px on
 every side (`at = [540, 960]`, `size = [960, 1800]`; move or resize it
 after). Each figure's `id` is its title in kebab case, cut at a word to 40
@@ -4035,8 +4035,10 @@ out, so a field the format gains is said rather than lost.
 
 One overture is too particular for shapes and acts: the window pile of
 `short-layout`, where each landing nudges the windows under it and the
-losers are thrown clear. It is its own type (`Pile.swift`), and its scene
-file says `choreography = "pile"` with `lands`, `snap`, `until`, `fade`. It
+losers are thrown clear. It is its own type (`Pile.swift`), and its movie
+file says `choreography = "pile"` with `lands`, `snap`, `until`, `fade`; every
+other file draws by the default choreography, `movie`, once written `scene`,
+which is read as `movie` and offered for upgrade. It
 takes its colors and its Stage from the style like any other. Reach for a
 new choreography only when the acts above cannot say it. Its times are edited
 on the app's Score ("The app"); what it does with them stays in code.
@@ -4047,11 +4049,11 @@ of them pushed by `frame` formulas that read where the next ones stand and
 when they land. Tests compare it with the pile frame by frame. The pile
 itself, its snap and its losers thrown clear, stays in code.
 
-### Referring to another scene
+### Referring to another movie
 
-A series of scenes shares a frame, a rate, a look and a cast. Each scene names
+A series of movies shares a frame, a rate, a look and a cast. Each movie names
 the files it shares with a top-level `refer`, one path or a list, read from the
-scene's own folder:
+movie's own folder:
 
 ```toml
 refer = "../show.liven"           # or a list: ["../show.liven", "../look.liven"]
@@ -4062,36 +4064,36 @@ like = "maya"                     # a casting the shared file gives
 at = [480, 620]
 ```
 
-A referred file is an ordinary scene: it opens, checks, draws what it draws
+A referred file is an ordinary movie: it opens, checks, draws what it draws
 and exports like any other, so the series' shared values are changed by
-opening it. What it gives a scene that refers to it, laid under the scene's
+opening it. What it gives a movie that refers to it, laid under the movie's
 own values:
 
-- `size` and `fps`, where the scene writes none;
-- `[style]` and `[physics]`, table into table, so a scene that changes one
+- `size` and `fps`, where the movie writes none;
+- `[style]` and `[physics]`, table into table, so a movie that changes one
   setting keeps the rest;
 - `[template.<name>]`, `[data].<name>` and `[cells].<name>`, by name: the
-  scene's own of a name wins whole;
-- its `bingo` block, whose `let` and `fn` names the scene reads below its own
+  movie's own of a name wins whole;
+- its `bingo` block, whose `let` and `fn` names the movie reads below its own
   block and above `bingo/` beside it.
 
 Nothing else is given: the picture and its timing (`[[shape]]`, `[group]`,
 `[beats]`, `[stills]`, `[state]`, `go`, `[narration]`, `end`, `clear` and
-`choreography`) are each scene's own. A referred file may refer in turn. The
-nearer file wins: the scene's own values over what it refers to, an earlier
+`choreography`) are each movie's own. A referred file may refer in turn. The
+nearer file wins: the movie's own values over what it refers to, an earlier
 file of a list over a later one, and a file over what it refers to itself. A
-`refer` that comes back round to a file on its way is refused when the scene is
+`refer` that comes back round to a file on its way is refused when the movie is
 read, naming the loop, and so is a file that is not there, a cast member, and a file
-that does not parse. A scene whose `choreography` is `pile` takes only `size`,
+that does not parse. A movie whose `choreography` is `pile` takes only `size`,
 `fps`, `[style]` and `[cells]`, since a pile reads nothing else.
 
 A path a referred file writes in what it gives, a style named by its `.toml`
 or a data list's `file`, is read from that file's folder. Each referred file's
-folder is looked in after the scene's own and before the library, for cast members,
+folder is looked in after the movie's own and before the library, for cast members,
 moves, behaviors, Bingo files, fonts and pictures, so a member in `props/`
 beside the shared file serves every shot.
 
-**Taking a group or a shape.** A scene draws a group or a shape a referred file
+**Taking a group or a shape.** A movie draws a group or a shape a referred file
 draws with `take`, which names a `[group.<name>]` or a shape's `id`:
 
 ```toml
@@ -4106,22 +4108,22 @@ The entry becomes a group at its own place, with what the group holds, as it
 stands in the referred file, inside it; a taken shape stands at the entry's
 `at`. Beside `take` and `id` the entry takes a group's keys. The taken group's
 own place, scale and acts are not carried, and what is taken reads its times
-from the taking scene's markers. A thing that moves by `each`, `on`, `tuck`,
+from the taking movie's markers. A thing that moves by `each`, `on`, `tuck`,
 `frame`, `behave`, `physics` or a formula is refused, and so is a `clip`,
 `trace`, `of` or `along` that names a thing outside what is taken.
 
-`liven check` says what a scene was given:
+`liven check` says what a movie was given:
 `refers to: ../show.liven (gives size, fps, style, 1 template, 1 data list, bingo)`.
-In the app the Property Inspector's References section lists the scene's
+In the app the Property Inspector's References section lists the movie's
 references, each as its file's icon and name, the path as written its
 tooltip, with Open and Remove as two small icons at its right; a file that
 is not there is named in the caution color and has Remove alone. The plus at
-the section's head adds one. The Document section shows a value the scene
-takes with the file it came from under it. Every edit writes the scene's own
+the section's head adds one. The Document section shows a value the movie
+takes with the file it came from under it. Every edit writes the movie's own
 file: changing a taken value writes the
-scene's own over it, and the shared file is changed by opening it. What is
-taken is not the scene's to edit on the Stage. The assistant reads a referred
-file and never writes one. A copy of the scene, by Save As… or a template,
+movie's own over it, and the shared file is changed by opening it. What is
+taken is not the movie's to edit on the Stage. The assistant reads a referred
+file and never writes one. A copy of the movie, by Save As… or a template,
 names the same files from its new place, and the referred files are never
 copied. `Examples/series/` is a series: `show.liven` and two shots in `shots/`.
 
@@ -4129,35 +4131,35 @@ copied. `Examples/series/` is a series: `show.liven` and two shots in `shots/`.
 
 A Short's shapes end on real UI. The driver writes those rects to
 `shot.json` under `notes`, and `vid short` hands every one of them to
-the scene under its path: `notes.atoms.session` is the cell `atoms.session`,
+the movie under its path: `notes.atoms.session` is the cell `atoms.session`,
 the second of `notes.rows.top` is `rows.top.1`. Each is given twice: as it
 stands in the frame while the camera holds the recipe's `view` (what `cell`
 names) and in captured pixels (what a `crop` shape cuts from). So a new
-Short needs no new code in the composer: the driver notes a rect, the scene
+Short needs no new code in the composer: the driver notes a rect, the movie
 names it.
 
 The recipe in `Sources/ComposeKit/ShortRecipes.swift` is now only `"overture": {"view": "<the view
 the camera holds>"}`. The composer refuses a cut whose camera leaves that
-view before the overture is over, and one whose scene names a rect the
+view before the overture is over, and one whose movie names a rect the
 recording does not have.
 
 `vid short` leaves the bindings at `$TUG_SHOTS_OUT/<slug>-overture.bind.json`,
-which is where `vid overture <slug>` finds them. A standalone scene has no
+which is where `vid overture <slug>` finds them. A standalone movie has no
 bindings; it can write rects of its own under `[cells]`.
 
-Outside `vids`, a scene's bindings are the file `<scene>.bind.json` beside it, wherever the scene is drawn: `chirp.toml`'s and `chirp.liven`'s are both `chirp.bind.json`. `liven export`, the app's Export Folder… and the app's window all read that one file (`FolderExport.bindingsFile`), so they agree by construction, and a folder of scenes carries its bindings with it. `liven render --bind` and `liven still --bind` name another file, as an explicit override.
+Outside `vids`, a movie's bindings are the file `<movie>.bind.json` beside it, wherever the movie is drawn: `chirp.toml`'s and `chirp.liven`'s are both `chirp.bind.json`. `liven export`, the app's Export Folder… and the app's window all read that one file (`FolderExport.bindingsFile`), so they agree by construction, and a folder of movies carries its bindings with it. `liven render --bind` and `liven still --bind` name another file, as an explicit override.
 
-A scene's data is handed to it the same way, as `<scene>.data.json` beside it or with `--data <name>=<file>`; "Data: each over rows" says how.
+A movie's data is handed to it the same way, as `<movie>.data.json` beside it or with `--data <name>=<file>`; "Data: each over rows" says how.
 
-## A scene's file
+## A movie's file
 
-A scene's own extension is `.liven`. Its text is TOML, exactly as a `.toml` scene's is: the extension gives the Finder a type it opens in Liven and tells apart from any other TOML file, and leaves room to change later without changing what a scene is called. A `.toml` scene reads, edits and exports as it always has and is never renamed behind anyone's back, and a `.json` scene is the engine's other reader. Only scenes take the extension: styles and cast members stay `.toml`, since each is found by its bare name in `styles/` and `props/`, and bindings stay `<scene>.bind.json`. Templates are scenes, so one saved now is a `.liven`, and a `.toml` template still lists. Every place that picks scenes by extension (`SceneFiles` in the engine) takes all three.
+A movie's own extension is `.liven`. Its text is TOML, exactly as a `.toml` movie's is: the extension gives the Finder a type it opens in Liven and tells apart from any other TOML file, and leaves room to change later without changing what a movie is called. A `.toml` movie reads, edits and exports as it always has and is never renamed behind anyone's back, and a `.json` movie is the engine's other reader. Only movies take the extension: styles and cast members stay `.toml`, since each is found by its bare name in `styles/` and `props/`, and bindings stay `<movie>.bind.json`. Templates are movies, so one saved now is a `.liven`, and a `.toml` template still lists. Every place that picks movies by extension (`SceneFiles` in the engine) takes all three.
 
 TOML stays the syntax on its merits. Notes are comments, and JSON has none, so a note written by hand would need a field and lose its place; `[[shape]]` reads as a list of things and diffs line by line; people and models write it well; and `SceneFile`'s lossless editing, every posted Short and `vids` stand on it. JSON5 and JSONC have no reader in Apple's frameworks and would be a second parser of the package's own for less, and YAML's meaningful indentation and implicit types are a hazard in a file a model writes.
 
 ## The app
 
-`Liven.app` opens a scene, plays it, and edits it on the Stage, in the Property Inspector and on the Score, writing each
+`Liven.app` opens a movie, plays it, and edits it on the Stage, in the Property Inspector and on the Score, writing each
 change straight back to the file it opened by the rules of "What an edit
 keeps" below. Build it with `./build` (`--debug` for a
 debug build, `--out <path>` to put it elsewhere, `--no-launch` to leave a running Liven alone), which gives a
@@ -4168,19 +4170,19 @@ over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
 `Tests/LivenAppTests/`.
 
 Down the window's left, the full height, is the sidebar: the assistant,
-where a sentence goes to an AI that writes the scene, and the library, one
+where a sentence goes to an AI that writes the movie, and the library, one
 folder of styles, cast members and templates, its second tab. The app exports a
-scene, or every scene of a folder, as a movie in three formats, as frames
+movie, or every movie of a folder, as a video in three formats, as frames
 or as stills.
 
 ```bash
 ./build
-open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json scene from the Finder
+open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json movie from the Finder
 ```
 
-- **A new scene.** File, "New" (⌘N) opens an untitled scene at once, asking
+- **A new movie.** File, "New" (⌘N) opens an untitled movie at once, asking
   nothing: a `.liven` file holding `size` and `fps` on an empty Stage, the
-  size and rate Settings' New scenes give, Vertical HD at 30 fps until they
+  size and rate Settings' New movies give, Vertical HD at 30 fps until they
   are changed. Until it is saved it is an untitled document as any Mac
   app's is: its window is "Untitled", then "Untitled 2", it has no file of
   its own, and it is in no list of recent documents. Its text is kept in
@@ -4188,14 +4190,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   usual; File, "Save…" (⌘S), or the question closing it asks, copies it
   where the panel says with what is beside it and goes on there, and
   closing it with Delete removes it. Quitting does as the Mac is set to:
-  where it keeps an application's windows, an untitled scene is not asked
+  where it keeps an application's windows, an untitled movie is not asked
   about and opens again, untitled, at the next launch, as it does after a
   crash; where it closes them, each is asked about. It writes `[style] name` too, the look Settings'
-  New scenes names, `neomod` until that is changed; a template that names no
+  New movies names, `neomod` until that is changed; a template that names no
   style is copied with `tug` written, so it keeps the look it was made in.
-  Format, "Stage Size…" sets `size` on an open scene, from the standard
+  Format, "Stage Size…" sets `size` on an open movie, from the standard
   video sizes (4K UHD, HD, 720p, their vertical forms and square), each with
-  its half width beside it, so two half-width scenes stand side by side in
+  its half width beside it, so two half-width movies stand side by side in
   the full one, or a custom width and height; the shapes stay where they are
   written.
 - **The toolbar.** Along the window's title bar, as Keynote's: at the left
@@ -4210,7 +4212,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   is, so the two never disagree. View, "Customize Toolbar…" rearranges it,
   and the arrangement is kept for every window.
 - **The Window menu.** Above the open windows it lists the parts of a
-  scene's window by Director's names: Stage (⌘1), Control Panel (⌘2), Cast
+  movie's window by Director's names: Stage (⌘1), Control Panel (⌘2), Cast
   (⌘3), Score (⌘4), Storyboard (⌘5), Property Inspector and Library Palette.
   Storyboard is offered only for a breakdown. Liven holds them
   all in one window, so each brings that window forward and shows its part
@@ -4242,7 +4244,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   only when the formula reads `pose`, which moves with what the drag writes;
   one that does not is refused, the bar quoting the formula and pointing to
   the Property Inspector.
-- **The Editor Header.** The Stage and the Script are the scene's two
+- **The Editor Header.** The Stage and the Script are the movie's two
   editors, one at a time in the middle of the window, and the strip above
   them is theirs, the Editor Header. At its left, "Stage | Script" shows
   which editor is up and switches between them, as Window, "Stage" (⌘1) and
@@ -4254,27 +4256,27 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Script and no header.
 - **The Stage's zoom.** At the Editor Header's right, while the Stage is
   up, is its zoom, as in Final Cut Pro's viewer: the percentage shown,
-  100% being one pixel of the scene to one point of the screen, and under
+  100% being one pixel of the movie to one point of the screen, and under
   it Fit and the levels from 12.5% to 600%. View ▸ Zoom In (⌘=) and Zoom
   Out (⌘-) step a level about the Stage's middle, Zoom to Fit (⇧Z) fits the
   frame again, and a pinch zooms about the pointer. Zoomed past the Stage,
   scrolling pans the frame, which always covers the Stage along a side it
-  overflows. The frame is drawn at the scene's own pixels, so a zoom past
+  overflows. The frame is drawn at the movie's own pixels, so a zoom past
   100% shows them larger, as an export would have them. A cast member's
   window zooms by the menu and a pinch.
 - **A state on the Stage.** The Property Inspector's States section lists
-  Rest, the scene as written, then each
+  Rest, the movie as written, then each
   state in the file's order. Choosing a state draws the Stage as the state's
   picture, under a band naming it and with a colored border, and leaves the
   Score where it was; a double-click on a go's flag chooses the state it
-  goes to, and Rest or Play goes back to the scene in time. A thing the state
+  goes to, and Rest or Play goes back to the movie in time. A thing the state
   gives a value has its handles filled and a dot on its Score channel, and
   Modify ▸ Reset to Rest takes out every value the state gives the selected
   things. In a state a move, a resize, a turn, a skew, or a position,
   size, angle, opacity or paint typed in the Property Inspector is written into
   `[state.<name>]` rather than on the thing: each key the gesture changes, as
   the thing's own value under that state's name, and an override that comes
-  back to what the scene writes is taken out. A shape with no `id` is given
+  back to what the movie writes is taken out. A shape with no `id` is given
   one, `<kind>-<n>`, so the state can name it. Only where a thing is and how
   it is painted changes in a state: the Property Inspector's other fields, its Acts and
   Note, and every command that adds, removes or reorders things (Insert,
@@ -4289,14 +4291,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the same names; − (Delete State…) asks first, saying how many gos go with
   it, and takes out the state and those gos; and Add Go to This State
   writes a `[[go]]` to the chosen state at the playhead. Each is one undo
-  step. The section is not there for a pile, a `.json` scene or a cast
+  step. The section is not there for a pile, a `.json` movie or a cast
   member, and is dimmed while the Script is up; closed, its header says the
   state chosen. A prompt sent while a
   state is chosen says which state the Stage shows, and its frame is the
   state's picture.
 - **A thing's path.** With one thing selected whose `frame` formula writes
   its `at`, or that is simulated, the Stage draws the path it takes over
-  the whole scene, as `--guides` draws it: a hairline through where it
+  the whole movie, as `--guides` draws it: a hairline through where it
   stands at every frame, a tick across it at each frame, so the ticks
   spread where it is fast and bunch where it is slow, and a ring where it
   is at the playhead. Each copy an `each` makes draws its own. A thing
@@ -4339,7 +4341,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   restricts it is refused, and the bar says which font and why. A text in a
   cast member's own window is not offered it.
 - **Convert to Pen Path.** With one text written by hand selected, Edit,
-  "Convert to Pen Path" writes its pen path into the scene as a hidden path
+  "Convert to Pen Path" writes its pen path into the movie as a hidden path
   the text traces, as `liven outline --pen` does ("Correcting a pen path"),
   as one undo step, and keeps the text selected. A font whose file
   restricts it is refused as Convert to Paths is. While a text written by
@@ -4351,12 +4353,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   center at a size that suits the frame, and is selected. It is written with
   its kind, the keys there are to change (a color even where it is the
   default), `at` and `size`. "Picture…" asks for an image and writes its path
-  from the scene's folder; Crop is offered only when the scene has bindings
-  with a crop to show. Insert writes no `end`: a scene of shapes with no acts
+  from the movie's folder; Crop is offered only when the movie has bindings
+  with a crop to show. Insert writes no `end`: a movie of shapes with no acts
   is a still. A wave, a crop and a mark in a live state move while they
   stand, so inserting one writes `end` where the file has none, 4 seconds
   for a still. The first act added to a still (Add Act) writes `end` in the
-  same edit where the file has none, since from then the scene moves and its
+  same edit where the file has none, since from then the movie moves and its
   shapes never leave.
 - **The pen.** Insert ▸ Path, or the toolbar's Path, draws a path on the
   Stage: a click places a corner, and a press and drag places a smooth
@@ -4370,10 +4372,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The Property Inspector.** A column 270 points wide down the window's right side,
   and every control in it is one edit, saved and undone as a gesture on the
   Stage is. View, "Hide Property Inspector" (⌥⌘I) puts it away for every window. It
-  holds still while the scene plays. It is one list of sections, each under
+  holds still while the movie plays. It is one list of sections, each under
   a header that opens and closes it: what is selected first (its kind's
   fields, Font for a text, Arrange for several things, Position, Size,
-  Rotate, Clock, In Each Frame, Params, Acts and Note), then the scene's
+  Rotate, Clock, In Each Frame, Params, Acts and Note), then the movie's
   (States, Document, Markers, Stills, Data, References, Cells and Style), and a cast
   member's window's View and Params. Only the sections that apply to the
   window and the selection show; the rest keep their places, hidden. Above
@@ -4394,26 +4396,26 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     standard rates (23.976, 24, 25, 29.97, 30, 50, 59.94 and 60 fps, a
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
-    scene's length under it, the style as a pop-up of the styles folder's
+    movie's length under it, the style as a pop-up of the styles folder's
     styles (`default · built-in`, `neomod · built-in` and `tooled · built-in`
     first, each where
     the folder has no file of that
     name, then each look of every style folder in it; `liven`, the old
     dark look, is never listed, and the engine's own
     look, `tug`, is listed as built in only for a
-    scene that names it or is drawn in it, and otherwise only as the
+    movie that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
-    the scene's stills by name and time, where a click goes to one. A
-    scene with data has a Data section after the stills, one row a list:
+    the movie's stills by name and time, where a click goes to one. A
+    movie with data has a Data section after the stills, one row a list:
     its name, how many items of which kind (`5 rows`, `3 numbers`), and
-    where it came from, `in the scene`, the file's name (`team.csv`,
+    where it came from, `in the movie`, the file's name (`team.csv`,
     `chart.data.json`) or `handed in`. The window watches the
-    `<scene>.data.json` beside the scene whether or not it is there yet, and
-    every file `[data]` names, so the scene reloads when its data changes.
+    `<movie>.data.json` beside the movie whether or not it is there yet, and
+    every file `[data]` names, so the movie reloads when its data changes.
     New from Template… and Save As… carry the files `[data]` names and the
-    `.data.json` beside the scene, renamed to the copy's own.
-  - *Markers:* every scene's window has it, a cast member's never. One row a
+    `.data.json` beside the movie, renamed to the copy's own.
+  - *Markers:* every movie's window has it, a cast member's never. One row a
     marker the Score draws, earliest first, two at one time in the file's
     order: its name, its time in the ruler's units, and under them, in
     quotes, the words it quotes where it is cued. Stills, gos and a
@@ -4424,35 +4426,35 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     name renames it in place as the ruler does, Delete removes it, and the
     foot's + adds a marker at the playhead as Score, "Add Marker at Playhead"
     does, − removing the selected one. Each is the edit the Score makes, one
-    undo step, refused where the Score refuses it. A scene with no markers
+    undo step, refused where the Score refuses it. A movie with no markers
     says so, with + still there.
-  - *Style* edits the look for this scene alone: every control
-    writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
-    `style.shadow.blur`), never the style file, so no other scene changes.
+  - *Style* edits the look for this movie alone: every control
+    writes one key of the movie's own `[style]` overrides (`style.palette.blue`,
+    `style.shadow.blur`), never the style file, so no other movie changes.
     It holds the style's name; Day and Night at its head, whenever the
-    scene's style names a `twin` that can be found (among the built-in looks,
+    movie's style names a `twin` that can be found (among the built-in looks,
     beside the style's own file or in the styles folder), a two-segment control that
     writes the other's name into `style.name` as one undo step and keeps the
-    scene's overrides, which is also View ▸ Switch to Night or Switch to Day
+    movie's overrides, which is also View ▸ Switch to Night or Switch to Day
     (⌥⌘N) and the toolbar's Day and Night item, each reading which way it
     goes; Ground (color, a second color for a
     gradient, pattern, pitch, and the line's color, alpha and width);
     Palette (a row per role with a color well and its hex, the `-dark` tone
-    beside its role, and Add Role; a role is removed only where the scene's
+    beside its role, and Add Role; a role is removed only where the movie's
     override added it); Shadow; Motion; and Type, a family and a typeface,
-    with a warning for a font the Mac does not have. A value the scene
+    with a warning for a font the Mac does not have. A value the movie
     overrides is marked, a section's Reset removes that table's overrides,
     and Revert to Style removes them all. "Save as New Style…" writes the
     look as it stands as a new style file with every key of all five tables,
-    then, as one edit, names it in the scene and removes the overrides, so
-    the scene draws the same frames from the new file. Saved in the styles
+    then, as one edit, names it in the movie and removes the overrides, so
+    the movie draws the same frames from the new file. Saved in the styles
     folder it is named by its bare name, anywhere else by its path from the
-    scene. Undo restores the scene and leaves the new file.
-    "Embed Style" is the other way to make a scene stand alone: it writes
+    movie. Undo restores the movie and leaves the new file.
+    "Embed Style" is the other way to make a movie stand alone: it writes
     every key of the look as it is drawn, the whole palette with it, into
-    the scene's own `[style]`, and removes `style.name`, as one edit, so the
-    scene draws the same frames with no styles folder at all. An override
-    cannot say a ground has no second color, so a scene embedded this way
+    the movie's own `[style]`, and removes `style.name`, as one edit, so the
+    movie draws the same frames with no styles folder at all. An override
+    cannot say a ground has no second color, so a movie embedded this way
     and drawn with a styles folder whose `tug.toml` gives `ground.to` takes
     that one key from it.
   - *Name:* with one shape, group or sprite selected, the pane opens with
@@ -4483,18 +4485,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Position, Size and Rotate, which write what a drag would: the key that
     holds the number at the playhead, in its own terms. They are grayed while
     the thing is in motion. Under them, a shape's or a group's Clip and
-    Trace are each a pop-up of the scene's named paths, rects, discs and
+    Trace are each a pop-up of the movie's named paths, rects, discs and
     texts; None takes the clip or the trace away. A trace's width is the
     named shape's Stroke Width, or `trace_width` written in the file. Under
     them, In Each Frame shows, first, the thing's behaviors in the order
     they apply: each a pop-up of the behavior it uses, Move Up, Move Down
-    and Remove, and its params as fields, a thing a pop-up of the scene's
+    and Remove, and its params as fields, a thing a pop-up of the movie's
     things, a choice a pop-up of its options, the rest typed, an empty
     field showing the default; changing the behavior keeps the params the
     new one also has. Add Behavior under them offers every behavior the
-    scene can use, its summary its tooltip, and adds it after the others,
-    with what it requires filled in with another thing of the scene, a
-    library's copied into `behaviors/` beside the scene first; one undo
+    movie can use, its summary its tooltip, and adds it after the others,
+    with what it requires filled in with another thing of the movie, a
+    library's copied into `behaviors/` beside the movie first; one undo
     takes both back. A rename of a thing is carried into every behavior
     param that names it. Then In Each Frame shows each `frame` formula the thing has, Position,
     Size, Angle and Opacity, as text: a formula typed sets it, an empty field
@@ -4503,10 +4505,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     assistant. Under each formula is its value at the playhead, to two
     places as `liven trace` prints it, `—` where the thing is not in the
     frame; it changes as the playhead moves, and a thing an `each` copies
-    shows its first copy. When the scene does not read because a formula
+    shows its first copy. When the movie does not read because a formula
     breaks, that formula's field has `liven check`'s message for it under
     it in red, with the offset and what was expected, and the others show
-    no value until the scene reads again. A simulated thing shows, under
+    no value until the movie reads again. A simulated thing shows, under
     its formulas, its Place, its Velocity and each of its states at the
     playhead, `—` before its handover or past what the bake has reached,
     and none of them from its `until` on, where its acts hold it again.
@@ -4528,7 +4530,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     its default; the minus removes the act. "Add Act" lists the acts the
     thing may still take and adds one at the playhead. A second `move` turns
     the first into a list. A `move` shows its Path Data (`d`, on a `path`),
-    Along, a field of path data that lists the scene's named paths, and
+    Along, a field of path data that lists the movie's named paths, and
     Orient. `draw` is offered to a `path`, a `rect` and a `disc`; added to
     one with no stroke, it writes `stroke = "ink"` with it, since a draw
     reveals the stroke. An act the thing's template gives is shown grayed
@@ -4547,7 +4549,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     `enter = { move = "pop", at = 1.2 }` (Enter only where the thing has no
     `fly`, `appear` or `enter`, Leave only where it has no `exit` or `leave`;
     an accent always). A move from the library is copied into `moves/`
-    beside the scene first, so the scene keeps it wherever it goes, and Undo
+    beside the movie first, so the movie keeps it wherever it goes, and Undo
     takes the copy away with the use.
   - *Note:* the comment lines above the thing's table, as text. Leaving the
     field, Tab or ⌘Return saves it; emptied, the comment goes.
@@ -4570,9 +4572,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     of them is in motion the numbers are grayed under a line saying so.
 
   Typing in a field is typing: Space and the arrows go to the text, and the
-  scene does not start playing.
+  movie does not start playing.
 - **The Score.** Under the Stage, left of the Property Inspector, the Score
-  says when everything happens, from the engine's own schedule of the scene.
+  says when everything happens, from the engine's own schedule of the movie.
   Its top strip, the Score Header, is the transport, as a player's is: a disclosure button and the
   time at the left, the end's at the right, and centered between them Go to
   Start, Back One Frame,
@@ -4582,20 +4584,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   nearest the channels they time; under that is a channel for each thing the file
   writes. View, "Ruler Units" counts the ruler and the Score Header's time in
   Seconds, Frames (numbered from 0, as the app numbers them) or
-  Timecode (`HH:MM:SS:FF` at the scene's rate), one choice for every window,
-  kept; a time typed anywhere is still read as the scene writes it.
+  Timecode (`HH:MM:SS:FF` at the movie's rate), one choice for every window,
+  kept; a time typed anywhere is still read as the movie writes it.
   A press on the ruler puts the playhead there and a drag scrubs. The
   boundary above the Score drags, and its height is kept for every
   window. A window opens with the Score collapsed to the Score Header and, under
   it, the ruler as a track of its own: a rounded well the width of the
-  Score with the whole scene in it, its time, markers, stills and end, the
+  Score with the whole movie in it, its time, markers, stills and end, the
   time played washed in the accent up to the playhead. It plays, scrubs and
   moves a marker as the ruler does, and there is no zoom while it is
   collapsed. The channels are mostly the assistant's to
   write; the Score Header's disclosure button or View, "Expand Score" (⌥⌘T)
   shows the channels in that window, and "Collapse Score" folds them again.
   Settings' Score pane, "Expand the Score in new windows", opens every
-  new window expanded. The scale shows the whole scene and half a
+  new window expanded. The scale shows the whole movie and half a
   second past its end; the slider, or a pinch, zooms in to a frame every 8
   points.
   - *Channels:* in file order, the first shape at the top; a group's channel stands
@@ -4618,7 +4620,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Graphs:* a channel whose thing has `frame` formulas or is simulated has a
     graph button left of its eye. It opens a lane under the channel for each
     key, its formulas' keys, then a simulated thing's Place, Velocity and
-    states, drawing that key's value over the whole scene as the engine
+    states, drawing that key's value over the whole movie as the engine
     worked it out: a number as one line, a point as two, its x and its y,
     each scaled to its own range, with its least and its greatest marked
     and written. The pointer over a lane draws a line at its time and reads
@@ -4702,10 +4704,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     `move = { … }`, `[move]` and its keys, or a list of one move.
   - *What it does not change:* an act a thing takes wholly from its
     template is hatched and changed in the template, in the text; a `.json`
-    scene shows its channels and is changed in
+    movie shows its channels and is changed in
     its text, each with a line saying so; a file that does not read keeps
     its last Score, grayed, until it reads again.
-  - *A pile:* a scene with `choreography = "pile"` has a channel for each of its
+  - *A pile:* a movie with `choreography = "pile"` has a channel for each of its
     windows, "window 1" to "window 6", captioned `lands[i]`, with one bar
     from its take-off, a flight of 0.42 s before it lands, to its land, and
     the window there until the fade ends; its `snap`, `until` and the fade's
@@ -4719,22 +4721,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     marker, and Delete and a rename are refused: a pile's times are its whole
     file. The Document pane has no End for a pile, and a Cells section names
     its four `slots` and its `tray` and whether each comes from the bindings,
-    from the scene's own `[cells]`, or is not given and drawn as a stand-in.
-  - *Stills:* each of the scene's `[stills]` is a tag in the ruler's
+    from the movie's own `[cells]`, or is not given and drawn as a stand-in.
+  - *Stills:* each of the movie's `[stills]` is a tag in the ruler's
     band, an outlined tag with a diamond, apart from a marker's filled one.
     Score, "Add Still at Playhead" writes `still` (then `still2` …) at the
     playhead's time and opens its name for typing. A click puts the playhead
     on it, a drag writes its time in the terms it is written in, a
     double-click on its name renames it, and Delete and the arrows act on it
     as on a marker.
-  - *A still's window* has no Score: while nothing in the scene has an
+  - *A still's window* has no Score: while nothing in the movie has an
     act or moves as it stands the Score is out of the window and the
     Stage takes its room,
     "Expand Score", Play and the two Add … at Playhead commands are
     disabled, and the prompt stays. The Score returns with the edit that
-    gives the scene an act, wherever that edit came from.
+    gives the movie an act, wherever that edit came from.
   - *Onion skin:* View, "Onion Skin" (⌥⌘O) turns it on for the window: while
-    the scene is paused the frames around the playhead are drawn as ghosts
+    the movie is paused the frames around the playhead are drawn as ghosts
     behind the frame's things and in front of its ground, those before it
     tinted red and those after blue, the nearest strongest. A hidden thing is
     not ghosted. Two are drawn each side, a frame apart, until Settings'
@@ -4770,13 +4772,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   undoes one gesture at a time, by text, giving the file's bytes back; an
   edit made anywhere else clears the undo steps, which describe a file that no
   longer exists.
-- **A simulated scene's edit.** A scene with `physics` is saved on its checks
+- **A simulated movie's edit.** A movie with `physics` is saved on its checks
   (every key read, every formula and read checked) and its simulation worked
   out after, off the main thread, so a large simulation never holds the
   window. Meanwhile the Stage keeps the frames it has, and the bar says
   "Working out the physics… 42%"; when the bake is in, the new frames replace
   the old, and Play pressed meanwhile plays then. A bake that fails, such as a
-  `step` formula refused at some step, shows as a scene that does not read,
+  `step` formula refused at some step, shows as a movie that does not read,
   in the engine's words, and ⌘Z puts the file back. A drag on a small
   simulation (things times steps up to 200,000) shows its result as it goes;
   on a larger one, the simulated things stand where their acts put them until
@@ -4793,9 +4795,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and End go to the ends, and the ruler goes anywhere. Playback follows the
   clock: a frame that is not drawn in time is skipped rather than shown late,
   and a cache of up to 1 GiB per window keeps the frames just ahead of the
-  playhead, so a scene too heavy to draw at its rate plays smoothly once it has
+  playhead, so a movie too heavy to draw at its rate plays smoothly once it has
   been drawn.
-- **Playing the take.** A scene whose words were heard in a take plays the
+- **Playing the take.** A movie whose words were heard in a take plays the
   take with the picture: Play starts it at the playhead's time, and the take
   is the clock while it plays, so the frame shown is the one for the time
   the take has played and a late frame is skipped rather than the sound
@@ -4803,7 +4805,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   scrub pauses both; a loop starts both again at the start. Settings ▸
   Score ▸ Sound mutes it.
 - **Linking a file in the prompt.** Typing `@` lists files: those in the
-  scene's folder, the folders of the files its `refer` names, and the
+  movie's folder, the folders of the files its `refer` names, and the
   library, eight rows at a time, each with its icon and the folder it is
   in; with nothing typed, each folder's top level, folders first. What
   follows the `@` narrows the list, a file's
@@ -4815,7 +4817,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   out, the arrows step over it, and the prompt's own Undo brings it back.
   Edit, "Insert File…" (⇧⌘I), links the files chosen in a panel; a file
   or folder dropped or pasted on the text is linked where it lands; and a
-  picture pasted with no file behind it is kept beside the scene's
+  picture pasted with no file behind it is kept beside the movie's
   transcript and linked. A link to a file no longer there is drawn in the
   caution tone. Sent, a link is its path in backticks. Through Claude Code
   that is all, and the model reads the file with its tools when the
@@ -4825,11 +4827,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   kind of file, or text past 256 KB stops the prompt. Through either, a
   link to nothing stops it. Every problem is said at once in the bar, and
   the text stays to be fixed. In the transcript a sent prompt's links are
-  chips: a click opens the file, a scene or a cast member in Liven and
+  chips: a click opens the file, a movie or a cast member in Liven and
   anything else as the Finder would, and the menu holds Show in Finder,
   Copy Path and Insert into Prompt.
 - **A script, a take or a picture on the prompt.** A text file, a sound
-  file (or a movie's sound) or a picture dropped on the strip under the
+  file (or a video's sound) or a picture dropped on the strip under the
   prompt's text, or chosen with its paperclip, stands there as a tile:
   a script's first spoken words and its count of lines, a take's waveform
   and length, a picture's thumbnail, each with its name and its role,
@@ -4845,14 +4847,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   which puts it in the text as a link, and the tile goes after a few
   seconds. Under a sent prompt in the transcript its attachments stand as
   the same strip, which cannot be changed.
-  Sending it makes it the scene's narration, as one undo step: a take is
-  copied into `audio/` beside the scene (as `<name> 2` where a different
-  file has the name), a script to `<scene>.script.md`, `[narration]` names
+  Sending it makes it the movie's narration, as one undo step: a take is
+  copied into `audio/` beside the movie (as `<name> 2` where a different
+  file has the name), a script to `<movie>.script.md`, `[narration]` names
   them, and the words file is made as `liven transcribe` makes it. A take
   that cannot be heard writes nothing, and the turn says why. While a take
   is heard, the recognizer's lines, such as downloading its model, are the
   turn's text as they come. A take sent again keeps the corrections and card
-  breaks made in the block, as `liven transcribe` keeps them. A scene that
+  breaks made in the block, as `liven transcribe` keeps them. A movie that
   does not read because a marker quotes words it has none of yet takes its
   narration all the same, and reads once it has. A prompt sent
   with its attachments asks the assistant once the narration is set; with
@@ -4861,10 +4863,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   folder. A picture is a reference, never the narration: sent with nothing
   typed, it makes a treatment, as Make Treatment from Reference… does; sent
   with words, it goes with them as a picture read for its story and never
-  its look. A movie on the prompt is always a take; a movie is read as a
+  its look. A video on the prompt is always a take; a video is read as a
   reference only through the menu.
 - **The narration block.** Under the prompt that sent it, a script or a
-  take shows the scene's narration as the words file stands now, never a
+  take shows the movie's narration as the words file stands now, never a
   copy: a line with the take's name and length, or the script's and that
   its times are estimated; Play with the take's waveform, the take being the
   file `[narration].audio` names, where it is there and the times are not
@@ -4877,10 +4879,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Shift-Tab go word to word; a click in the gap between two words puts one
   in, taking the pause between them or half the word before; Return on a
   heard word confirms it. Each correction writes the words file as one undo
-  step and the scene is read again, so a correction that takes out a word a
-  marker quotes shows the scene's refusal until it is undone.
+  step and the movie is read again, so a correction that takes out a word a
+  marker quotes shows the movie's refusal until it is undone.
 - **The Sound channel.** With the Score's channels open and a narration
-  beside the scene, a lane under the ruler draws the take's waveform and
+  beside the movie, a lane under the ruler draws the take's waveform and
   each word at its time, a cued marker tied to its word. A marker dragged along
   the ruler snaps to the words' starts. Carried down onto a word on the
   lane, it is written as a cue of that word: the fewest words, up to four,
@@ -4893,7 +4895,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Shift-click, selects a run of them. The words selected are outlined in
   the accent everywhere they are shown, and kept beside the Stage's
   selection, so a shape and a phrase can be selected at once.
-- **Editing elsewhere.** The window watches the scene and every file it was
+- **Editing elsewhere.** The window watches the movie and every file it was
   drawn from (its style, its cast members, its pictures, its bindings) and redraws
   when one changes, at the time it was showing, playing if it was. A change
   that does not read keeps the last picture under a red bar with the engine's
@@ -4901,11 +4903,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The library.** File, "Choose Library Folder…" sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
   `props/`, `pictures/`, `templates/`, and the `moves/`, `behaviors/` and
-  `bingo/` scenes find their named moves, behaviors and shared Bingo in. Its `props/` and `pictures/` are
-  the Cast's External Cast members, which every scene sees, each picture with its
-  note beside it as a scene's are. Its `styles/` is the styles folder, where every
-  window looks a style's name up; with no library a scene gets a built-in
-  look, and a scene naming any other style says it cannot find it. The open
+  `bingo/` movies find their named moves, behaviors and shared Bingo in. Its `props/` and `pictures/` are
+  the Cast's External Cast members, which every movie sees, each picture with its
+  note beside it as a movie's are. Its `styles/` is the styles folder, where every
+  window looks a style's name up; with no library a movie gets a built-in
+  look, and a movie naming any other style says it cannot find it. The open
   panel can make a new folder, and the app makes nothing in a library until
   something is saved into it. "Close Current Library" goes back to the built-in
   look. A styles folder chosen before there was a Library setting keeps
@@ -4924,18 +4926,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   before it replaces a file of the same name that differs; Remove takes the
   files that are still as installed and names any it kept because they were
   changed. While Tug is not installed, Insert and the toolbar's Shape do not
-  offer its kinds, but a scene that already has one draws it, its fields are
+  offer its kinds, but a movie that already has one draws it, its fields are
   all there, and the Property Inspector's title is the kind's plain name ("Pill");
   while it is installed, the title names the preset ("Pill · Tug"). Which
   kinds and choreographies are a preset's to bring is the engine's mark, not
   the preset's: `pill`, `mark`, `wave` and `pile` are marked, and a preset
   that names any other kind brings nothing more. The assistant is told which
   kinds and choreographies the app does not offer, and not to use one unless
-  the scene already does. The engine and the command draw every kind and the `pile`
+  the movie already does. The engine and the command draw every kind and the `pile`
   choreography whichever presets are installed.
-- **The window.** Every window, a new scene's or one opened from disk,
+- **The window.** Every window, a new movie's or one opened from disk,
   opens at the size you last left a window at, kept within the screen,
-  whatever the scene's aspect. Before there is one it opens at most 1300
+  whatever the movie's aspect. Before there is one it opens at most 1300
   points wide (less on a smaller screen) and about half the screen's
   height, the sidebar, the Stage and the Property Inspector standing about
   6 : 11 : 4 across it. A panel that is hidden leaves its share out of the
@@ -4950,15 +4952,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   "Message" (⌥⌘K) and "Cast" (⌥⌘L) choose a tab, showing the sidebar
   where it was hidden. The Stage, the Score under it and the Property Inspector
   have the rest of the window.
-- **The Cast.** The sidebar's Cast tab lists the members a scene can put
+- **The Cast.** The sidebar's Cast tab lists the members a movie can put
   on screen, cast members, pictures and fonts, in three parts: "Internal Cast", what stands
-  beside the open scene (its `props/`, its `pictures/`, its `fonts/`, and any image its
+  beside the open movie (its `props/`, its `pictures/`, its `fonts/`, and any image its
   shapes already name from elsewhere in its folder), "External Cast", the
   library folder's `props/`, `pictures/` and `fonts/`, and "Built-In Cast", the
   cast members Liven carries ("Cast members"), less any the Internal Cast has its own cast member of by
   name, since that is the one its uses draw. Each member is a picture over
   its name and its note: a cast member drawn by the engine with its params'
-  defaults in the style the scene names (the built-in look where the cast member
+  defaults in the style the movie names (the built-in look where the cast member
   does not draw in that one), a picture as its image, a font as its name
   set in its own face. The members stand in a grid that fills the panel's
   width: a row holds as many as fit at the thumbnail size, and they stretch
@@ -4986,12 +4988,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   is asked about first.
 - **Adding a font.** A font file (`.ttf`, `.otf`, `.ttc`, `.otc`) dropped
   on a part of the panel is copied into that part's `fonts/`, and one
-  dropped on the window into `fonts/` beside the scene; the bar says the
+  dropped on the window into `fonts/` beside the movie; the bar says the
   names its faces go by, which a `text` shape's `font` then takes. A
-  double-click on a font, or its "Insert in Scene", sets a lone selected
+  double-click on a font, or its "Insert in Movie", sets a lone selected
   text in it, and otherwise adds a line of text in it; a font of the External Cast is
-  copied beside the scene first, so the scene carries it. A font's menu has
-  "Insert in Scene", "Edit Note…", "Move to Trash…" and, on one of "Internal
+  copied beside the movie first, so the movie carries it. A font's menu has
+  "Insert in Movie", "Edit Note…", "Move to Trash…" and, on one of "Internal
   Cast", "Add to External Cast" and "Update from External Cast".
 - **Adding a drawing.** An SVG file dropped on a part of the panel is
   converted into paths, as `liven import` converts it ("Importing an SVG
@@ -4999,19 +5001,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the file; where the part has a cast member of that name, the new one takes a
   number after it rather than replacing it. The bar says how many shapes it
   wrote and what it could not carry.
-- **A member's menu.** Control-click a member for "Insert in Scene", "Edit
+- **A member's menu.** Control-click a member for "Insert in Movie", "Edit
   Cast Member" on a cast member, "Rename…" on a picture, "Edit Note…", and on one of
   "Internal Cast" "Add to External Cast" and "Update from External Cast"; a picture has
   "Move to Trash…" too. Rename moves the image and its note and rewrites
-  every `path` in the scene that names it, as one undo step. Edit Note
+  every `path` in the movie that names it, as one undo step. Edit Note
   writes the one line the assistant reads (a cast member's `about`, a picture's
   `<name>.toml`); left empty it clears it, and Undo takes it back. Move to
-  Trash says first how many places in the scene still name the picture.
-- **A scene's members and the External Cast's.** A scene's copy of a member and
+  Trash says first how many places in the movie still name the picture.
+- **A movie's members and the External Cast's.** A movie's copy of a member and
   the External Cast's change only when asked. "Add to External Cast" copies a member of "Internal
   Cast" into the library, and "Update from External Cast", offered where the External Cast
   has a member of that name that differs, copies the External Cast's over the
-  scene's. A cast member carries the pictures it names, to the same place beside
+  movie's. A cast member carries the pictures it names, to the same place beside
   it, a picture its note, and a font its note and, for a built-in IBM Plex
   file, IBM's license; each asks before replacing a file that
   differs, listing the files. A picture a cast member names by a whole path, or
@@ -5021,12 +5023,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `cast-member` and `at`, where it is dropped, last in the file so it draws over
   everything, and selects it. Dropped anywhere else in the window it goes
   to the center of the frame, which is also where a double-click on a cast member
-  of "External Cast", "Insert in Scene" from a cast member's menu, and Insert, "Cast Member"
+  of "External Cast", "Insert in Movie" from a cast member's menu, and Insert, "Cast Member"
   put one; Insert's Cast Member menu lists the Internal Cast's cast members, then the External Cast's, then
-  the built-ins, as the Cast does. A cast member is content, so the scene gets its own copy first,
+  the built-ins, as the Cast does. A cast member is content, so the movie gets its own copy first,
   `props/<name>.toml` beside it with the pictures the cast member names, and draws
   with `liven` anywhere; a later change to the External Cast's original does not
-  move it. Where the scene already has a cast member of that name, that is the one
+  move it. Where the movie already has a cast member of that name, that is the one
   used, and the bar says so when the two differ. A built-in has no file to
   copy: its sprite is written by name alone, and a sprite of it draws anywhere
   Liven draws. Its sprite shows its params in the Property Inspector and has no Edit
@@ -5038,19 +5040,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the Finder, onto the Stage: it writes one `picture` shape naming it,
   where it is dropped, last in the file and selected, at the image's own
   pixels or six tenths of the frame's width where it is wider. An image
-  from outside the scene's folder, a member of "External Cast" among them, is
-  copied into `pictures/` beside the scene first, with its note; where the
-  scene has a picture of that name already, that is the one used, and the
+  from outside the movie's folder, a member of "External Cast" among them, is
+  copied into `pictures/` beside the movie first, with its note; where the
+  movie has a picture of that name already, that is the one used, and the
   bar says so when the two differ. A double-click on a picture and "Insert
-  in Scene" put one at the center of the frame. Undo takes the shape out
+  in Movie" put one at the center of the frame. Undo takes the shape out
   and leaves the copy.
 - **Importing a drawing.** File, "Import SVG…" (⌥⇧⌘I), or an SVG file
   dragged from the Finder onto the Stage, converts the drawing into paths
-  and brings them into the scene as one group named after the file, its
+  and brings them into the movie as one group named after the file, its
   origin, the drawing's center, where it was dropped or at the center of the
   frame. Each shape is `in` the group, at its place in the drawing, and a
   clipping outline's `id` is named after the group, so nothing meets a name
-  the scene has. It is one edit, selected, with `end` written by Insert's
+  the movie has. It is one edit, selected, with `end` written by Insert's
   rule, and the bar says how many shapes it wrote and what it could not
   carry. Each shape is then an ordinary `path`: double-click it, which goes
   into the group and selects it, and press Return to edit its points.
@@ -5061,63 +5063,63 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   stands at the center of the space a new thing goes into, the frame or, in
   a breakdown, the shot under the playhead (a split's half), sized to that
   space less 60 px on every side, and its `id` is made from its title and
-  kept apart from every name the scene has. It is one edit, selected. A
+  kept apart from every name the movie has. It is one edit, selected. A
   file of several drawable figures asks which by title; a figure Liven does
   not draw yet, `flow`, `sequence`, `stack` or `tree`, is never offered,
   and the bar names it. A file with no figure to draw inserts nothing and
   says why.
 - **Using a style.** Drag a style's `.toml` from
   the Finder onto the window: it writes `style.name`, the edit the Style
-  pop-up makes, and leaves the scene's own `[style]` overrides. A style in
+  pop-up makes, and leaves the movie's own `[style]` overrides. A style in
   the styles folder is named by its bare name, any other by its path.
-- **Templates.** A template is an ordinary scene in the library's
+- **Templates.** A template is an ordinary movie in the library's
   `templates/`. File, "New from Template…" (⇧⌘N), asks which template,
-  copies it into an untitled scene, saved as New's is, with
+  copies it into an untitled movie, saved as New's is, with
   the cast members it uses and their pictures in `props/` beside it and the
   pictures the template itself names, and opens it. File, "Save as
-  Template…" copies the open scene into `templates/` under a name, its
+  Template…" copies the open movie into `templates/` under a name, its
   cast members into the library's `props/`, and a style the library does not hold
   into its `styles/`, asking before replacing anything that differs. A
-  template in the library draws from the library alone, and a scene made
+  template in the library draws from the library alone, and a movie made
   from one draws from its own folder and the styles it names. A template is
-  not dropped into an open scene, which would be a merge of two scenes: the
-  bar says so and points at New from Template…. Any other scene dropped on
+  not dropped into an open movie, which would be a merge of two movies: the
+  bar says so and points at New from Template…. Any other movie dropped on
   a window is refused the same way.
   A template carries its bindings both ways: Save as Template copies
-  `<scene>.bind.json` to `templates/<name>.bind.json`, and New from Template
-  copies the template's to the new scene's name, so a template whose cells
-  are bound makes a scene that draws its real rects. Its data and its
+  `<movie>.bind.json` to `templates/<name>.bind.json`, and New from Template
+  copies the template's to the new movie's name, so a template whose cells
+  are bound makes a movie that draws its real rects. Its data and its
   narration, the words file and the take and the script `[narration]` names, travel the same way. A template is saved as
-  a `.liven` (a `.json` one stays `.json`), and a scene made from one is a
+  a `.liven` (a `.json` one stays `.json`), and a movie made from one is a
   `.liven`.
 - **Save Selection as Cast Member.** Modify, "Save Selection as Cast Member…" asks for a
-  name, writes what is selected as `props/<name>.toml` beside the scene,
+  name, writes what is selected as `props/<name>.toml` beside the movie,
   and, as one edit, takes the selection out and leaves one sprite of the cast member
-  where it stood, so the scene draws the same frames. It takes loose shapes
+  where it stood, so the movie draws the same frames. It takes loose shapes
   or one group; places are rewritten about the cast member's origin, each marker a
   time names becomes a param the sprite hands in, and the templates the shapes
   take are copied. It refuses, in the bar, what a cast member cannot hold: a group
   with anything else, a shape of a group without its group, a sprite, a
   `tuck`, an `id` something outside the selection uses. "Add to External Cast"
   in its panel copies the new cast member to the library too. A cast member of that name
-  already there is asked about first. Undo restores the scene and leaves
+  already there is asked about first. Undo restores the movie and leaves
   the member's file.
 - **A cast member's window.** A cast member is edited in a window of its own, since a
-  change to it reaches every scene that uses the file. Edit, "Edit Cast Member"
+  change to it reaches every movie that uses the file. Edit, "Edit Cast Member"
   with a sprite selected, the "Edit Cast Member" button of a sprite's Property Inspector, "Edit
   Cast Member" in a cast member's menu in the panel, and a double-click on a cast member of
   "Internal Cast" open the member's file as a document; so does opening from the
   Finder a `.toml` in a folder named `props` or one with `[params]` (a file
-  of bare `[[shape]]` entries opened from the Finder is a scene, which it
-  also is). The Stage, the Property Inspector and the Score are the scene's,
+  of bare `[[shape]]` entries opened from the Finder is a movie, which it
+  also is). The Stage, the Property Inspector and the Score are the movie's,
   pointed at the member's file: its shapes are `shape[0]` onward, a place is
   written in the cast member's own space, and every gesture is one edit saved at
-  once and undone as in a scene. Each window showing a scene that uses the
+  once and undone as in a movie. Each window showing a movie that uses the
   cast member redraws as the file changes.
   - *What stands round it.* Opened from a sprite, the cast member is drawn in that
-    scene's style, size and markers with that sprite's `with`, at the center of
+    movie's style, size and markers with that sprite's `with`, at the center of
     the frame with none of the sprite's own acts; opened from "Internal Cast",
-    with the scene's first sprite of it. Opened from "External Cast" or the Finder
+    with the movie's first sprite of it. Opened from "External Cast" or the Finder
     it stands alone: its params' defaults, Tooled's one ground, a frame
     fitted to its shapes. A time naming a marker nothing there supplies reads
     as 0, and the bar says which markers.
@@ -5127,17 +5129,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     bar while a `$name` still uses the param. A param is renamed with the
     "…" button beside it, across the cast member and the files that
     hand it in. It asks for the new name, then shows a sheet listing what it
-    will change ("Rename `color` to `tint` in card.toml and 2 scenes that set
+    will change ("Rename `color` to `tint` in card.toml and 2 movies that set
     it?"), and on Rename writes, as one change: the cast member's `[params]` key, every
     `$color` in the cast member's templates and shapes that the engine reads as that
     param (`$colorful` is another param and is left), and the `with.color` of
-    every sprite of the cast member in the scenes of the folder whose `props/` holds it,
-    and, for the library's cast member, in the library's `templates/`. A scene in
+    every sprite of the cast member in the movies of the folder whose `props/` holds it,
+    and, for the library's cast member, in the library's `templates/`. A movie in
     another folder holds its own copy of the cast member and is not changed; the
     sheet says so. Every file's new text is made and checked before any is
     written, so a name already taken, a file that would not read after it, a
-    `with` written as a dotted key or a `.json` scene that sets the param
-    stops the whole rename with nothing changed. Open scenes take the change
+    `with` written as a dotted key or a `.json` movie that sets the param
+    stops the whole rename with nothing changed. Open movies take the change
     through their own edit path; closed ones are rewritten keeping every
     other byte. One Undo in the cast member's window puts every file back, and is
     refused, changing nothing, where any of them has changed since.
@@ -5148,42 +5150,42 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     fields, binds any field to a param. A drag, a nudge or a typed number
     on a place or a size a param holds is refused in the bar, naming the
     param.
-  - *What is not offered.* A cast member's shape may say less than a scene's, so
-    Add Act has no `tuck`, Insert has no Cast Member, there is no Name and no group (a double-click on a channel's name says in the bar that a cast member's shapes take no names, and that a use is named in the scene that uses it),
+  - *What is not offered.* A cast member's shape may say less than a movie's, so
+    Add Act has no `tuck`, Insert has no Cast Member, there is no Name and no group (a double-click on a channel's name says in the bar that a cast member's shapes take no names, and that a use is named in the movie that uses it),
     and neither Insert nor Add Act writes an `end`; markers, stills, the
     Stage size, bindings, templates and dropped cast members and styles are the
-    scene's and are not offered either.
-  - *Its subtitle* says it is a cast member and how many scenes of its folder (the
-    scenes beside `props/`) use it.
+    movie's and are not offered either.
+  - *Its subtitle* says it is a cast member and how many movies of its folder (the
+    movies beside `props/`) use it.
   - *Day and Night, and each form.* The cast member's Property Inspector has a View section
     with Form, Full, Small or Mark, and Light, Day or Night, where there are
     two grounds to choose between. A cast member opened alone is drawn in the
     fallback manner's folder, today Tooled, on its one ground `tooled`, with
     no Light to choose; a manner whose folder has a day and a night look
-    gets both. One opened from a scene whose style names a twin switches
+    gets both. One opened from a movie whose style names a twin switches
     between that style and its twin, as View, "Switch to Night" (⌥⌘N) and
-    the toolbar's item do for a scene. A form is drawn at
-    the size a scene would draw it, so the member looks as it will when
+    the toolbar's item do for a movie. A form is drawn at
+    the size a movie would draw it, so the member looks as it will when
     used; a form the cast member does not have is grayed out, and while Small or
     Mark is shown every edit is refused and the pane says to choose Full.
     Neither choice changes the member's file, and both last while the window
     is open.
   - *Its assistant* draws the member and nothing else. The sidebar's
     conversation in a cast member's window is the cast member's own, kept with its AI
-    settings as a scene's is, and the assistant is told to draw in the
-    manner of the scene's style, or of the cast it falls back to (Neomod),
+    settings as a movie's is, and the assistant is told to draw in the
+    manner of the movie's style, or of the cast it falls back to (Neomod),
     from a built-in or cast member near the thing, in the built-in members'
     shape, by a loop of write, draw alone on the manner's ground, or on its
     day and its night where it has both, look and fix. It is told nothing of motion: asked for the member to
-    move, it says a scene is where a member moves and draws it at rest. It
+    move, it says a movie is where a member moves and draws it at rest. It
     checks the cast member with `liven check` and draws it with `liven still
     --style tooled`, which its window shows as Check and Draw
     cast member. Over a starter from New Cast Member it rewrites the starter's comments to
     say what the member is.
 - **New Cast Member.** File, "New Cast Member…", or the plus at the head of "Internal Cast"
   or "External Cast" in the panel, asks for a name and writes a starter cast member in
-  the Tooled manner as `props/<name>.toml` in that part, beside the scene
-  in front from the File menu or into the External Cast where no saved scene is in
+  the Tooled manner as `props/<name>.toml` in that part, beside the movie
+  in front from the File menu or into the External Cast where no saved movie is in
   front, then opens it as a cast member's window. The starter is a tag on a cord,
   one small thing drawn every way the manner draws, each way said in a
   comment beside it, to be drawn over by hand or through its assistant. A
@@ -5191,17 +5193,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   in the sheet with the reason, and the name is asked for again.
 - **Make Cast for Script.** File, "Make Cast for Script…", or the page at
   the head of "Internal Cast" in the panel, sends one prepared prompt in the
-  scene's own conversation. The script is the one `[narration].script`
-  names, else the lines of the words file beside the scene; with neither,
+  movie's own conversation. The script is the one `[narration].script`
+  names, else the lines of the words file beside the movie; with neither,
   a text file is chosen in an open panel and read as a script attached to
   the prompt is, and `[narration]` is not changed. The prompt asks the
   assistant to list the things the script names, each marked as in the
   cast, Internal Cast, External Cast or Built-In Cast, or missing, and to draw nothing
   yet; the list comes back in the transcript, and the user confirms it or
   confirms it with changes by answering there. Then each missing member is
-  drawn as a cast member beside the scene, one at a time, by the loop a cast member's
-  assistant draws by, and finished before the next is begun. The scene's
-  own file is never changed by the job; the members are used in the scene
+  drawn as a cast member beside the movie, one at a time, by the loop a cast member's
+  assistant draws by, and finished before the next is begun. The movie's
+  own file is never changed by the job; the members are used in the movie
   afterward, by hand or by a sentence. It is not offered in a cast member's
   window.
 
@@ -5238,36 +5240,36 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   sends the prompt as it always was.
 - **Make Treatment from Reference.** File, "Make Treatment from
   Reference…", beside Make Cast for Script… and hidden where it is, asks
-  for an image, a movie or a Tug transcript saved as markdown and reads it
+  for an image, a video or a Tug transcript saved as markdown and reads it
   with no model, the reading's lines
-  in the turn as it goes: a movie is cut into shots where its picture
+  in the turn as it goes: a video is cut into shots where its picture
   changes, each shot drawn as a strip of up to eight frames with each
   frame's time under it, and its sound heard for its words and the rate
-  they are spoken at, as a take is heard; an image is one shot. A movie
+  they are spoken at, as a take is heard; an image is one shot. A video
   longer than three minutes is refused with the reason, and stopping the
-  turn stops the reading. It then sends one prepared prompt in the scene's
+  turn stops the reading. It then sends one prepared prompt in the movie's
   own conversation, with each shot's strip as a picture: the reference's
   shots with their spans and spoken words, and the ask for a treatment,
   the reference's story told shot by shot, a logline and for each shot its
   roles, action, words, point and casting against the cast's three parts,
   taking the narrative and never the art (no color, palette, layout,
-  framing or likeness). The assistant writes it to `<scene>.treatment.md`
-  beside the scene and stops, changing nothing else. Confirmed, or
-  confirmed with changes, it makes the scene: each member the treatment
+  framing or likeness). The assistant writes it to `<movie>.treatment.md`
+  beside the movie and stops, changing nothing else. Confirmed, or
+  confirmed with changes, it makes the movie: each member the treatment
   marks as to be made, first, one at a time, as Make Cast for Script…
   makes them; then, where the reference has speech, the treatment's words
-  as the scene's script, `<scene>.script.md`, named in `[narration]` with
+  as the movie's script, `<movie>.script.md`, named in `[narration]` with
   the reference's measured rate and written with the treatment's casting
   as cast annotations, beside the line that first speaks of each role:
   `cast: <role> as <member>` for a role cast as a member the cast has,
-  `cast: <member> = <note>` for one made for the scene, the note what it
+  `cast: <member> = <note>` for one made for the movie, the note what it
   is in the story and never how the reference drew it, and `cast only` at
   the end where the casting covers every role, so Make Cast for Script…
-  run later lists the same members by the same names; and the scene shot
+  run later lists the same members by the same names; and the movie shot
   by shot, its things timed to markers that quote those words; with no
   speech, a marker at
   each shot's start. The reference's sound is never copied beside the
-  scene or named as its take, so the scene is narrated later by its own
+  movie or named as its take, so the movie is narrated later by its own
   take, which moves every quoted marker. The app, never the assistant,
   makes the words file: whenever `[narration]` names a script and no take,
   and the words file is missing or an estimate out of step with that
@@ -5277,7 +5279,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 
   A Tug transcript is read as text: its headings and paragraphs in order,
   each list item a paragraph of its own, and each figure it holds written
-  as its `[[diagram]]` table in the scene's frame. It has no shots and no
+  as its `[[diagram]]` table in the movie's frame. It has no shots and no
   spoken words, so the prompt sends the prose with a placeholder where each
   figure stood, asks for shots that follow the document's argument, hands
   each figure over as its table to paste unchanged into the shot that shows
@@ -5293,9 +5295,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   shot in the video's order: its number, kind, name and length, its note,
   the first words spoken in it, and the stage it has reached. A shot is
   *proposed* while nothing is drawn in it, *drawn* once it holds a sprite,
-  and *timed* once the scene's words were heard from a take; a camera shot
+  and *timed* once the movie's words were heard from a take; a camera shot
   is never drawn, so it goes from proposed to timed. The stages are read
-  from the scene each time and kept nowhere, and the foot counts them with
+  from the movie each time and kept nowhere, and the foot counts them with
   the video's length. A click on a row selects its shot and puts the
   playhead on its start; the row of the shot under the playhead is marked.
 
@@ -5325,7 +5327,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 
   Play Shot Only, in the tab's foot, holds Play inside the selected shot,
   from its Marker to the next, and Loop then repeats that stretch, so a
-  shot is worked on as if it were a scene of its own.
+  shot is worked on as if it were a movie of its own.
 
   The Stage draws the camera's cards, a card where the speaker will be
   with the shot's number and name, its first words and its length: a
@@ -5348,19 +5350,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 
   File, "Make Breakdown for Script…", and the button in the tab, propose
   the shots. The command finds the script as Make Cast for Script… does;
-  where the scene has none it asks for a text file, which becomes the
-  scene's narration, since a shot's cue quotes it. Where the scene does
+  where the movie has none it asks for a text file, which becomes the
+  movie's narration, since a shot's cue quotes it. Where the movie does
   not say `breakdown.shoot` it asks once, To Camera or Voice-Over. It then
-  sends one prepared prompt in the scene's own conversation: the assistant
+  sends one prepared prompt in the movie's own conversation: the assistant
   writes `[breakdown]` and one `[shot.<name>]` a shot, each with its kind,
   its note and the words it starts on, draws nothing, and stops. The
   proposal is then in the list to be read and edited, which is the
-  confirming step. Run again on a scene that has shots, it keeps every
+  confirming step. Run again on a movie that has shots, it keeps every
   shot as it stands, name, kind, note and cue; with rows selected it
   proposes again for those shots' stretch of the script alone, and a shot
-  that survives keeps its name, so nothing drawn in it is lost. A scene
+  that survives keeps its name, so nothing drawn in it is lost. A movie
   with sprites of its own and no shots is refused: a breakdown is made in
-  a new scene. The command waits while a request is running. Every prompt
+  a new movie. The command waits while a request is running. Every prompt
   sent in a breakdown carries the shots, and with one shot selected it
   says that is the shot being worked in, with its span and its words, so
   "this shot" in a request means it.
@@ -5379,7 +5381,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 
   The loop happens in one window: the script is written in the Script,
   the shots are made and moved there and in the tab, drawn on the Stage,
-  and played against the words, without leaving the scene.
+  and played against the words, without leaving the movie.
 - **The Storyboard.** For a breakdown, the Editor Header's switch reads
   Stage | Script | Storyboard, and Window, "Storyboard" (⌘5), shows the
   breakdown's shots in the Stage's place as an even grid of boards, one a
@@ -5390,7 +5392,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   filling the pane's width;
   the slider at the pane's foot sets the size, which is kept for every
   window. The pictures are drawn off the main thread, and a change to the
-  scene draws again only the boards it moved. A broken shot's board says
+  movie draws again only the boards it moved. A broken shot's board says
   why in its picture's place. A board whose `board` names no marker inside
   its shot draws its flag hollow, as Liven's own choice is.
 
@@ -5455,7 +5457,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - **Move.** A board dragged by its head or picture and dropped between
     two others takes its shot there, past as many places as it crosses,
     and each place keeps its start, as Move Shot Up and Down do.
-- **The Script.** Window, "Script" (⌘0), shows the scene's script in the
+- **The Script.** Window, "Script" (⌘0), shows the movie's script in the
   Stage's place, and "Stage" (⌘1), or the Editor Header's switch, brings the Stage back. It is the file
   `[narration].script` names, plain markdown, styled as it is typed with
   every mark left on screen; what is not spoken, a heading, a rule, a
@@ -5466,7 +5468,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   A breakdown's shots stand in the script as heads above their first
   words, each with its number, kind, name, note and length; the kind,
   name and note are fields, as in the tab. A head is never a character of
-  the file: the scene file is still the one place that says where the
+  the file: the movie file is still the one place that says where the
   cuts are. Score, "New Shot Here", and the Script's menu, start a shot on
   the word at the caret, of the kind of the shot it divides, its `cue` the
   fewest words said once; dragging a head to another word moves the cut
@@ -5476,7 +5478,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   or makes its quote said twice, rewrites its `cue` so the shot starts on
   the same word, and a marker that quotes the narration follows the same
   way. An edit that takes out every word of a shot removes the shot,
-  asking first where it holds sprites. The script, the words and the scene
+  asking first where it holds sprites. The script, the words and the movie
   change together and are undone together. Where the words are an
   estimate, they are estimated again as the script is typed, and the
   heads' lengths, the Score and the tab follow.
@@ -5522,7 +5524,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Replace All is one change, undone as one. Return in the find field finds
   the next match, Shift-Return the previous, Return in the replace field
   replaces, Tab moves between the two, and Escape closes the bar. ⌘E is
-  also File ▸ Export Movie: while the Script or the prompt has the keys it
+  also File ▸ Export Video: while the Script or the prompt has the keys it
   finds the selection, and beeps with nothing selected; anywhere else it
   exports.
 
@@ -5593,7 +5595,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the sidebar's tabs for half a second shows the Message tab. In the
   transcript, a sent prompt's mentions are chips as they were in the
   prompt: a click on one shows the Script with those lines selected, the
-  Storyboard with those shots selected (the Stage where the scene has no
+  Storyboard with those shots selected (the Stage where the movie has no
   Storyboard), or opens a cast member's file, and one whose lines or shot
   are gone says so in the bar; its menu puts it back into the prompt.
 
@@ -5604,31 +5606,31 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   tone, its shot's stage in the tab turns the same tone, and `liven check`
   notes it. Recording the take again and giving it to Liven clears it.
 
-  A scene whose narration names no script shows Start Script, which
-  writes `<scene>.script.md` beside it and names it in `[narration]`, as
-  one undo step. Where the scene's words were heard from a take, the
+  A movie whose narration names no script shows Start Script, which
+  writes `<movie>.script.md` beside it and names it in `[narration]`, as
+  one undo step. Where the movie's words were heard from a take, the
   script starts as their lines, so the two agree word for word; otherwise
-  it starts empty. Any scene with a script may show it; the heads are a
+  it starts empty. Any movie with a script may show it; the heads are a
   breakdown's.
-- **Cast members and bindings.** Cast members are `props/` beside the scene. A scene is opened
+- **Cast members and bindings.** Cast members are `props/` beside the movie. A movie is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
-  a stand-in rect. Its bindings are `<scene>.bind.json` beside it, which the
+  a stand-in rect. Its bindings are `<movie>.bind.json` beside it, which the
   window watches, so a file that appears, changes or goes away redraws the
-  scene. File, "Choose Bindings…" copies the chosen file into that place,
+  movie. File, "Choose Bindings…" copies the chosen file into that place,
   asking first where bindings are there and differ; "Remove Bindings" deletes
-  it, after asking, and is offered only when there is one. A scene an older
+  it, after asking, and is offered only when there is one. A movie an older
   Liven remembered a bindings file for in its settings, with none beside it,
   is offered once to copy that file into place, and the memory is dropped
   whatever is answered.
-- **Save As.** File, "Save As…" (⇧⌘S) copies the scene to a new name and
+- **Save As.** File, "Save As…" (⇧⌘S) copies the movie to a new name and
   place, as a `.liven` unless a `.toml` is typed, with the cast members, pictures,
   bindings, data and narration (its words file, take and script) it draws from, and opens the copy in the window's place. The
-  file it came from is left as it was. A `.toml` scene opened and edited
+  file it came from is left as it was. A `.toml` movie opened and edited
   stays a `.toml`.
-- **Exporting.** File, "Export Movie…" (⌘E), "Export Frames…" (⇧⌘E, a
+- **Exporting.** File, "Export Video…" (⌘E), "Export Frames…" (⇧⌘E, a
   folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on screen) write
   what `liven render --movie`, `liven render --frames` and `liven still`
-  write for the same scene, styles and bindings. Export Movie's panel has
+  write for the same movie, styles and bindings. Export Video's panel has
   Format: ProRes 4444 with alpha (a `.mov`, the format until another is
   chosen), H.264 (an `.mp4`, drawn on the style's ground color) and HEVC
   with alpha (a `.mov`), which are `--codec prores`, `h264` and `hevc`; the
@@ -5640,53 +5642,53 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and Background, which unchecked leaves the ground out and the picture
   transparent where nothing stands; it is grayed where the style's pattern
   is `none`. The choices are kept for the next export. On a frame one of the
-  scene's stills names, the panel offers `<scene> <name>.png` and writes the
+  movie's stills names, the panel offers `<movie> <name>.png` and writes the
   still at its own time. "Export Stills…" asks for a folder and writes every
-  still as `<scene> <name>.png` with the same options; each is the file
+  still as `<movie> <name>.png` with the same options; each is the file
   `liven still --still <name>` writes with the matching size and
-  `--no-ground`. A scene of one frame has no movie and no folder of frames,
-  so those two are disabled for it. Movie, Frames and Stills run under a
+  `--no-ground`. A movie of one frame has no video and no folder of frames,
+  so those two are disabled for it. Video, Frames and Stills run under a
   sheet with a bar and Cancel; a canceled export leaves nothing behind.
-- **Export Folder.** File, "Export Folder…" writes every scene of a folder
-  in one go, as `liven export` does. It asks for the folder of scenes, then
-  for the folder to write into, with Write under it: a movie in each of the
+- **Export Folder.** File, "Export Folder…" writes every movie of a folder
+  in one go, as `liven export` does. It asks for the folder of movies, then
+  for the folder to write into, with Write under it: a video in each of the
   three formats, Frames, or Stills with Export Frame's Size and Background.
   With no one frame to measure, Size is said in words, and a Custom size
-  with no side typed is each scene's own. What was chosen is kept for the
-  next time. The scenes are the `.liven`, `.toml` and `.json` files directly in the
-  folder that read as scenes, and the files are named as the command names
-  them: `<scene>.mov` or `<scene>.mp4`, a folder `<scene>/` of frames,
-  `<scene> <still>.png`, and `<scene>.png` for a scene of one frame. Each
-  scene is drawn strictly, as `liven render` draws it, with the library's
-  styles and the `<scene>.bind.json` beside it, so a scene that needs a
+  with no side typed is each movie's own. What was chosen is kept for the
+  next time. The movies are the `.liven`, `.toml` and `.json` files directly in the
+  folder that read as movies, and the files are named as the command names
+  them: `<movie>.mov` or `<movie>.mp4`, a folder `<movie>/` of frames,
+  `<movie> <still>.png`, and `<movie>.png` for a movie of one frame. Each
+  movie is drawn strictly, as `liven render` draws it, with the library's
+  styles and the `<movie>.bind.json` beside it, so a movie that needs a
   cell no bindings give fails instead of exporting a stand-in. Where names
   it would write are taken, it asks once, saying how many files and folders
-  it would replace. It runs in a window of its own that shows the scene
-  under way, its place among the scenes, and its frames, so the scenes'
-  windows stay usable. A scene that fails is noted and the rest go on;
-  Cancel removes the file under way and keeps the scenes already finished.
+  it would replace. It runs in a window of its own that shows the movie
+  under way, its place among the movies, and its frames, so the movies'
+  windows stay usable. A movie that fails is noted and the rest go on;
+  Cancel removes the file under way and keeps the movies already finished.
   It ends in a list: each file written, each file passed over with why,
-  each scene that failed in the engine's words, with Show in Finder.
+  each movie that failed in the engine's words, with Show in Finder.
 - **Export Shots.** File, "Export Shots…" writes a breakdown out for an
   editor, as `liven export-shots` does ("Exporting the shots for an
-  editor"): a movie for each shot Liven draws, the shot list and the
-  animatic, into a folder the panel offers as `<scene> shots`. Under the
-  panel are three checkboxes, the shots' movies, the shot list and the
-  animatic, and the movies' Format, which is grayed with no movies; what
-  was chosen is kept for the next time. It exports the scene as edited,
+  editor"): a video for each shot Liven draws, the shot list and the
+  animatic, into a folder the panel offers as `<movie> shots`. Under the
+  panel are three checkboxes, the shots' videos, the shot list and the
+  animatic, and the videos' Format, which is grayed with no videos; what
+  was chosen is kept for the next time. It exports the movie as edited,
   with the styles, library and bindings the window draws with. The engine's
-  refusals come before anything is written, each in an alert: a scene with
+  refusals come before anything is written, each in an alert: a movie with
   no shots, nothing chosen, and H.264 for a split or an overlay. Where names
   it would write are taken, it asks once, saying how many files it would
   replace.
-  It runs under a sheet with one bar across every movie and the animatic,
+  It runs under a sheet with one bar across every video and the animatic,
   and Cancel, which removes everything it wrote. It ends in the engine's
   report, the same lines the command prints, with Show in Finder. The menu
   item is enabled only for a breakdown.
 - **Export Storyboard.** File, "Export Storyboard…" saves a breakdown's
   storyboard as one PNG, the picture `liven storyboard` writes, offered as
-  `<scene>.storyboard.png`. It exports the scene as edited, with the
-  styles, library and bindings the window draws with, and refuses a scene
+  `<movie>.storyboard.png`. It exports the movie as edited, with the
+  styles, library and bindings the window draws with, and refuses a movie
   with no shots and one with a broken shot, with that shot's reason.
 - **The assistant.** The sidebar's Message tab is the transcript, a
   status bar and the prompt entry, top to bottom, drawn by Underling
@@ -5713,13 +5715,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   green circle near the bottom", "make this one blue") and press the round
   arrow button, or Shift-Return or ⌘Return; Return makes a new line. ⌘↑ at
   the start of the text and ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the
-  prompts sent before for this scene, and what was typed on the way is kept.
-  What is typed and not sent is kept for the scene too, between launches. The
-  AI changes the scene file
+  prompts sent before for this movie, and what was typed on the way is kept.
+  What is typed and not sent is kept for the movie too, between launches. The
+  AI changes the movie file
   itself, and the Stage redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   Stage at the playhead, so "this one" and "that looks crowded" mean
-  something. Where the scene has a narration, its lines go too, each with
+  something. Where the movie has a narration, its lines go too, each with
   the time it starts, as `liven words` prints them, read again for each
   prompt so a correction is seen; past 60 lines each goes as its start and
   first words alone. A sentence says whether the times were heard in a take
@@ -5728,22 +5730,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   lane go as their text and time span, so "this", "here" or "these words"
   may mean them, and with a shape selected as well, "make this land on this"
   means the shape and those words. Typing `!` at the start of a word opens a list of the motion
-  the scene may name, under Enter, Leave, Emphasis, Behaviors and Curves:
-  the named moves and behaviors (the scene's own `moves/` and `behaviors/`,
+  the movie may name, under Enter, Leave, Emphasis, Behaviors and Curves:
+  the named moves and behaviors (the movie's own `moves/` and `behaviors/`,
   the library's and the built-ins) and the curves, each with its time or
   character and a small looping picture of
   it, drawn by the engine. What follows the `!` narrows the list: names
   that start with it first, then names that hold it, then names with its
   letters in order. ↑ and ↓ move through it, Return or Tab puts the name in,
   a click does the same, and Escape closes it and leaves the text. A name
-  the scene knows is drawn as a chip in the accent color, and Delete just
+  the movie knows is drawn as a chip in the accent color, and Delete just
   after it takes the whole name out. A sent prompt carries, after what was
   typed, what each `!name` in it means: the move with its role, time and
-  curve, how a scene writes it and the act it draws as, or the curve and
+  curve, how a movie writes it and the act it draws as, or the curve and
   where `ease` takes it, or the behavior, how `behave` writes it and its
   params; a name that is more than one, such as `bounce`, says each.
   Every prompt also carries the cast: one line a member, its name, its kind, its part,
-  a cast member's params with their defaults, a scene picture's `path` and its note,
+  a cast member's params with their defaults, a movie picture's `path` and its note,
   so "add a phone" finds the member named `phone`; Built-In Cast is always sent, so the list is never empty. Past 100 members External Cast is
   sent by name and kind alone. Typing `#` in the prompt offers the cast's
   names first in its list, under one Cast heading before the script and the shots, each member with its kind,
@@ -5755,7 +5757,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   whose name is also a shot's is listed under each; chosen from the Cast,
   it is written `#cast:<name>` and drawn as the chip `#<name>`, so the
   prompt says which it means, and a bare `#<name>` that is both is the
-  shot. A `#word` that names nothing stops the prompt where the scene has
+  shot. A `#word` that names nothing stops the prompt where the movie has
   a script or a breakdown, and is left as typed where it has neither.
   Typing `&` offers the fonts in the
   same list, under Internal Cast, External Cast, Built-In Cast and On This Mac: each face by the
@@ -5769,14 +5771,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   path data in its place, and the same of Convert to Pen Path and a pen
   path. The assistant is told to use a member where
   one fits, and to take a member of the External Cast before using it: taking copies
-  the member beside the scene with the files it carries, as a drop does,
-  and where the scene already has a member of that name that one is used,
+  the member beside the movie with the files it carries, as a drop does,
+  and where the movie already has a member of that name that one is used,
   nothing is copied and the answer says so. It answers with how to use the
   member, a cast member's name or a picture's `path`, and shows in the transcript
   as "Take from External Cast". The assistant reaches the library no other way.
   Through Claude Code a new cast member it is asked for is written to
-  `props/` beside the scene, and through the API, whose tools change the
-  scene file alone, it is drawn in the scene. The transcript is drawn as Tug's, at 13 points unless
+  `props/` beside the movie, and through the API, whose tools change the
+  movie file alone, it is drawn in the movie. The transcript is drawn as Tug's, at 13 points unless
   Settings says otherwise, its names, times and the line a turn ends on
   sized from that:
   each prompt is a row, an orange outlined person beside "You" and its
@@ -5787,10 +5789,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   copy icon, and a wave while it works. Each step the AI took is a block
   that folds, as Tug's do: a header with a dot (pulsing while it runs,
   green when done, red when it failed), the step in Liven's words ("Edit
-  scene", "Check", "Draw frame at 3 s", "Read liven.md"), a clock while it
+  movie", "Check", "Draw frame at 3 s", "Read liven.md"), a clock while it
   runs and then its result ("+2 −1", "passed", "2 problems"), and a
   chevron. Folded at first, it opens to what the step did: an edit or a
-  file written is the scene's lines before and after, removed in red and
+  file written is the movie's lines before and after, removed in red and
   added in green, with three lines either side and the rest left out; a
   check or a command is its output; a still the AI drew, or a picture it
   looked at, is the picture, which a click opens in a window of its own. A
@@ -5817,26 +5819,26 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   (Shift-Return, or the plus beside the square) waits and goes when that one
   ends; stopping puts the prompts that waited back in the editor. The chip
   under the entry names the connection in use over the model, effort and
-  mode this scene's conversation runs with ("CLAUDE CODE" over "Opus 5.5 ·
+  mode this movie's conversation runs with ("CLAUDE CODE" over "Opus 5.5 ·
   High · Auto"); pressing it opens the panel that sets them in a sheet,
-  for this scene alone, taken by its next prompt.
+  for this movie alone, taken by its next prompt.
   A prompt is one undo step: Edit, "Undo Prompt" gives back the
-  file's bytes as they were before it was sent. A scene keeps one
+  file's bytes as they were before it was sent. A movie keeps one
   conversation, so a prompt can follow on from the last, and it is kept
   between launches: the transcript, its pictures and what the AI needs to go
   on (the Claude Code session, the API's messages) are written to
-  `~/Library/Application Support/Liven/Transcripts/`, one folder per scene,
-  when a turn ends and when the window closes, and the scene opens with its
-  transcript scrolled to the end. Nothing of it is written beside the scene.
+  `~/Library/Application Support/Liven/Transcripts/`, one folder per movie,
+  when a turn ends and when the window closes, and the movie opens with its
+  transcript scrolled to the end. Nothing of it is written beside the movie.
   A prompt running when the app quits is kept as stopped. If Claude Code no
   longer has the session, the next prompt begins a new one and its reply
   says the AI no longer remembers what came before. Save As… gives the new
-  scene a copy of the transcript, and its first prompt forks the Claude Code
-  session, so the two scenes remember what came before the copy and nothing
-  of each other after it. The new scene's conversation is told that the old
-  file is no longer its scene, and Claude Code is refused any edit to it, so
+  movie a copy of the transcript, and its first prompt forks the Claude Code
+  session, so the two movies remember what came before the copy and nothing
+  of each other after it. The new movie's conversation is told that the old
+  file is no longer its movie, and Claude Code is refused any edit to it, so
   it never goes on changing the file the window left. Save As… is dimmed while
-  a prompt runs. A scene moved in the Finder starts empty.
+  a prompt runs. A movie moved in the Finder starts empty.
   View, "Clear Transcript…", also on the transcript's own menu, asks and
   then empties it and forgets the conversation. A request that fails says why in the
   connection's own words, with a button to the AI settings under the entry.
@@ -5848,16 +5850,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *General:* the Appearance, System, Light or Dark (Light and Dark hold the app to
     that look whatever the Mac is set to); the library folder, as a pop-up
     showing the folder with
-    Choose…, Reveal in Finder and Close Current Library; and New scenes, the Stage
+    Choose…, Reveal in Finder and Close Current Library; and New movies, the Stage
     size, tempo and look File, "New" starts on; and Presets, the
     preset folders added, each with Install or Remove (and Forget), and
     Add Preset….
   - *Score:* the ruler's units, the onion skin's frames each side and the
     frames between them, what a drag snaps to: markers, acts' starts and
-    ends, the playhead, and Sound, whether a take plays with the scene.
+    ends, the playhead, and Sound, whether a take plays with the movie.
     Open windows follow at once.
-  - *Export:* the format Export Movie starts on, and what Export Folder
-    writes: movies, frames or stills.
+  - *Export:* the format Export Video starts on, and what Export Folder
+    writes: videos, frames or stills.
   - *Editing:* how Tab indents in both text editors, the Script and the
     prompt: "Tab inserts spaces" (on by default) or a tab character, and the
     Tab width, 1 to 16 (4 by default). Open windows follow at once.
@@ -5887,41 +5889,41 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Accept Edits, Plan, Auto (the model approves or denies each call) or
     Bypass (runs everything, with a warning), Auto unless another is
     chosen. The panel sums them up over itself, "Opus 5.5 · High · Auto".
-    A scene's conversation keeps the settings it began with, whatever the
+    A movie's conversation keeps the settings it began with, whatever the
     defaults become after; those and the choices made from the entry's chip (or View, "AI Settings…", ⌃⌘I)
     are kept with its transcript, go with it through Save As… and are gone
     after Clear Transcript, when its next conversation takes the defaults
-    again. It starts blank wherever the scene is: it runs in Liven's own
-    folder (`~/Library/Application Support/Liven/Claude`) with the scene's
+    again. It starts blank wherever the movie is: it runs in Liven's own
+    folder (`~/Library/Application Support/Liven/Claude`) with the movie's
     folder added, and loads none of your Claude Code settings, hooks,
-    `CLAUDE.md` files or memory, nor a project's that the scene sits in.
+    `CLAUDE.md` files or memory, nor a project's that the movie sits in.
     It is spoken to over Claude Code's control
     channel (`--input-format stream-json --permission-prompt-tool stdio`),
     so a call the mode cannot decide is put to you rather than denied
     unasked. It shows in the reply where the call would be, in the
     caution color, `needs your approval`, with the command or path in
-    full and three buttons: Allow, Deny, and Always Allow for This Scene,
-    which keeps that exact command (and the one file outside the scene's
-    folder it reaches, where that is why it asked) with the scene's
+    full and three buttons: Allow, Deny, and Always Allow for This Movie,
+    which keeps that exact command (and the one file outside the movie's
+    folder it reaches, where that is why it asked) with the movie's
     settings, so its next prompts run it without asking. STATE reads
     Waiting and the wave stops while it waits; the row takes the keyboard,
     so Return allows and Escape denies, and stopping the turn denies it.
     A call you denied reads `denied by you`. Without asking it may read
-    and edit files in the scene's folder and run the `liven` the app
-    carries to check the scene, draw stills of it, list the shapes
+    and edit files in the movie's folder and run the `liven` the app
+    carries to check the movie, draw stills of it, list the shapes
     (`liven shapes`), the curves (`liven curves`) and the named moves
     (`liven moves`), the behaviors (`liven behaviors`) and Bingo
     (`liven bingo`), work a formula out
-    (`liven bingo --eval`), print a thing's values down the scene's time
+    (`liven bingo --eval`), print a thing's values down the movie's time
     (`liven trace`), and print a style's values
-    (`liven style`), read the scene's narration and find where a phrase is
+    (`liven style`), read the movie's narration and find where a phrase is
     spoken (`liven words`, never `liven transcribe`, since making the words
     is the user's), and, with a
-    library chosen, take a member of the External Cast beside this scene (`liven take`,
-    allowed with the library's folder and the scene filled in); it is told to
+    library chosen, take a member of the External Cast beside this movie (`liven take`,
+    allowed with the library's folder and the movie filled in); it is told to
     draw a strip (`--strip`) of every motion it writes and look at it, and to
     draw a path it writes or changes with `--guides` and look at its points. It is told never
-    to produce a scene or a cast member with a script or a program, but to write what repeats once
+    to produce a movie or a cast member with a script or a program, but to write what repeats once
     with `each` and what is worked out as an `=` formula, and it is given what `liven bingo`
     prints, and the behaviors with the rule that where a named behavior does
     what a thing needs it uses it with `behave` before writing a `frame`
@@ -5936,14 +5938,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     defaults unless asked otherwise (the first act at 0 s, one thing
     arriving at a time, a thing landing on its word or just after, a thing
     to be read standing at least as long as its line is spoken, and `end` a
-    marker on the last word's end plus 0.5 s); and, asked to pace a scene to
+    marker on the last word's end plus 0.5 s); and, asked to pace a movie to
     its narration, to do it in one pass, check it, read the landings back
     with `liven words --find` and `liven trace`, and say which marker stands
     on which word. It is told what a treatment is, as the API is: a
-    reference's story shot by shot, never its look, written beside the scene
-    and stopped on until the user confirms it, its words then the scene's
+    reference's story shot by shot, never its look, written beside the movie
+    and stopped on until the user confirms it, its words then the movie's
     script with the words file left to the app, and the reference's sound
-    never the scene's. It is told to run
+    never the movie's. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its
@@ -5952,7 +5954,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     `not allowed`, with the command and Claude Code's reason folded under
     it. Its stills go in
     the session's own pictures folder (`<tmp>/Liven/<session>/`, removed
-    when the app quits), never beside the scene, and it is told to draw and
+    when the app quits), never beside the movie, and it is told to draw and
     read one before finishing whenever its change is something to be seen,
     a pose, a direction or a color. The app's environment's API keys and
     tokens are not passed to it, so it uses its own sign-in.
@@ -5960,29 +5962,29 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     pane shows only whether one is set, with Save and Remove Key), and the
     same panel with its model and effort alone: a model from those the key
     may use (Claude Opus 5.5 unless another is chosen), and the effort the
-    API's list says it takes (High unless another is chosen); a scene's own
-    are set from the chip, as for Claude Code. The AI changes the scene through two tools, one that
+    API's list says it takes (High unless another is chosen); a movie's own
+    are set from the chip, as for Claude Code. The AI changes the movie through two tools, one that
     replaces a single exact stretch of the text and one that writes it whole,
     and looks at it through a third, `draw_frame`, which takes a time in
     seconds or a marker's name and answers with the frame the engine draws
-    from the scene as it stands, as an image, or with `through` a strip, and
+    from the movie as it stands, as an image, or with `through` a strip, and
     with `guides` the points of every path over it (it is told to look at a
     path it writes that way);
     a fourth, `take_member`, takes a member of the External Cast by name as `liven take`
-    does, and changes nothing in the scene file; a fifth, `list_fonts`,
+    does, and changes nothing in the movie file; a fifth, `list_fonts`,
     lists the fonts a text shape's `font` can name as `liven fonts` does,
     all of them or those whose name holds a word;
-    a sixth, `evaluate_formula`, works one formula out against the scene
+    a sixth, `evaluate_formula`, works one formula out against the movie
     as `liven bingo --eval` does, and a seventh, `trace_values`, gives a
-    thing's values down the scene's time as `liven trace` does, and it is
+    thing's values down the movie's time as `liven trace` does, and it is
     told to read a value with them as Claude Code is; neither changes the
-    scene; an eighth, `read_narration`, reads the scene's narration as
+    movie; an eighth, `read_narration`, reads the movie's narration as
     `liven words` prints it, whole or where a phrase is spoken, and it is
     told to pace to it as Claude Code is; a ninth, `write_treatment`,
-    writes `<scene>.treatment.md` whole, and a tenth, `write_script`,
-    writes `<scene>.script.md` whole and answers with the words the app
-    then estimates from it; neither changes the scene file, and both are
-    for a treatment and the scene made from it;
+    writes `<movie>.treatment.md` whole, and a tenth, `write_script`,
+    writes `<movie>.script.md` whole and answers with the words the app
+    then estimates from it; neither changes the movie file, and both are
+    for a treatment and the movie made from it;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers
@@ -5993,34 +5995,34 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   AI connection to use the prompt" beside a button to the AI pane. The app
   carries this reference (`liven.md`), the engine's bundle with the carried
   style folders and the `liven` command in its resources, and both
-  connections are given the reference's part on writing a scene and the
-  rules of the scene's manner ("Style folders") for drawing a thing, told
+  connections are given the reference's part on writing a movie and the
+  rules of the movie's manner ("Style folders") for drawing a thing, told
   to check with the command, and told to give every shape and
   group they make an `id` that says what it is (see "Names").
 
 ## Stills and posters
 
 ```bash
-./vid scene still <scene> --out a.png --at 4.5
-./vid scene still <scene> --out poster.png --panel 4.5,0.62,729,520 --panel 7,0.7,726,1250
-liven still <scene> --out a.png --still poster --scale 2 --no-ground
+./vid scene still <movie> --out a.png --at 4.5
+./vid scene still <movie> --out poster.png --panel 4.5,0.62,729,520 --panel 7,0.7,726,1250
+liven still <movie> --out a.png --still poster --scale 2 --no-ground
 ```
 
 A still of one moment is at `--at <t>` in seconds or `--still <name>`, a name
-of the scene's `[stills]`. Its size is the frame's, or one of `--scale <n>`,
+of the movie's `[stills]`. Its size is the frame's, or one of `--scale <n>`,
 `--width <px>` and `--height <px>`: the frame keeps its shape, up to 16,384
 pixels a side. Shapes are drawn at the scale, not enlarged, and shadows
 scale with them, so a 2× still is the 1× still with twice the pixels.
 `--no-ground` leaves the ground out. These are `liven`'s; `vid scene` in
 `vids` takes `--at` and `--panel`.
 
-A `--panel` is `t,scale,from,to`: the scene as it stands at `t`, scaled about
+A `--panel` is `t,scale,from,to`: the movie as it stands at `t`, scaled about
 the frame's center line, with its height `from` set at the still's height
 `to`. Two panels make a before-and-after poster on one ground.
 
 A `--strip` is `from,to[,count]`: motion as one picture. It draws `count`
 moments (8 unless given, 2 to 24) evenly from `from` to `to`, both ends
-included, each a time in seconds or a name of the scene's `[stills]`. Each
+included, each a time in seconds or a name of the movie's `[stills]`. Each
 frame is 360 px on its longer side, over its time, in rows of up to six
 for a tall or square frame and three for a wide one, with 8 px gutters on a
 mid-gray sheet. It takes none of `--at`, `--still`, `--panel`, the size
@@ -6035,22 +6037,22 @@ the points of every `path` written with `d` as it stands then: each anchor
 as a dot, and each control point as a smaller dot on a hairline to the
 anchor it pulls. A move's `along` is drawn as a hairline, the line the thing
 travels. They are drawn in one magenta that is no style's, a pixel wide at
-any size, and only where they are asked for: a frame, a movie and a still
+any size, and only where they are asked for: a frame, a video and a still
 without `--guides` are drawn as ever. A hidden path and one built by `op`
 have no points of their own. A bezier is hard to write blind, and one look
 at its handles shows what the numbers did. A text written by hand has its
 pen path drawn the same way, each stroke a line with a dot where the pen
 comes down and a ring where it lifts. A thing whose `frame` formula
-writes its `at`, or that is simulated, has its path over the whole scene
+writes its `at`, or that is simulated, has its path over the whole movie
 drawn too: a hairline through where it stands at every frame, a tick
 across it at each frame, and a ring where it is at that moment.
 `--guides` is not for a poster's `--panel`s.
 
 ```bash
-liven still <scene> --at 1 --guides --out /tmp/points.png
+liven still <movie> --at 1 --guides --out /tmp/points.png
 ```
 
-`--cards` draws a breakdown's camera cards (see "Breakdown"), on a still and on `render`; a scene with no shots draws as ever.
+`--cards` draws a breakdown's camera cards (see "Breakdown"), on a still and on `render`; a movie with no shots draws as ever.
 
 ## The cast seen together
 
@@ -6069,7 +6071,7 @@ swift run liven sheet --style neomod --category tech --sizes --out /tmp/tech-siz
 
 ## What an edit keeps
 
-A scene, a style and a cast member are written by people and models as well as by
+A movie, a style and a cast member are written by people and models as well as by
 the app, so the app treats the file as the document. `SceneFile` in
 `LivenKit` reads one and changes it one value at a time, and an edit
 rewrites only the characters of what it touches:
@@ -6105,7 +6107,7 @@ rewrites only the characters of what it touches:
 - **A renamed key** changes its own characters and nothing else of its line,
   so a marker renamed keeps its place in `[beats]`, its value and its comment;
   the app renames every time in the file that names it in the same edit. A
-  key set in a table the file does not have (Add Marker in a scene with no
+  key set in a table the file does not have (Add Marker in a movie with no
   `[beats]`) starts the table, above the first table there is.
 
 Nothing is reformatted that an edit did not touch, and the file's meaning
@@ -6114,13 +6116,22 @@ that inherits it from a template writes the key on the shape.
 
 ## Old files
 
-A name a scene file is written in can change. Liven writes today's names and still reads the old ones: a file that holds an old key is drawn exactly as it would be in the new one, and nothing is written until it is asked for.
+A name a movie file is written in can change. Liven writes today's names and still reads the old ones: a file that holds an old key is drawn exactly as it would be in the new one, and nothing is written until it is asked for.
 
 | Old key | Today's key | Where |
 |---|---|---|
 | `prop` | `cast-member` | a `[[shape]]`, a `[template.<name>]`, and a shape of a cast member's file |
 
 A table that writes both keys is refused, naming the table and saying to keep `cast-member`.
+
+A value can change too, and is read the same way:
+
+| Old value | Today's value | Where |
+|---|---|---|
+| `kind = "scene"` | `kind = "full"` | a `[shot.<name>]` |
+| `choreography = "scene"` | `choreography = "movie"` | the top of a movie file |
+
+The same words under the same key anywhere else, a param or a data row's field, are the file's own and stay.
 
 In the app, a `.liven` or `.toml` file opened in old names shows a sheet, "<file> uses names Liven no longer writes", listing what was renamed and where. Save writes the new names over the file, Save As… writes a copy in the new names with the cast members, pictures and bindings it uses beside it and leaves the old file as it is, and Close leaves the file untouched. Until one is chosen the app edits nothing in it. A cast member opened as a document is offered Save and Close.
 
@@ -6130,7 +6141,7 @@ The command does the same for many files at once:
 liven upgrade <file | folder>… [--dry-run]
 ```
 
-It rewrites each `.liven` and `.toml` file named, or found under a folder named, over the bytes it read, changing the old keys and nothing else: comments, order and spacing stay. It prints a line for each file it changed, as `scene.liven: prop → cast-member ×3`, and ends on a count of the files upgraded, refused and already current; `--dry-run` prints the same and writes nothing. A `.json` scene is never rewritten: it is drawn upgraded as it is read, and the command says so. Folders named `.build`, `.git` and `.tug` are not entered, and the command exits 1 where any file was refused.
+It rewrites each `.liven` and `.toml` file named, or found under a folder named, over the bytes it read, changing the old keys and values and nothing else: comments, order and spacing stay. It prints a line for each file it changed, as `scene.liven: prop → cast-member ×3, kind = "scene" → kind = "full" ×1`, and ends on a count of the files upgraded, refused and already current; `--dry-run` prints the same and writes nothing. A `.json` movie is never rewritten: it is drawn upgraded as it is read, and the command says so. Folders named `.build`, `.git` and `.tug` are not entered, and the command exits 1 where any file was refused.
 
 ## Checking a change to the engine
 
@@ -6150,7 +6161,7 @@ and exits 0 on a pass; a difference or a missing frame exits 1, lists each
 per change to the engine, after the last edit. The recipe through `vids`
 further down remains the way to check `vids`' own build of the package.
 
-`swift test` also holds `Examples/chirp.toml` to the scene it restates. The
+`swift test` also holds `Examples/chirp.toml` to the movie it restates. The
 original `chirp`, 25 shapes placed by hand, is kept unedited as
 `Tests/LivenKitTests/Fixtures/chirp-flat.toml`; the example is the same
 picture written on a group, a cast member, an anchor, `blink` and `type`. The test
@@ -6166,7 +6177,7 @@ the engine maps a group, an anchor or a cast member, and is fixed there.
 The five Shorts' scenes were checked against the scripts they replaced
 (2026-11-19): 1,069 frames, every file byte for byte the same. A change to
 the engine or to a shape that is not meant to move a posted Short must
-keep that true: render the scenes before and after to two folders and `cmp`
+keep that true: render the movies before and after to two folders and `cmp`
 every frame.
 
 The engine's move into this repository was checked that way (2026-11-20):
@@ -6176,20 +6187,20 @@ frames, drawn by `vid scene` before the move and through this package after
 it, every file the same; and `short-git` and `chirp` drawn by this repo's
 own command, the same again. The rename from Overture to Liven, later the
 same day, was checked the same way against the same reference: 1,149 frames
-through `vids` and 457 through `liven render`, every file the same. The scenes and styles are in `vids`;
-a scene that ends on the real picture needs its bindings, and the same
+through `vids` and 457 through `liven render`, every file the same. The movies and styles are in `vids`;
+a movie that ends on the real picture needs its bindings, and the same
 bindings twice is all a before-and-after comparison asks, so where no
 recording is on disk fixed stand-in rects serve. The inputs and the script
-are kept in `~/Library/Caches/vids/overture-baseline/`: `inputs/<scene>.bind.json`
+are kept in `~/Library/Caches/vids/overture-baseline/`: `inputs/<movie>.bind.json`
 for each Short (`short-status` with capture frames in `inputs/capture/`), and
-`render.sh`, which draws every scene through a `vids` checkout's `vid scene`:
+`render.sh`, which draws every movie through a `vids` checkout's `vid scene`:
 
 ```bash
 B=~/Library/Caches/vids/overture-baseline
 V=/u/vids                                # a vids checkout, or a worktree of one
 sh $B/render.sh $V $B/before             # before the change
 # … make the change …
-sh $B/render.sh $V $B/after              # after it (each scene's folder is drawn afresh)
+sh $B/render.sh $V $B/after              # after it (each movie's folder is drawn afresh)
 (cd $B/before && find . -name '*.png' | sort) > /tmp/ov-before.txt
 (cd $B/after && find . -name '*.png' | sort) > /tmp/ov-after.txt
 cmp /tmp/ov-before.txt /tmp/ov-after.txt && while read f; do

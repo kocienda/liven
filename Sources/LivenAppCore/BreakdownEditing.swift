@@ -266,7 +266,7 @@ public enum BreakdownEditing {
     // MARK: adding, removing, splitting
 
     /// Add Shot: a silent shot after `after`, or after the last, of the kind the shoot draws by default (`camera`, or
-    /// `scene` where there is no camera), adding three seconds. In a file with no shots it is the first: it runs to
+    /// `full` where there is no camera), adding three seconds. In a file with no shots it is the first: it runs to
     /// the words' end where the scene has words (`hasWords`) or writes `end`, and so says no `length`, and adds its
     /// three seconds otherwise. Answers with the name to select.
     public static func add(after: String?, hasWords: Bool, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
@@ -316,7 +316,7 @@ public enum BreakdownEditing {
     /// shot starts on it already.
     public static func word(at time: Double, in shot: Breakdown.Shot, lane: NarrationLane?) -> Result<Int, Placing.Refusal> {
         guard let lane else {
-            return .failure(Placing.Refusal(message: "A shot is split at a word of the Sound channel, and this scene has no words yet"))
+            return .failure(Placing.Refusal(message: "A shot is split at a word of the Sound channel, and this movie has no words yet"))
         }
         let inside = lane.words.indices.filter { lane.words[$0].start >= shot.start - 1e-9 && lane.words[$0].start < shot.end - 1e-9 }
         guard let word = inside.first(where: { lane.words[$0].start >= time - 1e-9 }) else {

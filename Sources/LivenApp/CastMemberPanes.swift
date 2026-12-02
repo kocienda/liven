@@ -31,7 +31,7 @@ import LivenKit
             }, set: { [weak ctx] in ctx?.edit(CastMemberDocument.setDefault(name, to: $0)) })
             entry.setAccessibilityLabel("\(name)'s default")
             let rename = LiveButton("…", enabled: { writable }) { [weak ctx] in ctx?.document?.renameParam(name) }
-            rename.toolTip = "Rename the param `\(name)` in the cast member and in every scene of its folder that sets it"
+            rename.toolTip = "Rename the param `\(name)` in the cast member and in every movie of its folder that sets it"
             rename.setAccessibilityLabel("Rename \(name)")
             let remove = LiveButton("−", enabled: { writable }) { [weak ctx] in ctx?.edit(CastMemberDocument.removeParam(name)) }
             remove.toolTip = "Remove the param `\(name)`, once no value uses it"
@@ -68,7 +68,7 @@ import LivenKit
         let adding = Beside([newName, newDefault, add], gap: 6, height: Pane.control)
         let none = rows.isEmpty ? [paneNote("This cast member has no params. A param is a value a sprite of it hands in: a shape's field takes it once it is bound to it.")] : []
         var panes: [NSView] = [PaneStack("Params", rows + none + [adding]),
-                               PaneStack(nil, [paneNote("Rename… changes a param here and in every scene of this cast member's folder that hands it in. Scenes elsewhere have their own copy of the cast member.")])]
+                               PaneStack(nil, [paneNote("Rename… changes a param here and in every movie of this cast member's folder that hands it in. Movies elsewhere have their own copy of the cast member.")])]
         if let why { panes.insert(PaneStack(nil, [paneNote(why)]), at: 0) }
         if !writable { panes.forEach(dim) }
         if let view = view(ctx) { panes.insert(view, at: 0) }

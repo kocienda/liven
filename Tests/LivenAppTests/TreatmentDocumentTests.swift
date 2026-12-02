@@ -114,7 +114,7 @@ final class TreatmentDocumentTests: XCTestCase {
 
     func testBothConnectionsAreToldWhatADocumentsTreatmentBecomes() {
         let told = ClaudeCode.treating(treatment: "write it", script: "write the script")
-        XCTAssertTrue(told.contains("an image, a movie or a markdown document"))
+        XCTAssertTrue(told.contains("an image, a video or a markdown document"))
         XCTAssertTrue(told.contains("its script is its prose rewritten to be spoken"))
         XCTAssertTrue(told.contains("pasted unchanged into the shot that shows it"))
     }

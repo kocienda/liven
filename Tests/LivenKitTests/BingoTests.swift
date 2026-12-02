@@ -312,7 +312,7 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(try value("= mix('#ff000000', '#ff0000ff', 0.5)"), .word("#ff000080"), "not opaque, so its alpha is written")
         XCTAssertEqual(try value("= mix(2, 4, 0.5)"), .number(3), "two numbers mix as they did")
         XCTAssertEqual(try value("= mix([0, 0], [2, 4], 0.5)"), .point(1, 2), "two points mix as they did")
-        XCTAssertEqual(failure("= mix('ink', '#ffffff', 0.5)")?.expected, "`mix(a, b, f)` reads the color `ink` in a scene's style, and there is none here: give a scene, or write the color in hex, as `#e05a3a`")
+        XCTAssertEqual(failure("= mix('ink', '#ffffff', 0.5)")?.expected, "`mix(a, b, f)` reads the color `ink` in a movie's style, and there is none here: give a movie, or write the color in hex, as `#e05a3a`")
         XCTAssertEqual(failure("= mix('#12', '#ffffff', 0.5)")?.expected, "`mix(a, b, f)` takes two colors and a number, and `#12` is no hex color: write it `#rrggbb` or `#rrggbbaa`")
         XCTAssertEqual(failure("= mix('#000000', 2, 0.5)")?.expected, "`mix(a, b, f)` takes two values that go together and a number: a word cannot be mixed with a number")
         XCTAssertEqual(failure("= mix([1, 2], '#000000', 0.5)")?.expected, "`mix(a, b, f)` takes two values that go together and a number: a word cannot be mixed with a point")
@@ -572,9 +572,9 @@ final class BingoTests: XCTestCase {
 
     func testTheBlockRefusesWhatItCannotMean() throws {
         XCTAssertTrue(blockRefusal("let a = 1\nlet a = 2").contains("`a` is defined above"))
-        XCTAssertTrue(blockRefusal("let i = 1").contains("`i` is one Bingo or the scene already has"))
-        XCTAssertTrue(blockRefusal("fn at(a) = a").contains("`at` is one Bingo or the scene already has"))
-        XCTAssertTrue(blockRefusal("let t = 1").contains("`t` is one Bingo or the scene already has"))
+        XCTAssertTrue(blockRefusal("let i = 1").contains("`i` is one Bingo or the movie already has"))
+        XCTAssertTrue(blockRefusal("fn at(a) = a").contains("`at` is one Bingo or the movie already has"))
+        XCTAssertTrue(blockRefusal("let t = 1").contains("`t` is one Bingo or the movie already has"))
         XCTAssertTrue(blockRefusal("fn if(a) = a").contains("`if`"))
         XCTAssertTrue(blockRefusal("fn f(pose) = pose").contains("`pose` is one Bingo has"))
         XCTAssertTrue(blockRefusal("let snap = 1", reserved: ["snap"]).contains("`snap`"))
@@ -621,7 +621,7 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(unknown.expected, "`radius` is not a name here (there are: frame_h, frame_w, i, n, pi, snap)")
         let dollar = try XCTUnwrap(failure("= $burst + 1"))
         XCTAssertEqual(dollar.offset, 2)
-        XCTAssertTrue(dollar.expected.contains("in a scene write the name bare"), dollar.description)
+        XCTAssertTrue(dollar.expected.contains("in a movie write the name bare"), dollar.description)
         XCTAssertNotNil(failure("= t * 2"), "`t` is read only in a frame")
         XCTAssertNotNil(failure("= 1 2"), "two numbers with nothing between them are not one")
         XCTAssertNotNil(failure("1 + 2"), "a value with no `=` is not an expression")
@@ -734,7 +734,7 @@ final class BingoTests: XCTestCase {
     }
 
     func testTheFrameNamesAreBingos() throws {
-        XCTAssertTrue(blockRefusal("let t = 1").contains("`t` is one Bingo or the scene already has"))
+        XCTAssertTrue(blockRefusal("let t = 1").contains("`t` is one Bingo or the movie already has"))
         XCTAssertTrue(blockRefusal("let pose = 1").contains("`pose`"))
         XCTAssertTrue(blockRefusal("fn at(k) = k").contains("`at`"))
         XCTAssertTrue(blockRefusal("fn f(land) = land").contains("`land`"))

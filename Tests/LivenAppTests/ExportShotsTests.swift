@@ -30,7 +30,7 @@ final class ExportShotsTests: XCTestCase {
         fps = 10
 
         [shot.title]
-        kind = "scene"
+        kind = "full"
         length = 1
 
           [[shot.title.shape]]
@@ -54,7 +54,7 @@ final class ExportShotsTests: XCTestCase {
           size = [40, 40]
 
         [shot.later]
-        kind = "scene"
+        kind = "full"
         note = "The logo, to be drawn"
         length = 1
         """.write(to: url, atomically: true, encoding: .utf8)
@@ -84,14 +84,14 @@ final class ExportShotsTests: XCTestCase {
             return true
         }
         XCTAssertEqual(told, export.frames)
-        XCTAssertEqual(report.summary, "Exported 2 movies, the shot list and the animatic")
+        XCTAssertEqual(report.summary, "Exported 2 videos, the shot list and the animatic")
         XCTAssertEqual(report.lines, [
-            "2 movies in ProRes 4444 with alpha: 01-title.mov, 03-numbers.mov",
-            "1 shot is the camera's and has no movie: 2 `hello`",
+            "2 videos in ProRes 4444 with alpha: 01-title.mov, 03-numbers.mov",
+            "1 shot is the camera's and has no video: 2 `hello`",
             "left out shot 4 `later`: it holds nothing yet",
             "the shot list: shots.md and shots.json",
             "the animatic: animatic.mp4, with a slate before every shot",
-            "the animatic is silent: the scene's `[narration]` names no take",
+            "the animatic is silent: the movie's `[narration]` names no take",
         ])
         let written = try FileManager.default.contentsOfDirectory(atPath: export.folder.path).sorted()
         XCTAssertEqual(written, ["01-title.mov", "03-numbers.mov", "animatic.mp4", "shots.json", "shots.md"])
@@ -113,7 +113,7 @@ final class ExportShotsTests: XCTestCase {
 
     func testTheRefusals() throws {
         XCTAssertThrowsError(try export(try four(), choices: ShotsExport.Choices(movies: false, list: false, animatic: false))) {
-            XCTAssertEqual("\($0)", "nothing to export: choose the shots' movies, the shot list or the animatic")
+            XCTAssertEqual("\($0)", "nothing to export: choose the shots' videos, the shot list or the animatic")
         }
         XCTAssertThrowsError(try export(try four(), choices: ShotsExport.Choices(format: .h264))) {
             XCTAssertTrue("\($0)".hasPrefix("an H.264 movie has no alpha"), "\($0)")
@@ -121,7 +121,7 @@ final class ExportShotsTests: XCTestCase {
         let plain = scratch.appendingPathComponent("plain.liven")
         try "size = [200, 200]\n".write(to: plain, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try export(plain)) {
-            XCTAssertEqual("\($0)", "the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         // Nothing was written by any of them.
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("out").path))
@@ -148,13 +148,13 @@ final class ExportShotsTests: XCTestCase {
         process.waitUntilExit()
         XCTAssertEqual(process.terminationStatus, 0, text)
         let lines = text.split(separator: "\n").map(String.init)
-        XCTAssertTrue(lines.first?.hasPrefix("Exported 4 movies, the shot list and the animatic of ") ?? false, text)
+        XCTAssertTrue(lines.first?.hasPrefix("Exported 4 videos, the shot list and the animatic of ") ?? false, text)
         XCTAssertEqual(Array(lines.dropFirst()), [
-            "4 movies in ProRes 4444 with alpha: 01-open.mov, 03-numbers.mov, 04-quiet.mov, 06-close.mov",
-            "2 shots are the camera's and have no movie: 2 `hello`, 5 `back`",
+            "4 videos in ProRes 4444 with alpha: 01-open.mov, 03-numbers.mov, 04-quiet.mov, 06-close.mov",
+            "2 shots are the camera's and have no video: 2 `hello`, 5 `back`",
             "the shot list: shots.md and shots.json",
             "the animatic: animatic.mp4, with a slate before every shot",
-            "the animatic is silent: the scene's `[narration]` names no take",
+            "the animatic is silent: the movie's `[narration]` names no take",
             "the times are estimated from a speaking rate, not heard in a take: they move when a take is transcribed",
         ])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: out.path).sorted(),
@@ -166,7 +166,7 @@ final class ExportShotsTests: XCTestCase {
         // Refused: a scene that is not a breakdown, and --codec with no movies.
         for (arguments, said) in [
             (["export-shots", package.appendingPathComponent("Examples/hello.toml").path, "--out", scratch.appendingPathComponent("no").path], "is not a breakdown"),
-            (["export-shots", package.appendingPathComponent("Examples/breakdown.liven").path, "--out", out.path, "--no-movies", "--codec", "hevc"], "--codec is for the shots' movies"),
+            (["export-shots", package.appendingPathComponent("Examples/breakdown.liven").path, "--out", out.path, "--no-movies", "--codec", "hevc"], "--codec is for the shots' videos"),
         ] {
             let refused = Process()
             refused.executableURL = tool

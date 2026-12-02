@@ -144,7 +144,7 @@ public enum Placing {
         var writes: [(SceneFile.Address, Any)] = []
         do {
             for a in addresses {
-                guard let i = layout.index(of: a) else { throw Refusal(message: "`\(a)` is not in the scene") }
+                guard let i = layout.index(of: a) else { throw Refusal(message: "`\(a)` is not in the movie") }
                 writes += try self.writes(gesture, i, layout, file)
             }
             for (address, _) in writes { try free(address, file) }
@@ -169,7 +169,7 @@ public enum Placing {
     /// Why the thing at `address` cannot be dragged now; nil when it can. A thing in motion here, or in a group that
     /// is, can be selected and not dragged: what holds its place is changing.
     public static func refusal(_ address: SceneFile.Address, in layout: SceneLayout) -> Refusal? {
-        guard let i = layout.index(of: address) else { return Refusal(message: "`\(address)` is not in the scene") }
+        guard let i = layout.index(of: address) else { return Refusal(message: "`\(address)` is not in the movie") }
         if layout.items[i].locked { return Refusal(message: "`\(address)` is locked: unlock it in the Score to change it") }
         let item = layout.items[i]
         if item.copied {

@@ -252,7 +252,7 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(none.withheld, ["pill", "mark", "wave"])
         XCTAssertEqual(none.offered(all), all.filter { !["pill", "mark", "wave"].contains($0) })
         XCTAssertFalse(none.offers(choreography: "pile"))
-        XCTAssertTrue(none.offers(choreography: "scene"))
+        XCTAssertTrue(none.offers(choreography: "movie"))
         XCTAssertEqual(none.title("Pill", of: "pill"), "Pill")
     }
 
@@ -297,11 +297,11 @@ final class PresetsTests: XCTestCase {
         let scene = URL(fileURLWithPath: "/tmp/a.liven")
         let checker = URL(fileURLWithPath: "/bin/liven")
         let told = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, withheld: ["pill", "mark", "wave"])
-        XCTAssertTrue(told.contains("The app does not offer the kinds of shape `pill`, `mark` and `wave`, though the engine draws them. Never use one unless the scene already has one."))
+        XCTAssertTrue(told.contains("The app does not offer the kinds of shape `pill`, `mark` and `wave`, though the engine draws them. Never use one unless the movie already has one."))
         XCTAssertFalse(told.contains("`tug`"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker).contains("does not offer"))
         let api = AnthropicAPI.system(reference: nil, withheld: ["wave"]).compactMap { $0["text"] as? String }.joined()
-        XCTAssertTrue(api.contains("The app does not offer the kind of shape `wave`, though the engine draws it. Never use it unless the scene already has one."))
+        XCTAssertTrue(api.contains("The app does not offer the kind of shape `wave`, though the engine draws it. Never use it unless the movie already has one."))
         let none = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
         XCTAssertFalse(none.contains("does not offer"))
         // Nothing withheld leaves no empty paragraph where the withholding would stand.
@@ -312,7 +312,7 @@ final class PresetsTests: XCTestCase {
         let without = Settings(defaults).offering([try tug()])
         XCTAssertEqual(without.withheldChoreographies, ["pile"])
         let told = ClaudeCode.withholding(without.withheld, choreographies: without.withheldChoreographies) ?? ""
-        XCTAssertTrue(told.contains("Nor does it offer the choreography `pile`: never write `choreography` as it unless the scene already does."))
+        XCTAssertTrue(told.contains("Nor does it offer the choreography `pile`: never write `choreography` as it unless the movie already does."))
         let scene = URL(fileURLWithPath: "/tmp/a.liven")
         XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, choreographies: ["pile"]).contains("choreography `pile`"))
         let api = AnthropicAPI.system(reference: nil, choreographies: ["pile"]).compactMap { $0["text"] as? String }.joined()

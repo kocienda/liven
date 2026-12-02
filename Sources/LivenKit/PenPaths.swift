@@ -49,7 +49,7 @@ public struct PenPaths {
         guard address.steps.count == 2, case .key("shape") = address.steps[0], case .index(let n) = address.steps[1],
               let scene = drawing as? Scene, let actor = scene.actors.first(where: { $0.address == address }),
               let raw = file.value(at: address) as? [String: Any] else {
-            throw LivenError("\(doing) takes a `text` among the scene's own `[[shape]]` entries, and `\(address)` is not one")
+            throw LivenError("\(doing) takes a `text` among the movie's own `[[shape]]` entries, and `\(address)` is not one")
         }
         guard let word = actor.shape as? Word else {
             throw LivenError("`\(address)` is a `\(actor.kind)`: \(doing) takes a `text`")

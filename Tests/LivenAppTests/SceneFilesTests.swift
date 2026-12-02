@@ -111,7 +111,7 @@ final class SceneFilesTests: XCTestCase {
         XCTAssertNoThrow(try loadDrawing(scene: made, lenient: false))
         // A `.liven` dropped on a scene is a scene, not a cast member or a style.
         guard case .refused(let why) = Dropping.read(made, library: library) else { return XCTFail("a scene was dropped in") }
-        XCTAssertTrue(why.contains("is a scene"), why)
+        XCTAssertTrue(why.contains("is a movie"), why)
     }
 
     func testSaveAsCopiesTheSceneWithWhatItDrawsFromAndLeavesTheTOMLAsItIs() throws {

@@ -460,7 +460,7 @@ enum CastMembers {
                 if let s = params[k] as? String {
                     guard let found = env.data.lists[s] else {
                         let has = env.data.lists.keys.sorted().joined(separator: ", ")
-                        throw LivenError("\(place) is `\(s)`, which is no data of the scene (\(has.isEmpty ? "it has none" : "it has: \(has)"))")
+                        throw LivenError("\(place) is `\(s)`, which is no data of the movie (\(has.isEmpty ? "it has none" : "it has: \(has)"))")
                     }
                     list = found
                     named = " names `\(s)`,"
@@ -637,7 +637,7 @@ enum CastMembers {
                     values["like"] = nil
                 }
                 for k in refused where values[k] != nil {
-                    throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the scene that uses it")
+                    throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the movie that uses it")
                 }
                 if let part = values["in"] {
                     if form != nil { throw LivenError("`\(place).in`: a form has no parts; its shapes stand in the use") }

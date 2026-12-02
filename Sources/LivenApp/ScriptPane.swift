@@ -71,12 +71,12 @@ final class ScriptPane: NSView {
         placeholder.alignment = .center
         placeholder.textColor = .secondaryLabelColor
         placeholder.font = Pane.label
-        placeholder.stringValue = "This scene's narration names no script."
+        placeholder.stringValue = "This movie's narration names no script."
         startButton.bezelStyle = .rounded
         startButton.controlSize = .regular
         startButton.target = self
         startButton.action = #selector(startScript)
-        startButton.toolTip = "Write a script beside the scene and name it as the scene's narration"
+        startButton.toolTip = "Write a script beside the movie and name it as the movie's narration"
         NSLayoutConstraint.activate([
             script.leadingAnchor.constraint(equalTo: leadingAnchor),
             script.trailingAnchor.constraint(equalTo: trailingAnchor),

@@ -67,7 +67,7 @@ final class AnthropicAPITests: XCTestCase {
         let system = AnthropicAPI.system(reference: "# Liven", manner: manner)
         XCTAssertEqual(system.count, 3)
         let first = try XCTUnwrap(system[0]["text"] as? String)
-        XCTAssertTrue(first.hasPrefix("The reference for Liven's scene and style files:\n\n# Liven\n\nTooled, the drawing manner of the scene's style:"))
+        XCTAssertTrue(first.hasPrefix("The reference for Liven's movie and style files:\n\n# Liven\n\nTooled, the drawing manner of the movie's style:"))
         XCTAssertTrue((AnthropicAPI.system(reference: "# Liven", manner: manner, own: false)[0]["text"] as? String)?.contains("\n\nTooled, the drawing manner the cast falls back to:") == true)
         XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
         XCTAssertFalse(first.contains("No `wobble`"))
@@ -161,7 +161,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(asked.hasPrefix("The member's file is `\(castMember.path)`."))
         XCTAssertTrue(((body["system"] as? [[String: Any]])?.last?["text"] as? String)?.contains(ClaudeCode.stillness) == true)
         // A scene's request is as it was.
-        XCTAssertTrue((AnthropicAPI.userTurn(prompt: "p", scene: scene, text: "") ["content"] as? [[String: Any]])?.last?["text"] as? String == "The scene file is `\(scene.path)`. It holds:\n\n(The file is empty.)\n\nNothing is selected on the Stage.\n\np")
+        XCTAssertTrue((AnthropicAPI.userTurn(prompt: "p", scene: scene, text: "") ["content"] as? [[String: Any]])?.last?["text"] as? String == "The movie file is `\(scene.path)`. It holds:\n\n(The file is empty.)\n\nNothing is selected on the Stage.\n\np")
     }
 
     /// The cast member's tools draw it alone on its manner's ground and in each form, write it and check it, and refuse the
@@ -212,13 +212,13 @@ final class AnthropicAPITests: XCTestCase {
         // Tooled's folder, a member whose small form is drawn 48 px tall.
         let member = try String(contentsOf: try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }?.member("folder")), encoding: .utf8)
 
-        XCTAssertTrue(tools.run("draw_cast_member", ["name": "crate"]).answer.hasPrefix("Not drawn: there is no cast member `crate` beside the scene"))
+        XCTAssertTrue(tools.run("draw_cast_member", ["name": "crate"]).answer.hasPrefix("Not drawn: there is no cast member `crate` beside the movie"))
         let written = tools.run("write_member", ["name": "crate", "text": member])
         XCTAssertFalse(written.isError, written.answer)
-        XCTAssertTrue(written.answer.hasPrefix("Saved `props/crate.toml` beside the scene. The checker reads it as:"), written.answer)
+        XCTAssertTrue(written.answer.hasPrefix("Saved `props/crate.toml` beside the movie. The checker reads it as:"), written.answer)
         let file = folder.appendingPathComponent("props/crate.toml")
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), member)
-        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText, "the scene file is not changed")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText, "the movie file is not changed")
 
         let day = tools.run("draw_cast_member", ["name": "crate"])
         XCTAssertEqual(day.answer, "The cast member `crate` on its manner's one ground, at its own height:")
@@ -231,7 +231,7 @@ final class AnthropicAPITests: XCTestCase {
         for name in ["../card", "a/b", "x.toml"] {
             let refused = tools.run("write_member", ["name": name, "text": member])
             XCTAssertTrue(refused.isError, name)
-            XCTAssertTrue(refused.answer.hasSuffix("It is written into `props/` beside the scene and nowhere else."), refused.answer)
+            XCTAssertTrue(refused.answer.hasSuffix("It is written into `props/` beside the movie and nowhere else."), refused.answer)
         }
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("props").path), ["crate.toml"])
@@ -468,11 +468,11 @@ final class AnthropicAPITests: XCTestCase {
         let unknown = tools.run("draw_frame", ["at": "landing"])
         XCTAssertTrue(unknown.isError)
         XCTAssertNil(unknown.picture)
-        XCTAssertEqual(unknown.answer, "There is no marker `landing`; the scene has no `[beats]`. Give a time in seconds.")
+        XCTAssertEqual(unknown.answer, "There is no marker `landing`; the movie has no `[beats]`. Give a time in seconds.")
         XCTAssertTrue(tools.run("draw_frame", ["at": "nan"]).answer.hasPrefix("There is no marker `nan`"))
         let late = tools.run("draw_frame", ["at": 3])
         XCTAssertTrue(late.isError)
-        XCTAssertEqual(late.answer, "3 s is outside the scene, which runs from 0 to 1 s.")
+        XCTAssertEqual(late.answer, "3 s is outside the movie, which runs from 0 to 1 s.")
         XCTAssertTrue(tools.run("draw_frame", ["at": -1]).isError)
         let missing = tools.run("draw_frame", [:])
         XCTAssertTrue(missing.isError)
@@ -488,7 +488,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertFalse(tools.run("write_scene", ["text": stated]).isError)
         let lit = tools.run("draw_frame", ["state": "lit"])
         XCTAssertFalse(lit.isError, lit.answer)
-        XCTAssertEqual(lit.answer, "The scene in the state `lit`:")
+        XCTAssertEqual(lit.answer, "The movie in the state `lit`:")
         let rest = try XCTUnwrap(tools.run("draw_frame", ["state": "rest"]).picture)
         XCTAssertNotEqual(try XCTUnwrap(lit.picture), rest)
         let beside = tools.run("draw_frame", ["state": "lit", "at": 0, "through": 1])
@@ -552,7 +552,7 @@ final class AnthropicAPITests: XCTestCase {
         var turn = turn()
         try await loop.run("again and again", scene: scene, tools: &tools, over: recorded) { turn.apply($0) }
         XCTAssertEqual(recorded.bodies.count, AnthropicAPI.rounds)
-        XCTAssertTrue(turn.replyText.hasSuffix("Stopped after \(AnthropicAPI.rounds) rounds of changes; the scene holds the last change that read."), turn.replyText)
+        XCTAssertTrue(turn.replyText.hasSuffix("Stopped after \(AnthropicAPI.rounds) rounds of changes; the movie holds the last change that read."), turn.replyText)
     }
 
     func testATurnCutOffInACallLeavesTheCallAnsweredForTheNextPrompt() async throws {
@@ -649,7 +649,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertFalse(all.isError)
         XCTAssertNil(all.picture)
         let lines = all.answer.components(separatedBy: "\n")
-        XCTAssertTrue(lines[0].hasPrefix("beside the scene"))
+        XCTAssertTrue(lines[0].hasPrefix("beside the movie"))
         XCTAssertTrue(lines[1].hasPrefix("  SFMono-Bold "))
         XCTAssertTrue(lines[2].hasPrefix("the library"))
         XCTAssertTrue(lines[3].hasPrefix("  SFMono-Regular "))
@@ -705,7 +705,7 @@ final class AnthropicAPITests: XCTestCase {
         var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
         let missing = tools.run("read_narration", [:])
         XCTAssertTrue(missing.isError)
-        XCTAssertEqual(missing.answer, "The scene has no narration: there is no s.words.json beside it. The user makes one by attaching a script or a take to a prompt.")
+        XCTAssertEqual(missing.answer, "The movie has no narration: there is no s.words.json beside it. The user makes one by attaching a script or a take to a prompt.")
 
         let words = #"{"estimated": true, "words": [{"text": "A", "start": 0, "end": 0.2}, {"text": "chart", "start": 0.2, "end": 0.6}, {"text": "appears.", "start": 0.6, "end": 1}, {"text": "A", "start": 1.2, "end": 1.4}, {"text": "chart", "start": 1.4, "end": 1.8}, {"text": "fades.", "start": 1.8, "end": 2.2}]}"#
         let file = folder.appendingPathComponent("s.words.json")
@@ -738,7 +738,7 @@ final class AnthropicAPITests: XCTestCase {
         var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions(), library: library)
         let taken = tools.run("take_member", ["name": "chip"])
         XCTAssertFalse(taken.isError)
-        XCTAssertEqual(taken.answer, "Took the cast member `chip` from the External Cast: `props/chip.toml` beside the scene. Use it with a `[[shape]]` entry whose `cast-member` is `chip`.")
+        XCTAssertEqual(taken.answer, "Took the cast member `chip` from the External Cast: `props/chip.toml` beside the movie. Use it with a `[[shape]]` entry whose `cast-member` is `chip`.")
         XCTAssertNil(taken.picture)
         XCTAssertTrue(FileManager.default.fileExists(atPath: besides.appendingPathComponent("chip.toml").path))
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)

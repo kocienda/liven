@@ -267,7 +267,7 @@ public struct SceneData {
         /// The source said in a line: `in the scene`, `from team.csv`, `handed in, from other.csv`.
         public var described: String {
             switch self {
-            case .scene: return "in the scene"
+            case .scene: return "in the movie"
             case .file(let u), .beside(let u): return "from \(u.lastPathComponent)"
             case .handed(let u): return "handed in, from \(u.lastPathComponent)"
             }
@@ -319,7 +319,7 @@ public struct SceneData {
         for (name, url) in given.files.sorted(by: { $0.key < $1.key }) {
             guard names.contains(name) else {
                 if given.forAll { continue }
-                throw LivenError("--data \(name): the scene has no data `\(name)` (\(has()))")
+                throw LivenError("--data \(name): the movie has no data `\(name)` (\(has()))")
             }
             lists[name] = Entry(name: name, list: try readFile(url, name: name, place: "--data \(name)"), source: .handed(url))
             sources.append(url)
@@ -332,7 +332,7 @@ public struct SceneData {
             }
             for name in object.keys.sorted() {
                 guard names.contains(name) else {
-                    throw LivenError("\(besideFile.lastPathComponent): `\(name)` is no data of the scene (\(has()))")
+                    throw LivenError("\(besideFile.lastPathComponent): `\(name)` is no data of the movie (\(has()))")
                 }
                 guard lists[name] == nil else { continue }
                 let list = try DataList(array: object[name]!, path: name, prefix: "\(besideFile.lastPathComponent): ", order: JSONOrder.firstRowKeys(in: text, path: [name]))
@@ -344,7 +344,7 @@ public struct SceneData {
             let v = table[name]!
             if let file = v as? [String: Any] {
                 guard file.count == 1, let path = file["file"] as? String else {
-                    throw LivenError("`data.\(name)` is a list, or `{ file = \"…\" }` naming a .csv or .json file beside the scene")
+                    throw LivenError("`data.\(name)` is a list, or `{ file = \"…\" }` naming a .csv or .json file beside the movie")
                 }
                 guard lists[name] == nil else { continue }
                 let url = path.hasPrefix("/") ? URL(fileURLWithPath: path) : folder.appendingPathComponent(path)

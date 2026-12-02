@@ -118,13 +118,13 @@ public enum FontMentions {
         let found: String
         switch face.place {
         case .scene:
-            found = "found beside the scene, in `fonts/\(file ?? "")`"
+            found = "found beside the movie, in `fonts/\(file ?? "")`"
         case .library:
-            found = "found in Shared, in the library's `fonts/\(file ?? "")`, where the scene finds it too; take the font beside the scene for the scene to carry it"
+            found = "found in Shared, in the library's `fonts/\(file ?? "")`, where the movie finds it too; take the font beside the movie for the movie to carry it"
         case .builtIn:
-            found = "built into Liven, so the scene draws in it on every Mac"
+            found = "built into Liven, so the movie draws in it on every Mac"
         case .mac:
-            found = "found on this Mac, so the scene draws in it only on a Mac that has it"
+            found = "found on this Mac, so the movie draws in it only on a Mac that has it"
         }
         return "`&\(face.name)` is the face \(face.display), of the family \(face.family), \(found). Write it on a text shape as `font = \"\(face.name)\"`."
     }

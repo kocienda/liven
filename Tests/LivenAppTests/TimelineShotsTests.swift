@@ -50,7 +50,7 @@ final class TimelineShotsTests: XCTestCase {
         let scene = try drawing()
         let breakdown = try XCTUnwrap(scene.breakdown)
         let stretches = TimelineShots.stretches(of: breakdown)
-        XCTAssertEqual(stretches.map(\.label), ["1 open · scene", "2 hello · camera", "3 numbers · split", "4 quiet · overlay", "5 back · camera", "6 close · scene"])
+        XCTAssertEqual(stretches.map(\.label), ["1 open · full", "2 hello · camera", "3 numbers · split", "4 quiet · overlay", "5 back · camera", "6 close · full"])
         XCTAssertEqual(stretches.map(\.start), breakdown.shots.map(\.start))
         XCTAssertEqual(stretches.map(\.end), breakdown.shots.map(\.end))
         XCTAssertEqual(TimelineShots.stretches(of: nil), [])
@@ -128,7 +128,7 @@ final class TimelineShotsTests: XCTestCase {
         // Past the last word there is no word under the marker; and a scene with no words has nowhere to drop one.
         XCTAssertEqual(first(TimelineShots.drop("quiet", at: 1000, lane: lane, in: try file)), "Drop a shot's marker on a word of the Sound channel")
         XCTAssertEqual(first(TimelineShots.drop("quiet", at: 20, lane: nil, in: try file)),
-                       "A shot starts on a word of the Sound channel, and this scene has no words yet")
+                       "A shot starts on a word of the Sound channel, and this movie has no words yet")
         XCTAssertEqual(first(TimelineShots.cue("nowhere", onto: 4, lane: lane, in: try file)), "The file has no shot `nowhere`")
     }
 }

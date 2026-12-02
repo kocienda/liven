@@ -71,7 +71,7 @@ public struct CastMemberSaving {
     /// which `scene` is the drawing of. It writes nothing, and throws a `Refusal` for what cannot be saved.
     public init(named typed: String, of selection: [SceneFile.Address], in file: SceneFile, drawn scene: Scene) throws {
         let name = try CastMemberSaving.name(typed)
-        guard let url = file.url else { throw Refusal(message: "The scene has no file, so there is no `props/` beside it to save into.") }
+        guard let url = file.url else { throw Refusal(message: "The movie has no file, so there is no `props/` beside it to save into.") }
         let values = file.values
         // The selection is of one list, the scene's own or a shot's, whose shapes and groups it is saved from.
         let lists = Set(selection.compactMap(ShapeList.list(of:)))
@@ -125,7 +125,7 @@ public struct CastMemberSaving {
         for i in members {
             let shape = merged(i)
             if shape["cast-member"] != nil { throw Refusal(message: "`\(address(i))` is a sprite of a cast member, and a cast member's file holds no other.") }
-            if shape["tuck"] != nil { throw Refusal(message: "`\(address(i))` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a cast member.") }
+            if shape["tuck"] != nil { throw Refusal(message: "`\(address(i))` has a `tuck`, which goes to a cell of the movie's picture and cannot be in a cast member.") }
             if let text = dollar(shape) { throw Refusal(message: "`\(address(i))` says \"\(text)\", and in a cast member a `$` before a letter names a param.") }
             if let id = shape["id"] as? String { ids.append(id) }
         }
@@ -256,7 +256,7 @@ public struct CastMemberSaving {
             if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !paths.contains(path) { paths.append(path) }
         }
         let folder = Library.propsFolder(of: url)
-        let carried = CastMemberCopy.carry(paths, from: url.deletingLastPathComponent(), to: folder, whose: "the scene's")
+        let carried = CastMemberCopy.carry(paths, from: url.deletingLastPathComponent(), to: folder, whose: "the movie's")
 
         // The use, and the edit that puts it where the last selected entry stood.
         var pairs: [(String, Any)] = [("cast-member", name)]

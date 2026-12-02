@@ -38,8 +38,8 @@ final class ValueTextTests: XCTestCase {
         let nudge = try example("nudge.liven")
         XCTAssertEqual(try ValueText.eval("= pose + [1, 0]", scene: nudge, at: 2, thing: "window-1"), "[331, 520]")
         XCTAssertEqual(try ValueText.eval("= pose", scene: nudge, at: 2, thing: "window-1", key: "tilt"), "-9")
-        XCTAssertEqual(try ValueText.eval("= amp(land('window-2'))", scene: nudge, at: 1), "7", "the scene's own `fn` at the moment it lands")
-        XCTAssertTrue(refusal { try ValueText.eval("= 1", scene: nudge, thing: "window-9") }.hasPrefix("no thing `window-9` in the scene"))
+        XCTAssertEqual(try ValueText.eval("= amp(land('window-2'))", scene: nudge, at: 1), "7", "the movie's own `fn` at the moment it lands")
+        XCTAssertTrue(refusal { try ValueText.eval("= 1", scene: nudge, thing: "window-9") }.hasPrefix("no thing `window-9` in the movie"))
         XCTAssertTrue(refusal { try ValueText.eval("= 1", scene: nudge, key: "place") }.contains("`--key` for `--eval`"))
     }
 

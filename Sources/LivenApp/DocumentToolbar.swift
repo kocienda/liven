@@ -56,7 +56,7 @@ import LivenKit
         var help: String {
             switch self {
             case .sidebar: return "Show or hide the sidebar"
-            case .controlPanel: return "Step, play and loop the scene"
+            case .controlPanel: return "Step, play and loop the movie"
             case .shape: return "Insert a shape"
             case .path: return "Draw a path: click for corners, drag for curves"
             case .text: return "Insert text"

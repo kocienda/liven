@@ -479,7 +479,7 @@ public struct Style {
 
     /// What `liven check` and the app say of a scene drawn in a stand-in look: a note that fails nothing.
     public var missingNote: String? {
-        missing.map { "note: no style `\($0)` was found\(missingLooked); the scene is drawn in `\(name)` until it is (the scene draws as it is)" }
+        missing.map { "note: no style `\($0)` was found\(missingLooked); the movie is drawn in `\(name)` until it is (the movie draws as it is)" }
     }
 
     public init(_ t: Table) throws {
@@ -505,7 +505,7 @@ public struct Style {
             ground.secondLine = try g.string("second_line")
             ground.use = try g.string("use") ?? ground.use
             guard ["first", "second"].contains(ground.use) else {
-                throw LivenError("`ground.use` is `first` or `second`, the ground of the style's two a scene is drawn on")
+                throw LivenError("`ground.use` is `first` or `second`, the ground of the style's two a movie is drawn on")
             }
         }
         ground.first = ground.color

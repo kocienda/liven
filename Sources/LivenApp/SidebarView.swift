@@ -284,7 +284,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
         queueButton.isHidden = true
         queued.font = .systemFont(ofSize: Pane.captionSize)
         queued.textColor = .secondaryLabelColor
-        connection.toolTip = "The model, effort and mode this scene’s conversation runs with. Click to change them."
+        connection.toolTip = "The model, effort and mode this movie’s conversation runs with. Click to change them."
         connection.onPress = { [weak self] in self?.onConfigure?() }
         connection.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         for button in [settingsButton, setUpButton] {

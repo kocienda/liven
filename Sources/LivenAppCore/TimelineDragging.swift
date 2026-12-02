@@ -76,7 +76,7 @@ public enum TimelineDragging {
     static func row(_ part: TimelinePart, in file: SceneFile) -> Result<(Acting.Row, SceneFile.Address), Placing.Refusal> {
         if case .go(let k) = part { return .failure(Goes.refusal(k, in: file)) }
         guard case .act(let thing, _, _) = part, let row = part.actsRow(in: file) else {
-            return .failure(Placing.Refusal(message: "This act is not written in the scene file"))
+            return .failure(Placing.Refusal(message: "This act is not written in the movie file"))
         }
         if let template = row.template {
             return .failure(Placing.Refusal(message: "The `\(row.act)` is from template `\(template)`: change it there, in the text"))

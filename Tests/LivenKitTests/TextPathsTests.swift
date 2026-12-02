@@ -54,7 +54,7 @@ final class TextPathsTests: XCTestCase {
         let allowed = FontEmbedding.allCases.filter { $0.refusal == nil }
         XCTAssertEqual(allowed, [.undeclared, .installable, .editable])
         XCTAssertEqual(FontEmbedding.restricted.refusal, "its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission")
-        XCTAssertEqual(FontEmbedding.previewAndPrint.refusal, "its file allows Preview & Print embedding at most, which is for a document opened read-only, and paths in a scene are there to be edited")
+        XCTAssertEqual(FontEmbedding.previewAndPrint.refusal, "its file allows Preview & Print embedding at most, which is for a document opened read-only, and paths in a movie are there to be edited")
         XCTAssertEqual(FontEmbedding.bitmapOnly.refusal, "its file allows only its bitmaps to be embedded, and none of its outline data")
     }
 
@@ -197,7 +197,7 @@ final class TextPathsTests: XCTestCase {
                 let message = "\(error)"
                 XCTAssertTrue(message.hasPrefix("Convert to Paths is refused for the font Helvetica Bold (`Helvetica-Bold`): its file "), message)
                 XCTAssertTrue(message.contains(why), message)
-                XCTAssertTrue(message.hasSuffix("The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene"), message)
+                XCTAssertTrue(message.hasSuffix("The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the movie"), message)
             }
         }
         // The same text still draws from its outline, and draws on: only the writing out is refused.
@@ -215,8 +215,8 @@ final class TextPathsTests: XCTestCase {
             do { _ = try TextPaths(address, in: file, drawing: drawing); return "" } catch { return "\(error)" }
         }
         XCTAssertEqual(message("shape[0]"), "`shape[0]` is a `rect`: Convert to Paths takes a `text`")
-        XCTAssertEqual(message("shape[9]"), "Convert to Paths takes a `text` among the scene's own `[[shape]]` entries, and `shape[9]` is not one")
-        XCTAssertEqual(message("size"), "Convert to Paths takes a `text` among the scene's own `[[shape]]` entries, and `size` is not one")
+        XCTAssertEqual(message("shape[9]"), "Convert to Paths takes a `text` among the movie's own `[[shape]]` entries, and `shape[9]` is not one")
+        XCTAssertEqual(message("size"), "Convert to Paths takes a `text` among the movie's own `[[shape]]` entries, and `size` is not one")
         // A text of spaces has no contours.
         let blank = head + "\n[[shape]]\nkind = \"text\"\ntext = \"  \"\nat = [400, 150]\nsize = [500, 120]\n"
         XCTAssertThrowsError(try TextPaths("shape[1]", in: try SceneFile(text: blank), drawing: try scene(blank), embedding: { _ in .installable })) { error in

@@ -442,7 +442,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     /// The rail's title: what is selected in a word or two, or with nothing selected what the window holds.
     private var headTitle: String {
         let selection = context.selection
-        if selection.isEmpty { return context.document?.isCastMember == true ? "Cast Member" : "Scene" }
+        if selection.isEmpty { return context.document?.isCastMember == true ? "Cast Member" : "Movie" }
         if selection.count == 1, case .shape? = kind(selection[0]), let title = ShapePane.title(context) { return title }
         return title
     }

@@ -138,7 +138,7 @@ extension Scene {
         var stateNames: [String] = []
         if let table = try t.table("state") {
             for name in table.values.keys.sorted() {
-                if name == "rest" { throw LivenError("`state.rest`: `rest` is the scene as written, which no state redefines") }
+                if name == "rest" { throw LivenError("`state.rest`: `rest` is the movie as written, which no state redefines") }
                 guard !name.isEmpty, name.allSatisfy({ $0 == "_" || ($0.isASCII && ($0.isLetter || $0.isNumber)) }) else {
                     throw LivenError("`state.\(name)`: a state's name is letters, digits and `_`")
                 }

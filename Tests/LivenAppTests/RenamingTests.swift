@@ -249,9 +249,9 @@ final class RenamingTests: XCTestCase {
         }
         XCTAssertEqual(refusal("shape[0]", "   "), "A name cannot be empty.")
         XCTAssertEqual(refusal("shape[0]", "ivory.die"), "A name cannot have a dot, which `on` reads as the start of a part.")
-        XCTAssertEqual(refusal("shape[0]", "pair"), "`pair` is already the name of another thing in the scene.")
-        XCTAssertEqual(refusal("group.d", "a"), "`a` is already the name of another thing in the scene.")
-        XCTAssertEqual(refusal("shape[1]", "phone#2"), "`phone#2` is already the name of another thing in the scene.")
+        XCTAssertEqual(refusal("shape[0]", "pair"), "`pair` is already the name of another thing in the movie.")
+        XCTAssertEqual(refusal("group.d", "a"), "`a` is already the name of another thing in the movie.")
+        XCTAssertEqual(refusal("shape[1]", "phone#2"), "`phone#2` is already the name of another thing in the movie.")
         XCTAssertEqual(refusal("shape[9]", "x"), "There is nothing there to rename.")
         XCTAssertEqual(refusal("beats.snap", "x"), "There is nothing there to rename.")
         // The name it has already is no change, and saves nothing.

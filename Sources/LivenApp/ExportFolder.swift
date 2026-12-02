@@ -2,7 +2,7 @@
 // It asks for the folder of scenes, then for the folder to write into with what to write under it, asks once before
 // replacing what is there, and runs under a window of its own with the scene under way, a bar and Cancel, since the
 // command belongs to no scene's window. It ends in the list of what was written, passed over and failed.
-// Export Movie…'s Format pop-up is here too, and Export Shots…'s choices, whose report the same window shows.
+// Export Video…'s Format pop-up is here too, and Export Shots…'s choices, whose report the same window shows.
 
 import AppKit
 @preconcurrency import LivenAppCore
@@ -162,7 +162,7 @@ final class BatchReportWindow: NSWindow {
 /// list and the animatic, each a checkbox, as the last export left them. The format is for the movies alone, and
 /// Export stays off while nothing is chosen.
 final class ShotsOptionsView: NSView, NSOpenSavePanelDelegate {
-    private let movies = NSButton(checkboxWithTitle: "The shots' movies, a movie for each shot Liven draws", target: nil, action: nil)
+    private let movies = NSButton(checkboxWithTitle: "The shots' videos, a video for each shot Liven draws", target: nil, action: nil)
     private let list = NSButton(checkboxWithTitle: "The shot list, as shots.md and shots.json", target: nil, action: nil)
     private let animatic = NSButton(checkboxWithTitle: "The animatic, with the camera's cards and a slate before every shot", target: nil, action: nil)
     private let pick = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -207,7 +207,7 @@ final class ShotsOptionsView: NSView, NSOpenSavePanelDelegate {
 
     func panel(_ sender: Any, validate url: URL) throws {
         if choices.isEmpty {
-            throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [NSLocalizedDescriptionKey: "Choose the shots' movies, the shot list or the animatic to export."])
+            throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [NSLocalizedDescriptionKey: "Choose the shots' videos, the shot list or the animatic to export."])
         }
     }
 }
@@ -225,7 +225,7 @@ extension AppDelegate {
         let settings = Settings()
         let from = NSOpenPanel()
         from.title = "Export Folder"
-        from.message = "Choose the folder of scenes. Every scene directly in it is exported."
+        from.message = "Choose the folder of movies. Every movie directly in it is exported."
         from.prompt = "Choose"
         from.canChooseFiles = false
         from.canChooseDirectories = true
@@ -234,7 +234,7 @@ extension AppDelegate {
 
         let to = NSOpenPanel()
         to.title = "Export Folder"
-        to.message = "Choose the folder to write into, and what to write for each scene of “\(folder.lastPathComponent)”."
+        to.message = "Choose the folder to write into, and what to write for each movie of “\(folder.lastPathComponent)”."
         to.prompt = "Export"
         to.canChooseFiles = false
         to.canChooseDirectories = true
@@ -250,7 +250,7 @@ extension AppDelegate {
         if kind == .stills { settings.exportOptions = options }
 
         Self.batch?.close()
-        let sheet = ExportSheet(heading: "Reading the scenes of \(folder.lastPathComponent)", counting: kind.noun)
+        let sheet = ExportSheet(heading: "Reading the movies of \(folder.lastPathComponent)", counting: kind.noun)
         sheet.title = "Export Folder"
         sheet.isReleasedWhenClosed = false
         sheet.center()

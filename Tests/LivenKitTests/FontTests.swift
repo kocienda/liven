@@ -99,7 +99,7 @@ final class FontTests: XCTestCase {
         XCTAssertTrue(faces.dropFirst(2 + builtIn.count).allSatisfy { $0.place == .mac && !$0.name.hasPrefix(".") })
         XCTAssertTrue(faces.contains { $0.name == "Helvetica-Bold" })
         let lines = FontCatalog.text(fonts: faces)
-        XCTAssertEqual(lines[0], "beside the scene  (\(beside.standardizedFileURL.path))")
+        XCTAssertEqual(lines[0], "beside the movie  (\(beside.standardizedFileURL.path))")
         XCTAssertEqual(lines[1], "  SFMono-Bold                        SF Mono Bold")
         XCTAssertEqual(lines[2], "the library  (\(library.standardizedFileURL.path))")
         XCTAssertEqual(lines[4], "built in")
@@ -251,12 +251,12 @@ final class FontTests: XCTestCase {
 
     func testAFontNothingHasIsRefusedOnAShapeAndNotedForTheStyle() throws {
         let refused = message { _ = try self.scene(self.word("font = \"NoSuchFace-Bold\"\n")) }
-        XCTAssertEqual(refused, "`shape[0].font`: no font `NoSuchFace-Bold` in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac (`liven fonts` lists them)")
+        XCTAssertEqual(refused, "`shape[0].font`: no font `NoSuchFace-Bold` in `fonts/` beside the movie, in the library's `fonts/`, built in or on this Mac (`liven fonts` lists them)")
 
         // A style's face found nowhere is drawn in the built-in Plex Sans Bold, never Apple's system face, and
         // `check` says so; `system` still draws SF, for a style that names it.
         let styled = try scene(word(""), head: "[style]\ntype = { font = \"NoSuchFace-Bold\" }\n")
-        XCTAssertEqual(styled.summary.last, "note: no font `NoSuchFace-Bold`, the style's, in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the scene draws as it is)")
+        XCTAssertEqual(styled.summary.last, "note: no font `NoSuchFace-Bold`, the style's, in `fonts/` beside the movie, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the movie draws as it is)")
         XCTAssertEqual(try bytes(styled), try bytes(try scene(word(""), head: "[style]\ntype = { font = \"IBMPlexSans-Bold\" }\n")))
         XCTAssertNotEqual(try bytes(styled), try bytes(try scene(word(""), head: "[style]\ntype = { font = \"system\" }\n")))
         XCTAssertFalse(try scene(word(""), head: "[style]\ntype = { font = \"system\" }\n").summary.contains { $0.contains("no font") })

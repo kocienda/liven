@@ -93,7 +93,7 @@ final class ShapeListTests: XCTestCase {
         XCTAssertEqual(try ShapeList.target(in: file, breakdown: breakdown, at: 1).get(), ShapeList(shot: "open"))
         XCTAssertEqual(try ShapeList.target(in: file, breakdown: breakdown, at: breakdown.shots[2].start + 1).get(), numbers)
         XCTAssertEqual(message(ShapeList.target(in: file, breakdown: breakdown, at: breakdown.shots[1].start + 1)),
-                       "`hello` is a camera shot, which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown.")
+                       "`hello` is a camera shot, which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown.")
         // A scene with no shots has the one list.
         let plain = try SceneFile(text: "size = [100, 100]\n\n[[shape]]\nkind = \"rect\"\n")
         XCTAssertEqual(try ShapeList.target(in: plain, breakdown: nil, at: 0).get(), .root)
@@ -103,7 +103,7 @@ final class ShapeListTests: XCTestCase {
         try footage.text.write(to: scene, atomically: true, encoding: .utf8)
         let changed = try XCTUnwrap(try drawing().breakdown)
         XCTAssertEqual(message(ShapeList.target(in: footage, breakdown: changed, at: changed.shots[1].start + 1)),
-                       "`hello` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it a scene, a split, an overlay or a pip in the Breakdown.")
+                       "`hello` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown.")
     }
 
     func testAShotsSpaceStartsAtItsHalfsCorner() throws {
@@ -294,7 +294,7 @@ final class ShapeListTests: XCTestCase {
     func testANewStateIsRefusedInABreakdown() throws {
         var changed = try file
         XCTAssertThrowsError(try StateCommands.new("lit").make(&changed)) { error in
-            XCTAssertEqual((error as? Placing.Refusal)?.message, "States are not in a breakdown yet: a state names the scene's own sprites.")
+            XCTAssertEqual((error as? Placing.Refusal)?.message, "States are not in a breakdown yet: a state names the movie's own sprites.")
         }
         XCTAssertEqual(changed.text, try file.text)
         var plain = try SceneFile(text: "size = [100, 100]\n\n[[shape]]\nkind = \"rect\"\n")

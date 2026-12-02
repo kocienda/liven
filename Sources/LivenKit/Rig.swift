@@ -302,10 +302,10 @@ extension CastMembers {
                 for (i, a) in list.enumerated() {
                     let here = t.values[key] is [Any] ? "`\(t.path).\(key)[\(i)]`" : t.here(key)
                     guard let d = a as? [String: Any] else {
-                        throw LivenError("\(here) is an accent table: a gesture holds accents alone, and a named move is the scene's `accent` on the use")
+                        throw LivenError("\(here) is an accent table: a gesture holds accents alone, and a named move is the movie's `accent` on the use")
                     }
                     if d["move"] != nil {
-                        throw LivenError("\(here) names a move: a gesture holds accents alone, and a named move is the scene's `accent` on the use")
+                        throw LivenError("\(here) names a move: a gesture holds accents alone, and a named move is the movie's `accent` on the use")
                     }
                     for k in d.keys.sorted() where !gestureAccentKeys.contains(k) {
                         throw LivenError("\(here): `\(k)` is not a key of a gesture's accent (it takes: \(gestureAccentKeys.joined(separator: ", ")))")

@@ -18,7 +18,7 @@ final class BreakdownForScriptTests: XCTestCase {
     func testASceneWithSpritesOfItsOwnIsRefused() throws {
         XCTAssertNil(BreakdownForScript.refusal(for: try SceneFile(text: "size = [1080, 1920]\n")))
         XCTAssertNil(BreakdownForScript.refusal(for: try example().file))
-        let said = "This scene has sprites of its own. A breakdown holds every sprite in a shot: make the breakdown in a new scene."
+        let said = "This movie has sprites of its own. A breakdown holds every sprite in a shot: make the breakdown in a new movie."
         XCTAssertEqual(BreakdownForScript.refusal(for: try SceneFile(text: "[[shape]]\nkind = \"disc\"\n")), said)
         XCTAssertEqual(BreakdownForScript.refusal(for: try SceneFile(text: "[group.card]\nat = [10, 10]\n")), said)
     }
@@ -38,7 +38,7 @@ final class BreakdownForScriptTests: XCTestCase {
     func testTheFirstProposalNamesTheShootDrawsNothingAndStops() {
         let told = BreakdownForScript.prompt(script: script, shoot: .camera)
         XCTAssertTrue(told.hasPrefix("Make the breakdown for a script."))
-        XCTAssertTrue(told.contains("the scene's script, `talk.md`"))
+        XCTAssertTrue(told.contains("the movie's script, `talk.md`"))
         XCTAssertTrue(told.contains("Write `[breakdown]` with `shoot = \"camera\"` and one `[shot.<name>]` a shot in the script's order"))
         XCTAssertTrue(told.contains("each with its `kind`, a `note` saying what it shows and, after the first, a `cue`"))
         XCTAssertTrue(told.contains("Draw nothing: write no `[[shot.<name>.shape]]`"))
@@ -48,7 +48,7 @@ final class BreakdownForScriptTests: XCTestCase {
         // A voice-over has no camera, and the video's own line goes with the prompt where there is one.
         let voiced = BreakdownForScript.prompt(script: script, shoot: .voiceOver, about: " Mostly numbers. ")
         XCTAssertTrue(voiced.contains("`shoot = \"voice-over\"`"))
-        XCTAssertTrue(voiced.contains("every shot is a `scene`"))
+        XCTAssertTrue(voiced.contains("every shot is `full`"))
         XCTAssertTrue(voiced.contains("This video's own line, which comes before the house rules: Mostly numbers."))
     }
 

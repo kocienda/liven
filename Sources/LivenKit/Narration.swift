@@ -264,7 +264,7 @@ public struct NarrationSettings: Equatable, Sendable {
         for key in ["audio", "script"] {
             guard let s = try t.string(key) else { continue }
             guard !s.trimmingCharacters(in: .whitespaces).isEmpty else {
-                throw LivenError("\(t.here(key)) is a path from the scene's folder, not empty")
+                throw LivenError("\(t.here(key)) is a path from the movie's folder, not empty")
             }
             if key == "audio" { out.audio = s } else { out.script = s }
         }
@@ -299,7 +299,7 @@ enum Cues {
         for name in beats.keys.sorted() {
             guard let cue = try? table.table(name) else { continue }
             guard let narration else {
-                throw LivenError("\(table.here(name)) quotes the narration, but the scene has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
+                throw LivenError("\(table.here(name)) quotes the narration, but the movie has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
             }
             beats[name] = try time(of: cue, in: narration)
             resolved.cued.append(name)
@@ -309,7 +309,7 @@ enum Cues {
         return resolved
     }
 
-    static let wordsName = "`<scene>.words.json`"
+    static let wordsName = "`<movie>.words.json`"
 
     /// The time a beat's cue lands on.
     static func time(of cue: Table, in narration: NarrationWords) throws -> Double {

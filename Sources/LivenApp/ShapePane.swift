@@ -862,7 +862,7 @@ final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
             if shown.unplaced {
                 let caution = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Not found")
                 item.image = caution?.withSymbolConfiguration(.init(paletteColors: [.systemYellow]))
-                item.toolTip = "No font `\(written)` beside the scene, in the library or on this Mac"
+                item.toolTip = "No font `\(written)` beside the movie, in the library or on this Mac"
             }
         }
         for section in sections {

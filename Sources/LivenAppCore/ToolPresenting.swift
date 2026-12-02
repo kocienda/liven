@@ -206,10 +206,10 @@ public enum ToolPresenting {
         return shown
     }
 
-    /// A call that changes a file, named for it: "Edit scene" for the scene itself, "Edit cast member" for a cast member opened as
+    /// A call that changes a file, named for it: "Edit movie" for the movie itself, "Edit cast member" for a cast member opened as
     /// a document, else the tool and the file's name.
     static func named(_ verb: String, _ file: URL, place: Place) -> ToolPresentation {
-        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.castMember ? "cast member" : "scene")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
+        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.castMember ? "cast member" : "movie")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
     }
 
     static func same(_ a: URL, _ b: URL) -> Bool {

@@ -109,7 +109,7 @@ public enum SettingsText {
     public static let noPresets = "No presets added."
 
     /// The help under the Presets row.
-    public static let presetsHelp = "A preset is a folder holding a preset.toml. Installing it copies its styles, cast members and templates into the library, and the app offers its shapes while it is installed. Scenes that use them draw either way."
+    public static let presetsHelp = "A preset is a folder holding a preset.toml. Installing it copies its styles, cast members and templates into the library, and the app offers its shapes while it is installed. Movies that use them draw either way."
 
     /// Add Preset… on a folder that is not a preset: which folder, and why.
     public static func notAPreset(_ folder: URL, _ error: Error) -> Alert {

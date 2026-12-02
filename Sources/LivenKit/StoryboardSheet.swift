@@ -213,7 +213,7 @@ public extension Drawing {
     /// other drawing. Load the scene with `cards` on so a camera shot's board is its card.
     func storyboardSheet(title: String, columns: Int? = nil) throws -> CGImage {
         guard let storyboard else {
-            throw LivenError("the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no storyboard")
+            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no storyboard")
         }
         let sheet = StoryboardSheet(storyboard, frameWidth: env.width, frameHeight: env.height, columns: columns)
         try bake(through: storyboard.boards.compactMap(\.time).max(), progress: nil)

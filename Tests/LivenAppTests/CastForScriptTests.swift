@@ -29,7 +29,7 @@ final class CastForScriptTests: XCTestCase {
         let script = try XCTUnwrap(try CastForScript.script(for: url))
         XCTAssertEqual(script.source, .narration("talk.md"))
         XCTAssertTrue(script.text.contains("past the lighthouse"))
-        XCTAssertEqual(script.source.named, "the scene's script, `talk.md`")
+        XCTAssertEqual(script.source.named, "the movie's script, `talk.md`")
     }
 
     /// With no script named, the words file's lines are the script; with neither there is none, and a file is asked
@@ -53,7 +53,7 @@ final class CastForScriptTests: XCTestCase {
         try Data("A robot and a rooster.".utf8).write(to: file)
         let script = try CastForScript.script(chosen: file)
         XCTAssertEqual(script.source, .chosen("other.txt"))
-        XCTAssertTrue(script.source.named.contains("not the scene's narration"))
+        XCTAssertTrue(script.source.named.contains("not the movie's narration"))
         XCTAssertThrowsError(try CastForScript.script(chosen: scratch.appendingPathComponent("none.txt")))
     }
 
@@ -62,13 +62,13 @@ final class CastForScriptTests: XCTestCase {
     func testThePromptNamesTheScriptTheCastAndTheRule() {
         let told = CastForScript.prompt(CastForScript.Script(text: "  A baker carries a crate.\n", source: .narration("talk.md")))
         XCTAssertTrue(told.hasSuffix("The script:\n\nA baker carries a crate."))
-        XCTAssertTrue(told.contains("the scene's script, `talk.md`"))
+        XCTAssertTrue(told.contains("the movie's script, `talk.md`"))
         for part in ["Internal Cast", "External Cast", "Built-In Cast"] { XCTAssertTrue(told.contains(part), part) }
         XCTAssertTrue(told.contains("Draw nothing yet"))
         XCTAssertTrue(told.contains("When I confirm the list"))
         XCTAssertTrue(told.contains("one at a time"))
-        XCTAssertTrue(told.contains("draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night"))
-        XCTAssertTrue(told.contains("Never change the scene's own file in this job"))
+        XCTAssertTrue(told.contains("draw it alone on the ground of the movie's manner, and on each where the manner has a day and a night"))
+        XCTAssertTrue(told.contains("Never change the movie's own file in this job"))
         XCTAssertEqual(CastForScript.title, "Make Cast for Script…")
     }
 

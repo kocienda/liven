@@ -53,7 +53,7 @@ public enum AnthropicAPI {
     public static let tools: [[String: Any]] = [
         [
             "name": "replace_in_scene",
-            "description": "Replace one exact stretch of the scene file's text with new text. `old` must appear in the file exactly once, character for character, including indentation; include enough of the surrounding lines to make it unique. The app applies the change, reads the scene with the Liven engine and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "description": "Replace one exact stretch of the movie file's text with new text. `old` must appear in the file exactly once, character for character, including indentation; include enough of the surrounding lines to make it unique. The app applies the change, reads the movie with the Liven engine and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -67,7 +67,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_scene",
-            "description": "Write the whole scene file, in place of what it holds. Use it for a new scene or a change to most of the file; for a change to part of it, use replace_in_scene. The app reads the scene with the Liven engine and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "description": "Write the whole movie file, in place of what it holds. Use it for a new movie or a change to most of the file; for a change to part of it, use replace_in_scene. The app reads the movie with the Liven engine and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
             "input_schema": [
                 "type": "object",
                 "properties": ["text": ["type": "string", "description": "The whole file."]],
@@ -78,15 +78,15 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_frame",
-            "description": "Draw one moment of the scene as it stands, its last change that read, and see it as an image; with `through`, draw `count` moments from `at` to `through` in one picture, each over its time, to see motion; with `state` in place of `at`, draw the scene as it stands in one of its [state.*] pictures. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction, a color or a motion.",
+            "description": "Draw one moment of the movie as it stands, its last change that read, and see it as an image; with `through`, draw `count` moments from `at` to `through` in one picture, each over its time, to see motion; with `state` in place of `at`, draw the movie as it stands in one of its [state.*] pictures. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction, a color or a motion.",
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's markers, the keys of its `[beats]`."],
+                    "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the movie's markers, the keys of its `[beats]`."],
                     "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a marker's name, later than `at`."],
                     "count": ["type": "integer", "minimum": 2, "maximum": 24, "description": "For a strip: how many moments, evenly from `at` to `through`; 8 when not given."],
-                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, each move's `along` as a hairline, and the path a thing a `frame` formula or a simulation moves takes over the scene, ticked at each frame, over the frame or each frame of a strip, in a color no style has. False when not given."],
-                    "state": ["type": "string", "description": "Draw the scene as it stands in this state, with no timing: every thing at rest with the state's values. `rest` is the scene as written. Give it in place of `at`; not beside `through`."],
+                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, each move's `along` as a hairline, and the path a thing a `frame` formula or a simulation moves takes over the movie, ticked at each frame, over the frame or each frame of a strip, in a color no style has. False when not given."],
+                    "state": ["type": "string", "description": "Draw the movie as it stands in this state, with no timing: every thing at rest with the state's values. `rest` is the movie as written. Give it in place of `at`; not beside `through`."],
                 ],
                 "additionalProperties": false,
             ] as [String: Any],
@@ -94,7 +94,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "take_member",
-            "description": "Take a member of the External Cast, a cast member, a picture or a font of the library's, beside the scene, so the scene can use it: it is copied with the files it carries. Where the scene already has a member of that name, that one is used and nothing is copied. Changes nothing in the scene file; the answer says how to use the member.",
+            "description": "Take a member of the External Cast, a cast member, a picture or a font of the library's, beside the movie, so the movie can use it: it is copied with the files it carries. Where the movie already has a member of that name, that one is used and nothing is copied. Changes nothing in the movie file; the answer says how to use the member.",
             "input_schema": [
                 "type": "object",
                 "properties": ["name": ["type": "string", "description": "The member's name, as the cast lists it."]],
@@ -105,7 +105,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "list_fonts",
-            "description": "List the fonts a `text` shape's `font` can name: those beside the scene first, then the library's, then the Mac's, each by the name `font` takes and the name a person reads. The whole list is long, so give `matching` whenever you know part of the name. Changes nothing.",
+            "description": "List the fonts a `text` shape's `font` can name: those beside the movie first, then the library's, then the Mac's, each by the name `font` takes and the name a person reads. The whole list is long, so give `matching` whenever you know part of the name. Changes nothing.",
             "input_schema": [
                 "type": "object",
                 "properties": ["matching": ["type": "string", "description": "Part of a face's name or its family's, in any case, such as `garamond` or `script`: only the faces that hold it are listed."]],
@@ -115,12 +115,12 @@ public enum AnthropicAPI {
         ],
         [
             "name": "evaluate_formula",
-            "description": "Work one Bingo formula out against the scene as it stands, its last change that read, and answer with its value, a number, a point or a word in quotes, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The scene's `bingo` block, markers and things are in scope. Changes nothing.",
+            "description": "Work one Bingo formula out against the movie as it stands, its last change that read, and answer with its value, a number, a point or a word in quotes, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The movie's `bingo` block, markers and things are in scope. Changes nothing.",
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "formula": ["type": "string", "description": "The formula, as a scene writes it after `=`, such as `at('ball', 2)` or `hit('ball', 0, 'floor')`."],
-                    "at": ["type": "number", "description": "The scene's time, in seconds, that `t` and the readers read; 0 when not given."],
+                    "formula": ["type": "string", "description": "The formula, as a movie writes it after `=`, such as `at('ball', 2)` or `hit('ball', 0, 'floor')`."],
+                    "at": ["type": "number", "description": "The movie's time, in seconds, that `t` and the readers read; 0 when not given."],
                     "thing": ["type": "string", "description": "A shape's `id` or a group's name: the formula is worked out as one of that thing's own, with `pose` its acts' value of `key`."],
                     "key": ["type": "string", "enum": Scene.frameKeys, "description": "Which of the thing's values `pose` is, a `frame` key its kind takes; `at` when not given."],
                 ],
@@ -131,7 +131,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "trace_values",
-            "description": "A thing's values down the scene's time, as `liven trace` prints them: one line a moment, each of its `frame` formulas' keys and, for a simulated thing, its `place`, `velocity` and `state` values, or the one `key` asked for; then each thing it hit and when. Changes nothing.",
+            "description": "A thing's values down the movie's time, as `liven trace` prints them: one line a moment, each of its `frame` formulas' keys and, for a simulated thing, its `place`, `velocity` and `state` values, or the one `key` asked for; then each thing it hit and when. Changes nothing.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -146,7 +146,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "read_narration",
-            "description": "Read the scene's narration, the words spoken over it, as `liven words` prints them: each line with the time it starts, under a header saying how many words and lines it has, where it ends and whether its times are estimated. With `phrase`, each place that phrase is spoken instead, with its time and its line, as `liven words --find` prints them. Changes nothing.",
+            "description": "Read the movie's narration, the words spoken over it, as `liven words` prints them: each line with the time it starts, under a header saying how many words and lines it has, where it ends and whether its times are estimated. With `phrase`, each place that phrase is spoken instead, with its time and its line, as `liven words --find` prints them. Changes nothing.",
             "input_schema": [
                 "type": "object",
                 "properties": ["phrase": ["type": "string", "description": "Words of the narration, in any case and without punctuation, such as `comes back as a picture`: where each place they are spoken is."]],
@@ -156,7 +156,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_member",
-            "description": "Write a member of the cast as a whole file, `props/<name>.toml` beside the scene, in place of any cast member's file of that name there. Use it to make a member no part of the cast has, before the scene uses it. The app reads the cast member with the Liven engine, standing alone in the day look of the scene's manner, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The scene file is not changed.",
+            "description": "Write a member of the cast as a whole file, `props/<name>.toml` beside the movie, in place of any cast member's file of that name there. Use it to make a member no part of the cast has, before the movie uses it. The app reads the cast member with the Liven engine, standing alone in the day look of the movie's manner, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The movie file is not changed.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -170,12 +170,12 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_cast_member",
-            "description": "Draw a cast member beside the scene, `props/<name>.toml`, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw a member you make on each of the manner's grounds after every change to it, and look before you use it.",
+            "description": "Draw a cast member beside the movie, `props/<name>.toml`, standing alone on a ground of the movie's manner, and see it as an image. Changes nothing. Draw a member you make on each of the manner's grounds after every change to it, and look before you use it.",
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "name": ["type": "string", "description": "The cast member's name, its file's name in `props/` beside the scene without `.toml`."],
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
+                    "name": ["type": "string", "description": "The cast member's name, its file's name in `props/` beside the movie without `.toml`."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
@@ -187,7 +187,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_treatment",
-            "description": "Write the scene's treatment, `<scene>.treatment.md` beside the scene, as a whole file in place of any there: the story of a reference the user gave, shot by shot, in markdown. The engine never reads it. The scene file is not changed.",
+            "description": "Write the movie's treatment, `<scene>.treatment.md` beside the movie, as a whole file in place of any there: the story of a reference the user gave, shot by shot, in markdown. The engine never reads it. The movie file is not changed.",
             "input_schema": [
                 "type": "object",
                 "properties": ["text": ["type": "string", "description": "The whole treatment, in markdown."]],
@@ -198,7 +198,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_script",
-            "description": "Write the scene's script, `<scene>.script.md` beside the scene, as a whole file in place of any there: the narration's spoken words. Name it in the scene's `[narration]` as `script`, with its `rate`; the app makes the words file from it, estimated at that rate, whenever the scene names it and no take. The scene file is not changed by this tool. \(ClaudeCode.annotatingScript)",
+            "description": "Write the movie's script, `<scene>.script.md` beside the movie, as a whole file in place of any there: the narration's spoken words. Name it in the movie's `[narration]` as `script`, with its `rate`; the app makes the words file from it, estimated at that rate, whenever the movie names it and no take. The movie file is not changed by this tool. \(ClaudeCode.annotatingScript)",
             "input_schema": [
                 "type": "object",
                 "properties": ["text": ["type": "string", "description": "The whole script: the words to be spoken, as prose, with the cast annotations in HTML comments."]],
@@ -239,11 +239,11 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_cast_member",
-            "description": "Draw the cast member as it stands, its last change that read, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw it on each of the manner's grounds after every change, and look before you report.",
+            "description": "Draw the cast member as it stands, its last change that read, standing alone on a ground of the movie's manner, and see it as an image. Changes nothing. Draw it on each of the manner's grounds after every change, and look before you report.",
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
@@ -266,9 +266,9 @@ public enum AnthropicAPI {
                               choreographies: [String] = []) -> [[String: Any]] {
         var blocks: [[String: Any]] = []
         if let reference {
-            var text = "The reference for Liven's scene and style files:\n\n" + reference
+            var text = "The reference for Liven's movie and style files:\n\n" + reference
             if let manner {
-                text += "\n\n\(manner.name), " + (own ? "the drawing manner of the scene's style" : "the drawing manner the cast falls back to") + ":\n\n" + Reference.manner(manner.text)
+                text += "\n\n\(manner.name), " + (own ? "the drawing manner of the movie's style" : "the drawing manner the cast falls back to") + ":\n\n" + Reference.manner(manner.text)
             }
             blocks.append(["type": "text", "text": text])
         }
@@ -277,9 +277,9 @@ public enum AnthropicAPI {
             + ["", ClaudeCode.bingo]
         blocks.append(["type": "text", "text": motion.joined(separator: "\n")])
         blocks.append(["type": "text", "text": """
-            You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML. The user is looking at the scene in the app, which redraws it each time the file is saved.
+            You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a movie file written in TOML. The user is looking at the movie in the app, which redraws it each time the file is saved.
 
-            Each message from the user gives the scene file's path and its text as it stands, then what they want. Change the scene to do it, only with the two tools that change it: replace_in_scene for part of the file, write_scene for the whole of it. The scene may be empty, and then you write it. Keep the file's comments, and keep it a scene the engine reads.
+            Each message from the user gives the movie file's path and its text as it stands, then what they want. Change the movie to do it, only with the two tools that change it: replace_in_scene for part of the file, write_scene for the whole of it. The movie may be empty, and then you write it. Keep the file's comments, and keep it a movie the engine reads.
 
             \(ClaudeCode.naming)
 
@@ -287,19 +287,19 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.drawing(manner, own: own))
 
-            To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the scene first, then the library's, then the Mac's.
+            To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the movie first, then the library's, then the Mac's.
 
-            To read the scene's narration, call read_narration: it gives each line with the time it starts, and with `phrase`, each place a phrase is spoken.
+            To read the movie's narration, call read_narration: it gives each line with the time it starts, and with `phrase`, each place a phrase is spoken.
 
             \(ClaudeCode.scripting)
 
             \(ClaudeCode.behaving)
 
-            \(ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script"))
+            \(ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the movie's script"))
 
             \(ClaudeCode.casting(manner))
             To take a member of the External Cast, call take_member with its name.
-            To make a member, call write_member with its name and the cast member's whole file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_cast_member with its name and `ground` `day`, then `night`, and look at both" : "call draw_cast_member with its name, which draws it on its manner's one ground, and look at it").
+            To make a member, call write_member with its name and the cast member's whole file, which writes `props/<name>.toml` beside the movie; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_cast_member with its name and `ground` `day`, then `night`, and look at both" : "call draw_cast_member with its name, which draws it on its manner's one ground, and look at it").
 
             \(ClaudeCode.referring)
 
@@ -309,9 +309,9 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.arrangingStates)
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
-            After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
+            After each change the app reads the movie with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
-            To see a moment of the scene, call draw_frame with a time in seconds or a marker's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
+            To see a moment of the movie, call draw_frame with a time in seconds or a marker's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the movie's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
 
             \(ClaudeCode.guiding("give draw_frame `guides: true`"))
 
@@ -319,7 +319,7 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase", check: "read the checker's summary each change answers with, its markers among it", trace: "call trace_values with the thing's name"))
 
-            When the scene does what was asked, finish with one or two sentences saying what you changed.
+            When the movie does what was asked, finish with one or two sentences saying what you changed.
             """])
         blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
         return blocks
@@ -408,7 +408,7 @@ public enum AnthropicAPI {
         }
         let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members, references: references,
                                  boards: boards, links: links)
-        content.append(["type": "text", "text": "The \(castMember ? "member's" : "scene") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
+        content.append(["type": "text", "text": "The \(castMember ? "member's" : "movie") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
         return ["role": "user", "content": content]
     }
 
@@ -673,10 +673,10 @@ public struct SceneTools {
     /// is spoken, as `liven words --find` prints that, and an error where it is not. The words are never written.
     func readNarration(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
         if let other = input["phrase"], !(other is String) { return ("read_narration takes `phrase`, a string, or nothing.", true, nil) }
-        guard let scene = file.url else { return ("The scene has not been saved to a file, so it has no narration beside it.", true, nil) }
+        guard let scene = file.url else { return ("The movie has not been saved to a file, so it has no narration beside it.", true, nil) }
         let words = FolderExport.wordsFile(for: scene)
         guard FileManager.default.fileExists(atPath: words.path) else {
-            return ("The scene has no narration: there is no \(words.lastPathComponent) beside it. The user makes one by attaching a script or a take to a prompt.", true, nil)
+            return ("The movie has no narration: there is no \(words.lastPathComponent) beside it. The user makes one by attaching a script or a take to a prompt.", true, nil)
         }
         do {
             let narration = try NarrationWords.read(words)
@@ -707,7 +707,7 @@ public struct SceneTools {
     /// A member of Shared taken beside the scene, as `liven take` takes it; the scene file is not changed.
     func takeMember(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
         guard let name = input["name"] as? String else { return ("take_member takes `name`, a string.", true, nil) }
-        guard let scene = file.url else { return ("Not taken: the scene has not been saved to a file, so nothing can stand beside it.", true, nil) }
+        guard let scene = file.url else { return ("Not taken: the movie has not been saved to a file, so nothing can stand beside it.", true, nil) }
         do {
             return (try Cast.take(name, into: scene, library: library), false, nil)
         } catch {
@@ -719,7 +719,7 @@ public struct SceneTools {
     /// `through`, a strip of `count` frames (8 unless given) from `at` to `through`.
     func drawFrame(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
         if input["state"] != nil {
-            guard let state = input["state"] as? String else { return ("draw_frame takes `state`, the name of one of the scene's [state.*] pictures, or `rest`.", true, nil) }
+            guard let state = input["state"] as? String else { return ("draw_frame takes `state`, the name of one of the movie's [state.*] pictures, or `rest`.", true, nil) }
             guard input["through"] == nil else { return ("`state` draws one picture with no timing; a strip of moments is `at` and `through`, not `state`.", true, nil) }
             let drawing: Drawing
             switch SceneLoad.draw(file, with: options, picture: state) {
@@ -730,12 +730,12 @@ public struct SceneTools {
             guard let image = try? (guides ? drawing.image(at: 0, scale: 1, ground: true, guides: true) : drawing.image(at: 0, panels: [])), let png = PromptFrame.png(image) else {
                 return ("Not drawn: the state `\(state)` could not be drawn.", true, nil)
             }
-            return ("The scene in the state `\(state)`:", false, png)
+            return ("The movie in the state `\(state)`:", false, png)
         }
         let drawing: Drawing
         switch SceneLoad.draw(file, with: options, cards: true) {
         case .success(let loaded): drawing = loaded.drawing
-        case .failure(let refused): return ("Not drawn: the engine refuses the scene: \(refused.description)", true, nil)
+        case .failure(let refused): return ("Not drawn: the engine refuses the movie: \(refused.description)", true, nil)
         }
         let beats = (drawing as? Scene)?.schedule.beats ?? []
         struct Refused: Error {
@@ -760,13 +760,13 @@ public struct SceneTools {
                     said = "the marker `\(name)`, \(PromptContext.seconds(t)) s"
                 } else {
                     let names = beats.map { "`\($0.name)`" }.joined(separator: ", ")
-                    return .failure(Refused("There is no marker `\(name)`; " + (names.isEmpty ? "the scene has no `[beats]`. Give a time in seconds." : "its markers are \(names).")))
+                    return .failure(Refused("There is no marker `\(name)`; " + (names.isEmpty ? "the movie has no `[beats]`. Give a time in seconds." : "its markers are \(names).")))
                 }
             } else {
                 return .failure(Refused("draw_frame takes `\(key)`, a time in seconds or the name of a marker."))
             }
             guard t.isFinite, t >= 0, t <= drawing.until else {
-                return .failure(Refused("\(PromptContext.seconds(t)) s is outside the scene, which runs from 0 to \(PromptContext.seconds(drawing.until)) s."))
+                return .failure(Refused("\(PromptContext.seconds(t)) s is outside the movie, which runs from 0 to \(PromptContext.seconds(drawing.until)) s."))
             }
             return .success((t, said))
         }
@@ -813,7 +813,7 @@ public struct SceneTools {
         case .failure(let refused): return (refused.message, true, nil)
         }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return ("Not drawn: there is no cast member `\(url.deletingPathExtension().lastPathComponent)` beside the scene; write it with write_member first.", true, nil)
+            return ("Not drawn: there is no cast member `\(url.deletingPathExtension().lastPathComponent)` beside the movie; write it with write_member first.", true, nil)
         }
         return drawCastMember(input, url: url, text: text, called: "The cast member `\(url.deletingPathExtension().lastPathComponent)`")
     }
@@ -821,13 +821,13 @@ public struct SceneTools {
     /// The file a member named by a tool's `name` is beside the scene, `props/<name>.toml`, or why there is none: a
     /// scene not yet saved, or a name with a dot or a slash, which would reach outside that folder.
     func memberFile(_ name: Any?, tool: String) -> Result<URL, CastMemberSaving.Refusal> {
-        guard let scene = file.url else { return .failure(CastMemberSaving.Refusal(message: "The scene has not been saved to a file, so there is no `props/` beside it.")) }
+        guard let scene = file.url else { return .failure(CastMemberSaving.Refusal(message: "The movie has not been saved to a file, so there is no `props/` beside it.")) }
         guard let typed = name as? String else { return .failure(CastMemberSaving.Refusal(message: "\(tool) takes `name`, the cast member's name.")) }
         do {
             let name = try CastMemberSaving.name(typed)
             return .success(Library.propsFolder(of: scene).appendingPathComponent(name).appendingPathExtension("toml"))
         } catch let refused as CastMemberSaving.Refusal {
-            return .failure(CastMemberSaving.Refusal(message: "Not written: \(refused.message) It is written into `props/` beside the scene and nowhere else."))
+            return .failure(CastMemberSaving.Refusal(message: "Not written: \(refused.message) It is written into `props/` beside the movie and nowhere else."))
         } catch {
             return .failure(CastMemberSaving.Refusal(message: "\(error)"))
         }
@@ -856,7 +856,7 @@ public struct SceneTools {
         } catch {
             return ("Not saved: \(error)", true, nil)
         }
-        return ("Saved `props/\(url.lastPathComponent)` beside the scene. The checker reads it as:\n" + summary.joined(separator: "\n"), false, nil)
+        return ("Saved `props/\(url.lastPathComponent)` beside the movie. The checker reads it as:\n" + summary.joined(separator: "\n"), false, nil)
     }
 
     /// A cast member at `url` with `text`, standing alone on the ground `input` names, at its height or form.
@@ -945,7 +945,7 @@ public struct SceneTools {
             try next.save()
         } catch let changed as SceneFile.ChangedOnDisk {
             if let fresh = try? SceneFile(contentsOf: changed.url) { file = fresh }
-            return ("Not saved: the \(castMember ? "cast member" : "scene") file was changed by somebody else while you worked. It now holds:\n\n\(file.text)", true)
+            return ("Not saved: the \(castMember ? "cast member" : "movie") file was changed by somebody else while you worked. It now holds:\n\n\(file.text)", true)
         } catch {
             return ("Not saved: \(error)", true)
         }
@@ -956,11 +956,11 @@ public struct SceneTools {
     /// The treatment or the script written whole beside the scene; for the script, the words the scene's narration
     /// then makes. The scene file is not changed.
     func writeBeside(_ name: String, _ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
-        guard let scene = file.url else { return ("\(name) needs a scene saved as a file.", true, nil) }
+        guard let scene = file.url else { return ("\(name) needs a movie saved as a file.", true, nil) }
         guard let text = input["text"] as? String else { return ("\(name) takes `text`, the whole file.", true, nil) }
         let url = name == "write_treatment" ? Treatment.file(for: scene) : Narrating.scriptFile(for: scene)
         do { try Data(text.utf8).write(to: url, options: .atomic) } catch { return ("Not saved: \(error)", true, nil) }
-        return ("Saved `\(url.lastPathComponent)` beside the scene." + (name == "write_script" ? estimated() : ""), false, nil)
+        return ("Saved `\(url.lastPathComponent)` beside the movie." + (name == "write_script" ? estimated() : ""), false, nil)
     }
 
     /// The words a scene's script alone makes, written where the words file is missing or out of step
@@ -1052,14 +1052,14 @@ public struct ToolLoop {
                 // A turn cut off may end in a call it never finished; it is answered, not carried out, so the
                 // conversation stays one the API takes on the document's next prompt.
                 answerUncarried(reader, report: report)
-                note("The AI's answer ran past its length and was cut off; the scene holds its last change that read.", after: reader)
+                note("The AI's answer ran past its length and was cut off; the movie holds its last change that read.", after: reader)
                 return
             default:
                 answerUncarried(reader, report: report)
                 return
             }
         }
-        note("Stopped after \(AnthropicAPI.rounds) rounds of changes; the scene holds the last change that read.", after: nil)
+        note("Stopped after \(AnthropicAPI.rounds) rounds of changes; the movie holds the last change that read.", after: nil)
     }
 
     /// Answers each call of a turn the loop ends on without carrying it out, since every call in the conversation
@@ -1159,7 +1159,7 @@ public final class AnthropicAPIConnection: Connection {
     public func send(_ request: PromptRequest, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         guard let key = AnthropicKey.read() else { throw Self.noKey }
         let file: SceneFile
-        do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The \(request.castMember ? "cast member" : "scene") does not read, so the AI cannot change it: \(error)") }
+        do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The \(request.castMember ? "cast member" : "movie") does not read, so the AI cannot change it: \(error)") }
         var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library, castMember: request.castMember)
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         // The manner the scene's style draws in, or for a cast member the manner of the scene it was opened from: its own

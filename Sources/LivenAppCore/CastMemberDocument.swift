@@ -375,9 +375,9 @@ public enum CastMemberDocument {
     public static func subtitle(for castMember: URL) -> String {
         let count = scenes(using: castMember).count
         switch count {
-        case 0: return "Cast Member · no scene of its folder places it"
-        case 1: return "Cast Member · placed in 1 scene of its folder"
-        default: return "Cast Member · placed in \(count) scenes of its folder"
+        case 0: return "Cast Member · no movie of its folder places it"
+        case 1: return "Cast Member · placed in 1 movie of its folder"
+        default: return "Cast Member · placed in \(count) movies of its folder"
         }
     }
 }

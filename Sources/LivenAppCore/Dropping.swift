@@ -42,11 +42,11 @@ public enum Dropping {
         if Cast.isImage(file) { return .picture(file) }
         if Cast.isFont(file) { return .font(file) }
         if file.pathExtension.lowercased() == SceneFiles.own {
-            return .refused("\(name) is a scene, and a scene is not added to another: File ▸ New from Template… starts one from a template.")
+            return .refused("\(name) is a movie, and a movie is not added to another: File ▸ New from Template… starts one from a template.")
         }
         guard file.pathExtension == "toml" else { return .refused("\(name) is not a cast member or a style: each is a `.toml` file.") }
         if let library, file.standardizedFileURL.deletingLastPathComponent().path == library.folder(.templates).standardizedFileURL.path {
-            return .refused("A template starts a new scene and is not added to one: File ▸ New from Template….")
+            return .refused("A template starts a new movie and is not added to one: File ▸ New from Template….")
         }
         guard let values = (try? SceneFile(contentsOf: file))?.values else { return .refused("\(name) does not read as a cast member or a style.") }
         func castMember() -> Dropped {
@@ -62,7 +62,7 @@ public enum Dropping {
         if !tables.isDisjoint(with: values.keys), (try? Style.load(name: file.path, dir: nil, overrides: [:])) != nil { return .style(file) }
         if (try? CastMemberFile(contentsOf: file)) != nil { return .castMember(file) }
         if FolderExport.notAScene(file) == nil {
-            return .refused("\(name) is a scene, and a scene is not added to another. A template starts a new one: File ▸ New from Template….")
+            return .refused("\(name) is a movie, and a movie is not added to another. A template starts a new one: File ▸ New from Template….")
         }
         return .refused("\(name) is not a cast member or a style.")
     }
@@ -221,7 +221,7 @@ public enum Dropping {
         let name = image.deletingPathExtension().lastPathComponent
         if let own = Cast.pictures(in: Cast.picturesFolder(of: scene)).first(where: { $0.name == name })?.file {
             let same = FileManager.default.contentsEqual(atPath: image.path, andPath: own.path)
-            return .own(own, notice: same ? "" : "The scene has its own picture `\(name)`, which is the one used. Update from Shared replaces it.")
+            return .own(own, notice: same ? "" : "The movie has its own picture `\(name)`, which is the one used. Update from Shared replaces it.")
         }
         return .copy(try PictureCopy(of: image, into: Cast.picturesFolder(of: scene)))
     }

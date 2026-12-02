@@ -34,7 +34,7 @@ final class AnimaticSoundTests: XCTestCase {
         audio = "take.wav"
 
         [shot.title]
-        kind = "scene"
+        kind = "full"
         length = 1
 
           [[shot.title.shape]]
@@ -47,7 +47,7 @@ final class AnimaticSoundTests: XCTestCase {
         cue = "This is some"
 
         [shot.insert]
-        kind = "scene"
+        kind = "full"
         length = 0.5
 
           [[shot.insert.shape]]
@@ -147,7 +147,7 @@ final class AnimaticSoundTests: XCTestCase {
     func testSilentWithAReason() throws {
         let estimated = try Animatic(scene: package.appendingPathComponent("Examples/breakdown.liven"))
         XCTAssertNil(estimated.sound)
-        XCTAssertEqual(estimated.silence, "the scene's `[narration]` names no take")
+        XCTAssertEqual(estimated.silence, "the movie's `[narration]` names no take")
         // A take whose words have not been made: shots that add their own time, since a `cue` needs the words.
         try FileManager.default.copyItem(at: fixtures.appendingPathComponent("example.wav"), to: scratch.appendingPathComponent("take.wav"))
         let url = scratch.appendingPathComponent("lengths.liven")

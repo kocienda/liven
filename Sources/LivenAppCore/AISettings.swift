@@ -170,7 +170,7 @@ public enum PermissionMode: String, CaseIterable, Codable, Sendable {
 
     /// Said beneath the mode while it is chosen; only Bypass has one.
     public var warning: String? {
-        self == .bypassPermissions ? "Every tool call runs without asking, including commands that change files outside the scene." : nil
+        self == .bypassPermissions ? "Every tool call runs without asking, including commands that change files outside the movie." : nil
     }
 }
 
@@ -238,7 +238,7 @@ public struct AISettings: Equatable, Codable, Sendable {
 }
 
 /// A scene's own setup, kept with its transcript: the settings its conversation began with or was given from the
-/// chip, and the commands Always Allow for This Scene has let through.
+/// chip, and the commands Always Allow for This Movie has let through.
 public struct SceneAI: Equatable, Codable, Sendable {
     /// The scene's settings for Claude Code; nil follows the defaults in Settings ▸ AI.
     public var settings: AISettings?
@@ -352,7 +352,7 @@ public enum AIPanelText {
     /// Over the panel in Settings ▸ AI.
     public static let defaults = "Defaults for new conversations. Existing ones keep their settings."
     /// Over the panel in the sheet the entry's chip opens.
-    public static let scene = "Settings apply to this scene’s conversation."
+    public static let scene = "Settings apply to this movie’s conversation."
     public static let showOlder = "Show Older Models"
     public static let hideOlder = "Hide Older Models"
 

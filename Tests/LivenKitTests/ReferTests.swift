@@ -24,7 +24,7 @@ final class ReferTests: XCTestCase {
     }
 
     func load(_ path: String) throws -> Scene {
-        guard let s = try loadDrawing(scene: scratch.appendingPathComponent(path)) as? Scene else { throw LivenError("not a scene") }
+        guard let s = try loadDrawing(scene: scratch.appendingPathComponent(path)) as? Scene else { throw LivenError("not a movie") }
         return s
     }
 
@@ -63,7 +63,7 @@ final class ReferTests: XCTestCase {
 
         try write("refer = \"show.liven\"\nsize = [200, 100]\n" + disc, "b.liven")
         let own = try load("b.liven")
-        XCTAssertEqual(own.env.width, 200, "the scene's own size wins")
+        XCTAssertEqual(own.env.width, 200, "the movie's own size wins")
         XCTAssertEqual(own.env.fps, 24)
     }
 
@@ -77,7 +77,7 @@ final class ReferTests: XCTestCase {
         XCTAssertEqual((style["ground"] as? [String: Any])?["color"] as? String, "#112233")
         XCTAssertEqual((style["shadow"] as? [String: Any])?["opacity"] as? Double, 0.5)
         XCTAssertEqual(r.referral?.given["style.ground"], scratch.appendingPathComponent("show.liven"))
-        XCTAssertNil(r.referral?.given["style.shadow"], "what the scene writes is not given")
+        XCTAssertNil(r.referral?.given["style.shadow"], "what the movie writes is not given")
     }
 
     func testTemplatesDataAndCellsAreGivenByName() throws {
@@ -127,9 +127,9 @@ final class ReferTests: XCTestCase {
         let s = try load("a.liven")
         XCTAssertEqual(s.actors.count, 2)
         XCTAssertEqual(s.actors[0].kind, "disc", "a referred template is read")
-        XCTAssertEqual(s.actors[1].w, 20, accuracy: 1e-9, "the scene's own template of a name wins whole")
+        XCTAssertEqual(s.actors[1].w, 20, accuracy: 1e-9, "the movie's own template of a name wins whole")
         XCTAssertEqual(s.env.data.lists["scores"]?.count, 3)
-        XCTAssertEqual(s.env.data.lists["names"]?.count, 1, "the scene's own list of a name wins whole")
+        XCTAssertEqual(s.env.data.lists["names"]?.count, 1, "the movie's own list of a name wins whole")
         XCTAssertEqual(s.env.bindings.cells["top"], [0, 0, 640, 100])
         XCTAssertEqual(s.env.bindings.cells["side"], [1, 2, 3, 4])
         XCTAssertEqual(s.env.referral?.castings.count, 0)
@@ -143,11 +143,11 @@ final class ReferTests: XCTestCase {
 
         try write("refer = \"show.liven\"\nbingo = \"let gap = 7\"\n" + at, "b.liven")
         let own = try load("b.liven")
-        XCTAssertEqual(own.restFrame(own.actors[0]).x, 7, accuracy: 1e-9, "the scene's own `let` wins")
+        XCTAssertEqual(own.restFrame(own.actors[0]).x, 7, accuracy: 1e-9, "the movie's own `let` wins")
 
         try write("let gap = 99\n", "bingo/shared.bingo")
         let beside = try load("a.liven")
-        XCTAssertEqual(beside.restFrame(beside.actors[0]).x, 40, accuracy: 1e-9, "a referred block is above `bingo/` beside the scene")
+        XCTAssertEqual(beside.restFrame(beside.actors[0]).x, 40, accuracy: 1e-9, "a referred block is above `bingo/` beside the movie")
     }
 
     func testThePictureAndItsTimingAreNeverGiven() throws {
@@ -225,10 +225,10 @@ final class ReferTests: XCTestCase {
     func testACastMemberIsNotAScene() throws {
         try write("[params]\ncolor = \"red\"\n[[shape]]\nkind = \"disc\"\ncolor = \"$color\"\nsize = 10\n", "badge.toml")
         try write("refer = \"badge.toml\"\n" + disc, "a.liven")
-        XCTAssertEqual(refused("a.liven"), "`refer` names `badge.toml`, a cast member, not a scene")
+        XCTAssertEqual(refused("a.liven"), "`refer` names `badge.toml`, a cast member, not a movie")
         try write("x", "notes.txt")
         try write("refer = \"notes.txt\"\n" + disc, "b.liven")
-        XCTAssertTrue(refused("b.liven").contains("which is not a scene file"))
+        XCTAssertTrue(refused("b.liven").contains("which is not a movie file"))
     }
 
     func testAReferredFileThatDoesNotParseIsNamed() throws {
@@ -238,7 +238,7 @@ final class ReferTests: XCTestCase {
     }
 
     func testReferMustBeAPathOrAList() throws {
-        let shape = "`refer` is a scene file's path, or a list of them, each read from the scene's folder"
+        let shape = "`refer` is a movie file's path, or a list of them, each read from the movie's folder"
         try write("refer = 3\n" + disc, "a.liven")
         XCTAssertEqual(refused("a.liven"), shape)
         try write("refer = \"\"\n" + disc, "b.liven")
@@ -289,7 +289,7 @@ final class ReferTests: XCTestCase {
         let referral = try XCTUnwrap(s.env.referral)
         let file = scratch.appendingPathComponent("show.liven")
         XCTAssertEqual(referral.given["size"], file)
-        XCTAssertNil(referral.given["fps"], "the scene writes its own")
+        XCTAssertNil(referral.given["fps"], "the movie writes its own")
         XCTAssertEqual(referral.given["style.name"], file)
         XCTAssertEqual(referral.direct.map(\.written), ["show.liven"])
         XCTAssertEqual(referral.castings.map(\.name), ["maya"])
@@ -347,7 +347,7 @@ final class ReferTests: XCTestCase {
             .appendingPathComponent("Examples/series")
         let shots = series.appendingPathComponent("shots")
         func scene(_ url: URL) throws -> Scene {
-            guard let s = try loadDrawing(scene: url, lenient: false) as? Scene else { throw LivenError("not a scene") }
+            guard let s = try loadDrawing(scene: url, lenient: false) as? Scene else { throw LivenError("not a movie") }
             return s
         }
         let show = try scene(series.appendingPathComponent("show.liven"))

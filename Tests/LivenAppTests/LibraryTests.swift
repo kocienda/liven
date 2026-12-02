@@ -256,7 +256,7 @@ final class LibraryTests: XCTestCase {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene).appendingPathComponent("my-badge.toml")
         try write(badge + "\n# changed here\n", to: own)
-        XCTAssertEqual(try Library.take(original, into: scene), .own(castMember: own, notice: "The scene has its own `my-badge`, which is the one used. Update from Shared replaces it."))
+        XCTAssertEqual(try Library.take(original, into: scene), .own(castMember: own, notice: "The movie has its own `my-badge`, which is the one used. Update from Shared replaces it."))
         XCTAssertEqual(try Library.take(original, into: scene).name, "my-badge")
         XCTAssertTrue(try read(own).hasSuffix("# changed here\n"), "nothing was replaced")
 

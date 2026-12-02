@@ -54,7 +54,7 @@ public enum Measuring {
 
     /// Why the panes write nothing now, as one line; nil when they do.
     public static func held(_ address: SceneFile.Address, in layout: SceneLayout) -> String? {
-        guard let i = layout.index(of: address) else { return "It is not in the scene." }
+        guard let i = layout.index(of: address) else { return "It is not in the movie." }
         if layout.items[i].holders == nil { return "In motion at this time. Move the playhead to where it stands still." }
         if !layout.isStill(i) { return "Its group is in motion at this time. Move the playhead to where it stands still." }
         if let h = layout.items[i].holders, let r = [h.place, h.size, h.tilt].lazy.compactMap({ Placing.held($0, address) }).first { return r.message }

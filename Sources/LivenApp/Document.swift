@@ -849,7 +849,7 @@ final class Document: NSDocument {
     /// that quotes a narration the scene does not have yet is the very thing a narration mends.
     private func narrate(_ attachments: [Attachment], at url: URL, done: @escaping (Bool) -> Void) {
         guard let text = failure == nil ? scene?.file?.text : try? String(contentsOf: url, encoding: .utf8) else {
-            notice = .failure("The narration was not set: the scene file could not be read.")
+            notice = .failure("The narration was not set: the movie file could not be read.")
             return done(false)
         }
         prompting = Task { [weak self] in
@@ -1180,7 +1180,7 @@ final class Document: NSDocument {
             notice = nil
             record(step)
         } else if failure != nil, (try? String(contentsOf: url, encoding: .utf8)) != before.before {
-            notice = .failure("The scene the AI left does not read; fix it or send another prompt.")
+            notice = .failure("The movie the AI left does not read; fix it or send another prompt.")
         }
         changed()
     }
@@ -1190,7 +1190,7 @@ final class Document: NSDocument {
     @objc func chooseBindings(_ sender: Any?) {
         guard let url = sceneURL else { return }
         let panel = NSOpenPanel()
-        panel.message = "Choose the bindings (.bind.json) this scene's cells and capture come from."
+        panel.message = "Choose the bindings (.bind.json) this movie's cells and capture come from."
         panel.prompt = "Choose"
         panel.allowedContentTypes = [.json]
         panel.directoryURL = url.deletingLastPathComponent()
@@ -1204,7 +1204,7 @@ final class Document: NSDocument {
                 self?.placeBindings(file, for: url)
             case .replace:
                 let beside = SceneBindings.file(for: url).lastPathComponent
-                self?.confirm("Replace “\(beside)”?", "The scene has bindings beside it already, and they differ from “\(file.lastPathComponent)”.",
+                self?.confirm("Replace “\(beside)”?", "The movie has bindings beside it already, and they differ from “\(file.lastPathComponent)”.",
                               button: "Replace", in: window) { self?.placeBindings(file, for: url) }
             }
         }
@@ -1215,7 +1215,7 @@ final class Document: NSDocument {
     @objc func removeBindings(_ sender: Any?) {
         guard let url = sceneURL else { return }
         let beside = SceneBindings.file(for: url).lastPathComponent
-        confirm("Delete “\(beside)”?", "The scene's cells and capture come from this file beside it. Without it they draw as stand-in rects, and an export that needs them fails.",
+        confirm("Delete “\(beside)”?", "The movie's cells and capture come from this file beside it. Without it they draw as stand-in rects, and an export that needs them fails.",
                 button: "Delete", in: windowControllers.first?.window) { [weak self] in
             do { try SceneBindings.remove(for: url) } catch { self?.presentError(error) }
             self?.reload()
@@ -1233,8 +1233,8 @@ final class Document: NSDocument {
     private func offerRememberedBindings() {
         guard castMember == nil, let url = sceneURL, let old = Settings().takeRememberedBindings(for: url) else { return }
         let beside = SceneBindings.file(for: url).lastPathComponent
-        confirm("Copy this scene's bindings beside it?",
-                "This scene was opened with “\(old.lastPathComponent)” before. A scene's bindings are now the file “\(beside)” beside it, which Export Folder… and liven export read too. This is asked only once.",
+        confirm("Copy this movie's bindings beside it?",
+                "This movie was opened with “\(old.lastPathComponent)” before. A movie's bindings are now the file “\(beside)” beside it, which Export Folder… and liven export read too. This is asked only once.",
                 button: "Copy", cancel: "Don't Copy", in: windowControllers.first?.window) { [weak self] in self?.placeBindings(old, for: url) }
     }
 
@@ -1321,13 +1321,13 @@ final class Document: NSDocument {
             do {
                 // The save panel has already asked about the scene file it named.
                 let made = try Upgrading.saveAs(url, to: to, styles: self.options.styles) { differing in
-                    Asking.replace("Replace what is beside the new scene?", differing.filter { $0.standardizedFileURL != named.standardizedFileURL })
+                    Asking.replace("Replace what is beside the new movie?", differing.filter { $0.standardizedFileURL != named.standardizedFileURL })
                 }
                 guard let made else { return self.offerUpgrade() }
                 self.keepTranscript()
                 try? self.transcripts.copy(from: url, to: to)
                 if !made.left.isEmpty {
-                    Asking.say("The scene was saved without some of what it uses.", made.left.joined(separator: "\n"))
+                    Asking.say("The movie was saved without some of what it uses.", made.left.joined(separator: "\n"))
                 }
             } catch {
                 self.presentError(error)
@@ -1366,13 +1366,13 @@ final class Document: NSDocument {
                 let copy = try TemplateCopy.saveAs(url, to: to, styles: self.options.styles)
                 // The save panel has already asked about the scene file it named.
                 let differing = copy.differing.filter { $0.standardizedFileURL != named.standardizedFileURL }
-                guard Asking.replace("Replace what is beside the new scene?", differing) else { return }
+                guard Asking.replace("Replace what is beside the new movie?", differing) else { return }
                 try copy.perform()
                 // The new scene starts with this one's transcript, as it stands now.
                 self.keepTranscript()
                 try? self.transcripts.copy(from: url, to: to)
                 if !copy.left.isEmpty {
-                    Asking.say("The scene was saved without some of what it uses.", copy.left.joined(separator: "\n"))
+                    Asking.say("The movie was saved without some of what it uses.", copy.left.joined(separator: "\n"))
                 }
             } catch {
                 self.presentError(error)
@@ -1398,7 +1398,7 @@ final class Document: NSDocument {
         let picker = SizePicker(width: Int(drawing.env.width), height: Int(drawing.env.height))
         let alert = NSAlert()
         alert.messageText = "Stage Size"
-        alert.informativeText = "The Stage changes; the sprites stay where the scene places them."
+        alert.informativeText = "The Stage changes; the sprites stay where the movie places them."
         alert.addButton(withTitle: "Set Size")
         alert.addButton(withTitle: "Cancel")
         alert.accessoryView = picker
@@ -1461,7 +1461,7 @@ final class Document: NSDocument {
     /// AppKit never saves the document: every change is written through `SceneFile`. Its one save is an untitled
     /// scene's, below.
     override func data(ofType typeName: String) throws -> Data {
-        throw LivenError("Liven writes a scene through its edits, not through Save")
+        throw LivenError("Liven writes a movie through its edits, not through Save")
     }
 
     /// The untitled scene's Save panel offers what Save As… offers: `.liven`, or `.toml` typed.
@@ -1478,13 +1478,13 @@ final class Document: NSDocument {
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
                        completionHandler: @escaping (Error?) -> Void) {
         commitScripts()
-        guard let from = draftURL else { return completionHandler(LivenError("Liven writes a scene through its edits, not through Save")) }
+        guard let from = draftURL else { return completionHandler(LivenError("Liven writes a movie through its edits, not through Save")) }
         let to = TemplateCopy.saveAsTarget(url, from: from)
         do {
             let copy = try TemplateCopy.saveAs(from, to: to, styles: options.styles)
             // The save panel has already asked about the scene file it named.
             let differing = copy.differing.filter { $0.standardizedFileURL != url.standardizedFileURL }
-            guard Asking.replace("Replace what is beside the new scene?", differing) else {
+            guard Asking.replace("Replace what is beside the new movie?", differing) else {
                 return completionHandler(CocoaError(.userCancelled))
             }
             try copy.perform()
@@ -1492,7 +1492,7 @@ final class Document: NSDocument {
             TranscriptStore().clear(for: to)
             try? transcripts.copy(from: from, to: to)
             if !copy.left.isEmpty {
-                Asking.say("The scene was saved without some of what it uses.", copy.left.joined(separator: "\n"))
+                Asking.say("The movie was saved without some of what it uses.", copy.left.joined(separator: "\n"))
             }
         } catch {
             return completionHandler(error)

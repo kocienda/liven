@@ -198,10 +198,10 @@ final class DroppingTests: XCTestCase {
         // A template, and any other scene, points at New from Template.
         let template = library.folder(.templates).appendingPathComponent("card.toml")
         try write(dot, to: template)
-        XCTAssertEqual(Dropping.read(template, library: library), .refused("A template starts a new scene and is not added to one: File ▸ New from Template…."))
+        XCTAssertEqual(Dropping.read(template, library: library), .refused("A template starts a new movie and is not added to one: File ▸ New from Template…."))
         try write(styled, to: scene)
         guard case .refused(let scene) = Dropping.read(scene, library: library) else { return XCTFail("a scene was taken") }
-        XCTAssertTrue(scene.hasPrefix("scene.toml is a scene") && scene.contains("New from Template"), scene)
+        XCTAssertTrue(scene.hasPrefix("scene.toml is a movie") && scene.contains("New from Template"), scene)
 
         let picture = scratch.appendingPathComponent("art.png")
         try write("png", to: picture)
@@ -317,7 +317,7 @@ final class DroppingTests: XCTestCase {
 
         // What is no scene is refused.
         XCTAssertThrowsError(try library.newScene(from: library.folder(.styles).appendingPathComponent("paper.toml"), at: scene)) {
-            XCTAssertTrue("\($0)".contains("is no scene"), "\($0)")
+            XCTAssertTrue("\($0)".contains(": it is not a movie"), "\($0)")
         }
     }
 

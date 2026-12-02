@@ -14,7 +14,7 @@ public final class FontCatalog {
         /// The heading `liven fonts` lists a place's faces under.
         public var heading: String {
             switch self {
-            case .scene: return "beside the scene"
+            case .scene: return "beside the movie"
             case .library: return "the library"
             case .builtIn: return "built in"
             case .mac: return "this Mac"

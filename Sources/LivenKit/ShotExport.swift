@@ -69,10 +69,10 @@ public enum ShotExport {
     /// opaque, so H.264 is allowed for it.
     public static func plan(_ drawing: Drawing, format: MovieFormat) throws -> Plan {
         guard let breakdown = drawing.breakdown, let ranges = drawing.shotFrames else {
-            throw LivenError("the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         if drawing.env.cards {
-            throw LivenError("a shot's movie is drawn with the cards off: load the scene without `cards` to export its shots")
+            throw LivenError("a shot's video is drawn with the cards off: load the movie without `cards` to export its shots")
         }
         let plan = movies(breakdown, ranges: ranges, format: format)
         if !format.hasAlpha {

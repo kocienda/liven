@@ -20,13 +20,13 @@ final class ToolPresentingTests: XCTestCase {
     func testAnEditOfTheSceneIsADiffOfTheSceneBeforeAndAfter() {
         let edit = present("Edit", ["file_path": scene.path, "old_string": "40", "new_string": "60"],
                            before: "a\nsize = 40\nb\n", after: "a\nsize = 60\nb\n")
-        XCTAssertEqual(edit?.title, "Edit scene")
+        XCTAssertEqual(edit?.title, "Edit movie")
         XCTAssertEqual(edit?.target, "")
         XCTAssertEqual(edit?.body, .diff(old: "a\nsize = 40\nb\n", new: "a\nsize = 60\nb\n"))
         XCTAssertEqual(edit?.result, "+1 \u{2212}1")
         // Through the API it is the same, and a file it could not read falls back to the call's own two texts.
         let replace = present("replace_in_scene", ["old": "size = 40", "new": "size = 60\nend = 2"])
-        XCTAssertEqual(replace?.title, "Edit scene")
+        XCTAssertEqual(replace?.title, "Edit movie")
         XCTAssertEqual(replace?.body, .diff(old: "size = 40", new: "size = 60\nend = 2"))
         XCTAssertEqual(replace?.result, "+2 \u{2212}1")
         // Another file is named; a failed edit opens to what it said.
@@ -69,7 +69,7 @@ final class ToolPresentingTests: XCTestCase {
 
     func testAWholeFileWrittenIsADiffAgainstWhatWasThereOrItsTextWhenNew() {
         let over = present("Write", ["file_path": scene.path, "content": "b\n"], before: "a\n", after: "b\n")
-        XCTAssertEqual(over?.title, "Write scene")
+        XCTAssertEqual(over?.title, "Write movie")
         XCTAssertEqual(over?.body, .diff(old: "a\n", new: "b\n"))
         let new = present("write_scene", ["text": "one\ntwo\nthree\n"], before: "", after: "one\ntwo\nthree\n")
         XCTAssertEqual(new?.body, .text("one\ntwo\nthree\n"))
@@ -82,7 +82,7 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(read?.target, "liven.md")
         XCTAssertEqual(read?.body, ToolBody.none)
         XCTAssertEqual(read?.result, "")
-        XCTAssertEqual(present("Read", ["file_path": scene.path])?.title, "Read scene")
+        XCTAssertEqual(present("Read", ["file_path": scene.path])?.title, "Read movie")
         let look = present("Read", ["file_path": "/tmp/p/pose.png"])
         XCTAssertEqual(look?.title, "Look at")
         XCTAssertEqual(look?.target, "pose.png")
@@ -93,7 +93,7 @@ final class ToolPresentingTests: XCTestCase {
         let command = "\(checker.path) check \(scene.path)"
         let passed = present("Bash", ["command": command], result: "style tug, 1080 × 1920 ...")
         XCTAssertEqual(passed?.title, "Check")
-        XCTAssertEqual(passed?.target, "", "the scene itself is not named")
+        XCTAssertEqual(passed?.target, "", "the movie itself is not named")
         XCTAssertEqual(passed?.result, "passed")
         XCTAssertEqual(passed?.body, .text("style tug, 1080 × 1920 ..."))
         let failed = present("Bash", ["command": command], result: "Exit code 1\nerror: line 4: `kind` is missing", failed: true)
@@ -185,7 +185,7 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(checked?.result, "not allowed")
 
         let denied = present("Edit", ["file_path": scene.path], result: ToolPresenting.Refusal.deniedMessage, failed: true)
-        XCTAssertEqual(denied?.title, "Edit scene")
+        XCTAssertEqual(denied?.title, "Edit movie")
         XCTAssertEqual(denied?.result, "denied by you")
         XCTAssertEqual(denied?.tone, .caution)
         XCTAssertNil(denied?.body, "a refused tool that is not a command opens to Underling's own input and result")
@@ -216,7 +216,7 @@ final class ToolPresentingTests: XCTestCase {
         take(.toolStarted(id: "t1", name: "Edit"))
         take(.toolInput(id: "t1", input: #"{"file_path":"\#(scene.path)","old_string":"40","new_string":"60"}"#, target: "hello.liven"))
         guard case .tool(let running) = turn.blocks.last?.kind else { return XCTFail("no call") }
-        XCTAssertEqual(UnderlingToolText.header(running), "Edit scene")
+        XCTAssertEqual(UnderlingToolText.header(running), "Edit movie")
         XCTAssertNil(running.presentation?.body, "while it runs it opens to its input")
         files[scene.path] = "a\nsize = 60\n"
         take(.toolFinished(id: "t1", result: "The file has been updated.", failed: false))
@@ -262,7 +262,7 @@ final class ToolPresentingAPITests: XCTestCase {
         let calls = turn.blocks.compactMap { block -> ToolCall? in
             if case .tool(let call) = block.kind { return call } else { return nil }
         }
-        XCTAssertEqual(calls.map(UnderlingToolText.header), ["Edit scene", "Draw frame at 0.5 s"])
+        XCTAssertEqual(calls.map(UnderlingToolText.header), ["Edit movie", "Draw frame at 0.5 s"])
         guard case .diff(let old, let new)? = calls.first?.presentation?.body else { return XCTFail("no diff") }
         XCTAssertEqual(old, text)
         XCTAssertEqual(new, try String(contentsOf: scene, encoding: .utf8))

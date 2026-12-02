@@ -171,7 +171,7 @@ public typealias MovieFrame = (image: CGImage, alpha: Double)
 /// two together. Refusals, progress and cancellation are `writeMovie(_:to:format:frames:progress:)`'s.
 public func writeMovie(width: Int, height: Int, fps: Double, ground: String, frames count: Int, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil, sound: MovieSound? = nil, frame: (Int) throws -> MovieFrame) throws {
     if format != .prores, width % 2 != 0 || height % 2 != 0 {
-        throw LivenError("\(format == .h264 ? "an H.264" : "an HEVC") movie needs a frame with even sides, and this one is \(width) × \(height): change the scene's `size`, or write ProRes")
+        throw LivenError("\(format == .h264 ? "an H.264" : "an HEVC") movie needs a frame with even sides, and this one is \(width) × \(height): change the movie's `size`, or write ProRes")
     }
     try? FileManager.default.removeItem(at: url)
     let writer = try AVAssetWriter(outputURL: url, fileType: format.fileType)

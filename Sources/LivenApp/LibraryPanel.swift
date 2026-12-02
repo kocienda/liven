@@ -566,7 +566,7 @@ final class LibraryPanel: NSView {
             i.isEnabled = enabled
             menu.addItem(i)
         }
-        add("Insert in Scene", #selector(insertInScene(_:)), enabled: scene != nil)
+        add("Insert in Movie", #selector(insertInScene(_:)), enabled: scene != nil)
         // A built-in is Liven's own: there is no file to edit, rename, note or trash.
         guard item.part != .builtIn else { return menu }
         switch member.kind {
@@ -608,7 +608,7 @@ final class LibraryPanel: NSView {
         guard let item = member(of: sender) else { return }
         let member = item.member
         let uses = item.part == .scene ? scene.map { Cast.uses(of: member.file, in: $0).count } ?? 0 : 0
-        let carried = uses == 0 ? "" : uses == 1 ? " The one path in this scene that names it is rewritten." : " The \(uses) paths in this scene that name it are rewritten."
+        let carried = uses == 0 ? "" : uses == 1 ? " The one path in this movie that names it is rewritten." : " The \(uses) paths in this movie that name it are rewritten."
         guard let typed = Asking.name("Rename the picture `\(member.name)`", detail: "Its image and its note are renamed." + carried,
                                       start: member.name, button: "Rename")?.name else { return }
         do {
@@ -658,7 +658,7 @@ final class LibraryPanel: NSView {
         alert.informativeText = removal.uses == 0
             ? what + (removal.files.count > 1 ? " and its note go" : " goes") + " to the Trash."
                 + (item.member.kind == .font && item.part == .scene ? " A text shape that names one of its faces finds it in the External Cast or on this Mac, or is refused." : "")
-            : "This scene names it in \(removal.uses == 1 ? "one place" : "\(removal.uses) places"), which will draw nothing until they name another picture."
+            : "This movie names it in \(removal.uses == 1 ? "one place" : "\(removal.uses) places"), which will draw nothing until they name another picture."
         alert.addButton(withTitle: "Move to Trash")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }

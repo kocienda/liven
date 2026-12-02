@@ -68,7 +68,7 @@ final class ReferringTests: XCTestCase {
         let text = "refer = \"../show.liven\" # the series\nend = 1\n"
         let scene = try write(text, "shots/one.liven")
         let copy = try TemplateCopy.saveAs(scene, to: scratch.appendingPathComponent("shots/two.liven"), styles: nil)
-        XCTAssertNil(copy.text, "the copy is the scene's text as it stands")
+        XCTAssertNil(copy.text, "the copy is the movie's text as it stands")
     }
 
     func testNewFromTemplateAndSaveAsTemplateRewriteRefer() throws {
@@ -100,7 +100,7 @@ final class ReferringTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains(ClaudeCode.referring))
         let api = AnthropicAPI.system(reference: "# Liven").compactMap { $0["text"] as? String }.joined(separator: "\n")
         XCTAssertTrue(api.contains(ClaudeCode.referring))
-        XCTAssertTrue(ClaudeCode.referring.contains("Never change a file the scene refers to"))
+        XCTAssertTrue(ClaudeCode.referring.contains("Never change a file the movie refers to"))
     }
 
     func testTheContextListsReferredFilesAndCastings() throws {
@@ -221,7 +221,7 @@ final class ReferringTests: XCTestCase {
         XCTAssertEqual(Styling.current(in: file, drawing: drawing), "tooled", "the referred file's style, not the default")
         XCTAssertEqual(Styling.current(in: file), "tug", "with no drawing, only what the file writes is read")
         let chosen = try applied(Styling.choose("tooled", taken: true), to: file.text)
-        XCTAssertEqual(chosen.value(at: "style.name") as? String, "tooled", "a taken style chosen is written as the scene's own")
+        XCTAssertEqual(chosen.value(at: "style.name") as? String, "tooled", "a taken style chosen is written as the movie's own")
     }
 
     func testADataListFromAReferredFileSaysWhere() throws {

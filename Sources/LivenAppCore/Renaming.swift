@@ -50,7 +50,7 @@ public enum Renaming {
         }
         let old = name(of: address, in: file)
         if new != old, names(in: file, list: list).contains(new) {
-            throw Placing.Refusal(message: "`\(new)` is already the name of another thing in the \(list.shot == nil ? "scene" : "shot").")
+            throw Placing.Refusal(message: "`\(new)` is already the name of another thing in the \(list.shot == nil ? "movie" : "shot").")
         }
         return new
     }

@@ -333,7 +333,7 @@ public enum PointEditing {
 
     /// Why the thing at `address` has no points to edit on the canvas at `t`; nil when it has.
     public static func refusal(_ address: SceneFile.Address, in scene: Scene, layout: SceneLayout, file: SceneFile, at t: Double) -> Placing.Refusal? {
-        guard let i = layout.index(of: address) else { return Placing.Refusal(message: "`\(address)` is not in the scene") }
+        guard let i = layout.index(of: address) else { return Placing.Refusal(message: "`\(address)` is not in the movie") }
         guard case .shape("path") = layout.items[i].kind else {
             return Placing.Refusal(message: "only a `path` has points to edit: `\(address)` is not one")
         }

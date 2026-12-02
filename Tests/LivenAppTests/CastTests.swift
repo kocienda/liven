@@ -313,7 +313,7 @@ final class CastTests: XCTestCase {
         try write(lampCastMember, to: library.folder(.props).appendingPathComponent("my-lamp.toml"))
         try image(library.folder(.props).appendingPathComponent("art/my-lamp.png"))
         let answer = try Cast.take("my-lamp", into: scene, library: library)
-        XCTAssertEqual(answer, "Took the cast member `my-lamp` from the External Cast: `props/my-lamp.toml`, `props/art/my-lamp.png` beside the scene. Use it with a `[[shape]]` entry whose `cast-member` is `my-lamp`.")
+        XCTAssertEqual(answer, "Took the cast member `my-lamp` from the External Cast: `props/my-lamp.toml`, `props/art/my-lamp.png` beside the movie. Use it with a `[[shape]]` entry whose `cast-member` is `my-lamp`.")
         XCTAssertEqual(try read(project.appendingPathComponent("props/my-lamp.toml")), lampCastMember)
         XCTAssertTrue(exists(project.appendingPathComponent("props/art/my-lamp.png")))
         XCTAssertEqual(Cast.castMembers(of: scene).map(\.name), ["my-lamp"])
@@ -323,7 +323,7 @@ final class CastTests: XCTestCase {
         try image(library.folder(.pictures).appendingPathComponent("logo.png"))
         try write("about = \"the round logo\"\n", to: library.folder(.pictures).appendingPathComponent("logo.toml"))
         let answer = try Cast.take(" logo ", into: scene, library: library)
-        XCTAssertEqual(answer, "Took the picture `logo` from the External Cast: `pictures/logo.png`, `pictures/logo.toml` beside the scene. Use it with a `picture` shape whose `path` is `pictures/logo.png`.")
+        XCTAssertEqual(answer, "Took the picture `logo` from the External Cast: `pictures/logo.png`, `pictures/logo.toml` beside the movie. Use it with a `picture` shape whose `path` is `pictures/logo.png`.")
         XCTAssertEqual(Cast.pictures(of: scene).first?.note, "the round logo")
     }
 
@@ -359,7 +359,7 @@ final class CastTests: XCTestCase {
         try image(library.folder(.props).appendingPathComponent("art/my-lamp.png"), gray: 0.2)
         try image(project.appendingPathComponent("props/art/my-lamp.png"), gray: 0.9)
         XCTAssertThrowsError(try Cast.take("my-lamp", into: scene, library: library)) { error in
-            XCTAssertEqual("\(error)", "`my-lamp` was not taken: it would replace `props/art/my-lamp.png` beside the scene, which differs from the External Cast's; nothing was written")
+            XCTAssertEqual("\(error)", "`my-lamp` was not taken: it would replace `props/art/my-lamp.png` beside the movie, which differs from the External Cast's; nothing was written")
         }
         XCTAssertFalse(exists(project.appendingPathComponent("props/my-lamp.toml")))
     }

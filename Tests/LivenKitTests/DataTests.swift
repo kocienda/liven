@@ -176,7 +176,7 @@ final class DataTests: XCTestCase {
         XCTAssertEqual(refusal("[data]\nteam = [{ name = \"a\", score = 1 }, { name = \"b\", points = 2 }]\n"), "`data.team[1]` has the fields name, points: the first row has name, score")
         XCTAssertEqual(refusal("[data]\nteam = [{ name = \"a\", score = true }]\n"), "`data.team[0].score` is true: a field is a number, a point [x, y] or a word")
         XCTAssertEqual(refusal("[data]\n\"bad name\" = [1]\n"), "`data.bad name`: `bad name` is not a name: letters, digits and `_`, not starting with a digit")
-        XCTAssertEqual(refusal("[data]\nteam = { path = \"t.csv\" }\n"), "`data.team` is a list, or `{ file = \"…\" }` naming a .csv or .json file beside the scene")
+        XCTAssertEqual(refusal("[data]\nteam = { path = \"t.csv\" }\n"), "`data.team` is a list, or `{ file = \"…\" }` naming a .csv or .json file beside the movie")
         XCTAssertEqual(refusal("data = 3\n"), "`data` is a table of lists by name, as `[data]` with `scores = [12, 40]` under it")
 
         try write("First Name,score\nAnn,1\n", "names.csv")
@@ -200,10 +200,10 @@ final class DataTests: XCTestCase {
         XCTAssertEqual(refusal("[data]\nv = { file = \"many.json\" }\n"), "many.json: `v`: 100,001 items: a list holds at most 100,000")
 
         let other = try write("v\n1\n", "o.csv")
-        XCTAssertEqual(refusal("[data]\nscores = [1]\nteam = [1]\n", given: GivenData(files: ["team2": other])), "--data team2: the scene has no data `team2` (it has: scores, team)")
-        XCTAssertEqual(refusal("[[shape]]\nkind = \"disc\"\nat = [1, 1]\nsize = 2\n", given: GivenData(files: ["team2": other])), "--data team2: the scene has no data `team2` (it has none)")
+        XCTAssertEqual(refusal("[data]\nscores = [1]\nteam = [1]\n", given: GivenData(files: ["team2": other])), "--data team2: the movie has no data `team2` (it has: scores, team)")
+        XCTAssertEqual(refusal("[[shape]]\nkind = \"disc\"\nat = [1, 1]\nsize = 2\n", given: GivenData(files: ["team2": other])), "--data team2: the movie has no data `team2` (it has none)")
         try write(#"{"team2": [1]}"#, "s.data.json")
-        XCTAssertEqual(refusal("[data]\nscores = [1]\nteam = [1]\n"), "s.data.json: `team2` is no data of the scene (it has: scores, team)")
+        XCTAssertEqual(refusal("[data]\nscores = [1]\nteam = [1]\n"), "s.data.json: `team2` is no data of the movie (it has: scores, team)")
     }
 
     func testCSVNumbersAreDigitsOnly() {

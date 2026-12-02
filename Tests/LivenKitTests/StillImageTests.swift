@@ -213,9 +213,9 @@ final class StillImageTests: XCTestCase {
         let d = try drawing("end = 3\n[beats]\nland = 1\n[stills]\nmid = \"land+0.5\"\nopen = 0\n")
         XCTAssertEqual(try d.time(ofStill: "mid"), 1.5)
         XCTAssertEqual(try d.time(ofStill: "open"), 0)
-        XCTAssertThrowsError(try d.time(ofStill: "close")) { XCTAssertTrue("\($0)".contains("no still `close` (the scene has: mid, open)")) }
-        XCTAssertThrowsError(try hello().time(ofStill: "mid")) { XCTAssertTrue("\($0)".contains("(the scene has: none)")) }
-        XCTAssertThrowsError(try pile().time(ofStill: "mid")) { XCTAssertTrue("\($0)".contains("only a scene keeps `[stills]`")) }
+        XCTAssertThrowsError(try d.time(ofStill: "close")) { XCTAssertTrue("\($0)".contains("no still `close` (the movie has: mid, open)")) }
+        XCTAssertThrowsError(try hello().time(ofStill: "mid")) { XCTAssertTrue("\($0)".contains("(the movie has: none)")) }
+        XCTAssertThrowsError(try pile().time(ofStill: "mid")) { XCTAssertTrue("\($0)".contains("only a movie keeps `[stills]`")) }
     }
 
     /// A shadow's offset and blur do not follow a scaled space, so each of the four the engine casts is multiplied

@@ -14,7 +14,7 @@ import LivenKit
 @MainActor enum DocumentPane {
     /// The pane for `doc`. `why` is the reason its controls write nothing, or nil; `edit` makes and saves a change.
     static func make(_ doc: Document, why: String?, edit: @escaping (Edit) -> Void) -> NSView {
-        guard doc.scene != nil else { return PaneStack("Document", [paneNote(why ?? "The scene did not open.")]) }
+        guard doc.scene != nil else { return PaneStack("Document", [paneNote(why ?? "The movie did not open.")]) }
         let drawing = { [weak doc] in doc?.scene?.drawing }
         let size = { () -> (width: Int, height: Int) in
             drawing().map { (Int($0.env.width), Int($0.env.height)) } ?? (0, 0)
@@ -150,7 +150,7 @@ import LivenKit
             trailing.spacing = 4
             return Between(file, trailing, height: 24)
         }
-        let empty = rows.isEmpty ? [paneNote("The scene refers to no other scene file.")] : []
+        let empty = rows.isEmpty ? [paneNote("The movie refers to no other movie file.")] : []
         return PaneStack("References", gap: 4, rows + empty)
     }
 
@@ -162,7 +162,7 @@ import LivenKit
             let panel = NSOpenPanel()
             panel.allowedContentTypes = SceneFiles.extensions.compactMap { UTType(filenameExtension: $0) }
             panel.directoryURL = scene.deletingLastPathComponent()
-            panel.message = "Choose a scene file this scene shares with."
+            panel.message = "Choose a movie file this movie shares with."
             guard let window = doc?.windowControllers.first?.window else { return }
             panel.beginSheetModal(for: window) { answer in
                 guard answer == .OK, let url = panel.url else { return }

@@ -16,16 +16,16 @@ public enum ValueText {
         }
         do {
             guard let drawing else {
-                if thing != nil { throw LivenError("`--thing` names a thing of a scene: give `--scene` too") }
+                if thing != nil { throw LivenError("`--thing` names a thing of a movie: give `--scene` too") }
                 guard let at else { return try Bingo.evaluate(text, in: Bingo.Scope()).description }
                 let kept = try Bingo.Kept(text: text, scope: Bingo.Scope(), path: "--eval")
                 return try kept.evaluate(t: at, pose: nil, read: { r in
-                    throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`")
+                    throw Bingo.Failure(offset: r.offset, expected: "a movie to read `\(r.name)` in: give `--scene`")
                 }, strict: true, moment: { _ in
-                    (pose: nil, read: { r in throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`") }, names: [:], place: nil)
+                    (pose: nil, read: { r in throw Bingo.Failure(offset: r.offset, expected: "a movie to read `\(r.name)` in: give `--scene`") }, names: [:], place: nil)
                 }).description
             }
-            guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things a formula reads: `--scene` names a scene") }
+            guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things a formula reads: `--scene` names a movie") }
             let t = at ?? 0
             var a: Scene.Actor? = nil
             if let thing {
@@ -71,10 +71,10 @@ public enum ValueText {
     /// `key`, every key the thing has to show: its formulas' keys, then a simulated thing's place, velocity and
     /// states; a thing with none shows `at`. Then a line for each thing it touched, and when.
     public static func trace(_ drawing: Drawing, thing: String, key: String? = nil, every: Double = 0.25) throws -> [String] {
-        guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things to trace: name a scene") }
+        guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things to trace: name a movie") }
         guard every.isFinite, every > 0 else { throw LivenError("`--every` is a number of seconds above 0, not \(every)") }
         let rows = Int((scene.until / every + 1e-9).rounded(.down)) + 1
-        guard rows <= 10_000 else { throw LivenError("`--every \(CastMembers.written(every))` gives \(rows) lines over the scene's \(CastMembers.written(scene.until)) s: give at most 10,000") }
+        guard rows <= 10_000 else { throw LivenError("`--every \(CastMembers.written(every))` gives \(rows) lines over the movie's \(CastMembers.written(scene.until)) s: give at most 10,000") }
         guard let x = scene.target(.named(thing)) ?? scene.target(address: thing) else { throw LivenError(scene.noThing(thing)) }
         let label = scene.label(x)
         let shown = scene.runKeys(x)
@@ -131,6 +131,6 @@ extension Scene {
     func noThing(_ name: String) -> String {
         let there = named.keys.sorted()
         let shown = there.count > 40 ? there.prefix(40).joined(separator: ", ") + ", …" : there.joined(separator: ", ")
-        return "no thing `\(name)` in the scene: name a shape's `id` or a group's name, or where the file writes it (`shape[3]`)" + (there.isEmpty ? "" : " (there are: \(shown))")
+        return "no thing `\(name)` in the movie: name a shape's `id` or a group's name, or where the file writes it (`shape[3]`)" + (there.isEmpty ? "" : " (there are: \(shown))")
     }
 }

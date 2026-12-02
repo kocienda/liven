@@ -15,12 +15,12 @@ public extension Style {
         let url = URL(fileURLWithPath: argument)
         var folder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &folder), !folder.boolValue else {
-            if style != nil { throw LivenError("--style is for a scene: `\(argument)` names a style already") }
+            if style != nil { throw LivenError("--style is for a movie: `\(argument)` names a style already") }
             return try load(name: argument, dir: styles, overrides: [:])
         }
         let values = try sceneValues(try String(contentsOf: url, encoding: .utf8), at: url)
         if Set(values.keys).isSubset(of: fileKeys) {
-            if style != nil { throw LivenError("--style is for a scene: `\(argument)` is a style file") }
+            if style != nil { throw LivenError("--style is for a movie: `\(argument)` is a style file") }
             var named = values
             // A style folder's look is named by its folder, as `load` names it; a flat file by its own `name`, else
             // by the file's.

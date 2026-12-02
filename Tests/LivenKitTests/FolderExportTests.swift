@@ -71,8 +71,8 @@ final class FolderExportTests: XCTestCase {
         // A moving scene is a movie; the scene of one frame is a PNG.
         XCTAssertEqual(export.jobs.map { $0.outputs.map(\.lastPathComponent) }, [["alpha.mp4"], ["beta.png"], ["delta.mp4"], ["gamma.mp4"]])
         XCTAssertEqual(export.skipped.map(\.file.lastPathComponent), ["look.toml", "other.bind.json", "torn.toml"])
-        XCTAssertEqual(export.skipped[0].why, "it is not a scene: it has no `size` and no shapes")
-        XCTAssertEqual(export.skipped[1].why, "it is a scene's bindings")
+        XCTAssertEqual(export.skipped[0].why, "it is not a movie: it has no `size` and no shapes")
+        XCTAssertEqual(export.skipped[1].why, "it is a movie's bindings")
         XCTAssertTrue(export.skipped[2].why.hasPrefix("it does not read: "), export.skipped[2].why)
         // Drawn strictly, in the engine's words.
         XCTAssertEqual(export.failed.map(\.file.lastPathComponent), ["needs.toml"])
@@ -80,7 +80,7 @@ final class FolderExportTests: XCTestCase {
         XCTAssertEqual(export.existing, [])
         // Reading wrote nothing.
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.path))
-        XCTAssertEqual(FolderExport.notAScene(folder.appendingPathComponent("props/tile.toml")), nil, "a cast member of bare shapes is a scene too")
+        XCTAssertEqual(FolderExport.notAScene(folder.appendingPathComponent("props/tile.toml")), nil, "a cast member of bare shapes is a movie too")
     }
 
     func testAScenesDataAndAFileOfDataArePassedOverAndASceneIsReadWithItsDataBeside() throws {
@@ -90,8 +90,8 @@ final class FolderExportTests: XCTestCase {
         try write(#"{"source": "take.wav", "duration": 1, "locale": "en-US", "words": []}"#, "charted.words.json")
         let export = try FolderExport(folder: folder, out: out, what: .movie(.h264))
         let skipped = Dictionary(uniqueKeysWithValues: export.skipped.map { ($0.file.lastPathComponent, $0.why) })
-        XCTAssertEqual(skipped["charted.data.json"], "it is a scene's data")
-        XCTAssertEqual(skipped["charted.words.json"], "it is a scene's words")
+        XCTAssertEqual(skipped["charted.data.json"], "it is a movie's data")
+        XCTAssertEqual(skipped["charted.words.json"], "it is a movie's words")
         XCTAssertEqual(skipped["numbers.json"], "it is data")
         let job = try XCTUnwrap(export.jobs.first { $0.scene.lastPathComponent == "charted.toml" })
         XCTAssertEqual((job.drawing as? Scene)?.env.data.lists["scores"]?.count, 3)
@@ -104,7 +104,7 @@ final class FolderExportTests: XCTestCase {
         let csv = scratch.appendingPathComponent("handed.csv")
         try Data("name\nHanded\nTwo\n".utf8).write(to: csv)
         let export = try FolderExport(folder: folder, out: out, what: .movie(.h264), reading: .init(data: GivenData(files: ["team": csv])))
-        XCTAssertEqual(export.failed.map(\.file.lastPathComponent), ["needs.toml"], "a scene with no `team` is read as it is")
+        XCTAssertEqual(export.failed.map(\.file.lastPathComponent), ["needs.toml"], "a movie with no `team` is read as it is")
         let job = try XCTUnwrap(export.jobs.first { $0.scene.lastPathComponent == "teamed.toml" })
         XCTAssertEqual((job.drawing as? Scene)?.env.data.lists["team"]?.count, 2)
     }
@@ -133,7 +133,7 @@ final class FolderExportTests: XCTestCase {
             XCTAssertEqual(result.lines.first, "wrote alpha.\(ext)")
             XCTAssertEqual(result.lines.last, "4 scenes written, 3 skipped, 1 failed")
             XCTAssertTrue(result.lines.contains { $0.hasPrefix("failed needs.toml: ") })
-            XCTAssertTrue(result.lines.contains("skipped other.bind.json: it is a scene's bindings"))
+            XCTAssertTrue(result.lines.contains("skipped other.bind.json: it is a movie's bindings"))
         }
     }
 
@@ -165,7 +165,7 @@ final class FolderExportTests: XCTestCase {
     func testStillsAreNamedForTheSceneAndTheStillAtTheSizeAsked() throws {
         let export = try FolderExport(folder: folder, out: out, what: .stills(size: .scale(2), ground: false))
         XCTAssertEqual(export.jobs.map(\.scene.lastPathComponent), ["alpha.toml"])
-        XCTAssertEqual(export.skipped.filter { $0.why == "the scene has no stills" }.map(\.file.lastPathComponent), ["beta.toml", "delta.toml", "gamma.json"])
+        XCTAssertEqual(export.skipped.filter { $0.why == "the movie has no stills" }.map(\.file.lastPathComponent), ["beta.toml", "delta.toml", "gamma.json"])
         let result = export.run()
         XCTAssertEqual(try names(in: out), ["alpha last.png", "alpha mid.png"])
         XCTAssertEqual(result.written.first?.files.map(\.lastPathComponent), ["alpha mid.png", "alpha last.png"], "earliest first")

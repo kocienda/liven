@@ -57,7 +57,7 @@ public struct TemplateCopy {
     init(of source: URL, to scene: URL, propsFrom: URL, propsTo: URL,
          unnamed: String? = nil, styles: URL? = nil,
          style: (_ named: String, _ file: URL?) -> (name: String?, copy: CastMemberCopy.File?, left: String?)) throws {
-        if let why = FolderExport.notAScene(source) { throw LivenError("\(source.lastPathComponent) is no scene: \(why)") }
+        if let why = FolderExport.notAScene(source) { throw LivenError("\(source.lastPathComponent): \(why)") }
         let toml = SceneFiles.isTOML(source)
         let values: [String: Any]
         var file: SceneFile?
@@ -115,7 +115,7 @@ public struct TemplateCopy {
             guard (shape["kind"] ?? base["kind"]) as? String == "picture", let path = (shape["path"] ?? base["path"]) as? String else { continue }
             if !pictures.contains(path) { pictures.append(path) }
         }
-        let carried = CastMemberCopy.carry(pictures, from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the scene's")
+        let carried = CastMemberCopy.carry(pictures, from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the movie's")
         files += carried.files
         left += carried.left
 
@@ -125,7 +125,7 @@ public struct TemplateCopy {
         for case let entry as [String: Any] in (values["data"] as? [String: Any] ?? [:]).values {
             if let path = entry["file"] as? String, !path.hasPrefix("/"), !named.contains(path) { named.append(path) }
         }
-        let data = CastMemberCopy.carry(named.sorted(), from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the scene's data")
+        let data = CastMemberCopy.carry(named.sorted(), from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the movie's data")
         files += data.files
         left += data.left
 
@@ -151,7 +151,7 @@ public struct TemplateCopy {
             for key in ["audio", "script"] { if let path = narration[key] as? String { narrated.append(path) } }
         }
         let narration = CastMemberCopy.carry(narrated.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } },
-                                       from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the scene's narration")
+                                       from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the movie's narration")
         files += narration.files
         left += narration.left
 
@@ -166,7 +166,7 @@ public struct TemplateCopy {
                     text = file.text
                     if let copy = moved.copy { files.append(copy) }
                 } else {
-                    left.append("the style `\(named)` is left as it is named: a `.json` scene is copied as written")
+                    left.append("the style `\(named)` is left as it is named: a `.json` movie is copied as written")
                 }
             } else if let copy = moved.copy {
                 files.append(copy)
@@ -324,7 +324,7 @@ public extension Library {
             let to = own.appendingPathComponent("\(bare).toml")
             guard let source, FileManager.default.fileExists(atPath: source.path) else {
                 // The built-in look, or a style the library is the only place to look for.
-                return (nil, nil, file == nil ? nil : "the style \(named) is not there, and the template names it as the scene does")
+                return (nil, nil, file == nil ? nil : "the style \(named) is not there, and the template names it as the movie does")
             }
             if source.standardizedFileURL.path == to.standardizedFileURL.path { return (bare, nil, nil) }
             return (bare, CastMemberCopy.File(from: source, to: to), nil)

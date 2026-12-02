@@ -146,7 +146,7 @@ final class FontCastTests: XCTestCase {
     func testTheAssistantTakesAFontFromShared() throws {
         try font("SF-Mono-Bold.otf", into: library.folder(.fonts))
         let answer = try Cast.take("SF-Mono-Bold", into: scene, library: library)
-        XCTAssertEqual(answer, "Took the font `SF-Mono-Bold` from the External Cast: `fonts/SF-Mono-Bold.otf` beside the scene. Use it with a `text` shape whose `font` is `SFMono-Bold`.")
+        XCTAssertEqual(answer, "Took the font `SF-Mono-Bold` from the External Cast: `fonts/SF-Mono-Bold.otf` beside the movie. Use it with a `text` shape whose `font` is `SFMono-Bold`.")
         XCTAssertTrue(exists(Cast.fontsFolder(of: scene).appendingPathComponent("SF-Mono-Bold.otf")))
         // The scene's own is the one used the second time.
         let again = try Cast.take("SF-Mono-Bold", into: scene, library: library)
@@ -173,7 +173,7 @@ final class FontCastTests: XCTestCase {
         try FileManager.default.createDirectory(at: other.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "size = [600, 200]\n".write(to: other, atomically: true, encoding: .utf8)
         let answer = try Cast.take("IBMPlexSerif-Bold", into: other, library: library)
-        XCTAssertTrue(answer.hasPrefix("Took the font `IBMPlexSerif-Bold` from the External Cast: `fonts/IBMPlexSerif-Bold.otf`, `fonts/IBM-Plex-LICENSE.txt` beside the scene."), answer)
+        XCTAssertTrue(answer.hasPrefix("Took the font `IBMPlexSerif-Bold` from the External Cast: `fonts/IBMPlexSerif-Bold.otf`, `fonts/IBM-Plex-LICENSE.txt` beside the movie."), answer)
 
         // A font file that is not Liven's own Plex carries nothing more.
         let mono = try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))

@@ -33,7 +33,7 @@ final class ShotExportTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "scene"
+        kind = "full"
         length = 1
         \(disc("title"))
         [shot.numbers]
@@ -46,7 +46,7 @@ final class ShotExportTests: XCTestCase {
         scrim = { color = "#000000", opacity = 0.5 }
         \(disc("quiet", at: "[150, 40]"))
         [shot.later]
-        kind = "scene"
+        kind = "full"
         length = 1
         """
         return try loadDrawing(text: text, at: folder.appendingPathComponent("five.liven"), cards: cards)
@@ -93,7 +93,7 @@ final class ShotExportTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "scene"
+        kind = "full"
         length = 1
         \(disc("title"))
         """
@@ -118,7 +118,7 @@ final class ShotExportTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "scene"
+        kind = "full"
         length = 1
         \(disc("title"))
         """
@@ -136,10 +136,10 @@ final class ShotExportTests: XCTestCase {
         // The report says the footage beside the camera's shots.
         var report = ShotsExport.Report(movies: plan.movies.map(\.file), format: .h264, list: [], animatic: nil, cameras: [],
                                         footage: ["2 `factory`"], omitted: [], estimated: false, silence: nil, take: nil)
-        XCTAssertEqual(report.lines, ["2 movies in \(MovieFormat.h264.title): 01-screen.mp4, 03-title.mp4",
-                                      "1 shot is footage from elsewhere and has no movie: 2 `factory`"])
+        XCTAssertEqual(report.lines, ["2 videos in \(MovieFormat.h264.title): 01-screen.mp4, 03-title.mp4",
+                                      "1 shot is footage from elsewhere and has no video: 2 `factory`"])
         report.footage = ["2 `a`", "4 `b`"]
-        XCTAssertEqual(report.lines[1], "2 shots are footage from elsewhere and have no movie: 2 `a`, 4 `b`")
+        XCTAssertEqual(report.lines[1], "2 shots are footage from elsewhere and have no video: 2 `a`, 4 `b`")
     }
 
     func testAPipsMovieIsTheSceneWithNothingInItsWindow() throws {
@@ -161,10 +161,10 @@ final class ShotExportTests: XCTestCase {
     func testRefusesAPlainSceneAndTheCards() throws {
         let plain = try loadDrawing(text: "size = [200, 200]\n", at: folder.appendingPathComponent("plain.liven"))
         XCTAssertThrowsError(try ShotExport.plan(plain, format: .prores)) {
-            XCTAssertEqual("\($0)", "the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         XCTAssertThrowsError(try ShotExport.plan(try five(cards: true), format: .prores)) {
-            XCTAssertEqual("\($0)", "a shot's movie is drawn with the cards off: load the scene without `cards` to export its shots")
+            XCTAssertEqual("\($0)", "a shot's video is drawn with the cards off: load the movie without `cards` to export its shots")
         }
     }
 

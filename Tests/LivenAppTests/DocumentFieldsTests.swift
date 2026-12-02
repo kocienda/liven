@@ -114,8 +114,8 @@ final class DocumentFieldsTests: XCTestCase {
         XCTAssertNil(DocumentFields.unwritable(file: scene.file, drawing: scene.drawing, failure: nil))
         XCTAssertEqual(DocumentFields.unwritable(file: scene.file, drawing: scene.drawing, failure: "TOML, line 3"),
                        "The file does not read as it stands. Fix it in the text to change it here.")
-        XCTAssertEqual(DocumentFields.unwritable(file: nil, drawing: scene.drawing, failure: nil), "A .json scene is shown and not changed here.")
-        XCTAssertEqual(DocumentFields.unwritable(file: nil, drawing: nil, failure: "no such file"), "The scene did not open, so there is nothing to change.")
+        XCTAssertEqual(DocumentFields.unwritable(file: nil, drawing: scene.drawing, failure: nil), "A .json movie is shown and not changed here.")
+        XCTAssertEqual(DocumentFields.unwritable(file: nil, drawing: nil, failure: "no such file"), "The movie did not open, so there is nothing to change.")
         // A pile's Document pane writes its size, rate and style as a scene's does.
         let pile = package.appendingPathComponent("Tests/LivenKitTests/Fixtures/vids/short-layout.toml")
         let loaded = try SceneLoad.load(pile, lenient: true).get()

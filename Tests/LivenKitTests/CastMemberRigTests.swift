@@ -22,7 +22,7 @@ final class CastMemberRigTests: XCTestCase {
         }
         let at = scratch.appendingPathComponent("s-\(UUID().uuidString).liven")
         try Data((head + text).utf8).write(to: at)
-        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a scene") }
+        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a movie") }
         return s
     }
 
@@ -208,7 +208,7 @@ final class CastMemberRigTests: XCTestCase {
         XCTAssertEqual(s.groups[try XCTUnwrap(s.actors[n].parent)].name, "kid-a/arm")
         let use = try XCTUnwrap(s.groups.firstIndex { $0.name == "kid-a" })
         let items = s.layout(at: 0).items
-        XCTAssertNil(try XCTUnwrap(items.first { $0.address == s.actors[n].address }).use, "the lolly is the scene's, not the use's")
+        XCTAssertNil(try XCTUnwrap(items.first { $0.address == s.actors[n].address }).use, "the lolly is the movie's, not the use's")
         XCTAssertEqual(items.first { if case .shape = $0.kind { return $0.address == nil } else { return false } }?.use, use, "the member's own shape is the use's")
     }
 
@@ -454,7 +454,7 @@ final class CastMemberRigTests: XCTestCase {
         """ + folders, props: ["folder": folder])
         let flap = try moves(s, "folder-a/flap")
         XCTAssertEqual(flap.map(\.tilt), [30, -60, 30], "each go moves the flap from where the last left it")
-        XCTAssertTrue(try moves(s, "folder-a/sheet").count == 1, "a scene's go never moves a thing only a pose names")
+        XCTAssertTrue(try moves(s, "folder-a/sheet").count == 1, "a movie's go never moves a thing only a pose names")
     }
 
     func testPoseRefusals() {
@@ -488,7 +488,7 @@ final class CastMemberRigTests: XCTestCase {
         """, props: ["folder": folder])
         XCTAssertEqual(s.rigNotes, ["`go[0]`: `folder-a` is drawn in its `small` form, so its go to `open` moves nothing"])
         XCTAssertTrue(s.goes.isEmpty)
-        XCTAssertTrue(s.summary.contains("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the scene draws as it is):"), s.summary.joined(separator: "\n"))
+        XCTAssertTrue(s.summary.contains("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the movie draws as it is):"), s.summary.joined(separator: "\n"))
     }
 
     func testACastMemberDrawnAloneStandsInAPose() throws {
@@ -590,7 +590,7 @@ final class CastMemberRigTests: XCTestCase {
         let back = try XCTUnwrap(s.named["box-a/back"]), green = try XCTUnwrap(s.named["green-card"]), flap = try XCTUnwrap(s.named["box-a/flap"])
         guard case .shape(let b) = back, case .shape(let g) = green, case .shape(let f) = flap else { return XCTFail() }
         XCTAssertTrue(b < g && g < f, "the content is drawn at the slot's place: \(b), \(g), \(f)")
-        XCTAssertEqual(s.actors[g].address, SceneFile.Address([.key("shape"), .index(0)]), "a moved shape keeps its address in the scene")
+        XCTAssertEqual(s.actors[g].address, SceneFile.Address([.key("shape"), .index(0)]), "a moved shape keeps its address in the movie")
         XCTAssertTrue(s.summary.contains { $0.hasPrefix("  group box-a/inside (slot inside of box, in box-a)") }, s.summary.joined(separator: "\n"))
     }
 
@@ -679,7 +679,7 @@ final class CastMemberRigTests: XCTestCase {
             guard case .shape(let n) = try XCTUnwrap(s.named[name], name) else { throw LivenError("not a shape") }
             return n
         }
-        XCTAssertEqual(try index("pin"), 0, "a shape in a part is drawn where the scene writes it")
+        XCTAssertEqual(try index("pin"), 0, "a shape in a part is drawn where the movie writes it")
         XCTAssertTrue(try index("box-a/back") < index("tray-card") && index("tray-card") < index("box-a/flap"))
         XCTAssertEqual(try index("marker"), 1, "a shape `on` a moved shape is not itself moved")
         let marker = try XCTUnwrap(s.framePose(s.actors[try index("marker")], 0)?.0)

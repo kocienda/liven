@@ -128,7 +128,7 @@ final class PenPathsTests: XCTestCase {
                 let message = "\(error)"
                 XCTAssertTrue(message.hasPrefix("Convert to Pen Path is refused for the font Helvetica Bold (`Helvetica-Bold`): its file "), message)
                 XCTAssertTrue(message.contains(why), message)
-                XCTAssertTrue(message.hasSuffix("The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene"), message)
+                XCTAssertTrue(message.hasSuffix("The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the movie"), message)
             }
         }
         XCTAssertEqual(file.text, live)

@@ -52,7 +52,7 @@ public struct ShotsExport {
         /// The report's heading: what was written, counted.
         public var summary: String {
             var parts: [String] = []
-            if format != nil { parts.append(movies.count == 1 ? "1 movie" : "\(movies.count) movies") }
+            if format != nil { parts.append(movies.count == 1 ? "1 video" : "\(movies.count) videos") }
             if !list.isEmpty { parts.append("the shot list") }
             if animatic != nil { parts.append("the animatic") }
             let joined = parts.count < 2 ? parts.joined() : parts.dropLast().joined(separator: ", ") + " and " + parts.last!
@@ -64,15 +64,15 @@ public struct ShotsExport {
             var out: [String] = []
             if let format {
                 out.append(movies.isEmpty
-                    ? "no movies: no drawn shot has frames to write"
-                    : "\(movies.count == 1 ? "1 movie" : "\(movies.count) movies") in \(format.title): " + movies.joined(separator: ", "))
+                    ? "no videos: no drawn shot has frames to write"
+                    : "\(movies.count == 1 ? "1 video" : "\(movies.count) videos") in \(format.title): " + movies.joined(separator: ", "))
                 if !cameras.isEmpty {
                     let one = cameras.count == 1
-                    out.append("\(one ? "1 shot is" : "\(cameras.count) shots are") the camera's and \(one ? "has" : "have") no movie: " + cameras.joined(separator: ", "))
+                    out.append("\(one ? "1 shot is" : "\(cameras.count) shots are") the camera's and \(one ? "has" : "have") no video: " + cameras.joined(separator: ", "))
                 }
                 if !footage.isEmpty {
                     let one = footage.count == 1
-                    out.append("\(one ? "1 shot is" : "\(footage.count) shots are") footage from elsewhere and \(one ? "has" : "have") no movie: " + footage.joined(separator: ", "))
+                    out.append("\(one ? "1 shot is" : "\(footage.count) shots are") footage from elsewhere and \(one ? "has" : "have") no video: " + footage.joined(separator: ", "))
                 }
                 for omission in omitted { out.append("left out " + omission) }
             }
@@ -100,10 +100,10 @@ public struct ShotsExport {
     /// The export of the breakdown scene `text`, as if it were the file at `url`, into `folder`, each scene loaded by
     /// `load`. Nothing is written.
     public init(text: String, at url: URL, into folder: URL, choices: Choices, load: Animatic.Loader = Animatic.plainLoader) throws {
-        guard !choices.isEmpty else { throw LivenError("nothing to export: choose the shots' movies, the shot list or the animatic") }
+        guard !choices.isEmpty else { throw LivenError("nothing to export: choose the shots' videos, the shot list or the animatic") }
         drawing = try load(text, url, false)
         guard drawing.breakdown != nil else {
-            throw LivenError("the scene is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         self.folder = folder
         self.choices = choices

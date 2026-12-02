@@ -135,7 +135,7 @@ public enum TimelineBeats {
     /// A drag of the end marker by `delta` seconds, in the terms `end` is written in, the end kept after 0.
     public static func moveEnd(by delta: Double, from until: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard let time = TimelineTime(file.value(at: "end")) else {
-            return .failure(Placing.Refusal(message: "The scene's length is its sprites': write End in the Property Inspector to drag it"))
+            return .failure(Placing.Refusal(message: "The movie's length is its sprites': write End in the Property Inspector to drag it"))
         }
         let d = max(delta, 0.01 - until)
         return .success(Edit("End") { file in try file.set(time.moved(by: d).written, at: "end") })

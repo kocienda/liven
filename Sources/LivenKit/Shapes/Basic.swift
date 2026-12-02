@@ -218,7 +218,7 @@ struct Word: Shape, Outlined {
         type = { env.type($0) }
         if let name = try t.string("font") {
             guard let found = env.fontCatalog.face(named: name) else {
-                throw LivenError("\(t.here("font")): no font `\(name)` in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac (`liven fonts` lists them)")
+                throw LivenError("\(t.here("font")): no font `\(name)` in `fonts/` beside the movie, in the library's `fonts/`, built in or on this Mac (`liven fonts` lists them)")
             }
             face = found
         } else {

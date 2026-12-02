@@ -48,7 +48,7 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
         }
         // The room under the radios stays when the line of help under them hides, as it does once one is chosen.
         gap()
-        let unchosen = row(nil, Self.note("Choose how Liven reaches the AI that writes a scene from your prompt."))
+        let unchosen = row(nil, Self.note("Choose how Liven reaches the AI that writes a movie from your prompt."))
         unchosen.topPadding = -16
         unchosen.bottomPadding = 12
         unchosenRow = unchosen
@@ -73,7 +73,7 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
         claudeRows.append(row("Claude Code", claude))
         claudePanel.onChange = { Settings().aiDefaults = $0 }
         claudeRows.append(row("Defaults", claudePanel))
-        claudeRows.append(help("Claude Code uses your own sign-in and plan. It edits the scene file in its folder and runs Liven’s own commands without asking; anything else is for the mode to allow, or to put to you."))
+        claudeRows.append(help("Claude Code uses your own sign-in and plan. It edits the movie file in its folder and runs Liven’s own commands without asking; anything else is for the mode to allow, or to put to you."))
 
         key.placeholderString = "sk-ant-…"
         key.widthAnchor.constraint(equalToConstant: 240).isActive = true

@@ -8,7 +8,7 @@ final class ShapeKindsTests: XCTestCase {
         XCTAssertEqual(ShapeKinds.all.filter(\.preset).map(\.name), ["pill", "mark", "wave"])
         for kind in ["pill", "mark", "wave"] { XCTAssertTrue(ShapeKinds.isPresets(kind), kind) }
         for kind in ["rect", "picture", "no-such-kind"] { XCTAssertFalse(ShapeKinds.isPresets(kind), kind) }
-        XCTAssertEqual(Choreographies.all, ["scene", "pile"])
+        XCTAssertEqual(Choreographies.all, ["movie", "pile"])
         XCTAssertEqual(Choreographies.presets, ["pile"])
     }
 

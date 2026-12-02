@@ -899,7 +899,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let bake = doc.failure == nil && doc.version != shown ? doc.baking.text : nil
         if drawing == nil {
             bar.message = nil
-            say(doc.failure ?? bake ?? "The scene did not open.")
+            say(doc.failure ?? bake ?? "The movie did not open.")
         } else {
             // A cast member drawn where nothing supplies a beat it names says so: the time reads as 0.
             // A scene whose style is found nowhere is drawn in the fallback look, and the bar says which.
@@ -1213,7 +1213,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let made = madeStateEdit
         switch command {
         case .new:
-            askStateName("New State", detail: "A picture of the scene by name. Choose it and move things to arrange it; a go on the ruler moves the scene to it.", initial: "", button: "Create") { [weak self] name in
+            askStateName("New State", detail: "A picture of the movie by name. Choose it and move things to arrange it; a go on the ruler moves the movie to it.", initial: "", button: "Create") { [weak self] name in
                 guard let self, let file = self.doc.scene?.file else { return }
                 if let refusal = StateCommands.refusal(of: name, in: file) { return self.tell(.refusal(refusal.message)) }
                 if made(StateCommands.new(name)) { self.chooseState(name) }
@@ -1976,7 +1976,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func startRenaming(_ address: SceneFile.Address) {
         guard let file = doc.scene?.file else { return }
         if pile != nil { return tell(.refusal("A pile's windows are its own and take no names")) }
-        if doc.isCastMember { return tell(.refusal("A cast member's shapes take no names: name its sprite in the scene that places it")) }
+        if doc.isCastMember { return tell(.refusal("A cast member's shapes take no names: name its sprite in the movie that places it")) }
         if ShotSelection.isShot(address) { return tell(.refusal("A shot is named in the Breakdown")) }
         timelineView.editName(ofRow: address, as: Renaming.name(of: address, in: file) ?? "")
     }
@@ -2344,7 +2344,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return say("\(error)")
         }
         let panel = NSOpenPanel()
-        panel.message = "Choose the script to make the cast for. The scene's narration is not changed."
+        panel.message = "Choose the script to make the cast for. The movie's narration is not changed."
         panel.allowedContentTypes = [.text]
         panel.canChooseDirectories = false
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -2413,7 +2413,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard BreakdownForScript.needsShoot(file) else { return send(BreakdownForScript.shoot(in: file) ?? .camera) }
         let alert = NSAlert()
         alert.messageText = "How is this video shot?"
-        alert.informativeText = "To camera, a shot is the speaker, a scene, a split beside the speaker, an overlay over them, a scene with the speaker in a window, or footage from elsewhere. A voice-over has no camera, so every shot is a scene or footage."
+        alert.informativeText = "To camera, a shot is the speaker, a full-frame drawing, a split beside the speaker, an overlay over them, a drawing with the speaker in a window, or footage from elsewhere. A voice-over has no camera, so every shot is full or footage."
         alert.addButton(withTitle: "To Camera")
         alert.addButton(withTitle: "Voice-Over")
         alert.addButton(withTitle: "Cancel")
@@ -2433,7 +2433,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func makeTreatmentFromReference(_ sender: Any?) {
         guard !doc.isCastMember, doc.sceneURL != nil, !doc.isPrompting, let window else { return }
         let panel = NSOpenPanel()
-        panel.message = "Choose the image, movie or markdown document, such as a Tug transcript, to make a treatment from. Its story is read; its pictures and sound never reach the scene, and a document's figures come over as diagrams."
+        panel.message = "Choose the image, video or markdown document, such as a Tug transcript, to make a treatment from. Its story is read; its pictures and sound never reach the movie, and a document's figures come over as diagrams."
         panel.allowedContentTypes = [.image, .movie] + [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
         panel.canChooseDirectories = false
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -2457,7 +2457,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 own = url
                 notice = said.isEmpty ? nil : .note(said)
             case .copy(let copy):
-                guard Asking.replace("Copy `\(copy.name)` beside this scene?", copy.differing) else { return }
+                guard Asking.replace("Copy `\(copy.name)` beside this movie?", copy.differing) else { return }
                 try copy.perform()
                 own = copy.destination
                 if !copy.left.isEmpty { notice = .done("`\(copy.name)` was copied without: " + copy.left.joined(separator: "; ") + ".", partial: true) }
@@ -2487,7 +2487,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             case .own(_, let said):
                 notice = said.isEmpty ? nil : .note(said)
             case .copy(let copy):
-                guard Asking.replace("Copy `\(copy.name)` beside this scene?", copy.differing) else { return }
+                guard Asking.replace("Copy `\(copy.name)` beside this movie?", copy.differing) else { return }
                 try copy.perform()
             }
             let pixels = NSImageRep(contentsOf: taking.file).map { Double($0.pixelsWide) }
@@ -2516,7 +2516,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 guard let own else { return tell(.refusal(why)) }
                 taken = own.file
             case .copy(let copy):
-                guard Asking.replace("Copy `\(copy.name)` beside this scene?", copy.differing) else { return }
+                guard Asking.replace("Copy `\(copy.name)` beside this movie?", copy.differing) else { return }
                 do { try copy.perform() } catch { return tell(.failure("\(error)")) }
                 taken = copy.destination
                 said = .done(Dropping.added(font: copy, to: LibraryPanel.Part.scene.title))
@@ -2634,7 +2634,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let library = Settings().library else {
             return Asking.say("No library folder is chosen.", "A template is saved into a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")
         }
-        guard let typed = Asking.name("Save as Template", detail: "The scene is copied into the library's templates, its cast members into the External Cast, and its style into the library's styles.",
+        guard let typed = Asking.name("Save as Template", detail: "The movie is copied into the library's templates, its cast members into the External Cast, and its style into the library's styles.",
                                       start: scene.deletingPathExtension().lastPathComponent, button: "Save") else { return }
         do {
             let copy = try library.saveTemplate(of: scene, named: typed.name, styles: Settings().stylesFolder)
@@ -2655,7 +2655,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // A selection that cannot be a cast member is refused before a name is asked for.
             _ = try CastMemberSaving(named: "member", of: selection.addresses, in: file, drawn: scene)
             let library = Settings().library
-            guard let typed = Asking.name("Save Selection as Cast Member", detail: "The selection becomes a cast member in `props` beside the scene, and one sprite of it takes its place.",
+            guard let typed = Asking.name("Save Selection as Cast Member", detail: "The selection becomes a cast member in `props` beside the movie, and one sprite of it takes its place.",
                                           start: "", button: "Save", option: ("Add to External Cast", library != nil)) else { return }
             let saving = try CastMemberSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
             if saving.replaces, !Asking.replace("Replace the cast member `\(saving.name)`?", [saving.file]) { return }
@@ -3008,7 +3008,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// The scene's name, for the names an export is offered under.
-    private var sceneName: String { doc.sceneURL?.deletingPathExtension().lastPathComponent ?? "Scene" }
+    private var sceneName: String { doc.sceneURL?.deletingPathExtension().lastPathComponent ?? "Movie" }
 
     /// The whole scene as a movie, in the format its panel says: ProRes 4444 with alpha until another is chosen,
     /// and after that the one the last export used.
@@ -3088,7 +3088,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = "Export"
-        panel.message = "The stills are written into this folder, one PNG each, named for the scene and the still."
+        panel.message = "The stills are written into this folder, one PNG each, named for the movie and the still."
         let choices = exportOptions(for: drawing)
         panel.accessoryView = choices
         panel.isAccessoryViewDisclosed = true
@@ -3199,7 +3199,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// a breakdown is drawn again from the file in hand without them, and any other scene is the drawing on screen.
     /// A breakdown with a broken shot is refused with that shot's reason (`SceneLoad.exportable`).
     private func exportDrawing() throws -> Drawing {
-        guard let drawing else { throw LoadFailure("there is no scene to export") }
+        guard let drawing else { throw LoadFailure("there is no movie to export") }
         guard drawing.breakdown != nil, let file = doc.scene?.file else { return try SceneLoad.exportable(drawing) }
         return try SceneLoad.exportable(SceneLoad.draw(file, with: doc.options, cards: false).get().drawing)
     }
@@ -3700,7 +3700,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func clearTranscript(_ sender: Any?) {
         guard !doc.isPrompting, !doc.transcript.turns.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "Clear the transcript of this scene?"
+        alert.messageText = "Clear the transcript of this movie?"
         alert.informativeText = "Its prompts, replies and pictures are removed, and the AI no longer remembers them. This cannot be undone."
         alert.addButton(withTitle: "Clear Transcript")
         alert.addButton(withTitle: "Cancel")
@@ -3811,7 +3811,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// holds it, the caret in it.
     private func startScript() {
         guard let scene = doc.sceneURL, let text = doc.scene?.file?.text else {
-            return tell(.refusal("Start Script needs the scene to read; fix what the bar says first."))
+            return tell(.refusal("Start Script needs the movie to read; fix what the bar says first."))
         }
         do {
             guard doc.changeScript(try ScriptEditing.start(scene: scene, sceneText: text)) else { return }

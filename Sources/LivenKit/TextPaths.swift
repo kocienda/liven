@@ -48,7 +48,7 @@ public enum FontEmbedding: Equatable, CaseIterable {
         case .restricted:
             return "its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission"
         case .previewAndPrint:
-            return "its file allows Preview & Print embedding at most, which is for a document opened read-only, and paths in a scene are there to be edited"
+            return "its file allows Preview & Print embedding at most, which is for a document opened read-only, and paths in a movie are there to be edited"
         case .bitmapOnly:
             return "its file allows only its bitmaps to be embedded, and none of its outline data"
         }
@@ -97,7 +97,7 @@ public struct TextPaths {
         guard address.steps.count == 2, case .key("shape") = address.steps[0], case .index(let n) = address.steps[1],
               let scene = drawing as? Scene, let actor = scene.actors.first(where: { $0.address == address }),
               let raw = file.value(at: address) as? [String: Any] else {
-            throw LivenError("Convert to Paths takes a `text` among the scene's own `[[shape]]` entries, and `\(address)` is not one")
+            throw LivenError("Convert to Paths takes a `text` among the movie's own `[[shape]]` entries, and `\(address)` is not one")
         }
         guard let word = actor.shape as? Word else {
             throw LivenError("`\(address)` is a `\(actor.kind)`: Convert to Paths takes a `text`")
@@ -194,7 +194,7 @@ public struct TextPaths {
         for font in word.fonts(h: h) {
             guard let why = embedding(font).refusal else { continue }
             let name = CTFontCopyPostScriptName(font) as String
-            throw LivenError("\(doing) is refused for the font \(CTFontCopyDisplayName(font) as String) (`\(name)`): \(why). The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene")
+            throw LivenError("\(doing) is refused for the font \(CTFontCopyDisplayName(font) as String) (`\(name)`): \(why). The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the movie")
         }
     }
 

@@ -67,8 +67,8 @@ final class StateCommandsTests: XCTestCase {
     }
 
     func testNewStateRefusesRestAndANameTaken() throws {
-        try refused(StateCommands.new("rest"), "`rest` is the scene as written")
-        try refused(StateCommands.new("Rest"), "`rest` is the scene as written")
+        try refused(StateCommands.new("rest"), "`rest` is the movie as written")
+        try refused(StateCommands.new("Rest"), "`rest` is the movie as written")
         try refused(StateCommands.new("focus"), "a state `focus` already")
         try refused(StateCommands.new(""), "needs a name")
         try refused(StateCommands.new("a.b"), "one word")

@@ -1,11 +1,14 @@
 import Foundation
 
 /// The one step that turns a file written in names Liven no longer writes into the same file in today's names. Its
-/// table, `renames`, is the only place an old key is spelled: every reader past the step knows the new name alone.
+/// tables, `renames` of keys and `values` of the words a key takes, are the only place an old name is spelled: every
+/// reader past the step knows the new name alone.
 ///
-/// The step is scoped by address. A key is renamed only in the tables its row names, so a param, a data row's field
-/// or a `with` value that happens to be spelled as an old key is left as it is. A table that writes an old key and
-/// its new name together is refused, with both named, since choosing one would hide a mistake.
+/// The step is scoped by address. A key or a value is renamed only in the tables its row names, so a param, a data
+/// row's field or a `with` value that happens to be spelled as an old name is left as it is. A value has one spelling
+/// in one place, since the reader refuses a key written twice, so only a key can be met in both its names: a table
+/// that writes an old key and its new name together is refused, with both named, since choosing one would hide a
+/// mistake.
 ///
 /// It has two forms that find the same keys through one finder. `values(_:)` renames in parsed values, TOML's or
 /// JSON's, and is what every read of the engine passes its values through; nothing is written. `apply(_:)` renames
@@ -38,9 +41,28 @@ public enum Upgrade {
         ]),
     ]
 
+    /// One word a key once took and the word it takes today, in the tables the row names.
+    struct ValueRename {
+        let key: String
+        let old: String
+        let new: String
+        let tables: [Pattern]
+
+        /// How a report names the value as it was and as it is: `kind = "scene"`.
+        func written(_ word: String) -> String { "\(key) = \"\(word)\"" }
+    }
+
+    /// Every value renamed: the whole-frame shot was a `scene` and is `full`, and the default choreography was
+    /// `scene` and is `movie`, the word a scene's file now goes by.
+    static let values: [ValueRename] = [
+        ValueRename(key: "kind", old: "scene", new: "full", tables: [[.key("shot"), .anyKey]]),
+        ValueRename(key: "choreography", old: "scene", new: "movie", tables: [[]]),
+    ]
+
     /// What the step renamed in one file.
     public struct Report: Equatable {
-        /// One key renamed: the table it was in, as `shape[3]` or `template.maya`, its old name and its new.
+        /// One name renamed: the table it was in, as `shape[3]` or `template.maya`, its old name and its new, a key
+        /// as `prop` and a value as `kind = "scene"`.
         public struct Renamed: Equatable {
             public let address: String
             public let old: String
@@ -59,14 +81,34 @@ public enum Upgrade {
         public init(renamed: [Renamed] = []) { self.renamed = renamed }
     }
 
-    /// An old key found: the table that holds it and the row of `renames` it is in.
+    /// An old name found: the table that holds it and the row of `renames` or `values` it is in.
     struct Found {
         let table: [SceneFile.Address.Step]
-        let rename: Rename
+        let change: Change
+
+        enum Change {
+            case key(Rename)
+            case value(ValueRename)
+        }
+
+        /// The name as it was and as it is, as a report says them.
+        var old: String {
+            switch change {
+            case .key(let r): return r.old
+            case .value(let v): return v.written(v.old)
+            }
+        }
+        var new: String {
+            switch change {
+            case .key(let r): return r.new
+            case .value(let v): return v.written(v.new)
+            }
+        }
     }
 
-    /// Every old key in `values`, in the order of `renames`, then of each row's tables, then of the file's keys
-    /// sorted and its lists as written. Throws where a table writes an old key and its new name together.
+    /// Every old name in `values`, keys in the order of `renames` and then values in the order of `values`, then of
+    /// each row's tables, then of the file's keys sorted and its lists as written. Throws where a table writes an old
+    /// key and its new name together.
     static func find(in values: [String: Any]) throws -> [Found] {
         var found: [Found] = []
         for rename in renames {
@@ -76,7 +118,15 @@ public enum Upgrade {
                     if table[rename.new] != nil {
                         throw LivenError("`\(SceneFile.Address(address))` writes both `\(rename.old)`, the old name, and `\(rename.new)`; keep `\(rename.new)`")
                     }
-                    found.append(Found(table: address, rename: rename))
+                    found.append(Found(table: address, change: .key(rename)))
+                }
+            }
+        }
+        for value in Self.values {
+            for pattern in value.tables {
+                try walk(values, pattern[...], at: []) { table, address in
+                    guard table[value.key] as? String == value.old else { return }
+                    found.append(Found(table: address, change: .value(value)))
                 }
             }
         }
@@ -104,7 +154,7 @@ public enum Upgrade {
     }
 
     private static func report(_ found: [Found]) -> Report {
-        Report(renamed: found.map { Report.Renamed(address: SceneFile.Address($0.table).description, old: $0.rename.old, new: $0.rename.new) })
+        Report(renamed: found.map { Report.Renamed(address: SceneFile.Address($0.table).description, old: $0.old, new: $0.new) })
     }
 
     /// What `values(_:)` would rename, and nothing changed. Throws on a table that mixes an old key and its new name.
@@ -117,25 +167,28 @@ public enum Upgrade {
     public static func values(_ values: [String: Any]) throws -> [String: Any] {
         let found = try find(in: values)
         var out: Any = values
-        for f in found { out = renamed(out, f.table[...], f.rename) }
+        for f in found { out = renamed(out, f.table[...], f.change) }
         return out as? [String: Any] ?? values
     }
 
-    /// `value` with the old key of the table at `address` under its new name.
-    private static func renamed(_ value: Any, _ address: ArraySlice<SceneFile.Address.Step>, _ rename: Rename) -> Any {
+    /// `value` with the old name in the table at `address` changed to its new one.
+    private static func renamed(_ value: Any, _ address: ArraySlice<SceneFile.Address.Step>, _ change: Found.Change) -> Any {
         guard let step = address.first else {
             guard var table = value as? [String: Any] else { return value }
-            table[rename.new] = table.removeValue(forKey: rename.old)
+            switch change {
+            case .key(let rename): table[rename.new] = table.removeValue(forKey: rename.old)
+            case .value(let v): table[v.key] = v.new
+            }
             return table
         }
         switch step {
         case .key(let k):
             guard var table = value as? [String: Any], let next = table[k] else { return value }
-            table[k] = renamed(next, address.dropFirst(), rename)
+            table[k] = renamed(next, address.dropFirst(), change)
             return table
         case .index(let i):
             guard var list = value as? [Any], list.indices.contains(i) else { return value }
-            list[i] = renamed(list[i], address.dropFirst(), rename)
+            list[i] = renamed(list[i], address.dropFirst(), change)
             return list
         }
     }
@@ -145,23 +198,30 @@ public enum Upgrade {
         try values(file.values)
     }
 
-    /// Renames every old key of `file` in place, only the keys' characters changing, and says what it renamed. A
-    /// file with no old key is untouched. Throws on a table that mixes an old key and its new name, and where the
-    /// file writes an old key in a way a rename cannot reach; `file` is then left as it was.
+    /// Renames every old key and value of `file` in place, only their characters changing, and says what it
+    /// renamed. A file with no old name is untouched. Throws on a table that mixes an old key and its new name, and
+    /// where the file writes an old key in a way a rename cannot reach; `file` is then left as it was.
     public static func apply(_ file: inout SceneFile) throws -> Report {
         let found = try find(in: file.values)
         if found.isEmpty { return Report() }
         let before = file
         do {
             for f in found {
-                let address = SceneFile.Address(f.table + [.key(f.rename.old)])
+                let rename: Rename
+                switch f.change {
+                case .key(let r): rename = r
+                case .value(let v):
+                    try file.set(v.new, at: SceneFile.Address(f.table + [.key(v.key)]))
+                    continue
+                }
+                let address = SceneFile.Address(f.table + [.key(rename.old)])
                 // A path of keys alone may be written as a header or a dotted key, which a rename everywhere
                 // reaches; one through an element is a key line or an inline table's entry.
                 let keysAlone = f.table.allSatisfy { if case .key = $0 { return true } else { return false } }
                 if keysAlone {
-                    try file.renameEverywhere(at: address, to: f.rename.new)
+                    try file.renameEverywhere(at: address, to: rename.new)
                 } else {
-                    try file.rename(at: address, to: f.rename.new)
+                    try file.rename(at: address, to: rename.new)
                 }
             }
         } catch {

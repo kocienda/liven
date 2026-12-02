@@ -47,7 +47,7 @@ public enum TimelineShots {
     public static func drop(_ shot: String, at time: Double, lane: NarrationLane?, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = held(shot, in: file) { return .failure(refusal) }
         guard let lane else {
-            return .failure(Placing.Refusal(message: "A shot starts on a word of the Sound channel, and this scene has no words yet"))
+            return .failure(Placing.Refusal(message: "A shot starts on a word of the Sound channel, and this movie has no words yet"))
         }
         guard let word = lane.word(at: time) else {
             return .failure(Placing.Refusal(message: "Drop a shot's marker on a word of the Sound channel"))

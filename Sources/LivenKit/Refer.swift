@@ -59,7 +59,7 @@ public struct Referral {
         }
         if !blocks.isEmpty { gave.append("bingo") }
         let names = direct.map(\.written).joined(separator: ", ")
-        return "refers to: \(names)" + (gave.isEmpty ? " (gives nothing the scene does not write)" : " (gives \(gave.joined(separator: ", ")))")
+        return "refers to: \(names)" + (gave.isEmpty ? " (gives nothing the movie does not write)" : " (gives \(gave.joined(separator: ", ")))")
     }
 }
 
@@ -87,7 +87,7 @@ enum Refer {
     /// What a pile reads of what a referred file gives: its frame and its look.
     static let pileReads: Set<String> = ["size", "fps", "style", "cells"]
 
-    static let shape = "`refer` is a scene file's path, or a list of them, each read from the scene's folder"
+    static let shape = "`refer` is a movie file's path, or a list of them, each read from the movie's folder"
 
     /// A file read and resolved: everything it holds with what it refers to laid under, where each given value came
     /// from, and what it passes on.
@@ -133,9 +133,9 @@ enum Refer {
                 throw LivenError("\(where_(owner))`refer` names `\(s)`: no such file (looked for \(u.path))")
             }
             guard SceneFiles.isScene(u) else {
-                throw LivenError("\(where_(owner))`refer` names `\(s)`, which is not a scene file (a scene is .\(SceneFiles.extensions.joined(separator: ", .")))")
+                throw LivenError("\(where_(owner))`refer` names `\(s)`, which is not a movie file (a movie is .\(SceneFiles.extensions.joined(separator: ", .")))")
             }
-            if CastMemberFile.isCastMember(u) { throw LivenError("\(where_(owner))`refer` names `\(s)`, a cast member, not a scene") }
+            if CastMemberFile.isCastMember(u) { throw LivenError("\(where_(owner))`refer` names `\(s)`, a cast member, not a movie") }
             let text: String
             var own: [String: Any]
             do {

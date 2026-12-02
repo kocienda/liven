@@ -108,9 +108,9 @@ final class FontCompletionTests: XCTestCase {
         let fonts = FontCompletion(scene: scene, library: library)
         let lines = FontMentions.definitions(in: "the title in &SFMono-Bold & the rest in &SFMono-Regular, never &Nope; again &SFMono-Bold and &Helvetica-Bold", fonts: fonts)
         XCTAssertEqual(lines, [
-            "`&SFMono-Bold` is the face SF Mono Bold, of the family SF Mono, found beside the scene, in `fonts/SF-Mono-Bold.otf`. Write it on a text shape as `font = \"SFMono-Bold\"`.",
-            "`&SFMono-Regular` is the face SF Mono Regular, of the family SF Mono, found in Shared, in the library's `fonts/SF-Mono-Regular.otf`, where the scene finds it too; take the font beside the scene for the scene to carry it. Write it on a text shape as `font = \"SFMono-Regular\"`.",
-            "`&Helvetica-Bold` is the face Helvetica Bold, of the family Helvetica, found on this Mac, so the scene draws in it only on a Mac that has it. Write it on a text shape as `font = \"Helvetica-Bold\"`.",
+            "`&SFMono-Bold` is the face SF Mono Bold, of the family SF Mono, found beside the movie, in `fonts/SF-Mono-Bold.otf`. Write it on a text shape as `font = \"SFMono-Bold\"`.",
+            "`&SFMono-Regular` is the face SF Mono Regular, of the family SF Mono, found in Shared, in the library's `fonts/SF-Mono-Regular.otf`, where the movie finds it too; take the font beside the movie for the movie to carry it. Write it on a text shape as `font = \"SFMono-Regular\"`.",
+            "`&Helvetica-Bold` is the face Helvetica Bold, of the family Helvetica, found on this Mac, so the movie draws in it only on a Mac that has it. Write it on a text shape as `font = \"Helvetica-Bold\"`.",
         ])
         XCTAssertEqual(FontMentions.definitions(in: "Simon & Sons", fonts: fonts), [])
 

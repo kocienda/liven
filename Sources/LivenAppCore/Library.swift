@@ -267,14 +267,14 @@ public extension Library {
         if let name = Cast.builtInName(of: castMember) {
             let own = propsFolder(of: scene).appendingPathComponent(castMember.lastPathComponent)
             guard FileManager.default.fileExists(atPath: own.path) else { return .builtIn(name) }
-            return .own(castMember: own, notice: "The scene has its own `\(name)`, which is the one used in place of the built-in one.")
+            return .own(castMember: own, notice: "The movie has its own `\(name)`, which is the one used in place of the built-in one.")
         }
         let read = try CastMemberFile(contentsOf: castMember)
         let own = propsFolder(of: scene).appendingPathComponent(castMember.lastPathComponent)
         if own.standardizedFileURL == castMember.standardizedFileURL { return .own(castMember: own, notice: "") }
         if FileManager.default.fileExists(atPath: own.path) {
             let same = FileManager.default.contentsEqual(atPath: castMember.path, andPath: own.path)
-            return .own(castMember: own, notice: same ? "" : "The scene has its own `\(read.name)`, which is the one used. Update from Shared replaces it.")
+            return .own(castMember: own, notice: same ? "" : "The movie has its own `\(read.name)`, which is the one used. Update from Shared replaces it.")
         }
         return .copy(try CastMemberCopy(of: castMember, into: propsFolder(of: scene)))
     }

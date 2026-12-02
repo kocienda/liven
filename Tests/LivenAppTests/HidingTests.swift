@@ -157,8 +157,8 @@ final class HidingTests: XCTestCase {
         XCTAssertEqual(Hiding.exportNote(hidden: [1]), "1 hidden thing is left out.")
         XCTAssertEqual(Hiding.exportNote(hidden: [2]), "2 hidden things are left out.")
         XCTAssertNil(Hiding.exportNote(hidden: [0, 0]))
-        XCTAssertEqual(Hiding.exportNote(hidden: [0, 2, 1]), "3 hidden things are left out, in 2 scenes.")
-        XCTAssertEqual(Hiding.exportNote(hidden: [1, 0]), "1 hidden thing is left out, in 1 scene.")
+        XCTAssertEqual(Hiding.exportNote(hidden: [0, 2, 1]), "3 hidden things are left out, in 2 movies.")
+        XCTAssertEqual(Hiding.exportNote(hidden: [1, 0]), "1 hidden thing is left out, in 1 movie.")
     }
 
     func testAFolderExportCountsEachScenesHiddenThings() throws {
@@ -171,6 +171,6 @@ final class HidingTests: XCTestCase {
         let export = try FolderExport(folder: folder, out: folder.appendingPathComponent("out"), what: .frames)
         XCTAssertEqual(export.jobs.map(\.scene.lastPathComponent), ["a.toml", "b.toml"])
         XCTAssertEqual(export.jobs.map(\.hidden), [2, 0])
-        XCTAssertEqual(Hiding.exportNote(hidden: export.jobs.map(\.hidden)), "2 hidden things are left out, in 1 scene.")
+        XCTAssertEqual(Hiding.exportNote(hidden: export.jobs.map(\.hidden)), "2 hidden things are left out, in 1 movie.")
     }
 }

@@ -39,10 +39,10 @@ final class DataAppTests: XCTestCase {
         let given = GivenData(files: ["spots": scratch.appendingPathComponent("other.json")])
         let rows = DataListing.rows(of: try loadDrawing(scene: scene, data: given))
         XCTAssertEqual(rows.map(\.name), ["none", "scores", "spots", "team"])
-        XCTAssertEqual(rows.map(\.detail), ["0 items · in the scene", "5 numbers · s.data.json", "2 points · handed in", "4 rows · team.csv"])
+        XCTAssertEqual(rows.map(\.detail), ["0 items · in the movie", "5 numbers · s.data.json", "2 points · handed in", "4 rows · team.csv"])
         // A scene with no data lists none.
         XCTAssertEqual(DataListing.rows(of: try loadDrawing(scene: examples.appendingPathComponent("hello.toml"))), [])
-        XCTAssertEqual(DataListing.rows(of: try loadDrawing(scene: examples.appendingPathComponent("chart.liven"))), [DataListing.Row(name: "team", detail: "5 rows · in the scene")])
+        XCTAssertEqual(DataListing.rows(of: try loadDrawing(scene: examples.appendingPathComponent("chart.liven"))), [DataListing.Row(name: "team", detail: "5 rows · in the movie")])
     }
 
     func testTheDataAndTheWordsBesideTheSceneAreWatchedWhetherOrNotTheyAreThere() {

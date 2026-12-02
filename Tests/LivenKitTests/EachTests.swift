@@ -20,7 +20,7 @@ final class EachTests: XCTestCase {
 
     /// `text` drawn as a scene of its own.
     func scene(_ text: String) throws -> Scene {
-        guard let s = try loadDrawing(text: text, at: url) as? Scene else { throw LivenError("not a scene") }
+        guard let s = try loadDrawing(text: text, at: url) as? Scene else { throw LivenError("not a movie") }
         return s
     }
 
@@ -31,7 +31,7 @@ final class EachTests: XCTestCase {
         }
         let at = scratch.appendingPathComponent("\(name).liven")
         try Data(text.utf8).write(to: at)
-        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a scene") }
+        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a movie") }
         return (s, at)
     }
 
@@ -180,7 +180,7 @@ final class EachTests: XCTestCase {
         let infinite = refusal { try scene(disc("tilt = \"= 1 / 0\"")) }
         XCTAssertTrue(infinite.contains("a finite value"), infinite)
         let dollar = refusal { try scene(disc("tilt = \"= $spin\"")) }
-        XCTAssertTrue(dollar.contains("in a scene write the name bare"), dollar)
+        XCTAssertTrue(dollar.contains("in a movie write the name bare"), dollar)
         let block = refusal { try scene(head + "bingo = 3\n") }
         XCTAssertTrue(block.contains("`bingo` is text"), block)
     }
@@ -600,7 +600,7 @@ final class EachTests: XCTestCase {
         has("each = \"team\" names a list")
         has("`$item`")
         for f in ["count(list)", "item(list, k)", "total(list)", "most(list)", "least(list)", "column(rows, 'field')"] { has(f) }
-        has("lists        the scene's data")
+        has("lists        the movie's data")
         has("<id>-1 to <id>-n")
         has("let r = 300")
         has("fn odd(k)")

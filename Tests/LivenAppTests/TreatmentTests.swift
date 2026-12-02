@@ -57,7 +57,7 @@ final class TreatmentTests: XCTestCase {
     /// quote them, and the reference's sound never in the scene.
     func testThePromptForASpokenMovie() {
         let told = Treatment.prompt(reference: "ad.mov", reading: Self.movie, heard: Self.heard, scene: scene)
-        XCTAssertTrue(told.contains("The reference is `ad.mov`, a movie 8s long, read as 3 shots"))
+        XCTAssertTrue(told.contains("The reference is `ad.mov`, a video 8s long, read as 3 shots"))
         XCTAssertTrue(told.contains("- Shot 1, 0 s to 2 s, `shot-1.png`; spoken: \u{201C}Meet Pip.\u{201D}."))
         XCTAssertTrue(told.contains("- Shot 2, 2 s to 5 s, `shot-2.png`; no words spoken."))
         XCTAssertTrue(told.contains("- Shot 3, 5 s to 8 s, `shot-3.png`; spoken: \u{201C}He delivers.\u{201D}."))
@@ -70,16 +70,16 @@ final class TreatmentTests: XCTestCase {
         XCTAssertTrue(told.contains("as heard and never paraphrased"))
         for part in ["Internal Cast", "External Cast", "Built-In Cast"] { XCTAssertTrue(told.contains(part), part) }
         // The file, and the stop.
-        XCTAssertTrue(told.contains("Write the treatment to `ad.treatment.md` beside the scene"))
-        XCTAssertTrue(told.contains("Draw nothing yet, and change nothing in the scene or beside it but that file: write the treatment and stop."))
+        XCTAssertTrue(told.contains("Write the treatment to `ad.treatment.md` beside the movie"))
+        XCTAssertTrue(told.contains("Draw nothing yet, and change nothing in the movie or beside it but that file: write the treatment and stop."))
         // What a confirmed treatment becomes.
         XCTAssertTrue(told.contains("When I confirm the treatment"))
         XCTAssertTrue(told.contains("in `props/`, one at a time"))
-        XCTAssertTrue(told.contains("as the scene's script, `ad.script.md` beside the scene, and name it in the scene's `[narration]` as `script`, with `rate = 143`"))
+        XCTAssertTrue(told.contains("as the movie's script, `ad.script.md` beside the movie, and name it in the movie's `[narration]` as `script`, with `rate = 143`"))
         XCTAssertTrue(told.contains("the rate the reference is spoken at. " + ClaudeCode.annotatingScript))
         XCTAssertTrue(told.contains("Liven makes the words file from them"))
         XCTAssertTrue(told.contains("never write the words file"))
-        XCTAssertTrue(told.contains("Never copy the reference's sound beside the scene and never name it as the scene's `audio`"))
+        XCTAssertTrue(told.contains("Never copy the reference's sound beside the movie and never name it as the movie's `audio`"))
         XCTAssertTrue(told.contains("markers in `[beats]` that quote the narration's words, never a word's time typed in"))
         XCTAssertTrue(told.contains("never from the reference's pictures"))
     }
@@ -150,7 +150,7 @@ final class TreatmentTests: XCTestCase {
             return Narration(source: "", duration: 0, locale: "en-US", words: [])
         }
         XCTAssertEqual(prepared.references.map(\.name), ["shot-1.png"])
-        XCTAssertTrue(prepared.prompt.contains("The reference is `quiet.mp4`, a movie"))
+        XCTAssertTrue(prepared.prompt.contains("The reference is `quiet.mp4`, a video"))
         XCTAssertTrue(prepared.prompt.contains("Quiet.mp4 has no sound, so it has no spoken words."))
         XCTAssertTrue(prepared.prompt.contains("write the treatment and stop"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: Treatment.file(for: scene).path), "Liven writes no treatment itself")
@@ -190,14 +190,14 @@ final class TreatmentTests: XCTestCase {
     /// Both connections are told what a treatment is in the same words, but for how each writes its files.
     func testBothConnectionsAreToldOfATreatment() {
         let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
-        XCTAssertTrue(code.contains(ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the scene's script")))
+        XCTAssertTrue(code.contains(ClaudeCode.treating(treatment: "write that file and nothing else", script: "write the movie's script")))
         let api = AnthropicAPI.system(reference: "# Liven").compactMap { $0["text"] as? String }.joined(separator: "\n")
-        XCTAssertTrue(api.contains(ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the scene's script")))
+        XCTAssertTrue(api.contains(ClaudeCode.treating(treatment: "call write_treatment with the whole treatment", script: "call write_script with the movie's script")))
         let said = ClaudeCode.treating(treatment: "T", script: "S")
         XCTAssertTrue(said.contains("never how anything looks"))
         XCTAssertTrue(said.contains("Asked for a treatment, T and stop"))
         XCTAssertTrue(said.contains("Liven makes the words file from them"))
-        XCTAssertTrue(said.contains("never copied beside the scene or named as its `audio`"))
+        XCTAssertTrue(said.contains("never copied beside the movie or named as its `audio`"))
         XCTAssertTrue(said.contains("so name the script before any marker quotes it. " + ClaudeCode.annotatingScript))
         let tool = try? XCTUnwrap(AnthropicAPI.tools.first { $0["name"] as? String == "write_script" })
         XCTAssertTrue((tool?["description"] as? String)?.hasSuffix(ClaudeCode.annotatingScript) == true)
@@ -225,12 +225,12 @@ final class TreatmentTests: XCTestCase {
         var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
         let treatment = tools.run("write_treatment", ["text": "# Pip delivers\n"])
         XCTAssertFalse(treatment.isError, treatment.answer)
-        XCTAssertEqual(treatment.answer, "Saved `ad.treatment.md` beside the scene.")
+        XCTAssertEqual(treatment.answer, "Saved `ad.treatment.md` beside the movie.")
         XCTAssertEqual(try String(contentsOf: Treatment.file(for: scene), encoding: .utf8), "# Pip delivers\n")
 
         let wordsFile = FolderExport.wordsFile(for: scene)
         let script = tools.run("write_script", ["text": "Meet Pip. He delivers.\n"])
-        XCTAssertEqual(script.answer, "Saved `ad.script.md` beside the scene.", "no words until the scene names the script")
+        XCTAssertEqual(script.answer, "Saved `ad.script.md` beside the movie.", "no words until the movie names the script")
         XCTAssertFalse(FileManager.default.fileExists(atPath: wordsFile.path))
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), "size = [400, 300]\nend = 2\n")
 
