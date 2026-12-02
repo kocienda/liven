@@ -223,6 +223,7 @@ final class StoryboardPane: NSView {
         guard names != selected else { return }
         selected = names
         for view in visible { view.selected = view.board.map { names.contains($0.name) } ?? false }
+        release()
         guard !isHidden, let first = names.first, let i = boards.firstIndex(where: { $0.name == first }) else { return }
         collection.scrollToItems(at: [IndexPath(item: i, section: 0)], scrollPosition: .nearestHorizontalEdge)
     }
@@ -272,12 +273,31 @@ final class StoryboardPane: NSView {
         for view in visible where view.board?.name == name { view.played = frame }
     }
 
-    /// The wait before the board that played shows its board frame again, started afresh.
+    /// The wait before the board that played shows its board frame again, started afresh; none while that board is
+    /// selected or under the pointer, which keeps the frame it played until it is neither.
     private func hold() {
         holding?.invalidate()
-        let timer = Timer(timeInterval: StoryboardPlay.hold, repeats: false) { [weak self] _ in self?.letGo() }
+        holding = nil
+        guard let name = played?.name, !kept(name) else { return }
+        let timer = Timer(timeInterval: StoryboardPlay.hold, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.holding = nil
+            if let name = self.played?.name, !self.kept(name) { self.letGo() }
+        }
         RunLoop.main.add(timer, forMode: .common)
         holding = timer
+    }
+
+    /// Whether the board `name` keeps the frame it played: it is selected, or the pointer is over it.
+    private func kept(_ name: String) -> Bool { selected.contains(name) || hovered == name }
+
+    /// The board the pointer is over.
+    private var hovered: String?
+
+    /// A board that played and is no longer kept starts its wait, unless a play or a seek still holds it.
+    private func release() {
+        guard !playing, seeking == nil, holding == nil, played != nil else { return }
+        hold()
     }
 
     /// The board that played shows its board frame again.
@@ -289,9 +309,24 @@ final class StoryboardPane: NSView {
         for view in visible where view.board?.name == name { view.played = nil }
     }
 
-    /// The pointer moved on a board or pressed it: a board holding the frame it played waits the whole hold again.
+    /// The pointer moved on a board or pressed it: a board holding the frame it played keeps it while it is there.
     private func touched(_ name: String) {
-        if !playing, holding != nil, played?.name == name { hold() }
+        if hovered != name {
+            let left = hovered
+            hovered = name
+            if left != nil { release() }
+        }
+        if played?.name == name {
+            holding?.invalidate()
+            holding = nil
+        }
+    }
+
+    /// The pointer left the board `name`: one that played starts its wait, unless it is selected.
+    private func left(_ name: String) {
+        guard hovered == name else { return }
+        hovered = nil
+        release()
     }
 
     /// A board's track pressed or dragged to the shot's own time `own`: the playhead put on the frame showing there,
@@ -499,6 +534,7 @@ extension StoryboardPane: NSCollectionViewDataSource, NSCollectionViewDelegateFl
         view.fps = drawing?.env.fps ?? 30
         view.onSetBoard = { [weak self] name, own in self?.setBoard(name, own: own) }
         view.onTouch = { [weak self] name in self?.touched(name) }
+        view.onLeave = { [weak self] name in self?.left(name) }
         view.onClick = { [weak self] name, count in
             guard let self else { return }
             self.window?.makeFirstResponder(self)
@@ -602,6 +638,8 @@ final class BoardView: NSView {
     /// Its play button pressed, where it has anything to play; the pointer moved on it or a press on it.
     var onPlay: (String) -> Void = { _ in }
     var onTouch: (String) -> Void = { _ in }
+    /// The pointer left the board.
+    var onLeave: (String) -> Void = { _ in }
     /// Whether its pin is chosen, which Delete takes out: drawn ringed in the selection's color.
     var pinChosen = false {
         didSet { if pinChosen != oldValue { needsDisplay = true } }
@@ -828,6 +866,7 @@ final class BoardView: NSView {
 
     override func mouseExited(with event: NSEvent) {
         cut = nil
+        if let board { onLeave(board.name) }
         if let board, toolTip != board.broken { toolTip = board.broken }
         if scrub != nil { onScrub(self, nil) }
     }
