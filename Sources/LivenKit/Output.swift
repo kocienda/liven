@@ -211,24 +211,52 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
     // The sound's frames appended so far. Sound is fed up to a time only while its input will take it, so neither
     // input waits on the other: the writer says when it wants more of each.
     var fed = 0
-    // A writer that has failed is never ready again, so every wait below asks first whether it is still writing.
-    func writing() throws {
-        guard writer.status == .writing else {
-            throw LivenError("cannot write \(url.path): the writer stopped (\(writer.error?.localizedDescription ?? "status \(writer.status.rawValue)"))")
-        }
-    }
+    // Whether the sound's input still takes samples. It is closed the moment its last sample is appended, never left
+    // open until the picture ends: the writer lays the two tracks together in time, the AAC encoder holds its last
+    // packets until its input is closed, and so a sound fed whole but left open is one the writer waits on for good,
+    // and the picture's input with it.
+    var soundOpen = audio != nil
+    // When the writer last took something, picture or sound. A wait that sees nothing taken for `MovieWriting.stall`
+    // seconds gives up with what it was waiting on, rather than waiting for good.
+    var took = Date()
     func feed(until t: Double) throws {
-        guard let sound, let audio else { return }
+        guard let sound, let audio, soundOpen else { return }
         while fed < sound.frames, Double(fed) / Double(MovieSound.rate) < t, audio.isReadyForMoreMediaData {
             let n = min(MovieSound.rate / 10, sound.frames - fed)
             guard audio.append(try sound.sampleBuffer(from: fed, count: n)) else {
                 throw LivenError("cannot write the sound of \(url.path): \(writer.error?.localizedDescription ?? "unknown")")
             }
             fed += n
+            took = Date()
         }
+        if fed >= sound.frames {
+            audio.markAsFinished()
+            soundOpen = false
+        }
+    }
+    // One turn of a wait on the writer: refused once it has stopped writing, since a writer that has failed is never
+    // ready again, and once it has taken nothing for `MovieWriting.stall` seconds.
+    func wait(on what: String, frame n: Int) throws {
+        guard writer.status == .writing else {
+            throw LivenError("cannot write \(url.path): the writer stopped (\(writer.error?.localizedDescription ?? "status \(writer.status.rawValue)"))")
+        }
+        guard Date().timeIntervalSince(took) < MovieWriting.stall else {
+            let heard = sound.map { ", \(fed) of its \($0.frames) sound frames fed" } ?? ""
+            throw LivenError("cannot write \(url.path): the writer took nothing for \(Int(MovieWriting.stall)) seconds while waiting on \(what), at frame \(n) of \(count)\(heard)")
+        }
+        Thread.sleep(forTimeInterval: 0.005)
     }
     guard writer.startWriting() else { throw LivenError("cannot write \(url.path): \(writer.error?.localizedDescription ?? "unknown")") }
     writer.startSession(atSourceTime: .zero)
+    // A movie that does not finish leaves nothing behind: whatever throws from here on cancels the writer, unless it is
+    // already finishing, and removes the file it began.
+    var finishing = false, finished = false
+    defer {
+        if !finished {
+            if !finishing, writer.status == .writing { writer.cancelWriting() }
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let under = format.hasAlpha ? nil : rgb(ground)
     for n in 0..<count {
@@ -253,15 +281,17 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
             }
             if alpha != 1 { ctx.setAlpha(alpha) }
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            // The time a frame takes to draw is the drawing's, never the writer's.
+            took = Date()
             try feed(until: timebase.seconds(ofFrame: n + 1))
             while !input.isReadyForMoreMediaData {
-                try writing()
                 try feed(until: .infinity)
-                Thread.sleep(forTimeInterval: 0.005)
+                try wait(on: "the picture", frame: n)
             }
             guard adaptor.append(buffer, withPresentationTime: timebase.time(ofFrame: n)) else {
                 throw LivenError("cannot write frame \(n): \(writer.error?.localizedDescription ?? "unknown")")
             }
+            took = Date()
         }
         if let progress, !progress(n + 1, count) {
             writer.cancelWriting()
@@ -270,17 +300,27 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
         }
     }
     input.markAsFinished()
-    if let sound, let audio {
-        while fed < sound.frames {
-            try writing()
-            try feed(until: .infinity)
-            if fed < sound.frames { Thread.sleep(forTimeInterval: 0.005) }
-        }
-        audio.markAsFinished()
+    // A sound longer than the picture is fed to its end, which closes its input.
+    while soundOpen {
+        try feed(until: .infinity)
+        if soundOpen { try wait(on: "the sound", frame: count) }
     }
     writer.endSession(atSourceTime: timebase.time(ofFrame: count))
     let done = DispatchSemaphore(value: 0)
+    finishing = true
     writer.finishWriting { done.signal() }
-    done.wait()
+    guard done.wait(timeout: .now() + MovieWriting.finish) == .success else {
+        throw LivenError("cannot finish \(url.path): the writer did not finish within \(Int(MovieWriting.finish)) seconds")
+    }
     guard writer.status == .completed else { throw LivenError("cannot finish \(url.path): \(writer.error?.localizedDescription ?? "unknown")") }
+    finished = true
+}
+
+/// How long `writeMovie` waits on the writer before giving up with a reason: no wait on AVFoundation is unbounded, so a
+/// writer that wedges fails the export, and the test that wrote it, instead of holding the process forever.
+enum MovieWriting {
+    /// The longest the writer may take no picture and no sound while a frame or the sound waits on it.
+    static let stall: TimeInterval = 60
+    /// The longest the writer may take to finish once every frame and sample is in.
+    static let finish: TimeInterval = 300
 }

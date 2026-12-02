@@ -2,7 +2,7 @@
 
 OK. Let's step back and take stock on where we are with the Liven app, its tools, some of the straggling/missing/obsolete features, and what we're going to tackle and when. Here are my notes:
 
-- We need a new *Storyboard* feature that allows me to look at a script and its breakdown in graphical form.
+- We need a new *Storyboard* feature that allows me to look at a script and its breakdown in graphical form. We can use liven to draw the boards! 
 
 
 - We need a different/better name for *Assistant* in the left sidebar. Make a suggestion. Something like: Composer, Messages, Transcript?
