@@ -86,6 +86,8 @@ A caret in text that is not spoken stands for the next spoken word. A playhead i
 
 **[B16] There is no shot note in the script.** A form of comment that asks for a shot, the first answer's idea, is dropped: with [B06] there is one way to make a shot. A comment such as `<!-- shot wallaby: … -->` is an ordinary comment, shown as not spoken, and read by nothing.
 
+**Reversed 2026-12-02** by [B15] of `briefs/liven-script-shots-brief.md`: Liven now reads a shot comment as a pending shot, since the script is edited here.
+
 **[B17] A scene with no script is offered one.** The Script on a scene whose `[narration]` names no script offers to start `<scene>.script.md` beside it and name it there, which is where the treatment flow already writes a script. Any scene with a script may show it; the heads are a breakdown's.
 
 **[B18] It is documented.** `docs/liven.md`, "The app", says how the Script is used and that the loop of a breakdown is now in one window; `CLAUDE.md` gains its entries.
