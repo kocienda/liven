@@ -73,6 +73,9 @@ final class StoryboardPane: NSView {
     var onSeek: (Int) -> Void = { _ in }
     /// The board whose track is held, which shows the playhead's frames as a playing board does.
     private var seeking: String?
+    /// The board whose seek was let go before the window had drawn the frame it sought, as Back to Start's press is:
+    /// it takes that frame when it comes in, then holds it as a seek's end does.
+    private var settling: String?
     /// Whether the window is playing; the board that played last with the frame it shows, held there once the play
     /// stops until the hold runs out.
     private var playing = false
@@ -242,7 +245,7 @@ final class StoryboardPane: NSView {
         let moved = shot != current || (shot != nil && time != playhead)
         playhead = time
         current = shot
-        if playing || seeking != nil { takePlayed() }
+        if playing || seeking != nil { takePlayed() } else if settling != nil { takeSought() }
         guard moved, !isHidden else { return }
         for view in visible {
             view.show(playhead: time, current: view.board.map { $0.model.number - 1 } == shot)
@@ -259,13 +262,14 @@ final class StoryboardPane: NSView {
         playing = now
         holding?.invalidate()
         holding = nil
+        if now { settling = nil }
         if now { takePlayed() } else if played != nil { hold() }
         for view in visible { view.playing = now && view.board.map { $0.model.number - 1 } == current }
     }
 
     /// A frame the window has drawn: while playing, the playhead's may just have come in.
     func frameDrawn() {
-        if playing || seeking != nil { takePlayed() }
+        if playing || seeking != nil { takePlayed() } else if settling != nil { takeSought() }
     }
 
     /// The playhead's frame shown on the board it is in, where that board has anything to play and the window holds
@@ -346,6 +350,7 @@ final class StoryboardPane: NSView {
         let board = boards[k].model
         guard let f = StoryboardScrubber.frame(atX: own, of: board, length: board.length, fps: drawing.env.fps, frames: frames[k]) else { return }
         seeking = name
+        settling = nil
         onSeek(f)
         // The seek stops a play, whose end starts the hold: the board holds nothing until the track is let go.
         holding?.invalidate()
@@ -366,7 +371,27 @@ final class StoryboardPane: NSView {
     private func endSeek(_ name: String) {
         guard seeking == name else { return }
         seeking = nil
+        // A frame not yet drawn is taken when it comes in, and the hold waits for it.
+        if played?.name != name || played?.frame.time != playhead {
+            settling = name
+            return
+        }
         if !playing, played?.name == name { hold() }
+    }
+
+    /// A frame has come in or the playhead moved while a seek's end waits on its frame: the board takes the
+    /// playhead's frame once the window holds it, and then holds it.
+    private func takeSought() {
+        guard let name = settling else { return }
+        takePlayed()
+        // The playhead left the shot, or its board has nothing to play: there is nothing to wait for.
+        guard let k = current, boards.indices.contains(k), boards[k].name == name, boards[k].playable else {
+            settling = nil
+            return
+        }
+        guard played?.name == name, played?.frame.time == playhead else { return }
+        settling = nil
+        if !playing { hold() }
     }
 
     private var row: CastGrid.Row {
