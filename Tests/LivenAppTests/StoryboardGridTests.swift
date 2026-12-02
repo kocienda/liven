@@ -214,12 +214,13 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertGreaterThan(StoryboardScrubber.notchTop, StoryboardScrubber.trackMid + StoryboardScrubber.track / 2, "the notch under the track")
         XCTAssertLessThanOrEqual(StoryboardScrubber.notchTop + StoryboardScrubber.notch, StoryboardScrubber.row)
         XCTAssertLessThan(StoryboardScrubber.notch, StoryboardScrubber.track, "a short notch")
-        // The track has the bar's row to itself, the board's whole width after the play button; the times and the
-        // button stand in the row under it.
+        // The track has the bar's row to itself, the board's whole width after Back to Start and Play; the times and
+        // the button stand in the row under it.
         for width in stride(from: StoryboardGrid.range.lowerBound, through: StoryboardGrid.range.upperBound, by: 10) {
             XCTAssertEqual(StoryboardScrubber.trackLength(board: width), StoryboardGrid.barWidth(board: width), "the track is the whole bar at \(width)")
-            XCTAssertGreaterThan(StoryboardScrubber.trackLength(board: width), 100, "a long track on every board, \(width) pt")
+            XCTAssertGreaterThan(StoryboardScrubber.trackLength(board: width), width - 60, "a long track on every board, \(width) pt")
         }
+        XCTAssertEqual(StoryboardGrid.barLead, 2 * StoryboardGrid.play + StoryboardGrid.playGap + StoryboardGrid.barInset, "two buttons before the track")
         XCTAssertLessThanOrEqual(StoryboardScrubber.button, StoryboardScrubber.times, "the button whole in the times' row")
     }
 

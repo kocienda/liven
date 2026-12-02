@@ -29,11 +29,11 @@ public enum StoryboardGrid {
     /// its ring are whole at the bar's start and at its end. The head and the caption keep their own margin.
     public static var barInset: Double { pinDot / 2 + ringGap + ringWidth / 2 }
 
-    /// The play button at the bar's left, in points: its width and height, and the room between it and the bar's
-    /// lead, which the pin's ring then stands in from.
+    /// The buttons at the bar's left, Back to Start and then Play, in points: each one's width and height, and the
+    /// room between them and the bar's lead, which the pin's ring then stands in from.
     public static let play: Double = 16, playGap: Double = 4
-    /// Where the bar starts from the board's left side: past the play button and in by the pin's ring.
-    public static var barLead: Double { play + playGap + barInset }
+    /// Where the bar starts from the board's left side: past the two buttons and in by the pin's ring.
+    public static var barLead: Double { 2 * play + playGap + barInset }
 
     /// The width the bar is laid along on a board `board` points wide.
     public static func barWidth(board: Double) -> Double { max(0, board - barLead - barInset) }

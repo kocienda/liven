@@ -630,6 +630,15 @@ final class BoardView: NSView {
         guard let board else { return }
         let point = convert(event.locationInWindow, from: nil)
         onTouch(board.name)
+        // Back to Start puts the knob and the playhead on the shot's first frame, and a play carries on from there.
+        if rewindRect.insetBy(dx: -2, dy: -2).contains(point) {
+            guard seeks else { return }
+            let was = playing
+            onSeek(board.name, 0)
+            onSeekEnded(board.name)
+            if was { onPlay(board.name) }
+            return
+        }
         // The play button plays the shot, or pauses it; off, it does nothing.
         if playRect.insetBy(dx: -2, dy: -2).contains(point) {
             if board.playable { onPlay(board.name) }
@@ -960,14 +969,20 @@ final class BoardView: NSView {
 
     override var isFlipped: Bool { true }
 
-    /// The tip the pointer rests under: a marker's name on its notch, from the track's top to the row's foot, else a
-    /// broken shot's reason.
+    /// The tip the pointer rests under: a button's name, a marker's name on its notch, from the track's top to the
+    /// row's foot, the whole caption over the caption, which the board cuts at its lines, else a broken shot's reason.
     private func tip(at point: NSPoint) -> String? {
         guard let board else { return nil }
+        if rewindRect.insetBy(dx: -2, dy: -2).contains(point) { return "Back to Start" }
+        if playRect.insetBy(dx: -2, dy: -2).contains(point) { return playing ? "Pause" : "Play" }
         let top = pictureRect.maxY + StoryboardGrid.inset
         if point.y >= top + StoryboardScrubber.trackTop, point.y <= top + StoryboardGrid.bar,
            let marker = StoryboardScrubber.marker(atX: StoryboardGrid.barPlace(ofPoint: Double(point.x)), of: board.model, length: trackLength) {
             return marker.name
+        }
+        if board.broken == nil, captionRect.contains(point) {
+            let whole = [board.note, board.words].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            if !whole.isEmpty { return whole }
         }
         return board.broken
     }
@@ -977,10 +992,15 @@ final class BoardView: NSView {
         return NSRect(x: 0, y: StoryboardGrid.head, width: bounds.width, height: h)
     }
 
-    /// The play button, at the left of the length bar's row.
-    private var playRect: NSRect {
+    /// Back to Start, at the left of the length bar's row.
+    private var rewindRect: NSRect {
         let top = pictureRect.maxY + StoryboardGrid.inset
         return NSRect(x: 0, y: top + StoryboardScrubber.trackMid - StoryboardGrid.play / 2, width: StoryboardGrid.play, height: StoryboardGrid.play)
+    }
+
+    /// The play button, after Back to Start.
+    private var playRect: NSRect {
+        rewindRect.offsetBy(dx: StoryboardGrid.play, dy: 0)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -1039,6 +1059,13 @@ final class BoardView: NSView {
         let track = CGFloat(trackLength)
         let start = CGFloat(StoryboardGrid.point(ofBarPlace: 0))
         let mid = barTop + StoryboardScrubber.trackMid
+        // Back to Start, drawn faint where the track does not seek.
+        if let glyph = NSImage(systemSymbolName: "backward.end.fill", accessibilityDescription: "Back to Start")?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .regular).applying(.init(paletteColors: [seeks ? .labelColor : .tertiaryLabelColor]))) {
+            let place = rewindRect, size = glyph.size
+            glyph.draw(in: NSRect(x: place.midX - size.width / 2, y: place.midY - size.height / 2, width: size.width, height: size.height),
+                       from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
         // The play button, Pause while its shot plays, drawn faint where there is nothing to play.
         let symbol = playing ? "pause.fill" : "play.fill"
         let tint: NSColor = board.playable ? .labelColor : .tertiaryLabelColor
