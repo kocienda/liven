@@ -82,7 +82,7 @@ public enum StoryboardGrid {
 
     /// A whole board's height: the head, the picture, the bar and the caption, with the room between them.
     public static func boardHeight(cell: Double, frameWidth: Double, frameHeight: Double) -> Double {
-        head + pictureHeight(cell: cell, frameWidth: frameWidth, frameHeight: frameHeight) + inset + bar + inset
+        head + pictureHeight(cell: cell, frameWidth: frameWidth, frameHeight: frameHeight) + inset + bar + StoryboardScrubber.times + inset
             + captionLine * Double(captionLines)
     }
 
@@ -170,15 +170,12 @@ public enum StoryboardScrubber {
     /// flag.
     public static var trackMid: Double { row - knob / 2 - 1 }
     public static var trackTop: Double { trackMid - track / 2 }
-    /// The readout's room at the bar's right, in points, which the track stops short of: `0:12.4 / 1:26.2` and a gap.
-    public static let readout: Double = 96
-    /// The readout's room on a board too narrow for the whole of it, which says the knob's time alone: `0:12.4`.
-    public static let compactReadout: Double = 46
-    /// Set as Board Frame's button, between the track's end and the readout: its width and the gap before it. Its
-    /// room is kept whether it shows or not, so the track never moves under the knob.
-    public static let button: Double = 16, buttonGap: Double = 4
-    /// The shortest track a board keeps before its readout drops the shot's length.
-    public static let leastTrack: Double = 60
+    /// The times' row under the bar's row, in points: the knob's time under the track's start, the shot's length
+    /// under its end, and Set as Board Frame's button between them. Nothing shares the bar's row with the track, so
+    /// the track runs the board's whole width.
+    public static let times: Double = 14
+    /// Set as Board Frame's button, in the middle of the times' row: its width and height.
+    public static let button: Double = 14
     /// A marker's notch, short under the track: how far below the track's bottom edge it starts, its length and its
     /// width; and how far either side of it the pointer names its marker.
     public static let notchGap: Double = 1, notch: Double = 3, notchWidth: Double = 1.5, notchReach: Double = 4
@@ -260,22 +257,8 @@ public enum StoryboardScrubber {
         return "\(minutes):\(whole < 10 ? "0" : "")\(whole).\(rest % 10)"
     }
 
-    /// How a board `board` points wide lays its bar out after the play button: the track's length, then the button's
-    /// room, then the readout's, whole where the track keeps `leastTrack` and compact where it would not.
-    public struct Layout: Equatable {
-        public let track: Double
-        public let compact: Bool
-    }
-
-    public static func layout(board: Double) -> Layout {
-        let bar = StoryboardGrid.barWidth(board: board), button = button + buttonGap
-        let whole = bar - button - readout
-        if whole >= leastTrack { return Layout(track: whole, compact: false) }
-        return Layout(track: max(0, bar - button - compactReadout), compact: true)
-    }
-
-    /// The track's length on a board `board` points wide.
-    public static func trackLength(board: Double) -> Double { layout(board: board).track }
+    /// The track's length on a board `board` points wide: all of the bar after the play button.
+    public static func trackLength(board: Double) -> Double { StoryboardGrid.barWidth(board: board) }
 }
 
 extension StoryboardListing.Board {

@@ -840,7 +840,7 @@ final class BoardView: NSView {
     }
 
     private var captionRect: NSRect {
-        let top = pictureRect.maxY + StoryboardGrid.inset + StoryboardGrid.bar + StoryboardGrid.inset
+        let top = pictureRect.maxY + StoryboardGrid.inset + StoryboardGrid.bar + StoryboardScrubber.times + StoryboardGrid.inset
         return NSRect(x: Self.side, y: top, width: bounds.width - 2 * Self.side, height: StoryboardGrid.captionLine * Double(StoryboardGrid.captionLines))
     }
 
@@ -916,10 +916,11 @@ final class BoardView: NSView {
     private var barRowTop: CGFloat { pictureRect.maxY + StoryboardGrid.inset }
     private var trackTopInRow: Double { StoryboardScrubber.trackTop }
 
-    /// Set as Board Frame's button, between the track's end and the readout.
+    /// The times' row, under the bar's row; Set as Board Frame's button stands in its middle, under the track's.
+    private var timesTop: Double { Double(barRowTop) + StoryboardGrid.bar }
     private var buttonRect: NSRect {
-        let x = StoryboardGrid.point(ofBarPlace: trackLength + StoryboardScrubber.buttonGap), size = StoryboardScrubber.button
-        return NSRect(x: x, y: Double(barRowTop) + StoryboardScrubber.trackMid - size / 2, width: size, height: size)
+        let size = StoryboardScrubber.button
+        return NSRect(x: StoryboardGrid.point(ofBarPlace: trackLength / 2) - size / 2, y: timesTop + (StoryboardScrubber.times - size) / 2, width: size, height: size)
     }
 
     private func trackX(at point: NSPoint) -> Double? {
@@ -1107,14 +1108,15 @@ final class BoardView: NSView {
             rim.lineWidth = 1.5
             rim.stroke()
         }
-        // The readout: the knob's time in the shot against the shot's length.
+        // The times, under the track: the knob's time in the shot under its start, the shot's length under its end.
         let own = StoryboardScrubber.ownTime(shown, of: board.model)
-        let compact = StoryboardScrubber.layout(board: Double(bounds.width)).compact
-        let readout = NSAttributedString(string: StoryboardScrubber.readout(own: own, of: board.model, compact: compact),
-                                         attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular),
-                                                      .foregroundColor: shown == .rest ? NSColor.secondaryLabelColor : NSColor.labelColor])
-        let readoutSize = readout.size()
-        readout.draw(at: NSPoint(x: bounds.width - side - readoutSize.width, y: mid - readoutSize.height / 2))
+        let digits = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        let at = NSAttributedString(string: StoryboardScrubber.readout(own: own, of: board.model, compact: true),
+                                    attributes: [.font: digits, .foregroundColor: shown == .rest ? NSColor.secondaryLabelColor : NSColor.labelColor])
+        let total = NSAttributedString(string: StoryboardScrubber.clock(board.model.length), attributes: [.font: digits, .foregroundColor: NSColor.secondaryLabelColor])
+        let timesY = CGFloat(timesTop) + (CGFloat(StoryboardScrubber.times) - at.size().height) / 2
+        at.draw(at: NSPoint(x: start, y: timesY))
+        total.draw(at: NSPoint(x: start + track - total.size().width, y: timesY))
         // Set as Board Frame, while the knob stands away from the flag.
         if offersSet, let glyph = NSImage(systemSymbolName: "flag.fill", accessibilityDescription: "Set as Board Frame")?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .regular).applying(.init(paletteColors: [.controlAccentColor]))) {

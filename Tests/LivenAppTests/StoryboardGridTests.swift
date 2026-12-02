@@ -37,7 +37,7 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertEqual(StoryboardGrid.pictureHeight(cell: 180, frameWidth: 1080, frameHeight: 1920), 320)
         XCTAssertEqual(StoryboardGrid.pictureHeight(cell: 320, frameWidth: 1920, frameHeight: 1080), 180)
         XCTAssertEqual(StoryboardGrid.boardHeight(cell: 180, frameWidth: 1080, frameHeight: 1920),
-                       StoryboardGrid.head + 320 + StoryboardGrid.inset + StoryboardGrid.bar + StoryboardGrid.inset + 3 * StoryboardGrid.captionLine)
+                       StoryboardGrid.head + 320 + StoryboardGrid.inset + StoryboardGrid.bar + StoryboardScrubber.times + StoryboardGrid.inset + 3 * StoryboardGrid.captionLine)
         let pixels = StoryboardGrid.pixels(points: 180, scale: 2, frameWidth: 1080, frameHeight: 1920)
         XCTAssertEqual(pixels.width, 360)
         XCTAssertEqual(pixels.height, 640)
@@ -214,17 +214,13 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertGreaterThan(StoryboardScrubber.notchTop, StoryboardScrubber.trackMid + StoryboardScrubber.track / 2, "the notch under the track")
         XCTAssertLessThanOrEqual(StoryboardScrubber.notchTop + StoryboardScrubber.notch, StoryboardScrubber.row)
         XCTAssertLessThan(StoryboardScrubber.notch, StoryboardScrubber.track, "a short notch")
-        let button = StoryboardScrubber.button + StoryboardScrubber.buttonGap
+        // The track has the bar's row to itself, the board's whole width after the play button; the times and the
+        // button stand in the row under it.
         for width in stride(from: StoryboardGrid.range.lowerBound, through: StoryboardGrid.range.upperBound, by: 10) {
-            let layout = StoryboardScrubber.layout(board: width), bar = StoryboardGrid.barWidth(board: width)
-            let room = layout.compact ? StoryboardScrubber.compactReadout : StoryboardScrubber.readout
-            XCTAssertEqual(layout.track + button + room, bar, accuracy: 1e-9, "the track, the button's room and the readout's fill the bar at \(width)")
-            XCTAssertEqual(StoryboardScrubber.trackLength(board: width), layout.track)
-            XCTAssertEqual(layout.compact, bar - button - StoryboardScrubber.readout < StoryboardScrubber.leastTrack, "compact only where the whole readout would cramp the track")
-            XCTAssertGreaterThan(layout.track, 30, "a track to grab on every board, \(width) pt")
+            XCTAssertEqual(StoryboardScrubber.trackLength(board: width), StoryboardGrid.barWidth(board: width), "the track is the whole bar at \(width)")
+            XCTAssertGreaterThan(StoryboardScrubber.trackLength(board: width), 100, "a long track on every board, \(width) pt")
         }
-        XCTAssertFalse(StoryboardScrubber.layout(board: StoryboardGrid.standard).compact, "the standard board reads the whole readout")
-        XCTAssertTrue(StoryboardScrubber.layout(board: StoryboardGrid.range.lowerBound).compact, "the smallest drops the shot's length")
+        XCTAssertLessThanOrEqual(StoryboardScrubber.button, StoryboardScrubber.times, "the button whole in the times' row")
     }
 
     func testAPointerOnAMarkersNotchNamesIt() throws {
