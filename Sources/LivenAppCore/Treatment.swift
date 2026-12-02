@@ -49,13 +49,21 @@ public enum Treatment {
     }
 
     /// A reference made ready to send: read for its shots and heard for its words off the main thread, each line of
-    /// progress passed to `status`, then the prepared prompt and each shot's strip as a PNG named for the shot.
+    /// progress passed to `status`, then the prepared prompt and each shot's strip as a PNG named for the shot. A
+    /// document's figures are placed in the scene's own frame.
     public static func prepare(_ url: URL, scene: URL, status: @escaping ReferenceReading.Status = { _ in },
                                hear: @escaping Transcribing.Hear = Transcribing.recognizer) async throws -> Prepared {
-        let reading = try await ReferenceReading.read(url, status: status)
+        let reading = try await ReferenceReading.read(url, frame: frame(of: scene), status: status)
         let heard = try await ReferenceReading.words(of: url, status: status, hear: hear)
         return Prepared(prompt: prompt(reference: url.lastPathComponent, reading: reading, heard: heard, scene: scene),
                         references: references(of: reading))
+    }
+
+    /// The frame a scene's file writes as its `size`, or the default frame where it writes none that can be read.
+    public static func frame(of scene: URL) -> [Double] {
+        guard let file = try? SceneFile(contentsOf: scene), let size = Placing.numbers(file.values["size"]),
+              size.allSatisfy({ $0 > 0 }) else { return TugDiagrams.frame }
+        return size
     }
 
     /// Each shot's strip as a PNG at the size it is sent, named for its shot; a strip that cannot be written is left out.
@@ -83,8 +91,10 @@ public enum Treatment {
         case pictures([URL])
     }
 
-    /// The references among a prompt's attachments: a picture, or the file Make Treatment from Reference… chose. A
-    /// script or a take is the narration's, never a reference.
+    /// The references among a prompt's attachments: a picture, a markdown document holding a figure, or the file Make
+    /// Treatment from Reference… chose. A script or a take is the narration's, never a reference. A document has no
+    /// picture to go with typed words, so it makes a treatment with or without them, the words going with its prompt
+    /// (`typed(_:with:)`).
     public static func referring(_ prompt: String, _ attachments: [Attachment]) -> Referring {
         let references = attachments.filter { $0.kind == .image || $0.kind == .file }.map(\.url)
         guard let first = references.first else { return .none }
@@ -92,7 +102,17 @@ public enum Treatment {
         if prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .treatment(first, pictures: pictures.filter { $0 != first })
         }
+        if let document = references.first(where: ReferenceReading.isDocument) {
+            return .treatment(document, pictures: pictures)
+        }
         return pictures.isEmpty ? .none : .pictures(pictures)
+    }
+
+    /// A treatment's prepared prompt with what the user typed beside its reference, said as theirs; the prompt as it
+    /// is where nothing was typed.
+    public static func typed(_ prepared: String, with words: String) -> String {
+        let said = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        return said.isEmpty ? prepared : prepared + "\n\nWith the reference I wrote:\n\n" + said
     }
 
     /// What the transcript shows the user sent for a treatment: the file it is made from goes as the attachment.
@@ -104,6 +124,7 @@ public enum Treatment {
     /// its spoken words, the measured rate, the treatment's shape and rules, the stop, and what a confirmed treatment
     /// becomes. `reference` is the reference's file name; the strips go with the prompt as pictures, in order.
     public static func prompt(reference: String, reading: ReferenceReading.Reading, heard: ReferenceReading.Heard, scene: URL) -> String {
+        if reading.kind == .document { return documentPrompt(reference: reference, blocks: reading.document, scene: scene) }
         let treatment = file(for: scene).lastPathComponent
         let script = Narrating.scriptFile(for: scene).lastPathComponent
         let image = reading.kind == .image
@@ -143,6 +164,69 @@ public enum Treatment {
         Write the treatment to `\(treatment)` beside the scene, in place of any treatment there. Draw nothing yet, and change nothing in the scene or beside it but that file: write the treatment and stop.
 
         When I confirm the treatment, or confirm it with changes, make the scene from it. First the cast: make each member the treatment marks as to be made as its own cast member beside the scene, in `props/`, one at a time: draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. \(narration) Draw every shot in the scene's own manner, from its cast, and never from the reference's pictures.
+        """
+    }
+
+    /// The prepared prompt for a markdown document: its headings, paragraphs and figures in order, each figure Liven
+    /// draws handed over as its ready `[[diagram]]` table with each part's line, each one it does not draw named; the
+    /// shots it is asked to propose, following the argument; the stop; and the script a confirmed treatment becomes,
+    /// the prose made speakable at the default rate. A part's `where` is never offered.
+    static func documentPrompt(reference: String, blocks: [TugDiagrams.Block], scene: URL) -> String {
+        let treatment = file(for: scene).lastPathComponent
+        let script = Narrating.scriptFile(for: scene).lastPathComponent
+
+        var prose: [String] = []
+        var figures: [String] = []
+        var drawn = 0
+        for block in blocks {
+            switch block {
+            case let .heading(level, text):
+                prose.append(String(repeating: "#", count: level) + " " + text)
+            case let .paragraph(text):
+                prose.append(text)
+            case let .figure(outcome):
+                let n = figures.count + 1
+                switch outcome {
+                case let .figure(f):
+                    drawn += 1
+                    let title = f.title.map { ", \u{201C}\($0)\u{201D}" } ?? ""
+                    prose.append("[Figure \(n)\(title), a \(f.form) figure, given below as `\(f.id)`]")
+                    var entry = "Figure \(n)\(title), a \(f.form) figure. Liven translated it from the document exactly, as this `[[diagram]]` table; paste it unchanged into the shot that shows it, and never retype its names or labels:\n\n```toml\n\(f.toml)```"
+                    if !f.explained.isEmpty {
+                        let lines = f.explained.map { "- `on = \"\($0.on)\"`, \($0.name): \u{201C}\($0.what)\u{201D}" }
+                        entry += "\n\nWhat the document says about its parts, each the line spoken while that part is lit, with a thing standing `on` it, as written here:\n\n" + lines.joined(separator: "\n")
+                    }
+                    figures.append(entry)
+                case let .undrawn(u):
+                    let title = u.title.map { ", \u{201C}\($0)\u{201D}" } ?? ""
+                    prose.append("[Figure \(n)\(title), a \(u.form) figure]")
+                    figures.append("Figure \(n)\(title), a \(u.form) figure, which Liven does not draw yet: tell what it shows in the shots' words, and never draw it, as a figure or in shapes that stand in for one.")
+                case let .unreadable(u):
+                    prose.append("[Figure \(n), not read]")
+                    figures.append("Figure \(n), at line \(u.line) of the document, could not be read: \(u.reason). Leave it out.")
+                }
+            }
+        }
+        let count = figures.isEmpty ? "no figures" : figures.count == 1 ? "1 figure" : "\(figures.count) figures"
+        let rate = Int(Narration.defaultRate)
+        let lit = drawn > 0
+            ? " While a part's line is said, stand a thing `on` that part, timed to a marker that quotes the line."
+            : ""
+
+        return """
+        Make a treatment from a reference. This message holds a reading of the reference and asks only for the treatment; the scene comes after I confirm it.
+
+        A treatment is the reference's story, shot by shot, so this scene can tell the same story in its own style and with its own cast. The reference is `\(reference)`, a document: an explanation written as markdown, read here as text alone, with \(count). It has no pictures, no cuts and no spoken words, so propose the shots yourself: follow the document's argument in order, one shot for each step of it and as few as tell it, and show each figure in the shot where the argument reaches it. What carries over is the argument and its figures, never the document's look.
+
+        The document, in order, its headings marked with #, each figure in its place:
+
+        \(prose.joined(separator: "\n\n"))
+        \(figures.isEmpty ? "" : "\nThe figures:\n\n" + figures.joined(separator: "\n\n") + "\n")
+        Write the treatment as markdown: first a logline, one sentence that says what the document explains; then one entry for each shot, headed by its number, holding its roles (who and what is in it), its action (what each role does, in verbs), its words (what is said, the document's own prose for that step rewritten to be spoken aloud: plain sentences a narrator says, with no headings, lists, markup, code or file paths, and what text is on screen), its figure (the figure it shows, by its number, and the parts lit in turn), its point (what the shot is for in the argument) and its casting (each role tied to a member of the cast by name, from the cast listed with this message in its three parts, Internal Cast, External Cast and Built-In Cast, or marked as to be made, and each action tied to a named move or behavior where one fits).
+
+        Write the treatment to `\(treatment)` beside the scene, in place of any treatment there. Draw nothing yet, and change nothing in the scene or beside it but that file: write the treatment and stop.
+
+        When I confirm the treatment, or confirm it with changes, make the scene from it. First the cast: make each member the treatment marks as to be made as its own cast member beside the scene, in `props/`, one at a time: draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. Then the narration: write the treatment's spoken words, as the confirmed treatment has them, as the scene's script, `\(script)` beside the scene, and name it in the scene's `[narration]` as `script`, with `rate = \(rate)`, the default rate, since a document is not spoken. \(ClaudeCode.annotatingScript) Liven makes the words file from them, estimated at that rate, so write the script and `[narration]` before any marker that quotes the narration, and never write the words file. Then the scene: write it shot by shot, each figure as its table pasted unchanged, each shot's things timed to markers in `[beats]` that quote the narration's words, never a word's time typed in.\(lit) Draw every shot in the scene's own manner, from its cast.
         """
     }
 }

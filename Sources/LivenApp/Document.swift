@@ -772,7 +772,7 @@ final class Document: NSDocument {
                     case .success(let prepared):
                         var context = given
                         context.references = prepared.references
-                        self.ask(prepared.prompt, at: url, context: context, update: update)
+                        self.ask(Treatment.typed(prepared.prompt, with: sent ?? prompt), at: url, context: context, update: update)
                     case .failure(let error):
                         self.endTurn(.failed("The treatment was not asked for: \(error)"), at: url, update: update)
                     }

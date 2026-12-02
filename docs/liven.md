@@ -3782,6 +3782,10 @@ as `path` data by hand.
 
 #### Importing an SVG drawing
 
+`liven import` takes two kinds of file. Given markdown, a Tug transcript, it
+writes the transcript's figures as `[[diagram]]` tables ("A figure from a
+Tug transcript", under "Diagrams"); given anything else, an SVG drawing.
+
 `liven import <drawing.svg> --out <member.toml>` converts an SVG file once into
 a cast member of `path` shapes, which is then ordinary scene text: each shape can be
 edited point by point, restyled, drawn on with `draw` and morphed by a move's
@@ -3993,6 +3997,39 @@ In a breakdown, a diagram is written in a shot as `[[shot.<name>.diagram]]`,
 known as `<shot>/<id>` and in the shot's group, as a shot's shape is; one
 outside every shot, in a camera or footage shot, or standing `on` an anchor
 is refused. `Examples/layers.liven` is a diagram in each look.
+
+#### A figure from a Tug transcript
+
+A Tug transcript exported as markdown holds each of its figures as a fenced
+`tugdiagram` block of JSON. Liven reads that text itself and writes each
+`layers` or `states` figure as the `[[diagram]]` that draws it, by rote and
+with no model, so names, labels and order arrive exactly as written:
+
+```
+liven import <transcript.md> [--out <diagrams.toml>]
+```
+
+Without `--out` it prints the tables, ready to paste into a scene, each
+placed at the default frame's center in a box of the frame less 60 px on
+every side (`at = [540, 960]`, `size = [960, 1800]`; move or resize it
+after). Each figure's `id` is its title in kebab case, cut at a word to 40
+letters. A figure in a form Liven does not draw yet, `flow`, `sequence`,
+`stack` or `tree`, writes nothing and is named in a comment after the
+tables, as is a fence that is not a JSON object or names no form; nothing
+is approximated. With `--out` the tables go to that file and those lines
+are printed instead. A file holding no figure Liven draws ends in an
+error.
+
+Liven owns this reading, and needs nothing of Tug's to do it. The fields it
+reads by name are its own diagram fields, which were made Tug's names on
+purpose: an entry's `title`, `start` and `orient`; a state's `id`, `name`,
+`sub`, `tone`, `end` and `under`; a transition's `from`, `to`, `label`,
+`tone` and `dashed`; a layer's `name`, `sub`, `tone`, `below` and `cells`;
+a cell's `name`, `sub` and `mono`; and a crossing's `via`, `down` and `up`.
+It leaves out `tugdiagram`, `motion` and the keyed table's `key`, `what`
+and `where`, which a Liven diagram does not draw. Any other field is
+carried into the table, where the diagram's reader notes it and leaves it
+out, so a field the format gains is said rather than lost.
 
 ### A choreography
 
@@ -5017,6 +5054,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   rule, and the bar says how many shapes it wrote and what it could not
   carry. Each shape is then an ordinary `path`: double-click it, which goes
   into the group and selects it, and press Return to edit its points.
+- **A diagram from Tug.** Insert, "Diagram from Tug…", hidden in a cast
+  member's window, asks for a Tug transcript saved as markdown and places
+  one of its figures as a `[[diagram]]` ("A figure from a Tug transcript",
+  under "Diagrams"), read with no Tug code, tool or checkout. The figure
+  stands at the center of the space a new thing goes into, the frame or, in
+  a breakdown, the shot under the playhead (a split's half), sized to that
+  space less 60 px on every side, and its `id` is made from its title and
+  kept apart from every name the scene has. It is one edit, selected. A
+  file of several drawable figures asks which by title; a figure Liven does
+  not draw yet, `flow`, `sequence`, `stack` or `tree`, is never offered,
+  and the bar names it. A file with no figure to draw inserts nothing and
+  says why.
 - **Using a style.** Drag a style's `.toml` from
   the Finder onto the window: it writes `style.name`, the edit the Style
   pop-up makes, and leaves the scene's own `[style]` overrides. A style in
@@ -5189,7 +5238,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   sends the prompt as it always was.
 - **Make Treatment from Reference.** File, "Make Treatment from
   Reference…", beside Make Cast for Script… and hidden where it is, asks
-  for an image or a movie and reads it with no model, the reading's lines
+  for an image, a movie or a Tug transcript saved as markdown and reads it
+  with no model, the reading's lines
   in the turn as it goes: a movie is cut into shots where its picture
   changes, each shot drawn as a strip of up to eight frames with each
   frame's time under it, and its sound heard for its words and the rate
@@ -5224,6 +5274,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   script and rate, the app writes the words estimated from the script, as
   `liven transcribe` would, and a words file heard from a take is never
   replaced.
+
+  A Tug transcript is read as text: its headings and paragraphs in order,
+  each list item a paragraph of its own, and each figure it holds written
+  as its `[[diagram]]` table in the scene's frame. It has no shots and no
+  spoken words, so the prompt sends the prose with a placeholder where each
+  figure stood, asks for shots that follow the document's argument, hands
+  each figure over as its table to paste unchanged into the shot that shows
+  it, and offers each keyed part's sentence as the line spoken while that
+  part is shown, with the part a thing stands `on`; a part's file path is
+  never sent. The script is written at the default rate. A markdown file
+  on the prompt that holds a figure is a reference, tiled "Reference"; one
+  that holds none is a script, as before. Sent with nothing typed or with
+  words, it makes a treatment, the words going with the prepared prompt as
+  the user's own.
 - **The Breakdown.** The sidebar's third tab, and Window, "Breakdown",
   lists a breakdown's shots ("Breakdown: a whole video as shots"), a row a
   shot in the video's order: its number, kind, name and length, its note,

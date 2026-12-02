@@ -168,6 +168,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven shots <movie | image> --out <dir>
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
+       liven import <transcript.md> [--out <diagrams.toml>]
        liven upgrade <file | folder>… [--dry-run]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
@@ -243,8 +244,33 @@ if command == "take" {
         fail("\(error)")
     }
 }
-// `import` converts an SVG drawing once into a cast member of `path` shapes, and says what it could not carry.
+// `import` converts an SVG drawing once into a cast member of `path` shapes, and says what it could not carry; given
+// markdown, it writes each `tugdiagram` figure Liven draws as a `[[diagram]]` table, and names each it cannot.
 if command == "import" {
+    if positional.count == 1, ["md", "markdown"].contains(URL(fileURLWithPath: positional[0]).pathExtension.lowercased()) {
+        let out = options["--out"]
+        if out.map({ $0.count != 1 }) ?? false { fail("--out is named once for import", code: 2) }
+        if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for import: it converts figures and draws nothing", code: 2) }
+        do {
+            let markdown = try String(contentsOf: URL(fileURLWithPath: positional[0]), encoding: .utf8)
+            let box = TugDiagrams.box(in: TugDiagrams.frame)
+            let reading = TugDiagrams.read(markdown, at: box.at, size: box.size)
+            if let out = out?.first {
+                if !reading.figures.isEmpty {
+                    try reading.figures.map(\.toml).joined(separator: "\n").write(to: URL(fileURLWithPath: out), atomically: true, encoding: .utf8)
+                    let n = reading.figures.count
+                    print("wrote \(out): \(n) figure\(n == 1 ? "" : "s"), " + reading.figures.map { "`\($0.id)` (\($0.form))" }.joined(separator: ", "))
+                }
+                for line in reading.lines { print(line) }
+            } else {
+                print(TugDiagrams.importText(reading), terminator: "")
+            }
+            if reading.figures.isEmpty { fail("\(positional[0]) holds no figure Liven draws") }
+            exit(0)
+        } catch {
+            fail("\(error)")
+        }
+    }
     guard positional.count == 1, let out = options["--out"], out.count == 1 else { fail(usage, code: 2) }
     if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for import: it converts a drawing and draws nothing", code: 2) }
     do {
@@ -363,6 +389,7 @@ if command == "shots" {
     if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for shots: it reads a reference into a folder and draws nothing", code: 2) }
     let reference = URL(fileURLWithPath: positional[0])
     guard FileManager.default.fileExists(atPath: reference.path) else { fail("\(positional[0]) is not there") }
+    if ReferenceReading.isDocument(reference) { fail("\(positional[0]) is a document, read as text with no shots to write: `liven import` writes its figures") }
     let folder = URL(fileURLWithPath: out[0], isDirectory: true)
     do {
         _ = try ReferenceFolder.check(folder)

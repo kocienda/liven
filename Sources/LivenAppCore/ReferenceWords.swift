@@ -24,6 +24,7 @@ public extension ReferenceReading {
     static func words(of url: URL, status: @escaping Transcribing.Status = { _ in },
                       hear: Transcribing.Hear = Transcribing.recognizer) async throws -> Heard {
         let name = url.lastPathComponent
+        if isDocument(url) { return Heard(words: [], rate: nil, line: "\(name) is a document, read as text, so it has no spoken words") }
         if isImage(url) { return Heard(words: [], rate: nil, line: "\(name) is a picture, so it has no spoken words") }
         guard await Attaching.hasSound(url) else {
             return Heard(words: [], rate: nil, line: "\(name) has no sound, so it has no spoken words")

@@ -2227,7 +2227,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The command an action gives that a state refuses (`StateFields`), or nil for one it allows.
     private func stateCommand(_ action: Selector?) -> StateFields.Command? {
         switch action {
-        case #selector(insertShape(_:)), #selector(insertCastMember(_:) as (Any?) -> Void), #selector(importSVG(_:)): return .insert
+        case #selector(insertShape(_:)), #selector(insertCastMember(_:) as (Any?) -> Void), #selector(importSVG(_:)),
+             #selector(insertDiagramFromTug(_:)): return .insert
         case #selector(deleteSelection(_:)): return .delete
         case #selector(duplicateSelection(_:)): return .duplicate
         case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)): return .order
@@ -2425,14 +2426,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Make Treatment from Reference…: an image or a movie chosen here, read off the main thread with each line of the
-    /// reading shown in the turn, and the prepared prompt sent in this scene's own conversation with the strips. The
-    /// assistant writes `<scene>.treatment.md` and stops; nothing is drawn until the user confirms it.
+    /// Make Treatment from Reference…: an image, a movie or a markdown document chosen here, read off the main thread
+    /// with each line of the reading shown in the turn, and the prepared prompt sent in this scene's own conversation
+    /// with the strips, or a document's text and figures. The assistant writes `<scene>.treatment.md` and stops;
+    /// nothing is drawn until the user confirms it.
     @objc func makeTreatmentFromReference(_ sender: Any?) {
         guard !doc.isCastMember, doc.sceneURL != nil, !doc.isPrompting, let window else { return }
         let panel = NSOpenPanel()
-        panel.message = "Choose the image or movie to make a treatment from. Its story is read; its pictures and sound never reach the scene."
-        panel.allowedContentTypes = [.image, .movie]
+        panel.message = "Choose the image, movie or markdown document, such as a Tug transcript, to make a treatment from. Its story is read; its pictures and sound never reach the scene, and a document's figures come over as diagrams."
+        panel.allowedContentTypes = [.image, .movie] + [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
         panel.canChooseDirectories = false
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let file = panel.url else { return }
@@ -2562,6 +2564,66 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if performSelecting(edit, address) { tell(.done(report, partial: report.contains("not carried:"))) }
         } catch {
             tell(.failure("\(error)"))
+        }
+    }
+
+    /// Insert ▸ Diagram from Tug…: a Tug transcript saved as markdown, chosen in a sheet, and one of its figures
+    /// written as a `[[diagram]]` at the center of the space a new thing goes into, sized to it less the margin, as
+    /// one undo step and selected. A file of several figures asks which by title; one of none inserts nothing and
+    /// the bar names each figure it could not draw.
+    @objc func insertDiagramFromTug(_ sender: Any?) {
+        if refusedInState(.insert) { return }
+        guard takesDrops, !doc.isCastMember, let scene = doc.sceneURL, let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
+        panel.directoryURL = scene.deletingLastPathComponent()
+        panel.prompt = "Insert"
+        panel.message = "Choose a Tug transcript saved as markdown. Its figures are placed as diagrams."
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let file = panel.url else { return }
+            // The open panel's sheet is still closing; the next sheet waits for it.
+            DispatchQueue.main.async { self?.insertDiagram(from: file) }
+        }
+    }
+
+    /// The figures of the markdown at `markdown` read into the space a new thing goes into, and the one chosen
+    /// written into the scene.
+    private func insertDiagram(from markdown: URL) {
+        guard takesDrops, let file = doc.scene?.file, let drawing, let window else { return }
+        pause()
+        guard let target = insertTarget(at: nil) else { return }
+        let shot = target.list.shot(in: drawing.breakdown)
+        let box = TugImport.box(of: shot, width: drawing.env.width, height: drawing.env.height)
+        let reading: TugDiagrams.Reading
+        do {
+            reading = try TugImport.read(markdown, box: box, in: file)
+        } catch {
+            return tell(.failure("\(error)"))
+        }
+        let place = { [weak self] (figure: TugDiagrams.Figure) in
+            guard let self, let file = self.doc.scene?.file else { return }
+            let (edit, address, said) = TugImport.use(of: figure, in: file, list: target.list)
+            let more = reading.lines.isEmpty ? "" : " Not drawn: " + reading.lines.joined(separator: "; ") + "."
+            if self.performSelecting(edit, address) { self.tell(.done(said + more, partial: !more.isEmpty)) }
+        }
+        switch reading.figures.count {
+        case 0:
+            tell(.note(TugImport.nothing(in: reading, from: markdown)))
+        case 1:
+            place(reading.figures[0])
+        default:
+            let alert = NSAlert()
+            alert.messageText = "Which figure?"
+            alert.informativeText = "\(markdown.lastPathComponent) holds \(reading.figures.count) figures Liven draws. One is inserted."
+            let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 360, height: 26), pullsDown: false)
+            choice.addItems(withTitles: reading.figures.map(TugImport.label))
+            alert.accessoryView = choice
+            alert.addButton(withTitle: "Insert")
+            alert.addButton(withTitle: "Cancel")
+            alert.beginSheetModal(for: window) { response in
+                guard response == .alertFirstButtonReturn else { return }
+                place(reading.figures[choice.indexOfSelectedItem])
+            }
         }
     }
 
@@ -2905,6 +2967,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return doc.sceneURL != nil && doc.failure == nil && !doc.isCastMember
         case #selector(importSVG(_:)):
             return takesDrops
+        case #selector(insertDiagramFromTug(_:)):
+            item.isHidden = doc.isCastMember
+            return takesDrops && !doc.isCastMember
         case #selector(clearTranscript(_:)):
             return !doc.isPrompting && !doc.transcript.turns.isEmpty
         case #selector(showAISettings(_:)):

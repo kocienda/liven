@@ -23,9 +23,9 @@ public enum ReferenceReading {
     /// still be read well. A longer one is refused with the reason.
     public static let longest: Double = 180
 
-    /// What the reference is.
+    /// What the reference is: a picture, a movie, or a markdown document, read as text alone.
     public enum Kind: String, Sendable {
-        case image, movie
+        case image, movie, document
     }
 
     /// One shot: its span in the reference's time, the times of the frames its strip shows, and the strip. An
@@ -38,7 +38,8 @@ public enum ReferenceReading {
     }
 
     /// A reference read: what it is, its length (0 for an image), the size its picture is shown at, the times its
-    /// cuts fall at and its shots in order.
+    /// cuts fall at and its shots in order. A document has no picture, cuts or shots: it is its headings, paragraphs
+    /// and figures in order, each figure Liven draws already written as its `[[diagram]]` table.
     public struct Reading {
         public var kind: Kind
         public var duration: Double
@@ -46,6 +47,7 @@ public enum ReferenceReading {
         public var height: Int
         public var cuts: [Double]
         public var shots: [Shot]
+        public var document: [TugDiagrams.Block] = []
     }
 
     /// The tuning of the cut finder. A frame is a cut when its score is at least `least`, and at least `above` times
@@ -68,12 +70,31 @@ public enum ReferenceReading {
         UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) ?? false
     }
 
-    /// The reading of an image or a movie at `url`. A movie longer than `longest` seconds is refused before any frame
-    /// is decoded, and so is a file with no picture.
-    public static func read(_ url: URL, longest: Double = longest, tuning: Tuning = Tuning(),
+    /// Whether `url` names a markdown document: what the menu item reads as text rather than as a picture.
+    public static func isDocument(_ url: URL) -> Bool {
+        ["md", "markdown"].contains(url.pathExtension.lowercased())
+    }
+
+    /// The reading of an image, a movie or a markdown document at `url`. A movie longer than `longest` seconds is
+    /// refused before any frame is decoded, and so is a file with no picture. A document's figures are placed in a
+    /// frame of `frame`, at its center in a box of the frame less `TugDiagrams.margin`.
+    public static func read(_ url: URL, longest: Double = longest, tuning: Tuning = Tuning(), frame: [Double] = TugDiagrams.frame,
                             status: @escaping Status = { _ in }) async throws -> Reading {
+        if isDocument(url) { return try document(url, frame: frame) }
         if isImage(url) { return try image(url) }
         return try await movie(url, longest: longest, tuning: tuning, status: status)
+    }
+
+    /// A markdown document as text: its headings, paragraphs and figures in order, read with no model and nothing
+    /// rendered.
+    static func document(_ url: URL, frame: [Double]) throws -> Reading {
+        let text: String
+        do { text = try String(contentsOf: url, encoding: .utf8) } catch {
+            throw LivenError("\(url.lastPathComponent) is not a text document that can be read")
+        }
+        let box = TugDiagrams.box(in: frame)
+        return Reading(kind: .document, duration: 0, width: 0, height: 0, cuts: [], shots: [],
+                       document: TugDiagrams.document(text, at: box.at, size: box.size))
     }
 
     /// An image as the one shot it is, scaled as a Stage frame is sent.

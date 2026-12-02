@@ -88,14 +88,14 @@ That is the work: a language for diagrams and charts in Liven's own files, drawn
 ## Non-goals {#non-goals}
 
 - **Linking, vendoring or shelling out to Tug's compiler.** Rejected by the user [B01]: it ties Liven to another checkout and a Rust toolchain.
-- **Reading Tug's drawing program or its JSON specs as a file format.** A Tug spec is rewritten by rote [B02]; no importer is built.
+- **Reading Tug's drawing program or its JSON specs as a file format.** A Tug spec is rewritten by rote [B02]; no importer is built. *Reversed by `briefs/tug-diagram-reference-brief.md` [B10]: a Tug transcript's figures are now read from its markdown by `TugDiagrams`, still with no Tug code, tool or checkout, so [B01] holds.*
 - **Anything for Tug.** The user expects Tug to pick up no Liven feature, and none is proposed.
 - **One engine or one language for both projects.** Considered at the start and dropped: Tug derives every position and Liven states every position and time, and neither engine can stand in for the other.
 - **Moving a laid-out part by hand.** Rejected [B10].
 - **Keys, the keyed table, hover and references.** Dropped [B11].
 - **A pie or donut chart.** Tug has none, on purpose, and the forms are Tug's [B02].
 - **A shared spec with Tug.** Later, if ever [B14].
-- **A movie made from a Tug explanation.** Floated in the first proposal and not wanted here.
+- **A movie made from a Tug explanation.** Floated in the first proposal and not wanted here. *Reversed by `briefs/tug-diagram-reference-brief.md` [B10]: a Tug transcript saved as markdown is now a reference for Make Treatment from Reference….*
 
 ---
 

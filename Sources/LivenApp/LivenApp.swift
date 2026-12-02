@@ -510,7 +510,8 @@ enum MainMenu {
     }
 
     /// One item per kind of `ShapeKinds.all`, with the kind's summary as its tooltip, so a kind added to the engine
-    /// is offered without another edit here; and after them Cast Member, whose submenu lists the cast members to place.
+    /// is offered without another edit here; and after them Cast Member, whose submenu lists the cast members to place, and
+    /// Diagram from Tug…, which places a figure of a Tug transcript.
     static func insertItems() -> [NSMenuItem] {
         let kinds = ShapeKinds.all.map { kind in
             let i = item(Inserting.title(kind.name) + (kind.name == "picture" ? "…" : ""), #selector(DocumentWindowController.insertShape(_:)))
@@ -523,7 +524,7 @@ enum MainMenu {
         // The front window answers for the item, and hides it in a cast member's window: a cast member file holds no other.
         let castMember = submenu(members)
         castMember.action = #selector(DocumentWindowController.castMembersMenu(_:))
-        return kinds + [.separator(), castMember]
+        return kinds + [.separator(), castMember, item(TugImport.title + "…", #selector(DocumentWindowController.insertDiagramFromTug(_:)))]
     }
 
     /// The sidebar and its tabs, the Breakdown on ⌥⌘B, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
