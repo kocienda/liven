@@ -37,16 +37,9 @@ final class UpgradingTests: XCTestCase {
 
     // MARK: The sheet's words
 
-    func testTheSheetSaysWhatWasRenamed() {
-        XCTAssertEqual(Upgrading.title("old.liven"), "old.liven uses names Liven no longer writes")
-        XCTAssertEqual(Upgrading.lines(report(["shape[0]"])), ["`prop` is now `cast-member` (shape[0])"])
-        XCTAssertEqual(Upgrading.text(report(["shape[0]", "template.maya"])),
-                       "`prop` is now `cast-member` (shape[0], template.maya)\n\nSave writes the new names over the file. Close leaves it as it is.")
-    }
-
-    func testALineListsSixAddressesAndCountsTheRest() {
-        let eight = report((0..<8).map { "shape[\($0)]" })
-        XCTAssertEqual(Upgrading.lines(eight), ["`prop` is now `cast-member` (shape[0], shape[1], shape[2], shape[3], shape[4], shape[5], and 2 more)"])
+    func testTheSheetOnlyAsksForASave() {
+        XCTAssertEqual(Upgrading.title("old.liven"), "old.liven needs to be saved to update it")
+        XCTAssertEqual(Upgrading.text, "It was made by an earlier version of Liven. Save updates it; Close leaves it as it is.")
     }
 
     func testTheButtonsAreSaveSaveAsAndClose() {

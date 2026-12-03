@@ -1303,7 +1303,7 @@ final class Document: NSDocument {
         let buttons = Upgrading.buttons(saveAs: !isCastMember && !isDraft)
         let alert = NSAlert()
         alert.messageText = Upgrading.title(url.lastPathComponent)
-        alert.informativeText = Upgrading.text(pending.report)
+        alert.informativeText = Upgrading.text
         buttons.forEach { alert.addButton(withTitle: $0) }
         upgradeSheet = alert
         alert.beginSheetModal(for: window) { [weak self] response in

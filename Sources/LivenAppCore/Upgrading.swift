@@ -25,31 +25,11 @@ public enum Upgrading {
         return Pending(report: loaded.upgrade, asRead: asRead)
     }
 
-    /// The most addresses a line lists before it counts the rest.
-    static let listed = 6
-
     /// The sheet's title for the file named `name`.
-    public static func title(_ name: String) -> String { "\(name) uses names Liven no longer writes" }
+    public static func title(_ name: String) -> String { "\(name) needs to be saved to update it" }
 
-    /// One line for each old key renamed, in the order first met, with the tables it was renamed in.
-    public static func lines(_ report: Upgrade.Report) -> [String] {
-        var order: [String] = [], groups: [String: (new: String, addresses: [String])] = [:]
-        for r in report.renamed {
-            if groups[r.old] == nil { order.append(r.old) }
-            groups[r.old, default: (r.new, [])].addresses.append(r.address)
-        }
-        return order.map { old in
-            let group = groups[old]!
-            let more = group.addresses.count - listed
-            let shown = group.addresses.prefix(listed).joined(separator: ", ") + (more > 0 ? ", and \(more) more" : "")
-            return "`\(old)` is now `\(group.new)` (\(shown))"
-        }
-    }
-
-    /// The sheet's text: what was renamed, then what the buttons do.
-    public static func text(_ report: Upgrade.Report) -> String {
-        (lines(report) + ["", "Save writes the new names over the file. Close leaves it as it is."]).joined(separator: "\n")
-    }
+    /// The sheet's text: what the buttons do. What was renamed is the upgrade's business, not the user's.
+    public static let text = "It was made by an earlier version of Liven. Save updates it; Close leaves it as it is."
 
     public static let save = "Save"
     public static let saveAs = "Save As…"
