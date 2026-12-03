@@ -4388,13 +4388,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   template, one built by `op`, and one standing at the end of a move that
   changes its `d` are not edited on the Stage, and the bar says why.
 - **Delete, Duplicate and Modify.** Delete removes the selected shapes with
-  their notes. Edit, "Duplicate" (⌘D) copies them as written, comments
+  their notes. Edit, "Duplicate" (⇧⌘D) copies them as written, comments
   included, to the end of the file, where they draw over everything, less
   their `id`. Modify, "Bring to Front" (⇧⌘F), "Bring Forward" (⌥⇧⌘F), "Send
   Backward" (⌥⇧⌘B) and "Send to Back" (⇧⌘B) move them in the file, whose
   order is the draw order, leaving every table and section comment where it
   was. The three take shapes and a sprite, not a group, whose shapes are
   spread through the file.
+- **Dictation.** Edit, "Start Dictation" (⌘D), starts the Mac's own
+  dictation in whatever text has the keys: the Script, a head's or a Shots
+  row's field, the prompt, or any other field. While it runs the item reads
+  "Stop Dictation", and ⌘D again stops it. With no text holding the keys it
+  is off. It is the Edit menu's one dictation item; the Mac's own Start
+  Dictation… is not added. Dictation is turned on in System Settings ▸
+  Keyboard, and Liven needs no setting of its own.
 - **Convert to Paths.** With one text selected, Edit, "Convert to Paths"
   writes it as a group of paths, one a glyph, as `liven outline` does
   ("Converting text to paths"), as one undo step, and selects the group. The
@@ -5424,6 +5431,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   from the movie each time and kept nowhere, and the foot counts them with
   the video's length. A click on a row selects its shot and puts the
   playhead on its start; the row of the shot under the playhead is marked.
+  The list keeps its place as the movie is saved and read again: the row
+  being edited, or else the top row showing, stays where it stood, found by
+  its shot's name, or by its place for a shot just renamed.
 
   The list edits the shots, each change one undo step. A row's kind,
   name and note are fields, a split has its Side (Left, Right, Top or
@@ -5431,7 +5441,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   a lower third, each written only where it is not what `[shots]`
   gives, and a shot that adds time, a silent shot among them, has its
   length, its tip saying which it is; any other shot runs
-  from its words to the next shot's, which is no number to type. A kind
+  from its words to the next shot's, which is no number to type. A click
+  into a field selects all it holds, so typing or dictating replaces it; a
+  click in a field already being typed in places the caret. A kind
   changed takes out the keys the new kind does not hold, and a shot that
   holds sprites is refused `camera` and `footage`. A rename is carried through the
   shot's Marker and every name that reads the shot. In the foot, New Silent
@@ -5617,10 +5629,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   that would be spoken by mistake is seen. Typing is written to the file
   at a pause, and each commit is one undo step.
 
+  The Script keeps its place. A save, a field edited in a head, or a head
+  or band growing or shrinking leaves the view where it was: the head being
+  edited, or else the line at the top, stands where it stood. It scrolls to
+  the playhead's word only when the playhead moves, by Play, the Score, a
+  marker, a chosen shot, or Previous and Next Shot, and New Shot scrolls to
+  its new head.
+
   A movie's shots stand in the script as heads above their first
   words, each with the times it starts and ends at in the video, its
   number, kind, name, note and length; the kind, name and note are
-  fields, as in the tab. The heads divide the script into sections: a
+  fields, as in the tab, and a click into one selects all it holds, as
+  there. The heads divide the script into sections: a
   rule, the head as a bar the Script's whole width, and under it the
   shot's text, from its first word up to the next shot's first word, the
   first section from the top of the text and the last to its end, so

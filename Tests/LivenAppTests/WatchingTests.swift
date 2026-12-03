@@ -49,6 +49,24 @@ final class WatchingTests: XCTestCase {
         XCTAssertTrue(Reload.playhead(frame: 90, playing: false, from: old, to: Timeline(fps: 60, frames: 416)) == (180, false))
     }
 
+    func testAReloadScrollsTheScriptOnlyWhereThePlayheadMoved() {
+        let old = Timeline(fps: 30, frames: 208)
+        func reveals(_ frame: Int, to new: Timeline) -> Bool {
+            let f = Reload.playhead(frame: frame, playing: false, from: old, to: new).frame
+            return Reload.revealsScript(from: old.time(of: frame), to: new.time(of: f), fps: new.fps)
+        }
+        // A save of an edit keeps the playhead's time: the Script stays where it was scrolled.
+        XCTAssertFalse(reveals(90, to: old))
+        XCTAssertFalse(reveals(90, to: Timeline(fps: 30, frames: 300)))
+        // A new rate keeps the time too.
+        XCTAssertFalse(reveals(90, to: Timeline(fps: 60, frames: 416)))
+        XCTAssertFalse(reveals(91, to: Timeline(fps: 24, frames: 166)))
+        // A movie cut short puts the playhead at its new end, which is a move.
+        XCTAssertTrue(reveals(200, to: Timeline(fps: 30, frames: 120)))
+        // Nothing was shown before: the first drawing shows its place.
+        XCTAssertTrue(Reload.revealsScript(from: nil, to: 3, fps: 30))
+    }
+
     func testAChangeIsReportedOnceItHasHeldForTwoReadings() {
         let a = scratch.appendingPathComponent("a")
         var d = ChangeDetector([a: nil])

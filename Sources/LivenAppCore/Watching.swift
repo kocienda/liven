@@ -105,6 +105,15 @@ public enum Reload {
         (new.frame(at: old.time(of: frame)), playing)
     }
 
+    /// Whether a reload scrolls the Script to the word at the playhead: only where the playhead now stands a frame or
+    /// more from the time it stood at, as a reload that cut the movie short moves it. A save of an edit keeps the
+    /// playhead's time, so it leaves the Script where it was scrolled rather than pulling it back to the playhead's
+    /// word. A first drawing, with nothing shown before it (`old` nil), shows its place.
+    public static func revealsScript(from old: Double?, to new: Double, fps: Double) -> Bool {
+        guard let old else { return true }
+        return abs(new - old) >= 1 / max(fps, 1) - 1e-9
+    }
+
     /// The files to watch: those the last good drawing was made from, and always the scene file itself and the files
     /// it is opened with (`also`), so a scene that has never opened is still watched and comes up when it is mended.
     public static func watched(scene: URL, sources: [URL]?, also: [URL] = []) -> [URL] {

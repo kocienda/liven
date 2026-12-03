@@ -372,18 +372,19 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
             onDrag(row.name, nil)
             onDrop(row.name, text.convert(event.locationInWindow, from: nil))
         } else if press != nil, let field = pressedField {
-            edit(field, at: event)
+            edit(field)
         } else if press != nil {
             onSelect(row.name)
             window?.makeFirstResponder(self)
         }
     }
 
-    /// A click on the name or note that did not drag: the field takes the keys with the caret where it was clicked.
-    private func edit(_ field: NSTextField, at event: NSEvent) {
-        guard window?.makeFirstResponder(field) == true, let editor = field.currentEditor() as? NSTextView else { return }
-        let at = editor.characterIndexForInsertion(at: editor.convert(event.locationInWindow, from: nil))
-        editor.setSelectedRange(NSRange(location: min(at, (editor.string as NSString).length), length: 0))
+    /// A click on the name or note that did not drag: the field takes the keys with all it holds selected, so typing
+    /// or dictating replaces it. A later click in the field, while it is typed in, reaches its editor and places the
+    /// caret there.
+    private func edit(_ field: NSTextField) {
+        guard window?.makeFirstResponder(field) == true else { return }
+        field.currentEditor()?.selectAll(nil)
     }
 
     // MARK: keys
@@ -449,7 +450,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
 
     /// The name and the note: while the head drags, the open hand shows over them until they are typed in, when the
     /// field editor's own cursor stands over them instead.
-    private final class GripField: NSTextField {
+    private final class GripField: SelectingField {
         var grip = false { didSet { if grip != oldValue { window?.invalidateCursorRects(for: self) } } }
 
         override func resetCursorRects() {

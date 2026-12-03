@@ -76,6 +76,78 @@ final class ScriptViewTests: XCTestCase {
                        two.height, accuracy: 0.5)
     }
 
+    func testTheKeptTopStandsTheAnchorWhereItStoodInsideTheText() {
+        XCTAssertEqual(UnderlingScrollPlace.top(anchor: 900, offset: 120, height: 3000, visible: 480), 780)
+        // Never above the text's top, nor past where its end shows at the bottom.
+        XCTAssertEqual(UnderlingScrollPlace.top(anchor: 50, offset: 120, height: 3000, visible: 480), 0)
+        XCTAssertEqual(UnderlingScrollPlace.top(anchor: 2990, offset: 10, height: 3000, visible: 480), 2520)
+        XCTAssertEqual(UnderlingScrollPlace.top(anchor: 300, offset: 10, height: 200, visible: 480), 0)
+    }
+
+    /// A long script scrolled well down, its top line's baseline as far below the visible top as it stands.
+    private func scrolled(_ view: UnderlingScriptView, to y: CGFloat) throws -> NSClipView {
+        let text = view.textView
+        try XCTUnwrap(text.layoutManager).ensureLayout(for: try XCTUnwrap(text.textContainer))
+        let clip = view.contentView
+        clip.scroll(to: NSPoint(x: 0, y: y))
+        view.reflectScrolledClipView(clip)
+        XCTAssertEqual(clip.bounds.minY, y, accuracy: 0.5)
+        return clip
+    }
+
+    func testTheScriptKeepsItsPlaceWhenBandsAboveItChange() throws {
+        let lines = (1...200).map { "Line \($0) of the script." }
+        let (view, window) = shown(lines.joined(separator: "\n"))
+        defer { window.close() }
+        let text = view.textView
+        let ns = text.string as NSString
+        let early = ns.range(of: "Line 5 of").location
+        let shown = ns.range(of: "Line 120 of").location
+        view.bands = [UnderlingScriptBand(location: early, height: 20, view: NSView())]
+        text.placeBands()
+        let clip = try scrolled(view, to: 1500)
+        func top() throws -> CGFloat {
+            let manager = try XCTUnwrap(text.layoutManager)
+            let glyph = manager.glyphIndexForCharacter(at: shown)
+            return text.textContainerOrigin.y + manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
+                - clip.bounds.minY
+        }
+        let before = try top()
+        // A band far above grows by sixty points and another is put in: the line on screen stays where it stood.
+        view.bands = [UnderlingScriptBand(location: early, height: 80, view: NSView()),
+                      UnderlingScriptBand(location: ns.range(of: "Line 30 of").location, height: 40, view: NSView())]
+        text.placeBands()
+        XCTAssertEqual(try top(), before, accuracy: 1)
+        // A reveal asked for in the same pass wins.
+        view.bands = []
+        view.reveal(NSRange(location: 0, length: 4), placement: .nearest)
+        text.placeBands()
+        XCTAssertLessThan(clip.bounds.minY, 20, "the reveal of the first word stands, not the kept place")
+    }
+
+    func testTheBandWithTheKeysKeepsItsPlace() throws {
+        let lines = (1...200).map { "Line \($0) of the script." }
+        let (view, window) = shown(lines.joined(separator: "\n"))
+        defer { window.close() }
+        let text = view.textView
+        let ns = text.string as NSString
+        let head = NSView()
+        let field = NSTextField(string: "a note")
+        field.frame = NSRect(x: 0, y: 0, width: 200, height: 22)
+        head.addSubview(field)
+        let at = ns.range(of: "Line 100 of").location
+        view.bands = [UnderlingScriptBand(location: at, height: 40, view: head)]
+        text.placeBands()
+        let clip = try scrolled(view, to: head.frame.minY - 200)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        let before = head.frame.minY - clip.bounds.minY
+        // The note gains a line, so its band grows, and a band above it comes in.
+        view.bands = [UnderlingScriptBand(location: ns.range(of: "Line 20 of").location, height: 60, view: NSView()),
+                      UnderlingScriptBand(location: at, height: 58, view: head)]
+        text.placeBands()
+        XCTAssertEqual(head.frame.minY - clip.bounds.minY, before, accuracy: 0.5)
+    }
+
     func testASectionHoldsItsBarAndTheRowsOfItsStretch() throws {
         let (view, window) = shown("one\ntwo\nthree-four\nfive\n")
         defer { window.close() }

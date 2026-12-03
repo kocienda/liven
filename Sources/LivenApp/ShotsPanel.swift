@@ -183,6 +183,7 @@ final class ShotsPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     /// whether the list is the last one read from a file that no longer reads. Only the rows that changed are drawn
     /// again.
     func show(rows new: [ShotRows.Row], scenes: [ShotRows.SceneRow] = [], chosen: [String], current now: Int?, grayed gray: Bool) {
+        let kept = keptPlace()
         let old = rows, oldLines = lines, was = current, wasGray = grayed
         rows = new
         lines = ShotRows.lines(shots: new.count, scenes: scenes)
@@ -210,6 +211,34 @@ final class ShotsPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         summary.toolTip = summary.stringValue
         table.alphaValue = gray ? 0.5 : 1
         showButtons()
+        restore(kept)
+    }
+
+    /// The row the list keeps in place across a reload, by its shot's name and its line, and how far below the
+    /// visible top it stands: the row whose field has the keys, else the first shot's row showing.
+    private func keptPlace() -> (shot: String, line: Int, offset: CGFloat)? {
+        guard !lines.isEmpty else { return nil }
+        let top = scroll.contentView.bounds.minY
+        var line: Int?
+        if let responder = window?.firstResponder as? NSView, responder.isDescendant(of: table) {
+            let row = table.row(for: responder)
+            if row >= 0, shot(atLine: row) != nil { line = row }
+        }
+        if line == nil {
+            let showing = table.rows(in: scroll.contentView.bounds)
+            line = (showing.location..<NSMaxRange(showing)).first { shot(atLine: $0) != nil }
+        }
+        guard let line, let i = shot(atLine: line), rows.indices.contains(i) else { return nil }
+        return (rows[i].name, line, table.rect(ofRow: line).minY - top)
+    }
+
+    /// Stands the kept row where it stood, once the table has its new rows and heights: its shot's row, or for a
+    /// shot renamed, the row on its line.
+    private func restore(_ kept: (shot: String, line: Int, offset: CGFloat)?) {
+        guard let kept, !scroll.isHidden else { return }
+        let named = rows.firstIndex { $0.name == kept.shot }.flatMap(line(ofShot:))
+        guard let line = named ?? (lines.indices.contains(kept.line) ? kept.line : nil) else { return }
+        UnderlingScrollPlace.restore(scroll, anchor: table.rect(ofRow: line).minY, offset: kept.offset)
     }
 
     /// The table's row of the shot at `index` among the shots.
@@ -512,7 +541,7 @@ private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
 
     /// A field of the row: plain text on the row's ground, which takes typing and sends when its edit ends.
     private static func field(_ label: String) -> NSTextField {
-        let field = NSTextField(string: "")
+        let field = SelectingField(string: "")
         field.isBordered = false
         field.drawsBackground = false
         field.isEditable = true

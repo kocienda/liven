@@ -594,10 +594,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         words.resolve(count: doc.narrationBlock?.narration?.words.count ?? 0)
         showWords()
         if doc.version != shown, let new = doc.scene?.drawing, Baking.shouldInstall(new) {
+            let newTimeline = Timeline(fps: new.env.fps, frames: new.frames)
             let (f, wasPlaying) = Reload.playhead(frame: playhead, playing: playing, from: timeline,
-                                                  to: Timeline(fps: new.env.fps, frames: new.frames))
+                                                  to: newTimeline)
+            // A save keeps the playhead's time, and the Script stays where it was scrolled.
+            let reveal = Reload.revealsScript(from: drawing == nil ? nil : timeline.time(of: playhead),
+                                              to: newTimeline.time(of: f), fps: new.env.fps)
             installed = new
-            install(frame: f, playing: wasPlaying || doc.takePlayWait())
+            install(frame: f, playing: wasPlaying || doc.takePlayWait(), reveal: reveal)
         } else {
             showFailure()
             tellInspector(layout)
@@ -608,8 +612,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Shows the document's drawing at frame `f`, playing or not; or, when it has never opened, the reason.
-    private func install(frame f: Int, playing play: Bool) {
+    /// Shows the document's drawing at frame `f`, playing or not; or, when it has never opened, the reason. The
+    /// Script is scrolled to the playhead's word only where `reveal` says.
+    private func install(frame f: Int, playing play: Bool, reveal: Bool = true) {
         placeMap = nil
         headsStale = true
         pause()
@@ -643,7 +648,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills,
                                                       goes: timelineView.goes, poster: timelineView.poster, selection: selection)
             }
-            go(to: f)
+            go(to: f, reveal: reveal)
             if play { self.play() }
         } else {
             timeline = Timeline(fps: 30, frames: 1)
@@ -972,12 +977,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return Int(env.width) * Int(env.height) * 4
     }
 
-    /// Puts the playhead on frame `f` and shows it: at once if it is drawn, else as soon as it is.
-    private func go(to f: Int) {
+    /// Puts the playhead on frame `f` and shows it: at once if it is drawn, else as soon as it is. The Script scrolls
+    /// to the playhead's word unless the caret put it there or `reveal` is false, as for a reload that left it in place.
+    private func go(to f: Int, reveal: Bool = true) {
         playhead = timeline.clamp(f)
         showCurrentShot()
         storyboardPane.show(playhead: timeline.time(of: playhead), current: currentShot)
-        showScriptPlace(reveal: placingFromCaret ? nil : (playing ? .third : .nearest))
+        showScriptPlace(reveal: placingFromCaret || !reveal ? nil : (playing ? .third : .nearest))
         showTransport()
         showSelection()
         // A state's picture stands whatever the playhead says.

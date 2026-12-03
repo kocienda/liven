@@ -45,6 +45,7 @@
 		B1000001000000000000A068 /* MarkersPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F068 /* MarkersPane.swift */; };
 		B1000001000000000000A069 /* PendingShotHeadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F069 /* PendingShotHeadView.swift */; };
 		B1000001000000000000A06A /* ScriptSceneBandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F06A /* ScriptSceneBandView.swift */; };
+		B1000001000000000000A06B /* SelectingField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F06B /* SelectingField.swift */; };
 		B1000001000000000000A041 /* LibraryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F041 /* LibraryActions.swift */; };
 		B1000001000000000000A042 /* CastMemberPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F042 /* CastMemberPanes.swift */; };
 		B1000001000000000000A043 /* ExportFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F043 /* ExportFolder.swift */; };
@@ -98,6 +99,7 @@
 		B1000001000000000000F068 /* MarkersPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkersPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F069 /* PendingShotHeadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingShotHeadView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F06A /* ScriptSceneBandView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptSceneBandView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F06B /* SelectingField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectingField.swift; sourceTree = "<group>"; };
 		B1000001000000000000F041 /* LibraryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryActions.swift; sourceTree = "<group>"; };
 		B1000001000000000000F042 /* CastMemberPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastMemberPanes.swift; sourceTree = "<group>"; };
 		B1000001000000000000F043 /* ExportFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFolder.swift; sourceTree = "<group>"; };
@@ -171,6 +173,7 @@
 				B1000001000000000000F068 /* MarkersPane.swift */,
 				B1000001000000000000F069 /* PendingShotHeadView.swift */,
 				B1000001000000000000F06A /* ScriptSceneBandView.swift */,
+				B1000001000000000000F06B /* SelectingField.swift */,
 				B1000001000000000000F041 /* LibraryActions.swift */,
 				B1000001000000000000F042 /* CastMemberPanes.swift */,
 				B1000001000000000000F043 /* ExportFolder.swift */,
@@ -322,6 +325,7 @@
 				B1000001000000000000A068 /* MarkersPane.swift in Sources */,
 				B1000001000000000000A069 /* PendingShotHeadView.swift in Sources */,
 				B1000001000000000000A06A /* ScriptSceneBandView.swift in Sources */,
+				B1000001000000000000A06B /* SelectingField.swift in Sources */,
 				B1000001000000000000A041 /* LibraryActions.swift in Sources */,
 				B1000001000000000000A042 /* CastMemberPanes.swift in Sources */,
 				B1000001000000000000A043 /* ExportFolder.swift in Sources */,

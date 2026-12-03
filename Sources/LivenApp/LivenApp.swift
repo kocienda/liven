@@ -184,6 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     static func main() {
         let app = NSApplication.shared
+        // AppKit adds no Start Dictation… of its own: Edit's, on ⌘D, is the one.
+        UserDefaults.standard.register(defaults: [Dictation.disabledSystemItem: true])
         // The first document controller made is the shared one, so Liven's is made before anything asks for it.
         _ = LivenDocumentController()
         app.delegate = delegate
@@ -197,6 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                                     queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.showAppearance() }
         }
+        watchDictation()
     }
 
     private var appearanceObserver: NSObjectProtocol?
@@ -362,7 +365,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(clearLibrary(_:)) { return Settings().stylesFolder != nil }
         if item.action == #selector(newCastMember(_:)) { return NewCastMember.folder(scene: Self.frontScene, library: Settings().library) != nil }
+        if item.action == #selector(toggleDictation(_:)) {
+            item.title = Dictation.title(dictating: dictating)
+            return Dictation.enabled(textHasKeys: Self.textHasKeys, dictating: dictating)
+        }
         return true
+    }
+
+    /// Whether macOS dictation is running, as AppKit's text input says as it starts and ends.
+    private var dictating = false
+    private var dictationObservers: [NSObjectProtocol] = []
+
+    private func watchDictation() {
+        for (name, running) in [(Dictation.startedNotification, true), (Dictation.endedNotification, false)] {
+            dictationObservers.append(NotificationCenter.default.addObserver(forName: NSNotification.Name(name), object: nil,
+                                                                             queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.dictating = running }
+            })
+        }
+    }
+
+    /// Whether a text that can be typed in has the keys: the Script, the prompt, or a field's editor.
+    private static var textHasKeys: Bool {
+        (NSApp.keyWindow?.firstResponder as? NSTextView)?.isEditable ?? false
+    }
+
+    /// Edit ▸ Start Dictation (⌘D): macOS dictation into the text that has the keys, and while it runs, Stop
+    /// Dictation. AppKit's application starts it; only the text input context's own stop ends it, which a second
+    /// start, the application's `stopDictation:` and taking the keys away do not, so that is asked where the context
+    /// has it, and the application's stop otherwise.
+    @objc func toggleDictation(_ sender: Any?) {
+        guard dictating else {
+            NSApp.sendAction(Selector(("startDictation:")), to: nil, from: sender)
+            return
+        }
+        let stop = Selector(("_stopDictation:"))
+        if let context = NSTextInputContext.current, context.responds(to: stop) {
+            context.perform(stop, with: nil)
+        } else {
+            NSApp.sendAction(Selector(("stopDictation:")), to: nil, from: sender)
+        }
+        dictating = false
     }
 }
 
@@ -501,12 +544,13 @@ enum MainMenu {
         m.addItem(item("Paste as Quote", UnderlingTextMenu.pasteAsQuote, "v", [.command, .option]))
         m.addItem(item("Paste as Plain Text", UnderlingTextMenu.pasteAsPlainText, "v", [.command, .option, .shift]))
         m.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
+        m.addItem(item(Dictation.title(dictating: false), #selector(AppDelegate.toggleDictation(_:)), Dictation.key))
         m.addItem(.separator())
         m.addItem(submenu(findMenu()))
         m.addItem(.separator())
         // Delete is the Delete key, which the canvas hands to the same action.
         m.addItem(item("Delete", #selector(DocumentWindowController.deleteSelection(_:))))
-        m.addItem(item("Duplicate", #selector(DocumentWindowController.duplicateSelection(_:)), "d"))
+        m.addItem(item("Duplicate", #selector(DocumentWindowController.duplicateSelection(_:)), Dictation.duplicateKey, [.command, .shift]))
         m.addItem(item(Outlining.name, #selector(DocumentWindowController.convertToPaths(_:))))
         m.addItem(item(Outlining.penName, #selector(DocumentWindowController.convertToPenPath(_:))))
         m.addItem(.separator())

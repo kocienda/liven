@@ -122,6 +122,7 @@ public final class UnderlingScriptTextView: NSTextView {
     }
     /// The views stood above their lines.
     public var bands: [UnderlingScriptBand] = [] {
+        willSet { if !inEdit { keepPlace() } }
         didSet {
             fitRowBreaks()
             if !inEdit { bandsChanged(from: oldValue) }
@@ -165,6 +166,14 @@ public final class UnderlingScriptTextView: NSTextView {
 
     private var needsRestyle = false
     private var needsBandPlacing = false
+    /// What the view was scrolled to before the bands last changed, stood at the same distance from the top once
+    /// they are placed: the band whose view has the keys, else the first character showing at the top. A reveal asked
+    /// for meanwhile wins over it.
+    private var keptPlace: (anchor: PlaceAnchor, offset: CGFloat)?
+    private enum PlaceAnchor {
+        case band(ObjectIdentifier)
+        case character(Int)
+    }
     /// True while the storage is processing an edit: bands and decorations are moved with their characters then, and
     /// nothing is styled or laid out until the edit is done.
     private var inEdit = false
@@ -612,6 +621,7 @@ public final class UnderlingScriptTextView: NSTextView {
     /// Scrolls so `range` shows, without moving the caret: as little as will do, or with it a third of the way down.
     public func reveal(_ range: NSRange, placement: UnderlingScriptView.Placement) {
         guard let manager = layoutManager, let container = textContainer, let clip = enclosingScrollView?.contentView else { return }
+        keptPlace = nil
         let length = (string as NSString).length
         let clamped = NSRange(location: min(range.location, length), length: min(range.length, length - min(range.location, length)))
         let glyphs = manager.glyphRange(forCharacterRange: clamped, actualCharacterRange: nil)
@@ -722,6 +732,49 @@ public final class UnderlingScriptTextView: NSTextView {
             band.view.frame = place.frame
         }
         needsDisplay = true
+        restorePlace()
+    }
+
+    // MARK: Keeping the place
+
+    /// Notes what stands at the top of the visible area, and how far below its top, before the bands change and
+    /// the text is laid out again.
+    private func keepPlace() {
+        guard keptPlace == nil, let clip = enclosingScrollView?.contentView else { return }
+        let top = clip.bounds.minY
+        if let responder = window?.firstResponder as? NSView,
+           let band = bands.first(where: { $0.view.superview === self && responder.isDescendant(of: $0.view) }) {
+            keptPlace = (.band(ObjectIdentifier(band.view)), band.view.frame.minY - top)
+            return
+        }
+        guard let manager = layoutManager, let container = textContainer, (string as NSString).length > 0 else { return }
+        let point = NSPoint(x: 0, y: max(0, top - textContainerOrigin.y))
+        let character = manager.characterIndexForGlyph(at: manager.glyphIndex(for: point, in: container))
+        guard let y = baseline(ofCharacter: character) else { return }
+        keptPlace = (.character(character), y - top)
+    }
+
+    /// Scrolls so what `keepPlace` noted stands where it stood, as far as the text's height allows.
+    private func restorePlace() {
+        guard let kept = keptPlace else { return }
+        keptPlace = nil
+        guard let clip = enclosingScrollView?.contentView else { return }
+        let y: CGFloat?
+        switch kept.anchor {
+        case .band(let id): y = bands.first { ObjectIdentifier($0.view) == id }?.view.frame.minY
+        case .character(let character): y = baseline(ofCharacter: character)
+        }
+        guard let y else { return }
+        guard let scroll = enclosingScrollView, scroll.contentView === clip else { return }
+        UnderlingScrollPlace.restore(scroll, anchor: y, offset: kept.offset)
+    }
+
+    /// The baseline of a character's line in this view's coordinates, or nil past the text.
+    private func baseline(ofCharacter character: Int) -> CGFloat? {
+        guard let manager = layoutManager, character < (string as NSString).length else { return nil }
+        let glyph = manager.glyphIndexForCharacter(at: character)
+        let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        return textContainerOrigin.y + line.minY + manager.location(forGlyphAt: glyph).y
     }
 
     // MARK: Rows a band starts

@@ -1294,7 +1294,7 @@ final class Document: NSDocument {
     /// while a prompt runs, the assistant still writing the file, or while the sheet is up already; a load that
     /// leaves nothing pending takes a sheet that is up down.
     private func offerUpgrade() {
-        guard let pending = pendingUpgrade else {
+        guard pendingUpgrade != nil else {
             if let up = upgradeSheet, let parent = up.window.sheetParent { parent.endSheet(up.window, returnCode: .abort) }
             return
         }
