@@ -1,18 +1,18 @@
 import Foundation
 
-/// A breakdown written out in pieces for an editor: a movie for each shot Liven draws, at the scene's full frame so it
+/// A movie with shots written out in pieces for an editor: a movie for each shot Liven draws, at the scene's full frame so it
 /// drops onto the editor's timeline in place. A `scene` shot is the whole frame on the style's ground, a `split` its
 /// half with the camera's half transparent, an `overlay` its scrim and content with the scrim's opacity in the
 /// alpha, and a `pip` the whole frame, opaque, with nothing in its window, since the editor lays the speaker over it
 /// there (the shot list gives the window's box); each as the drawing paints it with the cards off
 /// (`Scene.paintGround`). A `camera` or a `footage` shot has no movie, and nor has a drawn shot that holds nothing yet
 /// or one too short to hold a frame; each is named in the plan's omissions. A shot's movie is the drawing's own frames
-/// for its stretch (`Breakdown.frames(fps:count:)`), so the movies, the camera's shots and the footage laid end to end
+/// for its stretch (`Shots.frames(fps:count:)`), so the movies, the camera's shots and the footage laid end to end
 /// are the video, no frame dropped or doubled.
 public enum ShotExport {
     /// One shot's movie: which shot, the file's name and the frames of the video it holds.
     public struct Movie: Equatable, Sendable {
-        /// The shot's index in the breakdown's shots.
+        /// The shot's index among the movie's shots.
         public var shot: Int
         /// `<number>-<name>`, with no extension.
         public var name: String
@@ -30,7 +30,7 @@ public enum ShotExport {
             /// A shot whose stretch holds no frame's time.
             case noFrames
         }
-        /// The shot's index in the breakdown's shots.
+        /// The shot's index among the movie's shots.
         public var shot: Int
         public var reason: Reason
 
@@ -43,7 +43,7 @@ public enum ShotExport {
         }
     }
 
-    /// What an export of a breakdown's shots writes: a movie for each drawn shot, the camera's shots and the
+    /// What an export of a movie's shots writes: a movie for each drawn shot, the camera's shots and the
     /// footage, which have none, and the drawn shots left out.
     public struct Plan: Equatable, Sendable {
         public var movies: [Movie]
@@ -57,26 +57,26 @@ public enum ShotExport {
     /// A shot's name in the folder: `<number>-<name>`, the number its place among all the shots, camera shots counted,
     /// with as many digits as the last shot's number needs and at least two, so the folder sorts in the shots' order
     /// and the gaps in the numbers are the camera's shots.
-    public static func name(of shot: Breakdown.Shot, among count: Int) -> String {
+    public static func name(of shot: Shots.Shot, among count: Int) -> String {
         let digits = max(2, String(count).count)
         let number = String(shot.number)
         return String(repeating: "0", count: max(0, digits - number.count)) + number + "-" + shot.name
     }
 
-    /// The movies a breakdown's export writes in `format`. Refused for a drawing that is not a breakdown, for one
+    /// The movies a movie's export writes in `format`. Refused for a drawing that has no shots, for one
     /// drawn with the cards on, which belong to the animatic alone, and for H.264 where a split or an overlay is to be
     /// written, since H.264 has no alpha and would fill what must be transparent with the ground. A pip's movie is
     /// opaque, so H.264 is allowed for it.
     public static func plan(_ drawing: Drawing, format: MovieFormat) throws -> Plan {
-        guard let breakdown = drawing.breakdown, let ranges = drawing.shotFrames else {
-            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+        guard let shots = drawing.shots, let ranges = drawing.shotFrames else {
+            throw LivenError("the movie has no shots: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         if drawing.env.cards {
             throw LivenError("a shot's video is drawn with the cards off: load the movie without `cards` to export its shots")
         }
-        let plan = movies(breakdown, ranges: ranges, format: format)
+        let plan = movies(shots, ranges: ranges, format: format)
         if !format.hasAlpha {
-            let clear = plan.movies.map { breakdown.shots[$0.shot] }.filter { $0.kind == .split || $0.kind == .overlay }
+            let clear = plan.movies.map { shots.shots[$0.shot] }.filter { $0.kind == .split || $0.kind == .overlay }
             if !clear.isEmpty {
                 let named = clear.map { "\($0.number) `\($0.name)`, \($0.kind == .split ? "a split" : "an overlay")" }
                 throw LivenError("an H.264 movie has no alpha, so it would fill what must be transparent with the ground: shot \(named.joined(separator: "; shot ")). Write ProRes 4444 or HEVC with alpha")
@@ -85,11 +85,11 @@ public enum ShotExport {
         return plan
     }
 
-    /// The movies of a breakdown whose shots hold `ranges` of the video, named for `format`, with no refusal: what
+    /// The movies of a movie with shots whose shots hold `ranges` of the video, named for `format`, with no refusal: what
     /// `plan` answers once it has found nothing to refuse, and what the shot list names each shot's movie by.
-    static func movies(_ breakdown: Breakdown, ranges: [Range<Int>], format: MovieFormat) -> Plan {
+    static func movies(_ shots: Shots, ranges: [Range<Int>], format: MovieFormat) -> Plan {
         var plan = Plan(movies: [], cameras: [], omitted: [])
-        for (i, shot) in breakdown.shots.enumerated() {
+        for (i, shot) in shots.shots.enumerated() {
             if shot.kind == .camera {
                 plan.cameras.append(i)
             } else if shot.kind == .footage {
@@ -99,7 +99,7 @@ public enum ShotExport {
             } else if ranges[i].isEmpty {
                 plan.omitted.append(Omission(shot: i, reason: .noFrames))
             } else {
-                let name = name(of: shot, among: breakdown.shots.count)
+                let name = name(of: shot, among: shots.shots.count)
                 plan.movies.append(Movie(shot: i, name: name, file: name + "." + format.fileExtension, frames: ranges[i]))
             }
         }

@@ -13,9 +13,9 @@ final class ShapeListTests: XCTestCase {
     override func setUpWithError() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("shape-list-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        scene = folder.appendingPathComponent("breakdown.liven")
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/breakdown.liven"), to: scene)
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/breakdown.words.json"), to: FolderExport.wordsFile(for: scene))
+        scene = folder.appendingPathComponent("shots.liven")
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/shots.liven"), to: scene)
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/shots.words.json"), to: FolderExport.wordsFile(for: scene))
     }
 
     override func tearDownWithError() throws {
@@ -88,35 +88,35 @@ final class ShapeListTests: XCTestCase {
     }
 
     func testANewThingGoesIntoThePlayheadsShot() throws {
-        let breakdown = try XCTUnwrap(try drawing().breakdown)
+        let shots = try XCTUnwrap(try drawing().shots)
         let file = try file
-        XCTAssertEqual(try ShapeList.target(in: file, breakdown: breakdown, at: 1).get(), ShapeList(shot: "open"))
-        XCTAssertEqual(try ShapeList.target(in: file, breakdown: breakdown, at: breakdown.shots[2].start + 1).get(), numbers)
-        XCTAssertEqual(message(ShapeList.target(in: file, breakdown: breakdown, at: breakdown.shots[1].start + 1)),
-                       "`hello` is a camera shot, which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown.")
+        XCTAssertEqual(try ShapeList.target(in: file, shots: shots, at: 1).get(), ShapeList(shot: "open"))
+        XCTAssertEqual(try ShapeList.target(in: file, shots: shots, at: shots.shots[2].start + 1).get(), numbers)
+        XCTAssertEqual(message(ShapeList.target(in: file, shots: shots, at: shots.shots[1].start + 1)),
+                       "`hello` is a camera shot, which Liven draws nothing for: make it a graphic, a split, an overlay or a pip in the Shots tab.")
         // A scene with no shots has the one list.
         let plain = try SceneFile(text: "size = [100, 100]\n\n[[shape]]\nkind = \"rect\"\n")
-        XCTAssertEqual(try ShapeList.target(in: plain, breakdown: nil, at: 0).get(), .root)
+        XCTAssertEqual(try ShapeList.target(in: plain, shots: nil, at: 0).get(), .root)
         // A footage shot draws nothing, so nothing goes into it.
         var footage = try file
         try footage.set("footage", at: "shot.hello.kind")
         try footage.text.write(to: scene, atomically: true, encoding: .utf8)
-        let changed = try XCTUnwrap(try drawing().breakdown)
-        XCTAssertEqual(message(ShapeList.target(in: footage, breakdown: changed, at: changed.shots[1].start + 1)),
-                       "`hello` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown.")
+        let changed = try XCTUnwrap(try drawing().shots)
+        XCTAssertEqual(message(ShapeList.target(in: footage, shots: changed, at: changed.shots[1].start + 1)),
+                       "`hello` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it a graphic, a split, an overlay or a pip in the Shots tab.")
     }
 
     func testAShotsSpaceStartsAtItsHalfsCorner() throws {
-        let breakdown = try XCTUnwrap(try drawing().breakdown)
-        var right = breakdown.shots[2]
+        let shots = try XCTUnwrap(try drawing().shots)
+        var right = shots.shots[2]
         right.side = .right
         XCTAssertEqual(ShapeList.origin(of: right, width: 1080, height: 1920).x, 540)
         XCTAssertEqual(ShapeList.origin(of: right, width: 1080, height: 1920).y, 0)
-        XCTAssertEqual(ShapeList.origin(of: breakdown.shots[2], width: 1080, height: 1920).x, 0, "the example's split is on the left")
-        XCTAssertEqual(ShapeList.origin(of: breakdown.shots[0], width: 1080, height: 1920).x, 0)
+        XCTAssertEqual(ShapeList.origin(of: shots.shots[2], width: 1080, height: 1920).x, 0, "the example's split is on the left")
+        XCTAssertEqual(ShapeList.origin(of: shots.shots[0], width: 1080, height: 1920).x, 0)
         XCTAssertEqual(ShapeList.origin(of: nil, width: 1080, height: 1920).x, 0)
         // A vertical frame's split takes the top or the bottom half: the bottom's space starts halfway down.
-        var top = breakdown.shots[2], bottom = breakdown.shots[2]
+        var top = shots.shots[2], bottom = shots.shots[2]
         top.side = .top
         bottom.side = .bottom
         XCTAssertTrue(ShapeList.origin(of: top, width: 1080, height: 1920) == (0, 0))
@@ -124,14 +124,14 @@ final class ShapeListTests: XCTestCase {
         XCTAssertTrue(ShapeList.center(of: top, width: 1080, height: 1920) == (540, 480))
         XCTAssertTrue(ShapeList.center(of: bottom, width: 1080, height: 1920) == (540, 480))
         // A pip's things stand on the full frame.
-        var pip = breakdown.shots[0]
+        var pip = shots.shots[0]
         pip.kind = .pip
         pip.pip = .standard
         XCTAssertTrue(ShapeList.origin(of: pip, width: 1080, height: 1920) == (0, 0))
         XCTAssertTrue(ShapeList.center(of: pip, width: 1080, height: 1920) == (540, 960))
         // Insert's place is the middle of that space: a split's half, or the frame.
         XCTAssertEqual(ShapeList.center(of: right, width: 1080, height: 1920).x, 270)
-        XCTAssertEqual(ShapeList.center(of: breakdown.shots[0], width: 1080, height: 1920).x, 540)
+        XCTAssertEqual(ShapeList.center(of: shots.shots[0], width: 1080, height: 1920).x, 540)
         XCTAssertEqual(ShapeList.center(of: nil, width: 1080, height: 1920).y, 960)
     }
 
@@ -165,12 +165,12 @@ final class ShapeListTests: XCTestCase {
         XCTAssertEqual(changed.value(at: "shot.numbers.shape[5].kind") as? String, "path")
         XCTAssertNil(changed.value(at: "end"))
         XCTAssertNil(changed.value(at: "shape"))
-        XCTAssertEqual(try XCTUnwrap(after.breakdown).shots.count, 6)
+        XCTAssertEqual(try XCTUnwrap(after.shots).shots.count, 6)
     }
 
     func testAShotThatHoldsNothingTakesItsFirstShape() throws {
         // `hello` made a scene, which holds nothing yet.
-        try made(try BreakdownEditing.setKind(.scene, of: "hello", in: try file).get())
+        try made(try ShotsEditing.setKind(.graphic, of: "hello", in: try file).get())
         let hello = ShapeList(shot: "hello")
         XCTAssertEqual(hello.count(in: try file), 0)
         let before = try drawing()
@@ -179,7 +179,7 @@ final class ShapeListTests: XCTestCase {
         XCTAssertEqual(at.description, "shot.hello.shape[0]")
         let (changed, after) = try made(insert)
         XCTAssertEqual(hello.count(in: changed), 1)
-        XCTAssertTrue(try XCTUnwrap(after.breakdown).shots[1].holds)
+        XCTAssertTrue(try XCTUnwrap(after.shots).shots[1].holds)
         // The shot's section is still in one piece, so the list's edits still work on it.
         var moved = changed
         XCTAssertNoThrow(try moved.moveTable(at: "shot.hello", after: "shot.numbers"))
@@ -215,14 +215,14 @@ final class ShapeListTests: XCTestCase {
 
     func testARowIsReorderedAmongItsShotsRows() throws {
         let scene = try drawing()
-        let rows = TimelineRows.make(scene.schedule, file: try file, breakdown: scene.breakdown)
+        let rows = TimelineRows.make(scene.schedule, file: try file, shots: scene.shots)
         let dragged = try XCTUnwrap(rows.first { $0.address == "shot.numbers.shape[2]" })
         let (edit, moved) = try TimelineReordering.move(dragged, to: .before("shot.numbers.shape[0]"), rows: rows, in: try file).get()
         XCTAssertEqual(moved.description, "shot.numbers.shape[0]")
         let (changed, _) = try made(edit)
         XCTAssertEqual(ids("numbers", in: changed), ["shots", "words", "seconds"])
         XCTAssertEqual(ids("open", in: changed), ["title", "subtitle"])
-        // A shot's own row does not drag: the shots' order is the Breakdown's.
+        // A shot's own row does not drag: the shots' order is the Shots tab's.
         let shot = try XCTUnwrap(rows.first { $0.address == "shot.numbers" })
         XCTAssertNil(TimelineReordering.place(of: shot, at: 0, in: rows))
     }
@@ -231,9 +231,9 @@ final class ShapeListTests: XCTestCase {
 
     func testAShotsOwnGroupIsNeverSelected() throws {
         let scene = try drawing()
-        let breakdown = try XCTUnwrap(scene.breakdown)
+        let shots = try XCTUnwrap(scene.shots)
         // Late in `numbers`, with its three texts up: a click on one takes their group, not the shot's.
-        let late = scene.layout(at: breakdown.shots[2].end - 0.2)
+        let late = scene.layout(at: shots.shots[2].end - 0.2)
         var selection = Selection()
         selection.click(x: 270, y: 660, shift: false, in: late)
         XCTAssertEqual(selection.addresses.map(\.description), ["shot.numbers.group.column"])
@@ -291,10 +291,10 @@ final class ShapeListTests: XCTestCase {
                        "A name in a shot cannot have a slash: the shot's things are known as `numbers/<name>`.")
     }
 
-    func testANewStateIsRefusedInABreakdown() throws {
+    func testANewStateIsRefusedInAShots() throws {
         var changed = try file
         XCTAssertThrowsError(try StateCommands.new("lit").make(&changed)) { error in
-            XCTAssertEqual((error as? Placing.Refusal)?.message, "States are not in a breakdown yet: a state names the movie's own sprites.")
+            XCTAssertEqual((error as? Placing.Refusal)?.message, "States are not in a movie with shots yet: a state names the movie's own sprites.")
         }
         XCTAssertEqual(changed.text, try file.text)
         var plain = try SceneFile(text: "size = [100, 100]\n\n[[shape]]\nkind = \"rect\"\n")

@@ -10,19 +10,19 @@ final class ScriptMentionsTests: XCTestCase {
     let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Examples")
 
-    var script: String { get throws { try String(contentsOf: examples.appendingPathComponent("breakdown.txt"), encoding: .utf8) } }
+    var script: String { get throws { try String(contentsOf: examples.appendingPathComponent("shots.txt"), encoding: .utf8) } }
 
     func definitions(_ prompt: String, script given: String? = nil, cast: CastList = CastList()) throws -> [String] {
-        let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
-        let words = Transcribing.present(at: examples.appendingPathComponent("breakdown.words.json"))
-        return try ScriptMentions.definitions(in: prompt, script: try given ?? script, scriptName: "breakdown.txt",
-                                              breakdown: drawing.breakdown, words: words, map: TakeMap(drawing.breakdown), cast: cast,
+        let drawing = try loadDrawing(scene: examples.appendingPathComponent("shots.liven"))
+        let words = Transcribing.present(at: examples.appendingPathComponent("shots.words.json"))
+        return try ScriptMentions.definitions(in: prompt, script: try given ?? script, scriptName: "shots.txt",
+                                              shots: drawing.shots, words: words, map: TakeMap(drawing.shots), cast: cast,
                                               storyboard: drawing.storyboard)
     }
 
-    /// What a prompt carries over a script with no narration and no breakdown, so no span is said.
+    /// What a prompt carries over a script with no narration and no shots, so no span is said.
     func unspoken(_ prompt: String, script: String) throws -> [String] {
-        try ScriptMentions.definitions(in: prompt, script: script, scriptName: nil, breakdown: nil, words: nil, map: TakeMap(nil))
+        try ScriptMentions.definitions(in: prompt, script: script, scriptName: nil, shots: nil, words: nil, map: TakeMap(nil))
     }
 
     func problems(_ prompt: String, script given: String? = nil, cast: CastList = CastList()) throws -> [String] {
@@ -36,7 +36,7 @@ final class ScriptMentionsTests: XCTestCase {
 
     func testScriptCarriesTheWholeText() throws {
         let said = try definitions("tighten #script please")
-        XCTAssertEqual(said, ["The script, `breakdown.txt`, whole, comments and all:\n```\n\(try script)\n```"])
+        XCTAssertEqual(said, ["The script, `shots.txt`, whole, comments and all:\n```\n\(try script)\n```"])
     }
 
     func testAShotCarriesItsNumberKindNoteSpanAndWords() throws {
@@ -82,7 +82,7 @@ final class ScriptMentionsTests: XCTestCase {
     func testALinePastTheEndAndAnUnknownShotAreRefusedTogether() throws {
         // The script ends in a line break, so the ruler counts an empty second line.
         XCTAssertEqual(try problems("#script:3 and #nowhere"),
-                       ["`#script:3` names lines past the script's last, line 2", "`#nowhere` names no member of the cast and no shot or scene of the breakdown"])
+                       ["`#script:3` names lines past the script's last, line 2", "`#nowhere` names no member of the cast and no shot or scene of the movie"])
     }
 
     func testAHexColorIsNoMentionUnlessAShotHasItsName() throws {
@@ -100,7 +100,7 @@ final class ScriptMentionsTests: XCTestCase {
 
     func testAHeadingIsNoMentionAndNoScriptMeansNoMentions() throws {
         XCTAssertEqual(try definitions("# A heading\n## Another"), [])
-        XCTAssertEqual(try ScriptMentions.definitions(in: "#anything", script: nil, scriptName: nil, breakdown: nil, words: nil, map: TakeMap(nil)), [])
+        XCTAssertEqual(try ScriptMentions.definitions(in: "#anything", script: nil, scriptName: nil, shots: nil, words: nil, map: TakeMap(nil)), [])
     }
 
     /// A member's name may hold a `.`, and a trailing one is the sentence's.
@@ -123,22 +123,22 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertTrue(shot[0].hasPrefix("Shot 2, `hello`"), shot[0])
         XCTAssertEqual(try definitions("#cast:hello", cast: cast), [], "the member, written so")
         XCTAssertEqual(try problems("#cast:ghost", cast: cast), ["`#cast:ghost` names no member of the cast"])
-        XCTAssertEqual(try problems("#nothing", cast: cast), ["`#nothing` names no member of the cast and no shot or scene of the breakdown"])
+        XCTAssertEqual(try problems("#nothing", cast: cast), ["`#nothing` names no member of the cast and no shot or scene of the movie"])
         XCTAssertEqual(try problems("#fff and #fade", cast: cast), [], "a color is left as written, and a member that looks like one is the member")
-        // A script and no breakdown: only the cast is missing.
-        XCTAssertThrowsError(try ScriptMentions.definitions(in: "#nothing", script: "one", scriptName: nil, breakdown: nil, words: nil,
+        // A script and no shots: only the cast is missing.
+        XCTAssertThrowsError(try ScriptMentions.definitions(in: "#nothing", script: "one", scriptName: nil, shots: nil, words: nil,
                                                              map: TakeMap(nil), cast: cast)) { error in
             XCTAssertEqual((error as? ScriptMentions.Problems)?.problems.map(\.description), ["`#nothing` names no member of the cast"])
         }
         // Neither: `#` names the cast alone, and nothing is refused.
-        XCTAssertEqual(try ScriptMentions.definitions(in: "#nothing", script: nil, scriptName: nil, breakdown: nil, words: nil,
+        XCTAssertEqual(try ScriptMentions.definitions(in: "#nothing", script: nil, scriptName: nil, shots: nil, words: nil,
                                                       map: TakeMap(nil), cast: cast), [])
     }
 
     /// The provider knows the script, its lines within range and the shots, and draws a quoted stretch as a chip.
     func testTheProviderKnowsTheScriptItsLinesAndTheShots() throws {
-        let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
-        let completion = ScriptCompletion(scene: nil, script: "one\ntwo\nthree", breakdown: drawing.breakdown)
+        let drawing = try loadDrawing(scene: examples.appendingPathComponent("shots.liven"))
+        let completion = ScriptCompletion(scene: nil, script: "one\ntwo\nthree", shots: drawing.shots)
         XCTAssertTrue(completion.knows("script"))
         XCTAssertTrue(completion.knows("script:3"))
         XCTAssertTrue(completion.knows("script:1-3"))
@@ -155,11 +155,11 @@ final class ScriptMentionsTests: XCTestCase {
     /// The Script's selection goes as its lines and text, with its span, and Mention Selection writes its lines.
     func testTheSelectionGoesAsItsLinesTextAndSpan() throws {
         let text = try script
-        let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
-        let words = Transcribing.present(at: examples.appendingPathComponent("breakdown.words.json"))
-        let place = ScriptPlace(places: Narration.scriptPlaces(script: text), words: words, breakdown: drawing.breakdown)
+        let drawing = try loadDrawing(scene: examples.appendingPathComponent("shots.liven"))
+        let words = Transcribing.present(at: examples.appendingPathComponent("shots.words.json"))
+        let place = ScriptPlace(places: Narration.scriptPlaces(script: text), words: words, shots: drawing.shots)
         let range = (text as NSString).range(of: "forty seconds")
-        let said = try XCTUnwrap(ScriptMentions.selected(range, in: text, place: place, words: words, map: TakeMap(drawing.breakdown)))
+        let said = try XCTUnwrap(ScriptMentions.selected(range, in: text, place: place, words: words, map: TakeMap(drawing.shots)))
         XCTAssertTrue(said.hasPrefix("Selected in the script: line 1, \"forty seconds\", spoken from "), said)
         XCTAssertTrue(said.hasSuffix("\"This\" or \"here\" in the request may mean it."), said)
         XCTAssertNil(ScriptMentions.selected(NSRange(location: 3, length: 0), in: text, place: place, words: words, map: TakeMap(nil)))
@@ -262,24 +262,24 @@ final class ScriptMentionsTests: XCTestCase {
 
     /// The shots whose boards go with a prompt: each named whole, in order, once.
     func testThePicturedShotsAreThoseNamedWhole() throws {
-        let breakdown = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven")).breakdown
-        XCTAssertEqual(ScriptMentions.pictured(in: "#numbers then #open..hello, #numbers:words and #hello", breakdown: breakdown),
+        let shots = try loadDrawing(scene: examples.appendingPathComponent("shots.liven")).shots
+        XCTAssertEqual(ScriptMentions.pictured(in: "#numbers then #open..hello, #numbers:words and #hello", shots: shots),
                        ["numbers", "open", "hello"])
-        XCTAssertEqual(ScriptMentions.pictured(in: "#close..open #nowhere", breakdown: breakdown).count, ScriptMentions.pictureLimit)
-        XCTAssertEqual(ScriptMentions.pictured(in: "#open", breakdown: nil), [])
+        XCTAssertEqual(ScriptMentions.pictured(in: "#close..open #nowhere", shots: shots).count, ScriptMentions.pictureLimit)
+        XCTAssertEqual(ScriptMentions.pictured(in: "#open", shots: nil), [])
         // A scene pictures each of its shots.
-        XCTAssertEqual(ScriptMentions.pictured(in: "#story and #close", breakdown: breakdown), ["numbers", "quiet", "close"])
+        XCTAssertEqual(ScriptMentions.pictured(in: "#story and #close", shots: shots), ["numbers", "quiet", "close"])
     }
 
     /// Where a click on each kind of mention goes, as the script and the shots stand, and what is said where what it
     /// named is gone.
     func testEachMentionsTargetAsTheScriptAndShotsStand() throws {
-        let breakdown = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven")).breakdown
+        let shots = try loadDrawing(scene: examples.appendingPathComponent("shots.liven")).shots
         let script = "# Lede\nFirst line here.\nSecond line here.\n# Close\nLast words of all."
         let cast = CastList([CastList.Entry(name: "lamp", kind: .castMember, part: .scene),
                              CastList.Entry(name: "hello", kind: .castMember, part: .scene)])
         func target(_ written: String, script given: String? = script) -> ScriptMentions.Target? {
-            ScriptMentions.target(of: written, script: given, breakdown: breakdown, cast: cast)
+            ScriptMentions.target(of: written, script: given, shots: shots, cast: cast)
         }
         XCTAssertEqual(target("#script"), .script)
         XCTAssertEqual(target("#script:2-3"), .lines(2...3))
@@ -301,12 +301,12 @@ final class ScriptMentionsTests: XCTestCase {
         XCTAssertEqual(target("#numbers:words"), .shots(["numbers"]))
         XCTAssertEqual(target("#hello"), .shots(["hello"]))
         XCTAssertEqual(target("#wrap"), .shots(["back", "close"]))
-        XCTAssertEqual(target("#nowhere"), .gone("There is no shot `nowhere` in the breakdown."))
-        XCTAssertEqual(target("#open..nowhere"), .gone("Those shots are no longer in the breakdown."))
+        XCTAssertEqual(target("#nowhere"), .gone("There is no shot `nowhere` in the movie."))
+        XCTAssertEqual(target("#open..nowhere"), .gone("Those shots are no longer in the movie."))
         // The cast.
         XCTAssertEqual(target("#lamp"), .member("lamp"))
         XCTAssertEqual(target("#cast:hello"), .member("hello"))
         XCTAssertEqual(target("#cast:ghost"), .gone("There is no `ghost` in the cast."))
-        XCTAssertNil(ScriptMentions.target(of: "#nowhere", script: nil, breakdown: nil, cast: cast), "no shots: nothing to go to")
+        XCTAssertNil(ScriptMentions.target(of: "#nowhere", script: nil, shots: nil, cast: cast), "no shots: nothing to go to")
     }
 }

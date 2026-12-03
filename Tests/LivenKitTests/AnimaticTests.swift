@@ -2,7 +2,7 @@ import AVFoundation
 import XCTest
 @testable import LivenKit
 
-/// A breakdown's animatic: its frames where the shot list says, its slates drawn with the clapperboard in the scene's
+/// A movie's animatic: its frames where the shot list says, its slates drawn with the clapperboard in the scene's
 /// manner, each shot's frames the cards-on drawing's own, and the movie it writes.
 final class AnimaticTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -17,7 +17,7 @@ final class AnimaticTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    var example: URL { package.appendingPathComponent("Examples/breakdown.liven") }
+    var example: URL { package.appendingPathComponent("Examples/shots.liven") }
 
     /// The example's animatic.
     func animatic() throws -> Animatic { try Animatic(scene: example) }
@@ -78,15 +78,15 @@ final class AnimaticTests: XCTestCase {
     }
 
     func testASlateNamesTheSceneWithTheShot() throws {
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: example).breakdown)
-        XCTAssertEqual(breakdown.shots.map { Animatic.slateHead($0, scenes: breakdown.scenes) }, [
-            "SCENE OPENING · SHOT 1 · FULL", "SCENE OPENING · SHOT 2 · CAMERA", "SCENE STORY · SHOT 3 · SPLIT",
-            "SCENE STORY · SHOT 4 · OVERLAY", "SCENE WRAP · SHOT 5 · CAMERA", "SCENE WRAP · SHOT 6 · FULL",
+        let shots = try XCTUnwrap(try loadDrawing(scene: example).shots)
+        XCTAssertEqual(shots.shots.map { Animatic.slateHead($0, scenes: shots.scenes) }, [
+            "SCENE OPENING · SHOT 1 · GRAPHIC", "SCENE OPENING · SHOT 2 · CAMERA", "SCENE STORY · SHOT 3 · SPLIT",
+            "SCENE STORY · SHOT 4 · OVERLAY", "SCENE WRAP · SHOT 5 · CAMERA", "SCENE WRAP · SHOT 6 · GRAPHIC",
         ])
         // A shot in no scene says only its number and kind, as every slate did before scenes.
-        var shot = breakdown.shots[1]
+        var shot = shots.shots[1]
         shot.scene = nil
-        XCTAssertEqual(Animatic.slateHead(shot, scenes: breakdown.scenes), "SHOT 2 · CAMERA")
+        XCTAssertEqual(Animatic.slateHead(shot, scenes: shots.scenes), "SHOT 2 · CAMERA")
     }
 
     func testTheSlateCarriesTheScenesStyle() throws {
@@ -131,7 +131,7 @@ final class AnimaticTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
           [[shot.title.shape]]
@@ -142,7 +142,7 @@ final class AnimaticTests: XCTestCase {
           size = 60
 
         [shot.later]
-        kind = "full"
+        kind = "graphic"
         note = "The logo, to be drawn"
         length = 1
         """.write(to: url, atomically: true, encoding: .utf8)
@@ -226,7 +226,7 @@ final class AnimaticTests: XCTestCase {
         let url = scratch.appendingPathComponent("plain.liven")
         try "size = [200, 200]\n".write(to: url, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try Animatic(scene: url)) {
-            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
+            XCTAssertEqual("\($0)", "the movie has no shots: it has no `[shot.<name>]` tables, so it has no animatic")
         }
     }
 }

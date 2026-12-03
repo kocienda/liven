@@ -54,7 +54,7 @@ final class PendingShotHeadView: NSView, UnderlingScriptBlockHead {
 
     func show(_ pending: ScriptShotComments.Pending) {
         self.pending = pending
-        kind.stringValue = pending.kind ?? Breakdown.Kind.scene.rawValue
+        kind.stringValue = pending.kind ?? Shots.Kind.graphic.rawValue
         name.stringValue = pending.name
         note.stringValue = pending.note
         toolTip = "A shot this comment asks for, which the movie does not have yet"

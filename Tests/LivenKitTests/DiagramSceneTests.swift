@@ -100,10 +100,10 @@ final class DiagramSceneTests: XCTestCase {
         XCTAssertTrue(refusal(twice).contains("already a group's name"), refusal(twice))
     }
 
-    /// The golden fixture's diagram moved into a breakdown's one shot, `intro`, of kind `kind`.
+    /// The golden fixture's diagram moved into a movie's one shot, `intro`, of kind `kind`.
     func shotFixture(kind: String = "scene", entry: String = "") throws -> String {
         var text = try fixture(entry: entry)
-        text = text.replacingOccurrences(of: "size = [1080, 1920]\n", with: "size = [1080, 1920]\n\n[breakdown]\nshoot = \"camera\"\n\n[shot.intro]\nkind = \"\(kind)\"\nlength = 3\n")
+        text = text.replacingOccurrences(of: "size = [1080, 1920]\n", with: "size = [1080, 1920]\n\n[shots]\nshoot = \"camera\"\n\n[shot.intro]\nkind = \"\(kind)\"\nlength = 3\n")
         text = text.replacingOccurrences(of: "[[diagram]]", with: "[[shot.intro.diagram]]")
         return text.replacingOccurrences(of: "[[diagram.layers]]", with: "[[shot.intro.diagram.layers]]")
     }
@@ -118,8 +118,8 @@ final class DiagramSceneTests: XCTestCase {
         XCTAssertNoThrow(try s.image(at: 1, panels: []))
     }
 
-    func testADiagramABreakdownCannotHoldIsRefused() throws {
-        let outside = try fixture().replacingOccurrences(of: "size = [1080, 1920]\n", with: "size = [1080, 1920]\n\n[breakdown]\nshoot = \"camera\"\n\n[shot.intro]\nkind = \"full\"\nlength = 3\n")
+    func testADiagramAShotsCannotHoldIsRefused() throws {
+        let outside = try fixture().replacingOccurrences(of: "size = [1080, 1920]\n", with: "size = [1080, 1920]\n\n[shots]\nshoot = \"camera\"\n\n[shot.intro]\nkind = \"graphic\"\nlength = 3\n")
         XCTAssertTrue(refusal(outside).contains("`[[shot.<name>.diagram]]`"), refusal(outside))
         XCTAssertTrue(refusal(try shotFixture(kind: "camera")).contains("which Liven draws nothing for"))
         let on = refusal(try shotFixture(entry: "on = \"somewhere\"\n"))

@@ -45,9 +45,9 @@ public protocol Drawing {
     func runKeys(of thing: RunThing) -> RunKeys?
     /// A thing's value at every frame (`Runs.swift`); nil for a drawing with no such thing or key.
     func run(of thing: RunThing, key: String) -> ValueRun?
-    /// The shot list of a scene written as a breakdown; nil for any other drawing.
-    var breakdown: Breakdown? { get }
-    /// A breakdown seen as boards, one a shot (`Storyboard.swift`); nil for any other drawing.
+    /// The shot list of a scene written as a movie with shots; nil for any other drawing.
+    var shots: Shots? { get }
+    /// A movie with shots seen as boards, one a shot (`Storyboard.swift`); nil for any other drawing.
     var storyboard: Storyboard? { get }
 }
 
@@ -61,7 +61,7 @@ public extension Drawing {
     var bakeSize: Int { 0 }
     func runKeys(of thing: RunThing) -> RunKeys? { nil }
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
-    var breakdown: Breakdown? { nil }
+    var shots: Shots? { nil }
     var storyboard: Storyboard? { nil }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The frame numbers a writer draws: `frames` clamped to the drawing's, or every frame where nil.
@@ -69,9 +69,9 @@ public extension Drawing {
         guard let frames else { return 0..<self.frames }
         return frames.clamped(to: 0..<self.frames)
     }
-    /// The frames of each shot of a breakdown, in the shots' order (`Breakdown.frames(fps:count:)`); nil for a
+    /// The frames of each shot of a movie with shots, in the shots' order (`Shots.frames(fps:count:)`); nil for a
     /// drawing that is not one.
-    var shotFrames: [Range<Int>]? { breakdown?.frames(fps: env.fps, count: frames) }
+    var shotFrames: [Range<Int>]? { shots?.frames(fps: env.fps, count: frames) }
     /// The files it was drawn from: the scene, its style file, its cast members and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
     func writeFrame(at t: Double, to url: URL) throws { try writePNG(try image(at: t, panels: []), to: url) }
@@ -115,15 +115,15 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// `bake` is how far a simulation is worked out before it returns: all of it by default. `data` stands in for the
 /// scene's own `[data]` and the `<scene>.data.json` beside it, name by name. `words` is a words file that stands in
 /// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration. `cards`
-/// draws a breakdown's camera shots as placeholder cards where the camera's picture will go.
+/// draws a movie's camera shots as placeholder cards where the camera's picture will go.
 public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) throws -> Drawing {
     let referred = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url)
     var values = referred.values
-    // A breakdown's shots are read first, so their cues land on the words with the beats', and every time is then
+    // A movie's shots are read first, so their cues land on the words with the beats', and every time is then
     // moved into the video's time before anything else reads a marker.
-    var breakdown = try Breakdown.read(values, text: text, at: url)
-    let cues = try Cues.resolve(&values, breakdown: breakdown, words: sceneWords(handed: words, scene: url))
-    try breakdown?.time(&values, words: cues.words, cued: cues.cued, lenient: lenient)
+    var shots = try Shots.read(values, text: text, at: url)
+    let cues = try Cues.resolve(&values, shots: shots, words: sceneWords(handed: words, scene: url))
+    try shots?.time(&values, words: cues.words, cued: cues.cued, lenient: lenient)
     var t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
@@ -139,13 +139,13 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     env.referredFolders = referred.referral?.folders ?? []
     env.narration = cues.words
     env.cuedBeats = cues.cued
-    if var breakdown {
-        try breakdown.resolveScrims(style)
+    if var shots {
+        try shots.resolveScrims(style)
         // A shot's things are the scene's own from here on, each at its place in the file; the split needs the
         // frame's size to place its half.
-        try breakdown.lift(&values, width: size[0], height: size[1])
+        try shots.lift(&values, width: size[0], height: size[1])
         t = Table(values, path: "")
-        env.breakdown = breakdown
+        env.shots = shots
         env.cards = cards
     }
     env.data = try SceneData.read(values["data"], order: dataOrder(values, text: text, at: url).merging(referred.dataOrder) { own, _ in own }, folder: env.folder, beside: FolderExport.dataFile(for: url), given: data, sources: &env.sources)

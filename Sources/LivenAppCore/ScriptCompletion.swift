@@ -11,12 +11,12 @@ import Foundation
 import LivenKit
 import Underling
 
-/// The `#` provider over a scene's script and its breakdown's shots.
+/// The `#` provider over a scene's script and its shots.
 public final class ScriptCompletion: UnderlingCompletionProvider {
     public let scene: URL?
     /// The script as committed, or nil where the scene names none.
     public let script: String?
-    public let breakdown: Breakdown?
+    public let shots: Shots?
     /// How many lines the script has, as the ruler counts them.
     let lineCount: Int
     /// Each line's comparable words, worked out once, so finding kept lines on every restyle does not split the
@@ -25,10 +25,10 @@ public final class ScriptCompletion: UnderlingCompletionProvider {
     /// The sections `#script:<slug>` names.
     let headed: [(slug: String, heading: Narration.ScriptHeading)]
 
-    public init(scene: URL?, script: String?, breakdown: Breakdown?) {
+    public init(scene: URL?, script: String?, shots: Shots?) {
         self.scene = scene
         self.script = script
-        self.breakdown = breakdown
+        self.shots = shots
         lineCount = script.map { Narration.lineStarts(of: $0).count } ?? 0
         lineWords = script.map { ScriptMentions.KeptLines.lineWords(of: $0) } ?? []
         headed = script.map { ScriptMentions.sections(of: $0) } ?? []
@@ -47,12 +47,12 @@ public final class ScriptCompletion: UnderlingCompletionProvider {
             let detail = "section · " + (lines.count == 1 ? "line \(lines.lowerBound)" : "lines \(lines.lowerBound)–\(lines.upperBound)")
             items.append(UnderlingCompletionItem(name: "script:" + section.slug, detail: detail, section: "Script", title: section.heading.title))
         }
-        if let breakdown {
-            for scene in breakdown.scenes {
-                items.append(UnderlingCompletionItem(name: scene.name, detail: ScriptCompletion.sceneDetail(scene, in: breakdown), section: "Scenes"))
+        if let shots {
+            for scene in shots.scenes {
+                items.append(UnderlingCompletionItem(name: scene.name, detail: ScriptCompletion.sceneDetail(scene, in: shots), section: "Scenes"))
             }
         }
-        for shot in breakdown?.shots ?? [] {
+        for shot in shots?.shots ?? [] {
             let detail = "shot \(shot.number) · \(shot.kind.rawValue)" + (shot.note.map { " · \($0)" } ?? "")
             items.append(UnderlingCompletionItem(name: shot.name, detail: detail, section: "Shots"))
         }
@@ -60,19 +60,19 @@ public final class ScriptCompletion: UnderlingCompletionProvider {
     }
 
     /// A scene's line in the list: the shots it runs over and its note.
-    static func sceneDetail(_ scene: Breakdown.Scene, in breakdown: Breakdown) -> String {
-        let first = breakdown.shots[scene.shots.lowerBound].number, last = breakdown.shots[scene.shots.upperBound - 1].number
+    static func sceneDetail(_ scene: Shots.Scene, in shots: Shots) -> String {
+        let first = shots.shots[scene.shots.lowerBound].number, last = shots.shots[scene.shots.upperBound - 1].number
         return "scene · " + (first == last ? "shot \(first)" : "shots \(first)–\(last)") + (scene.note.map { " · \($0)" } ?? "")
     }
 
     /// A shot by its name.
-    func shot(named name: String) -> Breakdown.Shot? {
-        breakdown?.shots.first { $0.name == name }
+    func shot(named name: String) -> Shots.Shot? {
+        shots?.shots.first { $0.name == name }
     }
 
     /// A scene by its name.
-    func scene(named name: String) -> Breakdown.Scene? {
-        breakdown?.scenes.first { $0.name == name }
+    func scene(named name: String) -> Shots.Scene? {
+        shots?.scenes.first { $0.name == name }
     }
 
     public func knows(_ name: String) -> Bool {
@@ -150,7 +150,7 @@ public final class ScriptCompletion: UnderlingCompletionProvider {
             let item = UnderlingCompletionItem(name: query, detail: words, section: "Script", title: title)
             return [item] + UnderlingCompletion.rank(items(), query: query).filter { $0.name != query }
         }
-        if let dots = query.range(of: ".."), let shots = breakdown?.shots, shot(named: String(query[..<dots.lowerBound])) != nil {
+        if let dots = query.range(of: ".."), let shots = shots?.shots, shot(named: String(query[..<dots.lowerBound])) != nil {
             let from = String(query[..<dots.lowerBound])
             let partial = String(query[dots.upperBound...])
             let others = shots.filter { $0.name != from }.map {
@@ -376,10 +376,10 @@ public enum ScriptMentions {
     /// section or a quote; shots, in the video's order, where it names a shot, a run or a part; the member where it
     /// names the cast; gone, with why, where what it named is no longer there. Nil for a mention that names nothing
     /// a click can go to.
-    public static func target(of written: String, script: String?, breakdown: Breakdown?, cast: CastList) -> Target? {
+    public static func target(of written: String, script: String?, shots movie: Shots?, cast: CastList) -> Target? {
         guard let mention = mentions(in: written).first else { return nil }
         let noScript = Target.gone("The movie's narration names no script.")
-        let shots = breakdown?.shots ?? []
+        let shots = movie?.shots ?? []
         func member(_ name: String) -> Target? { cast.entries.contains { $0.name == name } ? .member(name) : nil }
         switch mention {
         case .script:
@@ -410,18 +410,18 @@ public enum ScriptMentions {
             return .lines(first...last)
         case .shot(let name):
             if shots.contains(where: { $0.name == name }) { return .shots([name]) }
-            if let scene = breakdown?.scenes.first(where: { $0.name == name }) { return .shots(shots[scene.shots].map(\.name)) }
-            return member(name) ?? (breakdown == nil ? nil : .gone("There is no shot `\(name)` in the breakdown."))
+            if let scene = movie?.scenes.first(where: { $0.name == name }) { return .shots(shots[scene.shots].map(\.name)) }
+            return member(name) ?? (movie == nil ? nil : .gone("There is no shot `\(name)` in the movie."))
         case .run(let a, let b):
             if let found = member("\(a)..\(b)") { return found }
             guard let i = shots.firstIndex(where: { $0.name == a }), let j = shots.firstIndex(where: { $0.name == b }) else {
-                return breakdown == nil ? nil : .gone("Those shots are no longer in the breakdown.")
+                return movie == nil ? nil : .gone("Those shots are no longer in the movie.")
             }
             return .shots(shots[min(i, j)...max(i, j)].map(\.name))
         case .part(let name, let part):
             if let found = member("\(name):\(part)") { return found }
             if shots.contains(where: { $0.name == name }) { return .shots([name]) }
-            return breakdown == nil ? nil : .gone("There is no shot `\(name)` in the breakdown.")
+            return movie == nil ? nil : .gone("There is no shot `\(name)` in the movie.")
         case .cast(let name):
             return member(name) ?? .gone("There is no `\(name)` in the cast.")
         }
@@ -432,13 +432,13 @@ public enum ScriptMentions {
     /// `PromptContext.named` carries and this says nothing of, else a hex color left as written, else a problem.
     /// Nothing where the scene has neither a script nor shots, whose `#` then names the cast alone.
     public static func definitions(in prompt: String, script: String?, scriptName: String?,
-                                   breakdown: Breakdown?, words: Narration?, map: TakeMap,
+                                   shots: Shots?, words: Narration?, map: TakeMap,
                                    cast: CastList = CastList(), storyboard: Storyboard? = nil) throws -> [String] {
-        guard script != nil || breakdown != nil else { return [] }
+        guard script != nil || shots != nil else { return [] }
         var said: [String] = []
         var seen = Set<String>()
         var problems: [Problem] = []
-        let place = script.map { ScriptPlace(places: Narration.scriptPlaces(script: $0), words: words, breakdown: breakdown) }
+        let place = script.map { ScriptPlace(places: Narration.scriptPlaces(script: $0), words: words, shots: shots) }
         for mention in mentions(in: prompt) {
             guard seen.insert(key(mention)).inserted else { continue }
             switch mention {
@@ -495,23 +495,23 @@ public enum ScriptMentions {
                 if let span = span(scriptWords: match.words, place: place, words: words, map: map) { head += ", spoken \(span)" }
                 said.append(head + ":\n" + numbered(first...last, in: script))
             case .shot(let name):
-                guard let shot = breakdown?.shots.first(where: { $0.name == name }) else {
-                    if let breakdown, let scene = breakdown.scenes.first(where: { $0.name == name }) {
-                        said.append(sceneLine(scene, in: breakdown, words: words))
+                guard let shot = shots?.shots.first(where: { $0.name == name }) else {
+                    if let shots, let scene = shots.scenes.first(where: { $0.name == name }) {
+                        said.append(sceneLine(scene, in: shots, words: words))
                         continue
                     }
                     // A member of the cast is `PromptContext.named`'s to carry.
                     if cast.entries.contains(where: { $0.name == name }) { continue }
                     // A color written as hex names no shot, and is the prompt's own text: it is left as written.
                     if isHexColor(name) { continue }
-                    problems.append(Problem(mention: mention.written, text: breakdown == nil
-                        ? "names no member of the cast" : "names no member of the cast and no shot or scene of the breakdown"))
+                    problems.append(Problem(mention: mention.written, text: shots == nil
+                        ? "names no member of the cast" : "names no member of the cast and no shot or scene of the movie"))
                     continue
                 }
                 said.append(shotLine(shot, words: words))
             case .run(let a, let b):
                 if cast.entries.contains(where: { $0.name == "\(a)..\(b)" }) { continue }
-                guard let shots = breakdown?.shots else {
+                guard let shots = shots?.shots else {
                     problems.append(Problem(mention: mention.written, text: "names no member of the cast"))
                     continue
                 }
@@ -527,9 +527,9 @@ public enum ScriptMentions {
                     + run.map { shotLine($0, words: words) }.joined(separator: "\n"))
             case .part(let name, let partName):
                 if cast.entries.contains(where: { $0.name == "\(name):\(partName)" }) { continue }
-                guard let shot = breakdown?.shots.first(where: { $0.name == name }) else {
-                    problems.append(Problem(mention: mention.written, text: breakdown == nil
-                        ? "names no member of the cast" : "names no member of the cast and no shot of the breakdown"))
+                guard let shot = shots?.shots.first(where: { $0.name == name }) else {
+                    problems.append(Problem(mention: mention.written, text: shots == nil
+                        ? "names no member of the cast" : "names no member of the cast and no shot of the movie"))
                     continue
                 }
                 guard let part = Part(rawValue: partName) else {
@@ -548,7 +548,7 @@ public enum ScriptMentions {
     }
 
     /// A shot as `#<shot>` carries it: its number, kind, note, stretch and words.
-    static func shotLine(_ shot: Breakdown.Shot, words: Narration?) -> String {
+    static func shotLine(_ shot: Shots.Shot, words: Narration?) -> String {
         var line = "Shot \(shot.number), `\(shot.name)` (\(shot.kind.rawValue))"
             + (shot.note.map { ": \($0)" + ($0.last.map { ".!?".contains($0) } == true ? "" : ".") } ?? ".")
         line += " From \(NarrationWords.time(shot.start)) to \(NarrationWords.time(shot.end)) of the video."
@@ -561,8 +561,8 @@ public enum ScriptMentions {
     }
 
     /// A scene as `#<scene>` carries it: its name, note and stretch, then each of its shots as `#<shot>` carries it.
-    static func sceneLine(_ scene: Breakdown.Scene, in breakdown: Breakdown, words: Narration?) -> String {
-        let run = breakdown.shots[scene.shots]
+    static func sceneLine(_ scene: Shots.Scene, in shots: Shots, words: Narration?) -> String {
+        let run = shots.shots[scene.shots]
         let first = run.first!, last = run.last!
         let shots = first.number == last.number ? "shot \(first.number)" : "shots \(first.number)–\(last.number)"
         let note = scene.note.map { ": \($0)" + ($0.last.map { ".!?".contains($0) } == true ? "" : ".") } ?? "."
@@ -571,7 +571,7 @@ public enum ScriptMentions {
     }
 
     /// One part of a shot as `#<shot>:<part>` carries it, an empty part said rather than refused.
-    static func partLine(_ part: Part, of shot: Breakdown.Shot, words: Narration?, map: TakeMap, storyboard: Storyboard?) -> String {
+    static func partLine(_ part: Part, of shot: Shots.Shot, words: Narration?, map: TakeMap, storyboard: Storyboard?) -> String {
         let named = "shot \(shot.number), `\(shot.name)`"
         switch part {
         case .words:
@@ -660,8 +660,8 @@ public enum ScriptMentions {
 
     /// The shots whose board pictures a prompt carries: each named whole, by `#<shot>`, in a run or in a scene, in
     /// the order named, each once, at most `pictureLimit`. A part of a shot carries none.
-    public static func pictured(in prompt: String, breakdown: Breakdown?) -> [String] {
-        guard let shots = breakdown?.shots else { return [] }
+    public static func pictured(in prompt: String, shots movie: Shots?) -> [String] {
+        guard let shots = movie?.shots else { return [] }
         var out: [String] = []
         func add(_ name: String) {
             if out.count < pictureLimit, !out.contains(name) { out.append(name) }
@@ -670,7 +670,7 @@ public enum ScriptMentions {
             switch mention {
             case .shot(let name):
                 if shots.contains(where: { $0.name == name }) { add(name) }
-                else if let scene = breakdown?.scenes.first(where: { $0.name == name }) { shots[scene.shots].forEach { add($0.name) } }
+                else if let scene = movie?.scenes.first(where: { $0.name == name }) { shots[scene.shots].forEach { add($0.name) } }
             case .run(let a, let b):
                 guard let i = shots.firstIndex(where: { $0.name == a }), let j = shots.firstIndex(where: { $0.name == b }) else { continue }
                 shots[min(i, j)...max(i, j)].forEach { add($0.name) }

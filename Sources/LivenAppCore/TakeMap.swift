@@ -1,4 +1,4 @@
-// The take's time and the video's. A breakdown's `length` shots add time the take does not have, so everything after
+// The take's time and the video's. A movie's `length` shots add time the take does not have, so everything after
 // one is later in the video than the words file says. Wherever the app puts a word or the take on the timeline it goes
 // through this map, made from the engine's own gaps; for any other scene the two times are one and the map changes
 // nothing.
@@ -8,14 +8,14 @@ import LivenKit
 
 public struct TakeMap: Equatable, Sendable {
     /// The stretches of the video the take has no time for, in the video's order.
-    public let gaps: [Breakdown.Gap]
-    /// Where the video ends, for a breakdown.
+    public let gaps: [Shots.Gap]
+    /// Where the video ends, for a movie with shots.
     public let end: Double?
 
-    /// The map of a breakdown; the identity for a scene with none.
-    public init(_ breakdown: Breakdown?) {
-        gaps = breakdown?.gaps ?? []
-        end = breakdown?.shots.last?.end
+    /// The map of a movie with shots; the identity for a scene with none.
+    public init(_ shots: Shots?) {
+        gaps = shots?.gaps ?? []
+        end = shots?.shots.last?.end
     }
 
     /// Whether the take's time is the video's everywhere.

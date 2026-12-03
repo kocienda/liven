@@ -33,16 +33,16 @@ final class SoundClockTests: XCTestCase {
         XCTAssertTrue(last.ended)
     }
 
-    /// The example breakdown's map and clock: a title that adds two and a half seconds before the take's first word
+    /// The example's map and clock: a title that adds two and a half seconds before the take's first word
     /// and an end card that adds three after its last.
-    private func example() throws -> (map: TakeMap, timeline: Timeline, breakdown: Breakdown) {
+    private func example() throws -> (map: TakeMap, timeline: Timeline, shots: Shots) {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let breakdown = try XCTUnwrap(drawing.breakdown)
-        return (TakeMap(breakdown), Timeline(fps: drawing.env.fps, frames: drawing.frames), breakdown)
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let shots = try XCTUnwrap(drawing.shots)
+        return (TakeMap(shots), Timeline(fps: drawing.env.fps, frames: drawing.frames), shots)
     }
 
-    func testInABreakdownTheFrameWhileTheTakePlaysIsLaterByTheTimeAShotAdded() throws {
+    func testInAShotsTheFrameWhileTheTakePlaysIsLaterByTheTimeAShotAdded() throws {
         let (map, timeline, _) = try example()
         let first = timeline.frame(at: 2.5)
         // The take has nothing to play in the title or the end card, and starts at its own 0 where the title ends.
@@ -60,8 +60,8 @@ final class SoundClockTests: XCTestCase {
     }
 
     func testTheTakeStopsWhereAShotAddsTimeAndStartsAgainWhereItEnds() throws {
-        let (map, timeline, breakdown) = try example()
-        let close = breakdown.shots[5]
+        let (map, timeline, shots) = try example()
+        let close = shots.shots[5]
         let wordsEnd = try XCTUnwrap(map.nextGap(afterTake: 0))
         let first = timeline.frame(at: 2.5)
         let sound = SoundClock(clock: PlayClock(timeline: timeline, start: first, loop: false), takeStart: 0, map: map)

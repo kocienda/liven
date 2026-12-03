@@ -129,7 +129,7 @@ final class TimelineBeatsTests: XCTestCase {
 
     func testARenamedBeatIsCarriedIntoAShotsThings() throws {
         // The example's numbers land on quoted markers, each named by an act of a thing in a shot.
-        let file = try SceneFile(text: try text("Examples/breakdown.liven"))
+        let file = try SceneFile(text: try text("Examples/shots.liven"))
         XCTAssertTrue(TimelineBeats.things(in: file).map(\.description).contains("shot.numbers.shape[1]"))
         XCTAssertTrue(TimelineBeats.things(in: file).map(\.description).contains("shot.numbers.group.column"))
         let (renamed, _) = try changed(try TimelineBeats.rename("forty", to: "seconds", in: file).get(), on: file.text)

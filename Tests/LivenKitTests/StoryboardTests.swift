@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// A breakdown seen as boards: one a shot, in order, with its words, its markers, its length against the longest
+/// A movie with shots seen as boards: one a shot, in order, with its words, its markers, its length against the longest
 /// shot's and its board frame, the fullest by default or the one a shot's `board` key pins.
 final class StoryboardTests: XCTestCase {
     var folder: URL!
@@ -10,7 +10,7 @@ final class StoryboardTests: XCTestCase {
     override func setUpWithError() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-storyboard-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+        for name in ["shots.liven", "shots.txt", "shots.words.json"] {
             try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/\(name)"), to: folder.appendingPathComponent(name))
         }
     }
@@ -19,7 +19,7 @@ final class StoryboardTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    var example: URL { folder.appendingPathComponent("breakdown.liven") }
+    var example: URL { folder.appendingPathComponent("shots.liven") }
 
     func scene(_ url: URL? = nil, words: URL? = nil, lenient: Bool = false) throws -> Scene {
         try XCTUnwrap(try loadDrawing(scene: url ?? example, words: words, lenient: lenient) as? Scene)
@@ -35,7 +35,7 @@ final class StoryboardTests: XCTestCase {
 
     func refusal(_ shot: String, _ value: Any, file: StaticString = #filePath, line: UInt = #line) throws -> String {
         try? FileManager.default.removeItem(at: example)
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/breakdown.liven"), to: example)
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/shots.liven"), to: example)
         let url = try pinned(shot, value)
         do {
             _ = try loadDrawing(scene: url)
@@ -52,15 +52,15 @@ final class StoryboardTests: XCTestCase {
 
     func testBoardsOfTheExample() throws {
         let scene = try scene()
-        let breakdown = try XCTUnwrap(scene.breakdown)
+        let shots = try XCTUnwrap(scene.shots)
         let storyboard = try XCTUnwrap(scene.storyboard)
         let words = try XCTUnwrap(scene.env.narration).words
         XCTAssertEqual(storyboard.boards.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
         XCTAssertEqual(storyboard.boards.map(\.number), [1, 2, 3, 4, 5, 6])
-        XCTAssertEqual(storyboard.boards.map(\.kind), breakdown.shots.map(\.kind))
-        XCTAssertEqual(storyboard.boards.map(\.note), breakdown.shots.map(\.note))
+        XCTAssertEqual(storyboard.boards.map(\.kind), shots.shots.map(\.kind))
+        XCTAssertEqual(storyboard.boards.map(\.note), shots.shots.map(\.note))
         XCTAssertTrue(storyboard.notes.isEmpty)
-        for (b, shot) in zip(storyboard.boards, breakdown.shots) {
+        for (b, shot) in zip(storyboard.boards, shots.shots) {
             XCTAssertEqual(b.start, shot.start)
             XCTAssertEqual(b.end, shot.end)
             XCTAssertEqual(b.caption, shot.words.map { words[$0].map(\.text).joined(separator: " ") } ?? "", b.name)
@@ -69,7 +69,7 @@ final class StoryboardTests: XCTestCase {
             XCTAssertNil(b.broken)
             for w in b.words { XCTAssertTrue(w.start >= b.start && w.start < b.end, "\(b.name) \(w.text)") }
         }
-        XCTAssertEqual(storyboard.longest, breakdown.shots.map(\.length).max())
+        XCTAssertEqual(storyboard.longest, shots.shots.map(\.length).max())
         XCTAssertEqual(storyboard.boards.map(\.share).max(), 1)
         // The title and the end card are added time: nothing is spoken across them.
         XCTAssertEqual(try board(storyboard, "open").caption, "")
@@ -142,7 +142,7 @@ final class StoryboardTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(numbers.ownTime), forty, accuracy: 1 / 30 + 1e-9)
 
         // The take retimed: every word from "forty" on a second later. The marker moves, and the board with it.
-        let words = try NarrationWords.read(folder.appendingPathComponent("breakdown.words.json"))
+        let words = try NarrationWords.read(folder.appendingPathComponent("shots.words.json"))
         let at = try XCTUnwrap(words.words.firstIndex { $0.text.lowercased().hasPrefix("forty") })
         var list: [[String: Any]] = []
         for (i, w) in words.words.enumerated() {
@@ -150,7 +150,7 @@ final class StoryboardTests: XCTestCase {
             list.append(["text": w.text, "start": w.start + d, "end": w.end + d])
         }
         let retimed = folder.appendingPathComponent("retimed.words.json")
-        try JSONSerialization.data(withJSONObject: ["source": "breakdown.txt", "estimated": true, "words": list]).write(to: retimed)
+        try JSONSerialization.data(withJSONObject: ["source": "shots.txt", "estimated": true, "words": list]).write(to: retimed)
         let moved = try board(try XCTUnwrap(try scene(words: retimed).storyboard), "numbers")
         let movedForty = try XCTUnwrap(moved.markers.first { $0.name == "forty" }).time
         XCTAssertEqual(movedForty, forty + 1, accuracy: 1e-6)
@@ -229,13 +229,13 @@ final class StoryboardTests: XCTestCase {
         let file = try SceneFile(text: text)
         XCTAssertEqual(file.text, text)
         try text.write(to: example, atomically: true, encoding: .utf8)
-        XCTAssertEqual(try scene().breakdown?.shots[2].board, .marker("forty"))
+        XCTAssertEqual(try scene().shots?.shots[2].board, .marker("forty"))
         var edited = try SceneFile(contentsOf: example)
         try edited.set(1.5, at: SceneFile.Address([.key("shot"), .key("numbers"), .key("board")]))
         XCTAssertEqual(edited.text, text.replacingOccurrences(of: "board = \"forty\"", with: "board = 1.5"))
     }
 
-    /// The sheet of a breakdown with no scenes: an even grid in reading order, six tall boards to a row, every cell
+    /// The sheet of a movie with shots with no scenes: an even grid in reading order, six tall boards to a row, every cell
     /// the same size, under a title.
     func testSheetLayout() throws {
         let scene = try scene()
@@ -321,10 +321,10 @@ final class StoryboardTests: XCTestCase {
         XCTAssertTrue(StoryboardSheet.bar(pinned, width: width).solid)
     }
 
-    /// The sheet is drawn whole, and a scene with no breakdown has none.
+    /// The sheet is drawn whole, and a scene with no shots has none.
     func testSheetImage() throws {
         let drawing = try loadDrawing(scene: example, lenient: true, cards: true)
-        let image = try drawing.storyboardSheet(title: "breakdown.liven")
+        let image = try drawing.storyboardSheet(title: "shots.liven")
         let sheet = StoryboardSheet(try XCTUnwrap(drawing.storyboard), frameWidth: drawing.env.width, frameHeight: drawing.env.height)
         XCTAssertEqual(image.width, sheet.width)
         XCTAssertEqual(image.height, sheet.height)

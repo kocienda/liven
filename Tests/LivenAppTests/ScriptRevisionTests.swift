@@ -63,6 +63,15 @@ final class ScriptRevisionTests: XCTestCase {
         XCTAssertEqual(Narration.revised(present: present, before: Self.before, after: "# A heading\n" + Self.before), present)
     }
 
+    /// A mistranscription fixed one word for one is a correction: no run of the Script wants the take again.
+    func testACorrectedWordWantsNoTake() {
+        let after = "one two three four bowing six seven eight nine ten"
+        let revised = Narration.revised(present: Self.heard(), before: Self.before, after: after)
+        XCTAssertEqual(revised.words[4].text, "bowing")
+        XCTAssertEqual(revised.words[4].start, 4, accuracy: 1e-9)
+        XCTAssertEqual(ScriptPlace(places: Narration.scriptPlaces(script: after), words: revised, shots: nil).wanting(), [])
+    }
+
     /// A take heard again says the rewritten words, so they are no longer marked.
     func testATakeHeardAgainClearsTheMark() {
         let revised = Narration.revised(present: Self.heard(), before: Self.before,
@@ -80,22 +89,22 @@ final class ScriptRevisionTests: XCTestCase {
     func testAShotAndTheScriptShowWhereTheTakeIsWanted() throws {
         let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Examples")
-        let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
-        let breakdown = try XCTUnwrap(drawing.breakdown)
-        let numbers = try XCTUnwrap(breakdown.shots.first { $0.name == "numbers" }?.words)
-        let rows = BreakdownList.rows(of: breakdown, wanting: [numbers.lowerBound..<(numbers.lowerBound + 1)])
+        let drawing = try loadDrawing(scene: examples.appendingPathComponent("shots.liven"))
+        let shots = try XCTUnwrap(drawing.shots)
+        let numbers = try XCTUnwrap(shots.shots.first { $0.name == "numbers" }?.words)
+        let rows = ShotRows.rows(of: shots, wanting: [numbers.lowerBound..<(numbers.lowerBound + 1)])
         XCTAssertEqual(rows.filter(\.wantsTake).map(\.name), ["numbers"])
-        XCTAssertFalse(BreakdownList.rows(of: breakdown).contains(where: \.wantsTake))
+        XCTAssertFalse(ShotRows.rows(of: shots).contains(where: \.wantsTake))
 
         let script = "Say one two. Then three four five."
         var words = Narration.estimated(script: script, rate: 150, source: "s")
         words.estimated = false
         words.words[3].estimated = true
         words.words[4].estimated = true
-        let place = ScriptPlace(places: Narration.scriptPlaces(script: script), words: words, breakdown: nil)
+        let place = ScriptPlace(places: Narration.scriptPlaces(script: script), words: words, shots: nil)
         XCTAssertEqual(place.wanting(), [(script as NSString).range(of: "Then three")])
         // Words estimated whole, from a rate, want no take.
         words.estimated = true
-        XCTAssertEqual(ScriptPlace(places: Narration.scriptPlaces(script: script), words: words, breakdown: nil).wanting(), [])
+        XCTAssertEqual(ScriptPlace(places: Narration.scriptPlaces(script: script), words: words, shots: nil).wanting(), [])
     }
 }

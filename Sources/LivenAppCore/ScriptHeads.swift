@@ -1,9 +1,13 @@
-// A breakdown's shots in the Script. Each shot has a head drawn above the line of its first word, at that word, and
+// A movie's shots in the Script. Each shot has a head drawn above the line of its first word, at that word, and
 // never as a character of the file. A shot with no words of its own, one that adds its own time, stands just before
 // the head of the next shot that has words, or after the last line where none follows. The heads keep the
-// breakdown's order, so heads at one place stack as the shots run. The shots with words tile the script in sections:
+// shots' order, so heads at one place stack as the shots run. The shots with words tile the script in sections:
 // each from its first word up to the next one's, the first from the top of the text and the last to its end, so
 // every line, a blank one or a comment included, stands under one head.
+//
+// A scene is a run of shots, and the Script shows it twice: a bracket in the gutter beside the line numbers, the
+// whole height of its shots' sections with its name at its top, and a band over its first shot's head with its name
+// and note. Shots before the first scene stand under no bracket and no band.
 //
 // The Script's places are characters, and a shot's start is a word of the narration: these are the turns between
 // the two for New Shot, which splits the shot holding the caret's word on that word, and for a head dragged to
@@ -16,8 +20,8 @@ public enum ScriptHeads {
     public struct Head: Equatable {
         /// The character of the script the head stands above.
         public var location: Int
-        /// The shot as the Breakdown list shows it.
-        public var row: BreakdownList.Row
+        /// The shot as the Shots tab list shows it.
+        public var row: ShotRows.Row
         /// Whether it stands where the next shot's words start, having none of its own.
         public var beforeNext: Bool
         /// The stretch of the script its words stand on, first to last, which the Script draws as one block with
@@ -31,12 +35,12 @@ public enum ScriptHeads {
         public var standsAt: Int = 0
     }
 
-    /// One head for each shot of the breakdown, in its order, at its first word's place in the script.
-    public static func heads(breakdown: Breakdown, rows: [BreakdownList.Row], place: ScriptPlace, textLength: Int) -> [Head] {
+    /// One head for each shot of the shots, in its order, at its first word's place in the script.
+    public static func heads(shots: Shots, rows: [ShotRows.Row], place: ScriptPlace, textLength: Int) -> [Head] {
         let byName = Dictionary(rows.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
-        let own: [Int?] = breakdown.shots.map { place.range(ofShot: $0.name)?.location }
-        var heads: [Head] = breakdown.shots.indices.compactMap { k in
-            guard let row = byName[breakdown.shots[k].name] else { return nil }
+        let own: [Int?] = shots.shots.map { place.range(ofShot: $0.name)?.location }
+        var heads: [Head] = shots.shots.indices.compactMap { k in
+            guard let row = byName[shots.shots[k].name] else { return nil }
             if let location = own[k] {
                 return Head(location: location, row: row, beforeNext: false, stretch: stretch(of: row.name, place: place))
             }
@@ -54,33 +58,68 @@ public enum ScriptHeads {
         return heads
     }
 
+    /// A scene where the Script shows it.
+    public struct SceneMark: Equatable {
+        public var name: String
+        /// What the scene is; empty where the file writes none.
+        public var note: String
+        /// The shot it opens on, whose head the band stands above.
+        public var firstShot: String
+        /// The character the band stands above: its first shot's head's.
+        public var standsAt: Int
+        /// The stretch of the script its shots' sections cover, first to last, which the gutter's bracket runs beside;
+        /// nil where none of its shots has words in the script.
+        public var range: NSRange?
+
+        public init(name: String, note: String, firstShot: String, standsAt: Int, range: NSRange?) {
+            self.name = name
+            self.note = note
+            self.firstShot = firstShot
+            self.standsAt = standsAt
+            self.range = range
+        }
+    }
+
+    /// Each scene of the shots where the Script shows it, in shot order, from the heads laid for them; a scene whose
+    /// first shot has no head is left out.
+    public static func scenes(of shots: Shots, heads: [Head]) -> [SceneMark] {
+        let byName = Dictionary(heads.map { ($0.row.name, $0) }, uniquingKeysWith: { first, _ in first })
+        return shots.scenes.compactMap { scene in
+            let names = shots.shots[scene.shots].map(\.name)
+            guard let first = names.first.flatMap({ byName[$0] }) else { return nil }
+            let sections = names.compactMap { byName[$0]?.section }.filter { $0.length > 0 }
+            let range = sections.dropFirst().reduce(sections.first) { whole, next in whole.map { NSUnionRange($0, next) } }
+            return SceneMark(name: scene.name, note: scene.note ?? "", firstShot: first.row.name, standsAt: first.standsAt, range: range)
+        }
+    }
+
     /// The narration word a character of the script stands for: its spoken word's, or the next spoken word's.
     public static func narrationWord(atCharacter character: Int, place: ScriptPlace) -> Int? {
         place.scriptWord(atCaret: character).flatMap(place.narrationWord(ofScriptWord:))
     }
 
     /// The shot whose words hold narration word `word`.
-    public static func shot(holding word: Int, in breakdown: Breakdown) -> Breakdown.Shot? {
-        breakdown.shots.first { $0.words?.contains(word) ?? false }
+    public static func shot(holding word: Int, in shots: Shots) -> Shots.Shot? {
+        shots.shots.first { $0.words?.contains(word) ?? false }
     }
 
-    /// New Shot in a breakdown: the shot holding the caret's word split on that word, the new shot cued there. Refused where
+    /// New Shot in a movie with shots: the shot holding the caret's word split on that word, the new shot cued there. Refused where
     /// the caret stands for no word, or for a shot's first word, which a shot starts on already.
     public static func split(atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?,
                              in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
-        guard let lane, let breakdown = place.breakdown else {
+        guard let lane, let shots = place.shots else {
             return .failure(Placing.Refusal(message: "A shot is made at a word of the script, and this movie has no words yet"))
         }
-        guard let word = narrationWord(atCharacter: character, place: place), let shot = shot(holding: word, in: breakdown) else {
+        guard let word = narrationWord(atCharacter: character, place: place), let shot = shot(holding: word, in: shots) else {
             return .failure(Placing.Refusal(message: "Put the caret on a word of the script that a shot holds"))
         }
         if word == shot.words?.first {
             return .failure(Placing.Refusal(message: "`\(shot.name)` starts on that word already"))
         }
-        return BreakdownEditing.split(shot.name, atWord: word, lane: lane, start: shot.start, in: file)
+        return ShotsEditing.split(shot.name, atWord: word, lane: lane, start: shot.start, in: file)
     }
 
-    /// New Shot in the Script, at the caret: in a breakdown, `split`; in a movie with no shots, the first, made as Add
+    /// New Shot in the Script, at the caret: in a movie with shots, `split`; in a movie with no shots, the first, made as Add
     /// Shot makes it and running from 0, and where the caret stands for a word past the narration's first a second cut
     /// there, which is the one answered. One undo step either way. `hasWords` says the movie has narration words, as
     /// Add Shot reads it.
@@ -89,15 +128,15 @@ public enum ScriptHeads {
         let named = { (made: (edit: Edit, name: String)) in
             (edit: Edit(NewShot.title, needs: made.edit.needs, make: made.edit.make), name: made.name)
         }
-        guard BreakdownEditing.names(in: file).isEmpty else {
+        guard ShotsEditing.names(in: file).isEmpty else {
             return split(atCharacter: character, place: place, lane: lane, in: file).map(named)
         }
-        let added = BreakdownEditing.add(after: nil, hasWords: hasWords, in: file)
+        let added = ShotsEditing.add(after: nil, hasWords: hasWords, in: file)
         guard case .success(let first) = added else { return added.map(named) }
         guard let lane, let word = narrationWord(atCharacter: character, place: place), word > 0 else { return .success(named(first)) }
         var staged = file
         do { try first.edit.make(&staged) } catch { return .success(named(first)) }
-        switch BreakdownEditing.split(first.name, atWord: word, lane: lane, start: 0, in: staged) {
+        switch ShotsEditing.split(first.name, atWord: word, lane: lane, start: 0, in: staged) {
         case .failure:
             // A word with nothing a cue can quote: the first shot alone.
             return .success(named(first))
@@ -124,7 +163,7 @@ public enum ScriptHeads {
 
     /// New Shot over a selection: a shot of exactly the words selected, cut at the selection's first spoken word and
     /// at the first spoken word after its last, as one undo step. A cut that stands at either end already is not
-    /// made again, and cuts inside the selection stay. The shot carved out is `full` where the shot it divides is
+    /// made again, and cuts inside the selection stay. The shot carved out is `graphic` where the shot it divides is
     /// `camera` and otherwise takes that shot's kind; the tail after it always takes the divided shot's kind. In a
     /// movie with no shots the first is made, as New Shot at a caret makes it, and carved from. A collapsed selection
     /// is New Shot at the caret. Answers with the carved shot's name, the one to name.
@@ -139,23 +178,23 @@ public enum ScriptHeads {
         guard let words = narrationWords(in: selection, place: place) else {
             return .failure(Placing.Refusal(message: "Select words of the script that are spoken to make a shot of them"))
         }
-        // The shots as their words run: the breakdown's, or in a movie with none the first, made here.
+        // The shots as their words run: the shots', or in a movie with none the first, made here.
         var staged = file
         var steps: [Edit] = []
         var spans: [(name: String, words: Range<Int>, kind: String, start: Double)]
-        if BreakdownEditing.names(in: file).isEmpty {
-            guard case .success(let first) = BreakdownEditing.add(after: nil, hasWords: hasWords, in: file) else {
+        if ShotsEditing.names(in: file).isEmpty {
+            guard case .success(let first) = ShotsEditing.add(after: nil, hasWords: hasWords, in: file) else {
                 return .failure(Placing.Refusal(message: "The first shot could not be made"))
             }
             do { try first.edit.make(&staged) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
             steps.append(first.edit)
-            let kind = (staged.value(at: BreakdownEditing.address(first.name) + "kind") as? String) ?? Breakdown.Kind.camera.rawValue
+            let kind = (staged.value(at: ShotsEditing.address(first.name) + "kind") as? String) ?? Shots.Kind.camera.rawValue
             spans = [(first.name, 0..<lane.words.count, kind, 0)]
         } else {
-            guard let breakdown = place.breakdown else {
-                return .failure(Placing.Refusal(message: "A shot is made in a breakdown that reads"))
+            guard let shots = place.shots else {
+                return .failure(Placing.Refusal(message: "A shot is made where the movie's shots read"))
             }
-            spans = breakdown.shots.compactMap { shot in shot.words.map { (shot.name, $0, shot.kind.rawValue, shot.start) } }
+            spans = shots.shots.compactMap { shot in shot.words.map { (shot.name, $0, shot.kind.rawValue, shot.start) } }
         }
         func holder(_ word: Int) -> (name: String, words: Range<Int>, kind: String, start: Double)? {
             spans.first { $0.words.contains(word) }
@@ -172,10 +211,10 @@ public enum ScriptHeads {
         }
         var carved = opening.name
         if cutsStart {
-            let split = BreakdownEditing.split(opening.name, atWord: words.lowerBound, lane: lane, start: opening.start, in: staged)
+            let split = ShotsEditing.split(opening.name, atWord: words.lowerBound, lane: lane, start: opening.start, in: staged)
             guard case .success(let made) = split else { return split }
-            let kind = opening.kind == Breakdown.Kind.camera.rawValue ? Breakdown.Kind.scene.rawValue : opening.kind
-            let set = Edit("Kind") { file in try file.set(kind, at: BreakdownEditing.address(made.name) + "kind") }
+            let kind = opening.kind == Shots.Kind.camera.rawValue ? Shots.Kind.graphic.rawValue : opening.kind
+            let set = Edit("Kind") { file in try file.set(kind, at: ShotsEditing.address(made.name) + "kind") }
             do {
                 try made.edit.make(&staged)
                 try set.make(&staged)
@@ -186,14 +225,14 @@ public enum ScriptHeads {
         if cutsTail, let tail, let divided = tailHolder {
             // The tail's shot is now the carved one where the selection lies inside the shot it divided.
             let now = cutsStart && divided.name == opening.name ? (carved, lane.words[words.lowerBound].start) : (divided.name, divided.start)
-            switch BreakdownEditing.split(now.0, atWord: tail, lane: lane, start: now.1, in: staged) {
+            switch ShotsEditing.split(now.0, atWord: tail, lane: lane, start: now.1, in: staged) {
             case .failure(let refusal): return .failure(refusal)
             case .success(let made):
-                let set = Edit("Kind") { file in try file.set(divided.kind, at: BreakdownEditing.address(made.name) + "kind") }
+                let set = Edit("Kind") { file in try file.set(divided.kind, at: ShotsEditing.address(made.name) + "kind") }
                 steps += [made.edit, set]
             }
         }
-        let needs = BreakdownEditing.names(in: file).map(BreakdownEditing.address)
+        let needs = ShotsEditing.names(in: file).map(ShotsEditing.address)
         return .success((Edit(NewShot.title, needs: needs) { file in for step in steps { try step.make(&file) } }, carved))
     }
 
@@ -210,10 +249,10 @@ public enum ScriptHeads {
         guard let word = narrationWord(atCharacter: character, place: place) else {
             return .failure(Placing.Refusal(message: "Drop a shot's head on a word of the script"))
         }
-        guard let breakdown = place.breakdown else {
-            return .failure(Placing.Refusal(message: "A shot's head is dropped in a breakdown that reads"))
+        guard let shots = place.shots else {
+            return .failure(Placing.Refusal(message: "A shot's head is dropped where the movie's shots read"))
         }
-        return drop(shot, onto: word, lane: lane, breakdown: breakdown, in: file)
+        return drop(shot, onto: word, lane: lane, shots: shots, in: file)
     }
 
     /// A shot's head dropped on narration word `word`: the shot starts on that word, wherever it is. Where the word is
@@ -225,17 +264,17 @@ public enum ScriptHeads {
     /// scene already, or there is none, the scene's table goes, as on a remove. A board at seconds past the end of a
     /// shot the drop shortens is taken out, since the engine refuses it. One undo step. Refused for the first shot,
     /// which starts at 0, and on a word a shot starts on already, the first word among them.
-    public static func drop(_ shot: String, onto word: Int, lane: NarrationLane, breakdown: Breakdown,
+    public static func drop(_ shot: String, onto word: Int, lane: NarrationLane, shots: Shots,
                             in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard lane.words.indices.contains(word) else {
             return .failure(Placing.Refusal(message: "Drop a shot's head on a word a shot holds"))
         }
         let landing: Landing
-        switch self.landing(shot, onto: word, breakdown: breakdown, in: file) {
+        switch self.landing(shot, onto: word, shots: shots, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let found): landing = found
         }
-        let shots = breakdown.shots
+        let shots = shots.shots
         let i = landing.index, holder = landing.holder
         let at = lane.words[word].start
         if landing.inPlace {
@@ -255,11 +294,11 @@ public enum ScriptHeads {
         let order = shots.map(\.name)
         let cue = TimelineShots.cueEdit(shot, quote: quote, in: file)
         let trims = [(holder.name, at - holder.start), (shot, holder.end - at)]
-        let moved = BreakdownEditing.address(shot), after = BreakdownEditing.address(holder.name)
+        let moved = ShotsEditing.address(shot), after = ShotsEditing.address(holder.name)
         return .success(Edit("Move Shot", needs: [moved, after]) { file in
-            var opened = Set(BreakdownEditing.scenes(in: file).compactMap(\.from))
-            for scene in BreakdownEditing.scenes(in: file) where scene.from == shot {
-                let address = BreakdownEditing.sceneAddress(scene.name)
+            var opened = Set(ShotsEditing.scenes(in: file).compactMap(\.from))
+            for scene in ShotsEditing.scenes(in: file) where scene.from == shot {
+                let address = ShotsEditing.sceneAddress(scene.name)
                 if order.indices.contains(i + 1), !opened.contains(order[i + 1]) {
                     opened.insert(order[i + 1])
                     try file.set(order[i + 1], at: address + "from")
@@ -273,24 +312,24 @@ public enum ScriptHeads {
         })
     }
 
-    /// Where a shot's head dropped on a word lands: the shot's place among the breakdown's shots, the shot holding the
+    /// Where a shot's head dropped on a word lands: the shot's place among the movie's shots, the shot holding the
     /// word, and whether the drop moves only the cut, the word being the shot's own or the last shot's before it that
     /// has words.
     struct Landing {
         var index: Int
-        var holder: Breakdown.Shot
+        var holder: Shots.Shot
         var inPlace: Bool
     }
 
     /// The landing of `shot`'s head on narration word `word`, or why it is refused: the first shot, a word no shot
     /// holds, or a word a shot starts on.
-    static func landing(_ shot: String, onto word: Int, breakdown: Breakdown, in file: SceneFile) -> Result<Landing, Placing.Refusal> {
+    static func landing(_ shot: String, onto word: Int, shots movie: Shots, in file: SceneFile) -> Result<Landing, Placing.Refusal> {
         if let refusal = TimelineShots.held(shot, in: file) { return .failure(refusal) }
-        let shots = breakdown.shots
+        let shots = movie.shots
         guard let i = shots.firstIndex(where: { $0.name == shot }) else {
             return .failure(Placing.Refusal(message: "The file has no shot `\(shot)`"))
         }
-        guard let holder = self.shot(holding: word, in: breakdown) else {
+        guard let holder = self.shot(holding: word, in: movie) else {
             return .failure(Placing.Refusal(message: "Drop a shot's head on a word a shot holds"))
         }
         if holder.words?.first == word {
@@ -306,11 +345,11 @@ public enum ScriptHeads {
     /// the shot gains it or loses it: a cut moved earlier gains the words up to the shot's old first, one moved later
     /// loses those before the word, and a shot moved past a neighbor loses all its own words and gains the holder's
     /// from the word on. Empty where the drop is refused.
-    public static func change(dropping shot: String, onto word: Int, breakdown: Breakdown,
+    public static func change(dropping shot: String, onto word: Int, shots: Shots,
                               in file: SceneFile) -> [(words: Range<Int>, gained: Bool)] {
-        guard case .success(let landing) = landing(shot, onto: word, breakdown: breakdown, in: file),
+        guard case .success(let landing) = landing(shot, onto: word, shots: shots, in: file),
               let theirs = landing.holder.words else { return [] }
-        let own = breakdown.shots[landing.index].words
+        let own = shots.shots[landing.index].words
         if landing.inPlace {
             if landing.holder.name == shot { return [(theirs.lowerBound..<word, false)] }
             return [(word..<(own?.lowerBound ?? theirs.upperBound), true)]
@@ -322,8 +361,8 @@ public enum ScriptHeads {
     /// the script says none of is left out.
     public static func change(dropping shot: String, atCharacter character: Int, place: ScriptPlace,
                               in file: SceneFile) -> [(range: NSRange, gained: Bool)] {
-        guard let breakdown = place.breakdown, let word = narrationWord(atCharacter: character, place: place) else { return [] }
-        return change(dropping: shot, onto: word, breakdown: breakdown, in: file).compactMap { stretch in
+        guard let shots = place.shots, let word = narrationWord(atCharacter: character, place: place) else { return [] }
+        return change(dropping: shot, onto: word, shots: shots, in: file).compactMap { stretch in
             textRange(of: stretch.words, place: place).map { ($0, stretch.gained) }
         }
     }
@@ -336,10 +375,10 @@ public enum ScriptHeads {
     /// key never carries the shot past another. Nil where it cannot move: the first shot, a shot with no words, or no
     /// such word between its neighbors.
     public static func nudged(_ shot: String, forward: Bool, sentence: Bool, text: String, place: ScriptPlace) -> Int? {
-        guard let breakdown = place.breakdown, let i = breakdown.shots.firstIndex(where: { $0.name == shot }), i > 0,
-              let own = breakdown.shots[i].words, !own.isEmpty else { return nil }
+        guard let shots = place.shots, let i = shots.shots.firstIndex(where: { $0.name == shot }), i > 0,
+              let own = shots.shots[i].words, !own.isEmpty else { return nil }
         // The previous shot's first word, which the cut must stay after; none where no shot before has words.
-        let floor = breakdown.shots[..<i].last { $0.words?.isEmpty == false }?.words?.lowerBound
+        let floor = shots.shots[..<i].last { $0.words?.isEmpty == false }?.words?.lowerBound
         let allowed = { (w: Int) in w != own.lowerBound && w < own.upperBound && (floor.map { w > $0 } ?? (w >= 0)) }
         let target: Int?
         if sentence {
@@ -368,7 +407,7 @@ public enum ScriptHeads {
     /// The stretch of the script a shot's words stand on, from its first spoken word to its last; nil for a shot the
     /// script says none of.
     public static func stretch(of shot: String, place: ScriptPlace) -> NSRange? {
-        guard let words = place.breakdown?.shots.first(where: { $0.name == shot })?.words else { return nil }
+        guard let words = place.shots?.shots.first(where: { $0.name == shot })?.words else { return nil }
         return textRange(of: words, place: place)
     }
 
@@ -383,7 +422,7 @@ public enum ScriptHeads {
     /// Each shot's `board` at seconds taken out where it stands past the length the shot is left with.
     private static func trimBoards(_ shots: [(name: String, length: Double)], in file: inout SceneFile) throws {
         for shot in shots {
-            let at = BreakdownEditing.address(shot.name) + "board"
+            let at = ShotsEditing.address(shot.name) + "board"
             if let x = Placing.number(file.value(at: at)), x > shot.length - 1e-6 { try file.remove(at: at) }
         }
     }

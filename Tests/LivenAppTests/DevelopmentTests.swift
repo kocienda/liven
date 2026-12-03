@@ -20,10 +20,10 @@ final class DevelopmentTests: XCTestCase {
         try Data(text.utf8).write(to: folder.appendingPathComponent(name))
     }
 
-    /// The movie written as `text`, read as it stands with no breakdown.
+    /// The movie written as `text`, read as it stands with no shots.
     func read(_ text: String, cast: CastList = CastList()) throws -> Development {
         try write(text, "talk.liven")
-        return Development.read(scene: scene, file: try SceneFile(text: text), breakdown: nil, cast: cast)
+        return Development.read(scene: scene, file: try SceneFile(text: text), shots: nil, cast: cast)
     }
 
     func words(_ texts: [(String, Bool)], estimated: Bool) -> String {
@@ -74,23 +74,23 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertEqual(Array(heard.lines[2...3]), ["The take is `take.m4a`.", "Words: 4, heard from the take; 1 stretch was rewritten after it."])
     }
 
-    func testTheExamplesBreakdownGivesItsSixShotsWithTheirStages() throws {
-        let example = package.appendingPathComponent("Examples/breakdown.liven")
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: example).breakdown)
-        let read = Development.read(scene: example, file: try SceneFile(contentsOf: example), breakdown: breakdown, cast: CastList())
+    func testTheExamplesShotsGivesItsSixShotsWithTheirStages() throws {
+        let example = package.appendingPathComponent("Examples/shots.liven")
+        let shots = try XCTUnwrap(try loadDrawing(scene: example).shots)
+        let read = Development.read(scene: example, file: try SceneFile(contentsOf: example), shots: shots, cast: CastList())
         XCTAssertEqual(read.shots.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(read.shots.map(\.kind), ["full", "camera", "split", "overlay", "camera", "full"])
+        XCTAssertEqual(read.shots.map(\.kind), ["graphic", "camera", "split", "overlay", "camera", "graphic"])
         XCTAssertEqual(read.shots.map(\.stage), [.drawn, .proposed, .drawn, .drawn, .proposed, .drawn])
         XCTAssertEqual(read.shots.map(\.broken), Array(repeating: false, count: 6))
         XCTAssertEqual(read.shoot, "camera")
-        XCTAssertEqual(read.script, "breakdown.txt")
+        XCTAssertEqual(read.script, "shots.txt")
         XCTAssertEqual(read.sprites, 0)
         XCTAssertTrue(read.lines.contains("The video is shot `camera`."))
         XCTAssertTrue(read.lines.contains("6 shots: 2 proposed, 4 drawn."))
     }
 
     func testABrokenShotIsSaidOnALineOfItsOwn() {
-        let read = Development(shots: [.init(name: "intro", kind: "full", stage: .drawn, broken: true), .init(name: "end", kind: "camera", stage: .proposed)])
+        let read = Development(shots: [.init(name: "intro", kind: "graphic", stage: .drawn, broken: true), .init(name: "end", kind: "camera", stage: .proposed)])
         XCTAssertFalse(read.isBlank)
         XCTAssertEqual(Array(read.lines[5...6]), ["2 shots: 1 proposed, 1 drawn.", "Shot `intro` is broken: its cue lands on no word."])
     }

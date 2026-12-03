@@ -14,7 +14,7 @@ final class ScriptChangeTests: XCTestCase {
     override func setUpWithError() throws {
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-script-change-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+        for name in ["shots.liven", "shots.txt", "shots.words.json"] {
             try FileManager.default.copyItem(at: examples.appendingPathComponent(name), to: scratch.appendingPathComponent(name))
         }
     }
@@ -23,9 +23,9 @@ final class ScriptChangeTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    var scene: URL { scratch.appendingPathComponent("breakdown.liven") }
-    var script: URL { scratch.appendingPathComponent("breakdown.txt") }
-    var words: URL { scratch.appendingPathComponent("breakdown.words.json") }
+    var scene: URL { scratch.appendingPathComponent("shots.liven") }
+    var script: URL { scratch.appendingPathComponent("shots.txt") }
+    var words: URL { scratch.appendingPathComponent("shots.words.json") }
 
     func testEstimatedWordsFollowTheScript() throws {
         let before = try String(contentsOf: script, encoding: .utf8)
@@ -45,7 +45,7 @@ final class ScriptChangeTests: XCTestCase {
         let write = try XCTUnwrap(change.words)
         XCTAssertEqual(write.file.standardizedFileURL, words.standardizedFileURL)
         XCTAssertEqual(write.before, try String(contentsOf: words, encoding: .utf8))
-        var expected = Narration.estimated(script: after, rate: 150, source: "breakdown.txt")
+        var expected = Narration.estimated(script: after, rate: 150, source: "shots.txt")
         expected.words = Transcribing.keepingBreaks(of: present, in: expected.words)
         let made = try Narration.decode(Data(try XCTUnwrap(write.after).utf8))
         XCTAssertEqual(made, expected)
@@ -125,8 +125,8 @@ final class ScriptChangeTests: XCTestCase {
         XCTAssertEqual(change.script.after, TakeScript.text(words.words))
         XCTAssertEqual(Narration.spoken(script: try XCTUnwrap(change.script.after)).words, words.words.map(\.text))
         XCTAssertEqual(change.name, "Start Script")
-        XCTAssertEqual(change.script.file.lastPathComponent, "breakdown.script.md")
-        XCTAssertTrue(try XCTUnwrap(change.scene).after.contains("script = \"breakdown.script.md\""))
+        XCTAssertEqual(change.script.file.lastPathComponent, "shots.script.md")
+        XCTAssertTrue(try XCTUnwrap(change.scene).after.contains("script = \"shots.script.md\""))
         let owed = try XCTUnwrap(ScriptEditing.owed(scene: scene, sceneText: file.text))
         XCTAssertEqual(owed.script, change.script)
         XCTAssertEqual(owed.scene, change.scene)
@@ -143,7 +143,7 @@ final class ScriptChangeTests: XCTestCase {
         XCTAssertNotEqual(before, after)
         let change = try ScriptEditing.change(scene: scene, sceneText: try String(contentsOf: scene, encoding: .utf8), scriptFile: script,
                                               before: before, after: after, present: Transcribing.present(at: words),
-                                              breakdown: try loadDrawing(scene: scene).breakdown, rate: nil)
+                                              shots: try loadDrawing(scene: scene).shots, rate: nil)
         return (change, before, after)
     }
 
@@ -155,7 +155,7 @@ final class ScriptChangeTests: XCTestCase {
         let cue = table.filter { ["cue", "on", "edge", "nth"].contains($0.key) }
         let spoken = NarrationWords(words: narration.words.map { NarrationWords.Word($0.text, $0.start, $0.end) })
         let word = try spoken.landing(ofBeat: name, cue: cue)
-        let place = ScriptPlace(places: Narration.scriptPlaces(script: text), words: narration, breakdown: nil)
+        let place = ScriptPlace(places: Narration.scriptPlaces(script: text), words: narration, shots: nil)
         return try XCTUnwrap(place.scriptWord(ofNarrationWord: word))
     }
 
@@ -217,7 +217,7 @@ final class ScriptChangeTests: XCTestCase {
         XCTAssertFalse(after.contains("[shot.quiet]"))
         XCTAssertTrue(after.contains("[shot.back]"))
         try change.apply()
-        let drawn = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
+        let drawn = try XCTUnwrap(try loadDrawing(scene: scene).shots)
         XCTAssertEqual(drawn.shots.map(\.name), ["open", "hello", "numbers", "back", "close"])
     }
 
@@ -251,12 +251,12 @@ final class ScriptChangeTests: XCTestCase {
         try sceneText.write(to: longScene, atomically: true, encoding: .utf8)
         try before.write(to: longScript, atomically: true, encoding: .utf8)
         try present.encoded().write(to: scratch.appendingPathComponent("long.words.json"))
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: longScene).breakdown)
-        XCTAssertEqual(breakdown.shots.count, cued.count)
+        let shots = try XCTUnwrap(try loadDrawing(scene: longScene).shots)
+        XCTAssertEqual(shots.shots.count, cued.count)
 
         let start = Date()
         let change = try ScriptEditing.change(scene: longScene, sceneText: sceneText, scriptFile: longScript, before: before, after: after,
-                                              present: present, breakdown: breakdown, rate: nil)
+                                              present: present, shots: shots, rate: nil)
         let took = Date().timeIntervalSince(start)
         XCTAssertLessThan(took, 60, "the change took \(took) s")
 
@@ -277,7 +277,7 @@ final class ScriptChangeTests: XCTestCase {
         }
         // A kept shot still starts on its first word; a rewritten one between the kept sentences around it.
         try change.apply()
-        let cut = try XCTUnwrap(try loadDrawing(scene: longScene).breakdown)
+        let cut = try XCTUnwrap(try loadDrawing(scene: longScene).shots)
         XCTAssertEqual(cut.shots.map(\.name), cued.map { "s\($0)" })
         for shot in cut.shots {
             let s = try XCTUnwrap(Int(shot.name.dropFirst()))

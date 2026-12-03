@@ -2,7 +2,7 @@
   "duration" : 40.14999999999994,
   "estimated" : true,
   "locale" : "en-US",
-  "source" : "breakdown.txt",
+  "source" : "shots.txt",
   "words" : [
     {
       "end" : 0.4,

@@ -498,7 +498,7 @@ enum BingoValues {
             if let taken { throw LivenError("`data.\(name)`: `\(name)` is \(taken)") }
         }
         var scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
-        scope.shots = env.breakdown?.lengths
+        scope.shots = env.shots?.lengths
         for key in ["end", "clear", "stills", "poster", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
@@ -523,8 +523,8 @@ enum BingoValues {
         // cast member's use as well, so a template that carries a cast use (a casting) is laid under the use.
         let templates = values["template"] as? [String: Any]
         let entries = try top.tables("shape").enumerated().map { index, entry -> Table in
-            // A shape a breakdown's shot lifted is read, and refused, at its place in the file.
-            let raw = env.breakdown?.trued(shape: entry, at: index) ?? entry
+            // A shape a movie's shot lifted is read, and refused, at its place in the file.
+            let raw = env.shots?.trued(shape: entry, at: index) ?? entry
             var d = raw.values
             if let like = d["like"] as? String {
                 let named = templates.map { Table($0, path: "template") }
@@ -573,7 +573,7 @@ enum BingoValues {
         /// suffix the copies above it give its id, its scope, and the ids copied with those groups, renamed.
         /// `fields` are what the copies over lists around it know, the innermost winning, and `from` the lists'
         /// names, outermost first.
-        /// `namespace` is the breakdown's shot the thing is in, whose names its formulas read bare.
+        /// `namespace` is the movie's shot the thing is in, whose names its formulas read bare.
         struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Filler.Value] = [:]; var from: [String] = []; var namespace: String? }
         /// A list named as a refusal names it: `` `team` (from team.csv) ``.
         func named(_ list: String?, or path: String) -> String {
@@ -581,13 +581,13 @@ enum BingoValues {
             return "`\(list)`" + (env.data.entries.first { $0.name == list }.map { " (\($0.source.described))" } ?? "")
         }
         let root = Context(group: nil, scope: scope)
-        /// A breakdown's shot's own group stands at the root on its own time: its markers read in the shot's time,
+        /// A movie's shot's own group stands at the root on its own time: its markers read in the shot's time,
         /// and its things' formulas read the shot's names.
         func rootOf(_ group: String) -> Context {
-            guard let breakdown = env.breakdown, let k = breakdown.shotIndex(ofGroup: group) else { return root }
+            guard let shots = env.shots, let k = shots.shotIndex(ofGroup: group) else { return root }
             var c = root
-            c.scope.beats = breakdown.beats(at: "shot.\(breakdown.shots[k].name)", scene: scope.beats)
-            c.namespace = breakdown.shots[k].name
+            c.scope.beats = shots.beats(at: "shot.\(shots.shots[k].name)", scene: scope.beats)
+            c.namespace = shots.shots[k].name
             return c
         }
 
@@ -605,7 +605,7 @@ enum BingoValues {
             var out: [Context] = []
             for c in above {
                 var each: Repeat?
-                let path = env.breakdown?.path(ofGroup: name) ?? "group.\(name)"
+                let path = env.shots?.path(ofGroup: name) ?? "group.\(name)"
                 try literal(g, at: path)
                 if let v = g["each"] {
                     let filled = c.fields.isEmpty ? v : try fill(v, fields: c.fields, from: c.from, at: "\(path).each")

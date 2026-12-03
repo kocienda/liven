@@ -1,6 +1,6 @@
 // The sidebar down a document window's left, the full height, with a segmented control at its head choosing between
 // its tabs: the assistant, which is Underling's transcript, its status bar and its prompt entry, top to bottom; the
-// Cast; and the Breakdown, a scene's shots, which a cast member's window does not show. Its trailing edge drags to
+// Cast; and the Shots tab, a scene's shots, which a cast member's window does not show. Its trailing edge drags to
 // make it wider or narrower within `SidebarWidth`'s limits, and the window keeps what it was dragged to for every
 // window.
 //
@@ -19,12 +19,12 @@ import LivenAppCore
 final class SidebarView: NSView {
     let assistant = AssistantView()
     let library = LibraryPanel()
-    let breakdown = BreakdownPanel()
+    let shots = ShotsPanel()
     /// A tab chosen from the control at the head.
     var onTab: ((SidebarTab) -> Void)?
     /// The edge dragged to a width, and whether the drag has ended.
     var onWidth: ((CGFloat, Bool) -> Void)?
-    /// Whether the window is a cast member's, which has no Breakdown: the window says so before it first shows.
+    /// Whether the window is a cast member's, which has no Shots tab: the window says so before it first shows.
     var castMember = false {
         didSet {
             guard castMember != oldValue else { return }
@@ -60,7 +60,7 @@ final class SidebarView: NSView {
             self.onWidth?(self.edge.startWidth + dx, ended)
         }
         edge.width = { [weak self] in self?.bounds.width ?? 0 }
-        for v in [tabs, headRule, assistant, library, breakdown, line, edge] as [NSView] {
+        for v in [tabs, headRule, assistant, library, shots, line, edge] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -82,7 +82,7 @@ final class SidebarView: NSView {
             edge.centerXAnchor.constraint(equalTo: line.centerXAnchor),
             edge.widthAnchor.constraint(equalToConstant: 7),
         ])
-        for v in [assistant, library, breakdown] as [NSView] {
+        for v in [assistant, library, shots] as [NSView] {
             NSLayoutConstraint.activate([
                 v.topAnchor.constraint(equalTo: headRule.bottomAnchor),
                 v.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -143,7 +143,7 @@ final class SidebarView: NSView {
         tabs.selectedSegment = shownTabs.firstIndex(of: tab) ?? 0
         assistant.isHidden = tab != .assistant
         library.isHidden = tab != .cast
-        breakdown.isHidden = tab != .breakdown
+        shots.isHidden = tab != .shots
         library.shown(!isHidden && tab == .cast)
     }
 

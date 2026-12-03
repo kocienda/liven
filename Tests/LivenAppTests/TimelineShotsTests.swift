@@ -2,7 +2,7 @@
 import LivenKit
 import XCTest
 
-/// A breakdown's shots on the ruler: their stretches, the markers left once the shots' own are taken out, and what a
+/// A movie's shots on the ruler: their stretches, the markers left once the shots' own are taken out, and what a
 /// shot's marker dropped on a word writes.
 final class TimelineShotsTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -12,9 +12,9 @@ final class TimelineShotsTests: XCTestCase {
     override func setUpWithError() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("timeline-shots-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        scene = folder.appendingPathComponent("breakdown.liven")
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/breakdown.liven"), to: scene)
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/breakdown.words.json"), to: FolderExport.wordsFile(for: scene))
+        scene = folder.appendingPathComponent("shots.liven")
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/shots.liven"), to: scene)
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/shots.words.json"), to: FolderExport.wordsFile(for: scene))
     }
 
     override func tearDownWithError() throws {
@@ -26,15 +26,15 @@ final class TimelineShotsTests: XCTestCase {
     private func drawing() throws -> Scene { try XCTUnwrap(try loadDrawing(scene: scene) as? Scene) }
 
     private func lane() throws -> NarrationLane {
-        try XCTUnwrap(NarrationLane.read(scene: scene, file: try file, map: TakeMap(try drawing().breakdown)))
+        try XCTUnwrap(NarrationLane.read(scene: scene, file: try file, map: TakeMap(try drawing().shots)))
     }
 
     /// `edit` made on the scene file, which is saved, and the scene read again.
-    private func made(_ edit: Edit) throws -> (file: SceneFile, breakdown: Breakdown) {
+    private func made(_ edit: Edit) throws -> (file: SceneFile, shots: Shots) {
         var changed = try file
         try edit.make(&changed)
         try changed.text.write(to: scene, atomically: true, encoding: .utf8)
-        return (changed, try XCTUnwrap(try drawing().breakdown))
+        return (changed, try XCTUnwrap(try drawing().shots))
     }
 
     private func shot(_ name: String, in file: SceneFile) -> [String: Any] {
@@ -48,29 +48,29 @@ final class TimelineShotsTests: XCTestCase {
 
     func testTheStretchesAreTheShotsAndTheBeatsAreLeftWithoutThem() throws {
         let scene = try drawing()
-        let breakdown = try XCTUnwrap(scene.breakdown)
-        let stretches = TimelineShots.stretches(of: breakdown)
-        XCTAssertEqual(stretches.map(\.label), ["1 open · full", "2 hello · camera", "3 numbers · split", "4 quiet · overlay", "5 back · camera", "6 close · full"])
-        XCTAssertEqual(stretches.map(\.start), breakdown.shots.map(\.start))
-        XCTAssertEqual(stretches.map(\.end), breakdown.shots.map(\.end))
+        let shots = try XCTUnwrap(scene.shots)
+        let stretches = TimelineShots.stretches(of: shots)
+        XCTAssertEqual(stretches.map(\.label), ["1 open · graphic", "2 hello · camera", "3 numbers · split", "4 quiet · overlay", "5 back · camera", "6 close · graphic"])
+        XCTAssertEqual(stretches.map(\.start), shots.shots.map(\.start))
+        XCTAssertEqual(stretches.map(\.end), shots.shots.map(\.end))
         XCTAssertEqual(TimelineShots.stretches(of: nil), [])
         // The scenes' band: each scene over its run of shots, from its first shot's start to its last shot's end.
-        let shots = breakdown.shots
-        XCTAssertEqual(TimelineShots.scenes(of: breakdown), [
-            TimelineShots.SceneStretch(name: "opening", note: "The title, then hello", start: shots[0].start, end: shots[1].end),
-            TimelineShots.SceneStretch(name: "story", note: "The numbers and a thought", start: shots[2].start, end: shots[3].end),
-            TimelineShots.SceneStretch(name: "wrap", note: "Back to camera and the end card", start: shots[4].start, end: shots[5].end),
+        let list = shots.shots
+        XCTAssertEqual(TimelineShots.scenes(of: shots), [
+            TimelineShots.SceneStretch(name: "opening", note: "The title, then hello", start: list[0].start, end: list[1].end),
+            TimelineShots.SceneStretch(name: "story", note: "The numbers and a thought", start: list[2].start, end: list[3].end),
+            TimelineShots.SceneStretch(name: "wrap", note: "Back to camera and the end card", start: list[4].start, end: list[5].end),
         ])
         XCTAssertEqual(TimelineShots.scenes(of: nil), [])
         // The engine writes each shot's name among the scene's beats; the ruler's beats are the file's own three.
         XCTAssertEqual(Set(scene.schedule.beats.map(\.name)), ["hundred", "forty", "six", "open", "hello", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(Set(TimelineShots.beats(scene.schedule.beats, without: breakdown).map(\.name)), ["hundred", "forty", "six"])
+        XCTAssertEqual(Set(TimelineShots.beats(scene.schedule.beats, without: shots).map(\.name)), ["hundred", "forty", "six"])
         XCTAssertEqual(TimelineShots.beats(scene.schedule.beats, without: nil), scene.schedule.beats)
     }
 
     func testAShotsMarkerDroppedOnAWordWritesItsCueAndNoBeat() throws {
         let lane = try lane()
-        let before = try XCTUnwrap(try drawing().breakdown)
+        let before = try XCTUnwrap(try drawing().shots)
         // Two words into `quiet`: its marker carried later.
         let target = try word(from: before.shots[3].start, in: lane) + 2
         let edit = try TimelineShots.drop("quiet", at: lane.words[target].start, lane: lane, in: try file).get()
@@ -96,7 +96,7 @@ final class TimelineShotsTests: XCTestCase {
         try stale.text.write(to: scene, atomically: true, encoding: .utf8)
         let lane = try lane()
         // A word of the shot's own stretch whose quote needs neither `on` nor `nth`.
-        let next = try XCTUnwrap(try drawing().breakdown).shots[2].start
+        let next = try XCTUnwrap(try drawing().shots).shots[2].start
         let target = try XCTUnwrap(lane.words.indices.first { i in
             guard i > 3, lane.words[i].start < next, let q = lane.quote(of: i) else { return false }
             return q.on == nil && q.nth == nil
@@ -113,7 +113,7 @@ final class TimelineShotsTests: XCTestCase {
 
     func testAShotThatAddedTimeIsCuedAndGivesUpItsLength() throws {
         let lane = try lane()
-        let before = try XCTUnwrap(try drawing().breakdown)
+        let before = try XCTUnwrap(try drawing().shots)
         XCTAssertEqual(before.shots[5].given, 3)
         // The end card dropped on the narration's last word: it starts on it and no longer adds its own time.
         let last = lane.words.count - 1

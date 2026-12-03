@@ -1,13 +1,13 @@
 import XCTest
 @testable import LivenKit
 
-/// A scene written as a breakdown: its `[breakdown]` table and its `[shot.<name>]` tables, read in the order the file
+/// A scene written as a movie with shots: its `[shots]` table and its `[shot.<name>]` tables, read in the order the file
 /// writes them, with every refusal naming the place the file writes.
-final class BreakdownTests: XCTestCase {
+final class ShotsTests: XCTestCase {
     var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-breakdown-\(UUID().uuidString)")
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-shots-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
@@ -15,11 +15,11 @@ final class BreakdownTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    /// The breakdown of a scene's text, loaded as `scene.<ext>` in the test's folder.
-    func breakdown(_ text: String, ext: String = "liven") throws -> Breakdown {
+    /// The shots of a scene's text, loaded as `scene.<ext>` in the test's folder.
+    func shots(_ text: String, ext: String = "liven") throws -> Shots {
         let url = folder.appendingPathComponent("scene.\(ext)")
         let scene = try XCTUnwrap(try loadDrawing(text: text, at: url) as? Scene)
-        return try XCTUnwrap(scene.env.breakdown)
+        return try XCTUnwrap(scene.env.shots)
     }
 
     /// What loading a scene's text refuses with.
@@ -45,14 +45,14 @@ final class BreakdownTests: XCTestCase {
     static let spaced = words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)])
 
     /// The scene of `text` loaded with `words` beside it.
-    func timed(_ text: String, words: String = BreakdownTests.spaced) throws -> Scene {
+    func timed(_ text: String, words: String = ShotsTests.spaced) throws -> Scene {
         let url = folder.appendingPathComponent("scene.liven")
         try words.write(to: FolderExport.wordsFile(for: url), atomically: true, encoding: .utf8)
         return try XCTUnwrap(try loadDrawing(text: text, at: url) as? Scene)
     }
 
     /// What loading `text` with `words` beside it refuses with.
-    func timingRefusal(_ text: String, words: String? = BreakdownTests.spaced, file: StaticString = #filePath, line: UInt = #line) -> String {
+    func timingRefusal(_ text: String, words: String? = ShotsTests.spaced, file: StaticString = #filePath, line: UInt = #line) -> String {
         let url = folder.appendingPathComponent("scene.liven")
         let beside = FolderExport.wordsFile(for: url)
         try? FileManager.default.removeItem(at: beside)
@@ -67,14 +67,14 @@ final class BreakdownTests: XCTestCase {
     }
 
     func testReadsShotsInFileOrder() throws {
-        let b = try breakdown(head + """
-        [breakdown]
+        let b = try shots(head + """
+        [shots]
         side = "left"
         scrim = { color = "#102030", opacity = 0.4 }
         about = "Mostly to camera."
 
         [shot.c]
-        kind = "full"
+        kind = "graphic"
         note = "The opening"
         length = 2
 
@@ -95,12 +95,12 @@ final class BreakdownTests: XCTestCase {
         """)
         XCTAssertEqual(b.shots.map(\.name), ["c", "a", "b"])
         XCTAssertEqual(b.shots.map(\.number), [1, 2, 3])
-        XCTAssertEqual(b.shots.map(\.kind), [.scene, .split, .overlay])
+        XCTAssertEqual(b.shots.map(\.kind), [.graphic, .split, .overlay])
         XCTAssertEqual(b.shots[0].note, "The opening")
         XCTAssertEqual(b.shots[0].given, 2)
         XCTAssertEqual(b.shots[1].side, .left)
         XCTAssertNil(b.shots[0].side)
-        XCTAssertEqual(b.shots[2].scrim, Breakdown.Scrim(color: "#102030", opacity: 0.7))
+        XCTAssertEqual(b.shots[2].scrim, Shots.Scrim(color: "#102030", opacity: 0.7))
         XCTAssertNil(b.shots[1].scrim)
         XCTAssertEqual(b.shots.map(\.holds), [false, true, false])
         XCTAssertEqual(b.shots[1].address, SceneFile.Address([.key("shot"), .key("a")]))
@@ -109,8 +109,8 @@ final class BreakdownTests: XCTestCase {
     }
 
     func testReadsShotsInFileOrderFromJSON() throws {
-        let b = try breakdown("""
-        {"size": [400, 400], "end": 6, "shot": {"z": {"kind": "camera", "length": 1}, "m": {"kind": "full", "length": 1}, "a": {"kind": "camera", "length": 1}}}
+        let b = try shots("""
+        {"size": [400, 400], "end": 6, "shot": {"z": {"kind": "camera", "length": 1}, "m": {"kind": "graphic", "length": 1}, "a": {"kind": "camera", "length": 1}}}
         """, ext: "json")
         XCTAssertEqual(b.shots.map(\.name), ["z", "m", "a"])
     }
@@ -125,43 +125,43 @@ final class BreakdownTests: XCTestCase {
         kind = "split"
         length = 1
         """, at: folder.appendingPathComponent("scene.liven")) as? Scene)
-        let b = try XCTUnwrap(scene.env.breakdown)
+        let b = try XCTUnwrap(scene.env.shots)
         XCTAssertEqual(b.shoot, .camera)
         XCTAssertEqual(b.side, .right)
         XCTAssertEqual(b.shots[1].side, .right)
         // With no color written, the scrim is the style's ground, at half.
-        XCTAssertEqual(b.scrim, Breakdown.Scrim(color: scene.env.style.ground.color, opacity: 0.5))
+        XCTAssertEqual(b.scrim, Shots.Scrim(color: scene.env.style.ground.color, opacity: 0.5))
         XCTAssertEqual(b.shots[0].scrim, b.scrim)
     }
 
     func testVoiceOverDefaultsToScene() throws {
-        let b = try breakdown(head + """
-        [breakdown]
+        let b = try shots(head + """
+        [shots]
         shoot = "voice-over"
 
         [shot.a]
         length = 1
         """)
         XCTAssertEqual(b.shoot, .voiceOver)
-        XCTAssertEqual(b.shots[0].kind, .scene)
+        XCTAssertEqual(b.shots[0].kind, .graphic)
         XCTAssertTrue(refusal(head + """
-        [breakdown]
+        [shots]
         shoot = "voice-over"
 
         [shot.a]
         kind = "split"
         length = 1
-        """).contains("`shot.a.kind` is \"split\", but under `breakdown.shoot = \"voice-over\"` every shot is full"))
+        """).contains("`shot.a.kind` is \"split\", but under `shots.shoot = \"voice-over\"` every shot is a graphic"))
     }
 
-    func testNoShotsIsNoBreakdown() throws {
+    func testNoShotsIsNoShots() throws {
         let scene = try XCTUnwrap(try loadDrawing(text: head, at: folder.appendingPathComponent("scene.liven")) as? Scene)
-        XCTAssertNil(scene.env.breakdown)
+        XCTAssertNil(scene.env.shots)
     }
 
     func testFootageUnderAVoiceOver() throws {
-        let b = try breakdown(head + """
-        [breakdown]
+        let b = try shots(head + """
+        [shots]
         shoot = "voice-over"
 
         [shot.a]
@@ -172,23 +172,23 @@ final class BreakdownTests: XCTestCase {
         note = "The factory floor"
         length = 1
         """)
-        XCTAssertEqual(b.shots.map(\.kind), [.scene, .footage])
+        XCTAssertEqual(b.shots.map(\.kind), [.graphic, .footage])
         // Footage holds nothing and is never counted as a shot still to be drawn.
         XCTAssertFalse(b.shots[1].holds)
-        XCTAssertFalse(Breakdown.isEmpty(b.shots[1]))
+        XCTAssertFalse(Shots.isEmpty(b.shots[1]))
         XCTAssertTrue(refusal(head + """
-        [breakdown]
+        [shots]
         shoot = "voice-over"
 
         [shot.a]
         kind = "pip"
         length = 1
-        """).contains("`shot.a.kind` is \"pip\", but under `breakdown.shoot = \"voice-over\"` every shot is full or footage"))
+        """).contains("`shot.a.kind` is \"pip\", but under `shots.shoot = \"voice-over\"` every shot is a graphic or footage"))
     }
 
     func testSplitTakesFourSides() throws {
-        let b = try breakdown(head + """
-        [breakdown]
+        let b = try shots(head + """
+        [shots]
         side = "top"
 
         [shot.a]
@@ -211,12 +211,12 @@ final class BreakdownTests: XCTestCase {
 
     func testPipWindowKeys() throws {
         // Each key's default, with nothing written.
-        var b = try breakdown(head + "[shot.a]\nkind = \"pip\"\nlength = 1\n")
-        XCTAssertEqual(b.pip, Breakdown.PiP(corner: .bottomRight, inset: 0.3, window: .rect))
+        var b = try shots(head + "[shot.a]\nkind = \"pip\"\nlength = 1\n")
+        XCTAssertEqual(b.pip, Shots.PiP(corner: .bottomRight, inset: 0.3, window: .rect))
         XCTAssertEqual(b.shots[0].pip, b.pip)
         // The video's value, and a shot's own winning key by key.
-        b = try breakdown(head + """
-        [breakdown]
+        b = try shots(head + """
+        [shots]
         corner = "top-left"
         inset = 0.25
         window = "disc"
@@ -232,18 +232,18 @@ final class BreakdownTests: XCTestCase {
         length = 1
 
         [shot.c]
-        kind = "full"
+        kind = "graphic"
         length = 1
         """)
-        XCTAssertEqual(b.shots[0].pip, Breakdown.PiP(corner: .topLeft, inset: 0.25, window: .disc))
-        XCTAssertEqual(b.shots[1].pip, Breakdown.PiP(corner: .bottomLeft, inset: 0.5, window: .disc))
+        XCTAssertEqual(b.shots[0].pip, Shots.PiP(corner: .topLeft, inset: 0.25, window: .disc))
+        XCTAssertEqual(b.shots[1].pip, Shots.PiP(corner: .bottomLeft, inset: 0.5, window: .disc))
         XCTAssertNil(b.shots[2].pip)
     }
 
     func testPipWindowBox() throws {
         func box(_ keys: String, _ w: Double = 1920, _ h: Double = 1080) throws -> CGRect? {
-            let b = try breakdown(head + "[shot.a]\nkind = \"pip\"\nlength = 1\n" + keys)
-            return Breakdown.window(of: b.shots[0], width: w, height: h)
+            let b = try shots(head + "[shot.a]\nkind = \"pip\"\nlength = 1\n" + keys)
+            return Shots.window(of: b.shots[0], width: w, height: h)
         }
         // 1080 high: the margin is 0.04 of it, 43.2; a rect 0.3 of it high, 324, and 576 wide at 16:9.
         XCTAssertEqual(try box(""), CGRect(x: 1920 - 43.2 - 576, y: 1080 - 43.2 - 324, width: 576, height: 324))
@@ -255,8 +255,8 @@ final class BreakdownTests: XCTestCase {
         // A vertical frame: the width keeps its proportions.
         XCTAssertEqual(try box("corner = \"top-left\"\n", 1080, 1920), CGRect(x: 76.8, y: 76.8, width: 324, height: 576))
         // A shot of another kind has no window.
-        let b = try breakdown(head + "[shot.a]\nkind = \"full\"\nlength = 1\n")
-        XCTAssertNil(Breakdown.window(of: b.shots[0], width: 1920, height: 1080))
+        let b = try shots(head + "[shot.a]\nkind = \"graphic\"\nlength = 1\n")
+        XCTAssertNil(Shots.window(of: b.shots[0], width: 1920, height: 1080))
     }
 
     func testCuedShotsStartOnTheirWords() throws {
@@ -272,10 +272,10 @@ final class BreakdownTests: XCTestCase {
         cue = "three numbers"
 
         [shot.story]
-        kind = "full"
+        kind = "graphic"
         cue = "the story"
-        """, words: BreakdownTests.words(spoken, estimated: true))
-        let b = try XCTUnwrap(scene.env.breakdown)
+        """, words: ShotsTests.words(spoken, estimated: true))
+        let b = try XCTUnwrap(scene.env.shots)
         XCTAssertEqual(b.shots.map(\.start), [0, 7, 10])
         XCTAssertEqual(b.shots.map(\.end), [7, 10, 11.5])
         XCTAssertEqual(b.end, 11.5)
@@ -300,7 +300,7 @@ final class BreakdownTests: XCTestCase {
         n = 25
 
         [shot.o]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
         [shot.a]
@@ -308,14 +308,14 @@ final class BreakdownTests: XCTestCase {
         cue = "alpha"
 
         [shot.l]
-        kind = "full"
+        kind = "graphic"
         length = 2
 
         [shot.b]
         kind = "camera"
         cue = "bravo"
         """)
-        let b = try XCTUnwrap(scene.env.breakdown)
+        let b = try XCTUnwrap(scene.env.shots)
         // `o` adds its second at the very start, `l` its two where `bravo` is spoken.
         XCTAssertEqual(b.shots.map(\.start), [0, 11, 21, 23])
         XCTAssertEqual(b.shots.map(\.end), [11, 21, 23, 28.5])
@@ -343,14 +343,14 @@ final class BreakdownTests: XCTestCase {
         cue = "alpha"
 
         [shot.l]
-        kind = "full"
+        kind = "graphic"
         length = 2
 
         [shot.b]
         kind = "camera"
         cue = "bravo"
         """)
-        let b = try XCTUnwrap(scene.env.breakdown)
+        let b = try XCTUnwrap(scene.env.shots)
         XCTAssertEqual(b.shots.map(\.start), [0, 10, 20, 22])
         XCTAssertEqual(b.shots[1].end, 20)
         XCTAssertEqual(scene.beats["m"], 27)
@@ -365,14 +365,14 @@ final class BreakdownTests: XCTestCase {
         m = { cue = "charlie" }
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 3
 
         [shot.h]
         kind = "camera"
         cue = "alpha"
         """)
-        let b = try XCTUnwrap(scene.env.breakdown)
+        let b = try XCTUnwrap(scene.env.shots)
         XCTAssertEqual(b.shots.map(\.start), [0, 13])
         XCTAssertEqual(b.shots[0].end, 13)
         XCTAssertEqual(scene.beats["m"], 28)
@@ -383,15 +383,15 @@ final class BreakdownTests: XCTestCase {
 
     func testTimingRefusals() {
         let cases: [(String, String?, String)] = [
-            ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"bravo\"\n[shot.b]\nkind = \"camera\"\ncue = \"alpha\"\n", BreakdownTests.spaced,
+            ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"bravo\"\n[shot.b]\nkind = \"camera\"\ncue = \"alpha\"\n", ShotsTests.spaced,
              "`shot.b.cue` lands at 10.00 s, before `shot.a` starts at 20.00 s: the shots run in the order the file writes them"),
             ("[shot.o]\nkind = \"camera\"\n", nil, "`shot.o` has no words after it and no `length`: give it a `length`, or write `end`"),
-            ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\n", BreakdownTests.spaced, "`shot.a` has no `cue` and no `length`"),
-            ("end = 5\n[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"alpha\"\n", BreakdownTests.spaced, "`end` is at 5.00 s, not after `shot.a` starts at 10.00 s"),
-            ("end = \"= 4\"\n[shot.o]\nkind = \"camera\"\nlength = 1\n", nil, "in a breakdown it is a number or a marker with an offset"),
-            ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"delta\"\n", BreakdownTests.spaced, "`shot.a.cue`"),
+            ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\n", ShotsTests.spaced, "`shot.a` has no `cue` and no `length`"),
+            ("end = 5\n[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"alpha\"\n", ShotsTests.spaced, "`end` is at 5.00 s, not after `shot.a` starts at 10.00 s"),
+            ("end = \"= 4\"\n[shot.o]\nkind = \"camera\"\nlength = 1\n", nil, "in a movie with shots it is a number or a marker with an offset"),
+            ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"delta\"\n", ShotsTests.spaced, "`shot.a.cue`"),
             ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"alpha\"\n", nil, "`shot.a.cue` quotes the narration, but the movie has no words"),
-            ("[shot.o]\nkind = \"camera\"\ncue = \"alpha\"\n", BreakdownTests.spaced, "`shot.o.cue` is on the first shot, which starts at 0"),
+            ("[shot.o]\nkind = \"camera\"\ncue = \"alpha\"\n", ShotsTests.spaced, "`shot.o.cue` is on the first shot, which starts at 0"),
             ("[beats]\no = 1\n[shot.o]\nkind = \"camera\"\nlength = 1\n", nil, "`shot.o` and `beats.o` are both markers of one name"),
             ("[shot.o]\nkind = \"camera\"\n[shot.l]\nkind = \"camera\"\nlength = 2\n", nil, "`shot.o` has no `cue` words after it and no `length`: give it a `length`, or a `cue` to the shot after it"),
         ]
@@ -413,7 +413,7 @@ final class BreakdownTests: XCTestCase {
         kind = "camera"
         cue = "bravo"
         """)
-        let b = try XCTUnwrap(scene.env.breakdown)
+        let b = try XCTUnwrap(scene.env.shots)
         XCTAssertEqual(b.shots[1].end, 21)
         XCTAssertEqual(b.end, 21)
         XCTAssertEqual(scene.until, 21)
@@ -466,14 +466,14 @@ final class BreakdownTests: XCTestCase {
         length = 2
 
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         length = 3
         \(disc(under: "shot.b"))
         [shot.c]
-        kind = "full"
+        kind = "graphic"
         length = 1
         """)
-        XCTAssertEqual(scene.env.breakdown?.shots.map(\.start), [0, 2, 5])
+        XCTAssertEqual(scene.env.shots?.shots.map(\.start), [0, 2, 5])
         XCTAssertEqual(scene.until, 6)
         XCTAssertFalse(scene.isStill)
         XCTAssertEqual(try pixels(scene, 3)(200, 200), "#ff0000")
@@ -490,7 +490,7 @@ final class BreakdownTests: XCTestCase {
         length = 4
 
         [shot.s]
-        kind = "full"
+        kind = "graphic"
         length = 3
         \(disc(under: "shot.s", "appear = { at = 0.5 }"))
         """)
@@ -514,13 +514,13 @@ final class BreakdownTests: XCTestCase {
         kind = "camera"
 
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         cue = "alpha"
         \(disc(under: "shot.b", "appear = { at = 0.2 }"))
         """
-        let early = try timed(text, words: BreakdownTests.words([("zero", 0), ("alpha", 10), ("bravo", 20)]))
+        let early = try timed(text, words: ShotsTests.words([("zero", 0), ("alpha", 10), ("bravo", 20)]))
         try FileManager.default.removeItem(at: FolderExport.wordsFile(for: folder.appendingPathComponent("scene.liven")))
-        let late = try timed(text, words: BreakdownTests.words([("zero", 0), ("alpha", 11.5), ("bravo", 21.5)]))
+        let late = try timed(text, words: ShotsTests.words([("zero", 0), ("alpha", 11.5), ("bravo", 21.5)]))
         for t in [10.0, 10.2, 10.4, 10.9, 12] {
             XCTAssertEqual(try bytes(early, t), try bytes(late, t + 1.5), "at \(t)")
         }
@@ -531,7 +531,7 @@ final class BreakdownTests: XCTestCase {
         size = [400, 400]
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 2
         \(disc(under: "shot.a", id: "title", at: "[100, 100]"))
         \(disc(under: "shot.a", id: "follower", "frame = { at = \"= at(\\\"title\\\") + [0, 10]\" }"))
@@ -542,7 +542,7 @@ final class BreakdownTests: XCTestCase {
         \(disc(under: "shot.a", id: "mark", at: "\"= [100 + i * 50, 300]\"", "in = \"row\""))
         \(disc(under: "shot.a", id: "label", "in = \"row\"\nframe = { at = \"= at(\\\"mark\\\") + [0, 5]\" }"))
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         length = 2
         \(disc(under: "shot.b", id: "title", at: "[300, 100]"))
         """)
@@ -565,7 +565,7 @@ final class BreakdownTests: XCTestCase {
         size = [400, 400]
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 2
         \(disc(under: "shot.a"))
         """, picture: "rest")
@@ -577,7 +577,7 @@ final class BreakdownTests: XCTestCase {
         size = [400, 400]
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 2
           [shot.a.group.row]
           at = [0, 0]
@@ -603,10 +603,10 @@ final class BreakdownTests: XCTestCase {
         kind = "camera"
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         cue = "alpha"
         \(disc(under: "shot.a", "appear = { at = \"kilo\" }"))
-        """, words: BreakdownTests.words([("zero", 0), ("alpha", 10), ("kilo", 12), ("bravo", 20)]))
+        """, words: ShotsTests.words([("zero", 0), ("alpha", 10), ("kilo", 12), ("bravo", 20)]))
         XCTAssertEqual(scene.beats["kilo"], 12)
         guard case .appear(let e)? = shape(scene, "a/dot")?.enter else {
             return XCTFail("the dot does not appear")
@@ -619,7 +619,7 @@ final class BreakdownTests: XCTestCase {
         size = [400, 400]
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 2
 
           [[shot.a.shape]]
@@ -659,7 +659,7 @@ final class BreakdownTests: XCTestCase {
         length = 2
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 8
 
           [[shot.a.shape]]
@@ -686,7 +686,7 @@ final class BreakdownTests: XCTestCase {
         at = 1
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 2
         \(disc(under: "shot.a"))
         """)
@@ -849,7 +849,7 @@ final class BreakdownTests: XCTestCase {
     size = [400, 400]
 
     [shot.open]
-    kind = "full"
+    kind = "graphic"
     note = "The title"
     length = 2
     \(disc(under: "shot.open"))
@@ -862,7 +862,7 @@ final class BreakdownTests: XCTestCase {
     cue = "bravo"
     \(disc(under: "shot.numbers"))
     [shot.pause]
-    kind = "full"
+    kind = "graphic"
     note = "A breath"
     length = 1.5
 
@@ -871,7 +871,7 @@ final class BreakdownTests: XCTestCase {
     cue = "charlie"
 
     [shot.close]
-    kind = "full"
+    kind = "graphic"
     note = "The end card"
     length = 3
     \(disc(under: "shot.close"))
@@ -879,17 +879,17 @@ final class BreakdownTests: XCTestCase {
 
     func testListing() throws {
         let scene = try timed(six)
-        XCTAssertEqual(try XCTUnwrap(scene.breakdown).listing(), [
-            "breakdown: 6 shots, shoot camera, to 32.00 s",
-            "   1  full     open       0.00 s – 12.00 s  12.00 s  (adds time)  \"zero\"",
+        XCTAssertEqual(try XCTUnwrap(scene.shots).listing(), [
+            "shots: 6 shots, shoot camera, to 32.00 s",
+            "   1  graphic  open       0.00 s – 12.00 s  12.00 s  (adds time)  \"zero\"",
             "   2  camera   hello     12.00 s – 22.00 s  10.00 s  \"alpha\"",
             "   3  split    numbers   22.00 s – 27.00 s   5.00 s  right half  \"bravo\"",
-            "   4  full     pause     27.00 s – 28.50 s   1.50 s  (adds time)  \"A breath\"  empty",
+            "   4  graphic  pause     27.00 s – 28.50 s   1.50 s  (adds time)  \"A breath\"  empty",
             "   5  overlay  over      28.50 s – 29.00 s   0.50 s  \"charlie\"  empty",
-            "   6  full     close     29.00 s – 32.00 s   3.00 s  (adds time)  \"The end card\"",
+            "   6  graphic  close     29.00 s – 32.00 s   3.00 s  (adds time)  \"The end card\"",
         ])
-        let estimated = try timed(six, words: BreakdownTests.words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)], estimated: true))
-        XCTAssertEqual(estimated.breakdown?.listing().first, "breakdown: 6 shots, shoot camera, to 32.00 s, estimated from a speaking rate")
+        let estimated = try timed(six, words: ShotsTests.words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)], estimated: true))
+        XCTAssertEqual(estimated.shots?.listing().first, "shots: 6 shots, shoot camera, to 32.00 s, estimated from a speaking rate")
     }
 
     /// Each scene's line stands before its first shot, and a shot before the first scene stands under none.
@@ -904,23 +904,23 @@ final class BreakdownTests: XCTestCase {
         from = "close"
         """
         let scene = try timed(six + scenes)
-        let b = try XCTUnwrap(scene.breakdown)
+        let b = try XCTUnwrap(scene.shots)
         XCTAssertEqual(b.listing(), [
-            "breakdown: 6 shots in 2 scenes, shoot camera, to 32.00 s",
-            "   1  full     open       0.00 s – 12.00 s  12.00 s  (adds time)  \"zero\"",
+            "shots: 6 shots in 2 scenes, shoot camera, to 32.00 s",
+            "   1  graphic  open       0.00 s – 12.00 s  12.00 s  (adds time)  \"zero\"",
             "scene middle  shots 2–5  12.00 s – 29.00 s  \"The talk\"",
             "   2  camera   hello     12.00 s – 22.00 s  10.00 s  \"alpha\"",
             "   3  split    numbers   22.00 s – 27.00 s   5.00 s  right half  \"bravo\"",
-            "   4  full     pause     27.00 s – 28.50 s   1.50 s  (adds time)  \"A breath\"  empty",
+            "   4  graphic  pause     27.00 s – 28.50 s   1.50 s  (adds time)  \"A breath\"  empty",
             "   5  overlay  over      28.50 s – 29.00 s   0.50 s  \"charlie\"  empty",
             "scene end  shot 6  29.00 s – 32.00 s",
-            "   6  full     close     29.00 s – 32.00 s   3.00 s  (adds time)  \"The end card\"",
+            "   6  graphic  close     29.00 s – 32.00 s   3.00 s  (adds time)  \"The end card\"",
         ])
-        XCTAssertEqual(scene.summary[1], "breakdown: 6 shots (1 camera, 3 full, 1 split, 1 overlay), 2 scenes, 2 empty, to 32.00 s")
+        XCTAssertEqual(scene.summary[1], "shots: 6 shots (1 camera, 3 graphic, 1 split, 1 overlay), 2 scenes, 2 empty, to 32.00 s")
     }
 
     func testListingSaysTheNewKinds() throws {
-        let b = try breakdown(head + """
+        let b = try shots(head + """
         [shot.a]
         kind = "pip"
         corner = "top-left"
@@ -946,17 +946,17 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(lines[2], "   2  footage  b    1.00 s –  2.00 s   1.00 s  (adds time)  \"B-roll\"")
         XCTAssertEqual(lines[3], "   3  split    c    2.00 s –  3.00 s   1.00 s  bottom half  (adds time)  empty")
         XCTAssertEqual(lines[4], "   4  pip      d    3.00 s –  6.00 s   3.00 s  window bottom-right  (adds time)  empty")
-        XCTAssertTrue(b.summaryLine.hasPrefix("breakdown: 4 shots (1 split, 2 pip, 1 footage), 2 empty"), b.summaryLine)
+        XCTAssertTrue(b.summaryLine.hasPrefix("shots: 4 shots (1 split, 2 pip, 1 footage), 2 empty"), b.summaryLine)
     }
 
     func testSummaryLineAndNote() throws {
         let heard = try timed(six).summary
-        XCTAssertEqual(heard[1], "breakdown: 6 shots (1 camera, 3 full, 1 split, 1 overlay), 2 empty, to 32.00 s")
+        XCTAssertEqual(heard[1], "shots: 6 shots (1 camera, 3 graphic, 1 split, 1 overlay), 2 empty, to 32.00 s")
         let note = try XCTUnwrap(heard.firstIndex { $0.hasPrefix("note: shots that add their own `length` to a heard take") })
         XCTAssertEqual(Array(heard[(note + 1)...].prefix(3)), ["  shot.open adds 2.00 s", "  shot.pause adds 1.50 s", "  shot.close adds 3.00 s"])
 
-        let estimated = try timed(six, words: BreakdownTests.words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)], estimated: true)).summary
-        XCTAssertTrue(estimated[1].hasPrefix("breakdown: 6 shots"))
+        let estimated = try timed(six, words: ShotsTests.words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)], estimated: true)).summary
+        XCTAssertTrue(estimated[1].hasPrefix("shots: 6 shots"))
         XCTAssertFalse(estimated.contains { $0.contains("to a heard take") })
     }
 
@@ -964,20 +964,20 @@ final class BreakdownTests: XCTestCase {
     /// and every shot but the camera's holding something.
     func testExample() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let breakdown = try XCTUnwrap(drawing.breakdown)
-        XCTAssertEqual(breakdown.shoot, .camera)
-        XCTAssertEqual(breakdown.shots.count, 6)
-        XCTAssertEqual(Set(breakdown.shots.map(\.kind)), [.camera, .scene, .split, .overlay])
-        XCTAssertNotNil(breakdown.shots.first?.given)
-        XCTAssertNotNil(breakdown.shots.last?.given)
-        for shot in breakdown.shots {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let shots = try XCTUnwrap(drawing.shots)
+        XCTAssertEqual(shots.shoot, .camera)
+        XCTAssertEqual(shots.shots.count, 6)
+        XCTAssertEqual(Set(shots.shots.map(\.kind)), [.camera, .graphic, .split, .overlay])
+        XCTAssertNotNil(shots.shots.first?.given)
+        XCTAssertNotNil(shots.shots.last?.given)
+        for shot in shots.shots {
             XCTAssertEqual(shot.holds, shot.kind != .camera, shot.name)
             XCTAssertGreaterThan(shot.length, 0, shot.name)
         }
-        XCTAssertEqual(breakdown.scenes.map(\.name), ["opening", "story", "wrap"])
-        XCTAssertEqual(breakdown.scenes.map(\.shots), [0..<2, 2..<4, 4..<6])
-        XCTAssertEqual(drawing.summary[1], "breakdown: 6 shots (2 camera, 2 full, 1 split, 1 overlay), 3 scenes, to \(String(format: "%.2f", breakdown.end)) s")
+        XCTAssertEqual(shots.scenes.map(\.name), ["opening", "story", "wrap"])
+        XCTAssertEqual(shots.scenes.map(\.shots), [0..<2, 2..<4, 4..<6])
+        XCTAssertEqual(drawing.summary[1], "shots: 6 shots (2 camera, 2 graphic, 1 split, 1 overlay), 3 scenes, to \(String(format: "%.2f", shots.end)) s")
     }
 
     /// `Examples/shot-kinds.liven`: the other kinds on a vertical frame, a lower third as an overlay with a clear
@@ -985,18 +985,18 @@ final class BreakdownTests: XCTestCase {
     func testShotKindsExample() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shot-kinds.liven"))
-        let breakdown = try XCTUnwrap(drawing.breakdown)
-        XCTAssertEqual(breakdown.shots.map(\.kind), [.overlay, .pip, .footage, .split, .split, .camera])
-        XCTAssertEqual(breakdown.shots[0].scrim?.opacity, 0, "a lower third")
-        XCTAssertEqual(breakdown.shots[1].pip, Breakdown.PiP(corner: .topRight, inset: 0.25, window: .disc))
-        XCTAssertEqual(breakdown.shots[3].side, .top)
-        XCTAssertEqual(breakdown.shots[4].side, .bottom)
-        for shot in breakdown.shots {
+        let shots = try XCTUnwrap(drawing.shots)
+        XCTAssertEqual(shots.shots.map(\.kind), [.overlay, .pip, .footage, .split, .split, .camera])
+        XCTAssertEqual(shots.shots[0].scrim?.opacity, 0, "a lower third")
+        XCTAssertEqual(shots.shots[1].pip, Shots.PiP(corner: .topRight, inset: 0.25, window: .disc))
+        XCTAssertEqual(shots.shots[3].side, .top)
+        XCTAssertEqual(shots.shots[4].side, .bottom)
+        for shot in shots.shots {
             XCTAssertEqual(shot.holds, shot.kind.drawn, shot.name)
             XCTAssertGreaterThan(shot.length, 0, shot.name)
         }
         // The pip's things stand clear of its window.
-        let window = try XCTUnwrap(Breakdown.window(of: breakdown.shots[1], width: 1080, height: 1920))
+        let window = try XCTUnwrap(Shots.window(of: shots.shots[1], width: 1080, height: 1920))
         XCTAssertLessThan(window.maxY, 900, "the bars start below the window")
     }
 
@@ -1004,36 +1004,36 @@ final class BreakdownTests: XCTestCase {
     /// last; the take has no time inside either, and outside them `takeTime(video:)` undoes `videoTime(take:)`.
     func testGapsAndTakeTime() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
-        let open = breakdown.shots[0], close = breakdown.shots[5]
-        XCTAssertEqual(breakdown.gaps.count, 2)
-        XCTAssertEqual(breakdown.gaps[0], Breakdown.Gap(take: 0, start: 0, length: 2.5))
-        XCTAssertEqual(breakdown.gaps[1].start, close.start, accuracy: 1e-9)
-        XCTAssertEqual(breakdown.gaps[1].take, close.start - 2.5, accuracy: 1e-9)
-        XCTAssertEqual(breakdown.gaps[1].length, 3)
+        let shots = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven")).shots)
+        let open = shots.shots[0], close = shots.shots[5]
+        XCTAssertEqual(shots.gaps.count, 2)
+        XCTAssertEqual(shots.gaps[0], Shots.Gap(take: 0, start: 0, length: 2.5))
+        XCTAssertEqual(shots.gaps[1].start, close.start, accuracy: 1e-9)
+        XCTAssertEqual(shots.gaps[1].take, close.start - 2.5, accuracy: 1e-9)
+        XCTAssertEqual(shots.gaps[1].length, 3)
         // Inside a gap the take has no time, its first moment included and its end not.
-        XCTAssertNil(breakdown.takeTime(video: 0))
-        XCTAssertNil(breakdown.takeTime(video: 1.2))
-        XCTAssertNil(breakdown.takeTime(video: close.start + 1))
-        XCTAssertEqual(try XCTUnwrap(breakdown.takeTime(video: open.end)), 0, accuracy: 1e-9)
+        XCTAssertNil(shots.takeTime(video: 0))
+        XCTAssertNil(shots.takeTime(video: 1.2))
+        XCTAssertNil(shots.takeTime(video: close.start + 1))
+        XCTAssertEqual(try XCTUnwrap(shots.takeTime(video: open.end)), 0, accuracy: 1e-9)
         // Outside, the two clocks undo one another.
         for take in [0, 0.4, 7.25, 19, 33.3] {
-            let video = breakdown.videoTime(take: take)
+            let video = shots.videoTime(take: take)
             XCTAssertEqual(video, take + 2.5, accuracy: 1e-9)
-            XCTAssertEqual(try XCTUnwrap(breakdown.takeTime(video: video)), take, accuracy: 1e-9)
+            XCTAssertEqual(try XCTUnwrap(shots.takeTime(video: video)), take, accuracy: 1e-9)
         }
         // The example's words are estimated, so they were not heard.
-        XCTAssertFalse(breakdown.heard)
+        XCTAssertFalse(shots.heard)
     }
 
     /// The example copied into the test's folder with one shot's `cue` changed to words the narration does not say,
     /// as an edit made outside the app leaves it.
     private func exampleBreaking(_ shot: String, cue: String) throws -> URL {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+        for name in ["shots.liven", "shots.txt", "shots.words.json"] {
             try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/\(name)"), to: folder.appendingPathComponent(name))
         }
-        let url = folder.appendingPathComponent("breakdown.liven")
+        let url = folder.appendingPathComponent("shots.liven")
         var file = try SceneFile(contentsOf: url)
         try file.set(cue, at: SceneFile.Address([.key("shot"), .key(shot), .key("cue")]))
         try file.save()
@@ -1044,9 +1044,9 @@ final class BreakdownTests: XCTestCase {
     /// that times starts, and every other shot keeps its time; a strict load refuses it as before.
     func testBrokenCueIsCarriedUnderLenient() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let whole = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
+        let whole = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven")).shots)
         let url = try exampleBreaking("quiet", cue: "words nobody says")
-        let broken = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).breakdown)
+        let broken = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).shots)
         let quiet = try XCTUnwrap(broken.shots.first { $0.name == "quiet" })
         let back = try XCTUnwrap(broken.shots.first { $0.name == "back" })
         XCTAssertNotNil(quiet.broken)
@@ -1068,9 +1068,9 @@ final class BreakdownTests: XCTestCase {
     /// shot still starts at 0.
     func testBrokenCueAfterALengthShot() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let whole = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
+        let whole = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven")).shots)
         let url = try exampleBreaking("hello", cue: "words nobody says")
-        let broken = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).breakdown)
+        let broken = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).shots)
         let open = broken.shots[0], hello = broken.shots[1], numbers = broken.shots[2]
         XCTAssertEqual(open.start, 0)
         XCTAssertNotNil(hello.broken)
@@ -1081,21 +1081,21 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(broken.end, whole.end, accuracy: 1e-9)
     }
 
-    /// `heard` is true only for words from a take: not for an estimate, and not for a breakdown with no words.
+    /// `heard` is true only for words from a take: not for an estimate, and not for a movie with shots with no words.
     func testHeardNeedsATakesWords() throws {
         let cued = "size = [400, 400]\n[shot.a]\nkind = \"camera\"\n[shot.b]\nkind = \"camera\"\ncue = \"alpha\"\n"
-        XCTAssertTrue(try XCTUnwrap(try timed(cued).env.breakdown).heard)
-        let estimate = BreakdownTests.words([("zero", 0), ("alpha", 10)], estimated: true)
-        XCTAssertFalse(try XCTUnwrap(try timed(cued, words: estimate).env.breakdown).heard)
+        XCTAssertTrue(try XCTUnwrap(try timed(cued).env.shots).heard)
+        let estimate = ShotsTests.words([("zero", 0), ("alpha", 10)], estimated: true)
+        XCTAssertFalse(try XCTUnwrap(try timed(cued, words: estimate).env.shots).heard)
         try? FileManager.default.removeItem(at: FolderExport.wordsFile(for: folder.appendingPathComponent("scene.liven")))
-        XCTAssertFalse(try breakdown(head + "[shot.a]\nkind = \"camera\"\n").heard)
+        XCTAssertFalse(try shots(head + "[shot.a]\nkind = \"camera\"\n").heard)
     }
 
-    func testNoBreakdown() throws {
+    func testNoShots() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let hello = try loadDrawing(scene: package.appendingPathComponent("Examples/hello.toml"))
-        XCTAssertNil(hello.breakdown)
-        XCTAssertFalse(hello.summary.contains { $0.hasPrefix("breakdown:") })
+        XCTAssertNil(hello.shots)
+        XCTAssertFalse(hello.summary.contains { $0.hasPrefix("shots:") })
     }
 
     // MARK: - The camera's cards
@@ -1183,7 +1183,7 @@ final class BreakdownTests: XCTestCase {
         length = 2
 
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         length = 4
         \(disc(under: "shot.b", "exit = { at = \"cut-0.5\" }"))
         """)
@@ -1202,17 +1202,17 @@ final class BreakdownTests: XCTestCase {
         length = 2
 
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         length = 3
 
         [shot.numbers]
-        kind = "full"
+        kind = "graphic"
         length = 4.5
         \(disc(under: "shot.numbers", "frame = { opacity = \"= shot_length('b') / 3\" }"))
         """)
-        let breakdown = try XCTUnwrap(scene.env.breakdown)
-        XCTAssertEqual(Double(try ValueText.eval("shot_length('numbers')", scene: scene)), breakdown.shots[2].length)
-        XCTAssertEqual(breakdown.shots[2].length, 4.5)
+        let shots = try XCTUnwrap(scene.env.shots)
+        XCTAssertEqual(Double(try ValueText.eval("shot_length('numbers')", scene: scene)), shots.shots[2].length)
+        XCTAssertEqual(shots.shots[2].length, 4.5)
         // A formula inside a shot reads it too.
         XCTAssertEqual(Double(try ValueText.eval("shot_length('b')", scene: scene, at: 6, thing: "numbers/dot", key: "opacity")), 3)
 
@@ -1234,7 +1234,7 @@ final class BreakdownTests: XCTestCase {
         length = 2
 
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         length = 5
         \(disc(under: "shot.b", "each = 5\nappear = { at = \"= i * cut / 5\" }"))
         """)
@@ -1246,21 +1246,21 @@ final class BreakdownTests: XCTestCase {
     }
 
     func testScenesGroupTheShotsInShotOrder() throws {
-        let b = try breakdown(head + """
+        let b = try shots(head + """
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
         [shot.a]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
         [shot.b]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
         [shot.c]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
         [scene.late]
@@ -1279,35 +1279,35 @@ final class BreakdownTests: XCTestCase {
         XCTAssertEqual(b.shots.map(\.scene), [nil, 0, 0, 1])
     }
 
-    func testABreakdownWithNoScenesHasNone() throws {
-        let b = try breakdown(head + "[shot.a]\nkind = \"full\"\nlength = 1\n[shot.b]\nkind = \"full\"\nlength = 1\n")
+    func testAShotsWithNoScenesHasNone() throws {
+        let b = try shots(head + "[shot.a]\nkind = \"graphic\"\nlength = 1\n[shot.b]\nkind = \"graphic\"\nlength = 1\n")
         XCTAssertEqual(b.scenes, [])
         XCTAssertEqual(b.shots.map(\.scene), [nil, nil])
     }
 
     func testRefusals() {
-        let shot = "[shot.a]\nkind = \"full\"\nlength = 1\n"
+        let shot = "[shot.a]\nkind = \"graphic\"\nlength = 1\n"
         // Each case: the text after `head`, and what the refusal must say, the place first.
         let cases: [(String, String)] = [
-            // [breakdown]
-            ("[breakdown]\nshoot = \"camera\"\n", "`breakdown` holds its shots: add a `[shot.<name>]` table"),
-            ("[breakdown]\nshoot = \"film\"\n" + shot, "`breakdown.shoot` is \"film\""),
-            ("[breakdown]\nside = \"middle\"\n" + shot, "`breakdown.side` is \"middle\": it is \"right\" or \"left\" or \"top\" or \"bottom\""),
-            ("[breakdown]\nscrim = 3\n" + shot, "`breakdown.scrim` must be a table"),
-            ("[breakdown]\nscrim = { tint = 1 }\n" + shot, "`breakdown.scrim.tint` is not a key here"),
-            ("[breakdown]\nscrim = { opacity = 2 }\n" + shot, "`breakdown.scrim.opacity` is a number from 0 to 1"),
-            ("[breakdown]\nscrim = { color = \"nowhere\" }\n" + shot, "`breakdown.scrim.color` is \"nowhere\", which is neither hex nor a color"),
-            ("[breakdown]\nabout = 3\n" + shot, "`breakdown.about` must be a string"),
-            ("[breakdown]\ncamera = 1\n" + shot, "`breakdown.camera` is not a key here"),
+            // [shots]
+            ("[shots]\nshoot = \"camera\"\n", "`[shots]` has no shot under it: add a `[shot.<name>]` table"),
+            ("[shots]\nshoot = \"film\"\n" + shot, "`shots.shoot` is \"film\""),
+            ("[shots]\nside = \"middle\"\n" + shot, "`shots.side` is \"middle\": it is \"right\" or \"left\" or \"top\" or \"bottom\""),
+            ("[shots]\nscrim = 3\n" + shot, "`shots.scrim` must be a table"),
+            ("[shots]\nscrim = { tint = 1 }\n" + shot, "`shots.scrim.tint` is not a key here"),
+            ("[shots]\nscrim = { opacity = 2 }\n" + shot, "`shots.scrim.opacity` is a number from 0 to 1"),
+            ("[shots]\nscrim = { color = \"nowhere\" }\n" + shot, "`shots.scrim.color` is \"nowhere\", which is neither hex nor a color"),
+            ("[shots]\nabout = 3\n" + shot, "`shots.about` must be a string"),
+            ("[shots]\ncamera = 1\n" + shot, "`shots.camera` is not a key here"),
             // [shot.<name>]
-            ("[shot.a]\nlength = 1\n", "`shot.a.kind` is missing: a shot is \"camera\", \"full\", \"split\", \"overlay\", \"pip\" or \"footage\""),
+            ("[shot.a]\nlength = 1\n", "`shot.a.kind` is missing: a shot is \"camera\", \"graphic\", \"split\", \"overlay\", \"pip\" or \"footage\""),
             ("[shot.a]\nkind = \"wide\"\nlength = 1\n", "`shot.a.kind` is \"wide\""),
-            ("[shot.a]\nkind = \"full\"\nnote = 3\nlength = 1\n", "`shot.a.note` must be a string"),
-            ("[shot.a]\nkind = \"full\"\ncue = \"hello\"\n", "`shot.a.cue` is on the first shot, which starts at 0"),
-            (shot + "[shot.b]\nkind = \"full\"\ncue = \"hello\"\nlength = 2\n", "`shot.b.length` is beside `shot.b.cue`"),
-            ("[shot.a]\nkind = \"full\"\nlength = 0\n", "`shot.a.length` is the shot's seconds, a number above 0"),
-            ("[shot.a]\nkind = \"full\"\nlength = \"two\"\n", "`shot.a.length` must be a number"),
-            ("[shot.a]\nkind = \"full\"\nside = \"left\"\nlength = 1\n", "`shot.a.side` is a split's: `shot.a` is a full shot"),
+            ("[shot.a]\nkind = \"graphic\"\nnote = 3\nlength = 1\n", "`shot.a.note` must be a string"),
+            ("[shot.a]\nkind = \"graphic\"\ncue = \"hello\"\n", "`shot.a.cue` is on the first shot, which starts at 0"),
+            (shot + "[shot.b]\nkind = \"graphic\"\ncue = \"hello\"\nlength = 2\n", "`shot.b.length` is beside `shot.b.cue`"),
+            ("[shot.a]\nkind = \"graphic\"\nlength = 0\n", "`shot.a.length` is the shot's seconds, a number above 0"),
+            ("[shot.a]\nkind = \"graphic\"\nlength = \"two\"\n", "`shot.a.length` must be a number"),
+            ("[shot.a]\nkind = \"graphic\"\nside = \"left\"\nlength = 1\n", "`shot.a.side` is a split's: `shot.a` is a graphic"),
             ("[shot.a]\nkind = \"split\"\nside = \"up\"\nlength = 1\n", "`shot.a.side` is \"up\""),
             ("[shot.a]\nkind = \"split\"\nscrim = { opacity = 0.2 }\nlength = 1\n", "`shot.a.scrim` is an overlay's: `shot.a` is a split"),
             ("[shot.a]\nkind = \"overlay\"\nscrim = { opacity = -1 }\nlength = 1\n", "`shot.a.scrim.opacity` is a number from 0 to 1"),
@@ -1315,32 +1315,32 @@ final class BreakdownTests: XCTestCase {
             ("[shot.a]\nkind = \"camera\"\n[shot.a.group.g]\nat = [0, 0]\n", "`shot.a.group` is in a camera shot"),
             ("[shot.a]\nkind = \"footage\"\n[[shot.a.shape]]\nkind = \"disc\"\n", "`shot.a.shape` is in a footage shot, which Liven draws nothing for"),
             ("[shot.a]\nkind = \"footage\"\n[shot.a.group.g]\nat = [0, 0]\n", "`shot.a.group` is in a footage shot"),
-            ("[shot.a]\nkind = \"full\"\ncorner = \"top-left\"\nlength = 1\n", "`shot.a.corner` is a pip's: `shot.a` is a full shot"),
+            ("[shot.a]\nkind = \"graphic\"\ncorner = \"top-left\"\nlength = 1\n", "`shot.a.corner` is a pip's: `shot.a` is a graphic"),
             ("[shot.a]\nkind = \"split\"\ninset = 0.2\nlength = 1\n", "`shot.a.inset` is a pip's: `shot.a` is a split"),
             ("[shot.a]\nkind = \"overlay\"\nwindow = \"disc\"\nlength = 1\n", "`shot.a.window` is a pip's: `shot.a` is an overlay"),
             ("[shot.a]\nkind = \"pip\"\ncorner = \"middle\"\nlength = 1\n", "`shot.a.corner` is \"middle\": it is \"bottom-right\" or \"bottom-left\" or \"top-right\" or \"top-left\""),
             ("[shot.a]\nkind = \"pip\"\ninset = 0.6\nlength = 1\n", "`shot.a.inset` is the window's height as a share of the frame's, a number from 0.1 to 0.5"),
             ("[shot.a]\nkind = \"pip\"\ninset = 0.05\nlength = 1\n", "`shot.a.inset` is the window's height"),
             ("[shot.a]\nkind = \"pip\"\nwindow = \"oval\"\nlength = 1\n", "`shot.a.window` is \"oval\": it is \"rect\" or \"disc\""),
-            ("[breakdown]\ninset = 1\n" + shot, "`breakdown.inset` is the window's height"),
-            ("[breakdown]\ncorner = \"left\"\n" + shot, "`breakdown.corner` is \"left\""),
-            ("[shot.a]\nkind = \"full\"\nlength = 1\nangle = 3\n", "`shot.a.angle` is not a key here"),
+            ("[shots]\ninset = 1\n" + shot, "`shots.inset` is the window's height"),
+            ("[shots]\ncorner = \"left\"\n" + shot, "`shots.corner` is \"left\""),
+            ("[shot.a]\nkind = \"graphic\"\nlength = 1\nangle = 3\n", "`shot.a.angle` is not a key here"),
             ("shot = 3\n", "`shot` is a table of shots"),
             ("[shot]\na = 3\n", "`shot.a` is a shot, so a table"),
-            ("[shot.cut]\nkind = \"full\"\nlength = 1\n", "`shot.cut` is not a shot's name"),
-            ("[shot.script]\nkind = \"full\"\nlength = 1\n", "`shot.script` is not a shot's name: `#script` in a prompt names the movie's script"),
-            ("[shot.\"a b\"]\nkind = \"full\"\nlength = 1\n", "`shot.a b` is not a shot's name"),
+            ("[shot.cut]\nkind = \"graphic\"\nlength = 1\n", "`shot.cut` is not a shot's name"),
+            ("[shot.script]\nkind = \"graphic\"\nlength = 1\n", "`shot.script` is not a shot's name: `#script` in a prompt names the movie's script"),
+            ("[shot.\"a b\"]\nkind = \"graphic\"\nlength = 1\n", "`shot.a b` is not a shot's name"),
             ("[beats]\na = 1\n" + shot, "`shot.a` and `beats.a` are both markers of one name"),
             // [P03] and the anchors of a shot's things
             ("[[shape]]\nkind = \"disc\"\n" + shot, "`shape` is outside every shot"),
             ("[group.g]\nat = [0, 0]\n" + shot, "`group` is outside every shot"),
-            ("clear = { at = 1 }\n" + shot, "`clear` is not in a breakdown"),
-            ("choreography = \"pile\"\n" + shot, "`choreography` is \"pile\", but a breakdown is a movie"),
-            ("[beats]\ncut = 1\n" + shot, "`beats.cut` is a name a breakdown keeps"),
+            ("clear = { at = 1 }\n" + shot, "`clear` is not in a movie with shots"),
+            ("choreography = \"pile\"\n" + shot, "`choreography` is \"pile\", but a movie with shots is always a movie"),
+            ("[beats]\ncut = 1\n" + shot, "`beats.cut` is a name a movie with shots keeps"),
             (shot + "[[shot.a.shape]]\nkind = \"disc\"\non = \"x\"\n", "`shot.a.shape[0].on` stands a thing on an anchor"),
             (shot + "[shot.a.group.g]\non = \"x\"\n", "`shot.a.group.g.on` stands a group on an anchor"),
             // [scene.<name>]
-            ("[scene.one]\nfrom = \"a\"\n", "`scene` groups a breakdown's shots, but this movie has no `[shot.<name>]` table"),
+            ("[scene.one]\nfrom = \"a\"\n", "`scene` groups a movie's shots, but this movie has no `[shot.<name>]` table"),
             ("scene = 3\n" + shot, "`scene` is a table of scenes"),
             (shot + "[scene]\none = 3\n", "`scene.one` is a scene, so a table"),
             (shot + "[scene.one]\nnote = \"x\"\n", "`scene.one.from` is missing: a scene opens on a shot, as `from = \"a\"`"),

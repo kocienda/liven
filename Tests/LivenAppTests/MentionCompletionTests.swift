@@ -24,11 +24,11 @@ final class MentionCompletionTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    /// The breakdown example's shots, `hello` among them, over a scene whose own cast has a member named `hello`.
+    /// The shots example's shots, `hello` among them, over a scene whose own cast has a member named `hello`.
     private func completion(script: Bool = true) throws -> MentionCompletion {
-        let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
+        let drawing = try loadDrawing(scene: examples.appendingPathComponent("shots.liven"))
         let cast = CastCompletion(scene: scene, library: nil)
-        let shots = script ? ScriptCompletion(scene: nil, script: "one\ntwo", breakdown: drawing.breakdown) : nil
+        let shots = script ? ScriptCompletion(scene: nil, script: "one\ntwo", shots: drawing.shots) : nil
         return MentionCompletion(cast: cast, script: shots)
     }
 
@@ -98,11 +98,11 @@ final class MentionCompletionTests: XCTestCase {
         ])
     }
 
-    /// The breakdown's shots over a script of the caller's.
+    /// The movie's shots over a script of the caller's.
     private func completion(over script: String) throws -> MentionCompletion {
-        let drawing = try loadDrawing(scene: examples.appendingPathComponent("breakdown.liven"))
+        let drawing = try loadDrawing(scene: examples.appendingPathComponent("shots.liven"))
         return MentionCompletion(cast: CastCompletion(scene: scene, library: nil),
-                                 script: ScriptCompletion(scene: nil, script: script, breakdown: drawing.breakdown))
+                                 script: ScriptCompletion(scene: nil, script: script, shots: drawing.shots))
     }
 
     /// Each section of the script is offered under Script, by its heading.

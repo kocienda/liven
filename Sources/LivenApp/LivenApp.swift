@@ -514,6 +514,10 @@ enum MainMenu {
         m.addItem(item("Mention Selection", #selector(DocumentWindowController.mentionSelection(_:))))
         m.addItem(item("Insert File…", #selector(DocumentWindowController.insertFile(_:)), "i", [.command, .shift]))
         m.addItem(item(Importing.whatNext, #selector(DocumentWindowController.whatNext(_:)), ""))
+        // The prepared prompts, each sent in the movie's own conversation.
+        m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
+        m.addItem(item(ShotsForScript.title, #selector(DocumentWindowController.makeShotsForScript(_:))))
+        m.addItem(item(TranscriptionCheck.title, #selector(DocumentWindowController.checkTranscription(_:))))
         return m
     }
 
@@ -544,7 +548,7 @@ enum MainMenu {
         return kinds + [.separator(), castMember]
     }
 
-    /// The sidebar and its tabs, the Breakdown on ⌥⌘B, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
+    /// The sidebar and its tabs, the Shots tab on ⌥⌘B, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
     /// the Score expanded or collapsed in this window, and what its ruler counts in; then the window's toolbar, shown or hidden and
     /// customized, which the window itself answers. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {

@@ -1,9 +1,9 @@
 import Foundation
 
-/// A breakdown exported for an editor, as `liven export-shots` and the app's Export Shots… both write it: into one
+/// A movie with shots exported for an editor, as `liven export-shots` and the app's Export Shots… both write it: into one
 /// folder, a movie for each shot Liven draws (`ShotExport`), the shot list (`ShotList`) and the animatic
 /// (`Animatic`), each of which can be left out, and the one report both end on. It is read and planned when made, so
-/// every refusal comes before anything is written: a scene that is not a breakdown, nothing chosen, and H.264 for a
+/// every refusal comes before anything is written: a scene that has no shots, nothing chosen, and H.264 for a
 /// split or an overlay. `existing` says which of the names it writes are already in the folder; `run` writes them.
 public struct ShotsExport {
     /// What is written: each of the three, and the shots' movies' format.
@@ -88,7 +88,7 @@ public struct ShotsExport {
 
     public let folder: URL
     public let choices: Choices
-    /// The breakdown drawn with the cards off, which the movies and the list are made from.
+    /// The shots drawn with the cards off, which the movies and the list are made from.
     public let drawing: Drawing
     /// The movies, where they are chosen.
     public let plan: ShotExport.Plan?
@@ -97,13 +97,13 @@ public struct ShotsExport {
     let title: String
     let take: String?
 
-    /// The export of the breakdown scene `text`, as if it were the file at `url`, into `folder`, each scene loaded by
+    /// The export of the shots scene `text`, as if it were the file at `url`, into `folder`, each scene loaded by
     /// `load`. Nothing is written.
     public init(text: String, at url: URL, into folder: URL, choices: Choices, load: Animatic.Loader = Animatic.plainLoader) throws {
         guard !choices.isEmpty else { throw LivenError("nothing to export: choose the shots' videos, the shot list or the animatic") }
         drawing = try load(text, url, false)
-        guard drawing.breakdown != nil else {
-            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+        guard drawing.shots != nil else {
+            throw LivenError("the movie has no shots: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         self.folder = folder
         self.choices = choices
@@ -161,7 +161,7 @@ public struct ShotsExport {
             for url in written { try? fm.removeItem(at: url) }
             throw error
         }
-        let shots = drawing.breakdown?.shots ?? []
+        let shots = drawing.shots?.shots ?? []
         return Report(
             movies: plan?.movies.map(\.file) ?? [],
             format: plan == nil ? nil : choices.format,
@@ -170,7 +170,7 @@ public struct ShotsExport {
             cameras: plan?.cameras.map { "\(shots[$0].number) `\(shots[$0].name)`" } ?? [],
             footage: plan?.footage.map { "\(shots[$0].number) `\(shots[$0].name)`" } ?? [],
             omitted: plan?.omitted.map { "shot \(shots[$0.shot].number) `\(shots[$0.shot].name)`: it \($0.why)" } ?? [],
-            estimated: drawing.breakdown?.estimated ?? false,
+            estimated: drawing.shots?.estimated ?? false,
             silence: animatic?.silence,
             take: animatic?.sound == nil ? nil : take)
     }

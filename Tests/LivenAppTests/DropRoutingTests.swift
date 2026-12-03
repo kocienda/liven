@@ -30,7 +30,7 @@ final class DropRoutingTests: XCTestCase {
         for blank in [true, false] {
             XCTAssertEqual(fate(.strip, blank: blank, placement: true), .attached)
             XCTAssertEqual(fate(.promptText, blank: blank, placement: true), .linked)
-            for surface in [DropRouting.Surface.transcript, .breakdown, .script] {
+            for surface in [DropRouting.Surface.transcript, .shots, .script] {
                 XCTAssertEqual(fate(surface, blank: blank, placement: true, liven: true, joinsPart: true), .imported, "\(surface)")
             }
         }
@@ -70,11 +70,11 @@ final class DropRoutingTests: XCTestCase {
 
     /// A movie as New writes it is blank, saved or not; a sprite or a narration makes it a movie under way.
     func testABlankMovieIsOneWithNothingInIt() throws {
-        XCTAssertTrue(Development.isBlank(scene: scene, file: try SceneFile(contentsOf: scene), breakdown: nil))
+        XCTAssertTrue(Development.isBlank(scene: scene, file: try SceneFile(contentsOf: scene), shots: nil))
         let sprite = "size = [200, 100]\nend = 2\n\n[[shape]]\nkind = \"rect\"\nat = [100, 50]\nsize = [40, 20]\n"
-        XCTAssertFalse(Development.isBlank(scene: scene, file: try SceneFile(text: sprite), breakdown: nil))
+        XCTAssertFalse(Development.isBlank(scene: scene, file: try SceneFile(text: sprite), shots: nil))
         let narrated = "size = [200, 100]\nend = 2\nnarration = { audio = \"audio/take.wav\" }\n"
         try narrated.write(to: scene, atomically: true, encoding: .utf8)
-        XCTAssertFalse(Development.isBlank(scene: scene, file: try SceneFile(contentsOf: scene), breakdown: nil))
+        XCTAssertFalse(Development.isBlank(scene: scene, file: try SceneFile(contentsOf: scene), shots: nil))
     }
 }

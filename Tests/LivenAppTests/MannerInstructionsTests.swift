@@ -150,16 +150,16 @@ final class MannerInstructionsTests: XCTestCase {
         ("\n\n" + ClaudeCode.proposing(tool: Proposal.questionTool), ""),
         ("\n\n" + ClaudeCode.proposing(tool: Proposal.tool), ""),
         // Both connections were told how a script is broken down into shots and how a thing is drawn in one, each
-        // in its own words for listing the shots and seeing the cards, and Claude Code was given `liven breakdown`.
+        // in its own words for listing the shots and seeing the cards, and Claude Code was given `liven shots`.
         ("\n\n" + ClaudeCode.breakingDown, ""),
-        ("\n\n" + ClaudeCode.shotWorking(listing: "`/fixed/liven breakdown /fixed/project/card.liven` prints the shots",
+        ("\n\n" + ClaudeCode.shotWorking(listing: "`/fixed/liven shots /fixed/project/card.liven` prints the shots",
                                          cards: "add `--cards` to `/fixed/liven still` to draw the camera's cards as the Stage does"), ""),
         ("\n\n" + ClaudeCode.shotWorking(listing: ClaudeCode.shotsListed, cards: ClaudeCode.cardsDrawn), ""),
-        (" `/fixed/liven breakdown /fixed/project/card.liven` prints a breakdown's shots, one line each with its kind, its span and its note.", ""),
+        (" `/fixed/liven shots /fixed/project/card.liven` prints a movie's shots, one line each with its kind, its span and its note.", ""),
         // Both connections were told of a scene's `refer`: the files a series shares, its castings and `take`.
         ("\n\n" + ClaudeCode.referring, ""),
-        // A breakdown's shots gave Bingo `shot_length`, which `liven bingo`'s list names.
-        ("  shot_length('name')      the length in seconds of the breakdown's shot `name`; inside a shot, `cut` is its own\n", ""),
+        // A movie's shots gave Bingo `shot_length`, which `liven bingo`'s list names.
+        ("  shot_length('name')      the length in seconds of the movie's shot `name`; inside a shot, `cut` is its own\n", ""),
     ]
 
     /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions

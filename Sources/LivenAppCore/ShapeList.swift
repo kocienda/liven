@@ -1,4 +1,4 @@
-// The list of shapes an edit works in. A scene writes its shapes as `[[shape]]` at the file's root; a breakdown
+// The list of shapes an edit works in. A scene writes its shapes as `[[shape]]` at the file's root; a movie with shots
 // writes every thing in a shot, as `[[shot.<name>.shape]]`, and refuses one outside. So wherever the app adds a
 // shape, counts the shapes, orders them or names one by its place, it asks which list: the root's, or a shot's.
 // Draw order is an order within one list, and a name is its list's own, so an edit that orders or names works inside
@@ -124,45 +124,45 @@ public struct ShapeList: Hashable, Sendable {
         }
     }
 
-    /// Whether the file is a breakdown: it writes shots.
+    /// Whether the file is a movie with shots: it writes shots.
     public static func hasShots(_ file: SceneFile) -> Bool { !(file.keys(at: "shot") ?? []).isEmpty }
 
     /// The list a new thing goes into: the root's in a file with no shots, else the list of the shot the video is
     /// in at `time`, which is the shot the Stage shows. Refused in a camera or footage shot, which draws nothing.
-    public static func target(in file: SceneFile, breakdown: Breakdown?, at time: Double) -> Result<ShapeList, Placing.Refusal> {
+    public static func target(in file: SceneFile, shots: Shots?, at time: Double) -> Result<ShapeList, Placing.Refusal> {
         guard hasShots(file) else { return .success(.root) }
-        guard let breakdown, !breakdown.shots.isEmpty else {
-            return .failure(Placing.Refusal(message: "The movie's shots do not read: a sprite goes into a shot, so mend the breakdown first"))
+        guard let shots, !shots.shots.isEmpty else {
+            return .failure(Placing.Refusal(message: "The movie's shots do not read: a sprite goes into a shot, so mend the shots first"))
         }
-        let shot = breakdown.shots[breakdown.shot(at: time)]
+        let shot = shots.shots[shots.shot(at: time)]
         if shot.kind == .camera {
-            return .failure(Placing.Refusal(message: "`\(shot.name)` is a camera shot, which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown."))
+            return .failure(Placing.Refusal(message: "`\(shot.name)` is a camera shot, which Liven draws nothing for: make it a graphic, a split, an overlay or a pip in the Shots tab."))
         }
         if shot.kind == .footage {
-            return .failure(Placing.Refusal(message: "`\(shot.name)` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it full, a split, an overlay or a pip in the Breakdown."))
+            return .failure(Placing.Refusal(message: "`\(shot.name)` is a footage shot, whose picture comes from elsewhere and which Liven draws nothing for: make it a graphic, a split, an overlay or a pip in the Shots tab."))
         }
         return .success(ShapeList(shot: shot.name))
     }
 
     // MARK: a shot's space
 
-    /// Where a shot's space starts in the frame: a split's half's corner, the engine's `Breakdown.half`, which is
+    /// Where a shot's space starts in the frame: a split's half's corner, the engine's `Shots.half`, which is
     /// where it places the shot's own group; the frame's corner for any other.
-    public static func origin(of shot: Breakdown.Shot?, width: Double, height: Double) -> (x: Double, y: Double) {
-        guard let shot, let half = Breakdown.half(of: shot, width: width, height: height) else { return (0, 0) }
+    public static func origin(of shot: Shots.Shot?, width: Double, height: Double) -> (x: Double, y: Double) {
+        guard let shot, let half = Shots.half(of: shot, width: width, height: height) else { return (0, 0) }
         return (half.minX, half.minY)
     }
 
     /// The middle of a shot's space, in that space, where Insert puts a new thing: the frame's center, or the
     /// center of a split's half.
-    public static func center(of shot: Breakdown.Shot?, width: Double, height: Double) -> (x: Double, y: Double) {
-        guard let shot, let half = Breakdown.half(of: shot, width: width, height: height) else { return (width / 2, height / 2) }
+    public static func center(of shot: Shots.Shot?, width: Double, height: Double) -> (x: Double, y: Double) {
+        guard let shot, let half = Shots.half(of: shot, width: width, height: height) else { return (width / 2, height / 2) }
         return (half.width / 2, half.height / 2)
     }
 
-    /// The shot a list is, as the breakdown reads it; nil for the root's.
-    public func shot(in breakdown: Breakdown?) -> Breakdown.Shot? {
+    /// The shot a list is, as the shots read it; nil for the root's.
+    public func shot(in shots: Shots?) -> Shots.Shot? {
         guard let shot else { return nil }
-        return breakdown?.shots.first { $0.name == shot }
+        return shots?.shots.first { $0.name == shot }
     }
 }

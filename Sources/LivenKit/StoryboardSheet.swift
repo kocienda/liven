@@ -5,10 +5,10 @@ import Foundation
 
 /// A storyboard laid out as one picture: an even grid of boards in reading order, every cell the same size whatever
 /// its shot's length, on a mid-gray sheet under a head that names the scene. Each cell is the board's head (its
-/// number, kind and name), its picture (the scene drawn at the board frame, with a breakdown's camera cards on, or a
+/// number, kind and name), its picture (the scene drawn at the board frame, with a movie's camera cards on, or a
 /// broken shot's reason in the picture's place), its length bar drawn against the longest shot's with a tick a marker,
 /// the pin hollow at the default and solid when pinned, and the length at the bar's right end, and its caption (the
-/// shot's note, then the words spoken across it). Where the breakdown has scenes, each scene's boards start a row of
+/// shot's note, then the words spoken across it). Where the shots have scenes, each scene's boards start a row of
 /// their own under a band naming the scene and its note. `liven storyboard` and File ▸ Export Storyboard… write it.
 public struct StoryboardSheet {
     /// The longer side of each board's picture, in pixels, as on a strip.
@@ -50,7 +50,7 @@ public struct StoryboardSheet {
     public let pictureSize: CGSize
     public let scale: Double
     public let cells: [Cell]
-    /// The band over each scene's boards, with the scene's name and note; none where the breakdown has no scenes.
+    /// The band over each scene's boards, with the scene's name and note; none where the shots have no scenes.
     public let heads: [Head]
 
     /// A scene's band: its name, its note and where it stands.
@@ -245,11 +245,11 @@ public struct StoryboardSheet {
 }
 
 public extension Drawing {
-    /// The storyboard sheet of a scene written as a breakdown, each picture drawn at its board frame; refused for any
+    /// The storyboard sheet of a scene written as a movie with shots, each picture drawn at its board frame; refused for any
     /// other drawing. Load the scene with `cards` on so a camera shot's board is its card.
     func storyboardSheet(title: String, columns: Int? = nil) throws -> CGImage {
         guard let storyboard else {
-            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no storyboard")
+            throw LivenError("the movie has no shots: it has no `[shot.<name>]` tables, so it has no storyboard")
         }
         let sheet = StoryboardSheet(storyboard, frameWidth: env.width, frameHeight: env.height, columns: columns)
         try bake(through: storyboard.boards.compactMap(\.time).max(), progress: nil)

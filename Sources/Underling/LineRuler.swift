@@ -5,7 +5,21 @@
 // timer keeps scrolling and extending until the button comes up; Shift-click extends the selection from its far end.
 // Control-click and the other buttons go where they went before. A wrapped line is one number, on its first row, and a
 // press anywhere in its rows' height selects it. The ranges are `UnderlingLineEditing`'s.
+// A host may mark stretches of the text two ways: a bar down the ruler's trailing edge, beside the numbers, and
+// brackets in a lane the ruler opens at its leading edge, each the whole height of its stretch with its title set down
+// it from its top. A bar stands inside whichever bracket holds its lines.
 import AppKit
+
+/// A stretch of the text the ruler brackets in its leading lane, with a title set down the bracket from its top.
+public struct UnderlingRulerBracket: Equatable {
+    public var range: NSRange
+    public var title: String
+
+    public init(range: NSRange, title: String) {
+        self.range = range
+        self.title = title
+    }
+}
 
 public final class UnderlingLineRuler: NSRulerView, NSDraggingSource {
     private weak var textView: NSTextView?
@@ -37,13 +51,26 @@ public final class UnderlingLineRuler: NSRulerView, NSDraggingSource {
     /// A stretch of the text the host marks with a bar down the ruler's trailing edge, beside every line it stands on;
     /// nil draws none.
     public var bar: NSRange? { didSet { if bar != oldValue { needsDisplay = true } } }
+    /// The stretches the ruler brackets in a lane at its leading edge, which it opens while there are any.
+    public var brackets: [UnderlingRulerBracket] = [] {
+        didSet {
+            guard brackets != oldValue else { return }
+            let thickness = Self.numbersWidth + (brackets.isEmpty ? 0 : Self.bracketLane)
+            if ruleThickness != thickness { ruleThickness = thickness }
+            needsDisplay = true
+        }
+    }
+    /// The width the numbers and the bar take.
+    static let numbersWidth: CGFloat = 40
+    /// The width of the brackets' lane: a title set on its side, then the bracket's line.
+    static let bracketLane: CGFloat = 18
 
     public init(textView: NSTextView, tokens: @escaping () -> UnderlingTokens) {
         self.textView = textView
         self.tokens = tokens
         super.init(scrollView: nil, orientation: .verticalRuler)
         clientView = textView
-        ruleThickness = 40
+        ruleThickness = Self.numbersWidth
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSText.didChangeNotification, object: textView)
     }
 
@@ -270,7 +297,58 @@ public final class UnderlingLineRuler: NSRulerView, NSDraggingSource {
             label.draw(at: NSPoint(x: ruleThickness - size.width - 8, y: y))
             index += 1
         }
+        drawBrackets()
         drawBar()
+    }
+
+    /// The top and the foot, in the ruler's space, of the rows a stretch of the text stands on: from the top of its
+    /// first character's row, or with `roomAbove` the top of the room the text view opens above that row for the
+    /// views standing there, to the foot of its last's. Nil for a stretch past the text's end.
+    private func span(of range: NSRange, roomAbove: Bool = false) -> (top: CGFloat, bottom: CGFloat)? {
+        guard range.length > 0, let textView, let manager = textView.layoutManager else { return nil }
+        let length = (textView.string as NSString).length
+        guard range.location < length else { return nil }
+        let first = manager.glyphIndexForCharacter(at: range.location)
+        let last = manager.glyphIndexForCharacter(at: min(NSMaxRange(range), length) - 1)
+        let top = roomAbove ? manager.lineFragmentRect(forGlyphAt: first, effectiveRange: nil).minY
+            : manager.lineFragmentUsedRect(forGlyphAt: first, effectiveRange: nil).minY
+        let bottom = manager.lineFragmentUsedRect(forGlyphAt: last, effectiveRange: nil).maxY
+        let origin = textView.textContainerOrigin
+        let a = convert(NSPoint(x: 0, y: origin.y + top), from: textView).y
+        let b = convert(NSPoint(x: 0, y: origin.y + bottom), from: textView).y
+        return (min(a, b), max(a, b))
+    }
+
+    /// Each bracket that shows: a line down the lane's trailing side with a short foot at each end, from the top of the
+    /// room above its first row, where its heads stand, to the foot of its last row, a little in so two brackets that
+    /// meet stay apart, and its title set down it from its top, cut to its height.
+    private func drawBrackets() {
+        guard !brackets.isEmpty else { return }
+        let tone = tokens().muted
+        let x = Self.bracketLane - 4
+        let font = NSFont.systemFont(ofSize: 10, weight: .semibold)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: tone, .paragraphStyle: paragraph]
+        for bracket in brackets {
+            guard let (top, bottom) = span(of: bracket.range, roomAbove: true), bottom > visibleRect.minY, top < visibleRect.maxY else { continue }
+            let a = top + 3, b = bottom - 3
+            guard b - a > 6 else { continue }
+            tone.setFill()
+            NSRect(x: x, y: a, width: 1.5, height: b - a).fill()
+            NSRect(x: x, y: a, width: 4, height: 1.5).fill()
+            NSRect(x: x, y: b - 1.5, width: 4, height: 1.5).fill()
+            let room = b - a - 6
+            guard room > 12, let context = NSGraphicsContext.current?.cgContext else { continue }
+            context.saveGState()
+            // Turned a quarter so the title reads down the bracket, its baseline toward the line.
+            context.translateBy(x: x - 2, y: a + 3)
+            context.rotate(by: .pi / 2)
+            NSAttributedString(string: bracket.title, attributes: attributes)
+                .draw(with: NSRect(x: 0, y: 0, width: room, height: font.boundingRectForFont.height),
+                      options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            context.restoreGState()
+        }
     }
 
     /// The host's stretch as a bar beside its lines, from the top of its first line to the foot of its last.

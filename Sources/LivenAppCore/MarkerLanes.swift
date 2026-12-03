@@ -2,7 +2,7 @@ import Foundation
 
 /// Where each marker's tag stands in the markers' band under the ruler's time: in time order, a tag that would cover
 /// a tag already placed drops to the next lane down, and one that fits in none of the lanes is shrunk to its line
-/// and a dot. One rule for the beats, the stills, the gos and the end; a breakdown's shot markers stand in their own
+/// and a dot. One rule for the beats, the stills, the gos and the end; a movie's shot markers stand in their own
 /// band and are not given to it.
 public enum MarkerLanes {
     /// The most lanes the band grows to.

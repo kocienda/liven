@@ -6,12 +6,12 @@ import XCTest
 /// File ▸ Export Storyboard…: the name it offers, the sheet it saves of the scene as edited, and what it refuses.
 final class ExportStoryboardTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    var scene: URL { package.appendingPathComponent("Examples/breakdown.liven") }
+    var scene: URL { package.appendingPathComponent("Examples/shots.liven") }
 
     func bytes(_ image: CGImage) -> Data? { image.dataProvider?.data as Data? }
 
     func testItOffersTheNameTheCommandWrites() {
-        XCTAssertEqual(ExportStoryboard.fileName(scene: "breakdown"), "breakdown.storyboard.png")
+        XCTAssertEqual(ExportStoryboard.fileName(scene: "shots"), "shots.storyboard.png")
         XCTAssertEqual(ExportStoryboard.title, "Export Storyboard…")
     }
 
@@ -21,7 +21,7 @@ final class ExportStoryboardTests: XCTestCase {
         // The very sheet `liven storyboard` draws: the scene read leniently with the cards on, under the same title.
         let drawing = try loadDrawing(scene: scene, lenient: true, cards: true)
         let storyboard = try XCTUnwrap(drawing.storyboard)
-        let command = try drawing.storyboardSheet(title: StoryboardSheet.title(file: "breakdown.liven", storyboard: storyboard, until: drawing.until))
+        let command = try drawing.storyboardSheet(title: StoryboardSheet.title(file: "shots.liven", storyboard: storyboard, until: drawing.until))
         XCTAssertEqual(sheet.width, command.width)
         XCTAssertEqual(sheet.height, command.height)
         XCTAssertEqual(bytes(sheet), bytes(command))
@@ -40,10 +40,10 @@ final class ExportStoryboardTests: XCTestCase {
         }
     }
 
-    func testItRefusesASceneWithNoBreakdown() throws {
+    func testItRefusesASceneWithNoShots() throws {
         let hello = package.appendingPathComponent("Examples/hello.toml")
         XCTAssertThrowsError(try ExportStoryboard.sheet(text: try String(contentsOf: hello, encoding: .utf8), at: hello, options: OpenOptions())) { error in
-            XCTAssertTrue("\(error)".contains("has no breakdown, so no storyboard"), "\(error)")
+            XCTAssertTrue("\(error)".contains("has no shots, so no storyboard"), "\(error)")
         }
     }
 

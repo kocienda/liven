@@ -42,7 +42,7 @@ public struct PromptContext: Equatable, Sendable {
     public var references: [Reference]
     /// The files the scene refers to and the castings they give; nil for a scene that refers to nothing.
     public var referred: ReferredList?
-    /// The scene's shots, where it is a breakdown, with the shot being worked in; none for a scene with no shots.
+    /// The scene's shots, where it is a movie with shots, with the shot being worked in; none for a scene with no shots.
     public var shots: ShotList?
     /// What each `#` mention of the prompt names in the script and its shots, one paragraph a mention.
     public var script: [String] = []
@@ -421,8 +421,8 @@ public struct CastList: Equatable, Sendable {
     }
 }
 
-/// A breakdown's shots as a prompt carries them: the video's own line, how it is shot, one line a shot, and, where one
-/// shot is chosen in the Breakdown or the Score, that it is the shot being worked in, with its span in the video's
+/// A movie's shots as a prompt carries them: the video's own line, how it is shot, one line a shot, and, where one
+/// shot is chosen in the Shots tab or the Score, that it is the shot being worked in, with its span in the video's
 /// seconds and the words spoken in it. Read from the drawing as the prompt is sent, so it is the shots as they stand.
 public struct ShotList: Equatable, Sendable {
     /// How many of the chosen shot's words go; past it the words end in an ellipsis.
@@ -438,7 +438,7 @@ public struct ShotList: Equatable, Sendable {
         public var end: Double
     }
 
-    /// The video's own line, `[breakdown].about`.
+    /// The video's own line, `[shots].about`.
     public var about: String?
     /// How the video is shot: `camera` or `voice-over`.
     public var shoot: String
@@ -450,11 +450,11 @@ public struct ShotList: Equatable, Sendable {
     /// Whether a shot adds time of its own, so the video runs later than the take.
     public var hasGaps: Bool
 
-    public init(_ breakdown: Breakdown, chosen: String?, narration: NarrationWords?) {
-        about = breakdown.about.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
-        shoot = breakdown.shoot.rawValue
-        rows = breakdown.shots.map { Row(number: $0.number, name: $0.name, kind: $0.kind.rawValue, note: $0.note ?? "", start: $0.start, end: $0.end) }
-        let shot = breakdown.shots.first { $0.name == chosen }
+    public init(_ shots: Shots, chosen: String?, narration: NarrationWords?) {
+        about = shots.about.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        shoot = shots.shoot.rawValue
+        rows = shots.shots.map { Row(number: $0.number, name: $0.name, kind: $0.kind.rawValue, note: $0.note ?? "", start: $0.start, end: $0.end) }
+        let shot = shots.shots.first { $0.name == chosen }
         self.chosen = shot?.name
         var spoken = ""
         if let range = shot?.words, let narration, range.upperBound <= narration.words.count {
@@ -462,7 +462,7 @@ public struct ShotList: Equatable, Sendable {
             spoken = texts.prefix(Self.wordLimit).joined(separator: " ") + (texts.count > Self.wordLimit ? " …" : "")
         }
         chosenWords = spoken
-        hasGaps = !breakdown.gaps.isEmpty
+        hasGaps = !shots.gaps.isEmpty
     }
 
     /// The shots as the prompt carries them.
@@ -476,7 +476,7 @@ public struct ShotList: Equatable, Sendable {
             out.append(line)
             out.append(chosenWords.isEmpty ? "No words are spoken in it." : "The words spoken in it: \"\(chosenWords)\"")
         }
-        out.append("The movie is a breakdown, shot \(shoot == "voice-over" ? "as a voice-over" : "to camera"), of \(rows.count == 1 ? "1 shot" : "\(rows.count) shots"):")
+        out.append("The movie is shot \(shoot == "voice-over" ? "as a voice-over" : "to camera"), in \(rows.count == 1 ? "1 shot" : "\(rows.count) shots"):")
         out.append(rows.map { row in
             "\(row.number). `\(row.name)` (\(row.kind))" + (row.note.isEmpty ? "" : ": \(row.note)")
         }.joined(separator: "\n"))

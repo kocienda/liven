@@ -50,12 +50,16 @@ public struct UnderlingScriptBand {
     /// line, after a space or a tab, the line is broken before it on screen and never in the text, so a section holds
     /// whole rows.
     public var covers: NSRange?
+    /// Whether a band with no stretch draws a tick from its foot down to its character; false for one that heads the
+    /// bands under it rather than pointing at the text, as a scene's band over its first shot's head does.
+    public var ticks: Bool
 
-    public init(location: Int, height: CGFloat, view: NSView, covers: NSRange? = nil) {
+    public init(location: Int, height: CGFloat, view: NSView, covers: NSRange? = nil, ticks: Bool = true) {
         self.location = location
         self.height = height
         self.view = view
         self.covers = covers
+        self.ticks = ticks
     }
 }
 
@@ -133,6 +137,23 @@ public final class UnderlingScriptTextView: NSTextView {
     public var hasPendingChange: (() -> Bool)?
     /// Called when the view stops being first responder, so the host can commit what waits.
     public var onResign: (() -> Void)?
+    /// Called when the width a band is given changes, as the view is resized, so the host can work out again how
+    /// tall each band stands at it.
+    public var onBandWidth: ((CGFloat) -> Void)?
+    /// The width a band is given: the text container's, less its padding on each side.
+    public var bandWidth: CGFloat {
+        guard let container = textContainer else { return 0 }
+        return max(0, container.size.width - 2 * container.lineFragmentPadding)
+    }
+    private var lastBandWidth: CGFloat = 0
+
+    public override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        let width = bandWidth
+        guard width != lastBandWidth else { return }
+        lastBandWidth = width
+        onBandWidth?(width)
+    }
     /// What completes at the caret: the token's range and the items offered for it, or nil for none.
     public var completer: ((String, Int) -> (range: NSRange, items: [UnderlingCompletionItem])?)?
     /// The contextual menu for a character index.
@@ -848,7 +869,7 @@ public final class UnderlingScriptTextView: NSTextView {
         guard !bands.isEmpty else { return }
         tokens.marker.setStroke()
         for (band, place) in zip(bands, bandFrames()) {
-            guard let tick = place.tick, band.view.superview === self else { continue }
+            guard band.ticks, let tick = place.tick, band.view.superview === self else { continue }
             // A block's own shape says where it starts.
             if band.covers != nil, band.view is UnderlingScriptBlockHead { continue }
             let path = NSBezierPath()

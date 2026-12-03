@@ -83,15 +83,15 @@ public struct ScriptChange: Equatable {
 public enum ScriptEditing {
     /// The change from `before` to `after` in the script at `scriptFile`, which the scene at `scene` narrates at
     /// `rate` words a minute; `before` is nil where there is no script file yet. `present` is the words file as it
-    /// stands, nil where there is none; `sceneText` the scene's text and `breakdown` its shots, which follow the
+    /// stands, nil where there is none; `sceneText` the scene's text and `shots` its shots, which follow the
     /// edit, where it has them.
     public static func change(scene: URL, sceneText: String? = nil, scriptFile: URL, before: String?, after: String,
-                              present: Narration?, breakdown: Breakdown? = nil, rate: Double?) throws -> ScriptChange {
+                              present: Narration?, shots: Shots? = nil, rate: Double?) throws -> ScriptChange {
         let script = FileWrite(file: scriptFile, before: before, after: after)
         let words = try words(scene: scene, scriptFile: scriptFile, before: before, after: after, present: present, rate: rate)
         let new = try words?.after.map { try Narration.decode(Data($0.utf8)) } ?? present
         guard let sceneText, let before, let present, let new else { return ScriptChange(script: script, words: words) }
-        let followed = try follow(sceneText: sceneText, before: before, after: after, old: present, new: new, breakdown: breakdown)
+        let followed = try follow(sceneText: sceneText, before: before, after: after, old: present, new: new, shots: shots)
         let change = followed.text == sceneText ? nil : FileChange(file: scene, before: sceneText, after: followed.text)
         return ScriptChange(script: script, words: words, scene: change, removed: followed.removed, question: followed.question)
     }
@@ -133,7 +133,7 @@ public enum ScriptEditing {
 
     /// The scene's words where they were heard from a take and are not empty: nil for none, or for words estimated
     /// from a script.
-    static func heardWords(scene: URL) -> [Narration.Word]? {
+    public static func heardWords(scene: URL) -> [Narration.Word]? {
         guard let words = Transcribing.present(at: FolderExport.wordsFile(for: scene)), !words.estimated, !words.words.isEmpty else { return nil }
         return words.words
     }
@@ -162,11 +162,11 @@ public enum ScriptEditing {
 
     /// The scene with each cue carried through the edit from `before` to `after`, and the shots it emptied removed.
     static func follow(sceneText: String, before: String, after: String, old: Narration, new: Narration,
-                       breakdown: Breakdown?) throws -> (text: String, removed: [String], question: String?) {
+                       shots: Shots?) throws -> (text: String, removed: [String], question: String?) {
         var file = try SceneFile(text: sceneText)
         let oldPlaces = Narration.scriptPlaces(script: before), newPlaces = Narration.scriptPlaces(script: after)
-        let oldPlace = ScriptPlace(places: oldPlaces, words: old, breakdown: nil)
-        let newPlace = ScriptPlace(places: newPlaces, words: new, breakdown: nil)
+        let oldPlace = ScriptPlace(places: oldPlaces, words: old, shots: nil)
+        let newPlace = ScriptPlace(places: newPlaces, words: new, shots: nil)
         let newCount = newPlaces.words.count
         let words = carry(oldPlaces.words.map(\.text), newPlaces.words.map(\.text))
         guard !old.words.isEmpty, !new.words.isEmpty, oldPlaces.words.count != newCount || words.contains(where: \.inside) else {
@@ -194,7 +194,7 @@ public enum ScriptEditing {
         // one now starts at or before it, or where no word is left after it.
         var starts: [(name: String, cue: [String: Any]?, to: (script: Int, inside: Bool))] = []
         // A shot that adds its own time starts on no word of its own.
-        for shot in breakdown?.shots ?? [] where shot.given == nil {
+        for shot in shots?.shots ?? [] where shot.given == nil {
             let cue = shot.cued ? cueTable(TimelineShots.address(shot.name)) : nil
             let word = cue.flatMap { try? oldSpoken.landing(ofBeat: shot.name, cue: $0) } ?? (shot.cued ? nil : shot.words?.first)
             guard let word, let to = carried(word) else { continue }
@@ -218,8 +218,8 @@ public enum ScriptEditing {
             try requote(name, cue, onto: new) { NarrationLane.cueEdit($0, quote: $1, in: file) }
         }
         guard !removed.isEmpty else { return (file.text, [], nil) }
-        let question = BreakdownEditing.question(removing: removed, in: file)
-        if case .success(let edit) = BreakdownEditing.remove(removed, in: file) { try edit.make(&file) }
+        let question = ShotsEditing.question(removing: removed, in: file)
+        if case .success(let edit) = ShotsEditing.remove(removed, in: file) { try edit.make(&file) }
         return (file.text, removed, question)
     }
 

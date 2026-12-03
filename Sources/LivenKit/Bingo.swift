@@ -653,7 +653,7 @@ public enum Bingo {
         /// The style a color word is read in, as a paint key reads it: a role of its palette, with Tooled's under it.
         /// Nil where no scene is read, where `mix` takes hex colors alone.
         public var style: Style? = nil
-        /// A breakdown's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
+        /// A movie's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
         public var shots: [String: Double]? = nil
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
@@ -1300,7 +1300,7 @@ public enum Bingo {
             return .number(curve.value(f))
         }
 
-        /// `shot_length('name')`: the length in seconds of a breakdown's shot. Its value is a shot's name in quotes,
+        /// `shot_length('name')`: the length in seconds of a movie's shot. Its value is a shot's name in quotes,
         /// read as `ease`'s curve is; a scene with no shots, and a name that is no shot, are refused.
         mutating func shotLength(_ args: [Expression], at offset: Int) throws -> Value {
             let signature = Bingo.functions["shot_length"]!.signature
@@ -1308,7 +1308,7 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a shot's name in quotes, as `shot_length('intro')`")
             }
             guard let shots = scope.shots else {
-                throw Failure(offset: offset, expected: "`\(signature)` reads a breakdown's shots, and this movie has no `[shot.<name>]`")
+                throw Failure(offset: offset, expected: "`\(signature)` reads a movie's shots, and this movie has no `[shot.<name>]`")
             }
             guard let length = shots[name] else {
                 throw Failure(offset: offset, expected: "`\(signature)`: no shot `\(name)` (there are: \(shots.keys.sorted().joined(separator: ", ")))")
@@ -1682,7 +1682,7 @@ public enum Bingo {
                 throw Refusal(text: "takes a number and a format's name in quotes")
             }),
             // `shot_length` takes a shot's name in quotes, read as `ease`'s is (`Context.shotLength`).
-            ("shot_length", Function(signature: "shot_length('name')", gives: "the length in seconds of the breakdown's shot `name`; inside a shot, `cut` is its own") { _, _ in
+            ("shot_length", Function(signature: "shot_length('name')", gives: "the length in seconds of the movie's shot `name`; inside a shot, `cut` is its own") { _, _ in
                 throw Refusal(text: "takes a shot's name in quotes")
             }),
             // The list functions take a list, which is not a value, so `Context.call` reads them before any value

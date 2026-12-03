@@ -43,14 +43,14 @@ public struct TimelineRow: Equatable {
     /// How many of its own seconds one second of the scene's is: what a drag of its bars is multiplied by. 1 under
     /// no clock; nil under a clock given by a formula, whose bars do not drag.
     public var rate: Double? = 1
-    /// For a breakdown's shot, its number and kind: such a row stands for the whole shot, from its marker to the
-    /// next, and its place among the rows is the shots' order, which the Breakdown's list changes and a drag does not.
+    /// For a movie's shot, its number and kind: such a row stands for the whole shot, from its marker to the
+    /// next, and its place among the rows is the shots' order, which the Shots tab's list changes and a drag does not.
     public var shot: ShotMark? = nil
 
     /// A shot's place among the shots, from 1, and its kind.
     public struct ShotMark: Equatable {
         public let number: Int
-        public let kind: Breakdown.Kind
+        public let kind: Shots.Kind
     }
 }
 
@@ -195,10 +195,10 @@ public enum TimelineRows {
     /// The rows of a schedule, top to bottom. A thing in no group stands in the order of the file's shapes, which is
     /// the draw order, back to front; a group stands where its first shape at any depth stands, its children under it
     /// in the same order, and a group with nothing in it comes last among its siblings. `file` names the rows; without
-    /// one (a `.json` scene) a shape is named by its kind. With a `breakdown`, the rows in no group are its shots, one
+    /// one (a `.json` scene) a shape is named by its kind. With a `shots`, the rows in no group are its shots, one
     /// a shot in the shots' order: the shot's own group where it holds things, with them under it, and a row made
     /// from the shot alone for a camera or footage shot and one still empty.
-    public static func make(_ schedule: SceneSchedule, file: SceneFile?, breakdown: Breakdown? = nil) -> [TimelineRow] {
+    public static func make(_ schedule: SceneSchedule, file: SceneFile?, shots: Shots? = nil) -> [TimelineRow] {
         // One written row per address: the first of a thing's copies, or the thing with none. A copy of a group
         // after the first draws again what the file writes once, so nothing inside one has a row of its own.
         var copiesOf: [SceneFile.Address: [SceneSchedule.Item]] = [:]
@@ -253,12 +253,12 @@ public enum TimelineRows {
             }
             for child in ordered(inside) { add(child, depth: depth + 1) }
         }
-        guard let breakdown else {
+        guard let shots else {
             for item in ordered(children[nil] ?? []) { add(item, depth: 0) }
             return rows
         }
         let top = children[nil] ?? []
-        for shot in breakdown.shots {
+        for shot in shots.shots {
             let at = rows.count
             if let item = top.first(where: { $0.address == shot.address }) {
                 add(item, depth: 0)
@@ -271,9 +271,9 @@ public enum TimelineRows {
             rows[at].leaves = shot.end
             rows[at].shot = TimelineRow.ShotMark(number: shot.number, kind: shot.kind)
         }
-        // Whatever else stands in no group, which a breakdown that reads has none of, follows the shots.
-        let shots = Set(breakdown.shots.map(\.address))
-        for item in ordered(top) where !shots.contains(item.address) { add(item, depth: 0) }
+        // Whatever else stands in no group, which a movie whose shots read has none of, follows the shots.
+        let inShots = Set(shots.shots.map(\.address))
+        for item in ordered(top) where !inShots.contains(item.address) { add(item, depth: 0) }
         return rows
     }
 

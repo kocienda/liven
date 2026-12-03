@@ -24,7 +24,7 @@ public enum TimelineReordering {
     /// sibling under the gap, or the sibling the gap closes, which may be a group open above it. Nil where the gap is
     /// outside the row's group, the row is locked, or the drop would leave it where it is.
     public static func place(of dragged: TimelineRow, at gap: Int, in rows: [TimelineRow]) -> Place? {
-        // A shot's row does not drag: the shots' order is the Breakdown's list's.
+        // A shot's row does not drag: the shots' order is the Shots tab's list's.
         guard !dragged.locked, dragged.copy == nil, dragged.shot == nil, gap >= 0, gap <= rows.count else { return nil }
         let siblings = rows.filter { $0.parent == dragged.parent }.map(\.address)
         guard let mine = siblings.firstIndex(of: dragged.address) else { return nil }

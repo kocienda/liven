@@ -36,8 +36,8 @@ public final class MentionCompletion: UnderlingCompletionProvider {
         return members + (script?.items() ?? [])
     }
 
-    /// The names a bare `#<name>` gives to the breakdown before the cast: its shots' and its scenes'.
-    private var shotNames: Set<String> { Set((script?.breakdown?.shots.map(\.name) ?? []) + (script?.breakdown?.scenes.map(\.name) ?? [])) }
+    /// The names a bare `#<name>` gives to the shots before the cast: its shots' and its scenes'.
+    private var shotNames: Set<String> { Set((script?.shots?.shots.map(\.name) ?? []) + (script?.shots?.scenes.map(\.name) ?? [])) }
 
     public func knows(_ name: String) -> Bool {
         if name.hasPrefix(Self.castPrefix) { return cast.knows(String(name.dropFirst(Self.castPrefix.count))) }

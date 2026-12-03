@@ -102,8 +102,8 @@ public enum StoryboardListing {
         public var name: String
         /// The head's words: number, kind and name, as the sheet writes them.
         public var head: String
-        /// The stage the shot has reached, as the Breakdown tab says it.
-        public var stage: BreakdownList.Stage
+        /// The stage the shot has reached, as the Shots tab says it.
+        public var stage: ShotRows.Stage
         /// The shot's note, empty where it has none.
         public var note: String
         /// The words spoken across it, quoted; empty for none.
@@ -134,7 +134,7 @@ public enum StoryboardListing {
     }
 
     /// The grid's sections: each scene's boards under its head, and the boards before the first scene under none; one
-    /// section of every board where the breakdown has no scenes.
+    /// section of every board where the shots have no scenes.
     public static func sections(of storyboard: Storyboard) -> [Storyboard.Section] {
         storyboard.sections.isEmpty ? [Storyboard.Section(name: nil, note: nil, boards: storyboard.boards.indices)] : storyboard.sections
     }
@@ -152,14 +152,14 @@ public enum StoryboardListing {
         return sections[section].boards.lowerBound + item
     }
 
-    /// The boards of a storyboard, in the shots' order, each with its stage from the breakdown's shot.
-    public static func boards(of storyboard: Storyboard, breakdown: Breakdown) -> [Board] {
-        let shots = Dictionary(breakdown.shots.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+    /// The boards of a storyboard, in the shots' order, each with its stage from its shot.
+    public static func boards(of storyboard: Storyboard, shots: Shots) -> [Board] {
+        let byName = Dictionary(shots.shots.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
         return storyboard.boards.map { board in
-            let stage = shots[board.name].map { BreakdownList.stage(of: $0, heard: breakdown.heard) } ?? .proposed
+            let stage = byName[board.name].map { ShotRows.stage(of: $0, heard: shots.heard) } ?? .proposed
             let pinned: Bool
             if case .pinned = board.pin { pinned = true } else { pinned = false }
-            let playable = board.kind.drawn && board.broken == nil && board.frame != nil && shots[board.name]?.holds == true
+            let playable = board.kind.drawn && board.broken == nil && board.frame != nil && byName[board.name]?.holds == true
             return Board(name: board.name, head: StoryboardSheet.headLine(board), stage: stage, note: board.note ?? "",
                          words: board.caption.isEmpty ? "" : "\u{201C}\(board.caption)\u{201D}", length: StoryboardSheet.length(board),
                          broken: board.broken, frame: board.frame, time: board.time, pinned: pinned, playable: playable, model: board)
@@ -321,7 +321,7 @@ public enum StoryboardFlag {
 
     /// What Set as Board Frame writes for the knob at the shot's own time `own` on the `k`th board: the frame shown
     /// there, pinned as Set Board Frame at Playhead pins it, a marker's name where a marker falls within half a frame.
-    public static func pin(own: Double, shot k: Int, in storyboard: Storyboard, fps: Double) -> Result<(shot: String, board: Breakdown.Board), Placing.Refusal> {
+    public static func pin(own: Double, shot k: Int, in storyboard: Storyboard, fps: Double) -> Result<(shot: String, board: Shots.Board), Placing.Refusal> {
         guard storyboard.boards.indices.contains(k) else { return StoryboardPin.board(atFrame: 0, fps: fps, shot: nil, in: storyboard) }
         let frame = Int(((storyboard.boards[k].start + own) * fps).rounded())
         return StoryboardPin.board(atFrame: frame, fps: fps, shot: k, in: storyboard)
@@ -353,14 +353,14 @@ public enum StoryboardPin {
 
     /// What a press or a drag at `x` points along the bar writes: the marker whose tick is nearest, within `snap`, or
     /// the seconds there.
-    public static func board(atX x: Double, of board: Storyboard.Board, bar: StoryboardSheet.Bar) -> Breakdown.Board {
+    public static func board(atX x: Double, of board: Storyboard.Board, bar: StoryboardSheet.Bar) -> Shots.Board {
         let near = zip(board.markers, bar.ticks).map { (marker: $0.0, gap: abs($0.1 - x)) }.filter { $0.gap <= snap }
         if let marker = near.min(by: { $0.gap < $1.gap })?.marker { return .marker(marker.name) }
         return .seconds(written(ownTime(atX: x, of: board, bar: bar), length: board.length))
     }
 
     /// Where on the bar a pin written as `pin` stands, in points; nil for a marker the shot does not hold.
-    public static func x(of pin: Breakdown.Board, on board: Storyboard.Board, bar: StoryboardSheet.Bar) -> Double? {
+    public static func x(of pin: Shots.Board, on board: Storyboard.Board, bar: StoryboardSheet.Bar) -> Double? {
         let own: Double
         switch pin {
         case .seconds(let x): own = x
@@ -375,7 +375,7 @@ public enum StoryboardPin {
     /// Set Board Frame at Playhead: the shot the playhead's frame `frame` is in, the `k`th board, pinned at that
     /// frame, a marker's name where a marker of the shot falls within half a frame of it. Refused outside a shot, for
     /// a camera or footage shot, whose board is its card, and for a shot whose cue lands on no word.
-    public static func board(atFrame frame: Int, fps: Double, shot k: Int?, in storyboard: Storyboard) -> Result<(shot: String, board: Breakdown.Board), Placing.Refusal> {
+    public static func board(atFrame frame: Int, fps: Double, shot k: Int?, in storyboard: Storyboard) -> Result<(shot: String, board: Shots.Board), Placing.Refusal> {
         guard let k, storyboard.boards.indices.contains(k) else {
             return .failure(Placing.Refusal(message: "The playhead is in no shot: put it in the shot whose board frame to set"))
         }
@@ -402,7 +402,7 @@ public enum StoryboardPin {
     }
 }
 
-/// What the Storyboard's gestures ask of the Breakdown tab's edits: the place a board dropped between two others
+/// What the Storyboard's gestures ask of the Shots tab's edits: the place a board dropped between two others
 /// takes its shot to, and the word a click between two words of a caption splits its shot on.
 public enum StoryboardGestures {
     /// The place, from 0, a board at place `from` takes when dropped in gap `gap`, from 0 before the first board to

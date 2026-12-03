@@ -61,8 +61,8 @@ public enum StateChoice {
     public static func headed(isCastMember: Bool) -> Bool { !isCastMember }
 
     /// Whether the Editor Header offers the Storyboard as its third editor, and Window ▸ Storyboard takes a choice: a
-    /// scene's window whose scene is a breakdown, since a storyboard is a breakdown's shots as boards.
-    public static func storyboarded(isCastMember: Bool, breakdown: Bool) -> Bool { !isCastMember && breakdown }
+    /// scene's window whose scene is a movie with shots, since a storyboard is a movie's shots as boards.
+    public static func storyboarded(isCastMember: Bool, shots: Bool) -> Bool { !isCastMember && shots }
 
     /// Whether the States section takes a choice: while the Stage is the editor that is up and a scene is drawn on
     /// it, `script` saying another editor is up. Under the Script or the Storyboard it stays where it is, dimmed.

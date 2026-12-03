@@ -254,8 +254,8 @@ public final class Scene: Drawing {
     /// ground does not clear. `end` does not enter into it: a still with `end = 4` holds for four seconds as a
     /// movie, and one with no `end` is one frame.
     public let isStill: Bool
-    /// In a breakdown, the shot each of `actors` is in, by its outermost group, the shot's own: an index into the
-    /// breakdown's shots, drawn only in that shot's stretch. Empty for any other scene.
+    /// In a movie with shots, the shot each of `actors` is in, by its outermost group, the shot's own: an index into the
+    /// movie's shots, drawn only in that shot's stretch. Empty for any other scene.
     let shotOf: [Int?]
     /// When the last lit cell's shape is in, plus a breath: the cells' lights go out together from here.
     let allIn: Double?
@@ -373,7 +373,7 @@ public final class Scene: Drawing {
     }
 
     /// The same rule with no scene to ask: a beat `beats` does not have is refused, unless `missing` gives it a time.
-    /// A breakdown's times are read this way, before the scene's `Env` is made.
+    /// A movie's times are read this way, before the scene's `Env` is made.
     static func seconds(_ s: String, beats: [String: Double], at here: String, missing: (String) -> Double? = { _ in nil }) throws -> Double {
         var name = s, offset = 0.0
         if let cut = s.dropFirst().firstIndex(where: { $0 == "+" || $0 == "-" }) {
@@ -431,7 +431,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "breakdown", "shot", "scene", "diagram"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -442,7 +442,7 @@ public final class Scene: Drawing {
             let written = Set(((file.values["beats"] as? [String: Any]) ?? [:]).keys)
             let shared = (try? env.sharedProgram()).flatMap { try? Bingo.Program().over($0, leaving: written) } ?? Bingo.Program()
             var scope = Bingo.Scope(program: shared, frame: (env.width, env.height), lists: env.data.lists, style: env.style)
-            scope.shots = env.breakdown?.lengths
+            scope.shots = env.shots?.lengths
             return scope
         }()
         var beats: [String: Double] = [:]
@@ -457,15 +457,15 @@ public final class Scene: Drawing {
             guard let v = table.values[key] else { return nil }
             if let d = Table.double(v) { return d }
             guard let s = v as? String else { throw LivenError("\(table.here(key)) is a time: seconds, or a beat's name" + table.note(key)) }
-            // Inside a breakdown's shot, a marker reads in the shot's own time.
+            // Inside a movie's shot, a marker reads in the shot's own time.
             var here = beats
-            if let breakdown = env.breakdown, let k = breakdown.shotIndex(ofPath: table.path) ?? timeShot {
-                here = breakdown.beats(ofShot: k, scene: beats)
+            if let shots = env.shots, let k = shots.shotIndex(ofPath: table.path) ?? timeShot {
+                here = shots.beats(ofShot: k, scene: beats)
             }
             return try Scene.seconds(s, beats: here, env: env, at: table.here(key))
         }
-        // A breakdown's ground is drawn shot by shot, so nothing clears it.
-        clearAt = env.breakdown != nil ? nil : try time(t, "clear") ?? beats["snap"]
+        // A movie's ground is drawn shot by shot, so nothing clears it.
+        clearAt = env.shots != nil ? nil : try time(t, "clear") ?? beats["snap"]
         let settings = try PhysicsSettings.read(try t.table("physics"))
         physics = settings
         var stills: [String: Double] = [:]
@@ -786,9 +786,9 @@ public final class Scene: Drawing {
 
         // A cast member's use becomes a group and the cast member's shapes, where the use stood.
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
-        let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.breakdown?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
+        let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.shots?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
-        let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.breakdown?.trued(diagram: $1, at: $0) ?? $1 })
+        let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 })
 
         // The groups, in name order (those written under `[group]` and those the cast members' uses made), and then
         // which is in which.
@@ -812,8 +812,8 @@ public final class Scene: Drawing {
             } else if let table = try t.table("group") {
                 for name in table.values.keys {
                     let written = try table.require(name, try table.table(name))
-                    // A group a breakdown's shot lifted is read, and refused, at its place in the file.
-                    let g = env.breakdown?.path(ofGroup: name).map { Table(written.values, path: $0, written: written.written) } ?? written
+                    // A group a movie's shot lifted is read, and refused, at its place in the file.
+                    let g = env.shots?.path(ofGroup: name).map { Table(written.values, path: $0, written: written.written) } ?? written
                     if name.contains(".") { throw LivenError("`group.\"\(name)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
                     if g.has("pivot") { throw LivenError("\(g.here("pivot")): a group turns about its origin; `pivot` is for a shape") }
                     try g.only(Scene.groupKeys)
@@ -854,11 +854,11 @@ public final class Scene: Drawing {
                 } else if let rig {
                     address = env.alone == nil ? nil : SceneFile.Address([.key("group"), .key(rig.name)])
                 } else {
-                    let lifted = try env.breakdown?.path(ofGroup: writtenName).map { try SceneFile.Address(parsing: $0) }
+                    let lifted = try env.shots?.path(ofGroup: writtenName).map { try SceneFile.Address(parsing: $0) }
                     address = expanded.castMembers[name] == nil ? lifted ?? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 }
                 let fromTake = expanded.takes[name] != nil || expanded.taken.contains(name) || expanded.diagramGroups[name] != nil || expanded.diagramParts.contains(name)
-                let label = expanded.castMembers[name] == nil && rig == nil && !fromTake ? env.breakdown?.path(ofGroup: writtenName) ?? "group.\(writtenName)" : g.path
+                let label = expanded.castMembers[name] == nil && rig == nil && !fromTake ? env.shots?.path(ofGroup: writtenName) ?? "group.\(writtenName)" : g.path
                 groupRest.append(Rest(table: g, label: label, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1], copy: read?.groupCopies[name] ?? expanded.groupCopies[name]))
                 groupNames.append(name)
                 groupCastMembers.append(expanded.castMembers[name])
@@ -1151,12 +1151,12 @@ public final class Scene: Drawing {
         // A thing the file writes once is noted once, however many copies its `each`, or a group's, makes of it.
         var noted: Set<SceneFile.Address> = []
         func first(_ r: Rest) -> Bool { r.address.map { noted.insert($0).inserted } ?? true }
-        /// The breakdown's shot whose group is the outermost above `parent`, or is `parent` itself.
+        /// The movie's shot whose group is the outermost above `parent`, or is `parent` itself.
         func shot(under parent: Int?) -> Int? {
-            guard let breakdown = env.breakdown, var outer = parent else { return nil }
+            guard let shots = env.shots, var outer = parent else { return nil }
             var seen = 0
             while let up = groupRest[outer].parent, seen <= groupRest.count { outer = up; seen += 1 }
-            return breakdown.shotIndex(ofGroup: groupNames[outer])
+            return shots.shotIndex(ofGroup: groupNames[outer])
         }
         for (i, r) in groupRest.enumerated() {
             timeShot = shot(under: i)
@@ -1339,13 +1339,13 @@ public final class Scene: Drawing {
         let lit = actors.compactMap { a in a.tuck.flatMap { $0.light ? $0.at + a.index * $0.stagger + $0.dur : nil } }
         allIn = lit.max().map { $0 + 0.02 }
 
-        // A breakdown runs to its last shot's end, which its shots say, whether or not anything in them moves.
-        let still = picture != nil || (env.breakdown == nil && clearAt == nil && !actors.contains(where: Scene.moves) && !groups.contains(where: Scene.moves))
+        // A movie with shots runs to its last shot's end, which its shots say, whether or not anything in them moves.
+        let still = picture != nil || (env.shots == nil && clearAt == nil && !actors.contains(where: Scene.moves) && !groups.contains(where: Scene.moves))
         isStill = still
         if picture != nil {
             until = 0
-        } else if let breakdown = env.breakdown {
-            until = breakdown.end
+        } else if let shots = env.shots {
+            until = shots.end
         } else if let end = try time(t, "end") {
             until = end
         } else if still {
@@ -1365,12 +1365,12 @@ public final class Scene: Drawing {
             if let clearAt { last = max(last, clearAt + motion.clear) }
             until = last
         }
-        if let breakdown = env.breakdown {
+        if let shots = env.shots {
             shotOf = actors.map { a in
                 var up = a.parent, outer: Int?
                 var seen = 0
                 while let i = up, seen <= groups.count { outer = i; up = groups[i].parent; seen += 1 }
-                return outer.flatMap { breakdown.shotIndex(ofGroup: groups[$0].name) }
+                return outer.flatMap { shots.shotIndex(ofGroup: groups[$0].name) }
             }
         } else {
             shotOf = []
@@ -2147,7 +2147,7 @@ public final class Scene: Drawing {
         let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
         // A split's things are drawn on its half alone; only one shot's things are drawn in a frame, so the clip is
         // set once around them all.
-        let half = env.breakdown.flatMap { splitHalf($0.shots[$0.shot(at: t)]) }
+        let half = env.shots.flatMap { splitHalf($0.shots[$0.shot(at: t)]) }
         if let half {
             ctx.saveGState()
             ctx.clip(to: half)
@@ -2156,8 +2156,8 @@ public final class Scene: Drawing {
         try PoseMemo.during { try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
-            // A thing in a breakdown's shot is drawn only in the shot's stretch: a cut is hard.
-            if let k = shotOf.isEmpty ? nil : shotOf[n], let breakdown = env.breakdown, k != breakdown.shot(at: t) { continue }
+            // A thing in a movie's shot is drawn only in the shot's stretch: a cut is hard.
+            if let k = shotOf.isEmpty ? nil : shotOf[n], let shots = env.shots, k != shots.shot(at: t) { continue }
             // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
             for i in echoStarts[n] ?? [] {
                 try paintEcho(ctx, groups[i].echo!, of: groups[i], actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
@@ -2481,26 +2481,26 @@ public final class Scene: Drawing {
     }
 
     /// The ground under the frame at `t`. A scene with no shots has the one ground, drawn when `ground` is on. In a
-    /// breakdown it is the shot's: nothing for a camera or a footage shot, the style's ground over the frame for a
+    /// shots it is the shot's: nothing for a camera or a footage shot, the style's ground over the frame for a
     /// scene or a pip and over its half for a split, both only when `ground` is on, and an overlay's scrim over the
     /// frame whether or not it is, since the scrim is the shot's content. With the cards on, the camera's place, the
     /// whole frame for a camera shot or an overlay and the other half for a split, holds the shot's card, under an
     /// overlay's scrim; a footage shot's card fills the frame, and a pip's window is drawn over its things
     /// (`paintWindow`).
     func paintGround(_ ctx: CGContext, _ t: Double, ground: Bool, alpha: Double) {
-        guard let breakdown = env.breakdown else {
+        guard let shots = env.shots else {
             if ground { ShadowGate.beside { drawGround(ctx, env, alpha) } }
             return
         }
-        let shot = breakdown.shots[breakdown.shot(at: t)]
+        let shot = shots.shots[shots.shot(at: t)]
         let frame = CGRect(x: 0, y: 0, width: env.width, height: env.height)
         switch shot.kind {
         case .camera, .footage:
             if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: frame) } }
-        case .scene, .pip:
+        case .graphic, .pip:
             if ground { ShadowGate.beside { drawGround(ctx, env, alpha) } }
         case .split:
-            guard let half = splitHalf(shot), let camera = Breakdown.cameraHalf(of: shot, width: env.width, height: env.height) else { break }
+            guard let half = splitHalf(shot), let camera = Shots.cameraHalf(of: shot, width: env.width, height: env.height) else { break }
             if ground { ShadowGate.beside { drawGround(ctx, env, alpha, in: half) } }
             if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: camera) } }
         case .overlay:
@@ -2517,10 +2517,10 @@ public final class Scene: Drawing {
     /// rounded rectangle or circle, so the Stage and the animatic show where the speaker will be. Nothing with the
     /// cards off, so a pip's movie is the scene alone.
     func paintWindow(_ ctx: CGContext, _ t: Double) {
-        guard env.cards, let breakdown = env.breakdown else { return }
-        let shot = breakdown.shots[breakdown.shot(at: t)]
-        guard let box = Breakdown.window(of: shot, width: env.width, height: env.height),
-              let path = Breakdown.windowPath(of: shot, width: env.width, height: env.height) else { return }
+        guard env.cards, let shots = env.shots else { return }
+        let shot = shots.shots[shots.shot(at: t)]
+        guard let box = Shots.window(of: shot, width: env.width, height: env.height),
+              let path = Shots.windowPath(of: shot, width: env.width, height: env.height) else { return }
         ShadowGate.beside { paintCard(ctx, shot, in: box, outline: path) }
     }
 
@@ -2530,7 +2530,7 @@ public final class Scene: Drawing {
     /// With `note`, the card of a drawn shot that holds nothing yet, its note stands in the first words' place. A
     /// footage shot's card says Footage under its name, with its note, before the first words. With `outline`, a
     /// pip's window, the card is clipped to that path and its rule is the path's own edge.
-    func paintCard(_ ctx: CGContext, _ shot: Breakdown.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil) {
+    func paintCard(_ ctx: CGContext, _ shot: Shots.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil) {
         let style = env.style
         let onSecond = style.ground.second != nil
         let fill = (try? style.hex(style.ground.second ?? style.ground.color)) ?? style.ground.color
@@ -2603,9 +2603,9 @@ public final class Scene: Drawing {
         }
     }
 
-    /// A split shot's half of the frame, on its side (`Breakdown.half(of:width:height:)`); nil for another kind.
-    func splitHalf(_ shot: Breakdown.Shot) -> CGRect? {
-        Breakdown.half(of: shot, width: env.width, height: env.height)
+    /// A split shot's half of the frame, on its side (`Shots.half(of:width:height:)`); nil for another kind.
+    func splitHalf(_ shot: Shots.Shot) -> CGRect? {
+        Shots.half(of: shot, width: env.width, height: env.height)
     }
 
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
@@ -2656,13 +2656,13 @@ public final class Scene: Drawing {
         return out
     }
 
-    /// The shot list, where the scene is written as a breakdown.
-    public var breakdown: Breakdown? { env.breakdown }
+    /// The shot list, where the scene is written as a movie with shots.
+    public var shots: Shots? { env.shots }
 
     public var summary: [String] {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
-        if let breakdown = env.breakdown { out.append(breakdown.summaryLine) }
+        if let shots = env.shots { out.append(shots.summaryLine) }
         if let line = env.referral?.summary { out.append(line) }
         if !beats.isEmpty {
             let cued = Set(env.cuedBeats)
@@ -2730,8 +2730,8 @@ public final class Scene: Drawing {
             out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued markers move when a take is transcribed (the movie draws as it is)")
         }
         // A shot that adds its own time beside a heard take may count a pause the take already holds.
-        if let narration = env.narration, !narration.estimated, let breakdown = env.breakdown {
-            let adding = breakdown.shots.filter { $0.given != nil }
+        if let narration = env.narration, !narration.estimated, let shots = env.shots {
+            let adding = shots.shots.filter { $0.given != nil }
             if !adding.isEmpty {
                 out.append("note: shots that add their own `length` to a heard take, which may count a pause twice if the take already holds it; write such a shot with a `cue` and `edge = \"end\"` on the last word before the pause (the movie draws as it is):")
                 out += adding.map { "  shot.\($0.name) adds \(s($0.given!)) s" }

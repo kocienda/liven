@@ -263,11 +263,14 @@ extension Narration {
     }
 
     /// The words of a script rewritten after a take: the words outside each changed stretch kept with their times and
-    /// marks; each stretch's new words timed across the gap between its heard neighbors, from the end of the word
-    /// before (or 0) to the start of the word after (or `duration`), in proportion to their lengths, each marked
-    /// `estimated`; the old words of the stretch, heard or not, dropped. The stretches are where the spoken words of
-    /// `before` and `after` differ, compared as a cue compares them, and are found in `present` through the runs of
-    /// `before` aligned against it. A card break on the last word dropped goes to the last word put in.
+    /// marks. A stretch that swaps words one for one, each old word heard as one word of `present` whose time is not
+    /// estimated, is a correction: each new word takes the start, end and break of the word it replaces, unmarked,
+    /// with `heard` cleared as setting a word's text clears it. Any other stretch is a rewrite: its new words timed
+    /// across the gap between its heard neighbors, from the end of the word before (or 0) to the start of the word
+    /// after (or `duration`), in proportion to their lengths, each marked `estimated`; the old words of the stretch,
+    /// heard or not, dropped. The stretches are where the spoken words of `before` and `after` differ, compared as a
+    /// cue compares them, and are found in `present` through the runs of `before` aligned against it. A card break on
+    /// the last word dropped goes to the last word put in.
     public static func revised(present: Narration, before: String, after: String) -> Narration {
         let old = words(ofScript: before), new = words(ofScript: after)
         let changes = stretches(old, new)
@@ -285,6 +288,11 @@ extension Narration {
             let heardAfter = old[change.old.upperBound...].indices.lazy.compactMap { heardAs[$0].min() }.first
             let from = max(next, heardBefore.map { $0 + 1 } ?? 0), to = max(from, heardAfter ?? present.words.count)
             words += present.words[next..<from]
+            if let corrected = correction(change, present: present, heardAs: heardAs, from: from, to: to, new: new) {
+                words += corrected
+                next = to
+                continue
+            }
             let start = words.last?.end ?? 0
             let end = max(start, to < present.words.count ? present.words[to].start : present.duration)
             let lengths = change.new.map { Double(max(comparable(new[$0]).count, 1)) }
@@ -302,6 +310,23 @@ extension Narration {
         var revised = present
         revised.words = words
         return revised
+    }
+
+    /// The words a stretch's new words are as a correction: each the present word its old word was heard as, with the
+    /// new text, its times and break kept, `heard` and `estimated` clear. Nil unless the stretch swaps as many words
+    /// as it had, every old word heard as exactly the one present word at its place in `from..<to`, none estimated.
+    static func correction(_ change: (old: Range<Int>, new: Range<Int>), present: Narration, heardAs: [[Int]],
+                           from: Int, to: Int, new: [String]) -> [Word]? {
+        guard !change.old.isEmpty, change.old.count == change.new.count, to - from == change.old.count else { return nil }
+        var out: [Word] = []
+        for (k, (s, n)) in zip(change.old, change.new).enumerated() {
+            guard heardAs[s] == [from + k], !present.words[from + k].estimated else { return nil }
+            var word = present.words[from + k]
+            word.text = new[n]
+            word.heard = false
+            out.append(word)
+        }
+        return out
     }
 
     /// The stretches where two lists of words differ, each as places in the first and in the second: what lies

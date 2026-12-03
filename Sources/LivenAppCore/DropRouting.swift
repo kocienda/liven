@@ -21,8 +21,8 @@ public enum DropRouting {
         case castPart
         /// The Cast, off its parts.
         case cast
-        /// The Breakdown tab.
-        case breakdown
+        /// The Shots tab.
+        case shots
         /// The Script.
         case script
     }
@@ -49,7 +49,7 @@ public enum DropRouting {
         switch surface {
         case .strip: return .attached
         case .promptText: return .linked
-        case .transcript, .breakdown, .script: return .imported
+        case .transcript, .shots, .script: return .imported
         case .castPart:
             if blank { return liven ? .placed : .imported }
             if joinsPart { return .joinsPart }

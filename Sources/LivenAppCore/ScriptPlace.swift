@@ -1,6 +1,6 @@
 // One place across the Script, the Score and playback. The caret in the script, the word of the narration and the
 // playhead are the same position read three ways, and this is the map between them, built from the script the
-// document committed, the words file as it stands and the drawing's breakdown.
+// document committed, the words file as it stands and the drawing's shots.
 //
 // Where the words file says the script's words one for one, as an estimate does, script word i is narration word i.
 // Where a take was heard, the words file holds words the script lacks and lacks words the script has, so the two are
@@ -20,17 +20,17 @@ public struct ScriptPlace {
     public let places: Narration.ScriptPlaces
     /// The words file, or nil where the scene has none.
     public let narration: Narration?
-    /// The drawing's breakdown, or nil for a scene with none.
-    public let breakdown: Breakdown?
+    /// The drawing's shots, or nil for a scene with none.
+    public let shots: Shots?
     /// For each script word, the narration word it is.
     private let toNarration: [Int?]
     /// For each narration word, the script word it is.
     private let toScript: [Int?]
 
-    public init(places: Narration.ScriptPlaces, words: Narration?, breakdown: Breakdown?) {
+    public init(places: Narration.ScriptPlaces, words: Narration?, shots: Shots?) {
         self.places = places
         narration = words
-        self.breakdown = breakdown
+        self.shots = shots
         let script = places.words.map(\.text)
         guard let words, !words.words.isEmpty, !script.isEmpty else {
             toNarration = Array(repeating: nil, count: script.count)
@@ -113,25 +113,25 @@ public struct ScriptPlace {
 
     /// The shot whose added time holds time `t` of the video, or nil where the take has time there.
     public func gapShot(atVideo t: Double, map: TakeMap) -> String? {
-        guard let breakdown, !breakdown.shots.isEmpty, map.take(video: t) == nil else { return nil }
-        let shot = breakdown.shots[breakdown.shot(at: t)]
+        guard let shots, !shots.shots.isEmpty, map.take(video: t) == nil else { return nil }
+        let shot = shots.shots[shots.shot(at: t)]
         return shot.given != nil ? shot.name : nil
     }
 
     /// The place in the script a shot is shown at: its first word's, else nil.
     public func range(ofShot name: String) -> NSRange? {
-        guard let shot = breakdown?.shots.first(where: { $0.name == name }), let first = shot.words?.first else { return nil }
+        guard let shot = shots?.shots.first(where: { $0.name == name }), let first = shot.words?.first else { return nil }
         return scriptWord(ofNarrationWord: first).flatMap(range(ofScriptWord:))
     }
 
     /// The shots a selection of the script covers, in their order: each shot whose words meet the narration words of
     /// the spoken words the selection touches. Empty for a collapsed selection or one over no spoken word.
     public func shots(under selection: NSRange) -> [String] {
-        guard selection.length > 0, let breakdown else { return [] }
+        guard selection.length > 0, let shots else { return [] }
         let touched = Set(places.words.indices.filter { NSIntersectionRange(places.words[$0].range, selection).length > 0 }
             .compactMap(narrationWord(ofScriptWord:)))
         guard !touched.isEmpty else { return [] }
-        return breakdown.shots.filter { shot in shot.words.map { $0.contains { touched.contains($0) } } ?? false }.map(\.name)
+        return shots.shots.filter { shot in shot.words.map { $0.contains { touched.contains($0) } } ?? false }.map(\.name)
     }
 
     /// The places in the script of the words rewritten after the take: each run of narration words marked

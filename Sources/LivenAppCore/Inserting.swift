@@ -168,7 +168,7 @@ public enum Inserting {
     /// where `keys` gives none. `until` and `frames` are the scene's length as it is drawn now, and `still` whether
     /// it is a still, which is given no `end` unless the new shape moves while it stands. The shape goes into `list`,
     /// the scene's own or a shot's, at `center` of the list's space where one is given; a shot's writes no `end`,
-    /// since a breakdown's end is its shots'.
+    /// since a movie's end is its shots'.
     public static func edit(_ kind: String, in file: SceneFile, width: Double, height: Double, until: Double, frames: Int,
                             still: Bool, given: Given = Given(), list: ShapeList = .root,
                             center: (x: Double, y: Double)? = nil) -> (Edit, SceneFile.Address)? {

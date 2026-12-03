@@ -2,7 +2,7 @@
 // in the video, its number, kind, name and note,
 // the fields its kind alone has (a split's side, a pip's corner, inset and window, an overlay's scrim), and its
 // length, which a shot that adds its own time takes typed. Its fields edit the shot as the
-// Breakdown list's row does, through the same handler. The whole head is its grip: a press anywhere on it but the
+// Shots tab's row does, through the same handler. The whole head is its grip: a press anywhere on it but the
 // kind's popup and a kind's own fields that moves four points before release carries the head to another word, the
 // ghost of where it would land drawn by the Script, and the open hand shows over it. A click that does not move
 // selects the shot on its ground or number and edits the name or note under it. The first shot, which starts at 0,
@@ -11,6 +11,9 @@
 // The head draws no ground of its own: the Script draws it and the shot's text as one section, a rule, the head's
 // full-width bar and the text under it, in the style the head gives (`blockStyle`), the selected shot's section
 // tinted whole in the accent.
+// The name is as wide as its text, growing as it is typed, up to a share of the bar, and the note takes the rest,
+// wrapping to two lines where it needs them; the bar then stands two lines tall, and the Script gives the head's band
+// the height `fit(width:)` works out, again whenever its width changes (`ScriptHeadFit`).
 // A head clicked or gone to takes the keys, its bar outlined in the accent: ⌥← and ⌥→ move its cut a word, with Shift a
 // sentence, Delete removes the shot, and Return opens its name.
 
@@ -25,13 +28,23 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
     static let padding: CGFloat = 10
     static let ruleAt: CGFloat = padding
     static let clearTop: CGFloat = padding + 10
-    static let titleHeight: CGFloat = 30
+    static let titleHeight: CGFloat = ScriptHeadFit.oneLine
+    /// A head's height with a note of one line, as a pending shot's head always stands.
     static let height: CGFloat = clearTop + titleHeight + padding
-    /// The middle of a head's ground, from its top.
+    /// The middle of a one-line head's bar, from its top, where a pending shot's head sets its row.
     static let titleMiddle: CGFloat = clearTop + titleHeight / 2
 
-    /// A field ended its edit, as the Breakdown list's rows send it.
-    var onEdit: (String, BreakdownPanel.Change) -> Void = { _, _ in }
+    /// The bar's height as the head was last fitted: one line's, or two lines' where the note wraps.
+    private(set) var barHeight: CGFloat = ScriptHeadView.titleHeight
+    /// The head's height as it was last fitted, which its band takes.
+    var bandHeight: CGFloat { Self.clearTop + barHeight + Self.padding }
+    /// The width the head was last fitted to.
+    private var fittedWidth: CGFloat = 0
+    /// The head's height changed as its name was typed: the Script gives its band the new height.
+    var onHeightChange: () -> Void = {}
+
+    /// A field ended its edit, as the Shots tab list's rows send it.
+    var onEdit: (String, ShotsPanel.Change) -> Void = { _, _ in }
     /// The head was pressed without being dragged.
     var onSelect: (String) -> Void = { _ in }
     /// The head is being dragged: the point in the Script's text view, or nil when the drag ends without a drop.
@@ -49,7 +62,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         case remove
     }
 
-    private(set) var row: BreakdownList.Row?
+    private(set) var row: ShotRows.Row?
     /// Whether the head may be dragged: false for the first shot.
     var draggable = true
     var selected = false { didSet { if selected != oldValue { restyled() } } }
@@ -74,6 +87,9 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
     private var draggedOut = false
     /// Set while New Shot has given the name the keys: what puts them back in the text, on Return or Escape.
     private var namingDone: (() -> Void)?
+    private var stackMiddle: NSLayoutConstraint!
+    private var nameWidth: NSLayoutConstraint!
+    private var noteHeight: NSLayoutConstraint!
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -82,7 +98,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         times.toolTip = "When the shot starts and ends in the video"
         number.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .semibold)
         number.textColor = .secondaryLabelColor
-        kind.addItems(withTitles: Breakdown.Kind.allCases.map(\.rawValue))
+        kind.addItems(withTitles: Shots.Kind.allCases.map(\.rawValue))
         kind.font = Pane.label
         kind.setAccessibilityLabel("Kind")
         kind.target = self
@@ -90,6 +106,12 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         name.font = Pane.title
         name.action = #selector(typedName(_:))
         note.font = Pane.label
+        // The note wraps to two lines where it needs them, and ends in an ellipsis past them.
+        note.lineBreakMode = .byWordWrapping
+        note.cell?.usesSingleLineMode = false
+        note.cell?.wraps = true
+        note.cell?.truncatesLastVisibleLine = true
+        note.maximumNumberOfLines = 2
         note.textColor = .secondaryLabelColor
         note.placeholderString = "What this shot shows"
         note.action = #selector(typedNote(_:))
@@ -107,7 +129,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         gone.isHidden = true
         gone.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         gone.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
-        // The name keeps the width it needs and the note takes the room left over.
+        // The name keeps the width `fit` gives it and the note takes the room left over.
         note.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         note.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
         name.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
@@ -125,12 +147,14 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         stack.setHuggingPriority(.defaultLow, for: .horizontal)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
+        stackMiddle = stack.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.clearTop + Self.titleHeight / 2)
+        nameWidth = name.widthAnchor.constraint(equalToConstant: ScriptHeadFit.leastName)
+        noteHeight = note.heightAnchor.constraint(equalToConstant: 18)
         NSLayoutConstraint.activate([
             // The head's first word stands over the text's.
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stack.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.titleMiddle),
-            name.widthAnchor.constraint(greaterThanOrEqualToConstant: 80),
+            stackMiddle, nameWidth, noteHeight,
             length.widthAnchor.constraint(equalToConstant: 56),
         ])
     }
@@ -171,7 +195,47 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         return field
     }
 
-    func show(_ row: BreakdownList.Row) {
+    /// Fits the head to a band `width` wide: the name held at its text's width up to its share, the note given the
+    /// rest and one line or two, and the bar as tall as the note needs. Answers the band's height.
+    @discardableResult
+    func fit(width: CGFloat) -> CGFloat {
+        fittedWidth = width
+        layoutSubtreeIfNeeded()
+        let shown = ([times, number, kind, side, length] as [NSView]).filter { !$0.isHidden }
+        let fixed = shown.reduce(0) { $0 + $1.fittingSize.width } + CGFloat(shown.count + 1) * 8
+        let typed = name.currentEditor()?.string ?? name.stringValue
+        let nameText = Self.width(of: typed.isEmpty ? (name.placeholderString ?? "") : typed, font: name.font)
+        let widths = ScriptHeadFit.widths(bar: width, fixed: fixed, name: nameText)
+        nameWidth.constant = widths.name
+        let font = note.font ?? Pane.label
+        let line = NSLayoutManager().defaultLineHeight(for: font)
+        let shownNote = note.isHidden ? gone : note
+        let text = shownNote.stringValue.isEmpty ? (note.placeholderString ?? "") : shownNote.stringValue
+        let wrapWidth = max(1, widths.note - 4)
+        let measured = (text as NSString).boundingRect(with: NSSize(width: wrapWidth, height: .greatestFiniteMagnitude),
+                                                       options: [.usesLineFragmentOrigin], attributes: [.font: font]).height
+        let lines = note.isHidden ? 1 : ScriptHeadFit.lines(noteHeight: measured, line: line)
+        note.preferredMaxLayoutWidth = wrapWidth
+        noteHeight.constant = (CGFloat(lines) * line).rounded(.up) + 2
+        barHeight = ScriptHeadFit.barHeight(lines: lines, line: line)
+        stackMiddle.constant = Self.clearTop + barHeight / 2
+        return bandHeight
+    }
+
+    /// The width `text` takes set in `font`.
+    private static func width(of text: String, font: NSFont?) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: font ?? Pane.title]).width
+    }
+
+    /// The name typed: it grows to its text, and the band follows where the note's lines change with it.
+    func controlTextDidChange(_ obj: Notification) {
+        guard (obj.object as? NSTextField) === name, fittedWidth > 0 else { return }
+        let before = bandHeight
+        fit(width: fittedWidth)
+        if bandHeight != before { onHeightChange() }
+    }
+
+    func show(_ row: ShotRows.Row) {
         self.row = row
         times.stringValue = "\(StoryboardScrubber.clock(row.start))–\(StoryboardScrubber.clock(row.end))"
         number.stringValue = "\(row.number)"
@@ -181,7 +245,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         if note.currentEditor() == nil { note.stringValue = row.note }
         note.toolTip = row.note.isEmpty ? nil : row.note
         side.show(row)
-        if length.currentEditor() == nil { length.stringValue = BreakdownList.lengthText(row.length) }
+        if length.currentEditor() == nil { length.stringValue = ShotRows.lengthText(row.length) }
         length.isEditable = row.given != nil
         length.isSelectable = row.given != nil
         length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
@@ -211,7 +275,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
             : broken ? NSColor.systemOrange.withAlphaComponent(0.14) : NSColor.labelColor.withAlphaComponent(0.07)
         return UnderlingScriptBlockStyle(ground: ground, bar: bar, rule: NSColor.labelColor.withAlphaComponent(0.18),
                                          edge: hasKeys ? NSColor.controlAccentColor : nil, edgeWidth: 2,
-                                         ruleAt: Self.ruleAt, top: Self.clearTop, title: Self.titleHeight, foot: Self.padding)
+                                         ruleAt: Self.ruleAt, top: Self.clearTop, title: barHeight, foot: Self.padding)
     }
 
     /// The block's style changed: the Script draws it again.
@@ -225,7 +289,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
 
     override func draw(_ dirtyRect: NSRect) {
         guard alone else { return }
-        let box = NSRect(x: 0, y: Self.clearTop, width: bounds.width, height: Self.titleHeight)
+        let box = NSRect(x: 0, y: Self.clearTop, width: bounds.width, height: barHeight)
         NSColor.textBackgroundColor.setFill()
         box.fill()
         blockStyle.bar.setFill()
@@ -408,14 +472,14 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
 
     // MARK: fields
 
-    private func send(_ change: BreakdownPanel.Change) {
+    private func send(_ change: ShotsPanel.Change) {
         guard let row else { return }
         show(row)
         onEdit(row.name, change)
     }
 
     @objc private func choseKind(_ sender: Any?) {
-        guard let row, let chosen = kind.titleOfSelectedItem.flatMap(Breakdown.Kind.init(rawValue:)), chosen != row.kind else { return }
+        guard let row, let chosen = kind.titleOfSelectedItem.flatMap(Shots.Kind.init(rawValue:)), chosen != row.kind else { return }
         send(.kind(chosen))
     }
 

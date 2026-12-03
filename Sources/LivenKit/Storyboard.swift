@@ -1,9 +1,9 @@
 import Foundation
 
-/// A breakdown seen as boards: one a shot, in the shots' order, each with what a storyboard shows of its shot. Its
+/// A movie with shots seen as boards: one a shot, in the shots' order, each with what a storyboard shows of its shot. Its
 /// head (number, kind, name, note), its stretch of the video, the words spoken across it, the markers inside it, its
 /// length against the longest shot's, and the frame its picture is drawn at, the board frame, with whether a `board`
-/// key pins it. It is read from what the scene already knows, the breakdown, the narration and the schedule, and
+/// key pins it. It is read from what the scene already knows, the shots, the narration and the schedule, and
 /// changes nothing in the drawing. `liven storyboard`, File ▸ Export Storyboard… and the app's Storyboard all read it.
 public struct Storyboard: Equatable, Sendable {
     /// Where a board's frame comes from.
@@ -33,7 +33,7 @@ public struct Storyboard: Equatable, Sendable {
         /// The shot's place among all the shots, from 1.
         public var number: Int
         public var name: String
-        public var kind: Breakdown.Kind
+        public var kind: Shots.Kind
         public var note: String?
         /// Where the shot starts and ends, in the video's seconds.
         public var start: Double
@@ -75,21 +75,21 @@ public struct Storyboard: Equatable, Sendable {
 
     public var boards: [Board]
     /// The boards in their scenes, in order, together every board once: one section with no name where the
-    /// breakdown has no scenes.
+    /// shots has no scenes.
     public var sections: [Section] = []
     /// The longest shot's length, which every bar is drawn against.
     public var longest: Double
     /// What `liven check` notes: each `board` that names a marker not inside its shot. A note, never a refusal.
     public var notes: [String]
 
-    /// The storyboard of a breakdown, from the scene's narration, its schedule and the frames each shot holds.
-    static func make(_ breakdown: Breakdown, narration: NarrationWords?, schedule: SceneSchedule, frames: [Range<Int>], fps: Double) -> Storyboard {
-        let shotNames = Set(breakdown.shots.map(\.name))
-        let longest = breakdown.shots.filter { $0.broken == nil }.map(\.length).max() ?? 0
+    /// The storyboard of a movie with shots, from the scene's narration, its schedule and the frames each shot holds.
+    static func make(_ shots: Shots, narration: NarrationWords?, schedule: SceneSchedule, frames: [Range<Int>], fps: Double) -> Storyboard {
+        let shotNames = Set(shots.shots.map(\.name))
+        let longest = shots.shots.filter { $0.broken == nil }.map(\.length).max() ?? 0
         var notes: [String] = []
-        let boards = breakdown.shots.enumerated().map { k, shot -> Board in
+        let boards = shots.shots.enumerated().map { k, shot -> Board in
             let words: [Spoken] = shot.words.map { range in
-                (narration?.words[range] ?? []).map { Spoken(text: $0.text, start: breakdown.videoTime(take: $0.start)) }
+                (narration?.words[range] ?? []).map { Spoken(text: $0.text, start: shots.videoTime(take: $0.start)) }
             } ?? []
             let markers = schedule.beats
                 .filter { !shotNames.contains($0.name) && $0.time >= shot.start && $0.time < shot.end }
@@ -125,21 +125,21 @@ public struct Storyboard: Equatable, Sendable {
             board.time = Double(f) / fps
             return board
         }
-        return Storyboard(boards: boards, sections: sections(of: breakdown), longest: longest, notes: notes)
+        return Storyboard(boards: boards, sections: sections(of: shots), longest: longest, notes: notes)
     }
 
-    /// A breakdown's shots as sections: those before the first scene under no head, then each scene's run.
-    static func sections(of breakdown: Breakdown) -> [Section] {
-        let count = breakdown.shots.count
-        let opens = breakdown.scenes.first?.shots.lowerBound ?? count
+    /// A movie's shots as sections: those before the first scene under no head, then each scene's run.
+    static func sections(of shots: Shots) -> [Section] {
+        let count = shots.shots.count
+        let opens = shots.scenes.first?.shots.lowerBound ?? count
         let before = opens > 0 ? [Section(name: nil, note: nil, boards: 0..<opens)] : []
-        return before + breakdown.scenes.map { Section(name: $0.name, note: $0.note, boards: $0.shots) }
+        return before + shots.scenes.map { Section(name: $0.name, note: $0.note, boards: $0.shots) }
     }
 
     /// The fullest frame of a shot, not its last: the moment the last of its things has landed, provided nothing has
     /// started to leave; else the frame just before the first thing leaves; else its last frame. A camera or footage shot's
     /// board is its card, which every frame of it shows alike: its first.
-    static func defaultFrame(_ shot: Breakdown.Shot, range: Range<Int>, schedule: SceneSchedule, fps: Double) -> Int {
+    static func defaultFrame(_ shot: Shots.Shot, range: Range<Int>, schedule: SceneSchedule, fps: Double) -> Int {
         let last = range.upperBound - 1
         if !shot.kind.drawn { return range.lowerBound }
         let inside = schedule.items.filter { item in
@@ -167,9 +167,9 @@ public struct Storyboard: Equatable, Sendable {
 }
 
 extension Scene {
-    /// The scene's storyboard, where it is written as a breakdown; nil for any other scene.
+    /// The scene's storyboard, where it is written as a movie with shots; nil for any other scene.
     public var storyboard: Storyboard? {
-        guard let breakdown = env.breakdown, let frames = shotFrames else { return nil }
-        return Storyboard.make(breakdown, narration: env.narration, schedule: schedule, frames: frames, fps: env.fps)
+        guard let shots = env.shots, let frames = shotFrames else { return nil }
+        return Storyboard.make(shots, narration: env.narration, schedule: schedule, frames: frames, fps: env.fps)
     }
 }

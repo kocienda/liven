@@ -133,8 +133,8 @@ public enum ToolPresenting {
                 return ToolPresentation(title: "Trace", target: thing ?? "", body: .text(output))
             case .words(let phrase):
                 return ToolPresentation(title: phrase == nil ? "Read narration" : "Find in narration", target: phrase ?? "", body: .text(output))
-            case .breakdown:
-                return ToolPresentation(title: "Read breakdown", target: "", body: .text(output))
+            case .shots:
+                return ToolPresentation(title: "Read shots", target: "", body: .text(output))
             case nil:
                 return ToolPresentation(title: "Run", target: command, body: .text(output.isEmpty ? command : command + "\n\n" + output))
             }
@@ -255,8 +255,8 @@ enum LivenCommand: Equatable {
     case trace(String?)
     /// `words`, with the phrase `--find` looks for, where it is given.
     case words(String?)
-    /// `breakdown`, which prints the shots.
-    case breakdown
+    /// `shots`, which prints the shots.
+    case shots
 
     init?(_ command: String, checker: URL?) {
         // The checker's path may have spaces in it, so it is matched whole before the rest is split into words.
@@ -295,8 +295,8 @@ enum LivenCommand: Equatable {
             self = .trace(plain.count > 1 ? plain[1] : nil)
         case "words":
             self = .words(value("--find"))
-        case "breakdown":
-            self = .breakdown
+        case "shots":
+            self = .shots
         default: return nil
         }
     }

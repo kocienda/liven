@@ -1,5 +1,5 @@
 // The narration's take played with the scene. The take starts at the scene's time zero, as its words' times do, so the
-// take's time at a frame is that frame's time, but in a breakdown, where a shot may add time the take does not have:
+// take's time at a frame is that frame's time, but in a movie with shots, where a shot may add time the take does not have:
 // there the two are apart by a `TakeMap`, and the take is silent across the added time. While the take plays, its own
 // clock is the scene's: the frame shown is the one for the time the take has played since Play, so the picture cannot
 // drift from the sound, and a frame not drawn in time is skipped, never the sound held. Past the take's end, across

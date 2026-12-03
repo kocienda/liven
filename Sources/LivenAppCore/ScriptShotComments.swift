@@ -1,7 +1,7 @@
 // A script's shot comments: `<!-- shot name: note -->`, with an optional kind before the name, the user's typed way of
 // asking for a shot while writing. A comment that names a shot the movie already has is an ordinary comment, read by
 // nothing, so a script whose comments repeat its shots' names reads as it always did; any other is a pending shot,
-// `full` where it says no kind. A shot lives only in the movie: Make Shot makes the pending one there and takes its
+// `graphic` where it says no kind. A shot lives only in the movie: Make Shot makes the pending one there and takes its
 // comment out of the script, so a name and a note are never kept in two places. The shot made covers the paragraph
 // after its comment: it is cued on the first spoken word after the comment and cut again at the first spoken word of
 // the paragraph after that, where no cut stands already, the tail taking the divided shot's kind, as New Shot over a
@@ -25,10 +25,10 @@ public enum ScriptShotComments {
         /// The comment, from its `<!--` through its `-->`.
         public var range: NSRange
 
-        /// The kind the shot is made as: `full` where none is written; nil where what is written is no kind.
-        public var shotKind: Breakdown.Kind? {
-            guard let kind else { return .scene }
-            return Breakdown.Kind(rawValue: kind)
+        /// The kind the shot is made as: `graphic` where none is written; nil where what is written is no kind.
+        public var shotKind: Shots.Kind? {
+            guard let kind else { return .graphic }
+            return Shots.Kind(rawValue: kind)
         }
     }
 
@@ -90,24 +90,24 @@ public enum ScriptShotComments {
     }
 
     /// The pending shots made in the movie and their comments taken out of the script, as one change named `name`:
-    /// each made as `edit` says, the last first, on the movie as the one after it left it, its breakdown read again by
+    /// each made as `edit` says, the last first, on the movie as the one after it left it, its shots read again by
     /// `read`. A pending shot that cannot be made is left in the script and named among the refused; where none can be, the
     /// first refusal is the answer. `words` is the narration as it stands and `lane` its words on the Score.
     public static func make(_ pending: [Pending], name: String, scene: URL, sceneText: String, scriptFile: URL, script: String,
                             words: Narration?, lane: NarrationLane?, rate: Double?,
-                            read: (String) -> Breakdown?) -> Result<Made, Placing.Refusal> {
+                            read: (String) -> Shots?) -> Result<Made, Placing.Refusal> {
         guard !pending.isEmpty else { return .failure(Placing.Refusal(message: "The script asks for no shot that the movie lacks")) }
         guard var file = try? SceneFile(text: sceneText) else {
             return .failure(Placing.Refusal(message: "The movie does not read, so no shot can be made in it"))
         }
         let places = Narration.scriptPlaces(script: script)
         let hasWords = !(words?.words.isEmpty ?? true)
-        var breakdown = read(sceneText)
+        var shots = read(sceneText)
         var made: [(name: String, range: NSRange)] = []
         var refused: [(name: String, why: String)] = []
         // Last first, so each paragraph's own shot is cut before the shot above it would cut a tail there.
         for shot in pending.sorted(by: { $0.range.location > $1.range.location }) {
-            let place = ScriptPlace(places: places, words: words, breakdown: breakdown)
+            let place = ScriptPlace(places: places, words: words, shots: shots)
             switch edit(shot, script: script, place: place, lane: lane, hasWords: hasWords, in: file) {
             case .failure(let refusal):
                 refused.append((shot.name, refusal.message))
@@ -116,7 +116,7 @@ public enum ScriptShotComments {
                     var staged = file
                     try edit.make(&staged)
                     file = staged
-                    breakdown = read(file.text)
+                    shots = read(file.text)
                     made.append((shot.name, shot.range))
                 } catch {
                     refused.append((shot.name, "\(error)"))
@@ -144,10 +144,10 @@ public enum ScriptShotComments {
     static func edit(_ pending: Pending, script: String, place: ScriptPlace, lane: NarrationLane?, hasWords: Bool,
                      in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard let kind = pending.shotKind else {
-            let kinds = Breakdown.Kind.allCases.map { "`\($0.rawValue)`" }.joined(separator: ", ")
+            let kinds = Shots.Kind.allCases.map { "`\($0.rawValue)`" }.joined(separator: ", ")
             return .failure(Placing.Refusal(message: "`\(pending.kind ?? "")` is no kind of shot: a shot is \(kinds)"))
         }
-        if let refusal = BreakdownEditing.refusal(ofName: pending.name, in: file) { return .failure(refusal) }
+        if let refusal = ShotsEditing.refusal(ofName: pending.name, in: file) { return .failure(refusal) }
         guard let stretch = stretch(of: pending, script: script, places: place.places) else {
             return .failure(Placing.Refusal(message: "No spoken word follows the comment for the shot to start on"))
         }
@@ -162,13 +162,13 @@ public enum ScriptShotComments {
             try new.edit.make(&file)
             var name = new.name
             if name != pending.name {
-                guard case .success(let renamed) = BreakdownEditing.rename(name, to: pending.name, in: file) else {
+                guard case .success(let renamed) = ShotsEditing.rename(name, to: pending.name, in: file) else {
                     throw LivenError("the shot could not be named `\(pending.name)`")
                 }
                 try renamed.edit.make(&file)
                 name = renamed.name
             }
-            for step in [BreakdownEditing.setKind(kind, of: name, in: file), BreakdownEditing.setNote(pending.note, of: name, in: file)] {
+            for step in [ShotsEditing.setKind(kind, of: name, in: file), ShotsEditing.setNote(pending.note, of: name, in: file)] {
                 guard case .success(let edit) = step else { continue }
                 try edit.make(&file)
             }
@@ -177,8 +177,8 @@ public enum ScriptShotComments {
 
     /// The shot that holds the first word of `stretch`.
     private static func holder(of stretch: NSRange, _ place: ScriptPlace) -> String? {
-        guard let breakdown = place.breakdown, let words = ScriptHeads.narrationWords(in: stretch, place: place) else { return nil }
-        return ScriptHeads.shot(holding: words.lowerBound, in: breakdown)?.name
+        guard let shots = place.shots, let words = ScriptHeads.narrationWords(in: stretch, place: place) else { return nil }
+        return ScriptHeads.shot(holding: words.lowerBound, in: shots)?.name
     }
 
     // MARK: typing and checking
@@ -186,12 +186,12 @@ public enum ScriptShotComments {
     /// Each pending shot that could not be made as written, on its comment's line, with why: a kind that is no kind,
     /// or a name a shot cannot take in `file`.
     public static func problems(in script: String, file: SceneFile) -> [(range: NSRange, text: String)] {
-        pending(in: script, shots: Set(BreakdownEditing.names(in: file))).compactMap { shot in
+        pending(in: script, shots: Set(ShotsEditing.names(in: file))).compactMap { shot in
             let why: String
             if shot.shotKind == nil {
-                let kinds = Breakdown.Kind.allCases.map { "`\($0.rawValue)`" }.joined(separator: ", ")
+                let kinds = Shots.Kind.allCases.map { "`\($0.rawValue)`" }.joined(separator: ", ")
                 why = "`\(shot.kind ?? "")` is no kind of shot: a shot is \(kinds)"
-            } else if let refusal = BreakdownEditing.refusal(ofName: shot.name, in: file) {
+            } else if let refusal = ShotsEditing.refusal(ofName: shot.name, in: file) {
                 why = refusal.message
             } else {
                 return nil
@@ -227,11 +227,11 @@ public enum ScriptShotComments {
         return (line, frame, NSRange(location: line + 10, length: 4))
     }
 
-    /// The shots a script's comments ask for, as the breakdown's prompt carries them: fixed, each written as it says.
+    /// The shots a script's comments ask for, as the shots' prompt carries them: fixed, each written as it says.
     public static func fixedList(_ pending: [Pending]) -> String {
         "The script asks for these shots in its comments. Write each as it says, its name, kind and note as given, cued on the first words spoken after its comment, and propose the rest around them:\n\n"
             + pending.map { shot in
-                "- `\(shot.name)` (\(shot.kind ?? Breakdown.Kind.scene.rawValue))" + (shot.note.isEmpty ? "" : ": " + shot.note)
+                "- `\(shot.name)` (\(shot.kind ?? Shots.Kind.graphic.rawValue))" + (shot.note.isEmpty ? "" : ": " + shot.note)
             }.joined(separator: "\n")
     }
 

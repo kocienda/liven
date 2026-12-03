@@ -240,7 +240,7 @@ public enum Importing {
 
     /// The Import prompt: what is imported, or What Next?'s question; each read file's reading with the marks its
     /// choices may carry; where the movie stands; the script and the cast its comments fix; the line; the rules of
-    /// the treatment, the breakdown and the cast; the rule of proposing with `tool`; and what was typed with it.
+    /// the treatment, the shots and the cast; the rule of proposing with `tool`; and what was typed with it.
     public static func prompt(files: [Read], landed: Landed? = nil, development: Development, script: String? = nil,
                               annotations: CastForScript.Annotations = CastForScript.Annotations(), typed: String = "",
                               scene: URL, tool: String) -> String {
@@ -280,7 +280,7 @@ public enum Importing {
                 parts.append(Treatment.rules(scene: scene, spoken: !file.heard.words.isEmpty, rate: file.heard.rate.map { Int($0.rounded()) }))
             }
         }
-        parts.append(Rungs.breakdown)
+        parts.append(Rungs.shots)
         parts.append(Rungs.cast)
         parts.append(Rungs.proposing(tool))
         let said = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -292,19 +292,19 @@ public enum Importing {
 /// The line a movie is made along, rung by rung, and the rules each rung shares with the command that runs it alone.
 public enum Rungs {
     /// The rungs in order, and the rule that one is skipped where the movie has what it makes.
-    public static let line = "A movie is made along a line of rungs, in this order: a reference, read for its story; a treatment, the reference's story told shot by shot; a script, the words spoken; a breakdown, the script cut into shots; the cast, each thing the script and the shots name, made as a member; and the movie, drawn shot by shot. Each rung makes what the next is made from, and a rung is skipped where the movie already has what it makes. The treatment's, the breakdown's and the cast's rules follow; the movie's are how a movie is written."
+    public static let line = "A movie is made along a line of rungs, in this order: a reference, read for its story; a treatment, the reference's story told shot by shot; a script, the words spoken; the shots, the script cut into them; the cast, each thing the script and the shots name, made as a member; and the movie, drawn shot by shot. Each rung makes what the next is made from, and a rung is skipped where the movie already has what it makes. The treatment's, the shots' and the cast's rules follow; the movie's are how a movie is written."
 
-    /// The shots a breakdown is written as, which Make Breakdown for Script… asks for too.
-    public static let shots = "one `[shot.<name>]` a shot in the script's order, each with its `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on."
+    /// The shots a movie with shots is written as, which Make Shots for Script… asks for too.
+    public static let shotTables = "one `[shot.<name>]` a shot in the script's order, each with its `kind`, a `note` saying what it shows and, after the first, a `cue` quoting the words it starts on."
     /// The shot kinds of a video shot to camera.
-    public static let toCamera = "The video is shot to camera: a shot is `camera`, `full`, `split`, `overlay`, `pip` or `footage`."
+    public static let toCamera = "The video is shot to camera: a shot is `camera`, `graphic`, `split`, `overlay`, `pip` or `footage`."
     /// The shot kinds of a voice-over.
-    public static let voiceOver = "The video is a voice-over: there is no camera, so every shot is `full` or `footage`."
-    /// A breakdown's stop: nothing is drawn while the shots are proposed.
+    public static let voiceOver = "The video is a voice-over: there is no camera, so every shot is `graphic` or `footage`."
+    /// A movie's stop: nothing is drawn while the shots are proposed.
     public static let drawNothing = "Draw nothing: write no `[[shot.<name>.shape]]` and no `[shot.<name>.group.<g>]`."
 
-    /// The breakdown's rules, as the Import prompt carries them.
-    public static let breakdown = "The breakdown: write `[breakdown]` with its `shoot` and \(shots) \(toCamera) \(voiceOver) \(drawNothing) Check the file, then answer with one line a shot, its name, its kind and its note, and stop."
+    /// The shots' rules, as the Import prompt carries them.
+    public static let shots = "The shots: write `[shots]` with its `shoot` and \(shotTables) \(toCamera) \(voiceOver) \(drawNothing) Check the file, then answer with one line a shot, its name, its kind and its note, and stop."
 
     /// The list Make Cast for Script… asks for, from a script.
     public static let castList = "Read it and list the things it names that a movie of it would show: the objects, the people and the animals, one line each, named as a member of the cast is named (lowercase words joined by hyphens). Mark each as already in the cast or missing. The cast as it stands is listed with this message in its three parts, Internal Cast, External Cast and Built-In Cast; a thing one of them has by name or plainly as another name is in the cast, say which part, and anything else is missing. Draw nothing yet, and change nothing: answer with the list and stop."
@@ -318,8 +318,8 @@ public enum Rungs {
     public static let chain = "When this is done and stopped on, end by proposing what comes next for the movie as it then stands: two to four choices with the tool for proposing them, and write nothing after it."
 
     /// How the Import prompt's answer is given: choices with `tool`, nothing written before one is chosen, and the
-    /// shoot asked for where a breakdown is chosen and the file does not say it.
+    /// shoot asked for where a movie with shots is chosen and the file does not say it.
     public static func proposing(_ tool: String) -> String {
-        "Answer by proposing what to do next with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and one short sentence, fifteen words at most, saying what choosing it would write, in plain words that name no key or table of the file. Write nothing and change nothing before I choose. Where `breakdown.shoot` is not written and a breakdown is among the choices, offer it as two choices, the video shot to camera and as a voice-over, so the choice says how it is shot."
+        "Answer by proposing what to do next with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and one short sentence, fifteen words at most, saying what choosing it would write, in plain words that name no key or table of the file. Write nothing and change nothing before I choose. Where `shots.shoot` is not written and a movie with shots is among the choices, offer it as two choices, the video shot to camera and as a voice-over, so the choice says how it is shot."
     }
 }

@@ -1,6 +1,6 @@
-// The Storyboard: a breakdown's shots as an even grid of boards, one a shot in reading order, in the Stage's place
+// The Storyboard: a movie's shots as an even grid of boards, one a shot in reading order, in the Stage's place
 // between the Editor Header and the Score. It is the third editor beside the Stage and the Script, offered only for a
-// scene that is a breakdown (`StateChoice.storyboarded`). It is built as the Cast's grid is: every board the same
+// scene that is a movie with shots (`StateChoice.storyboarded`). It is built as the Cast's grid is: every board the same
 // size, filling the pane's width (`StoryboardGrid`), with a size slider at the pane's foot whose setting is kept.
 // Each board draws its head (number, kind, name and stage), its picture, its length bar and its caption, all read from
 // the engine's `Storyboard` (`StoryboardListing`). The pictures are the window's own drawing, cards on, at each
@@ -63,7 +63,7 @@ final class StoryboardPane: NSView {
     var onMove: (String, Int) -> Void = { _, _ in }
     var onSpace: () -> Void = {}
     /// A board's pin set by a press or a drag on its bar, as the `board` key it writes; a board's pin taken out.
-    var onPin: (String, Breakdown.Board) -> Void = { _, _ in }
+    var onPin: (String, Shots.Board) -> Void = { _, _ in }
     var onUnpin: (String) -> Void = { _ in }
     /// A frame of the drawing the window holds already, which a scrub shows before drawing its own.
     var cached: (Int) -> CGImage? = { _ in nil }
@@ -208,8 +208,8 @@ final class StoryboardPane: NSView {
     private func list() {
         guard listed != version else { return }
         listed = version
-        if let drawing, let storyboard = drawing.storyboard, let breakdown = drawing.breakdown {
-            boards = StoryboardListing.boards(of: storyboard, breakdown: breakdown)
+        if let drawing, let storyboard = drawing.storyboard, let shots = drawing.shots {
+            boards = StoryboardListing.boards(of: storyboard, shots: shots)
             sections = StoryboardListing.sections(of: storyboard)
             frameSize = CGSize(width: drawing.env.width, height: drawing.env.height)
         } else {
@@ -713,7 +713,7 @@ final class BoardView: NSView {
     /// The pointer across its picture, from 0 at the left to 1 at the right, or off it.
     var onScrub: (BoardView, Double?) -> Void = { _, _ in }
     /// Its pin set where a press or a drag on its bar left it; its pin taken out; its pin chosen or let go.
-    var onPin: (String, Breakdown.Board) -> Void = { _, _ in }
+    var onPin: (String, Shots.Board) -> Void = { _, _ in }
     var onUnpin: (String) -> Void = { _ in }
     var onChoosePin: (String?) -> Void = { _ in }
 
@@ -752,7 +752,7 @@ final class BoardView: NSView {
     var onSetBoard: (String, Double) -> Void = { _, _ in }
     var fps: Double = 30
     /// The flag as a drag has it, written when the drag ends; whether the drag has moved it.
-    private var draggedPin: Breakdown.Board?
+    private var draggedPin: Shots.Board?
     private var draggedPinMoved = false
 
     func show(playhead time: Double, current now: Bool) {
@@ -886,7 +886,7 @@ final class BoardView: NSView {
     }
 
     /// The flag as the board shows it, written back as the key it would be: a marker's name where it stands on one.
-    private var pinGiven: Breakdown.Board? {
+    private var pinGiven: Shots.Board? {
         guard let board, let own = board.model.ownTime, board.model.pin == .pinned else { return nil }
         if let marker = board.model.markers.first(where: { abs($0.time - own) < 1e-6 }) { return .marker(marker.name) }
         return nil
@@ -1159,7 +1159,7 @@ final class BoardView: NSView {
         let stage = NSAttributedString(string: board.stage.rawValue, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
         let stageWidth = stage.size().width
         stage.draw(at: NSPoint(x: bounds.width - side - stageWidth, y: 4))
-        // The board the playhead is in carries a dot before its head, as the Breakdown tab's row does.
+        // The board the playhead is in carries a dot before its head, as the Shots tab's row does.
         let lead: CGFloat = current ? 12 : 0
         if current {
             NSColor.controlAccentColor.setFill()

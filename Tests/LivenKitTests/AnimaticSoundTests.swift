@@ -19,7 +19,7 @@ final class AnimaticSoundTests: XCTestCase {
 
     var fixtures: URL { package.appendingPathComponent("Tests/UnderlingTests/Fixtures") }
 
-    /// A breakdown over the fixture take, its words heard from it: a title that adds a second before the first word,
+    /// A movie with shots over the fixture take, its words heard from it: a title that adds a second before the first word,
     /// the speaker, a half-second insert in the middle of the take, and the speaker again.
     func talk(words: Bool = true, take: Bool = true) throws -> URL {
         let fm = FileManager.default
@@ -34,7 +34,7 @@ final class AnimaticSoundTests: XCTestCase {
         audio = "take.wav"
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
           [[shot.title.shape]]
@@ -47,7 +47,7 @@ final class AnimaticSoundTests: XCTestCase {
         cue = "This is some"
 
         [shot.insert]
-        kind = "full"
+        kind = "graphic"
         length = 0.5
 
           [[shot.insert.shape]]
@@ -66,8 +66,8 @@ final class AnimaticSoundTests: XCTestCase {
         let a = try Animatic(scene: try talk())
         XCTAssertNil(a.silence)
         let sound = try XCTUnwrap(a.sound)
-        let breakdown = try XCTUnwrap(a.drawing.breakdown)
-        XCTAssertEqual(breakdown.gaps.count, 2)
+        let shots = try XCTUnwrap(a.drawing.shots)
+        XCTAssertEqual(shots.gaps.count, 2)
         let timebase = MovieTimebase(fps: 10)
         var heard = 0, slates = 0
         for n in 0..<a.frames {
@@ -79,7 +79,7 @@ final class AnimaticSoundTests: XCTestCase {
                     slates += 1
                 case .shot(_, let f):
                     let video = timebase.seconds(ofFrame: f) + share / 10
-                    let expected = breakdown.takeTime(video: video)
+                    let expected = shots.takeTime(video: video)
                     let got = sound.takeTime(animatic: t)
                     XCTAssertEqual(got == nil, expected == nil, "frame \(n) at \(t)")
                     if let got, let expected {
@@ -145,7 +145,7 @@ final class AnimaticSoundTests: XCTestCase {
     }
 
     func testSilentWithAReason() throws {
-        let estimated = try Animatic(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let estimated = try Animatic(scene: package.appendingPathComponent("Examples/shots.liven"))
         XCTAssertNil(estimated.sound)
         XCTAssertEqual(estimated.silence, "the movie's `[narration]` names no take")
         // A take whose words have not been made: shots that add their own time, since a `cue` needs the words.

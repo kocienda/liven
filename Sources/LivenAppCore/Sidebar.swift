@@ -1,21 +1,21 @@
 // The sidebar down a document window's left, the full height: the assistant, which is the transcript, the status bar
-// and the prompt entry, the Cast, its second tab, and the Breakdown, its third, a scene's shots in order. Whether it
+// and the prompt entry, the Cast, its second tab, and the Shots tab, its third, a scene's shots in order. Whether it
 // shows is kept for every window and the next launch, and so are the assistant's text sizes and the face the prompt
 // is typed in, which Settings ▸ Message sets. Its tab, titled Message for the assistant, and how wide it was dragged
 // are its own window's alone, the tab chosen last kept for the next new window.
 import Underling
 import Foundation
 
-/// The sidebar's tabs, in the order its segmented control shows them. The Breakdown is last, so the tab a user's
+/// The sidebar's tabs, in the order its segmented control shows them. The Shots tab is last, so the tab a user's
 /// settings kept as a number is the tab it was.
 public enum SidebarTab: Int, CaseIterable {
-    case assistant, cast, breakdown
+    case assistant, cast, shots
 
     public var title: String {
         switch self {
         case .assistant: return "Message"
         case .cast: return "Cast"
-        case .breakdown: return "Breakdown"
+        case .shots: return "Shots"
         }
     }
 
@@ -24,11 +24,11 @@ public enum SidebarTab: Int, CaseIterable {
         switch self {
         case .assistant: return "k"
         case .cast: return "l"
-        case .breakdown: return "b"
+        case .shots: return "b"
         }
     }
 
-    /// The tabs a window shows: a cast member's has no Breakdown, since a cast member has no shots.
+    /// The tabs a window shows: a cast member's has no Shots, since a cast member has no shots.
     public static func shown(castMember: Bool) -> [SidebarTab] {
         castMember ? [.assistant, .cast] : allCases
     }

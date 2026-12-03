@@ -3,7 +3,7 @@ import XCTest
 @testable import LivenAppCore
 
 /// Export Shots…: the choices it offers and keeps, the one question it asks, the report's words, the refusals, and
-/// `liven export-shots` run over the example breakdown, its folder listed and read.
+/// `liven export-shots` run over the example shots, its folder listed and read.
 final class ExportShotsTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
@@ -30,7 +30,7 @@ final class ExportShotsTests: XCTestCase {
         fps = 10
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
 
           [[shot.title.shape]]
@@ -54,7 +54,7 @@ final class ExportShotsTests: XCTestCase {
           size = [40, 40]
 
         [shot.later]
-        kind = "full"
+        kind = "graphic"
         note = "The logo, to be drawn"
         length = 1
         """.write(to: url, atomically: true, encoding: .utf8)
@@ -121,7 +121,7 @@ final class ExportShotsTests: XCTestCase {
         let plain = scratch.appendingPathComponent("plain.liven")
         try "size = [200, 200]\n".write(to: plain, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try export(plain)) {
-            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+            XCTAssertEqual("\($0)", "the movie has no shots: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         // Nothing was written by any of them.
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("out").path))
@@ -136,10 +136,10 @@ final class ExportShotsTests: XCTestCase {
     func testTheCommandOverTheExample() throws {
         let tool = Bundle(for: ExportShotsTests.self).bundleURL.deletingLastPathComponent().appendingPathComponent("liven")
         try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: tool.path), "no liven command is built beside the tests")
-        let out = scratch.appendingPathComponent("breakdown shots")
+        let out = scratch.appendingPathComponent("shots shots")
         let process = Process()
         process.executableURL = tool
-        process.arguments = ["export-shots", package.appendingPathComponent("Examples/breakdown.liven").path, "--out", out.path]
+        process.arguments = ["export-shots", package.appendingPathComponent("Examples/shots.liven").path, "--out", out.path]
         let said = Pipe()
         process.standardOutput = said
         process.standardError = Pipe()
@@ -162,11 +162,11 @@ final class ExportShotsTests: XCTestCase {
         let list = try JSONDecoder().decode(ShotList.self, from: Data(contentsOf: out.appendingPathComponent("shots.json")))
         XCTAssertEqual(list.rows.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
         XCTAssertEqual(list.rows.compactMap(\.movie), ["01-open.mov", "03-numbers.mov", "04-quiet.mov", "06-close.mov"])
-        XCTAssertTrue(try String(contentsOf: out.appendingPathComponent("shots.md"), encoding: .utf8).hasPrefix("# Shot list: breakdown\n"))
-        // Refused: a scene that is not a breakdown, and --codec with no movies.
+        XCTAssertTrue(try String(contentsOf: out.appendingPathComponent("shots.md"), encoding: .utf8).hasPrefix("# Shot list: shots\n"))
+        // Refused: a scene that has no shots, and --codec with no movies.
         for (arguments, said) in [
-            (["export-shots", package.appendingPathComponent("Examples/hello.toml").path, "--out", scratch.appendingPathComponent("no").path], "is not a breakdown"),
-            (["export-shots", package.appendingPathComponent("Examples/breakdown.liven").path, "--out", out.path, "--no-movies", "--codec", "hevc"], "--codec is for the shots' videos"),
+            (["export-shots", package.appendingPathComponent("Examples/hello.toml").path, "--out", scratch.appendingPathComponent("no").path], "has no shots"),
+            (["export-shots", package.appendingPathComponent("Examples/shots.liven").path, "--out", out.path, "--no-movies", "--codec", "hevc"], "--codec is for the shots' videos"),
         ] {
             let refused = Process()
             refused.executableURL = tool

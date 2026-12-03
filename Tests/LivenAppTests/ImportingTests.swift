@@ -168,7 +168,7 @@ final class ImportingTests: XCTestCase {
         XCTAssertTrue(told.hasPrefix("What next for this movie?\n\n"), told)
         XCTAssertTrue(told.contains("Where the movie stands:\n\n" + Development().lines.map { "- " + $0 }.joined(separator: "\n")))
         XCTAssertTrue(told.contains(Rungs.line))
-        XCTAssertTrue(told.contains(Rungs.breakdown))
+        XCTAssertTrue(told.contains(Rungs.shots))
         XCTAssertTrue(told.contains(Rungs.cast))
         XCTAssertTrue(told.contains(Rungs.proposing(Proposal.tool)))
         XCTAssertTrue(told.contains("`propose_choices`"))
@@ -218,7 +218,7 @@ final class ImportingTests: XCTestCase {
     /// A movie under way gets the same prompt as a blank one but for the lines that say where it stands.
     func testAMovieUnderWayGetsTheSamePromptButForWhereItStands() {
         let blank = Development()
-        let underWay = Development(shoot: "camera", shots: [.init(name: "open", kind: "full", stage: .drawn)], sprites: 3)
+        let underWay = Development(shoot: "camera", shots: [.init(name: "open", kind: "graphic", stage: .drawn)], sprites: 3)
         let a = prompt(development: blank), b = prompt(development: underWay)
         XCTAssertNotEqual(a, b)
         XCTAssertEqual(a.replacingOccurrences(of: blank.lines.joined(separator: "\n- "), with: "LINES"),

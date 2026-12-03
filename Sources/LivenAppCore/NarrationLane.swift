@@ -4,7 +4,7 @@
 // cue of that word,
 // quoting as few words as say it once (`cue`, with `on` for a word inside the quote, or `nth` where no short quote is
 // said once); a cued beat dropped on no word stays as it was, since its time is its word's. The words stand at the
-// video's times, which in a breakdown whose shots add time are later than the take's (`TakeMap`), and each shot that
+// video's times, which in a movie with shots whose shots add time are later than the take's (`TakeMap`), and each shot that
 // starts on a cue is tied to its word as a cued beat is.
 import Foundation
 import LivenKit

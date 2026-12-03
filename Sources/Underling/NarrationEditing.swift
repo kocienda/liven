@@ -1,7 +1,9 @@
 // A narration's words corrected one change at a time, as Phraso corrects them: a word's text set, a heard word
 // confirmed, a word taken out, or a word put in between two, which takes the pause between its neighbors or, where they
 // abut, the second half of the word before, so no other word moves. Setting a word's text confirms it, since a person
-// has now read it; a word left with no text is taken out. Each change is one step for whoever keeps the file.
+// has now read it; a word left with no text is taken out. A run of words may be marked as rewritten after the take, or
+// its mark cleared because the take says them after all, their times kept either way. Each change is one step for
+// whoever keeps the file.
 import Foundation
 
 /// One change to a narration's words, by each word's place in them.
@@ -14,6 +16,11 @@ public enum NarrationEdit: Equatable, Sendable {
     case remove(Int)
     /// A word put in before the word at this place, or after the last where it is the count, with its text.
     case insert(Int, String)
+    /// The words at these places marked `estimated`: rewritten after the take, which wants recording again. Their
+    /// times are kept, since they are the best there are.
+    case rewritten(ClosedRange<Int>)
+    /// The `estimated` mark cleared on the words at these places: the take says them. Their times are kept.
+    case taken(ClosedRange<Int>)
 
     /// What the change is called on the Edit menu.
     public var name: String {
@@ -22,6 +29,8 @@ public enum NarrationEdit: Equatable, Sendable {
         case .confirm: "Confirm Word"
         case .remove: "Delete Word"
         case .insert: "Insert Word"
+        case .rewritten: "Mark as Rewritten"
+        case .taken: "The Take Says This"
         }
     }
 
@@ -54,6 +63,12 @@ extension Narration {
             let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
             guard (0...words.count).contains(i), !text.isEmpty else { return nil }
             out.insertWord(text, at: i)
+        case .rewritten(let places), .taken(let places):
+            let mark: Bool
+            if case .rewritten = edit { mark = true } else { mark = false }
+            guard words.indices.contains(places.lowerBound), words.indices.contains(places.upperBound),
+                  places.contains(where: { words[$0].estimated != mark }) else { return nil }
+            for i in places { out.words[i].estimated = mark }
         }
         return out
     }

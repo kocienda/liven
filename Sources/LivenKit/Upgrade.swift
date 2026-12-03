@@ -31,7 +31,8 @@ public enum Upgrade {
         let tables: [Pattern]
     }
 
-    /// Every rename, for every kind of file: a scene, a cast member, a template and a referred file alike.
+    /// Every rename, for every kind of file: a scene, a cast member, a template and a referred file alike. The table
+    /// of a movie's shots was `[breakdown]` and is `[shots]`, written as a header or as dotted keys.
     static let renames: [Rename] = [
         Rename(old: "prop", new: "cast-member", tables: [
             [.key("shape"), .anyIndex],
@@ -39,6 +40,7 @@ public enum Upgrade {
             [.key("template"), .anyKey],
             [.key("form"), .anyKey, .key("shape"), .anyIndex],
         ]),
+        Rename(old: "breakdown", new: "shots", tables: [[]]),
     ]
 
     /// One word a key once took and the word it takes today, in the tables the row names.
@@ -52,10 +54,12 @@ public enum Upgrade {
         func written(_ word: String) -> String { "\(key) = \"\(word)\"" }
     }
 
-    /// Every value renamed: the whole-frame shot was a `scene` and is `full`, and the default choreography was
-    /// `scene` and is `movie`, the word a scene's file now goes by.
+    /// Every value renamed: the whole-frame shot was a `scene`, then `full`, and is `graphic`, each old word going to
+    /// today's in one step; and the default choreography was `scene` and is `movie`, the word a scene's file now goes
+    /// by.
     static let values: [ValueRename] = [
-        ValueRename(key: "kind", old: "scene", new: "full", tables: [[.key("shot"), .anyKey]]),
+        ValueRename(key: "kind", old: "scene", new: "graphic", tables: [[.key("shot"), .anyKey]]),
+        ValueRename(key: "kind", old: "full", new: "graphic", tables: [[.key("shot"), .anyKey]]),
         ValueRename(key: "choreography", old: "scene", new: "movie", tables: [[]]),
     ]
 
@@ -116,7 +120,8 @@ public enum Upgrade {
                 try walk(values, pattern[...], at: []) { table, address in
                     guard table[rename.old] != nil else { return }
                     if table[rename.new] != nil {
-                        throw LivenError("`\(SceneFile.Address(address))` writes both `\(rename.old)`, the old name, and `\(rename.new)`; keep `\(rename.new)`")
+                        let place = address.isEmpty ? "the file" : "`\(SceneFile.Address(address))`"
+                        throw LivenError("\(place) writes both `\(rename.old)`, the old name, and `\(rename.new)`; keep `\(rename.new)`")
                     }
                     found.append(Found(table: address, change: .key(rename)))
                 }

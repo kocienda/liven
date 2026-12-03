@@ -38,12 +38,13 @@
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
 		B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */; };
 		B1000001000000000000A040 /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F040 /* LibraryPanel.swift */; };
-		B1000001000000000000A064 /* BreakdownPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F064 /* BreakdownPanel.swift */; };
+		B1000001000000000000A064 /* ShotsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F064 /* ShotsPanel.swift */; };
 		B1000001000000000000A065 /* ScriptPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F065 /* ScriptPane.swift */; };
 		B1000001000000000000A066 /* ScriptHeadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F066 /* ScriptHeadView.swift */; };
 		B1000001000000000000A067 /* StoryboardPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F067 /* StoryboardPane.swift */; };
 		B1000001000000000000A068 /* MarkersPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F068 /* MarkersPane.swift */; };
 		B1000001000000000000A069 /* PendingShotHeadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F069 /* PendingShotHeadView.swift */; };
+		B1000001000000000000A06A /* ScriptSceneBandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F06A /* ScriptSceneBandView.swift */; };
 		B1000001000000000000A041 /* LibraryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F041 /* LibraryActions.swift */; };
 		B1000001000000000000A042 /* CastMemberPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F042 /* CastMemberPanes.swift */; };
 		B1000001000000000000A043 /* ExportFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F043 /* ExportFolder.swift */; };
@@ -90,12 +91,13 @@
 		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "THIRD-PARTY-NOTICES.md"; path = "THIRD-PARTY-NOTICES.md"; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F040 /* LibraryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPanel.swift; sourceTree = "<group>"; };
-		B1000001000000000000F064 /* BreakdownPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakdownPanel.swift; sourceTree = "<group>"; };
+		B1000001000000000000F064 /* ShotsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotsPanel.swift; sourceTree = "<group>"; };
 		B1000001000000000000F065 /* ScriptPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F066 /* ScriptHeadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptHeadView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F067 /* StoryboardPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryboardPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F068 /* MarkersPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkersPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F069 /* PendingShotHeadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingShotHeadView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F06A /* ScriptSceneBandView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptSceneBandView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F041 /* LibraryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryActions.swift; sourceTree = "<group>"; };
 		B1000001000000000000F042 /* CastMemberPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastMemberPanes.swift; sourceTree = "<group>"; };
 		B1000001000000000000F043 /* ExportFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFolder.swift; sourceTree = "<group>"; };
@@ -162,12 +164,13 @@
 				B1000001000000000000F00B /* PaneViews.swift */,
 				B1000001000000000000F00C /* InspectorView.swift */,
 				B1000001000000000000F040 /* LibraryPanel.swift */,
-				B1000001000000000000F064 /* BreakdownPanel.swift */,
+				B1000001000000000000F064 /* ShotsPanel.swift */,
 				B1000001000000000000F065 /* ScriptPane.swift */,
 				B1000001000000000000F066 /* ScriptHeadView.swift */,
 				B1000001000000000000F067 /* StoryboardPane.swift */,
 				B1000001000000000000F068 /* MarkersPane.swift */,
 				B1000001000000000000F069 /* PendingShotHeadView.swift */,
+				B1000001000000000000F06A /* ScriptSceneBandView.swift */,
 				B1000001000000000000F041 /* LibraryActions.swift */,
 				B1000001000000000000F042 /* CastMemberPanes.swift */,
 				B1000001000000000000F043 /* ExportFolder.swift */,
@@ -312,12 +315,13 @@
 				B1000001000000000000A00B /* PaneViews.swift in Sources */,
 				B1000001000000000000A00C /* InspectorView.swift in Sources */,
 				B1000001000000000000A040 /* LibraryPanel.swift in Sources */,
-				B1000001000000000000A064 /* BreakdownPanel.swift in Sources */,
+				B1000001000000000000A064 /* ShotsPanel.swift in Sources */,
 				B1000001000000000000A065 /* ScriptPane.swift in Sources */,
 				B1000001000000000000A066 /* ScriptHeadView.swift in Sources */,
 				B1000001000000000000A067 /* StoryboardPane.swift in Sources */,
 				B1000001000000000000A068 /* MarkersPane.swift in Sources */,
 				B1000001000000000000A069 /* PendingShotHeadView.swift in Sources */,
+				B1000001000000000000A06A /* ScriptSceneBandView.swift in Sources */,
 				B1000001000000000000A041 /* LibraryActions.swift in Sources */,
 				B1000001000000000000A042 /* CastMemberPanes.swift in Sources */,
 				B1000001000000000000A043 /* ExportFolder.swift in Sources */,

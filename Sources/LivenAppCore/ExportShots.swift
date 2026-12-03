@@ -1,4 +1,4 @@
-// Export Shots…: a breakdown written out for an editor, the shots' movies, the shot list and the animatic, by the
+// Export Shots…: a movie with shots written out for an editor, the shots' movies, the shot list and the animatic, by the
 // engine's `ShotsExport`, which `liven export-shots` calls too. What is here is how the app makes one (the scene as
 // edited, drawn with the styles and library every window looks up and the bindings beside it), the choices it offers
 // and keeps, the one question it asks before replacing files, and the report it ends on, the engine's own words.
@@ -12,7 +12,7 @@ public enum ExportShots {
     /// The folder the panel offers to write into: `<scene> shots`.
     public static func folderName(scene: String) -> String { "\(scene) shots" }
 
-    /// How the app loads the breakdown and its slates: as it draws the scene, leniently, with the styles, library and
+    /// How the app loads the shots and its slates: as it draws the scene, leniently, with the styles, library and
     /// bindings `options` names. A slate is the engine's own small scene and takes no bindings. A shot whose cue lands
     /// on no word is refused with why, as `liven export-shots` refuses it: a lenient load carries such a shot so the
     /// scene still draws, and no export is made of it.

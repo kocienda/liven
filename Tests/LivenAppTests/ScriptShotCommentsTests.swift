@@ -10,10 +10,10 @@ final class ScriptShotCommentsTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     private var folder: URL!
     private var scene: URL!
-    private var scriptFile: URL { folder.appendingPathComponent("breakdown.txt") }
+    private var scriptFile: URL { folder.appendingPathComponent("shots.txt") }
 
     /// The example's words in three paragraphs, with a comment naming a shot it has, one asking for a split and one for
-    /// a full shot.
+    /// a graphic.
     private let script = """
     Every video starts with a script. You read it to camera, and in it are the moments a picture says more than you can.
 
@@ -30,8 +30,8 @@ final class ScriptShotCommentsTests: XCTestCase {
     override func setUpWithError() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("shot-comments-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        scene = folder.appendingPathComponent("breakdown.liven")
-        for name in ["breakdown.liven", "breakdown.txt", "breakdown.words.json"] {
+        scene = folder.appendingPathComponent("shots.liven")
+        for name in ["shots.liven", "shots.txt", "shots.words.json"] {
             try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/\(name)"), to: folder.appendingPathComponent(name))
         }
         try script.write(to: scriptFile, atomically: true, encoding: .utf8)
@@ -41,10 +41,10 @@ final class ScriptShotCommentsTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func read(_ text: String) -> Breakdown? { try? loadDrawing(text: text, at: scene, lenient: true).breakdown }
+    private func read(_ text: String) -> Shots? { try? loadDrawing(text: text, at: scene, lenient: true).shots }
 
     private func pending() throws -> [ScriptShotComments.Pending] {
-        ScriptShotComments.pending(in: script, shots: Set(BreakdownEditing.names(in: try SceneFile(contentsOf: scene))))
+        ScriptShotComments.pending(in: script, shots: Set(ShotsEditing.names(in: try SceneFile(contentsOf: scene))))
     }
 
     private func make(_ pending: [ScriptShotComments.Pending], name: String = ScriptShotComments.makeTitle)
@@ -74,7 +74,7 @@ final class ScriptShotCommentsTests: XCTestCase {
         XCTAssertEqual(pending[0].note, "the three numbers, one by one")
         XCTAssertEqual(pending[0].line, 4)
         XCTAssertEqual((script as NSString).substring(with: pending[0].range).prefix(14), "<!-- shot spli")
-        XCTAssertEqual(pending[1].shotKind, .scene)
+        XCTAssertEqual(pending[1].shotKind, .graphic)
         XCTAssertNil(ScriptShotComments.Pending(name: "x", kind: "wide", note: "", line: 1, range: NSRange()).shotKind)
     }
 
@@ -92,20 +92,20 @@ final class ScriptShotCommentsTests: XCTestCase {
         XCTAssertEqual(Narration.spoken(script: after).words, Narration.spoken(script: script).words)
 
         try made.change.apply()
-        let breakdown = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
-        let shot = try XCTUnwrap(breakdown.shots.first { $0.name == "figures" })
+        let shots = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
+        let shot = try XCTUnwrap(shots.shots.first { $0.name == "figures" })
         XCTAssertEqual(shot.kind, .split)
         let file = try SceneFile(contentsOf: scene)
-        XCTAssertEqual(file.value(at: BreakdownEditing.address("figures") + "note") as? String, "the three numbers, one by one")
+        XCTAssertEqual(file.value(at: ShotsEditing.address("figures") + "note") as? String, "the three numbers, one by one")
         // Cued on "Here,", the first word after the comment; `numbers` inside it stays, and a tail cut at "Then", the next
         // paragraph's first word, takes the divided shot's kind.
         let places = Narration.scriptPlaces(script: after)
         let here = try XCTUnwrap(places.words.firstIndex { $0.text == "Here," })
         let then = try XCTUnwrap(places.words.firstIndex { $0.text == "Then" })
         XCTAssertEqual(shot.words?.lowerBound, here)
-        let order = breakdown.shots.map(\.name)
+        let order = shots.shots.map(\.name)
         XCTAssertEqual(Array(order[order.firstIndex(of: "figures")!...].prefix(2)), ["figures", "numbers"])
-        let tail = try XCTUnwrap(breakdown.shots.first { $0.words?.lowerBound == then })
+        let tail = try XCTUnwrap(shots.shots.first { $0.words?.lowerBound == then })
         XCTAssertEqual(tail.kind, .split)
     }
 
@@ -127,9 +127,9 @@ final class ScriptShotCommentsTests: XCTestCase {
         let after = try XCTUnwrap(made.change.script.after)
         XCTAssertTrue(ScriptShotComments.pending(in: after, shots: []).map(\.name) == ["hello"])
         try made.change.apply()
-        let breakdown = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
-        let wrap = try XCTUnwrap(breakdown.shots.first { $0.name == "reflect" })
-        XCTAssertEqual(wrap.kind, .scene)
+        let shots = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
+        let wrap = try XCTUnwrap(shots.shots.first { $0.name == "reflect" })
+        XCTAssertEqual(wrap.kind, .graphic)
         XCTAssertEqual(wrap.words?.lowerBound, Narration.scriptPlaces(script: after).words.firstIndex { $0.text == "Then" })
     }
 
@@ -182,15 +182,15 @@ final class ScriptShotCommentsTests: XCTestCase {
         XCTAssertTrue(problems[1].text.contains("`cut` is a shot's end"))
     }
 
-    func testTheBreakdownPromptListsThePendingShotsAsFixed() throws {
-        let source = CastForScript.Script(text: script, source: .narration("breakdown.txt"))
-        let told = BreakdownForScript.prompt(script: source, shoot: .camera)
+    func testTheShotsPromptListsThePendingShotsAsFixed() throws {
+        let source = CastForScript.Script(text: script, source: .narration("shots.txt"))
+        let told = ShotsForScript.prompt(script: source, shoot: .camera)
         XCTAssertTrue(told.contains("The script asks for these shots in its comments."))
         XCTAssertTrue(told.contains("- `figures` (split): the three numbers, one by one"))
-        XCTAssertTrue(told.contains("- `reflect` (full)"))
+        XCTAssertTrue(told.contains("- `reflect` (graphic)"))
         // A shot the movie has is no request.
-        let breakdown = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
-        let again = BreakdownForScript.prompt(script: source, shoot: breakdown.shoot, rows: BreakdownList.rows(of: breakdown))
+        let shots = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
+        let again = ShotsForScript.prompt(script: source, shoot: shots.shoot, rows: ShotRows.rows(of: shots))
         XCTAssertTrue(again.contains("- `figures` (split)"))
         XCTAssertFalse(again.contains("- `hello`"))
     }

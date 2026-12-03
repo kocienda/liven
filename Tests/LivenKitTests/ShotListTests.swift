@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// A breakdown's shot list over `Examples/breakdown.liven`: its rows on the video's timeline and the animatic's,
+/// A movie's shot list over `Examples/shots.liven`: its rows on the video's timeline and the animatic's,
 /// timecode at the whole and the fractional rates, the estimate's line, the movies it names and the JSON read back.
 final class ShotListTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -16,9 +16,9 @@ final class ShotListTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    var example: URL { package.appendingPathComponent("Examples/breakdown.liven") }
+    var example: URL { package.appendingPathComponent("Examples/shots.liven") }
 
-    func breakdown(fps: String? = nil) throws -> Drawing {
+    func shots(fps: String? = nil) throws -> Drawing {
         guard let fps else { return try loadDrawing(scene: example) }
         let text = try String(contentsOf: example, encoding: .utf8).replacingOccurrences(of: "fps = 30\n", with: "fps = \(fps)\n")
         return try loadDrawing(text: text, at: example)
@@ -35,11 +35,11 @@ final class ShotListTests: XCTestCase {
     }
 
     func testRowsOnBothTimelines() throws {
-        let d = try breakdown()
+        let d = try shots()
         let ranges = try XCTUnwrap(d.shotFrames)
         let list = try ShotList(d, movies: .prores)
         XCTAssertEqual(list.rows.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(list.rows.map(\.kind), ["full", "camera", "split", "overlay", "camera", "full"])
+        XCTAssertEqual(list.rows.map(\.kind), ["graphic", "camera", "split", "overlay", "camera", "graphic"])
         XCTAssertEqual(list.rows.map(\.movie), ["01-open.mov", nil, "03-numbers.mov", "04-quiet.mov", nil, "06-close.mov"])
         XCTAssertEqual(list.slateFrames, 30)
         XCTAssertEqual(list.video.frame, d.frames)
@@ -66,30 +66,30 @@ final class ShotListTests: XCTestCase {
     }
 
     func testLinesSpokenInEachShot() throws {
-        let list = try ShotList(try breakdown(), movies: .prores)
-        let first = try XCTUnwrap(try breakdown().breakdown?.shots[1].firstWords)
+        let list = try ShotList(try shots(), movies: .prores)
+        let first = try XCTUnwrap(try shots().shots?.shots[1].firstWords)
         XCTAssertTrue(list.rows[1].lines.joined(separator: " ").hasPrefix(first), list.rows[1].lines.joined(separator: " / "))
         // The title and the end card add time and say nothing.
         XCTAssertEqual(list.rows[0].lines, [])
         XCTAssertEqual(list.rows[5].lines, [])
         // Every word of the narration is in exactly one shot's lines.
-        let d = try breakdown()
+        let d = try shots()
         let all = try XCTUnwrap(d.env.narration).words.map(\.text).joined(separator: " ")
         XCTAssertEqual(list.rows.flatMap(\.lines).joined(separator: " "), all)
     }
 
     func testMoviesNamedByFormatOrNone() throws {
-        let d = try breakdown()
+        let d = try shots()
         XCTAssertEqual(try ShotList(d, movies: .h264).rows.compactMap(\.movie), ["01-open.mp4", "03-numbers.mp4", "04-quiet.mp4", "06-close.mp4"])
         XCTAssertEqual(try ShotList(d, movies: nil).rows.compactMap(\.movie), [])
     }
 
     func testTheEstimateAndTheHead() throws {
-        let list = try ShotList(try breakdown(), movies: .prores)
+        let list = try ShotList(try shots(), movies: .prores)
         XCTAssertTrue(list.estimated)
-        let md = list.markdown(title: "breakdown")
+        let md = list.markdown(title: "shots")
         let lines = md.components(separatedBy: "\n")
-        XCTAssertEqual(lines[0], "# Shot list: breakdown")
+        XCTAssertEqual(lines[0], "# Shot list: shots")
         XCTAssertTrue(lines[2].hasPrefix("6 shots at 30 fps: the video runs "), lines[2])
         XCTAssertEqual(lines[4], "An in is a shot's first frame and an out the frame after its last. Timecode is non-drop frame.")
         XCTAssertEqual(lines[6], "**The times are estimated from a speaking rate, not heard in a take.** They move when a take is transcribed.")
@@ -100,14 +100,14 @@ final class ShotListTests: XCTestCase {
     }
 
     func testScenesAreAColumnAndAList() throws {
-        let list = try ShotList(try breakdown(), movies: .prores)
+        let list = try ShotList(try shots(), movies: .prores)
         XCTAssertEqual(list.rows.map(\.scene), ["opening", "opening", "story", "story", "wrap", "wrap"])
         XCTAssertEqual(list.scenes, [
             ShotList.Scene(name: "opening", note: "The title, then hello", first: 1, last: 2),
             ShotList.Scene(name: "story", note: "The numbers and a thought", first: 3, last: 4),
             ShotList.Scene(name: "wrap", note: "Back to camera and the end card", first: 5, last: 6),
         ])
-        let md = list.markdown(title: "breakdown")
+        let md = list.markdown(title: "shots")
         XCTAssertTrue(md.contains("3 scenes:\n\n- **opening**, shots 1–2: The title, then hello\n- **story**, shots 3–4: The numbers and a thought\n- **wrap**, shots 5–6: Back to camera and the end card\n\n| # | Scene | Kind |"), md)
         XCTAssertTrue(md.contains("|---|---|---|---|---|---|---|---|---|---|\n"), md)
         XCTAssertTrue(md.contains("## 3 · numbers (split)\n\nScene: story\n\n"), md)
@@ -116,14 +116,14 @@ final class ShotListTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ShotList.self, from: try list.json()), list)
     }
 
-    func testABreakdownWithNoScenesListsAsItDid() throws {
+    func testAShotsWithNoScenesListsAsItDid() throws {
         let text = try String(contentsOf: example, encoding: .utf8)
         let cut = try XCTUnwrap(text.range(of: "[scene.opening]")).lowerBound
         let end = try XCTUnwrap(text.range(of: "[shot.", range: cut..<text.endIndex)).lowerBound
         let list = try ShotList(try loadDrawing(text: text.replacingCharacters(in: cut..<end, with: ""), at: example), movies: .prores)
         XCTAssertNil(list.scenes)
         XCTAssertEqual(list.rows.compactMap(\.scene), [])
-        let md = list.markdown(title: "breakdown")
+        let md = list.markdown(title: "shots")
         XCTAssertTrue(md.contains("| 2 | camera | hello | — | 00:00:02:15 |"), md)
         XCTAssertFalse(md.contains("| Scene |") || md.contains("Scene: ") || md.contains(" scenes:"), md)
         let json = String(decoding: try list.json(), as: UTF8.self)
@@ -131,10 +131,10 @@ final class ShotListTests: XCTestCase {
     }
 
     func testAFractionalRateSaysHowItCounts() throws {
-        let list = try ShotList(try breakdown(fps: "29.97"), movies: .prores)
+        let list = try ShotList(try shots(fps: "29.97"), movies: .prores)
         XCTAssertEqual(list.nominal, 30)
         XCTAssertEqual(list.slateFrames, 30)
-        let md = list.markdown(title: "breakdown")
+        let md = list.markdown(title: "shots")
         XCTAssertTrue(md.contains("at 29.97 fps"), md)
         XCTAssertTrue(md.contains("Timecode is non-drop frame, counted at 30 frames a second for a movie that runs at 29.97."), md)
         // Seconds are the movie's: a frame at 29.97 is stamped at exactly 1001/30000 s a frame.
@@ -151,7 +151,7 @@ final class ShotListTests: XCTestCase {
         length = 1
 
         [shot.later]
-        kind = "full"
+        kind = "graphic"
         note = "The logo, to be drawn."
         length = 1
         """
@@ -161,14 +161,14 @@ final class ShotListTests: XCTestCase {
         XCTAssertEqual(list.rows[1].omitted, "holds nothing yet")
         let md = list.markdown(title: "two")
         XCTAssertFalse(md.contains("estimated"))
-        XCTAssertTrue(md.contains("## 2 · later (full)\n\nThe logo, to be drawn.\n\nMovie: none, it holds nothing yet"), md)
+        XCTAssertTrue(md.contains("## 2 · later (graphic)\n\nThe logo, to be drawn.\n\nMovie: none, it holds nothing yet"), md)
     }
 
     func testWrittenAndReadBack() throws {
-        let list = try ShotList(try breakdown(), movies: .prores)
-        let files = try list.write(into: scratch.appendingPathComponent("out"), title: "breakdown")
+        let list = try ShotList(try shots(), movies: .prores)
+        let files = try list.write(into: scratch.appendingPathComponent("out"), title: "shots")
         XCTAssertEqual(files.map(\.lastPathComponent), ["shots.md", "shots.json"])
-        XCTAssertEqual(try String(contentsOf: files[0], encoding: .utf8), list.markdown(title: "breakdown"))
+        XCTAssertEqual(try String(contentsOf: files[0], encoding: .utf8), list.markdown(title: "shots"))
         let read = try JSONDecoder().decode(ShotList.self, from: Data(contentsOf: files[1]))
         XCTAssertEqual(read, list)
         // The JSON carries each time readable as well as by frame.
@@ -186,7 +186,7 @@ final class ShotListTests: XCTestCase {
         size = [1920, 1080]
         fps = 30
 
-        [breakdown]
+        [shots]
         inset = 0.25
 
         [shot.screen]
@@ -238,7 +238,7 @@ final class ShotListTests: XCTestCase {
     func testRefusesAPlainScene() throws {
         let plain = try loadDrawing(text: "size = [200, 200]\n", at: scratch.appendingPathComponent("plain.liven"))
         XCTAssertThrowsError(try ShotList(plain, movies: .prores)) {
-            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shot list")
+            XCTAssertEqual("\($0)", "the movie has no shots: it has no `[shot.<name>]` tables, so it has no shot list")
         }
     }
 }

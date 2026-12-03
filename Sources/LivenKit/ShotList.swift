@@ -1,6 +1,6 @@
 import Foundation
 
-/// A breakdown's shot list, for the editor and for whatever reads it later: one row a shot, camera shots included,
+/// A movie's shot list, for the editor and for whatever reads it later: one row a shot, camera shots included,
 /// with its number, kind, name, note, its in, out and length, the name of its movie and the lines spoken in it. Every
 /// time is a frame of the video, written as timecode and as seconds, on two timelines: the video's own, and the
 /// animatic's, where a slate of `slateFrames` frames stands before every shot, so shot number `n` starts `n` slates
@@ -33,7 +33,7 @@ public struct ShotList: Equatable, Sendable, Codable {
         public var kind: String
         public var name: String
         public var note: String?
-        /// The name of the scene it is in; nil where the breakdown has no scenes or the shot comes before the first.
+        /// The name of the scene it is in; nil where the shots have no scenes or the shot comes before the first.
         public var scene: String?
         /// Its movie's file name; nil for a camera or a footage shot, a shot left out, or an export that writes no
         /// movies.
@@ -78,11 +78,11 @@ public struct ShotList: Equatable, Sendable, Codable {
     public var video: Time
     public var animatic: Time
     public var rows: [Row]
-    /// The breakdown's scenes in shot order, each with the numbers of its first and last shot; nil where it has none,
+    /// The shots' scenes in shot order, each with the numbers of its first and last shot; nil where it has none,
     /// so a list with no scenes writes the bytes it always did.
     public var scenes: [Scene]?
 
-    /// A scene of the breakdown, as an editor's bin: its name, its note and the shots it runs over.
+    /// A scene of the shots, as an editor's bin: its name, its note and the shots it runs over.
     public struct Scene: Equatable, Sendable, Codable {
         public var name: String
         public var note: String?
@@ -100,23 +100,23 @@ public struct ShotList: Equatable, Sendable, Codable {
         return String(format: "%02d:%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60, frames)
     }
 
-    /// The list of a breakdown drawn with the cards off or on. `movies` is the format the shots' movies are written
-    /// in, which names each, or nil where none are written. Refused for a drawing that is not a breakdown.
+    /// The list of a movie with shots drawn with the cards off or on. `movies` is the format the shots' movies are written
+    /// in, which names each, or nil where none are written. Refused for a drawing that has no shots.
     public init(_ drawing: Drawing, movies format: MovieFormat?) throws {
-        guard let breakdown = drawing.breakdown, let ranges = drawing.shotFrames else {
-            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shot list")
+        guard let shots = drawing.shots, let ranges = drawing.shotFrames else {
+            throw LivenError("the movie has no shots: it has no `[shot.<name>]` tables, so it has no shot list")
         }
         let fps = drawing.env.fps, nominal = max(1, Int(fps.rounded())), slateFrames = ShotList.slateFrames(fps: fps)
         self.fps = fps
         self.nominal = nominal
         self.slateFrames = slateFrames
-        estimated = breakdown.estimated
-        let plan = ShotExport.movies(breakdown, ranges: ranges, format: format ?? .prores)
+        estimated = shots.estimated
+        let plan = ShotExport.movies(shots, ranges: ranges, format: format ?? .prores)
         let narration = drawing.env.narration
         let total = ranges.last?.upperBound ?? 0
         video = Time(total, fps: fps, nominal: nominal)
-        animatic = Time(total + slateFrames * breakdown.shots.count, fps: fps, nominal: nominal)
-        rows = breakdown.shots.enumerated().map { i, shot in
+        animatic = Time(total + slateFrames * shots.shots.count, fps: fps, nominal: nominal)
+        rows = shots.shots.enumerated().map { i, shot in
             let r = ranges[i]
             func stretch(_ first: Int) -> Stretch {
                 Stretch(in: Time(first, fps: fps, nominal: nominal), out: Time(first + r.count, fps: fps, nominal: nominal),
@@ -128,19 +128,19 @@ public struct ShotList: Equatable, Sendable, Codable {
             if let narration, let words = shot.words {
                 lines = NarrationWords(words: Array(narration.words[words])).lines().map(\.text)
             }
-            let box = Breakdown.window(of: shot, width: drawing.env.width, height: drawing.env.height)
+            let box = Shots.window(of: shot, width: drawing.env.width, height: drawing.env.height)
             let window = box.map { b in
                 Window(x: Double(b.minX), y: Double(b.minY), width: Double(b.width), height: Double(b.height),
                        corner: shot.pip?.corner.rawValue ?? "", form: shot.pip?.window.rawValue ?? "")
             }
             return Row(number: shot.number, kind: shot.kind.rawValue, name: shot.name, note: shot.note,
-                       scene: shot.scene.map { breakdown.scenes[$0].name }, movie: movie,
+                       scene: shot.scene.map { shots.scenes[$0].name }, movie: movie,
                        omitted: omission?.why, video: stretch(r.lowerBound), animatic: stretch(r.lowerBound + slateFrames * (i + 1)),
                        slate: Time(r.lowerBound + slateFrames * i, fps: fps, nominal: nominal), lines: lines, window: window)
         }
-        scenes = breakdown.scenes.isEmpty ? nil : breakdown.scenes.map { s in
-            Scene(name: s.name, note: s.note, first: breakdown.shots[s.shots.lowerBound].number,
-                  last: breakdown.shots[s.shots.upperBound - 1].number)
+        scenes = shots.scenes.isEmpty ? nil : shots.scenes.map { s in
+            Scene(name: s.name, note: s.note, first: shots.shots[s.shots.lowerBound].number,
+                  last: shots.shots[s.shots.upperBound - 1].number)
         }
     }
 

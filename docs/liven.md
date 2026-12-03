@@ -406,7 +406,7 @@ command the assistant takes a member with, and names `--library` once.
 swift run liven take Examples/chirp.toml badge --library ~/Liven
 ```
 
-`liven shots <video | image> --out <dir>` reads a reference as the app's
+`liven reference <video | image> --out <dir>` reads a reference as the app's
 Import… reads one ("The app"), with no model, and
 writes what it read into a folder: each shot's strip as `shot-<n>.png`, a
 labeled grid of its frames; `shots.json`, with the reference's kind and
@@ -424,7 +424,7 @@ across its whole length by frames sampled at a coarser step, about as many
 as a three-minute video's reading holds, and its line says the step.
 
 ```sh
-swift run liven shots ad.mov --out /tmp/ad-shots
+swift run liven reference ad.mov --out /tmp/ad-shots
 ```
 
 ### Style folders
@@ -2700,17 +2700,17 @@ swift run liven check Examples/narration.liven --words other-take.words.json
 
 `--words <file>` on `render`, `still`, `check`, `bingo --eval`, `trace` and `outline` reads the movie's narration from that file in place of the one beside it. `liven export` takes none: each movie of the folder reads its own.
 
-### Breakdown: a whole video as shots
+### Shots: a whole video in one file
 
-A breakdown is one movie file that holds a whole video as a list of shots, each starting on the words that open it. It is written before anything is shot: the script says what is said, and the breakdown says what is seen while it is said. Most of a talking video is the speaker to camera; a breakdown says where a picture takes over, beside the speaker, over the speaker, or in place of the speaker, and holds that picture's things under its shot.
+A movie with shots is one movie file that holds a whole video as a list of shots, each starting on the words that open it. It is written before anything is shot: the script says what is said, and the shots say what is seen while it is said. Most of a talking video is the speaker to camera; the shots say where a picture takes over, beside the speaker, over the speaker, or in place of the speaker, and holds that picture's things under its shot.
 
 ```toml
 size = [1080, 1920]
 
 [narration]
-script = "breakdown.txt"
+script = "shots.txt"
 
-[breakdown]
+[shots]
 shoot = "camera"            # "camera" (the default) or "voice-over"
 side = "right"              # the half a split's picture takes: "right" (the default), "left", "top" or "bottom"
 scrim = { color = "graphite", opacity = 0.6 }   # an overlay's scrim: a role or hex, 0 to 1
@@ -2720,14 +2720,14 @@ window = "rect"             # a pip's window: "rect", a rounded rectangle (the d
 about = "Mostly to camera; a picture where the words want one."
 
 [shot.open]
-kind = "full"
+kind = "graphic"
 note = "The title over a held beat"
 length = 2.5
 
   [[shot.open.shape]]
   kind = "text"
   id = "title"
-  text = "Breakdowns"
+  text = "Shots"
   at = [540, 900]
   size = [900, 140]
   appear = { at = 0.2 }
@@ -2756,11 +2756,11 @@ side = "left"
   appear = { at = "hundred" }
 ```
 
-`Examples/breakdown.liven` is the whole of it, six shots in three scenes over a script of about forty seconds. `Examples/shot-kinds.liven` shows the other kinds on the same tall frame: a lower third, a `pip` in a disc, `footage`, and a split on the top and then the bottom.
+`Examples/shots.liven` is the whole of it, six shots in three scenes over a script of about forty seconds. `Examples/shot-kinds.liven` shows the other kinds on the same tall frame: a lower third, a `pip` in a disc, `footage`, and a split on the top and then the bottom.
 
 #### The two tables
 
-`[breakdown]` says how the video is shot. Every key is optional, and a file with `[shot]` tables and no `[breakdown]` is a breakdown with every default.
+`[shots]` says how the video is shot. Every key is optional, and a file with `[shot]` tables and no `[shots]` is a movie with shots with every default.
 
 | Key | Value | Default |
 |---|---|---|
@@ -2776,20 +2776,20 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 
 | Key | Value |
 |---|---|
-| `kind` | `"camera"`, `"full"`, `"split"`, `"overlay"`, `"pip"` or `"footage"`; required when shot to camera, and under a voice-over only `"full"` (its default) or `"footage"` |
+| `kind` | `"camera"`, `"graphic"`, `"split"`, `"overlay"`, `"pip"` or `"footage"`; required when shot to camera, and under a voice-over only `"graphic"` (its default) or `"footage"` |
 | `note` | what the shot is, in a few words |
 | `cue`, `on`, `edge`, `nth` | where it starts: the words it opens on, as a quoted marker takes them ("Narration", above) |
 | `length` | in place of a `cue`: seconds the shot adds to the video, above 0 |
-| `side` | a split's own half, over `[breakdown].side` |
-| `scrim` | an overlay's own scrim, merged over `[breakdown].scrim` key by key |
-| `corner`, `inset`, `window` | a pip's own window, each over the `[breakdown]` key of its name |
+| `side` | a split's own half, over `[shots].side` |
+| `scrim` | an overlay's own scrim, merged over `[shots].scrim` key by key |
+| `corner`, `inset`, `window` | a pip's own window, each over the `[shots]` key of its name |
 | `board` | the frame its board shows on the Storyboard: a marker's name, as `board = "hundred"`, or seconds in the shot's own time, as `board = 1.5` ("A shot's board", below) |
 | `shape`, `group` | its things: `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, written as a movie's own are |
 
 #### The six kinds
 
 - **`camera`**: the speaker. Liven draws nothing, and the frame is transparent, so the footage shows through. It holds no things.
-- **`full`**: a picture over the whole frame, on the style's ground. A file written before the kind took this name says `"scene"`, which is read as `"full"` and offered for upgrade.
+- **`graphic`**: a picture over the whole frame, on the style's ground. Each kind's name says what fills the frame. A file written before the kind took this name says `"scene"` or `"full"`, either of which is read as `"graphic"` and offered for upgrade.
 - **`split`**: a picture on one half, on the style's ground there, beside the speaker on the other half, which is transparent. Its things are written in the half's own space from its top-left corner, `width / 2` wide for a `left` or `right` split and `height / 2` high for a `top` or `bottom` one, and nothing it draws strays onto the other half. A tall frame is split `top` and `bottom`, so each half keeps a usable shape.
 - **`overlay`**: a picture over the speaker, on its scrim, which is drawn even with the ground left out, since it is the shot's own.
 - **`pip`**: the picture on the whole frame, on the style's ground, with the speaker in a window the editor lays over it. The window stands in a `corner`, in from the frame's two edges by 0.04 of the frame's height; its height is `inset` of the frame's, and its width keeps the frame's proportions for a `rect`, with corners rounded by 0.08 of its height, or equals its height for a `disc`. Its things are written on the full frame, as a movie's are, and kept clear of the window. Liven draws nothing in the window: the video is the picture alone.
@@ -2797,7 +2797,7 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 
 A lower third is no kind of its own: it is an `overlay` whose scrim is clear, `scrim = { opacity = 0 }`, with the name or title low in the frame, so the speaker shows whole above it.
 
-In a breakdown every thing is in a shot: a top-level `[[shape]]` or `[group.<g>]` is refused, as are `clear` and a `choreography` other than `"movie"`.
+In a movie with shots every thing is in a shot: a top-level `[[shape]]` or `[group.<g>]` is refused, as are `clear` and a `choreography` other than `"movie"`.
 
 #### A shot's own time
 
@@ -2824,11 +2824,11 @@ It is refused, naming the shot and what it found:
 - an `inset` outside 0.1 to 0.5, and a `side`, `corner` or `window` that is none of its words;
 - a shot's name that is also a `[beats]` name, and `cut` as a `[beats]` name;
 - a `board` on a camera or footage shot, a `board` that is neither a marker's name nor seconds from 0, and seconds past the shot's length;
-- an unknown key in either table, and `[breakdown]` with no `[shot]` table.
+- an unknown key in either table, and `[shots]` with no `[shot]` table.
 
 #### Scenes
 
-A scene is a named section of a breakdown, as in film: a run of shots. Each `[scene.<name>]` names the shot it opens on, and the scene runs from that shot up to the shot before the next scene's, in the shots' order, whatever order the scene tables are written in.
+A scene is a named section of a movie's shots, as in film: a run of shots. Each `[scene.<name>]` names the shot it opens on, and the scene runs from that shot up to the shot before the next scene's, in the shots' order, whatever order the scene tables are written in.
 
 ```toml
 [scene.opening]
@@ -2845,7 +2845,7 @@ note = "The numbers and a thought"
 | `from` | the shot it opens on, by name; required |
 | `note` | what the scene is, in a few words |
 
-Scenes are optional: a breakdown with none reads, draws and exports as it would without them, and a shot before the first scene's `from` is in no scene. A scene's name is letters, digits, `_` and `-`, and is neither `script`, which `#script` in a prompt names, nor a shot's name. A scene changes nothing a movie draws: it groups the shots wherever they are shown.
+Scenes are optional: a movie with shots and none reads, draws and exports as it would without them, and a shot before the first scene's `from` is in no scene. A scene's name is letters, digits, `_` and `-`, and is neither `script`, which `#script` in a prompt names, nor a shot's name. A scene changes nothing a movie draws: it groups the shots wherever they are shown.
 
 It is refused, naming the scene and what it found: a `from` that is missing or names no shot, two scenes that open on the same shot, a scene named `script` or like a shot, an unknown key, and `[scene]` tables in a movie with no `[shot]` table.
 
@@ -2871,36 +2871,36 @@ A camera or footage shot takes no `board`, since its board is its card, and seco
 #### The commands
 
 ```bash
-swift run liven transcribe Examples/breakdown.liven
-swift run liven breakdown Examples/breakdown.liven
-swift run liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakdown.png
-swift run liven storyboard Examples/breakdown.liven --out /tmp/breakdown.storyboard.png
+swift run liven transcribe Examples/shots.liven
+swift run liven shots Examples/shots.liven
+swift run liven still Examples/shots.liven --at 20 --cards --out /tmp/shots.png
+swift run liven storyboard Examples/shots.liven --out /tmp/shots.storyboard.png
 ```
 
-`liven breakdown <movie>` loads the movie as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Each scene's line stands before its first shot: its name, its shots by number, its start and end, and its note. Its first line says how many shots, in how many scenes where there are any, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a movie with no shots. `liven check` carries one line of the same, the shots counted by kind and the scenes counted.
+`liven shots <movie>` loads the movie as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Each scene's line stands before its first shot: its name, its shots by number, its start and end, and its note. Its first line says how many shots, in how many scenes where there are any, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a movie with no shots. `liven check` carries one line of the same, the shots counted by kind and the scenes counted.
 
-`liven storyboard <movie>` draws the breakdown as one picture of boards, one a shot in reading order, every board the same size whatever its shot's length, on a gray sheet under a head that names the file, the count of shots and the video's length. Each board is its head (number, kind and name), its picture (the movie at its board frame with the camera's cards on, or a broken shot's reason in the picture's place), its length bar drawn against the longest shot's, with a tick at each marker inside the shot, the pin where the board frame stands, hollow where Liven chose it and solid where `board` pins it, and the length at its right end, and its caption, the shot's note and then the words spoken across it. The movie is read leniently, as the app reads it, so a shot whose cue lands on no word still has its board. It writes `<movie>.storyboard.png` beside the movie unless `--out` says where, prints a `note:` for each `board` that names no marker inside its shot, and takes the load options `render` does: `--style`, `--styles`, `--library`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. It fails for a movie with no shots.
+`liven storyboard <movie>` draws the movie's shots as one picture of boards, one a shot in reading order, every board the same size whatever its shot's length, on a gray sheet under a head that names the file, the count of shots and the video's length. Each board is its head (number, kind and name), its picture (the movie at its board frame with the camera's cards on, or a broken shot's reason in the picture's place), its length bar drawn against the longest shot's, with a tick at each marker inside the shot, the pin where the board frame stands, hollow where Liven chose it and solid where `board` pins it, and the length at its right end, and its caption, the shot's note and then the words spoken across it. The movie is read leniently, as the app reads it, so a shot whose cue lands on no word still has its board. It writes `<movie>.storyboard.png` beside the movie unless `--out` says where, prints a `note:` for each `board` that names no marker inside its shot, and takes the load options `render` does: `--style`, `--styles`, `--library`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. It fails for a movie with no shots.
 
 #### Exporting the shots for an editor
 
 Liven stops at its own pictures: it writes the shots it draws, a list of every shot and a guide of the whole video, and the editing, the camera's footage cut in, is done in an editor. `liven export-shots` writes all three into one folder, and the app's File, "Export Shots…" does the same:
 
 ```bash
-swift run liven export-shots Examples/breakdown.liven --out "/tmp/breakdown shots"
-swift run liven export-shots Examples/breakdown.liven --out /tmp/list --no-movies --no-animatic
-swift run liven export-shots Examples/breakdown.liven --out /tmp/shots --codec hevc --no-animatic
+swift run liven export-shots Examples/shots.liven --out "/tmp/shots export"
+swift run liven export-shots Examples/shots.liven --out /tmp/list --no-movies --no-animatic
+swift run liven export-shots Examples/shots.liven --out /tmp/shots --codec hevc --no-animatic
 ```
 
 The folder holds:
 
-- **A video for each shot Liven draws**, at the movie's full frame, so it drops onto the editor's timeline in place, with no card and no slate: a `full` shot is the whole frame on the style's ground, a `split` its half with the camera's half transparent, an `overlay` its scrim and content with the scrim's opacity in the alpha, and a `pip` the whole frame, opaque, with nothing in its window, since the editor lays the speaker there. A `camera` shot has no video, nor has a `footage` shot, which comes from elsewhere, and nor has a drawn shot that holds nothing yet or one too short to hold a frame; the report names each. Every frame of the video belongs to exactly one shot, the one whose stretch holds the frame's time, so the videos and the camera's shots laid end to end are the video, no frame dropped or doubled. The videos are ProRes 4444 with alpha unless `--codec` says otherwise.
+- **A video for each shot Liven draws**, at the movie's full frame, so it drops onto the editor's timeline in place, with no card and no slate: a `graphic` shot is the whole frame on the style's ground, a `split` its half with the camera's half transparent, an `overlay` its scrim and content with the scrim's opacity in the alpha, and a `pip` the whole frame, opaque, with nothing in its window, since the editor lays the speaker there. A `camera` shot has no video, nor has a `footage` shot, which comes from elsewhere, and nor has a drawn shot that holds nothing yet or one too short to hold a frame; the report names each. Every frame of the video belongs to exactly one shot, the one whose stretch holds the frame's time, so the videos and the camera's shots laid end to end are the video, no frame dropped or doubled. The videos are ProRes 4444 with alpha unless `--codec` says otherwise.
 - **The names.** A video is `<number>-<name>`, the number its shot's place among all the shots, camera shots counted, with as many digits as the last shot's number needs and at least two: `01-open.mov`, `03-numbers.mov`. So the folder sorts in the shots' order, the gaps in the numbers are the camera's shots, and a video's name matches its row in the list.
-- **The shot list**, `shots.md` to read and `shots.json` for a program: one row a shot, camera shots included, with its number, its scene where the breakdown has scenes, its kind, name, note, its in, out and length, its video's name, and the lines spoken in it. For a camera shot the lines are what is said to camera, so the list is the shooting script too. A pip's row gives its window, where the editor lays the speaker, as a box in the frame's pixels from its top left with its corner and form; a footage shot's says its video comes from elsewhere. An in is a shot's first frame and an out the frame after its last, written as non-drop frame timecode at the rate rounded to whole frames and as seconds, the exact time a video at that rate stamps the frame. Where the breakdown has scenes, the list's head names each with its note and its first and last shot, and the table has a Scene column. Where the words are estimated from a speaking rate, the list says so at its head.
+- **The shot list**, `shots.md` to read and `shots.json` for a program: one row a shot, camera shots included, with its number, its scene where the shots have scenes, its kind, name, note, its in, out and length, its video's name, and the lines spoken in it. For a camera shot the lines are what is said to camera, so the list is the shooting script too. A pip's row gives its window, where the editor lays the speaker, as a box in the frame's pixels from its top left with its corner and form; a footage shot's says its video comes from elsewhere. An in is a shot's first frame and an out the frame after its last, written as non-drop frame timecode at the rate rounded to whole frames and as seconds, the exact time a video at that rate stamps the frame. Where the shots have scenes, the list's head names each with its note and its first and last shot, and the table has a Scene column. Where the words are estimated from a speaking rate, the list says so at its head.
 - **The animatic**, `animatic.mp4`, the whole video as one H.264 video with the camera's cards on, to lay on a track as a guide: a camera shot is its card, a split shows the card on the camera's half, an overlay its scrim and content over the card, a pip its picture with the card in its window, a footage shot its own card, and a drawn shot that holds nothing yet a card with its note. Before every shot stands a one-second slate: the cast's `clapperboard` in the movie's manner on the style's ground, clapping once, with the shot's scene where it is in one, its number, kind, name and note set under it. Where `[narration]` names a take and the words were heard from it, the take is its sound, silent under each slate and under the time a `length` shot adds and taking up where it left off; with no take, or words that are an estimate, the animatic is silent and the report says why.
 
 **Two timelines.** The slates make the animatic a second longer for every shot, so the list writes each shot's in, out and length twice: on the video's own timeline, which the shots' videos are cut on, and on the animatic's, where shot number `n` starts `n` slates later and its slate one slate before that.
 
-`--no-movies`, `--no-list` and `--no-animatic` leave a part out. The command takes the load options `render` does: `--style`, `--styles`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. Everything is read and planned before anything is written, so these are refused with nothing written: a movie that is not a breakdown, nothing chosen, H.264 for the videos where a split or an overlay is to be written, since H.264 has no alpha and would fill what must be transparent with the ground (a pip's video is opaque, so H.264 serves it), and `--codec` with `--no-movies`. A failure part way removes what the export wrote. It ends on a report: the videos in their format, the camera's shots and the footage with no video, each shot left out and why, the list, the animatic and whether it carries its take, and whether the times are estimated.
+`--no-movies`, `--no-list` and `--no-animatic` leave a part out. The command takes the load options `render` does: `--style`, `--styles`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. Everything is read and planned before anything is written, so these are refused with nothing written: a movie with no shots, nothing chosen, H.264 for the videos where a split or an overlay is to be written, since H.264 has no alpha and would fill what must be transparent with the ground (a pip's video is opaque, so H.264 serves it), and `--codec` with `--no-movies`. A failure part way removes what the export wrote. It ends on a report: the videos in their format, the camera's shots and the footage with no video, each shot left out and why, the list, the animatic and whether it carries its take, and whether the times are estimated.
 
 ### Physics
 
@@ -4032,7 +4032,7 @@ is `<id>/transition-<k>/` with its `line`, `head`, `dot`, `chip` and
 `label-<j>`, all in the diagram's group. `Examples/states-diagram.liven` is one,
 drawn down a tall frame, in each look.
 
-In a breakdown, a diagram is written in a shot as `[[shot.<name>.diagram]]`,
+In a movie with shots, a diagram is written in a shot as `[[shot.<name>.diagram]]`,
 known as `<shot>/<id>` and in the shot's group, as a shot's shape is; one
 outside every shot, in a camera or footage shot, or standing `on` an anchor
 is refused. `Examples/layers.liven` is a diagram in each look.
@@ -4222,7 +4222,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The File menu.** New, New Cast Member…, Open…, Open Recent, Close,
   Save…, Save As…, Import… and Export, a submenu. What is made from a
   movie's script is reached where it is used: Make Cast for Script… from
-  the Cast's head and Make Breakdown for Script… from the Breakdown tab.
+  the Cast's head and Make Shots for Script… from the Shots tab.
   The library is chosen in Settings ▸ General.
 - **A new movie.** File, "New" (⌘N) opens an untitled movie at once, asking
   nothing: a `.liven` file holding `size` and `fps` on an empty Stage, the
@@ -4257,7 +4257,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The Window menu.** Above the open windows it lists the parts of a
   movie's window by Director's names: Stage (⌘1), Control Panel (⌘2), Cast
   (⌘3), Score (⌘4), Storyboard (⌘5), Property Inspector and Library Palette.
-  Storyboard is offered only for a breakdown. Liven holds them
+  Storyboard is offered only for a movie with shots. Liven holds them
   all in one window, so each brings that window forward and shows its part
   there: the Stage takes the keys, the Control Panel shows the toolbar, Cast
   chooses the sidebar's Cast tab, Score expands the Score, Property
@@ -4462,8 +4462,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     marker the Score draws, earliest first, two at one time in the file's
     order: its name, its time in the ruler's units, and under them, in
     quotes, the words it quotes where it is cued. Stills, gos and a
-    breakdown's shot markers are not listed; they keep Stills, States and the
-    Breakdown tab. The row of the marker selected in the Score is the
+    movie's shot markers are not listed; they keep Stills, States and the
+    Shots tab. The row of the marker selected in the Score is the
     selected row, and the two follow each other: a click on a row selects the
     marker and puts the playhead on it, a double-click on the selected row's
     name renames it in place as the ruler does, Delete removes it, and the
@@ -5000,7 +5000,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   6 : 11 : 4 across it. A panel that is hidden leaves its share out of the
   window.
 - **The sidebar.** Down the window's left, the full height, its share of
-  the window wide, with Message, Cast and Breakdown at its head. A tab
+  the window wide, with Message, Cast and Shots at its head. A tab
   chosen is that window's alone; a new window opens on the tab chosen last.
   Drag its right edge to make it wider or narrower, from 260 to 640 points;
   the window keeps the width, and the next window opens at its share
@@ -5114,7 +5114,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Where a drop lands decides what it does, by one rule: the strip under
   the prompt attaches, the prompt's text links, and everywhere else in
   the window (the Stage, the Score, the Storyboard, the Script, the
-  inspector, the toolbar, the transcript, the Breakdown tab) imports. On a
+  inspector, the toolbar, the transcript, the Shots tab) imports. On a
   movie under way a cast member, a style, a movie's own picture or a
   `.toml` or `.liven` is placed as before, and on a part of the Cast a
   picture, a font or an SVG drawing joins that part. A blank movie, one
@@ -5170,7 +5170,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   conversation, with what it read, where the movie stands (its treatment,
   script, words, shots, sprites and what its script's cast comments say
   the cast lacks) and the line a movie is made along: a treatment of the
-  reference's story, never its art, a script, a breakdown where the movie
+  reference's story, never its art, a script, the shots where the movie
   is a video, the cast, and the movie. It writes nothing yet: it proposes
   two to four choices, shown under its reply as buttons, the likely one
   first, each saying what it would write. A press sends that choice as the
@@ -5394,11 +5394,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   that holds none is a script, as before. Sent with nothing typed or with
   words, it is imported, the words going with the import as the user's
   own.
-- **The Breakdown.** The sidebar's third tab, and Window, "Breakdown",
-  lists a breakdown's shots ("Breakdown: a whole video as shots"), a row a
-  shot in the video's order: its number, kind, name, the stage it has
-  reached and its length, then its note and the fields its kind alone
-  has. It quotes none of a shot's words; the Script shows them. A shot is
+- **The Shots tab.** The sidebar's third tab, and Window, "Shots",
+  lists a movie's shots ("Shots: a whole video in one file"), a row a
+  shot in the video's order, in three parts: its number, name and length;
+  then its kind, the fields its kind alone has and the stage it has
+  reached; then its note, on one line or two, the row as tall as its note.
+  It quotes none of a shot's words; the Script shows them. A shot is
   *proposed* while nothing is drawn in it, *drawn* once it holds a sprite,
   and *timed* once the movie's words were heard from a take; a camera shot
   is never drawn, so it goes from proposed to timed. The stages are read
@@ -5406,10 +5407,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the video's length. A click on a row selects its shot and puts the
   playhead on its start; the row of the shot under the playhead is marked.
 
-  The list edits the breakdown, each change one undo step. A row's kind,
+  The list edits the shots, each change one undo step. A row's kind,
   name and note are fields, a split has its Side (Left, Right, Top or
   Bottom), a pip its Corner, Inset and Window, an overlay its Scrim, 0 for
-  a lower third, each written only where it is not what `[breakdown]`
+  a lower third, each written only where it is not what `[shots]`
   gives, and a shot that adds time has its length; any other shot runs
   from its words to the next shot's, which is no number to type. A kind
   changed takes out the keys the new kind does not hold, and a shot that
@@ -5457,35 +5458,35 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   channel stand at the video's times, later than the take's by each such
   shot's length.
 
-  Make Breakdown for Script…, the button in the tab, proposes
+  Make Shots for Script…, the button in the tab, proposes
   the shots. The command finds the script as Make Cast for Script… does;
   where the movie has none it asks for a text file, which becomes the
   movie's narration, since a shot's cue quotes it. Where the movie does
-  not say `breakdown.shoot` it asks once, To Camera or Voice-Over. It then
+  not say `shots.shoot` it asks once, To Camera or Voice-Over. It then
   sends one prepared prompt in the movie's own conversation: the assistant
-  writes `[breakdown]` and one `[shot.<name>]` a shot, each with its kind,
+  writes `[shots]` and one `[shot.<name>]` a shot, each with its kind,
   its note and the words it starts on, and where the script has headings
   one `[scene.<name>]` a heading, opening on the first shot under it with
   the heading's words as its note, or, where it has none and breaks into
   more than about twelve shots, a `[scene.<name>]` for each group of shots
   a viewer would follow as one, draws nothing, and stops. A scene is only
   ever a table: the prompt says never to write a section as a comment in
-  the movie file. Run again on a breakdown with no scenes and more than
+  the movie file. Run again on a movie whose shots have no scenes and more than
   twelve shots over a script with no headings, it asks for the groups. The
   proposal is then in the list to be read and edited, which is the
   confirming step. Run again on a movie that has shots, it keeps every
   shot and scene as it stands, name, kind, note and cue; with rows selected it
   proposes again for those shots' stretch of the script alone, and a shot
   that survives keeps its name, so nothing drawn in it is lost. A movie
-  with sprites of its own and no shots is refused: a breakdown is made in
+  with sprites of its own and no shots is refused: shots are made in
   a new movie. The command waits while a request is running. Every prompt
-  sent in a breakdown carries the shots, and with one shot selected it
+  sent in a movie with shots carries them, and with one shot selected it
   says that is the shot being worked in, with its span and its words, so
   "this shot" in a request means it.
 
   Make Cast for Script… reads the shots' notes with the script, since a
   note often names a thing the prose never does. So the order of the tools
-  is treatment, script, breakdown, cast.
+  is treatment, script, shots, cast.
 
   A video shot to camera goes round one loop. Before the shoot, the times
   are an estimate from the script: the shots are proposed, drawn and
@@ -5495,12 +5496,27 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   are then heard from the take, every cut lands on what was said, and each
   shot's stage reads timed. Nothing else is needed.
 
+  Edit, "Check Transcription…" reads the script made from the take for
+  what the recognizer likely misheard. It is offered only where the words
+  were heard from a take. It sends one prepared prompt in the movie's own
+  conversation, as Make Cast for Script… does: the assistant lists each
+  doubt with the words around it, what it thinks was said and why, changes
+  nothing, and stops. Once the list is confirmed, or confirmed with
+  changes, it makes each fix as an edit of the script and of nothing else.
+  A fix of one word for one keeps the take's time for that word, as typing
+  it in the Script does, so the shot's stage stays timed; a fix that adds
+  or cuts words is timed between its heard neighbors and marked for
+  recording again. A script changed on disk is followed the same way: its
+  words are revised against the take's, never estimated afresh, and a cue
+  on a fixed word quotes it again. The command sits in Edit beside What
+  Next?, Make Cast for Script… and Make Shots for Script….
+
   The loop happens in one window: the script is written in the Script,
   the shots are made and moved there and in the tab, drawn on the Stage,
   and played against the words, without leaving the movie.
-- **The Storyboard.** For a breakdown, the Editor Header's switch reads
+- **The Storyboard.** For a movie with shots, the Editor Header's switch reads
   Stage | Script | Storyboard, and Window, "Storyboard" (⌘5), shows the
-  breakdown's shots in the Stage's place as an even grid of boards, one a
+  movie's shots in the Stage's place as an even grid of boards, one a
   shot in reading order, as `liven storyboard` draws them ("A shot's
   board"): its head with its number, kind, name and stage, its picture at
   its board frame with the camera's cards on, its bar, and its caption,
@@ -5534,7 +5550,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   has no knob and no flag, takes no seek and no pin, and its play button
   stays faint, since its card is the same on every frame.
 
-  A click on a board selects its shot everywhere, in the Breakdown tab and
+  A click on a board selects its shot everywhere, in the Shots tab and
   on the Score, and puts the playhead on its start; the board of the shot
   the playhead is in carries a dot before its head. A double-click on the
   picture opens the Stage there. The arrows move the
@@ -5581,7 +5597,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   that would be spoken by mistake is seen. Typing is written to the file
   at a pause, and each commit is one undo step.
 
-  A breakdown's shots stand in the script as heads above their first
+  A movie's shots stand in the script as heads above their first
   words, each with the times it starts and ends at in the video, its
   number, kind, name, note and length; the kind, name and note are
   fields, as in the tab. The heads divide the script into sections: a
@@ -5592,7 +5608,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and the rule is the cut. A shot that starts inside a line starts a row
   of its own on screen; the file's lines are not changed. A shot with no
   words of its own is a bar alone. The selected shot's section is tinted
-  whole in the accent. A head is never a
+  whole in the accent. A movie's scenes show twice: beside the line
+  numbers, a bracket the whole height of each scene's shots with the
+  scene's name set down it from its top, the selected shot's bar inside
+  it; and over the head of the shot a scene opens on, a band with its
+  name and note, read and never edited. Shots before the first scene have
+  no bracket and no band. A head is never a
   character of the file: the movie file is still the one place that says
   where the cuts are. New Shot, ⌘Return, in the Score menu, the Script's menu and
   the toolbar, starts a shot on the word at the caret, of the kind of the
@@ -5602,7 +5623,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   a shot of exactly those words, cutting at the selection's first spoken
   word and at the first spoken word after its last, as one undo step: an
   end that stands on a cut already is not cut again, and cuts inside the
-  selection stay. Words carved out of a `camera` shot are `full`, since
+  selection stay. Words carved out of a `camera` shot are `graphic`, since
   they are nearly always a cutaway, and otherwise take the divided
   shot's kind; the shot after them keeps it. The new head is scrolled to
   and its name is selected for typing: type the name, Tab to the note,
@@ -5641,7 +5662,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   A shot can be asked for while writing, in a comment:
   `<!-- shot projects-note: the note as written -->`, with an optional
   kind before the name, as in `<!-- shot split projects-note: … -->`; with
-  none the shot is `full`. A comment that names a shot the movie already
+  none the shot is `graphic`. A comment that names a shot the movie already
   has is an ordinary comment, read by nothing. Any other is a pending
   shot, drawn as a dashed head above its comment's line with a Make Shot
   button. Make Shot, or New Shot with the caret in the comment, makes the
@@ -5663,7 +5684,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   cannot take (letters, digits, `_` and `-`, and not `cut`, `script`, a
   marker's or a scene's name) or whose kind is no kind is underlined on
   its line, the reason its tip, as a cast annotation's problem is. Make
-  Breakdown for Script… sends the pending comments as a fixed list, each
+  Shots for Script… sends the pending comments as a fixed list, each
   shot to be written as it says, and proposes the rest around them.
 
   The cuts follow the script. An edit that changes a shot's opening words,
@@ -5747,7 +5768,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `not cast:` comment the Cast's names are completed, and a problem Make
   Cast for Script… would report is underlined on its line, with what is
   wrong under the pointer. With a stretch of prose selected, Make
-  Breakdown for Script… proposes again for the shots that stretch covers.
+  Shots for Script… proposes again for the shots that stretch covers.
 
   The prompt names the script with `#`: `#script` is the whole of it,
   `#script:lede` is the section under the heading "Lede" (the heading's
@@ -5783,7 +5804,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   dragged from the Script's line numbers or from the text, a shot's head
   dragged out of the Script's side (past its top or bottom the head
   still moves its cut, the Script scrolling), a board from the
-  Storyboard, or a row from the Breakdown tab. Each lands as a chip
+  Storyboard, or a row from the Shots tab. Each lands as a chip
   where it is dropped, or at the
   caret when dropped elsewhere on the Message tab, and a drag held over
   the sidebar's tabs for half a second shows the Message tab. In the
@@ -5807,7 +5828,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   has its script written from those words the first time the Script
   shows, as one undo step with no question, in the paragraphs an import
   writes, so the two agree word for word. Any movie with a script may
-  show it; the heads are a breakdown's.
+  show it; the heads are a movie's shots.
 - **Cast members and bindings.** Cast members are `props/` beside the movie. A movie is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<movie>.bind.json` beside it, which the
@@ -5863,7 +5884,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Cancel removes the file under way and keeps the movies already finished.
   It ends in a list: each file written, each file passed over with why,
   each movie that failed in the engine's words, with Show in Finder.
-- **Export Shots.** File ▸ Export ▸ Shots… writes a breakdown out for an
+- **Export Shots.** File ▸ Export ▸ Shots… writes a movie's shots out for an
   editor, as `liven export-shots` does ("Exporting the shots for an
   editor"): a video for each shot Liven draws, the shot list and the
   animatic, into a folder the panel offers as `<movie> shots`. Under the
@@ -5878,8 +5899,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   It runs under a sheet with one bar across every video and the animatic,
   and Cancel, which removes everything it wrote. It ends in the engine's
   report, the same lines the command prints, with Show in Finder. The menu
-  item is enabled only for a breakdown.
-- **Export Storyboard.** File ▸ Export ▸ Storyboard… saves a breakdown's
+  item is enabled only for a movie with shots.
+- **Export Storyboard.** File ▸ Export ▸ Storyboard… saves a movie's
   storyboard as one PNG, the picture `liven storyboard` writes, offered as
   `<movie>.storyboard.png`. It exports the movie as edited, with the
   styles, library and bindings the window draws with, and refuses a movie
@@ -5952,7 +5973,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   it is written `#cast:<name>` and drawn as the chip `#<name>`, so the
   prompt says which it means, and a bare `#<name>` that is both is the
   shot. A `#word` that names nothing stops the prompt where the movie has
-  a script or a breakdown, and is left as typed where it has neither.
+  a script or shots, and is left as typed where it has neither.
   Typing `&` offers the fonts in the
   same list, under Internal Cast, External Cast, Built-In Cast and On This Mac: each face by the
   name a person reads, with its family and its first letters set in it.
@@ -6246,7 +6267,7 @@ across it at each frame, and a ring where it is at that moment.
 liven still <movie> --at 1 --guides --out /tmp/points.png
 ```
 
-`--cards` draws a breakdown's camera cards (see "Breakdown"), on a still and on `render`; a movie with no shots draws as ever.
+`--cards` draws a movie's camera cards (see "Shots"), on a still and on `render`; a movie with no shots draws as ever.
 
 ## The cast seen together
 
@@ -6315,14 +6336,16 @@ A name a movie file is written in can change. Liven writes today's names and sti
 | Old key | Today's key | Where |
 |---|---|---|
 | `prop` | `cast-member` | a `[[shape]]`, a `[template.<name>]`, and a shape of a cast member's file |
+| `breakdown` | `shots` | the top of a movie file, as `[breakdown]` or as dotted keys |
 
-A table that writes both keys is refused, naming the table and saying to keep `cast-member`.
+A table that writes both keys is refused, naming the table and saying which to keep.
 
 A value can change too, and is read the same way:
 
 | Old value | Today's value | Where |
 |---|---|---|
-| `kind = "scene"` | `kind = "full"` | a `[shot.<name>]` |
+| `kind = "scene"` | `kind = "graphic"` | a `[shot.<name>]` |
+| `kind = "full"` | `kind = "graphic"` | a `[shot.<name>]` |
 | `choreography = "scene"` | `choreography = "movie"` | the top of a movie file |
 
 The same words under the same key anywhere else, a param or a data row's field, are the file's own and stay.

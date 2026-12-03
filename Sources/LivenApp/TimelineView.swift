@@ -346,7 +346,7 @@ final class TimelineView: NSView {
         showRows()
     }
 
-    /// A breakdown's shots, each a stretch of the ruler's band with its marker at its start; none for any other scene.
+    /// A movie's shots, each a stretch of the ruler's band with its marker at its start; none for any other scene.
     var shots: [TimelineShots.Stretch] = [] {
         didSet {
             guard shots != oldValue else { return }
@@ -356,7 +356,7 @@ final class TimelineView: NSView {
         }
     }
 
-    /// A breakdown's scenes, each a stretch of a band over the shots'; none where it has no scenes.
+    /// A movie's scenes, each a stretch of a band over the shots'; none where it has no scenes.
     var scenes: [TimelineShots.SceneStretch] = [] {
         didSet {
             guard scenes != oldValue else { return }
@@ -648,7 +648,7 @@ final class TimelineView: NSView {
     override func layout() {
         super.layout()
         let w = bounds.width
-        // The ruler is taller by its shots' band where the scene is a breakdown and the rows show.
+        // The ruler is taller by its shots' band where the scene is a movie with shots and the rows show.
         self.ruler.banded = !folded
         // And as tall as the lanes its markers stand in at the scale on screen, which zooming changes at once.
         let s = scale
@@ -803,7 +803,7 @@ extension TimelineView: NSTextFieldDelegate {
 /// double-click on a beat's or a still's names it anew, and one on empty ruler adds a beat there.
 final class TimelineRulerView: NSView, NSViewToolTipOwner {
     enum Phase { case down, drag, up }
-    /// A marker on the ruler: a beat or a still, by name, a breakdown's shot, by name, or the end.
+    /// A marker on the ruler: a beat or a still, by name, a movie's shot, by name, or the end.
     enum Marker: Equatable {
         case beat(String)
         case still(String)
@@ -863,10 +863,10 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     var beats: [SceneSchedule.Beat] = [] { didSet { markersMoved() } }
     /// The beat selected, whose marker is filled.
     var selectedBeat: String? { didSet { if selectedBeat != oldValue { needsDisplay = true } } }
-    /// A breakdown's shots, in order: each a stretch of the band at the ruler's top, alternately tinted, with its
+    /// A movie's shots, in order: each a stretch of the band at the ruler's top, alternately tinted, with its
     /// number, name and kind where they fit, and that tag the marker of its start.
     var shots: [TimelineShots.Stretch] = [] { didSet { needsDisplay = true } }
-    /// A breakdown's scenes, in shot order: each a stretch of a band over the shots', with its name and note where
+    /// A movie's scenes, in shot order: each a stretch of a band over the shots', with its name and note where
     /// they fit. A scene is read-only on the Score: its stretch is pressed through to nothing.
     var scenes: [TimelineShots.SceneStretch] = [] { didSet { needsDisplay = true } }
     /// The chosen shot, whose stretch is filled.
@@ -1047,7 +1047,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
         }
 
         // The time band on top: its ticks stand on the band's foot, its labels over them; the markers' band under it.
-        // Over both, in a breakdown, the shots' band: each shot's stretch, alternately tinted, and its name.
+        // Over both, in a movie with shots, the shots' band: each shot's stretch, alternately tinted, and its name.
         let timeTop = band + CGFloat(TimelineHeights.timeBandTop)
         let timeFoot = timeTop + CGFloat(TimelineHeights.timeBand)
         if band > 0 {

@@ -1,18 +1,18 @@
 import CoreGraphics
 import Foundation
 
-/// A whole video written as one scene file: its `[breakdown]` table, what holds for every shot, and its
+/// A whole video written as one scene file: its `[shots]` table, what holds for every shot, and its
 /// `[shot.<name>]` tables, one a shot, each a stretch of the video between two markers on the spoken words, of one
 /// of six kinds. It is read once, when the scene is, and is the one shot list everything after reads: the drawing,
-/// `liven breakdown`, `liven check`, the app and the export. A scene with no `[shot]` table has none, and never
+/// `liven shots`, `liven check`, the app and the export. A scene with no `[shot]` table has none, and never
 /// enters any of this. Its shots may be grouped into scenes, `[scene.<name>]` tables, each a named run of shots.
-public struct Breakdown: Equatable, Sendable {
-    /// How the video is shot: mostly to camera, or as a voice-over, where every shot is full.
+public struct Shots: Equatable, Sendable {
+    /// How the video is shot: mostly to camera, or as a voice-over, where every shot is a graphic.
     public enum Shoot: String, Sendable { case camera, voiceOver = "voice-over" }
-    /// What a shot is: the speaker to camera, a full-frame drawing (`full`, the case `scene`), half of each, an
-    /// overlay over the speaker, a full-frame drawing with the speaker in a small window (`pip`), or film from
-    /// elsewhere that Liven does not draw.
-    public enum Kind: String, Sendable, CaseIterable { case camera, scene = "full", split, overlay, pip, footage }
+    /// What a shot is: the speaker to camera, a full-frame drawing (`graphic`), half of each, an overlay over the
+    /// speaker, a full-frame drawing with the speaker in a small window (`pip`), or film from elsewhere that Liven
+    /// does not draw. Each says what fills the frame.
+    public enum Kind: String, Sendable, CaseIterable { case camera, graphic, split, overlay, pip, footage }
     /// The half of the frame a split's scene takes: of the width for `left` and `right`, of the height for `top`
     /// and `bottom`.
     public enum Side: String, Sendable { case left, right, top, bottom }
@@ -83,7 +83,7 @@ public struct Breakdown: Equatable, Sendable {
         public var scene: Int?
     }
 
-    /// A named section of the breakdown, as in film: a run of shots from the shot its `from` names up to the shot
+    /// A named section of the shots, as in film: a run of shots from the shot its `from` names up to the shot
     /// before the next scene's, in shot order.
     public struct Scene: Equatable, Sendable {
         public var name: String
@@ -109,14 +109,14 @@ public struct Breakdown: Equatable, Sendable {
     public var pip: PiP = .standard
     public var about: String?
     public var shots: [Shot]
-    /// Its scenes in shot order; empty for a breakdown that writes none.
+    /// Its scenes in shot order; empty for a movie with shots that writes none.
     public var scenes: [Scene] = []
     /// The video's end: the scene's `until`.
     public var end: Double = 0
     /// Whether the narration's words are estimated from a speaking rate rather than heard from a take.
     public var estimated: Bool = false
     /// Whether the scene has narration words and they were heard from a take: false for an estimate, and for a
-    /// breakdown with no words at all, which `estimated` cannot tell from a heard one.
+    /// shots with no words at all, which `estimated` cannot tell from a heard one.
     public internal(set) var heard: Bool = false
     /// The time each `length` shot adds, and where in the take's time it adds it.
     var inserts: [Insert] = []
@@ -192,21 +192,21 @@ public struct Breakdown: Equatable, Sendable {
     /// The color a scrim is written with when none is: the style's ground's.
     static let groundColor = ""
 
-    /// The keys of `[breakdown]`, and of a `[shot.<name>]` table.
-    static let breakdownKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
+    /// The keys of `[shots]`, and of a `[shot.<name>]` table.
+    static let shotsKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
     static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board"]
     /// The keys of a `pip`'s window.
     static let windowKeys = ["corner", "inset", "window"]
     /// The keys of a `[scene.<name>]` table.
     static let sceneKeys = ["from", "note"]
 
-    /// The breakdown a scene's values write, or nil where they write no `[shot]` table. `text` is the file's text,
+    /// The shots a scene's values write, or nil where they write no `[shot]` table. `text` is the file's text,
     /// from which the shots' order is read: the values are dictionaries and keep none. Every refusal names the place
     /// the file writes, as `shot.numbers.side`. The shots' times are not worked out here.
-    static func read(_ values: [String: Any], text: String, at url: URL) throws -> Breakdown? {
+    static func read(_ values: [String: Any], text: String, at url: URL) throws -> Shots? {
         guard let written = values["shot"] else {
-            if values["breakdown"] != nil { throw LivenError("`breakdown` holds its shots: add a `[shot.<name>]` table") }
-            if values["scene"] != nil { throw LivenError("`scene` groups a breakdown's shots, but this movie has no `[shot.<name>]` table: a scene opens on a shot") }
+            if values["shots"] != nil { throw LivenError("`[shots]` has no shot under it: add a `[shot.<name>]` table") }
+            if values["scene"] != nil { throw LivenError("`scene` groups a movie's shots, but this movie has no `[shot.<name>]` table: a scene opens on a shot") }
             return nil
         }
         let file = Table(values, path: "")
@@ -215,27 +215,27 @@ public struct Breakdown: Equatable, Sendable {
         }
 
         // What holds for the whole video.
-        let top = try file.table("breakdown") ?? Table([:], path: "breakdown")
-        try top.only(breakdownKeys)
+        let top = try file.table("shots") ?? Table([:], path: "shots")
+        try top.only(shotsKeys)
         let shoot = try choice(top, "shoot", Shoot.self) ?? .camera
         let side = try choice(top, "side", Side.self) ?? .right
         let scrim = try readScrim(top, over: Scrim(color: groundColor, opacity: 0.5))
         let pip = try readPiP(top, over: .standard)
         let about = try top.string("about")
 
-        // What a breakdown file may not write outside its shots.
+        // What a movie with shots may not write outside them.
         for key in ["shape", "group", "diagram"] where values[key] != nil {
-            throw LivenError("\(file.here(key)) is outside every shot: in a breakdown every thing is in a shot, so write it under a `[shot.<name>]` table, as `[[shot.<name>.\(key)]]`" + (key == "group" ? " or `[shot.<name>.group.<g>]`" : ""))
+            throw LivenError("\(file.here(key)) is outside every shot: in a movie with shots every thing is in a shot, so write it under a `[shot.<name>]` table, as `[[shot.<name>.\(key)]]`" + (key == "group" ? " or `[shot.<name>.group.<g>]`" : ""))
         }
         if values["clear"] != nil {
-            throw LivenError("`clear` is not in a breakdown: the ground is drawn shot by shot, so there is no one ground to clear")
+            throw LivenError("`clear` is not in a movie with shots: the ground is drawn shot by shot, so there is no one ground to clear")
         }
         if let c = try file.string("choreography"), c != "movie" {
-            throw LivenError("`choreography` is \"\(c)\", but a breakdown is a movie: leave `choreography` out")
+            throw LivenError("`choreography` is \"\(c)\", but a movie with shots is always a movie: leave `choreography` out")
         }
         let beats = (values["beats"] as? [String: Any]) ?? [:]
         if beats["cut"] != nil {
-            throw LivenError("`beats.cut` is a name a breakdown keeps: inside a shot, `cut` is the shot's end. Name the marker otherwise")
+            throw LivenError("`beats.cut` is a name a movie with shots keeps: inside a shot, `cut` is the shot's end. Name the marker otherwise")
         }
 
         let order = shotOrder(shotTable, text: text, at: url)
@@ -250,10 +250,10 @@ public struct Breakdown: Equatable, Sendable {
             let kind: Kind
             switch (try choice(s, "kind", Kind.self), shoot) {
             case (nil, .camera):
-                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"full\", \"split\", \"overlay\", \"pip\" or \"footage\"")
-            case (nil, .voiceOver): kind = .scene
-            case (let k?, .voiceOver) where k != .scene && k != .footage:
-                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `breakdown.shoot = \"voice-over\"` every shot is full or footage: there is no camera")
+                throw LivenError("\(s.here("kind")) is missing: a shot is \"camera\", \"graphic\", \"split\", \"overlay\", \"pip\" or \"footage\"")
+            case (nil, .voiceOver): kind = .graphic
+            case (let k?, .voiceOver) where k != .graphic && k != .footage:
+                throw LivenError("\(s.here("kind")) is \"\(k.rawValue)\", but under `shots.shoot = \"voice-over\"` every shot is a graphic or footage: there is no camera")
             case (let k?, _): kind = k
             }
             let note = try s.string("note")
@@ -291,7 +291,7 @@ public struct Breakdown: Equatable, Sendable {
             if kind == .pip { shotPiP = try readPiP(s, over: pip) }
             if !kind.drawn {
                 for key in ["shape", "group", "diagram"] where s.has(key) {
-                    throw LivenError("\(s.here(key)) is in a \(kind.rawValue) shot, which Liven draws nothing for: make it a \"scene\", \"split\", \"overlay\" or \"pip\"")
+                    throw LivenError("\(s.here(key)) is in a \(kind.rawValue) shot, which Liven draws nothing for: make it a \"graphic\", \"split\", \"overlay\" or \"pip\"")
                 }
             }
             let holds = try checkThings(s)
@@ -299,10 +299,10 @@ public struct Breakdown: Equatable, Sendable {
             out.append(Shot(number: i + 1, name: name, kind: kind, note: note, side: shotSide, scrim: shotScrim, pip: shotPiP, given: given, cued: !cueKeys.isEmpty, holds: holds, board: board, address: SceneFile.Address([.key("shot"), .key(name)])))
         }
         let scenes = try readScenes(values["scene"], text: text, at: url, shots: &out)
-        return Breakdown(shoot: shoot, side: side, scrim: scrim, pip: pip, about: about, shots: out, scenes: scenes)
+        return Shots(shoot: shoot, side: side, scrim: scrim, pip: pip, about: about, shots: out, scenes: scenes)
     }
 
-    /// The `[scene.<name>]` tables of a breakdown whose shots are `shots`, in shot order, each shot given the scene
+    /// The `[scene.<name>]` tables of a movie with shots whose shots are `shots`, in shot order, each shot given the scene
     /// it is in. Refused: a scene that is not a table, a key a scene does not take, a name that is not a shot's kind
     /// of name, is `script` or is a shot's, a `from` that names no shot, and two scenes that open on one shot.
     static func readScenes(_ written: Any?, text: String, at url: URL, shots: inout [Shot]) throws -> [Scene] {
@@ -417,7 +417,7 @@ public struct Breakdown: Equatable, Sendable {
         }
         // A broken shot stands where the next shot that times starts; those after the last that times, at the end.
         guard let last = shots.indices.last(where: { shots[$0].broken == nil }) else {
-            throw LivenError(shots.first?.broken ?? "the breakdown has no shot that times")
+            throw LivenError(shots.first?.broken ?? "the movie has no shot that times")
         }
         for i in shots.indices.reversed() where i < last && shots[i].broken != nil { shots[i].start = shots[i + 1].start }
         // 7. The markers the end may name: the beats as numbers, the cued ones in the video's time, and the shots'.
@@ -435,7 +435,7 @@ public struct Breakdown: Equatable, Sendable {
             } else if let s = e as? String, !s.hasPrefix("=") {
                 shots[last].end = try LivenKit.Scene.seconds(s, beats: known, at: "`end`")
             } else {
-                throw LivenError("`end` is \(BingoValues.shown(e)): in a breakdown it is a number or a marker with an offset, as `end = \"\(shots[last].name)+4\"`, not worked out by a formula")
+                throw LivenError("`end` is \(BingoValues.shown(e)): in a movie with shots it is a number or a marker with an offset, as `end = \"\(shots[last].name)+4\"`, not worked out by a formula")
             }
             if shots[last].end <= shots[last].start {
                 throw LivenError("`end` is at \(NarrationWords.time(shots[last].end)), not after `shot.\(shots[last].name)` starts at \(NarrationWords.time(shots[last].start))")
@@ -561,7 +561,7 @@ public struct Breakdown: Equatable, Sendable {
                 diagrams.append(d)
                 diagramPaths.append("shot.\(shot.name).diagram[\(i)]")
             }
-            let half = Breakdown.half(of: shot, width: width, height: height)
+            let half = Shots.half(of: shot, width: width, height: height)
             let origin = [Double(half?.minX ?? 0), Double(half?.minY ?? 0)]
             groups[shot.name] = ["at": origin, "clock": ["start": shot.start]] as [String: Any]
             groupPaths[shot.name] = "shot.\(shot.name)"
@@ -673,19 +673,19 @@ public struct Breakdown: Equatable, Sendable {
             let n = shots.filter { $0.kind == kind }.count
             return n == 0 ? nil : "\(n) \(kind.rawValue)"
         }
-        let empty = shots.filter(Breakdown.isEmpty).count
-        return "breakdown: \(Breakdown.count(shots.count, "shot")) (\(kinds.joined(separator: ", ")))"
-            + (scenes.isEmpty ? "" : ", \(Breakdown.count(scenes.count, "scene"))")
+        let empty = shots.filter(Shots.isEmpty).count
+        return "shots: \(Shots.count(shots.count, "shot")) (\(kinds.joined(separator: ", ")))"
+            + (scenes.isEmpty ? "" : ", \(Shots.count(scenes.count, "scene"))")
             + (empty > 0 ? ", \(empty) empty" : "") + ", to \(String(format: "%.2f", end)) s"
     }
 
-    /// What `liven breakdown` prints: a header, then a line a shot with its number, kind, name, start, end and
+    /// What `liven shots` prints: a header, then a line a shot with its number, kind, name, start, end and
     /// length, a split's side or a pip's corner and window, whether it adds time, its first words in quotes (its note
     /// where it has none) and whether it is empty. Each scene's line, flush left, stands before its first shot: its
     /// name, its shots by number, its start and end, and its note in quotes.
     public func listing() -> [String] {
-        let header = "breakdown: \(Breakdown.count(shots.count, "shot"))"
-            + (scenes.isEmpty ? "" : " in \(Breakdown.count(scenes.count, "scene"))") + ", shoot \(shoot.rawValue), to \(String(format: "%.2f", end)) s"
+        let header = "shots: \(Shots.count(shots.count, "shot"))"
+            + (scenes.isEmpty ? "" : " in \(Shots.count(scenes.count, "scene"))") + ", shoot \(shoot.rawValue), to \(String(format: "%.2f", end)) s"
             + (estimated ? ", estimated from a speaking rate" : "")
         let width = shots.map(\.name.count).max() ?? 0
         func padded(_ s: String, _ n: Int) -> String { s + String(repeating: " ", count: max(0, n - s.count)) }
@@ -696,7 +696,7 @@ public struct Breakdown: Equatable, Sendable {
             if let pip = s.pip { line += "  window \(pip.corner.rawValue)" + (pip.window == .disc ? " disc" : "") }
             if s.given != nil { line += "  (adds time)" }
             if let said = s.firstWords.isEmpty ? s.note : s.firstWords { line += "  \"\(said)\"" }
-            if Breakdown.isEmpty(s) { line += "  empty" }
+            if Shots.isEmpty(s) { line += "  empty" }
             return line
         }
         var out = [header]
@@ -844,14 +844,14 @@ public struct Breakdown: Equatable, Sendable {
     /// role of the style or hex, refused where it is neither.
     mutating func resolveScrims(_ style: Style) throws {
         func resolve(_ scrim: inout Scrim, at path: String) throws {
-            if scrim.color == Breakdown.groundColor { scrim.color = style.ground.color; return }
+            if scrim.color == Shots.groundColor { scrim.color = style.ground.color; return }
             guard scrim.color.hasPrefix("#") || style.has(scrim.color) else {
                 throw LivenError("`\(path).scrim.color` is \"\(scrim.color)\", which is neither hex nor a color of style `\(style.name)`")
             }
             scrim.color = try style.hex(scrim.color)
         }
         let written = scrim.color
-        try resolve(&scrim, at: "breakdown")
+        try resolve(&scrim, at: "shots")
         for i in shots.indices {
             guard var s = shots[i].scrim else { continue }
             // A shot that wrote no color of its own has the video's, already resolved.
@@ -866,17 +866,17 @@ protocol CaseIterableName {
     static var names: [String] { get }
 }
 
-extension Breakdown.Shoot: CaseIterableName { static var names: [String] { ["camera", "voice-over"] } }
-extension Breakdown.Side: CaseIterableName { static var names: [String] { ["right", "left", "top", "bottom"] } }
-extension Breakdown.Kind: CaseIterableName { static var names: [String] { allCases.map(\.rawValue) } }
-extension Breakdown.Corner: CaseIterableName { static var names: [String] { ["bottom-right", "bottom-left", "top-right", "top-left"] } }
-extension Breakdown.Window: CaseIterableName { static var names: [String] { ["rect", "disc"] } }
+extension Shots.Shoot: CaseIterableName { static var names: [String] { ["camera", "voice-over"] } }
+extension Shots.Side: CaseIterableName { static var names: [String] { ["right", "left", "top", "bottom"] } }
+extension Shots.Kind: CaseIterableName { static var names: [String] { allCases.map(\.rawValue) } }
+extension Shots.Corner: CaseIterableName { static var names: [String] { ["bottom-right", "bottom-left", "top-right", "top-left"] } }
+extension Shots.Window: CaseIterableName { static var names: [String] { ["rect", "disc"] } }
 
-extension Breakdown.Kind {
+extension Shots.Kind {
     /// Whether Liven draws the shot's things: false for `camera` and `footage`, which hold none.
     public var drawn: Bool { self != .camera && self != .footage }
-    /// The kind with its article, as a refusal says it: "a full shot", "an overlay".
-    var named: String { self == .scene ? "a full shot" : (self == .overlay ? "an " : "a ") + rawValue }
+    /// The kind with its article, as a refusal says it: "a graphic", "an overlay".
+    var named: String { (self == .overlay ? "an " : "a ") + rawValue }
 }
 
 extension SceneFile.Address: @unchecked Sendable {}

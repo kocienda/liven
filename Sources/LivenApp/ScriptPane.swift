@@ -4,7 +4,7 @@
 // and the document saving or closing. The text last committed is the document's; the pane holds only what was typed
 // since. The parts the reader leaves out of the words, headings, comments, rules, table rows and fences, are drawn
 // quiet. The word spoken at the playhead and the selected shot's first word are marked over them, and the caret,
-// moved by the user while nothing waits to be committed, is handed to the window as a place. A breakdown's shots
+// moved by the user while nothing waits to be committed, is handed to the window as a place. A movie's shots
 // stand as heads above their first words, one view a shot kept across reloads, each head and the words of its shot
 // drawn as one section: a full-width bar under a rule, and the shot's text under it, the sections tiling the
 // script so every line stands under one head, the selected shot's tinted whole; a shot that starts inside a line
@@ -42,7 +42,7 @@ final class ScriptPane: NSView {
     /// A caret the user put down, collapsed, at a character of the committed text.
     var onPlace: ((Int) -> Void)?
     /// A head's field ended its edit.
-    var onHeadEdit: (String, BreakdownPanel.Change) -> Void = { _, _ in }
+    var onHeadEdit: (String, ShotsPanel.Change) -> Void = { _, _ in }
     /// A head was pressed.
     var onHeadSelect: (String) -> Void = { _ in }
     /// A head was dropped on a character of the text.
@@ -65,6 +65,8 @@ final class ScriptPane: NSView {
     /// The heads of the shots the script's comments ask for, kept by line and name, and the bands of both kinds of head.
     private var pendingHeads: [String: PendingShotHeadView] = [:]
     private var headBands: [UnderlingScriptBand] = []
+    /// Each scene's band, by the scene's name.
+    private var sceneBands: [String: ScriptSceneBandView] = [:]
     private var pendingBands: [UnderlingScriptBand] = []
     /// A ghost of a dragged head, above the line it would land on.
     private let ghost = NSImageView()
@@ -116,6 +118,8 @@ final class ScriptPane: NSView {
         script.onResign = { [weak self] in self?.commit() }
         script.hasPendingChange = { [weak self] in self?.pending ?? false }
         script.onCaret = { [weak self] range in self?.caretMoved(range) }
+        // A narrower or wider Script wraps the heads' notes again, and each band takes its head's new height.
+        script.textView.onBandWidth = { [weak self] _ in self?.refitHeads() }
         ghost.imageScaling = .scaleNone
         ghost.alphaValue = 0.55
         ghost.isHidden = true
@@ -222,14 +226,14 @@ final class ScriptPane: NSView {
     func annotate() {
         let found = script.isHidden ? [] : (annotationProblems?(script.text) ?? [])
         let marks = found.map { UnderlingScriptDecoration(kind: .caution, range: $0.range, tip: $0.text) }
-        script.decorations = script.decorations.filter { $0.kind != .caution || $0.tip == BreakdownList.wantsTakeHelp } + marks
+        script.decorations = script.decorations.filter { $0.kind != .caution || $0.tip == ShotRows.wantsTakeHelp } + marks
     }
 
     /// The stretches rewritten after the take, in the committed text, each a caution saying the take wants recording
     /// again there.
     func want(_ ranges: [NSRange]) {
-        let marks = ranges.map { UnderlingScriptDecoration(kind: .caution, range: $0, tip: BreakdownList.wantsTakeHelp) }
-        script.decorations = script.decorations.filter { $0.kind != .caution || $0.tip != BreakdownList.wantsTakeHelp } + marks
+        let marks = ranges.map { UnderlingScriptDecoration(kind: .caution, range: $0, tip: ShotRows.wantsTakeHelp) }
+        script.decorations = script.decorations.filter { $0.kind != .caution || $0.tip != ShotRows.wantsTakeHelp } + marks
     }
 
     private func cautions() -> [UnderlingScriptDecoration] {
@@ -252,10 +256,13 @@ final class ScriptPane: NSView {
     }
 
     /// The shots' heads, each above its line, in the committed text: the selected one drawn so, the one whose added
-    /// time the playhead is in marked current, and the first, `held`, not dragged.
-    func show(heads shown: [ScriptHeads.Head], selected: String?, current: String?, held: String?) {
+    /// time the playhead is in marked current, and the first, `held`, not dragged. Each scene's band stands over the
+    /// head of the shot it opens on, and its bracket runs down the gutter beside its shots.
+    func show(heads shown: [ScriptHeads.Head], scenes: [ScriptHeads.SceneMark] = [], selected: String?, current: String?, held: String?) {
         var kept: [String: ScriptHeadView] = [:]
         var bands: [UnderlingScriptBand] = []
+        var keptScenes: [String: ScriptSceneBandView] = [:]
+        let opening = Dictionary(scenes.map { ($0.firstShot, $0) }, uniquingKeysWith: { first, _ in first })
         // A shot renamed keeps its head, so a field the keys are going to, as Tab takes them from the name to the
         // note, stays where it is: one name gone and one come is a rename.
         let names = Set(shown.map(\.row.name))
@@ -270,12 +277,20 @@ final class ScriptPane: NSView {
             view.selected = name == selected
             view.current = name == current
             view.show(head.row)
-            bands.append(UnderlingScriptBand(location: head.standsAt, height: ScriptHeadView.height, view: view,
+            if let scene = opening[name] {
+                let band = sceneBands[scene.name] ?? ScriptSceneBandView(frame: .zero)
+                band.show(scene)
+                keptScenes[scene.name] = band
+                bands.append(UnderlingScriptBand(location: scene.standsAt, height: ScriptSceneBandView.height, view: band, ticks: false))
+            }
+            bands.append(UnderlingScriptBand(location: head.standsAt, height: fitted(view), view: view,
                                              covers: head.section ?? NSRange(location: head.standsAt, length: 0)))
         }
         heads = kept
+        sceneBands = keptScenes
         headBands = bands
         script.bands = headBands + pendingBands
+        script.ruler.brackets = scenes.compactMap { scene in scene.range.map { UnderlingRulerBracket(range: $0, title: scene.name) } }
         nameIfShown()
     }
 
@@ -354,8 +369,29 @@ final class ScriptPane: NSView {
         }
     }
 
+    /// A head's band height at the Script's width as it stands: one line's before the Script has a width.
+    private func fitted(_ view: ScriptHeadView) -> CGFloat {
+        let width = script.textView.bandWidth
+        return width > 0 ? view.fit(width: width) : ScriptHeadView.height
+    }
+
+    /// Each head's band given the height its head fits to now, where any changed.
+    private func refitHeads() {
+        var changed = false
+        for i in headBands.indices {
+            guard let view = headBands[i].view as? ScriptHeadView else { continue }
+            let height = fitted(view)
+            if height != headBands[i].height {
+                headBands[i].height = height
+                changed = true
+            }
+        }
+        if changed { script.bands = headBands + pendingBands }
+    }
+
     private func makeHead() -> ScriptHeadView {
         let view = ScriptHeadView(frame: .zero)
+        view.onHeightChange = { [weak self] in self?.refitHeads() }
         view.onEdit = { [weak self] name, change in self?.onHeadEdit(name, change) }
         view.onSelect = { [weak self] name in self?.onHeadSelect(name) }
         view.onKey = { [weak self] name, key in self?.onHeadKey(name, key) }

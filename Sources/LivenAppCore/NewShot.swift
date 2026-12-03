@@ -11,10 +11,10 @@ public enum NewShot {
     public static let title = "New Shot"
 
     /// Whether New Shot is offered: in a movie that reads and is no cast member, in the Script always, since it makes a
-    /// movie's first shot there, and in the other editors where there is a breakdown to split.
-    public static func enabled(inScript: Bool, reads: Bool, hasFile: Bool, isCastMember: Bool, hasBreakdown: Bool) -> Bool {
+    /// movie's first shot there, and in the other editors where there is a movie with shots to split.
+    public static func enabled(inScript: Bool, reads: Bool, hasFile: Bool, isCastMember: Bool, hasShots: Bool) -> Bool {
         guard reads, hasFile, !isCastMember else { return false }
-        return inScript || hasBreakdown
+        return inScript || hasShots
     }
 
     /// The defaults key that says the toolbar item has been put into a saved arrangement once, so a user who then

@@ -31,14 +31,14 @@ public enum StateCommands {
         return (0..<count).filter { Goes.state(of: $0, in: file) == state }
     }
 
-    /// What New State… says in a breakdown, whose things are its shots' and not the scene's own.
-    public static let notInBreakdown = "States are not in a breakdown yet: a state names the movie's own sprites."
+    /// What New State… says in a movie with shots, whose things are its shots' and not the scene's own.
+    public static let notInShots = "States are not in a movie with shots yet: a state names the movie's own sprites."
 
     /// New State…: an empty `[state.<name>]`, written under a header of its own after the last state's table, or,
-    /// in a scene with none, before its first array of tables (its gos and shapes). Refused in a breakdown.
+    /// in a scene with none, before its first array of tables (its gos and shapes). Refused in a movie with shots.
     public static func new(_ name: String) -> Edit {
         Edit("New State") { file in
-            if ShapeList.hasShots(file) { throw Placing.Refusal(message: notInBreakdown) }
+            if ShapeList.hasShots(file) { throw Placing.Refusal(message: notInShots) }
             if let refusal = refusal(of: name, in: file) { throw refusal }
             guard let text = withTable(name, in: file.text) else { return try file.set([String: Any](), at: table(name)) }
             try file.setText(text)

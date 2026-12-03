@@ -1,13 +1,13 @@
-# A breakdown: one movie file holding a whole video as six shots, shot to camera. Each `[shot.<name>]` starts on
+# A movie with shots: one movie file holding a whole video as six shots, shot to camera. Each `[shot.<name>]` starts on
 # the words its `cue` quotes, or adds its own `length` of time where it has none, and runs until the next shot
-# starts. A `camera` shot draws nothing, so the speaker shows through; a `full` shot is the whole frame; a `split`
+# starts. A `camera` shot draws nothing, so the speaker shows through; a `graphic` shot is the whole frame; a `split`
 # draws on one half beside the speaker; an `overlay` draws over the speaker under a scrim. A shot's things are
 # written in its own time: `0` is its start, a marker reads from its start, and `cut` is its end. The shots are
 # grouped into three scenes, each `[scene.<name>]` a run of shots from the shot its `from` names.
 #
-#     liven transcribe Examples/breakdown.liven
-#     liven breakdown Examples/breakdown.liven
-#     liven still Examples/breakdown.liven --at 20 --cards --out /tmp/breakdown.png
+#     liven transcribe Examples/shots.liven
+#     liven shots Examples/shots.liven
+#     liven still Examples/shots.liven --at 20 --cards --out /tmp/shots.png
 
 size = [1080, 1920]
 fps = 30
@@ -16,10 +16,10 @@ fps = 30
 name = "neomod"
 
 [narration]
-script = "breakdown.txt"
+script = "shots.txt"
 rate = 150
 
-[breakdown]
+[shots]
 shoot = "camera"
 scrim = { color = "black", opacity = 0.6 }
 about = "Mostly to camera, a title before and an end card after, and a picture where the words want one."
@@ -43,7 +43,7 @@ note = "Back to camera and the end card"
 
 # The title, held for two and a half seconds before the speaker says a word.
 [shot.open]
-kind = "full"
+kind = "graphic"
 note = "The title over a held beat"
 length = 2.5
 
@@ -51,7 +51,7 @@ length = 2.5
   kind = "text"
   id = "title"
   color = "cream"
-  text = "Breakdowns"
+  text = "Shots"
   at = [540, 900]
   size = [900, 140]
   appear = { at = 0.2 }
@@ -112,7 +112,7 @@ side = "left"
   size = [440, 80]
   appear = { at = "six" }
 
-# A line over the speaker, under the scrim `[breakdown]` gives, gone just before the shot is cut.
+# A line over the speaker, under the scrim `[shots]` gives, gone just before the shot is cut.
 [shot.quiet]
 kind = "overlay"
 note = "A thought over the speaker"
@@ -135,7 +135,7 @@ cue = "Back to camera"
 
 # The end card, three seconds after the last word.
 [shot.close]
-kind = "full"
+kind = "graphic"
 note = "The end card"
 length = 3
 
@@ -143,7 +143,7 @@ length = 3
   kind = "text"
   id = "command"
   color = "cream"
-  text = "liven breakdown"
+  text = "liven shots"
   at = [540, 960]
   size = [900, 100]
   font = "IBMPlexMono-Bold"

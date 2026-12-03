@@ -92,7 +92,7 @@ final class ChoicesAskTests: XCTestCase {
         let view = UnderlingAskView(tokens: UnderlingTokens())
         let long = String(repeating: "Writes the shots of the video one by one. ", count: 4)
         view.show(ToolAsk(word: "Choices", detail: "What should I write next?", choices: [
-            ToolChoice(id: "a", title: "Breakdown, shot to camera (Recommended)", role: .default, detail: long),
+            ToolChoice(id: "a", title: "Shots, shot to camera (Recommended)", role: .default, detail: long),
             ToolChoice(id: "b", title: "List the cast", role: .other, detail: long),
         ], kind: .choices))
         view.widthAnchor.constraint(equalToConstant: 360).isActive = true

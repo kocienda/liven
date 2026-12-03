@@ -212,25 +212,25 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(rows.last?.name, "phone")
     }
 
-    // MARK: A breakdown's shots
+    // MARK: A movie's shots
 
     /// A shot is a row in no group, in the shots' order, whether it holds things, is a camera shot or is still empty.
-    func testABreakdownsRowsAreItsShotsInOrder() throws {
-        let url = package.appendingPathComponent("Examples/breakdown.liven")
+    func testAMovieWithShotsRowsAreItsShotsInOrder() throws {
+        let url = package.appendingPathComponent("Examples/shots.liven")
         let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
-        let breakdown = try XCTUnwrap(scene.breakdown)
+        let shots = try XCTUnwrap(scene.shots)
         let file = try SceneFile(contentsOf: url)
-        let rows = TimelineRows.make(scene.schedule, file: file, breakdown: breakdown)
+        let rows = TimelineRows.make(scene.schedule, file: file, shots: shots)
         let top = rows.filter { $0.depth == 0 }
         XCTAssertEqual(top.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
         XCTAssertEqual(top.map(\.address.description), ["shot.open", "shot.hello", "shot.numbers", "shot.quiet", "shot.back", "shot.close"])
         XCTAssertEqual(top.map { $0.shot?.number }, [1, 2, 3, 4, 5, 6])
-        XCTAssertEqual(top.map { $0.shot?.kind }, [.scene, .camera, .split, .overlay, .camera, .scene])
+        XCTAssertEqual(top.map { $0.shot?.kind }, [.graphic, .camera, .split, .overlay, .camera, .graphic])
         XCTAssertEqual(top.map(\.shown), ["1 open", "2 hello", "3 numbers", "4 quiet", "5 back", "6 close"])
-        XCTAssertEqual(top.map(\.caption), ["full", "camera", "split", "overlay", "camera", "full"])
+        XCTAssertEqual(top.map(\.caption), ["graphic", "camera", "split", "overlay", "camera", "graphic"])
         // Each stands for its shot's whole stretch.
-        XCTAssertEqual(top.map(\.arrives), breakdown.shots.map(\.start))
-        XCTAssertEqual(top.map(\.leaves), breakdown.shots.map(\.end))
+        XCTAssertEqual(top.map(\.arrives), shots.shots.map(\.start))
+        XCTAssertEqual(top.map(\.leaves), shots.shots.map(\.end))
         // A camera shot's row is made from the shot alone: nothing on its lane and nothing under it.
         for row in top where row.shot?.kind == .camera {
             XCTAssertFalse(row.opens, row.name)
@@ -258,9 +258,9 @@ final class TimelineRowsTests: XCTestCase {
     }
 
     func testEveryShotsRowStartsClosedButTheChosenShots() throws {
-        let url = package.appendingPathComponent("Examples/breakdown.liven")
+        let url = package.appendingPathComponent("Examples/shots.liven")
         let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
-        let rows = TimelineRows.make(scene.schedule, file: try SceneFile(contentsOf: url), breakdown: scene.breakdown)
+        let rows = TimelineRows.make(scene.schedule, file: try SceneFile(contentsOf: url), shots: scene.shots)
         let all: Set<SceneFile.Address> = ["shot.open", "shot.hello", "shot.numbers", "shot.quiet", "shot.back", "shot.close"]
         XCTAssertEqual(TimelineRows.foldedAtFirst(rows), all)
         XCTAssertEqual(TimelineRows.foldedAtFirst(rows, chosen: "numbers"), all.subtracting(["shot.numbers"]))
@@ -269,14 +269,14 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(TimelineRows.visible(rows, closed: TimelineRows.foldedAtFirst(rows, chosen: "numbers")).count, 10)
     }
 
-    /// With no breakdown the rows are what they were, and so are the rows that start closed.
-    func testWithNoBreakdownTheRowsAreUnchanged() throws {
+    /// With no shots the rows are what they were, and so are the rows that start closed.
+    func testWithNoShotsTheRowsAreUnchanged() throws {
         let url = package.appendingPathComponent("Examples/chirp.toml")
         let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
-        XCTAssertNil(scene.breakdown)
+        XCTAssertNil(scene.shots)
         let file = try SceneFile(contentsOf: url)
         let rows = TimelineRows.make(scene.schedule, file: file)
-        XCTAssertEqual(TimelineRows.make(scene.schedule, file: file, breakdown: nil), rows)
+        XCTAssertEqual(TimelineRows.make(scene.schedule, file: file, shots: nil), rows)
         XCTAssertTrue(rows.allSatisfy { $0.shot == nil })
         XCTAssertEqual(TimelineRows.foldedAtFirst(rows, chosen: "numbers"), TimelineRows.foldedAtFirst(rows))
         XCTAssertEqual(rows.map(\.shown), rows.map(\.name))

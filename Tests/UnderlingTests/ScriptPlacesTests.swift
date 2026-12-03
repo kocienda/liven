@@ -12,7 +12,7 @@ final class ScriptPlacesTests: XCTestCase {
         let examples = here.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples")
         return try [
             String(contentsOf: examples.appendingPathComponent("narration.txt"), encoding: .utf8),
-            String(contentsOf: examples.appendingPathComponent("breakdown.txt"), encoding: .utf8),
+            String(contentsOf: examples.appendingPathComponent("shots.txt"), encoding: .utf8),
             String(contentsOf: here.appendingPathComponent("Fixtures/long-script.md"), encoding: .utf8),
         ] + Self.scripts
     }

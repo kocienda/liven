@@ -4,7 +4,7 @@
 // entered, since its shapes are the cast member file's. The selection is a set of addresses in the scene file, so it outlives
 // a reload, and is resolved again against each new layout. A hidden thing is not drawn and so not chosen; a locked one
 // is not chosen either, a click going through it to what is under it, though a thing selected before it was locked
-// stays selected, and `Placing` refuses to move it. In a breakdown the engine puts each shot's things in a group of
+// stays selected, and `Placing` refuses to move it. In a movie with shots the engine puts each shot's things in a group of
 // the shot's own, which the file writes no group for: that group is no level here, never selected and never gone
 // into, so a shot's things are chosen as a scene's own are.
 

@@ -795,7 +795,7 @@ extension SceneFile {
                 table = keys
                 if under(keys) { headers.append(i) }
             case .pair(let keys, _, _):
-                // A key line of a table above it that reaches into it: `shot.open.kind = "full"`.
+                // A key line of a table above it that reaches into it: `shot.open.kind = "graphic"`.
                 if table.count < path.count, under(table + keys) {
                     throw refuse(address, "is written by dotted keys: edit it in the text")
                 }

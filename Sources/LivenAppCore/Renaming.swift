@@ -7,7 +7,7 @@
 // changes only the characters it names. A shape with no `id` is given one; a cast member's use with none, which the engine
 // names `<member>#<n>`, is given one too, and whatever named it by that name is carried with it.
 //
-// In a breakdown a name is its shot's own: a thing's siblings are that shot's things, the shot's things name one
+// In a movie with shots a name is its shot's own: a thing's siblings are that shot's things, the shot's things name one
 // another bare, and everything outside the shot knows the thing as `<shot>/<name>`. So a rename inside a shot carries
 // the bare name through the shot's things and the scoped one everywhere else.
 

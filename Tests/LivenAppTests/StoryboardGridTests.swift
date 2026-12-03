@@ -47,7 +47,7 @@ final class StoryboardGridTests: XCTestCase {
     /// The grid's sections are the example's scenes, and a board's place in the grid goes there and back; a storyboard
     /// with no scenes is one section of every board.
     func testTheGridIsSectionedByScene() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         var storyboard = try XCTUnwrap(drawing.storyboard)
         let sections = StoryboardListing.sections(of: storyboard)
         XCTAssertEqual(sections.map(\.name), ["opening", "story", "wrap"])
@@ -65,15 +65,15 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testTheExamplesBoardsSayTheirShots() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let breakdown = try XCTUnwrap(drawing.breakdown)
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let shots = try XCTUnwrap(drawing.shots)
         let storyboard = try XCTUnwrap(drawing.storyboard)
-        let boards = StoryboardListing.boards(of: storyboard, breakdown: breakdown)
+        let boards = StoryboardListing.boards(of: storyboard, shots: shots)
         XCTAssertEqual(boards.map(\.name), ["open", "hello", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(boards.map(\.head), ["1  full  open", "2  camera  hello", "3  split  numbers",
-                                            "4  overlay  quiet", "5  camera  back", "6  full  close"])
-        // The stage is the Breakdown tab's: a camera shot on estimated words is proposed, a drawn one drawn.
-        XCTAssertEqual(boards.map(\.stage), BreakdownList.rows(of: breakdown).map(\.stage))
+        XCTAssertEqual(boards.map(\.head), ["1  graphic  open", "2  camera  hello", "3  split  numbers",
+                                            "4  overlay  quiet", "5  camera  back", "6  graphic  close"])
+        // The stage is the Shots tab's: a camera shot on estimated words is proposed, a drawn one drawn.
+        XCTAssertEqual(boards.map(\.stage), ShotRows.rows(of: shots).map(\.stage))
         XCTAssertEqual(boards.map(\.stage), [.drawn, .proposed, .drawn, .drawn, .proposed, .drawn])
         XCTAssertEqual(boards[0].note, "The title over a held beat")
         XCTAssertEqual(boards[0].words, "", "a shot that adds time has no words")
@@ -85,24 +85,24 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testOnlyADrawnShotThatHoldsThingsHasAnythingToPlay() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), shots: try XCTUnwrap(drawing.shots))
         // The camera's cards play nothing; every drawn shot here holds things.
         XCTAssertEqual(boards.map(\.playable), [true, false, true, true, false, true])
 
         // A footage shot's card plays nothing either, and nor does a drawn shot that holds nothing yet.
         let kinds = try loadDrawing(scene: package.appendingPathComponent("Examples/shot-kinds.liven"))
-        let breakdown = try XCTUnwrap(kinds.breakdown)
-        let listed = StoryboardListing.boards(of: try XCTUnwrap(kinds.storyboard), breakdown: breakdown)
-        for (board, shot) in zip(listed, breakdown.shots) {
+        let shots = try XCTUnwrap(kinds.shots)
+        let listed = StoryboardListing.boards(of: try XCTUnwrap(kinds.storyboard), shots: shots)
+        for (board, shot) in zip(listed, shots.shots) {
             XCTAssertEqual(board.playable, shot.kind.drawn && shot.holds, "\(shot.name), a \(shot.kind.rawValue) shot")
         }
         XCTAssertTrue(listed.contains { $0.model.kind == .footage && !$0.playable })
     }
 
     func testABoardsBarIsItsOwnShotsTime() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), shots: try XCTUnwrap(drawing.shots))
         let numbers = try XCTUnwrap(boards.first { $0.name == "numbers" })
         XCTAssertEqual(numbers.bar(width: 200).ticks.count, 3, "a tick for each of hundred, forty and six")
         XCTAssertFalse(numbers.bar(width: 200).solid, "the default's pin is hollow")
@@ -121,8 +121,8 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testAPinAndItsRingAreWholeAtEitherEndOfTheBar() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), shots: try XCTUnwrap(drawing.shots))
         let longest = try XCTUnwrap(boards.max { $0.model.length < $1.model.length })
         let ring = StoryboardGrid.pinDot / 2 + StoryboardGrid.ringGap + StoryboardGrid.ringWidth / 2
         for width in [StoryboardGrid.range.lowerBound, StoryboardGrid.standard, StoryboardGrid.range.upperBound] {
@@ -142,7 +142,7 @@ final class StoryboardGridTests: XCTestCase {
     // MARK: the scrubber
 
     func testTheKnobStandsAtTheFrameTheBoardShows() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let storyboard = try XCTUnwrap(drawing.storyboard)
         let numbers = try XCTUnwrap(storyboard.boards.first { $0.name == "numbers" })
         let length = StoryboardScrubber.trackLength(board: StoryboardGrid.standard)
@@ -169,7 +169,7 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testAPointOnTheTrackSeeksToTheShotsFrameThere() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let storyboard = try XCTUnwrap(drawing.storyboard)
         let fps = drawing.env.fps
         let frames = try XCTUnwrap(drawing.shotFrames)
@@ -205,7 +205,7 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertEqual(StoryboardScrubber.clock(600), "10:00.0")
         XCTAssertEqual(StoryboardScrubber.clock(-2), "0:00.0")
 
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let storyboard = try XCTUnwrap(drawing.storyboard)
         let numbers = try XCTUnwrap(storyboard.boards.first { $0.name == "numbers" })
         let total = StoryboardScrubber.clock(numbers.length)
@@ -245,7 +245,7 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testAPointerOnAMarkersNotchNamesIt() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let numbers = try XCTUnwrap(drawing.storyboard?.boards.first { $0.name == "numbers" })
         XCTAssertFalse(numbers.markers.isEmpty)
         let length = StoryboardScrubber.trackLength(board: StoryboardGrid.standard)
@@ -265,7 +265,7 @@ final class StoryboardGridTests: XCTestCase {
     func testAFootageBoardKeepsItsTrackAndReadoutWithNoKnobFlagOrSeek() throws {
         let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shot-kinds.liven"), lenient: true)
         let storyboard = try XCTUnwrap(drawing.storyboard)
-        let boards = StoryboardListing.boards(of: storyboard, breakdown: try XCTUnwrap(drawing.breakdown))
+        let boards = StoryboardListing.boards(of: storyboard, shots: try XCTUnwrap(drawing.shots))
         let workshop = try XCTUnwrap(boards.first { $0.name == "workshop" })
         let length = StoryboardScrubber.trackLength(board: StoryboardGrid.standard)
         // Its track and readout stand as any board's, the shot's own length.
@@ -283,9 +283,9 @@ final class StoryboardGridTests: XCTestCase {
     // MARK: the flag and Set as Board Frame
 
     func testTheFlagStandsAtTheBoardFrameAndIsTakenUpAboveTheTrack() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let storyboard = try XCTUnwrap(drawing.storyboard)
-        let boards = StoryboardListing.boards(of: storyboard, breakdown: try XCTUnwrap(drawing.breakdown))
+        let boards = StoryboardListing.boards(of: storyboard, shots: try XCTUnwrap(drawing.shots))
         let numbers = try XCTUnwrap(boards.first { $0.name == "numbers" })
         let length = 180.0
         let flag = try XCTUnwrap(StoryboardFlag.place(of: numbers.model, length: length))
@@ -309,7 +309,7 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testSetAsBoardFrameIsOfferedAwayFromTheFlagAndPinsTheFrameShown() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let storyboard = try XCTUnwrap(drawing.storyboard)
         let fps = drawing.env.fps
         let k = try XCTUnwrap(storyboard.boards.firstIndex { $0.name == "numbers" })
@@ -347,7 +347,7 @@ final class StoryboardGridTests: XCTestCase {
     // MARK: the pin
 
     func testAPointOnTheBarWritesSecondsOrSnapsToAMarker() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let numbers = try XCTUnwrap(drawing.storyboard?.boards.first { $0.name == "numbers" })
         let bar = StoryboardSheet.bar(numbers, width: 260)
         XCTAssertEqual(bar.ticks.count, numbers.markers.count)
@@ -376,7 +376,7 @@ final class StoryboardGridTests: XCTestCase {
     }
 
     func testThePlayheadPinsItsShotAtItsFrame() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
         let storyboard = try XCTUnwrap(drawing.storyboard)
         let fps = drawing.env.fps
         let frames = try XCTUnwrap(drawing.shotFrames)
@@ -394,20 +394,20 @@ final class StoryboardGridTests: XCTestCase {
         let f = frames[k].lowerBound + 7
         XCTAssertFalse(numbers.markers.contains { abs($0.time - (Double(f) / fps - numbers.start)) <= 0.5 / fps })
         guard case .seconds(let s) = try StoryboardPin.board(atFrame: f, fps: fps, shot: k, in: storyboard).get().board else { return XCTFail("seconds") }
-        let text = try String(contentsOf: package.appendingPathComponent("Examples/breakdown.liven"), encoding: .utf8)
+        let text = try String(contentsOf: package.appendingPathComponent("Examples/shots.liven"), encoding: .utf8)
             .replacingOccurrences(of: "[shot.numbers]\n", with: "[shot.numbers]\nboard = \(s)\n")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("storyboard-pin-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let scene = folder.appendingPathComponent("breakdown.liven")
+        let scene = folder.appendingPathComponent("shots.liven")
         try text.write(to: scene, atomically: true, encoding: .utf8)
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/breakdown.words.json"), to: FolderExport.wordsFile(for: scene))
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/shots.words.json"), to: FolderExport.wordsFile(for: scene))
         let again = try XCTUnwrap(try loadDrawing(scene: scene).storyboard?.boards[k])
         XCTAssertEqual(again.pin, .pinned)
         XCTAssertEqual(again.frame, f)
 
         // Outside a shot, in a camera shot and refused in words.
-        let message = { (r: Result<(shot: String, board: Breakdown.Board), Placing.Refusal>) -> String? in
+        let message = { (r: Result<(shot: String, board: Shots.Board), Placing.Refusal>) -> String? in
             if case .failure(let refusal) = r { return refusal.message } else { return nil }
         }
         XCTAssertEqual(message(StoryboardPin.board(atFrame: 0, fps: fps, shot: nil, in: storyboard)),
@@ -465,8 +465,8 @@ final class StoryboardGridTests: XCTestCase {
         XCTAssertNil(StoryboardGestures.word(splittingAt: 1, words: ["alone"]))
 
         // The caption's words are the board's, in the order the shot speaks them, so word k is a spoken word's start.
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven"))
-        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), breakdown: try XCTUnwrap(drawing.breakdown))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven"))
+        let boards = StoryboardListing.boards(of: try XCTUnwrap(drawing.storyboard), shots: try XCTUnwrap(drawing.shots))
         let numbers = try XCTUnwrap(boards.first { $0.name == "numbers" })
         let spoken = numbers.model.words.map(\.text)
         let written = numbers.words as NSString

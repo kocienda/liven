@@ -45,15 +45,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let canvas = CanvasView()
     /// The Script, shown in the canvas's place while `scriptShown`.
     private let scriptPane = ScriptPane()
-    /// The Storyboard, shown in the canvas's place while it is the editor up, offered only for a breakdown.
+    /// The Storyboard, shown in the canvas's place while it is the editor up, offered only for a movie with shots.
     private let storyboardPane = StoryboardPane()
     /// The editor up in the middle of the window, which this window keeps and does not save: the Stage, or the Script
     /// or the Storyboard in its place.
     private var editorUp: EditorHeader.Editor = .stage
     private var scriptShown: Bool { editorUp == .script }
-    /// Whether the Storyboard is offered: a scene's window whose drawing is a breakdown.
+    /// Whether the Storyboard is offered: a scene's window whose drawing is a movie with shots.
     private var storyboarded: Bool {
-        StateChoice.storyboarded(isCastMember: doc.isCastMember, breakdown: drawing?.breakdown != nil)
+        StateChoice.storyboarded(isCastMember: doc.isCastMember, shots: drawing?.shots != nil)
     }
     /// The map between the Script's caret, the narration's words and the playhead, built from the committed script
     /// when first asked for and dropped whenever the script, the words or the drawing change.
@@ -87,9 +87,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// and the library, kept across changes so its last walk serves while the next is made.
     private var fileCompletion: UnderlingFileCompletion?
     private var libraryPanel: LibraryPanel { sidebar.library }
-    private var breakdownPanel: BreakdownPanel { sidebar.breakdown }
-    /// The shots selected in the Breakdown tab, by name, and the place of the shot the playhead is in.
-    private var shots = ShotSelection()
+    private var shotsPanel: ShotsPanel { sidebar.shots }
+    /// The shots selected in the Shots tab, by name, and the place of the shot the playhead is in.
+    private var shotSelection = ShotSelection()
     private var currentShot: Int?
     /// The shot whose row the Score was last told to open.
     private var openShot: String?
@@ -321,7 +321,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.initialFirstResponder = canvas
         scriptPane.isHidden = true
         storyboardPane.isHidden = true
-        // A board clicked selects its shot as a row of the Breakdown tab does; double-clicked, it opens the Stage there.
+        // A board clicked selects its shot as a row of the Shots tab does; double-clicked, it opens the Stage there.
         storyboardPane.onSelect = { [weak self] name in self?.select(shots: [name]) }
         storyboardPane.onOpen = { [weak self] name in
             self?.select(shots: [name])
@@ -332,12 +332,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         storyboardPane.onUnpin = { [weak self] name in self?.setBoard(nil, of: name) }
         storyboardPane.cached = { [weak self] f in self?.cache[f] }
         // A board's note typed in place, a click between two words of its caption, a board dropped elsewhere among
-        // them and Space each go through the Breakdown tab's own edits and Play Shot Only's range.
+        // them and Space each go through the Shots tab's own edits and Play Shot Only's range.
         storyboardPane.onNote = { [weak self] name, note in self?.edit(shot: name, .note(note)) }
         storyboardPane.onSplit = { [weak self] name, word in self?.splitShot(name, beforeWord: word) }
         storyboardPane.onMove = { [weak self] name, place in
             guard let self, let file = self.doc.scene?.file else { return }
-            self.perform(shots: BreakdownEditing.move(name, to: place, in: file))
+            self.perform(shots: ShotsEditing.move(name, to: place, in: file))
         }
         storyboardPane.onSpace = { [weak self] in self?.playShotOnce() }
         storyboardPane.onPlay = { [weak self] name in self?.playBoard(name) }
@@ -360,7 +360,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard let self, let file = self.doc.scene?.file, let place = self.scriptPlace else { return [] }
             return ScriptHeads.change(dropping: shot, atCharacter: character, place: place, in: file)
         }
-        scriptPane.script.contextMenu = { [weak self] _ in self?.scriptMenu() }
+        scriptPane.script.contextMenu = { [weak self] character in self?.scriptMenu(at: character) }
         scriptPane.annotationProblems = { [weak self] text in
             guard let self, !self.doc.isCastMember else { return [] }
             let cast = ScriptAnnotating.problems(in: text, cast: CastList.read(scene: self.doc.sceneURL, library: Settings().library,
@@ -436,18 +436,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         sidebar.onTab = { [weak self] tab in self?.choose(tab) }
         sidebar.onWidth = { [weak self] w, ended in self?.dragSidebar(to: w, ended: ended) }
         sidebar.castMember = doc.isCastMember
-        breakdownPanel.onSelect = { [weak self] names in self?.select(shots: names) }
-        breakdownPanel.onPlayShotOnly = { [weak self] in self?.togglePlayShotOnly(nil) }
+        shotsPanel.onSelect = { [weak self] names in self?.select(shots: names) }
+        shotsPanel.onPlayShotOnly = { [weak self] in self?.togglePlayShotOnly(nil) }
         // Each of the list's commands reads the files as they stand, so typing that waits is committed first.
-        breakdownPanel.onEdit = { [weak self] shot, change in self?.commitScript(); self?.edit(shot: shot, change) }
-        breakdownPanel.onAdd = { [weak self] in self?.commitScript(); self?.addShot() }
-        breakdownPanel.onRemove = { [weak self] in self?.commitScript(); self?.removeShots() }
-        breakdownPanel.onSplit = { [weak self] in self?.commitScript(); self?.splitShot() }
-        breakdownPanel.onMove = { [weak self] by in self?.commitScript(); self?.moveShots(by: by) }
-        breakdownPanel.onMake = { [weak self] in self?.makeBreakdownForScript(nil) }
+        shotsPanel.onEdit = { [weak self] shot, change in self?.commitScript(); self?.edit(shot: shot, change) }
+        shotsPanel.onAdd = { [weak self] in self?.commitScript(); self?.addShot() }
+        shotsPanel.onRemove = { [weak self] in self?.commitScript(); self?.removeShots() }
+        shotsPanel.onSplit = { [weak self] in self?.commitScript(); self?.splitShot() }
+        shotsPanel.onMove = { [weak self] by in self?.commitScript(); self?.moveShots(by: by) }
+        shotsPanel.onMake = { [weak self] in self?.makeShotsForScript(nil) }
         timelineView.onRow = { [weak self] row, shift in
             guard let self else { return }
-            // A shot's row chooses its shot, as its row of the Breakdown does.
+            // A shot's row chooses its shot, as its row of the Shots tab does.
             if row.shot != nil { return self.select(shots: [row.name]) }
             if let refusal = TimelinePicking.locked(row) {
                 self.tell(.refusal(refusal.message))
@@ -601,7 +601,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             showFailure()
             tellInspector(layout)
             tellLibrary()
-            showBreakdown()
+            showShots()
             // A file that does not read keeps the last drawing's timeline, grayed, under the bar.
             timelineView.grayed = doc.failure != nil
         }
@@ -628,7 +628,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showStillness()
         showState()
         tellLibrary()
-        showBreakdown()
+        showShots()
         showMotionCompletion()
         if let drawing {
             timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
@@ -662,15 +662,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showTimelineParts(of drawing: Drawing?, file: SceneFile?) {
         timelineView.poster = (drawing as? Scene)?.poster
         if let scene = drawing as? Scene {
-            // A breakdown's shots are the rows in no group, its markers their own kind, and its words at the
+            // A movie's shots are the rows in no group, its markers their own kind, and its words at the
             // video's times.
-            let breakdown = scene.breakdown
-            let map = TakeMap(breakdown)
+            let shots = scene.shots
+            let map = TakeMap(shots)
             timelineView.graphs = { [weak scene] row in TimelineGraphs.graphs(of: row, in: scene) }
-            timelineView.sceneRows = TimelineRows.make(scene.schedule, file: file, breakdown: breakdown)
-            timelineView.beats = TimelineShots.beats(scene.schedule.beats, without: breakdown)
-            timelineView.shots = TimelineShots.stretches(of: breakdown)
-            timelineView.scenes = TimelineShots.scenes(of: breakdown)
+            timelineView.sceneRows = TimelineRows.make(scene.schedule, file: file, shots: shots)
+            timelineView.beats = TimelineShots.beats(scene.schedule.beats, without: shots)
+            timelineView.shots = TimelineShots.stretches(of: shots)
+            timelineView.scenes = TimelineShots.scenes(of: shots)
             timelineView.stills = scene.schedule.stills
             timelineView.goes = scene.schedule.goes
             timelineView.takeMap = map
@@ -704,7 +704,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         words.press(i, shift: shift)
         showWords()
         guard !shift, let narration = doc.narrationBlock?.narration,
-              let f = WordSelection.playhead(onWord: i, of: narration, in: timeline, map: TakeMap(drawing?.breakdown)), drawing != nil else { return }
+              let f = WordSelection.playhead(onWord: i, of: narration, in: timeline, map: TakeMap(drawing?.shots)), drawing != nil else { return }
         pause()
         go(to: f)
     }
@@ -733,40 +733,45 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         libraryPanel.show(scene: doc.isCastMember ? nil : doc.sceneURL, style: doc.isCastMember ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) })
     }
 
-    /// The Breakdown tab is given the scene's shots as the drawing has them, with the selection resolved against
+    /// The Shots tab is given the scene's shots as the drawing has them, with the selection resolved against
     /// them. A file that does not read keeps the last rows, grayed, as the Score keeps its rows.
-    private func showBreakdown() {
+    private func showShots() {
         guard !doc.isCastMember else { return }
-        let breakdown = drawing?.breakdown
-        shots.resolve(in: breakdown)
-        currentShot = breakdown.map { $0.shot(at: timeline.time(of: playhead)) }
+        let shots = drawing?.shots
+        shotSelection.resolve(in: shots)
+        currentShot = shots.map { $0.shot(at: timeline.time(of: playhead)) }
         let wanting = drawing?.env.narration?.wanting ?? []
-        breakdownPanel.show(rows: breakdown.map { BreakdownList.rows(of: $0, wanting: wanting) } ?? [],
-                            scenes: breakdown.map(BreakdownList.scenes(of:)) ?? [], chosen: shots.names, current: currentShot,
+        shotsPanel.show(rows: shots.map { ShotRows.rows(of: $0, wanting: wanting) } ?? [],
+                            scenes: shots.map(ShotRows.scenes(of:)) ?? [], chosen: shotSelection.names, current: currentShot,
                             grayed: doc.failure != nil)
-        breakdownPanel.show(playShotOnly: playShotOnly, enabled: chosenShot != nil)
+        shotsPanel.show(playShotOnly: playShotOnly, enabled: chosenShot != nil)
         showChosenShot()
         showScriptPlace(reveal: nil)
-        storyboardPane.show(drawing: breakdown == nil ? nil : drawing)
-        storyboardPane.show(selected: shots.names)
+        storyboardPane.show(drawing: shots == nil ? nil : drawing)
+        storyboardPane.show(selected: shotSelection.names)
         storyboardPane.show(playhead: timeline.time(of: playhead), current: currentShot)
     }
 
     /// The one shot chosen, as the drawing has it.
-    private var chosenShot: Breakdown.Shot? {
-        guard let name = shots.chosen else { return nil }
-        return drawing?.breakdown?.shots.first { $0.name == name }
+    private var chosenShot: Shots.Shot? {
+        guard let name = shotSelection.chosen else { return nil }
+        return drawing?.shots?.shots.first { $0.name == name }
     }
 
-    /// The frames Play runs inside: the chosen shot's while Play Shot Only is on, else the whole scene's.
+    /// The frames Play runs inside: a stretch's while Play This Stretch plays it, the chosen shot's while Play Shot
+    /// Only is on, else the whole scene's.
     private var playRange: ClosedRange<Int>? {
-        guard playShotOnly || shotOnce, let shot = chosenShot, let drawing, let i = drawing.breakdown?.shots.firstIndex(where: { $0.name == shot.name }) else { return nil }
+        if let stretchOnce { return stretchOnce }
+        guard playShotOnly || shotOnce, let shot = chosenShot, let drawing, let i = drawing.shots?.shots.firstIndex(where: { $0.name == shot.name }) else { return nil }
         return ShotFrames.range(of: i, in: drawing, timeline: timeline)
     }
 
     /// Space on the Storyboard: the selected board's shot played alone, in Play Shot Only's range, until the play
     /// stops; Space again stops it.
     private var shotOnce = false
+
+    /// The Script's Play This Stretch: the frames of the words it played, held until the play stops.
+    private var stretchOnce: ClosedRange<Int>?
 
     private func playShotOnce() {
         if playing { return pause() }
@@ -779,57 +784,57 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A board's play button: its shot played alone as Space plays it, from where the playhead stands in it, or from
     /// its start; pressed while the playhead plays through that shot, the play pauses.
     private func playBoard(_ name: String) {
-        let now = currentShot.flatMap { k in drawing?.breakdown?.shots.indices.contains(k) == true ? drawing?.breakdown?.shots[k].name : nil }
+        let now = currentShot.flatMap { k in drawing?.shots?.shots.indices.contains(k) == true ? drawing?.shots?.shots[k].name : nil }
         if playing, now == name { return pause() }
-        if shots.names != [name] { select(shots: [name]) } else { pause() }
+        if shotSelection.names != [name] { select(shots: [name]) } else { pause() }
         playShotOnce()
     }
 
     /// A board's shot split before word `word` of its caption, the new shot selected.
     private func splitShot(_ name: String, beforeWord word: Int) {
-        guard let file = doc.scene?.file, let shot = drawing?.breakdown?.shots.first(where: { $0.name == name }),
+        guard let file = doc.scene?.file, let shot = drawing?.shots?.shots.first(where: { $0.name == name }),
               let spoken = drawing?.storyboard?.boards.first(where: { $0.name == name })?.words, spoken.indices.contains(word) else { return }
         let lane = timelineView.narration
-        let at = BreakdownEditing.word(at: spoken[word].start, in: shot, lane: lane)
+        let at = ShotsEditing.word(at: spoken[word].start, in: shot, lane: lane)
         guard let lane, case .success(let index) = at else { return _ = perform(shots: at.map { _ in Edit("Split Shot") { _ in } }) }
-        let split = BreakdownEditing.split(name, atWord: index, lane: lane, start: shot.start, in: file)
+        let split = ShotsEditing.split(name, atWord: index, lane: lane, start: shot.start, in: file)
         guard perform(shots: split.map(\.edit)), case .success(let made) = split else { return }
         select(shots: [made.name])
     }
 
     /// The take's time and the video's, for the scene on screen.
-    private var takeMap: TakeMap { TakeMap(drawing?.breakdown) }
+    private var takeMap: TakeMap { TakeMap(drawing?.shots) }
 
     /// The Score opens the chosen shot's row and closes the other shots', told only when the chosen shot changes.
     private func showChosenShot() {
-        guard shots.chosen != openShot else { return }
-        openShot = shots.chosen
+        guard shotSelection.chosen != openShot else { return }
+        openShot = shotSelection.chosen
         timelineView.open(shot: openShot)
     }
 
     /// The playhead moved: the row of the shot it is in carries the mark, told only when that shot changes.
     private func showCurrentShot() {
-        guard let breakdown = drawing?.breakdown else { return }
-        let now = breakdown.shot(at: timeline.time(of: playhead))
+        guard let shots = drawing?.shots else { return }
+        let now = shots.shot(at: timeline.time(of: playhead))
         guard now != currentShot else { return }
         currentShot = now
-        breakdownPanel.show(current: now)
+        shotsPanel.show(current: now)
     }
 
-    /// Shots selected: rows of the Breakdown tab, a shot's row of the Score or its marker on the ruler. One shot
+    /// Shots selected: rows of the Shots tab, a shot's row of the Score or its marker on the ruler. One shot
     /// chosen stops the playing, puts the playhead on its first frame and opens its row of the Score.
     private func select(shots names: [String]) {
-        let breakdown = drawing?.breakdown
-        shots.select(names, in: breakdown)
-        showBreakdown()
-        guard let name = shots.chosen, let drawing, let i = breakdown?.shots.firstIndex(where: { $0.name == name }) else { return }
+        let shots = drawing?.shots
+        shotSelection.select(names, in: shots)
+        showShots()
+        guard let name = shotSelection.chosen, let drawing, let i = shots?.shots.firstIndex(where: { $0.name == name }) else { return }
         pause()
         go(to: ShotFrames.range(of: i, in: drawing, timeline: timeline).lowerBound)
     }
 
-    // MARK: the Breakdown tab's edits
+    // MARK: the Shots tab's edits
 
-    /// One of the Breakdown tab's edits made, as one undo step: true where it was saved. One that cannot be made, or
+    /// One of the Shots tab's edits made, as one undo step: true where it was saved. One that cannot be made, or
     /// that leaves a scene the engine refuses, leaves its reason in the bar and the file as it was.
     @discardableResult private func perform(shots made: Result<Edit, Placing.Refusal>) -> Bool {
         switch made {
@@ -844,23 +849,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A field of a shot's row ended its edit. A renamed shot stays selected under its new name.
-    private func edit(shot: String, _ change: BreakdownPanel.Change) {
+    private func edit(shot: String, _ change: ShotsPanel.Change) {
         guard let file = doc.scene?.file else { return }
         switch change {
-        case .kind(let kind): perform(shots: BreakdownEditing.setKind(kind, of: shot, in: file))
-        case .note(let note): perform(shots: BreakdownEditing.setNote(note, of: shot, in: file))
-        case .side(let side): perform(shots: BreakdownEditing.setSide(side, of: shot, in: file))
-        case .length(let seconds): perform(shots: BreakdownEditing.setLength(seconds, of: shot, in: file))
-        case .corner(let corner): perform(shots: BreakdownEditing.setCorner(corner, of: shot, in: file))
-        case .inset(let inset): perform(shots: BreakdownEditing.setInset(inset, of: shot, in: file))
-        case .window(let window): perform(shots: BreakdownEditing.setWindow(window, of: shot, in: file))
-        case .scrim(let opacity): perform(shots: BreakdownEditing.setScrim(opacity: opacity, of: shot, in: file))
+        case .kind(let kind): perform(shots: ShotsEditing.setKind(kind, of: shot, in: file))
+        case .note(let note): perform(shots: ShotsEditing.setNote(note, of: shot, in: file))
+        case .side(let side): perform(shots: ShotsEditing.setSide(side, of: shot, in: file))
+        case .length(let seconds): perform(shots: ShotsEditing.setLength(seconds, of: shot, in: file))
+        case .corner(let corner): perform(shots: ShotsEditing.setCorner(corner, of: shot, in: file))
+        case .inset(let inset): perform(shots: ShotsEditing.setInset(inset, of: shot, in: file))
+        case .window(let window): perform(shots: ShotsEditing.setWindow(window, of: shot, in: file))
+        case .scrim(let opacity): perform(shots: ShotsEditing.setScrim(opacity: opacity, of: shot, in: file))
         case .name(let typed):
-            let renamed = BreakdownEditing.rename(shot, to: typed, in: file)
-            let picked = shots.names
+            let renamed = ShotsEditing.rename(shot, to: typed, in: file)
+            let picked = shotSelection.names
             guard perform(shots: renamed.map(\.edit)), case .success(let made) = renamed else { return }
-            shots.select(picked.map { $0 == shot ? made.name : $0 }, in: drawing?.breakdown)
-            showBreakdown()
+            shotSelection.select(picked.map { $0 == shot ? made.name : $0 }, in: drawing?.shots)
+            showShots()
         }
     }
 
@@ -868,20 +873,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func addShot() {
         guard let file = doc.scene?.file else { return }
         let hasWords = !(doc.narrationBlock?.narration?.words.isEmpty ?? true)
-        let added = BreakdownEditing.add(after: shots.chosen ?? shots.names.last, hasWords: hasWords, in: file)
+        let added = ShotsEditing.add(after: shotSelection.chosen ?? shotSelection.names.last, hasWords: hasWords, in: file)
         guard perform(shots: added.map(\.edit)), case .success(let made) = added else { return }
         select(shots: [made.name])
     }
 
     /// Remove Shot: the selected shots, asked about first where they hold sprites.
     private func removeShots() {
-        guard let file = doc.scene?.file, !shots.names.isEmpty else { return }
-        let names = shots.names
+        guard let file = doc.scene?.file, !shotSelection.names.isEmpty else { return }
+        let names = shotSelection.names
         let remove = { [weak self] in
             guard let self, let file = self.doc.scene?.file else { return }
-            self.perform(shots: BreakdownEditing.remove(names, in: file))
+            self.perform(shots: ShotsEditing.remove(names, in: file))
         }
-        guard let question = BreakdownEditing.question(removing: names, in: file), let window else { return remove() }
+        guard let question = ShotsEditing.question(removing: names, in: file), let window else { return remove() }
         let ask = NSAlert()
         ask.messageText = question
         ask.informativeText = "Undo puts them back."
@@ -895,13 +900,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Split at Playhead: the chosen shot, or with none chosen the one the playhead is in, split on the first of its
     /// words at or after the playhead, and the new shot selected.
     private func splitShot() {
-        let atPlayhead = drawing?.breakdown.flatMap { b in b.shots.isEmpty ? nil : b.shots[b.shot(at: timeline.time(of: playhead))] }
+        let atPlayhead = drawing?.shots.flatMap { b in b.shots.isEmpty ? nil : b.shots[b.shot(at: timeline.time(of: playhead))] }
         guard let file = doc.scene?.file, let shot = chosenShot ?? atPlayhead else { return }
         let lane = timelineView.narration
-        let word = BreakdownEditing.word(at: timeline.time(of: playhead), in: shot, lane: lane)
+        let word = ShotsEditing.word(at: timeline.time(of: playhead), in: shot, lane: lane)
         // A scene with no words has no word to split at, and says so.
         guard let lane, case .success(let at) = word else { return _ = perform(shots: word.map { _ in Edit("Split Shot") { _ in } }) }
-        let split = BreakdownEditing.split(shot.name, atWord: at, lane: lane, start: shot.start, in: file)
+        let split = ShotsEditing.split(shot.name, atWord: at, lane: lane, start: shot.start, in: file)
         guard perform(shots: split.map(\.edit)), case .success(let made) = split else { return }
         select(shots: [made.name])
     }
@@ -909,7 +914,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Move Shot Up and Move Shot Down: the selected shots, which stay selected.
     private func moveShots(by: Int) {
         guard let file = doc.scene?.file else { return }
-        perform(shots: BreakdownEditing.move(shots.names, by: by, in: file))
+        perform(shots: ShotsEditing.move(shotSelection.names, by: by, in: file))
     }
 
     /// A still's window has no timeline: the view is out of the layout and the canvas has its room. A scene that
@@ -1167,7 +1172,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The States section, the Editor Header's tint and band, and the canvas's border as the document's chosen state
     /// has them.
     private func showState() {
-        // A Storyboard whose scene is no longer a breakdown gives the Stage back.
+        // A Storyboard whose scene is no longer a movie with shots gives the Stage back.
         if editorUp == .storyboard, !storyboarded { return show(editor: .stage) }
         // The Editor Header is the editors' own, up for every scene whichever editor is; the States section is the
         // Stage's, dimmed while the Script or the Storyboard is up or nothing is drawn.
@@ -1377,19 +1382,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if performSelecting(edit, address) { enterEditing() }
     }
 
-    /// Where a new thing goes: the scene's own shapes, or in a breakdown the shot the playhead is in, with where
+    /// Where a new thing goes: the scene's own shapes, or in a movie with shots the shot the playhead is in, with where
     /// that shot's space starts in the frame and `point` of the frame as that space has it, its center where there
     /// is no point. Nil, with the reason in the bar, where the playhead's shot draws nothing.
     private func insertTarget(at point: (x: Double, y: Double)?) -> (list: ShapeList, origin: (x: Double, y: Double), at: (x: Double, y: Double))? {
         guard let file = doc.scene?.file, let drawing else { return nil }
         let width = drawing.env.width, height = drawing.env.height
         guard !doc.isCastMember else { return (.root, (0, 0), point ?? (width / 2, height / 2)) }
-        switch ShapeList.target(in: file, breakdown: drawing.breakdown, at: timeline.time(of: playhead)) {
+        switch ShapeList.target(in: file, shots: drawing.shots, at: timeline.time(of: playhead)) {
         case .failure(let refusal):
             tell(.refusal(refusal.message))
             return nil
         case .success(let list):
-            let shot = list.shot(in: drawing.breakdown)
+            let shot = list.shot(in: drawing.shots)
             let origin = ShapeList.origin(of: shot, width: width, height: height)
             let at = point.map { (x: $0.x - origin.x, y: $0.y - origin.y) } ?? ShapeList.center(of: shot, width: width, height: height)
             return (list, origin, at)
@@ -2067,7 +2072,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let file = doc.scene?.file else { return }
         if pile != nil { return tell(.refusal("A pile's windows are its own and take no names")) }
         if doc.isCastMember { return tell(.refusal("A cast member's shapes take no names: name its sprite in the movie that places it")) }
-        if ShotSelection.isShot(address) { return tell(.refusal("A shot is named in the Breakdown")) }
+        if ShotSelection.isShot(address) { return tell(.refusal("A shot is named in the Shots tab")) }
         timelineView.editName(ofRow: address, as: Renaming.name(of: address, in: file) ?? "")
     }
 
@@ -2283,7 +2288,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if let (edit, address) = layout.flatMap({ CastMemberDocument.insert(kind, in: file, layout: $0, given: given) }) { performSelecting(edit, address) }
             return
         }
-        // In a breakdown it goes into the shot the playhead is in, at the middle of that shot's space.
+        // In a movie with shots it goes into the shot the playhead is in, at the middle of that shot's space.
         guard let target = insertTarget(at: given.at) else { return }
         let made = Inserting.edit(kind, in: file, width: drawing.env.width, height: drawing.env.height,
                                   until: drawing.until, frames: drawing.frames, still: drawing.isStill, given: given,
@@ -2340,7 +2345,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var blank: Bool {
         if let blankRead { return blankRead }
         guard !doc.isCastMember, let scene = doc.sceneURL, let file = doc.scene?.file else { return false }
-        let read = Development.isBlank(scene: scene, file: file, breakdown: drawing?.breakdown)
+        let read = Development.isBlank(scene: scene, file: file, shots: drawing?.shots)
         blankRead = read
         return read
     }
@@ -2464,7 +2469,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let cast = CastList.read(scene: scene, library: Settings().library, styles: Settings().stylesFolder)
         func send(_ script: CastForScript.Script) throws {
             sendPrompt(CastForScript.prompt(script, annotations: try CastForScript.annotations(in: script.text, cast: cast),
-                                            shots: drawing?.breakdown.map { BreakdownList.rows(of: $0) } ?? []))
+                                            shots: drawing?.shots.map { ShotRows.rows(of: $0) } ?? []))
         }
         do {
             if let script = try CastForScript.script(for: scene) { return try send(script) }
@@ -2481,24 +2486,38 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Make Breakdown for Script…: one prepared prompt sent in this scene's own conversation, over the scene's script
+    /// Check Transcription…: one prepared prompt sent in this movie's own conversation over the script made from its
+    /// take, which asks for the likely mistranscriptions as a list and makes each fix as an edit of the script once
+    /// the list is confirmed. Offered only where the words were heard from a take; a movie with heard words and no
+    /// script yet gets the script made from them first, as the Script would make it.
+    @objc func checkTranscription(_ sender: Any?) {
+        commitScript()
+        guard !doc.isCastMember, let scene = doc.sceneURL else { return }
+        guard TranscriptionCheck.offered(scene: scene) else { return say(TranscriptionCheck.refusal) }
+        makeOwedScript()
+        guard let file = doc.scriptFile, let text = doc.scriptCommitted else { return say(TranscriptionCheck.refusal) }
+        let named = ((try? NarrationSettings.read(scene: scene)) ?? nil)?.script ?? file.lastPathComponent
+        sendPrompt(TranscriptionCheck.prompt(script: text, named: named))
+    }
+
+    /// Make Shots for Script…: one prepared prompt sent in this scene's own conversation, over the scene's script
     /// or narration, or over a text file chosen here, which goes with the prompt and so becomes the scene's narration,
     /// since a shot's cue quotes it. Where the file does not say how the video is shot, that is asked once. The
     /// assistant writes the shots and stops; with shots already there it keeps them, and with shots selected it
     /// proposes again for their stretch alone. Nothing is sent while a request runs, since a prompt that waits
     /// drops its script.
-    @objc func makeBreakdownForScript(_ sender: Any?) {
+    @objc func makeShotsForScript(_ sender: Any?) {
         commitScript()
         guard !doc.isCastMember, let scene = doc.sceneURL, let file = doc.scene?.file, let window else { return }
-        guard !doc.isPrompting else { return say(BreakdownForScript.waiting) }
-        if let refusal = BreakdownForScript.refusal(for: file) { return say(refusal) }
+        guard !doc.isPrompting else { return say(ShotsForScript.waiting) }
+        if let refusal = ShotsForScript.refusal(for: file) { return say(refusal) }
         do {
             if let script = try CastForScript.script(for: scene) { return askShoot(for: script, attachments: []) }
         } catch {
             return say("\(error)")
         }
         let panel = NSOpenPanel()
-        panel.message = BreakdownForScript.choosing
+        panel.message = ShotsForScript.choosing
         panel.allowedContentTypes = [.text]
         panel.canChooseDirectories = false
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -2516,33 +2535,33 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// The shots Make Breakdown for Script… proposes again: where the Script shows with prose selected, the shots under
+    /// The shots Make Shots for Script… proposes again: where the Script shows with prose selected, the shots under
     /// the selection, else the shots selected.
-    private func shotsForBreakdown() -> [String] {
+    private func shotsToPropose() -> [String] {
         let selection = scriptPane.script.textView.selectedRange()
         if scriptShown, selection.length > 0, let place = scriptPlace {
             let under = place.shots(under: selection)
             if !under.isEmpty { return under }
         }
-        return shots.names
+        return shotSelection.names
     }
 
-    /// Asks how the video is shot where the file does not say, then sends the breakdown's prompt.
+    /// Asks how the video is shot where the file does not say, then sends the shots' prompt.
     private func askShoot(for script: CastForScript.Script, attachments: [Attachment]) {
         guard let file = doc.scene?.file, let window else { return }
-        let send: (Breakdown.Shoot) -> Void = { [weak self] shoot in
+        let send: (Shots.Shoot) -> Void = { [weak self] shoot in
             guard let self else { return }
-            guard !self.doc.isPrompting else { return self.say(BreakdownForScript.waiting) }
-            let breakdown = self.drawing?.breakdown
-            self.sendPrompt(BreakdownForScript.prompt(script: script, shoot: shoot, about: breakdown?.about,
-                                                      rows: breakdown.map { BreakdownList.rows(of: $0) } ?? [],
-                                                      scenes: breakdown.map(BreakdownList.scenes(of:)) ?? [], selected: self.shotsForBreakdown()),
+            guard !self.doc.isPrompting else { return self.say(ShotsForScript.waiting) }
+            let shots = self.drawing?.shots
+            self.sendPrompt(ShotsForScript.prompt(script: script, shoot: shoot, about: shots?.about,
+                                                      rows: shots.map { ShotRows.rows(of: $0) } ?? [],
+                                                      scenes: shots.map(ShotRows.scenes(of:)) ?? [], selected: self.shotsToPropose()),
                             attachments: attachments)
         }
-        guard BreakdownForScript.needsShoot(file) else { return send(BreakdownForScript.shoot(in: file) ?? .camera) }
+        guard ShotsForScript.needsShoot(file) else { return send(ShotsForScript.shoot(in: file) ?? .camera) }
         let alert = NSAlert()
         alert.messageText = "How is this video shot?"
-        alert.informativeText = "To camera, a shot is the speaker, a full-frame drawing, a split beside the speaker, an overlay over them, a drawing with the speaker in a window, or footage from elsewhere. A voice-over has no camera, so every shot is full or footage."
+        alert.informativeText = "To camera, a shot is the speaker, a full-frame drawing, a split beside the speaker, an overlay over them, a drawing with the speaker in a window, or footage from elsewhere. A voice-over has no camera, so every shot is a graphic or footage."
         alert.addButton(withTitle: "To Camera")
         alert.addButton(withTitle: "Voice-Over")
         alert.addButton(withTitle: "Cancel")
@@ -2739,7 +2758,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func standing() -> Document.Standing {
         guard let scene = doc.sceneURL, let file = doc.scene?.file else { return (Development(), nil, CastForScript.Annotations()) }
         let cast = CastList.read(scene: scene, library: Settings().library, styles: Settings().stylesFolder)
-        let development = Development.read(scene: scene, file: file, breakdown: drawing?.breakdown, cast: cast)
+        let development = Development.read(scene: scene, file: file, shots: drawing?.shots, cast: cast)
         let script = (try? CastForScript.script(for: scene)) ?? nil
         let annotations = script.flatMap { try? CastForScript.annotations(in: $0.text, cast: cast) } ?? CastForScript.Annotations()
         return (development, script?.text, annotations)
@@ -2835,6 +2854,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func pause() {
         let wasPlaying = playing
         shotOnce = false
+        stretchOnce = nil
         timer?.invalidate()
         timer = nil
         if #available(macOS 14, *) { (link as? CADisplayLink)?.invalidate() }
@@ -2941,7 +2961,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             clockStart = CACurrentMediaTime()
             startSound()
         }
-        breakdownPanel.show(playShotOnly: playShotOnly, enabled: chosenShot != nil)
+        shotsPanel.show(playShotOnly: playShotOnly, enabled: chosenShot != nil)
         updateTransport()
     }
 
@@ -2972,8 +2992,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if item.action == #selector(chooseSidebarTab(_:)) {
             let tab = (item.representedObject as? Int).flatMap(SidebarTab.init(rawValue:))
             item.state = !sidebar.isHidden && tab == sidebar.tab ? .on : .off
-            // A cast member has no shots, so its window has no Breakdown.
-            item.isHidden = tab == .breakdown && doc.isCastMember
+            // A cast member has no shots, so its window has no Shots.
+            item.isHidden = tab == .shots && doc.isCastMember
             return !item.isHidden
         }
         if item.action == #selector(toggleInspector(_:)) {
@@ -2989,7 +3009,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // A still's window has no Score and no transport; Format holds the behaviors only while a sprite is chosen.
             switch (item.representedObject as? Int).flatMap(WindowPart.init(rawValue:)) {
             case .score, .controlPanel: return !isStill
-            case .breakdown, .script:
+            case .shots, .script:
                 item.isHidden = doc.isCastMember
                 return !doc.isCastMember
             case .storyboard:
@@ -3053,12 +3073,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // Where the script asks for a shot the movie lacks.
             return doc.failure == nil && !pendingShots.isEmpty
         case #selector(previousShotHead(_:)), #selector(nextShotHead(_:)):
-            // In the Script, among the heads of a breakdown.
+            // In the Script, among the heads of a movie with shots.
             return scriptShown && !scriptHeads.isEmpty
         case #selector(newShot(_:)):
             // In the Script at its caret, a movie's first shot among them; elsewhere a split at the playhead.
             return NewShot.enabled(inScript: scriptShown, reads: doc.failure == nil, hasFile: doc.scene?.file != nil,
-                                   isCastMember: doc.isCastMember, hasBreakdown: drawing?.breakdown != nil)
+                                   isCastMember: doc.isCastMember, hasShots: drawing?.shots != nil)
         case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
             // Both are markers of the ruler, which a still's window does not have.
             // A cast member file holds no beats and no stills: they are the scene's.
@@ -3077,11 +3097,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(exportStills(_:)):
             return drawing.map { !Exporting.stills(of: $0).isEmpty } ?? false
         case #selector(exportShots(_:)):
-            return drawing?.breakdown != nil && doc.scene?.file?.url != nil && exporting == nil
+            return drawing?.shots != nil && doc.scene?.file?.url != nil && exporting == nil
         case #selector(exportStoryboard(_:)):
-            return drawing?.breakdown != nil && doc.scene?.file?.url != nil
+            return drawing?.shots != nil && doc.scene?.file?.url != nil
         case #selector(setBoardFrameAtPlayhead(_:)):
-            return doc.failure == nil && doc.scene?.file != nil && drawing?.breakdown != nil
+            return doc.failure == nil && doc.scene?.file != nil && drawing?.shots != nil
         case #selector(insertShape(_:)):
             guard doc.failure == nil, doc.scene?.file != nil, let drawing, drawing is Scene else { return false }
             let kind = item.representedObject as? String ?? ""
@@ -3093,7 +3113,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(castMembersMenu(_:)):
             item.isHidden = doc.isCastMember
             return takesDrops
-        case #selector(makeCastForScript(_:)), #selector(makeBreakdownForScript(_:)):
+        case #selector(checkTranscription(_:)):
+            item.isHidden = doc.isCastMember
+            guard !doc.isCastMember, let scene = doc.sceneURL, doc.failure == nil, !doc.isPrompting else { return false }
+            return TranscriptionCheck.offered(scene: scene)
+        case #selector(makeCastForScript(_:)), #selector(makeShotsForScript(_:)):
             item.isHidden = doc.isCastMember
             return !doc.isCastMember && doc.sceneURL != nil && doc.failure == nil && !doc.isPrompting
         case #selector(editCastMember(_:)):
@@ -3239,11 +3263,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// A breakdown written out for an editor into a folder: the shots' movies, the shot list and the animatic, as
+    /// A movie with shots written out for an editor into a folder: the shots' movies, the shot list and the animatic, as
     /// the panel's checkboxes choose, read from the scene as edited. Asks once before replacing files, writes on the
     /// draw queue under a sheet with a bar and Cancel, and ends on the engine's report.
     @objc func exportShots(_ sender: Any?) {
-        guard drawing?.breakdown != nil, let file = doc.scene?.file, let scene = file.url, let window, exporting == nil else { return }
+        guard drawing?.shots != nil, let file = doc.scene?.file, let scene = file.url, let window, exporting == nil else { return }
         pause()
         let settings = Settings()
         let panel = savePanel()
@@ -3266,7 +3290,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self.exporting = nil
                 if let error, !(error is CancellationError) { self.alert("The shots were not exported.", error) }
             }
-            // Reading the breakdown and its slates takes a moment too, so it is done under the sheet.
+            // Reading the shots and its slates takes a moment too, so it is done under the sheet.
             self.drawQueue.async {
                 let made = Result { try ExportShots.export(text: text, at: scene, into: folder, choices: chosen, options: options) }
                 DispatchQueue.main.async {
@@ -3310,10 +3334,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// A breakdown's storyboard as one picture, the engine's sheet `liven storyboard` writes, read from the scene as
-    /// edited on the draw queue; a breakdown with a broken shot is refused with that shot's reason.
+    /// A movie's storyboard as one picture, the engine's sheet `liven storyboard` writes, read from the scene as
+    /// edited on the draw queue; a movie with shots with a broken shot is refused with that shot's reason.
     @objc func exportStoryboard(_ sender: Any?) {
-        guard drawing?.breakdown != nil, let file = doc.scene?.file, let scene = file.url, let window else { return }
+        guard drawing?.shots != nil, let file = doc.scene?.file, let scene = file.url, let window else { return }
         pause()
         let panel = savePanel()
         panel.allowedContentTypes = [.png]
@@ -3330,12 +3354,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// The drawing an export writes. The Stage shows a breakdown's camera shots as cards, and an export does not:
-    /// a breakdown is drawn again from the file in hand without them, and any other scene is the drawing on screen.
-    /// A breakdown with a broken shot is refused with that shot's reason (`SceneLoad.exportable`).
+    /// The drawing an export writes. The Stage shows a movie's camera shots as cards, and an export does not:
+    /// a movie with shots is drawn again from the file in hand without them, and any other scene is the drawing on screen.
+    /// A movie with shots with a broken shot is refused with that shot's reason (`SceneLoad.exportable`).
     private func exportDrawing() throws -> Drawing {
         guard let drawing else { throw LoadFailure("there is no movie to export") }
-        guard drawing.breakdown != nil, let file = doc.scene?.file else { return try SceneLoad.exportable(drawing) }
+        guard drawing.shots != nil, let file = doc.scene?.file else { return try SceneLoad.exportable(drawing) }
         return try SceneLoad.exportable(SceneLoad.draw(file, with: doc.options, cards: false).get().drawing)
     }
 
@@ -3555,7 +3579,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func boardPictures(in text: String) -> [PromptContext.Reference] {
         guard !doc.isCastMember, let drawing, let storyboard = drawing.storyboard else { return [] }
         let scale = min(1, Double(PromptFrame.longest) / Double(max(drawing.env.width, drawing.env.height, 1)))
-        return ScriptMentions.pictured(in: text, breakdown: drawing.breakdown).compactMap { name in
+        return ScriptMentions.pictured(in: text, shots: drawing.shots).compactMap { name in
             guard let board = storyboard.boards.first(where: { $0.name == name }), board.broken == nil, let time = board.time,
                   let image = try? drawing.image(at: time, scale: scale, ground: true),
                   let data = PromptFrame.png(image) else { return nil }
@@ -3616,7 +3640,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func openMention(_ written: String) {
         let cast = CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder)
         commitScript()
-        guard let target = ScriptMentions.target(of: written, script: doc.scriptCommitted, breakdown: drawing?.breakdown, cast: cast) else { return }
+        guard let target = ScriptMentions.target(of: written, script: doc.scriptCommitted, shots: drawing?.shots, cast: cast) else { return }
         switch target {
         case .script:
             show(editor: .script)
@@ -3679,7 +3703,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The script as committed and the shots as they draw, for `#`; none for a cast member's window.
     private func showScriptCompletion() {
-        let completion = doc.isCastMember ? nil : ScriptCompletion(scene: doc.sceneURL, script: doc.scriptCommitted, breakdown: drawing?.breakdown)
+        let completion = doc.isCastMember ? nil : ScriptCompletion(scene: doc.sceneURL, script: doc.scriptCommitted, shots: drawing?.shots)
         scriptCompletion = completion
         showMentionCompletion()
     }
@@ -3700,7 +3724,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func scriptMentions(in text: String) throws -> [String] {
         guard !doc.isCastMember else { return [] }
         return try ScriptMentions.definitions(in: text, script: doc.scriptCommitted, scriptName: doc.scriptFile?.lastPathComponent,
-                                              breakdown: drawing?.breakdown, words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown),
+                                              shots: drawing?.shots, words: doc.narrationBlock?.narration, map: TakeMap(drawing?.shots),
                                               cast: CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder),
                                               storyboard: drawing?.storyboard)
     }
@@ -3709,7 +3733,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var scriptSelected: String? {
         guard scriptShown, !doc.isCastMember, let script = doc.scriptCommitted, !scriptPane.pending else { return nil }
         return ScriptMentions.selected(scriptPane.script.textView.selectedRange(), in: script, place: scriptPlace,
-                                       words: doc.narrationBlock?.narration, map: TakeMap(drawing?.breakdown))
+                                       words: doc.narrationBlock?.narration, map: TakeMap(drawing?.shots))
     }
 
     /// Mention Selection: the Script's selected lines put into the prompt as a kept chip, which names the same words
@@ -3745,7 +3769,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// narration. In a state the frame is the state's picture and the state is named.
     private func promptContext(for text: String) -> PromptContext {
         let cast = doc.isCastMember ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.sceneURL, library: Settings().library, styles: Settings().stylesFolder)
-        let shotNames = Set(doc.isCastMember ? [] : (drawing?.breakdown?.shots.map(\.name) ?? []) + (drawing?.breakdown?.scenes.map(\.name) ?? []))
+        let shotNames = Set(doc.isCastMember ? [] : (drawing?.shots?.shots.map(\.name) ?? []) + (drawing?.shots?.scenes.map(\.name) ?? []))
         let named = cast.named(inHash: text, shots: shotNames).map {
             PromptContext.Named(entry: $0.entry, picture: memberPicture($0.entry), written: $0.written)
         }
@@ -3755,8 +3779,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         // The files the scene refers to, read only, and the castings they give.
         let referred = doc.isCastMember ? nil : doc.sceneURL.flatMap { ReferredList.read(drawing: drawing, scene: $0) }
-        // The shots of a breakdown, with the one chosen as the shot being worked in.
-        let shotList = doc.isCastMember ? nil : drawing.breakdown.map { ShotList($0, chosen: shots.chosen, narration: narration?.words) }
+        // The shots of a movie with shots, with the one chosen as the shot being worked in.
+        let shotList = doc.isCastMember ? nil : drawing.shots.map { ShotList($0, chosen: shotSelection.chosen, narration: narration?.words) }
         // In a state the frame is the state's picture, as the canvas shows it.
         if let state = doc.state {
             return PromptContext(time: 0, selection: selection.addresses.map(\.description), frame: stateImage.flatMap { PromptFrame.png($0) },
@@ -3924,7 +3948,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .storyboard: show(editor: .storyboard)
         case .controlPanel: window?.toolbar?.isVisible = true
         case .cast: choose(.cast)
-        case .breakdown: choose(.breakdown)
+        case .shots: choose(.shots)
         case .score: if timelineView.folded { toggleTimeline(nil) }
         case .propertyInspector: if inspector.isHidden { toggleInspector(nil) }
         case .libraryPalette:
@@ -3934,7 +3958,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// The editor shown in the middle of the window, which takes the keys: Window ▸ Stage, Script and Storyboard, and
-    /// the Editor Header's switch. A cast member's window has no Script, and only a breakdown has a Storyboard.
+    /// the Editor Header's switch. A cast member's window has no Script, and only a movie with shots has a Storyboard.
     private func show(editor: EditorHeader.Editor) {
         switch editor {
         case .stage:
@@ -4055,7 +4079,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let placeMap { return placeMap }
         guard let text = doc.scriptCommitted else { return nil }
         let made = ScriptPlace(places: Narration.scriptPlaces(script: text), words: doc.narrationBlock?.narration,
-                               breakdown: drawing?.breakdown)
+                               shots: drawing?.shots)
         placeMap = made
         return made
     }
@@ -4070,7 +4094,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let t = timeline.time(of: playhead)
         let current = place.scriptWord(atVideo: t, map: takeMap).flatMap(place.range(ofScriptWord:))
         let gap = place.gapShot(atVideo: t, map: takeMap)
-        let chosen = shots.chosen
+        let chosen = shotSelection.chosen
         if headsStale {
             headsStale = false
             showScriptHeads(place)
@@ -4096,13 +4120,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func headKey(_ shot: String, _ key: ScriptHeadView.Key) {
         switch key {
         case .nudge(let forward, let sentence):
-            guard let file = doc.scene?.file, let place = scriptPlace, let breakdown = place.breakdown,
+            guard let file = doc.scene?.file, let place = scriptPlace, let shots = place.shots,
                   let text = doc.scriptCommitted, let lane = timelineView.narration else { return }
             guard let word = ScriptHeads.nudged(shot, forward: forward, sentence: sentence, text: text, place: place) else {
                 NSSound.beep()
                 return
             }
-            perform(shots: ScriptHeads.drop(shot, onto: word, lane: lane, breakdown: breakdown, in: file))
+            perform(shots: ScriptHeads.drop(shot, onto: word, lane: lane, shots: shots, in: file))
             scriptPane.focus(head: shot)
         case .remove:
             select(shots: [shot])
@@ -4134,22 +4158,24 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The heads laid last.
     private var scriptHeads: [ScriptHeads.Head] = []
 
-    /// The heads of the breakdown's shots laid above their words; none for a scene that is not a breakdown.
+    /// The heads of the movie's shots laid above their words; none for a scene that has no shots.
     private func showScriptHeads(_ place: ScriptPlace) {
         let length = (doc.scriptCommitted as NSString?)?.length ?? 0
-        if let breakdown = place.breakdown {
-            scriptHeads = ScriptHeads.heads(breakdown: breakdown, rows: BreakdownList.rows(of: breakdown), place: place, textLength: length)
+        var scenes: [ScriptHeads.SceneMark] = []
+        if let shots = place.shots {
+            scriptHeads = ScriptHeads.heads(shots: shots, rows: ShotRows.rows(of: shots), place: place, textLength: length)
+            scenes = ScriptHeads.scenes(of: shots, heads: scriptHeads)
         } else {
             scriptHeads = []
         }
-        scriptPane.show(heads: scriptHeads, selected: shots.chosen, current: nil, held: place.breakdown?.shots.first?.name)
+        scriptPane.show(heads: scriptHeads, scenes: scenes, selected: shotSelection.chosen, current: nil, held: place.shots?.shots.first?.name)
         scriptPane.show(pending: pendingShots)
     }
 
     /// The shots the committed script's comments ask for that the movie lacks.
     private var pendingShots: [ScriptShotComments.Pending] {
         guard let text = doc.scriptCommitted, let file = doc.scene?.file, !doc.isCastMember else { return [] }
-        return ScriptShotComments.pending(in: text, shots: Set(BreakdownEditing.names(in: file)))
+        return ScriptShotComments.pending(in: text, shots: Set(ShotsEditing.names(in: file)))
     }
 
     /// Make Shot, New Shot in a shot comment and Make All Shots from Comments: the shots made in the movie and their
@@ -4168,7 +4194,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let made = ScriptShotComments.make(pending, name: name, scene: scene, sceneText: sceneText, scriptFile: scriptFile,
                                            script: script, words: doc.narrationBlock?.narration, lane: timelineView.narration,
                                            rate: rate) { text in
-            try? loadDrawing(text: text, at: scene, lenient: true, bake: .through(0)).breakdown
+            try? loadDrawing(text: text, at: scene, lenient: true, bake: .through(0)).shots
         }
         switch made {
         case .failure(let refusal):
@@ -4199,9 +4225,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         make(pending: pendingShots, name: ScriptShotComments.makeAllTitle)
     }
 
-    /// The Script's own items in its contextual menu, New Shot and Mention Selection, which the Script shows after
+    /// The Script's own items in its contextual menu, New Shot and Mention Selection, and where its words were heard
+    /// from a take the word menu's for the words under `character` or the selection, which the Script shows after
     /// Tug's.
-    private func scriptMenu() -> NSMenu? {
+    private func scriptMenu(at character: Int) -> NSMenu? {
         let menu = NSMenu()
         let here = NSMenuItem(title: NewShot.title, action: #selector(newShot(_:)), keyEquivalent: "\r")
         here.keyEquivalentModifierMask = .command
@@ -4213,7 +4240,49 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let mention = NSMenuItem(title: "Mention Selection", action: #selector(mentionSelection(_:)), keyEquivalent: "")
         mention.target = self
         menu.addItem(mention)
+        if !scriptPane.pending, let place = scriptPlace,
+           let offer = ScriptWordMenu.offer(at: character, selection: scriptPane.script.textView.selectedRange(), place: place) {
+            menu.addItem(.separator())
+            for edit in [offer.markRewritten, offer.takeSaysThis].compactMap({ $0 }) {
+                let item = NSMenuItem(title: edit.name, action: #selector(markWords(_:)), keyEquivalent: "")
+                item.representedObject = WordEdit(edit)
+                item.target = self
+                menu.addItem(item)
+            }
+            let play = NSMenuItem(title: ScriptWordMenu.playStretchTitle, action: #selector(playStretch(_:)), keyEquivalent: "")
+            play.representedObject = WordStretch(offer)
+            play.target = self
+            menu.addItem(play)
+        }
         return menu
+    }
+
+    /// Mark as Rewritten or The Take Says This: the words file written as one undo step.
+    @objc private func markWords(_ sender: NSMenuItem) {
+        guard let edit = (sender.representedObject as? WordEdit)?.edit else { return }
+        _ = doc.correct(edit)
+    }
+
+    /// Play This Stretch: Play held inside the frames of the words, from the first.
+    @objc private func playStretch(_ sender: NSMenuItem) {
+        guard let offer = (sender.representedObject as? WordStretch)?.offer, drawing != nil else { return }
+        pause()
+        stretchOnce = ScriptWordMenu.frames(of: offer, map: takeMap, timeline: timeline)
+        if let range = stretchOnce { go(to: range.lowerBound) }
+        play()
+        if !playing { stretchOnce = nil }
+    }
+
+    /// A word menu item's edit, as a menu item holds it.
+    private final class WordEdit: NSObject {
+        let edit: NarrationEdit
+        init(_ edit: NarrationEdit) { self.edit = edit }
+    }
+
+    /// Play This Stretch's words, as a menu item holds them.
+    private final class WordStretch: NSObject {
+        let offer: ScriptWordMenu.Offer
+        init(_ offer: ScriptWordMenu.Offer) { self.offer = offer }
     }
 
     /// Score ▸ Set Board Frame at Playhead: the shot the playhead is in shows the playhead's frame on its board, at
@@ -4228,9 +4297,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A shot's board frame set at `pin`, or taken out for nil, as one undo step.
-    private func setBoard(_ pin: Breakdown.Board?, of shot: String) {
+    private func setBoard(_ pin: Shots.Board?, of shot: String) {
         guard let file = doc.scene?.file else { return }
-        if perform(shots: BreakdownEditing.setBoard(pin, of: shot, in: file)) { tell(nil) }
+        if perform(shots: ShotsEditing.setBoard(pin, of: shot, in: file)) { tell(nil) }
     }
 
     /// Score ▸ New Shot, ⌘Return: in the Script, a shot made at the caret or of the words selected, a movie's first

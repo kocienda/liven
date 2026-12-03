@@ -1,6 +1,6 @@
 // The Editor Header: the strip above the middle of a scene's window, shared by its editors, the Stage, the Script and,
-// for a breakdown, the Storyboard. At its left, Stage | Script | Storyboard, the editor that is up and the switch
-// between them, the third segment there only while the scene is a breakdown. The states themselves are
+// for a movie with shots, the Storyboard. At its left, Stage | Script | Storyboard, the editor that is up and the switch
+// between them, the third segment there only while the scene is a movie with shots. The states themselves are
 // chosen and made in the Property Inspector's States section; while one is shown on the Stage the header wears the go
 // markers' tint, and a band at its right says that what is changed is kept in the state, so that is seen with the
 // section closed or scrolled away. A click on the band opens the section. While the Script is up, the header's right

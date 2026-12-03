@@ -24,17 +24,17 @@ public struct Development: Equatable, Sendable {
     }
 
     public var words: Words
-    /// `breakdown.shoot`, as written.
+    /// `shots.shoot`, as written.
     public var shoot: String?
 
     public struct Shot: Equatable, Sendable {
         public var name: String
         public var kind: String
-        public var stage: BreakdownList.Stage
+        public var stage: ShotRows.Stage
         /// Its cue lands on no word.
         public var broken: Bool
 
-        public init(name: String, kind: String, stage: BreakdownList.Stage, broken: Bool = false) {
+        public init(name: String, kind: String, stage: ShotRows.Stage, broken: Bool = false) {
             self.name = name
             self.kind = kind
             self.stage = stage
@@ -93,7 +93,7 @@ public struct Development: Equatable, Sendable {
         if shots.isEmpty {
             lines.append("No shots.")
         } else {
-            let stages = BreakdownList.Stage.allCases.compactMap { stage -> String? in
+            let stages = ShotRows.Stage.allCases.compactMap { stage -> String? in
                 let n = shots.filter { $0.stage == stage }.count
                 return n == 0 ? nil : "\(n) \(stage.rawValue)"
             }
@@ -123,13 +123,13 @@ public struct Development: Equatable, Sendable {
 public extension Development {
     /// Whether the movie at `scene`, whose text is `file`, is blank: read without a cast, which only a script's comments
     /// are looked up in, and a movie with a script is not blank.
-    static func isBlank(scene: URL, file: SceneFile, breakdown: Breakdown?) -> Bool {
-        read(scene: scene, file: file, breakdown: breakdown, cast: CastList()).isBlank
+    static func isBlank(scene: URL, file: SceneFile, shots: Shots?) -> Bool {
+        read(scene: scene, file: file, shots: shots, cast: CastList()).isBlank
     }
 
-    /// The movie at `scene` as it stands: `file` its text, `breakdown` its shots where it has them, and `cast` the
+    /// The movie at `scene` as it stands: `file` its text, `shots` its shots where it has them, and `cast` the
     /// cast its script's comments are looked up in.
-    static func read(scene: URL, file: SceneFile, breakdown: Breakdown?, cast: CastList) -> Development {
+    static func read(scene: URL, file: SceneFile, shots: Shots?, cast: CastList) -> Development {
         var out = Development()
         out.treatment = FileManager.default.fileExists(atPath: Treatment.file(for: scene).path)
 
@@ -147,9 +147,9 @@ public extension Development {
             out.words = words.estimated ? .estimated(words.words.count) : .heard(words.words.count, rewritten: wanting.count)
         }
 
-        out.shoot = file.value(at: "breakdown.shoot") as? String
-        if let breakdown {
-            out.shots = BreakdownList.rows(of: breakdown, wanting: wanting).map {
+        out.shoot = file.value(at: "shots.shoot") as? String
+        if let shots {
+            out.shots = ShotRows.rows(of: shots, wanting: wanting).map {
                 Shot(name: $0.name, kind: $0.kind.rawValue, stage: $0.stage, broken: $0.broken != nil)
             }
         }

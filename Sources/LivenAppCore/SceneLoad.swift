@@ -39,7 +39,7 @@ public enum SceneLoad {
     /// scene is refused here, by the engine, with the key it does not know; a cast member is drawn by `draw`, which knows
     /// one from its place or its `params` (`CastMemberFile.isCastMember`).
     /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
-    /// `cards` draws a breakdown's camera shots as cards, as the Stage shows them and an export does not.
+    /// `cards` draws a movie's camera shots as cards, as the Stage shows them and an export does not.
     public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
         do {
             // The file is held in today's names (`Upgrade`), with what was renamed and its text as read; the disk
@@ -84,12 +84,12 @@ public enum SceneLoad {
         }
     }
 
-    /// `drawing` as an export may write it, or the refusal of its first broken shot. The Stage draws a breakdown
+    /// `drawing` as an export may write it, or the refusal of its first broken shot. The Stage draws a movie with shots
     /// leniently, so a shot whose cue lands on no word is carried with why and holds no time; every output refuses
     /// such a drawing with that shot's reason, as `liven render` refuses its scene, so no video is written with a shot
     /// silently missing. Export Video, Frames, Frame and Stills and Export Shots all ask here.
     public static func exportable(_ drawing: Drawing) throws -> Drawing {
-        if let broken = drawing.breakdown?.shots.lazy.compactMap(\.broken).first { throw LivenError(broken) }
+        if let broken = drawing.shots?.shots.lazy.compactMap(\.broken).first { throw LivenError(broken) }
         return drawing
     }
 

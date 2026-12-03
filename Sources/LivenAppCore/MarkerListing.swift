@@ -3,7 +3,7 @@ import LivenKit
 
 /// The Property Inspector's Markers section, with no window: one row a marker the Score draws under its time, in time
 /// order, with its name, its time in the ruler's units and the words it quotes where it is cued. Only the markers: a
-/// still keeps the Stills section, a go the States section, and a breakdown's shot markers the Breakdown tab.
+/// still keeps the Stills section, a go the States section, and a movie's shot markers the Shots tab.
 public enum MarkerListing {
     /// One marker's row.
     public struct Row: Equatable, Sendable {

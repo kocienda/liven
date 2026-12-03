@@ -1,4 +1,4 @@
-// The Breakdown tab's list without a window: a row a shot, read from the engine's `Breakdown` and never worked out
+// The Shots tab's list without a window: a row a shot, read from the engine's `Shots` and never worked out
 // again here, each with the stage it has reached, under a head for each scene; the shots selected in it, by name; and
 // the frames a shot runs for.
 // Nothing here is kept in a file: the rows are read fresh from the drawing every time, so they are true after a week
@@ -7,7 +7,7 @@
 import Foundation
 import LivenKit
 
-public enum BreakdownList {
+public enum ShotRows {
     /// How far a shot has come: only proposed, drawn, or drawn and set on a take's words.
     public enum Stage: String, CaseIterable, Sendable {
         case proposed, drawn, timed
@@ -18,13 +18,13 @@ public enum BreakdownList {
         /// Its place among the shots, from 1.
         public var number: Int
         public var name: String
-        public var kind: Breakdown.Kind
+        public var kind: Shots.Kind
         /// What the shot shows; empty where the file writes none.
         public var note: String
         /// A split's side.
-        public var side: Breakdown.Side?
+        public var side: Shots.Side?
         /// A pip's window: its corner, its inset and its form, its own keys over the video's.
-        public var pip: Breakdown.PiP? = nil
+        public var pip: Shots.PiP? = nil
         /// An overlay's scrim's opacity, its own over the video's; 0 for a lower third.
         public var scrim: Double? = nil
         /// The first words spoken in it; empty for a shot with none.
@@ -77,10 +77,10 @@ public enum BreakdownList {
         case shot(Int)
     }
 
-    /// The scenes of a breakdown, in the shots' order.
-    public static func scenes(of breakdown: Breakdown) -> [SceneRow] {
-        breakdown.scenes.map { scene in
-            let first = breakdown.shots[scene.shots.lowerBound], last = breakdown.shots[scene.shots.upperBound - 1]
+    /// The scenes of a movie with shots, in the shots' order.
+    public static func scenes(of shots: Shots) -> [SceneRow] {
+        shots.scenes.map { scene in
+            let first = shots.shots[scene.shots.lowerBound], last = shots.shots[scene.shots.upperBound - 1]
             return SceneRow(name: scene.name, note: scene.note ?? "", shots: scene.shots, start: first.start, end: last.end, address: scene.address)
         }
     }
@@ -102,14 +102,14 @@ public enum BreakdownList {
         return "\(numbers) · \(lengthText(scene.end - scene.start))"
     }
 
-    /// The rows of a breakdown, in the shots' order; `wanting` is the narration's runs of words rewritten after the
+    /// The rows of a movie with shots, in the shots' order; `wanting` is the narration's runs of words rewritten after the
     /// take, as `NarrationWords.wanting` gives them.
-    public static func rows(of breakdown: Breakdown, wanting: [Range<Int>] = []) -> [Row] {
-        breakdown.shots.map { shot in
+    public static func rows(of shots: Shots, wanting: [Range<Int>] = []) -> [Row] {
+        shots.shots.map { shot in
             Row(number: shot.number, name: shot.name, kind: shot.kind, note: shot.note ?? "", side: shot.side,
                 pip: shot.pip, scrim: shot.scrim?.opacity,
                 firstWords: shot.firstWords, start: shot.start, end: shot.end, given: shot.given, holds: shot.holds,
-                stage: stage(of: shot, heard: breakdown.heard), address: shot.address, broken: shot.broken,
+                stage: stage(of: shot, heard: shots.heard), address: shot.address, broken: shot.broken,
                 wantsTake: shot.words.map { words in wanting.contains { $0.overlaps(words) } } ?? false)
         }
     }
@@ -117,14 +117,14 @@ public enum BreakdownList {
     /// A shot's stage, from the shot and whether the words were heard from a take. A camera or footage shot is never
     /// drawn, so it is timed once the words are heard and proposed until then; any other is proposed while it holds
     /// nothing, whatever the words are, then drawn, and timed once the words are heard.
-    public static func stage(of shot: Breakdown.Shot, heard: Bool) -> Stage {
+    public static func stage(of shot: Shots.Shot, heard: Bool) -> Stage {
         if !shot.kind.drawn { return heard ? .timed : .proposed }
         guard shot.holds else { return .proposed }
         return heard ? .timed : .drawn
     }
 
     /// What a stage's tag says under the pointer.
-    public static func help(for stage: Stage, kind: Breakdown.Kind) -> String {
+    public static func help(for stage: Stage, kind: Shots.Kind) -> String {
         if kind == .camera { return "A camera shot is never drawn." }
         if kind == .footage { return "A footage shot is never drawn: its picture comes from elsewhere." }
         switch stage {
@@ -159,7 +159,7 @@ public enum BreakdownList {
     }
 }
 
-/// The shots selected in the Breakdown tab, by name, since a shot's name is its identity: it is what a reload, an
+/// The shots selected in the Shots tab, by name, since a shot's name is its identity: it is what a reload, an
 /// edit in another editor and a prompt all know it by.
 public struct ShotSelection: Equatable {
     /// The selected shots' names, in the list's order.
@@ -171,15 +171,15 @@ public struct ShotSelection: Equatable {
     /// several are selected.
     public var chosen: String? { names.count == 1 ? names[0] : nil }
 
-    /// Selects the shots named, kept in the list's order, less any the breakdown does not have.
-    public mutating func select(_ picked: [String], in breakdown: Breakdown?) {
+    /// Selects the shots named, kept in the list's order, less any the shots does not have.
+    public mutating func select(_ picked: [String], in shots: Shots?) {
         let wanted = Set(picked)
-        names = (breakdown?.shots ?? []).map(\.name).filter { wanted.contains($0) }
+        names = (shots?.shots ?? []).map(\.name).filter { wanted.contains($0) }
     }
 
     /// Drops the names the file no longer has, after a reload.
-    public mutating func resolve(in breakdown: Breakdown?) {
-        select(names, in: breakdown)
+    public mutating func resolve(in shots: Shots?) {
+        select(names, in: shots)
     }
 
     /// A shot was renamed: the selection follows it.
@@ -197,7 +197,7 @@ public struct ShotSelection: Equatable {
 public enum ShotFrames {
     /// The frames a shot runs for: from the first frame at or after its start to the last before its end, inside the
     /// timeline and never empty.
-    public static func range(of shot: Breakdown.Shot, in timeline: Timeline) -> ClosedRange<Int> {
+    public static func range(of shot: Shots.Shot, in timeline: Timeline) -> ClosedRange<Int> {
         range(start: shot.start, end: shot.end, in: timeline)
     }
 
@@ -209,7 +209,7 @@ public enum ShotFrames {
     }
 
     /// The frame a selected shot puts the playhead on: its first.
-    public static func first(of shot: Breakdown.Shot, in timeline: Timeline) -> Int {
+    public static func first(of shot: Shots.Shot, in timeline: Timeline) -> Int {
         range(of: shot, in: timeline).lowerBound
     }
 
@@ -223,7 +223,7 @@ public enum ShotFrames {
             let first = timeline.clamp(r.lowerBound)
             return first...max(first, timeline.clamp(r.upperBound - 1))
         }
-        guard let shots = drawing.breakdown?.shots, shots.indices.contains(index) else { return timeline.clamp(0)...timeline.clamp(0) }
+        guard let shots = drawing.shots?.shots, shots.indices.contains(index) else { return timeline.clamp(0)...timeline.clamp(0) }
         return range(of: shots[index], in: timeline)
     }
 }

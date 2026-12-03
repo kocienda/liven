@@ -32,7 +32,7 @@ final class NewShotTests: XCTestCase {
 
     private func place() throws -> ScriptPlace {
         ScriptPlace(places: Narration.scriptPlaces(script: try text), words: Transcribing.present(at: FolderExport.wordsFile(for: scene)),
-                    breakdown: nil)
+                    shots: nil)
     }
 
     private func newShot(at caret: Int) throws -> (edit: Edit, name: String) {
@@ -41,15 +41,15 @@ final class NewShotTests: XCTestCase {
         return try ScriptHeads.newShot(atCharacter: caret, place: try place(), lane: lane, hasWords: true, in: try file).get()
     }
 
-    func testOfferedInTheScriptWithoutABreakdownAndElsewhereOnlyWithOne() {
-        XCTAssertTrue(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: false, hasBreakdown: false))
-        XCTAssertTrue(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: false, hasBreakdown: true))
-        XCTAssertFalse(NewShot.enabled(inScript: false, reads: true, hasFile: true, isCastMember: false, hasBreakdown: false))
-        XCTAssertTrue(NewShot.enabled(inScript: false, reads: true, hasFile: true, isCastMember: false, hasBreakdown: true))
+    func testOfferedInTheScriptWithoutAShotsAndElsewhereOnlyWithOne() {
+        XCTAssertTrue(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: false, hasShots: false))
+        XCTAssertTrue(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: false, hasShots: true))
+        XCTAssertFalse(NewShot.enabled(inScript: false, reads: true, hasFile: true, isCastMember: false, hasShots: false))
+        XCTAssertTrue(NewShot.enabled(inScript: false, reads: true, hasFile: true, isCastMember: false, hasShots: true))
         // Never in a movie that does not read, with no file, or in a cast member's window.
-        XCTAssertFalse(NewShot.enabled(inScript: true, reads: false, hasFile: true, isCastMember: false, hasBreakdown: true))
-        XCTAssertFalse(NewShot.enabled(inScript: true, reads: true, hasFile: false, isCastMember: false, hasBreakdown: true))
-        XCTAssertFalse(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: true, hasBreakdown: true))
+        XCTAssertFalse(NewShot.enabled(inScript: true, reads: false, hasFile: true, isCastMember: false, hasShots: true))
+        XCTAssertFalse(NewShot.enabled(inScript: true, reads: true, hasFile: false, isCastMember: false, hasShots: true))
+        XCTAssertFalse(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: true, hasShots: true))
     }
 
     func testTheToolbarItemIsPutOnceIntoASavedArrangementAfterInsertsItems() {
@@ -70,9 +70,9 @@ final class NewShotTests: XCTestCase {
         let made = try newShot(at: 0)
         guard case .saved(_, let step) = Editing.perform(made.edit, on: try file) else { return XCTFail("not saved") }
         XCTAssertEqual(step.name, NewShot.title)
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
-        XCTAssertEqual(breakdown.shots.map(\.name), [made.name])
-        XCTAssertEqual(breakdown.shots.first?.start, 0)
+        let shots = try XCTUnwrap(try loadDrawing(scene: scene).shots)
+        XCTAssertEqual(shots.shots.map(\.name), [made.name])
+        XCTAssertEqual(shots.shots.first?.start, 0)
     }
 
     func testPastTheFirstWordASecondShotIsCutAtTheCaretAndNamed() throws {
@@ -85,12 +85,12 @@ final class NewShotTests: XCTestCase {
         guard case .saved(_, let step) = Editing.perform(made.edit, on: try file) else { return XCTFail("not saved") }
         // One undo step takes both shots out.
         XCTAssertEqual(step.before, before)
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
-        XCTAssertEqual(breakdown.shots.count, 2)
-        XCTAssertEqual(breakdown.shots.last?.name, made.name)
-        XCTAssertEqual(breakdown.shots.first?.start, 0)
-        XCTAssertEqual(breakdown.shots.last?.words?.first, word)
-        XCTAssertEqual(breakdown.shots.first?.words?.first, 0)
+        let shots = try XCTUnwrap(try loadDrawing(scene: scene).shots)
+        XCTAssertEqual(shots.shots.count, 2)
+        XCTAssertEqual(shots.shots.last?.name, made.name)
+        XCTAssertEqual(shots.shots.first?.start, 0)
+        XCTAssertEqual(shots.shots.last?.words?.first, word)
+        XCTAssertEqual(shots.shots.first?.words?.first, 0)
     }
 
     func testASelectionInAMovieWithNoShotsMakesTheFirstAndCarvesFromIt() throws {
@@ -99,14 +99,14 @@ final class NewShotTests: XCTestCase {
         let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(nil))
         let made = try ScriptHeads.newShot(over: selection, place: try place(), lane: lane, hasWords: true, in: try file).get()
         guard case .saved = Editing.perform(made.edit, on: try file) else { return XCTFail("not saved") }
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: scene).breakdown)
-        XCTAssertEqual(breakdown.shots.count, 3)
-        let carved = try XCTUnwrap(breakdown.shots.first { $0.name == made.name })
-        XCTAssertEqual(breakdown.shots[1].name, made.name)
-        // The first shot is `camera`, as Add Shot makes it, so the words carved from it are `full`.
-        XCTAssertEqual(breakdown.shots[0].kind, .camera)
-        XCTAssertEqual(carved.kind, .scene)
-        XCTAssertEqual(breakdown.shots[2].kind, .camera)
+        let shots = try XCTUnwrap(try loadDrawing(scene: scene).shots)
+        XCTAssertEqual(shots.shots.count, 3)
+        let carved = try XCTUnwrap(shots.shots.first { $0.name == made.name })
+        XCTAssertEqual(shots.shots[1].name, made.name)
+        // The first shot is `camera`, as Add Shot makes it, so the words carved from it are `graphic`.
+        XCTAssertEqual(shots.shots[0].kind, .camera)
+        XCTAssertEqual(carved.kind, .graphic)
+        XCTAssertEqual(shots.shots[2].kind, .camera)
         XCTAssertEqual(carved.words?.count, 3)
     }
 }

@@ -2,8 +2,8 @@ import AVFoundation
 import XCTest
 @testable import LivenKit
 
-/// A breakdown's frames given to its shots, and a stretch of a drawing written alone: the shots tile the video frame
-/// for frame, and a stretch is the same frames the whole drawing gives, over `Examples/breakdown.liven`.
+/// A movie's frames given to its shots, and a stretch of a drawing written alone: the shots tile the video frame
+/// for frame, and a stretch is the same frames the whole drawing gives, over `Examples/shots.liven`.
 final class ShotFramesTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
@@ -17,10 +17,10 @@ final class ShotFramesTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    var example: URL { package.appendingPathComponent("Examples/breakdown.liven") }
+    var example: URL { package.appendingPathComponent("Examples/shots.liven") }
 
     /// The example, at its own rate or with its `fps` line written as another.
-    func breakdown(fps: String? = nil) throws -> Drawing {
+    func shots(fps: String? = nil) throws -> Drawing {
         guard let fps else { return try loadDrawing(scene: example) }
         let text = try String(contentsOf: example, encoding: .utf8).replacingOccurrences(of: "fps = 30\n", with: "fps = \(fps)\n")
         return try loadDrawing(text: text, at: example)
@@ -28,7 +28,7 @@ final class ShotFramesTests: XCTestCase {
 
     /// Every frame in exactly one range, in order, and each frame in the range of the shot whose stretch holds it.
     func assertTiles(_ d: Drawing, file: StaticString = #filePath, line: UInt = #line) throws {
-        let b = try XCTUnwrap(d.breakdown, file: file, line: line)
+        let b = try XCTUnwrap(d.shots, file: file, line: line)
         let ranges = try XCTUnwrap(d.shotFrames, file: file, line: line)
         XCTAssertEqual(ranges.count, b.shots.count, file: file, line: line)
         XCTAssertEqual(ranges.first?.lowerBound, 0, file: file, line: line)
@@ -50,17 +50,17 @@ final class ShotFramesTests: XCTestCase {
     }
 
     func testShotsTileTheVideo() throws {
-        try assertTiles(try breakdown())
+        try assertTiles(try shots())
     }
 
     func testShotsTileTheVideoAtAFractionalRate() throws {
-        let d = try breakdown(fps: "29.97")
+        let d = try shots(fps: "29.97")
         XCTAssertEqual(MovieTimebase(fps: d.env.fps).ticksPerFrame, 1001)
         try assertTiles(d)
     }
 
     func testAShotTooShortForAFrameHasNoneAndTheRestStillTile() throws {
-        var b = try XCTUnwrap(try breakdown().breakdown)
+        var b = try XCTUnwrap(try shots().shots)
         // A shot squeezed between two frames' times, after the second: it holds no frame's time.
         let k = Double(Int(b.shots[1].start * 30) + 1)
         b.shots.insert(b.shots[2], at: 2)
@@ -76,7 +76,7 @@ final class ShotFramesTests: XCTestCase {
     }
 
     func testAStretchWrittenAsFramesIsTheWholeDrawingsFrames() throws {
-        let d = try breakdown()
+        let d = try shots()
         let shot = try XCTUnwrap(d.shotFrames)[2]
         let stretch = shot.lowerBound..<(shot.lowerBound + 3)
         let dir = scratch.appendingPathComponent("stretch")
@@ -96,13 +96,13 @@ final class ShotFramesTests: XCTestCase {
     }
 
     func testAStretchIsClampedToTheDrawing() throws {
-        let d = try breakdown()
+        let d = try shots()
         XCTAssertEqual(d.stretch(nil), 0..<d.frames)
         XCTAssertEqual(d.stretch((d.frames - 2)..<(d.frames + 5)), (d.frames - 2)..<d.frames)
     }
 
     func testAStretchWrittenAsAMovieHoldsItsFramesFromZero() async throws {
-        let d = try breakdown()
+        let d = try shots()
         let shot = try XCTUnwrap(d.shotFrames)[1]
         let stretch = shot.lowerBound..<(shot.lowerBound + 4)
         let url = scratch.appendingPathComponent("stretch.mov")

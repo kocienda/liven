@@ -1,4 +1,4 @@
-// What the Breakdown tab's edits write. Each is one `Edit`, so one undo step, on the shot's own `[shot.<name>]` table
+// What the Shots tab's edits write. Each is one `Edit`, so one undo step, on the shot's own `[shot.<name>]` table
 // or on its whole section of the file: its kind, its note, a split's side and the length of a shot that adds time;
 // its name, carried to everything that reads it; a shot added, removed, split at a word, and moved up or down.
 //
@@ -11,7 +11,7 @@
 import Foundation
 import LivenKit
 
-public enum BreakdownEditing {
+public enum ShotsEditing {
     /// The keys that say where a shot starts: the words it quotes, or the time it adds.
     static let startKeys = ["cue", "on", "edge", "nth", "length"]
     /// Those of them a first shot may not say.
@@ -44,7 +44,7 @@ public enum BreakdownEditing {
     /// Shot Kind: the shot's `kind`, less the keys the new kind may not say: a split's `side`, an overlay's `scrim`
     /// and a pip's `corner`, `inset` and `window`. A shot that holds things is refused a kind that draws nothing,
     /// `camera` or `footage`, since its things would then be in a shot Liven draws nothing for.
-    public static func setKind(_ kind: Breakdown.Kind, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    public static func setKind(_ kind: Shots.Kind, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
         let at = address(shot)
         if !kind.drawn, file.value(at: at + "shape") != nil || file.value(at: at + "group") != nil {
@@ -74,10 +74,10 @@ public enum BreakdownEditing {
     /// Set Board Frame and Remove Board Frame: the shot's `board`, the frame its board shows, written as a marker's
     /// name or as seconds in the shot's own time to two places; nil takes the key out, and the board shows the frame
     /// Liven chooses. A camera shot's board is its card, so it has none to set.
-    public static func setBoard(_ board: Breakdown.Board?, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    public static func setBoard(_ board: Shots.Board?, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
         let at = address(shot)
-        if board != nil, file.value(at: at + "kind") as? String == Breakdown.Kind.camera.rawValue {
+        if board != nil, file.value(at: at + "kind") as? String == Shots.Kind.camera.rawValue {
             return .failure(Placing.Refusal(message: "`\(shot)` is a camera shot, whose board is its card: it has no frame to set"))
         }
         switch board {
@@ -99,15 +99,15 @@ public enum BreakdownEditing {
         })
     }
 
-    /// Shot Side: a split's half, written only where it is not the one `[breakdown]` gives every split.
-    public static func setSide(_ side: Breakdown.Side, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// Shot Side: a split's half, written only where it is not the one `[shots]` gives every split.
+    public static func setSide(_ side: Shots.Side, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
         let at = address(shot)
-        guard file.value(at: at + "kind") as? String == Breakdown.Kind.split.rawValue else {
+        guard file.value(at: at + "kind") as? String == Shots.Kind.split.rawValue else {
             return .failure(Placing.Refusal(message: "Only a split shot has a side"))
         }
         return .success(Edit("Shot Side", needs: [at]) { file in
-            let given = (file.value(at: "breakdown.side") as? String).flatMap(Breakdown.Side.init(rawValue:)) ?? .right
+            let given = (file.value(at: "shots.side") as? String).flatMap(Shots.Side.init(rawValue:)) ?? .right
             if side != given {
                 try file.set(side.rawValue, at: at + "side")
             } else if file.value(at: at + "side") != nil {
@@ -141,22 +141,22 @@ public enum BreakdownEditing {
         return nil
     }
 
-    /// The window `[breakdown]` gives every pip: its keys over the standard one.
-    static func givenPiP(in file: SceneFile) -> Breakdown.PiP {
-        var pip = Breakdown.PiP.standard
-        if let c = (file.value(at: "breakdown.corner") as? String).flatMap(Breakdown.Corner.init(rawValue:)) { pip.corner = c }
-        if let i = number(file.value(at: "breakdown.inset")) { pip.inset = i }
-        if let w = (file.value(at: "breakdown.window") as? String).flatMap(Breakdown.Window.init(rawValue:)) { pip.window = w }
+    /// The window `[shots]` gives every pip: its keys over the standard one.
+    static func givenPiP(in file: SceneFile) -> Shots.PiP {
+        var pip = Shots.PiP.standard
+        if let c = (file.value(at: "shots.corner") as? String).flatMap(Shots.Corner.init(rawValue:)) { pip.corner = c }
+        if let i = number(file.value(at: "shots.inset")) { pip.inset = i }
+        if let w = (file.value(at: "shots.window") as? String).flatMap(Shots.Window.init(rawValue:)) { pip.window = w }
         return pip
     }
 
-    /// The scrim's opacity `[breakdown]` gives every overlay.
+    /// The scrim's opacity `[shots]` gives every overlay.
     static func givenOpacity(in file: SceneFile) -> Double {
-        number(file.value(at: "breakdown.scrim.opacity")) ?? 0.5
+        number(file.value(at: "shots.scrim.opacity")) ?? 0.5
     }
 
     /// Why `shot` is refused an edit only a `kind` shot takes, or nil where it is one.
-    private static func refusal(_ shot: String, in file: SceneFile, unless kind: Breakdown.Kind, says: String) -> Placing.Refusal? {
+    private static func refusal(_ shot: String, in file: SceneFile, unless kind: Shots.Kind, says: String) -> Placing.Refusal? {
         guard has(shot, in: file) else { return missing(shot) }
         return file.value(at: address(shot) + "kind") as? String == kind.rawValue ? nil : Placing.Refusal(message: says)
     }
@@ -170,8 +170,8 @@ public enum BreakdownEditing {
         }
     }
 
-    /// Shot Corner: the corner of the frame a pip's window stands in, written only where it is not `[breakdown]`'s.
-    public static func setCorner(_ corner: Breakdown.Corner, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// Shot Corner: the corner of the frame a pip's window stands in, written only where it is not `[shots]`'s.
+    public static func setCorner(_ corner: Shots.Corner, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = refusal(shot, in: file, unless: .pip, says: "Only a pip shot has a window") { return .failure(refusal) }
         let at = address(shot) + "corner"
         return .success(Edit("Shot Corner", needs: [address(shot)]) { file in
@@ -180,7 +180,7 @@ public enum BreakdownEditing {
     }
 
     /// Shot Inset: a pip's window's height as a share of the frame's, 0.1 to 0.5 to two places, written only where it
-    /// is not `[breakdown]`'s.
+    /// is not `[shots]`'s.
     public static func setInset(_ inset: Double, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = refusal(shot, in: file, unless: .pip, says: "Only a pip shot has a window") { return .failure(refusal) }
         let share = (inset * 100).rounded() / 100
@@ -194,8 +194,8 @@ public enum BreakdownEditing {
     }
 
     /// Shot Window: a pip's window's form, a rounded rectangle or a disc, written only where it is not
-    /// `[breakdown]`'s.
-    public static func setWindow(_ window: Breakdown.Window, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// `[shots]`'s.
+    public static func setWindow(_ window: Shots.Window, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = refusal(shot, in: file, unless: .pip, says: "Only a pip shot has a window") { return .failure(refusal) }
         let at = address(shot) + "window"
         return .success(Edit("Shot Window", needs: [address(shot)]) { file in
@@ -203,7 +203,7 @@ public enum BreakdownEditing {
         })
     }
 
-    /// Shot Scrim: an overlay's scrim's opacity, 0 to 1 to two places, written only where it is not `[breakdown]`'s;
+    /// Shot Scrim: an overlay's scrim's opacity, 0 to 1 to two places, written only where it is not `[shots]`'s;
     /// a scrim table left with nothing in it is taken out. A lower third is an overlay at 0.
     public static func setScrim(opacity: Double, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = refusal(shot, in: file, unless: .overlay, says: "Only an overlay shot has a scrim") { return .failure(refusal) }
@@ -279,15 +279,15 @@ public enum BreakdownEditing {
     // MARK: adding, removing, splitting
 
     /// Add Shot: a silent shot after `after`, or after the last, of the kind the shoot draws by default (`camera`, or
-    /// `full` where there is no camera), adding three seconds. In a file with no shots it is the first: it runs to
+    /// `graphic` where there is no camera), adding three seconds. In a file with no shots it is the first: it runs to
     /// the words' end where the scene has words (`hasWords`) or writes `end`, and so says no `length`, and adds its
     /// three seconds otherwise. Answers with the name to select.
     public static func add(after: String?, hasWords: Bool, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
         let shots = names(in: file)
         if let after, !shots.contains(after) { return .failure(missing(after)) }
         let name = freshName(in: file)
-        let voiceOver = file.value(at: "breakdown.shoot") as? String == Breakdown.Shoot.voiceOver.rawValue
-        var pairs: [(String, Any)] = [("kind", (voiceOver ? Breakdown.Kind.scene : .camera).rawValue)]
+        let voiceOver = file.value(at: "shots.shoot") as? String == Shots.Shoot.voiceOver.rawValue
+        var pairs: [(String, Any)] = [("kind", (voiceOver ? Shots.Kind.graphic : .camera).rawValue)]
         let runsToEnd = shots.isEmpty && (hasWords || file.value(at: "end") != nil)
         if !runsToEnd { pairs.append(("length", newLength)) }
         let before = after ?? shots.last
@@ -343,7 +343,7 @@ public enum BreakdownEditing {
     /// The word a split at `time` starts its new shot on: the first of the lane that starts at or after it inside
     /// `shot`. Refused where no word of the shot starts there, and where that word is the shot's first, since the
     /// shot starts on it already.
-    public static func word(at time: Double, in shot: Breakdown.Shot, lane: NarrationLane?) -> Result<Int, Placing.Refusal> {
+    public static func word(at time: Double, in shot: Shots.Shot, lane: NarrationLane?) -> Result<Int, Placing.Refusal> {
         guard let lane else {
             return .failure(Placing.Refusal(message: "A shot is split at a word of the Sound channel, and this movie has no words yet"))
         }
@@ -369,7 +369,7 @@ public enum BreakdownEditing {
             return .failure(Placing.Refusal(message: "“\(lane.words[word].text)” has no letters or digits for a shot to quote"))
         }
         let name = freshName(in: file)
-        let kind = (file.value(at: address(shot) + "kind") as? String) ?? Breakdown.Kind.scene.rawValue
+        let kind = (file.value(at: address(shot) + "kind") as? String) ?? Shots.Kind.graphic.rawValue
         var pairs: [(String, Any)] = [("kind", kind), ("cue", quote.cue)]
         if let on = quote.on { pairs.append(("on", on)) }
         if let nth = quote.nth { pairs.append(("nth", nth)) }

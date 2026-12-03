@@ -24,11 +24,11 @@
 //                          --height …] [--no-ground])
 //                                             every scene of a folder: a movie, the frames, or the stills of each
 //     liven export-shots <scene> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec …]
-//                                             a breakdown for an editor: a movie for each shot Liven draws, in
+//                                             a movie with shots for an editor: a movie for each shot Liven draws, in
 //                                             ProRes 4444 unless --codec says, the shot list as shots.md and
 //                                             shots.json, and animatic.mp4, the whole video with the camera's cards
 //                                             and a slate before every shot; then what it wrote and left out
-//     liven storyboard <scene> [--out <png>]  a breakdown as one picture of boards, one a shot: each its head, the
+//     liven storyboard <scene> [--out <png>]  a movie with shots as one picture of boards, one a shot: each its head, the
 //                                             scene drawn at its board frame with the camera's cards, its length bar
 //                                             with its markers and pin, and its words and note; beside the scene as
 //                                             `<scene>.storyboard.png` unless --out says
@@ -70,7 +70,8 @@
 //                                             the take cannot be heard
 //     liven words <scene> [--find "<phrase>"] the scene's narration as lines with their times; with `--find`, each
 //                                             place the phrase is spoken, as a beat's `cue` matches it
-//     liven shots <video | image> --out <dir> a reference read for a treatment, with no model: each shot's strip as
+//     liven reference <video | image> --out <dir>
+//                                             a reference read for a treatment, with no model: each shot's strip as
 //                                             `shot-<n>.png`, the cut times and each shot's span in `shots.json`,
 //                                             and the words heard in `words.json` where it has speech. A movie is
 //                                             read up to 3 minutes. It writes no treatment
@@ -164,8 +165,8 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven style [<name> | <style file> | <movie>] [--style <s>] [--styles <dir>]
        liven transcribe <movie> [--words <file>]
        liven words <movie> [--find "<phrase>"] [--words <file>]
-       liven breakdown <movie> [--words <file>]
-       liven shots <video | image> --out <dir>
+       liven shots <movie> [--words <file>]
+       liven reference <video | image> --out <dir>
        liven take <movie> <name> --library <dir>
        liven import <drawing.svg> --out <member.toml>
        liven import <transcript.md> [--out <diagrams.toml>]
@@ -326,7 +327,7 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "export-shots", "storyboard", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "shots", "breakdown"].contains(command),
+guard ["render", "still", "check", "export", "export-shots", "storyboard", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "reference", "shots"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
@@ -381,12 +382,12 @@ func waitFor<T>(_ work: @escaping @Sendable () async throws -> T) throws -> T {
     return try outcome.result!.get()
 }
 
-// `shots` reads a reference as the app's Import… does, with no model: its shots' strips, its cut times
+// `reference` reads a reference as the app's Import… does, with no model: its shots' strips, its cut times
 // and its words go into a folder, and no treatment is written. A movie past the reading's limit is refused before
 // anything is written.
-if command == "shots" {
+if command == "reference" {
     guard positional.count == 1, let out = options["--out"], out.count == 1 else { fail(usage, code: 2) }
-    if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for shots: it reads a reference into a folder and draws nothing", code: 2) }
+    if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for reference: it reads a reference into a folder and draws nothing", code: 2) }
     let reference = URL(fileURLWithPath: positional[0])
     guard FileManager.default.fileExists(atPath: reference.path) else { fail("\(positional[0]) is not there") }
     if ReferenceReading.isDocument(reference) { fail("\(positional[0]) is a document, read as text with no shots to write: `liven import` writes its figures") }
@@ -452,17 +453,17 @@ let fonts = options["--fonts"]?.last.map { URL(fileURLWithPath: $0) } ?? options
 let behaviors = options["--behaviors"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("behaviors") }
 let bingo = options["--bingo"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("bingo") }
 
-// `breakdown` prints a scene's shot list, read as `check` reads the scene, and draws nothing.
-if command == "breakdown" {
+// `shots` prints a scene's shot list, read as `check` reads the scene, and draws nothing.
+if command == "shots" {
     if let one = options.keys.sorted().first(where: { $0 != "--words" }) {
-        fail("\(one) is not for breakdown: it prints a movie's shots and draws nothing", code: 2)
+        fail("\(one) is not for shots: it prints a movie's shots and draws nothing", code: 2)
     }
     do {
         let drawing = try loadDrawing(scene: URL(fileURLWithPath: positional[0]), styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, words: wordsGiven, lenient: true)
-        guard let breakdown = drawing.breakdown else {
-            fail("`\(positional[0])` has no breakdown: add `[shot.<name>]` tables")
+        guard let shots = drawing.shots else {
+            fail("`\(positional[0])` has no shots: add `[shot.<name>]` tables")
         }
-        for line in breakdown.listing() { print(line) }
+        for line in shots.listing() { print(line) }
         exit(0)
     } catch {
         fail("\(error)")
@@ -520,7 +521,7 @@ func seconds(_ option: String) -> Double? {
     return d
 }
 
-// `storyboard` draws a breakdown as one picture of boards, read leniently as the Stage reads it so a broken shot's
+// `storyboard` draws a movie with shots as one picture of boards, read leniently as the Stage reads it so a broken shot's
 // board says why, with the camera's cards on so a camera shot's board is its card.
 if command == "storyboard" {
     let allowed = ["--out", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
@@ -535,7 +536,7 @@ if command == "storyboard" {
         if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
         let drawing = try loadDrawing(scene: scene, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: true, cards: true)
         guard let storyboard = drawing.storyboard else {
-            fail("`\(positional[0])` has no breakdown, so no storyboard: add `[shot.<name>]` tables")
+            fail("`\(positional[0])` has no shots, so no storyboard: add `[shot.<name>]` tables")
         }
         let n = storyboard.boards.count
         let sheet = try drawing.storyboardSheet(title: StoryboardSheet.title(file: scene.lastPathComponent, storyboard: storyboard, until: drawing.until))
@@ -669,7 +670,7 @@ if command == "export" {
         fail("\(error)")
     }
 }
-// `export-shots` writes a breakdown for an editor into a folder: the shots' movies, the shot list and the animatic,
+// `export-shots` writes a movie with shots for an editor into a folder: the shots' movies, the shot list and the animatic,
 // each of which can be left out, and ends on the engine's report of what it wrote and left out.
 if command == "export-shots" {
     guard let out = options["--out"]?.last else { fail("export-shots needs --out <dir>", code: 2) }
@@ -682,7 +683,7 @@ if command == "export-shots" {
         var bindings = Bindings()
         if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
         let style = options["--style"]?.last, data = given()
-        // The breakdown with its bindings, data and words; a slate is the engine's own small scene beside it, which
+        // The shots with its bindings, data and words; a slate is the engine's own small scene beside it, which
         // takes none of them.
         let load: Animatic.Loader = { text, url, cards in
             url.standardizedFileURL == scene.standardizedFileURL
@@ -744,8 +745,8 @@ do {
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
-    // `--cards` draws a breakdown's camera shots as placeholder cards; a member drawn alone has no shots.
-    if isCastMember, options["--cards"] != nil { fail("--cards is for a movie written as a breakdown: a cast member has no shots", code: 2) }
+    // `--cards` draws a movie's camera shots as placeholder cards; a member drawn alone has no shots.
+    if isCastMember, options["--cards"] != nil { fail("--cards is for a movie with shots: a cast member has none", code: 2) }
     let drawing: Drawing = isCastMember
         ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)

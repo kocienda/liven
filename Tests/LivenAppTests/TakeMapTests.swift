@@ -2,11 +2,11 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// The take's time and the video's: one for a scene with no breakdown, and apart by every `length` shot's time in one.
+/// The take's time and the video's: one for a scene with no shots, and apart by every `length` shot's time in one.
 final class TakeMapTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    func testAScenesWithNoBreakdownHasOneTime() throws {
+    func testAScenesWithNoShotsHasOneTime() throws {
         let map = TakeMap(nil)
         XCTAssertTrue(map.isIdentity)
         for t in [0, 0.4, 12.5, 400] {
@@ -14,20 +14,20 @@ final class TakeMapTests: XCTestCase {
             XCTAssertEqual(map.take(video: t), t)
         }
         XCTAssertNil(map.nextGap(afterTake: 0))
-        XCTAssertTrue(TakeMap(try loadDrawing(scene: package.appendingPathComponent("Examples/hello.toml")).breakdown).isIdentity)
+        XCTAssertTrue(TakeMap(try loadDrawing(scene: package.appendingPathComponent("Examples/hello.toml")).shots).isIdentity)
     }
 
     func testTheExamplesTitleAndEndCardAreItsGaps() throws {
-        let breakdown = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/breakdown.liven")).breakdown)
-        let map = TakeMap(breakdown)
+        let shots = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/shots.liven")).shots)
+        let map = TakeMap(shots)
         XCTAssertFalse(map.isIdentity)
-        XCTAssertEqual(map.gaps, breakdown.gaps)
-        let close = breakdown.shots[5]
+        XCTAssertEqual(map.gaps, shots.gaps)
+        let close = shots.shots[5]
         let wordsEnd = close.start - 2.5
         // Every word is later by the title's two and a half seconds, and the two times undo one another.
         for take in [0, 0.4, 11.4, 30, wordsEnd - 0.01] {
             XCTAssertEqual(map.video(take: take), take + 2.5, accuracy: 1e-9)
-            XCTAssertEqual(map.video(take: take), breakdown.videoTime(take: take), accuracy: 1e-9)
+            XCTAssertEqual(map.video(take: take), shots.videoTime(take: take), accuracy: 1e-9)
             XCTAssertEqual(try XCTUnwrap(map.take(video: take + 2.5)), take, accuracy: 1e-9)
         }
         // Inside the title and inside the end card the take has no time; a gap's end is the take's again.

@@ -164,4 +164,59 @@ final class AlignmentTests: XCTestCase {
         assertTimes(words[3], 1.65, 2.05)
         XCTAssertEqual(Narration.estimated(script: "one two", rate: 0, source: "s").words[1].start, 0.4, accuracy: 1e-9)
     }
+
+    // MARK: A script rewritten after its take
+
+    private static let counted = "one two three four five six seven eight nine ten"
+
+    /// Ten words, each spoken for 0.4 s a second apart, every other one still `heard`, a card break after the sixth.
+    private static func counting() -> Narration {
+        let words = counted.split(separator: " ").enumerated().map { i, w in
+            Narration.Word(String(w), Double(i), Double(i) + 0.4, break: i == 5, heard: i % 2 == 0)
+        }
+        return Narration(source: "take.wav", duration: 10.5, locale: "en-US", words: words)
+    }
+
+    /// Words swapped one for one are a correction: each takes the time and break of the word it replaces, is not
+    /// marked, and is confirmed.
+    func testWordsSwappedOneForOneKeepTheTimesTheyWereHeardAt() {
+        let present = Self.counting()
+        let revised = Narration.revised(present: present, before: Self.counted,
+                                        after: "one two three four fife sicks seven eight nine ten")
+        XCTAssertEqual(revised.words.count, 10)
+        XCTAssertFalse(revised.words.contains(where: \.estimated))
+        XCTAssertEqual(revised.words[4], Word("fife", 4, 4.4))
+        XCTAssertEqual(revised.words[5], Word("sicks", 5, 5.4, break: true))
+        XCTAssertEqual(Array(revised.words[..<4]), Array(present.words[..<4]))
+        XCTAssertEqual(Array(revised.words[6...]), Array(present.words[6...]))
+    }
+
+    /// A swap and an insertion in one rewrite are two stretches: the swap a correction, the insertion estimated.
+    func testASwapBesideAnInsertionIsACorrectionAndARewrite() {
+        let present = Self.counting()
+        let revised = Narration.revised(present: present, before: Self.counted,
+                                        after: "one two tree four five six seven extra eight nine ten")
+        XCTAssertEqual(revised.words.map(\.text), ["one", "two", "tree", "four", "five", "six", "seven", "extra", "eight", "nine", "ten"])
+        XCTAssertEqual(revised.words[2], Word("tree", 2, 2.4))
+        XCTAssertEqual(revised.words.filter(\.estimated).map(\.text), ["extra"])
+        assertTimes(revised.words[7], 6.4, 7)
+    }
+
+    /// A word whose time was already estimated has no heard time to keep, so swapping it is still a rewrite.
+    func testASwapOverAnEstimatedWordIsARewrite() {
+        var present = Self.counting()
+        present.words[3].estimated = true
+        let revised = Narration.revised(present: present, before: Self.counted,
+                                        after: "one two three for five six seven eight nine ten")
+        XCTAssertEqual(revised.words[3].text, "for")
+        XCTAssertTrue(revised.words[3].estimated)
+        assertTimes(revised.words[3], 2.4, 4)
+    }
+
+    /// A stretch that cuts or adds a word is a rewrite, even where most of its words line up.
+    func testAStretchOfAnotherLengthIsARewrite() {
+        let revised = Narration.revised(present: Self.counting(), before: Self.counted,
+                                        after: "one two three for sure five six seven eight nine ten")
+        XCTAssertEqual(revised.words.filter(\.estimated).map(\.text), ["for", "sure"])
+    }
 }

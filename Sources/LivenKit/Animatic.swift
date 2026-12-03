@@ -1,23 +1,23 @@
 import AppKit
 
-/// A breakdown as the guide an editor lays on a track: the whole video as one H.264 movie with the camera's cards
+/// A movie with shots as the guide an editor lays on a track: the whole video as one H.264 movie with the camera's cards
 /// on, and a slate of `ShotList.slateFrames` frames before every shot saying which shot follows. A camera shot is its
 /// card, a split shows the card on the camera's half, an overlay its scrim and content over the card, a pip its
 /// scene with the card in its window, a footage shot its card saying Footage, and a drawn shot that holds nothing
 /// yet is a card with its note. Its frames are the cards-on drawing's own frames of each
 /// shot's stretch, so they stand where the shot list's animatic timeline says.
 ///
-/// A slate is a small scene the engine writes and loads beside the breakdown, at its size and rate and in its own
+/// A slate is a small scene the engine writes and loads beside the shots, at its size and rate and in its own
 /// style, overrides and all: the cast's `clapperboard` in the scene's manner on the style's ground, playing its
 /// `clap` once, with the shot's scene, number and kind, its name and its note set under it in the style's face and the
 /// label's color, each line made smaller where it is wider than the frame allows.
 ///
-/// Where `[narration]` names a take and the words were heard from it (`Breakdown.heard`), the take is the
-/// animatic's sound: cut at each shot's bounds and at each stretch a `length` shot adds (`Breakdown.gaps`), and laid
+/// Where `[narration]` names a take and the words were heard from it (`Shots.heard`), the take is the
+/// animatic's sound: cut at each shot's bounds and at each stretch a `length` shot adds (`Shots.gaps`), and laid
 /// at the animatic's times, so it is silent under every slate and under added time and takes up where it left off.
 /// With no take, or words that are an estimate, the animatic is silent, and `silence` says why.
 public struct Animatic {
-    /// How a scene's text is made a drawing: the breakdown's, with the cards on, and each slate's, with them off. A
+    /// How a scene's text is made a drawing: the shots', with the cards on, and each slate's, with them off. A
     /// caller hands in its own to load both with its styles, cast members, fonts and library.
     public typealias Loader = (_ text: String, _ url: URL, _ cards: Bool) throws -> Drawing
     public static let plainLoader: Loader = { try loadDrawing(text: $0, at: $1, cards: $2) }
@@ -30,7 +30,7 @@ public struct Animatic {
         case shot(shot: Int, frame: Int)
     }
 
-    /// The breakdown drawn with the cards on.
+    /// The shots drawn with the cards on.
     public let drawing: Drawing
     /// The slate's scene, the clapperboard alone; its words are set over it frame by frame.
     public let slate: Drawing
@@ -38,8 +38,8 @@ public struct Animatic {
     public let ranges: [Range<Int>]
     public let slateFrames: Int
     let scene: Scene
-    let shots: [Breakdown.Shot]
-    let scenes: [Breakdown.Scene]
+    let shots: [Shots.Shot]
+    let scenes: [Shots.Scene]
     /// The card standing for each drawn shot that holds nothing yet, by its index.
     let cards: [Int: CGImage]
 
@@ -59,22 +59,22 @@ public struct Animatic {
     /// Why the animatic is silent, where it is, as a clause after "silent: ".
     public let silence: String?
 
-    /// The animatic of the breakdown scene file at `url`, loaded by `load`. Refused for a scene that is not a breakdown.
+    /// The animatic of the shots scene file at `url`, loaded by `load`. Refused for a scene that has no shots.
     public init(scene url: URL, load: Loader = Animatic.plainLoader) throws {
         try self.init(text: try String(contentsOf: url, encoding: .utf8), at: url, load: load)
     }
 
-    /// The animatic of a breakdown scene's text as if it were the file at `url`, as an editor draws an unsaved edit:
-    /// the breakdown and its slates' style are both read from `text`.
+    /// The animatic of a movie with shots, from its text as if it were the file at `url`, as an editor draws an unsaved edit:
+    /// the shots and its slates' style are both read from `text`.
     public init(text: String, at url: URL, load: Loader = Animatic.plainLoader) throws {
         drawing = try load(text, url, true)
-        guard let scene = drawing as? Scene, let breakdown = drawing.breakdown, let ranges = drawing.shotFrames else {
-            throw LivenError("the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no animatic")
+        guard let scene = drawing as? Scene, let shots = drawing.shots, let ranges = drawing.shotFrames else {
+            throw LivenError("the movie has no shots: it has no `[shot.<name>]` tables, so it has no animatic")
         }
         self.scene = scene
         self.ranges = ranges
-        shots = breakdown.shots
-        scenes = breakdown.scenes
+        self.shots = shots.shots
+        scenes = shots.scenes
         let env = drawing.env
         slateFrames = ShotList.slateFrames(fps: env.fps)
         let values = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url).values
@@ -82,7 +82,7 @@ public struct Animatic {
         let slateURL = url.deletingLastPathComponent().appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".slate.json")
         slate = try load(slateText, slateURL, false)
         var cards: [Int: CGImage] = [:]
-        for (i, shot) in breakdown.shots.enumerated() where Breakdown.isEmpty(shot) {
+        for (i, shot) in shots.shots.enumerated() where Shots.isEmpty(shot) {
             let ctx = try makeCanvas(env.width, env.height)
             scene.paintCard(ctx, shot, in: CGRect(x: 0, y: 0, width: env.width, height: env.height), note: true)
             guard let image = ctx.makeImage() else { throw LivenError("could not draw the card of shot \(shot.number)") }
@@ -92,16 +92,16 @@ public struct Animatic {
         let fps = env.fps, slates = slateFrames
         if let audio = try NarrationSettings.read(values)?.audio {
             let take = url.deletingLastPathComponent().appendingPathComponent(audio)
-            if !breakdown.heard {
+            if !shots.heard {
                 sound = nil
-                silence = breakdown.estimated
+                silence = shots.estimated
                     ? "its words are estimated from a speaking rate, not heard from its take `\(audio)`"
                     : "its take `\(audio)` has no words heard from it yet: `liven transcribe` makes them"
             } else if !FileManager.default.fileExists(atPath: take.path) {
                 sound = nil
                 silence = "its take `\(audio)` is not there"
             } else {
-                sound = Sound(take: take, pieces: Animatic.pieces(breakdown, ranges: ranges, fps: fps, slateFrames: slates))
+                sound = Sound(take: take, pieces: Animatic.pieces(shots, ranges: ranges, fps: fps, slateFrames: slates))
                 silence = nil
             }
         } else {
@@ -112,26 +112,26 @@ public struct Animatic {
 
     /// The take's pieces under an animatic: each shot's stretch of the video, less the gaps a `length` shot adds,
     /// laid as many slates later as there are slates up to and including its own, from the take's time there.
-    static func pieces(_ breakdown: Breakdown, ranges: [Range<Int>], fps: Double, slateFrames: Int) -> [MovieSound.Piece] {
+    static func pieces(_ shots: Shots, ranges: [Range<Int>], fps: Double, slateFrames: Int) -> [MovieSound.Piece] {
         let timebase = MovieTimebase(fps: fps)
         var pieces: [MovieSound.Piece] = []
         for (i, r) in ranges.enumerated() where !r.isEmpty {
             let from = timebase.seconds(ofFrame: r.lowerBound), to = timebase.seconds(ofFrame: r.upperBound)
             let later = timebase.seconds(ofFrame: r.lowerBound + slateFrames * (i + 1)) - from
             var cuts = [from, to]
-            for gap in breakdown.gaps {
+            for gap in shots.gaps {
                 for x in [gap.start, gap.start + gap.length] where x > from && x < to { cuts.append(x) }
             }
             cuts.sort()
             for (a, b) in zip(cuts, cuts.dropFirst()) where b > a {
-                guard let mid = breakdown.takeTime(video: (a + b) / 2) else { continue }
+                guard let mid = shots.takeTime(video: (a + b) / 2) else { continue }
                 pieces.append(MovieSound.Piece(at: a + later, take: mid - (b - a) / 2, length: b - a))
             }
         }
         return pieces
     }
 
-    /// The slate's scene as JSON: the frame and rate, as long as a slate, the breakdown's own `style` table where it
+    /// The slate's scene as JSON: the frame and rate, as long as a slate, the shots' own `style` table where it
     /// writes one, and the clapperboard a little above the middle, its height two fifths of the frame's short side,
     /// clapping a quarter of a second in.
     static func slateScene(width: Double, height: Double, fps: Double, frames: Int, style: Any?) throws -> String {
@@ -179,7 +179,7 @@ public struct Animatic {
     }
 
     /// The first line of a shot's slate: its scene where it is in one, its number and its kind.
-    static func slateHead(_ shot: Breakdown.Shot, scenes: [Breakdown.Scene]) -> String {
+    static func slateHead(_ shot: Shots.Shot, scenes: [Shots.Scene]) -> String {
         let scene = shot.scene.map { "SCENE \(scenes[$0].name.uppercased()) · " } ?? ""
         return scene + "SHOT \(shot.number) · \(shot.kind.rawValue.uppercased())"
     }

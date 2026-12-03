@@ -7,7 +7,7 @@ final class SceneFileTableTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     private func example() throws -> String {
-        try String(contentsOf: package.appendingPathComponent("Examples/breakdown.liven"), encoding: .utf8)
+        try String(contentsOf: package.appendingPathComponent("Examples/shots.liven"), encoding: .utf8)
     }
 
     /// The text from the line that starts with `from` up to the line that starts with `to`, or to the end.
@@ -24,7 +24,7 @@ final class SceneFileTableTests: XCTestCase {
 
     # About a.
     [shot.a]
-    kind = "full"  # the first
+    kind = "graphic"  # the first
 
     [[shot.a.shape]]
     kind = "rect"
@@ -38,7 +38,7 @@ final class SceneFileTableTests: XCTestCase {
     kind = "camera"
 
     [shot.c]
-    kind = "full"
+    kind = "graphic"
 
     [[shot.c.shape]]
     kind = "disc"
@@ -57,7 +57,7 @@ final class SceneFileTableTests: XCTestCase {
         XCTAssertTrue(text[gone].contains("[[shot.numbers.shape]]"))
         XCTAssertFalse(file.text.contains("shot.numbers"))
         XCTAssertEqual(file.keys(at: "shot"), ["open", "hello", "quiet", "back", "close"])
-        // The scene still reads as a breakdown of five shots.
+        // The scene still reads as a movie with shots of five shots.
         XCTAssertEqual((file.value(at: "shot.quiet.kind") as? String), "overlay")
     }
 
@@ -84,14 +84,14 @@ final class SceneFileTableTests: XCTestCase {
         size = [100, 100]
 
         [shot.c]
-        kind = "full"
+        kind = "graphic"
 
         [[shot.c.shape]]
         kind = "disc"
 
         # About a.
         [shot.a]
-        kind = "full"  # the first
+        kind = "graphic"  # the first
 
         [[shot.a.shape]]
         kind = "rect"
@@ -155,27 +155,27 @@ final class SceneFileTableTests: XCTestCase {
         XCTAssertEqual(file.text, three.replacingOccurrences(of: "at = [1, 2]\n\n", with: "at = [1, 2]\n\n[shot.new]\nkind = \"camera\"\nnote = \"A new shot\"\n\n"))
         // At the file's end, after the last section and one blank line.
         var end = try SceneFile(text: three)
-        try end.insertTable("shot.last", pairs: [("kind", "full"), ("length", 2.0)], after: nil)
-        XCTAssertEqual(end.text, three + "\n[shot.last]\nkind = \"full\"\nlength = 2\n")
+        try end.insertTable("shot.last", pairs: [("kind", "graphic"), ("length", 2.0)], after: nil)
+        XCTAssertEqual(end.text, three + "\n[shot.last]\nkind = \"graphic\"\nlength = 2\n")
         var after = try SceneFile(text: three)
-        try after.insertTable("shot.last", pairs: [("kind", "full")], after: "shot.c")
-        XCTAssertEqual(after.text, three + "\n[shot.last]\nkind = \"full\"\n")
+        try after.insertTable("shot.last", pairs: [("kind", "graphic")], after: "shot.c")
+        XCTAssertEqual(after.text, three + "\n[shot.last]\nkind = \"graphic\"\n")
         // A file that does not end its last line still does not.
         var unended = try SceneFile(text: String(three.dropLast()))
-        try unended.insertTable("shot.last", pairs: [("kind", "full")], after: nil)
-        XCTAssertEqual(unended.text, three + "\n[shot.last]\nkind = \"full\"")
+        try unended.insertTable("shot.last", pairs: [("kind", "graphic")], after: nil)
+        XCTAssertEqual(unended.text, three + "\n[shot.last]\nkind = \"graphic\"")
         // A file that already ends in a blank line gets no second one; an empty file gets the table alone.
         var spaced = try SceneFile(text: three + "\n")
-        try spaced.insertTable("shot.last", pairs: [("kind", "full")], after: nil)
-        XCTAssertEqual(spaced.text, three + "\n[shot.last]\nkind = \"full\"\n")
+        try spaced.insertTable("shot.last", pairs: [("kind", "graphic")], after: nil)
+        XCTAssertEqual(spaced.text, three + "\n[shot.last]\nkind = \"graphic\"\n")
         var empty = try SceneFile(text: "")
-        try empty.insertTable("breakdown", pairs: [("scrim", 0.5)], after: nil)
-        XCTAssertEqual(empty.text, "[breakdown]\nscrim = 0.5\n")
+        try empty.insertTable("shots", pairs: [("scrim", 0.5)], after: nil)
+        XCTAssertEqual(empty.text, "[shots]\nscrim = 0.5\n")
         // The example takes a shot after its last and still reads.
         var scene = try SceneFile(text: try example())
-        try scene.insertTable("shot.more", pairs: [("kind", "full"), ("length", 1.0)], after: "shot.close")
+        try scene.insertTable("shot.more", pairs: [("kind", "graphic"), ("length", 1.0)], after: "shot.close")
         XCTAssertEqual(scene.keys(at: "shot")?.last, "more")
-        XCTAssertTrue(scene.text.hasSuffix("\n\n[shot.more]\nkind = \"full\"\nlength = 1\n"))
+        XCTAssertTrue(scene.text.hasSuffix("\n\n[shot.more]\nkind = \"graphic\"\nlength = 1\n"))
     }
 
     func testWhatIsNotOneSectionIsRefusedAndTheTextIsUnchanged() throws {
@@ -185,17 +185,17 @@ final class SceneFileTableTests: XCTestCase {
             XCTAssertEqual(file.text, text, line: line)
         }
         // A section written in two places.
-        let apart = "[shot.a]\nkind = \"full\"\n\n[shot.b]\nkind = \"camera\"\n\n[[shot.a.shape]]\nkind = \"rect\"\n"
+        let apart = "[shot.a]\nkind = \"graphic\"\n\n[shot.b]\nkind = \"camera\"\n\n[[shot.a.shape]]\nkind = \"rect\"\n"
         let twice = "`shot.a`: is written in more than one place: move it in the text"
         try refused(apart, twice) { try $0.removeTable(at: "shot.a") }
         try refused(apart, twice) { try $0.moveTable(at: "shot.a", after: "shot.b") }
         try refused(apart, twice) { try $0.moveTable(at: "shot.b", before: "shot.a") }
         try refused(apart, twice) { try $0.insertTable("shot.c", pairs: [("kind", "camera")], after: "shot.a") }
         // An inline table, and a table written by dotted keys.
-        let inline = "[shot]\na = { kind = \"full\" }\n\n[shot.b]\nkind = \"camera\"\n"
+        let inline = "[shot]\na = { kind = \"graphic\" }\n\n[shot.b]\nkind = \"camera\"\n"
         try refused(inline, "`shot.a`: is written as an inline table: edit it in the text") { try $0.removeTable(at: "shot.a") }
         try refused(inline, "`shot.a`: is written as an inline table: edit it in the text") { try $0.moveTable(at: "shot.a", after: "shot.b") }
-        let dotted = "[shot]\na.kind = \"full\"\n\n[shot.b]\nkind = \"camera\"\n"
+        let dotted = "[shot]\na.kind = \"graphic\"\n\n[shot.b]\nkind = \"camera\"\n"
         try refused(dotted, "`shot.a`: is written by dotted keys: edit it in the text") { try $0.removeTable(at: "shot.a") }
         // An address that names nothing, a value, an array of tables and an element.
         try refused(three, "`shot.z`: the file has nothing there") { try $0.removeTable(at: "shot.z") }

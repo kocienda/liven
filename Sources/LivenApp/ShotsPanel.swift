@@ -1,13 +1,14 @@
-// The sidebar's Breakdown tab: a scene's shots as a list, one row a shot in the video's order, read fresh from the
-// drawing every time it is shown. A row says the shot's number, kind, name and length, what it shows, the first words
-// spoken in it, and how far it has come: proposed, drawn or timed. Each scene's head stands over its run of shots, a
-// row that is read and never selected. Selecting a row chooses its shot, and the row of the shot under the playhead
-// carries a small mark. A movie with no shots says so in one line.
+// The sidebar's Shots tab: a scene's shots as a list, one row a shot in the video's order, read fresh from the
+// drawing every time it is shown. A row is three parts: the shot's number, name and length; its kind, the fields its
+// kind alone has and how far it has come, proposed, drawn or timed; and what it shows, its note, on one line or two,
+// the row as tall as its note. It quotes none of the shot's words, which are the Script's to show. Each scene's head
+// stands over its run of shots, a row that is read and never selected. Selecting a row chooses its shot, and the row
+// of the shot under the playhead carries a small mark. A movie with no shots says so in one line.
 //
 // A row's kind, name and note are fields, and so are the fields its kind alone has (a split's side, a pip's corner,
 // inset and window, an overlay's scrim) and the length of a shot that adds its own time; the buttons at
 // the foot add a shot, remove the selected ones, split the chosen one at the playhead and move the selected ones up
-// or down. The rules are `BreakdownList`'s and `BreakdownEditing`'s in LivenAppCore; this view draws rows and
+// or down. The rules are `ShotRows`'s and `ShotsEditing`'s in LivenAppCore; this view draws rows and
 // forwards the selection and each change, which the window makes.
 
 import AppKit
@@ -15,13 +16,13 @@ import LivenAppCore
 import LivenKit
 import Underling
 
-final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
+final class ShotsPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     static let margin: CGFloat = 12
     /// The bar at the panel's foot, which holds the list's edits over the Play Shot Only switch over the summary
     /// line.
     static let footer: CGFloat = 112
-    /// A row's height: its two lines and the room around them.
-    static let rowHeight: CGFloat = 62
+    /// A row's height with a note of one line; a note of two makes it taller (`ShotRowFit`).
+    static let rowHeight = ShotRowFit.height(lines: 1, line: ShotRowView.noteLine)
     /// A scene's head: its name and note over its shots and length.
     static let sceneHeight: CGFloat = 44
     private static let cellID = NSUserInterfaceItemIdentifier("shot-row")
@@ -29,14 +30,14 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     /// A change typed or chosen in a shot's row.
     enum Change {
-        case kind(Breakdown.Kind)
+        case kind(Shots.Kind)
         case name(String)
         case note(String)
-        case side(Breakdown.Side)
+        case side(Shots.Side)
         case length(Double)
-        case corner(Breakdown.Corner)
+        case corner(Shots.Corner)
         case inset(Double)
-        case window(Breakdown.Window)
+        case window(Shots.Window)
         case scrim(Double)
     }
 
@@ -52,31 +53,33 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     var onRemove: () -> Void = {}
     var onSplit: () -> Void = {}
     var onMove: (Int) -> Void = { _ in }
-    /// Make Breakdown for Script… pressed, in the empty tab or the foot.
+    /// Make Shots for Script… pressed, in the empty tab or the foot.
     var onMake: () -> Void = {}
 
     private let scroll = NSScrollView()
     private let table = NSTableView()
     private let summary = NSTextField(labelWithString: "")
-    private let empty = NSTextField(wrappingLabelWithString: "This movie has no breakdown. A breakdown holds a whole video as shots, proposed from its script.")
-    private let make = NSButton(title: BreakdownForScript.title, target: nil, action: nil)
-    private let again = NSButton(title: BreakdownForScript.title, target: nil, action: nil)
+    private let empty = NSTextField(wrappingLabelWithString: "This movie has no shots. Its shots would hold a whole video, proposed from its script.")
+    private let make = NSButton(title: ShotsForScript.title, target: nil, action: nil)
+    private let again = NSButton(title: ShotsForScript.title, target: nil, action: nil)
     private let footRule = NSBox()
     private let shotOnly = NSButton(checkboxWithTitle: "Play Shot Only", target: nil, action: nil)
-    private let add = BreakdownPanel.button("plus", "Add Shot")
-    private let remove = BreakdownPanel.button("minus", "Remove Shot")
-    private let split = BreakdownPanel.button("scissors", "Split at Playhead")
-    private let up = BreakdownPanel.button("arrow.up", "Move Shot Up")
-    private let down = BreakdownPanel.button("arrow.down", "Move Shot Down")
+    private let add = ShotsPanel.button("plus", "Add Shot")
+    private let remove = ShotsPanel.button("minus", "Remove Shot")
+    private let split = ShotsPanel.button("scissors", "Split at Playhead")
+    private let up = ShotsPanel.button("arrow.up", "Move Shot Up")
+    private let down = ShotsPanel.button("arrow.down", "Move Shot Down")
 
-    private var rows: [BreakdownList.Row] = []
+    private var rows: [ShotRows.Row] = []
     /// What the table draws: each scene's head and each shot's row, in order.
-    private var lines: [BreakdownList.Line] = []
+    private var lines: [ShotRows.Line] = []
     /// The place among the shots of the shot under the playhead.
     private var current: Int?
     private var grayed = false
     /// True while the panel sets the table's selection itself, which is not the user choosing.
     private var selecting = false
+    /// The width the rows' heights were worked out at.
+    private var fittedWidth: CGFloat = 0
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -179,10 +182,10 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     /// Shows the shots: the rows under their scenes, the names selected, the place of the shot under the playhead, and
     /// whether the list is the last one read from a file that no longer reads. Only the rows that changed are drawn
     /// again.
-    func show(rows new: [BreakdownList.Row], scenes: [BreakdownList.SceneRow] = [], chosen: [String], current now: Int?, grayed gray: Bool) {
+    func show(rows new: [ShotRows.Row], scenes: [ShotRows.SceneRow] = [], chosen: [String], current now: Int?, grayed gray: Bool) {
         let old = rows, oldLines = lines, was = current, wasGray = grayed
         rows = new
-        lines = BreakdownList.lines(shots: new.count, scenes: scenes)
+        lines = ShotRows.lines(shots: new.count, scenes: scenes)
         current = now
         grayed = gray
         selecting = true
@@ -191,7 +194,10 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
             table.reloadData()
         } else {
             let changed = IndexSet(new.indices.filter { new[$0] != old[$0] || ($0 == was) != ($0 == now) }.compactMap(line(ofShot:)))
-            if !changed.isEmpty { table.reloadData(forRowIndexes: changed, columnIndexes: [0]) }
+            if !changed.isEmpty {
+                table.reloadData(forRowIndexes: changed, columnIndexes: [0])
+                table.noteHeightOfRows(withIndexesChanged: changed)
+            }
         }
         let wanted = Set(chosen)
         let picked = IndexSet(new.indices.filter { wanted.contains(new[$0].name) }.compactMap(line(ofShot:)))
@@ -200,7 +206,7 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         make.isHidden = !new.isEmpty
         again.isHidden = new.isEmpty
         scroll.isHidden = new.isEmpty
-        summary.stringValue = new.isEmpty ? "" : BreakdownList.summary(new, scenes: scenes.count)
+        summary.stringValue = new.isEmpty ? "" : ShotRows.summary(new, scenes: scenes.count)
         summary.toolTip = summary.stringValue
         table.alphaValue = gray ? 0.5 : 1
         showButtons()
@@ -278,7 +284,17 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-        shot(atLine: row) == nil ? Self.sceneHeight : Self.rowHeight
+        guard let i = shot(atLine: row), rows.indices.contains(i) else { return Self.sceneHeight }
+        return ShotRowView.height(of: rows[i], width: tableView.bounds.width)
+    }
+
+    /// A row's note wraps at the panel's width, so a change of width works every row's height out again.
+    override func layout() {
+        super.layout()
+        let width = table.bounds.width
+        guard abs(width - fittedWidth) > 0.5 else { return }
+        fittedWidth = width
+        if !lines.isEmpty { table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: 0..<lines.count)) }
     }
 
     func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { shot(atLine: row) == nil }
@@ -293,7 +309,7 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
 }
 
 /// A scene's head over its shots: its name, its note, and its shots by number with its length. It is read, never
-/// selected: a scene is written in the file or proposed by Make Breakdown for Script…, not edited here.
+/// selected: a scene is written in the file or proposed by Make Shots for Script…, not edited here.
 private final class SceneHeadRowView: NSTableCellView {
     private let name = NSTextField(labelWithString: "")
     private let note = NSTextField(labelWithString: "")
@@ -320,34 +336,35 @@ private final class SceneHeadRowView: NSTableCellView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: BreakdownPanel.margin),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -BreakdownPanel.margin),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: ShotsPanel.margin),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -ShotsPanel.margin),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
 
     required init?(coder: NSCoder) { fatalError("made in code") }
 
-    func show(_ scene: BreakdownList.SceneRow) {
+    func show(_ scene: ShotRows.SceneRow) {
         name.stringValue = scene.name
         note.stringValue = scene.note
         note.isHidden = scene.note.isEmpty
-        detail.stringValue = BreakdownList.detail(of: scene)
+        detail.stringValue = ShotRows.detail(of: scene)
         toolTip = scene.note.isEmpty ? scene.name : "\(scene.name): \(scene.note)"
         setAccessibilityLabel("Scene \(scene.name)")
     }
 }
 
-/// One shot's row: its number, kind, name, stage and length; then what it shows and the fields its kind alone has.
-/// Its words are the Script's to show, so the row quotes none. Its kind, name, note and kind's fields take edits, and
-/// its length where the shot adds its own time; each sends
-/// its change when its edit ends and shows the file's value again, so a change that is refused leaves the row true.
+/// One shot's row, in three parts: its number, name and length; its kind, the fields its kind alone has and its stage
+/// at the trailing edge; then what it shows, on one line or two. Its words are the Script's to show, so the row quotes
+/// none. Its kind, name, note and kind's fields take edits, and its length where the shot adds its own time; each
+/// sends its change when its edit ends and shows the file's value again, so a change that is refused leaves the row
+/// true.
 private final class ShotRowView: NSTableCellView {
-    var onEdit: (String, BreakdownPanel.Change) -> Void = { _, _ in }
+    var onEdit: (String, ShotsPanel.Change) -> Void = { _, _ in }
     /// False for a list that no longer reads: the fields show and take nothing.
     var isEnabled = true { didSet { showEnabled() } }
 
-    private var row: BreakdownList.Row?
+    private var row: ShotRows.Row?
     private let mark = NSImageView()
     private let number = NSTextField(labelWithString: "")
     private let kind = NSPopUpButton()
@@ -357,6 +374,22 @@ private final class ShotRowView: NSTableCellView {
     private let side = ShotKindFields()
     private let stage = StageTag()
 
+    /// The note's font, and the height of one of its lines.
+    static let noteFont = Pane.label
+    static let noteLine = ceil(noteFont.ascender - noteFont.descender + noteFont.leading)
+    /// Where the name, the kind and the note start, past the number.
+    static let contentLeading = ShotsPanel.margin + 18 + 6
+
+    /// The height of `row`'s row in a list `width` points wide: its note measured at the width the row gives it.
+    static func height(of row: ShotRows.Row, width: CGFloat) -> CGFloat {
+        let noteWidth = width - contentLeading - ShotsPanel.margin - 4
+        guard noteWidth > 0, !row.note.isEmpty else { return ShotRowFit.height(lines: 1, line: noteLine) }
+        let text = (row.note as NSString).boundingRect(with: NSSize(width: noteWidth, height: .greatestFiniteMagnitude),
+                                                       options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                                       attributes: [.font: noteFont]).height
+        return ShotRowFit.height(lines: ShotRowFit.lines(noteHeight: text, line: noteLine), line: noteLine)
+    }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         mark.image = NSImage(systemSymbolName: "play.fill", accessibilityDescription: "The playhead is in this shot")?
@@ -365,7 +398,7 @@ private final class ShotRowView: NSTableCellView {
         number.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .regular)
         number.textColor = .secondaryLabelColor
         number.alignment = .right
-        kind.addItems(withTitles: Breakdown.Kind.allCases.map(\.rawValue))
+        kind.addItems(withTitles: Shots.Kind.allCases.map(\.rawValue))
         kind.controlSize = .regular
         kind.font = Pane.label
         kind.setAccessibilityLabel("Kind")
@@ -377,9 +410,16 @@ private final class ShotRowView: NSTableCellView {
         length.textColor = .secondaryLabelColor
         length.alignment = .right
         length.action = #selector(typedLength(_:))
-        note.font = Pane.label
+        note.font = Self.noteFont
         note.placeholderString = "What this shot shows"
         note.action = #selector(typedNote(_:))
+        // The note wraps to two lines, and past them ends in an ellipsis; the row stands as tall as it needs.
+        note.cell?.usesSingleLineMode = false
+        note.cell?.wraps = true
+        note.cell?.isScrollable = false
+        note.cell?.truncatesLastVisibleLine = true
+        note.maximumNumberOfLines = 2
+        note.lineBreakMode = .byWordWrapping
         for field in [name, length, note] { field.target = self }
         side.onChange = { [weak self] change in self?.send(change) }
         for field in [name, note] { field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
@@ -392,35 +432,38 @@ private final class ShotRowView: NSTableCellView {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
-        let m = BreakdownPanel.margin
+        let m = ShotsPanel.margin
         NSLayoutConstraint.activate([
-            // The first line: the number, the kind, the name, and the stage and the length at the trailing edge.
-            kind.topAnchor.constraint(equalTo: topAnchor, constant: 7),
+            // The first line: the number, the name, and the length at the trailing edge.
+            name.topAnchor.constraint(equalTo: topAnchor, constant: ShotRowFit.top),
+            name.heightAnchor.constraint(equalToConstant: ShotRowFit.nameLine),
             mark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
-            mark.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
+            mark.centerYAnchor.constraint(equalTo: name.centerYAnchor),
             number.leadingAnchor.constraint(equalTo: leadingAnchor, constant: m),
             number.widthAnchor.constraint(equalToConstant: 18),
-            number.firstBaselineAnchor.constraint(equalTo: kind.firstBaselineAnchor),
-            kind.leadingAnchor.constraint(equalTo: number.trailingAnchor, constant: 6),
-            name.leadingAnchor.constraint(equalTo: kind.trailingAnchor, constant: 6),
-            name.firstBaselineAnchor.constraint(equalTo: kind.firstBaselineAnchor),
-            stage.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 6),
-            stage.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
-            length.leadingAnchor.constraint(equalTo: stage.trailingAnchor, constant: 6),
+            number.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor),
+            name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.contentLeading),
+            length.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 6),
+            fill(length.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 6)),
             length.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
-            length.firstBaselineAnchor.constraint(equalTo: kind.firstBaselineAnchor),
-            // A field that takes typing has no width of its own: the length keeps a fixed one, and the name and the
-            // note take the room that is left.
+            length.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor),
+            // A field that takes typing has no width of its own: the length keeps a fixed one, and the name takes the
+            // room that is left.
             length.widthAnchor.constraint(equalToConstant: 60),
-            fill(stage.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 6)),
-            fill(note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m)),
-            // The second: what the shot shows, and the fields its kind alone has.
-            note.leadingAnchor.constraint(equalTo: kind.leadingAnchor),
-            note.topAnchor.constraint(equalTo: kind.bottomAnchor, constant: 7),
-            side.leadingAnchor.constraint(greaterThanOrEqualTo: note.trailingAnchor, constant: 6),
-            side.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
-            side.centerYAnchor.constraint(equalTo: note.centerYAnchor),
-            note.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -m),
+            // The second: the kind, the fields its kind alone has, and the stage at the trailing edge.
+            kind.leadingAnchor.constraint(equalTo: name.leadingAnchor),
+            kind.centerYAnchor.constraint(equalTo: name.bottomAnchor, constant: ShotRowFit.gap + ShotRowFit.kindLine / 2),
+            side.leadingAnchor.constraint(equalTo: kind.trailingAnchor, constant: 6),
+            side.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
+            stage.leadingAnchor.constraint(greaterThanOrEqualTo: side.trailingAnchor, constant: 6),
+            stage.leadingAnchor.constraint(greaterThanOrEqualTo: kind.trailingAnchor, constant: 6),
+            stage.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
+            stage.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
+            // Then what the shot shows, the width of the row and one line or two below the second.
+            note.leadingAnchor.constraint(equalTo: name.leadingAnchor),
+            note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
+            note.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 2 * ShotRowFit.gap + ShotRowFit.kindLine),
+            note.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -ShotRowFit.bottom),
         ])
     }
 
@@ -445,7 +488,7 @@ private final class ShotRowView: NSTableCellView {
         return field
     }
 
-    func show(_ row: BreakdownList.Row, current: Bool) {
+    func show(_ row: ShotRows.Row, current: Bool) {
         self.row = row
         mark.isHidden = !current
         number.stringValue = "\(row.number)"
@@ -454,13 +497,13 @@ private final class ShotRowView: NSTableCellView {
         // A shot whose cue lands on no word says so in the caution tone, with why under the pointer.
         name.textColor = row.broken == nil ? .labelColor : .systemOrange
         name.toolTip = row.broken
-        length.stringValue = BreakdownList.lengthText(row.length)
+        length.stringValue = ShotRows.lengthText(row.length)
         length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
         note.stringValue = row.note
         note.toolTip = row.note.isEmpty ? nil : row.note
         side.show(row)
         // A shot whose words were rewritten after the take shows its stage in the caution tone, and says why.
-        stage.show(row.stage, help: row.wantsTake ? BreakdownList.wantsTakeHelp : BreakdownList.help(for: row.stage, kind: row.kind),
+        stage.show(row.stage, help: row.wantsTake ? ShotRows.wantsTakeHelp : ShotRows.help(for: row.stage, kind: row.kind),
                    caution: row.wantsTake)
         setAccessibilityLabel("Shot \(row.number), \(row.name), \(row.kind.rawValue), \(row.stage.rawValue)")
         showEnabled()
@@ -480,14 +523,14 @@ private final class ShotRowView: NSTableCellView {
 
     /// The row shows the file's values again, then the change is sent: where it is made the list is read again and
     /// shows it, and where it is refused the row is already true.
-    private func send(_ change: BreakdownPanel.Change) {
+    private func send(_ change: ShotsPanel.Change) {
         guard let row else { return }
         show(row, current: !mark.isHidden)
         onEdit(row.name, change)
     }
 
     @objc private func choseKind(_ sender: Any?) {
-        guard let row, let chosen = kind.titleOfSelectedItem.flatMap(Breakdown.Kind.init(rawValue:)), chosen != row.kind else { return }
+        guard let row, let chosen = kind.titleOfSelectedItem.flatMap(Shots.Kind.init(rawValue:)), chosen != row.kind else { return }
         send(.kind(chosen))
     }
 
@@ -514,20 +557,20 @@ private final class ShotRowView: NSTableCellView {
 
 /// The fields a shot's kind alone has, side by side, each shown for its kind and no other: a split's side, Left,
 /// Right, Top or Bottom; a pip's corner, its inset, the window's height as a share of the frame's, and its window, a
-/// rounded rectangle or a disc; and an overlay's scrim, its opacity from 0 to 1, 0 for a lower third. A Breakdown row
+/// rounded rectangle or a disc; and an overlay's scrim, its opacity from 0 to 1, 0 for a lower third. A row of the Shots tab
 /// and a Script head both show them, and each sends its change as their other fields do.
 final class ShotKindFields: NSStackView {
-    var onChange: (BreakdownPanel.Change) -> Void = { _ in }
+    var onChange: (ShotsPanel.Change) -> Void = { _ in }
     /// False for a list that no longer reads: the fields show and take nothing.
     var isEnabled = true { didSet { showEnabled() } }
 
-    private static let sides: [(Breakdown.Side, String)] = [(.left, "Left"), (.right, "Right"), (.top, "Top"), (.bottom, "Bottom")]
-    private static let corners: [(Breakdown.Corner, String)] = [
+    private static let sides: [(Shots.Side, String)] = [(.left, "Left"), (.right, "Right"), (.top, "Top"), (.bottom, "Bottom")]
+    private static let corners: [(Shots.Corner, String)] = [
         (.bottomRight, "Bottom Right"), (.bottomLeft, "Bottom Left"), (.topRight, "Top Right"), (.topLeft, "Top Left"),
     ]
-    private static let windows: [Breakdown.Window] = [.rect, .disc]
+    private static let windows: [Shots.Window] = [.rect, .disc]
 
-    private var row: BreakdownList.Row?
+    private var row: ShotRows.Row?
     private let side = NSPopUpButton()
     private let corner = NSPopUpButton()
     private let insetLabel = NSTextField(labelWithString: "Inset")
@@ -604,7 +647,7 @@ final class ShotKindFields: NSStackView {
     }
 
     /// Shows the row's kind's fields with its values, and hides the rest; for a kind with none the whole goes.
-    func show(_ row: BreakdownList.Row) {
+    func show(_ row: ShotRows.Row) {
         self.row = row
         let split = row.kind == .split, pip = row.kind == .pip, overlay = row.kind == .overlay
         side.isHidden = !split
@@ -630,7 +673,7 @@ final class ShotKindFields: NSStackView {
     }
 
     /// The fields show the row's values again, then the change is sent, so a refused one leaves them true.
-    private func send(_ change: BreakdownPanel.Change) {
+    private func send(_ change: ShotsPanel.Change) {
         if let row { show(row) }
         onChange(change)
     }
@@ -665,7 +708,7 @@ final class ShotKindFields: NSStackView {
 /// accent color, and any of them in the caution tone where the shot's words want the take recorded again.
 private final class StageTag: NSView {
     private let label = NSTextField(labelWithString: "")
-    private var stage = BreakdownList.Stage.proposed
+    private var stage = ShotRows.Stage.proposed
     private var caution = false
 
     override init(frame: NSRect) {
@@ -692,7 +735,7 @@ private final class StageTag: NSView {
         }
     }
 
-    func show(_ stage: BreakdownList.Stage, help: String, caution: Bool = false) {
+    func show(_ stage: ShotRows.Stage, help: String, caution: Bool = false) {
         self.stage = stage
         self.caution = caution
         label.stringValue = stage.rawValue

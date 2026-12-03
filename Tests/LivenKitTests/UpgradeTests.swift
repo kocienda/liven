@@ -30,7 +30,7 @@ final class UpgradeTests: XCTestCase {
         ("[template.x]\nprop = \"phone\"\n", "[template.x]\ncast-member = \"phone\"\n", "template.x"),
         ("template.x.prop = \"phone\"\n", "template.x.cast-member = \"phone\"\n", "template.x"),
         ("[template]\nx = {prop = \"phone\", size = 90}\n", "[template]\nx = {cast-member = \"phone\", size = 90}\n", "template.x"),
-        ("[shot.a]\nkind = \"full\"\n\n[[shot.a.shape]]\nprop = \"phone\"\n", "[shot.a]\nkind = \"full\"\n\n[[shot.a.shape]]\ncast-member = \"phone\"\n", "shot.a.shape[0]"),
+        ("[shot.a]\nkind = \"graphic\"\n\n[[shot.a.shape]]\nprop = \"phone\"\n", "[shot.a]\nkind = \"graphic\"\n\n[[shot.a.shape]]\ncast-member = \"phone\"\n", "shot.a.shape[0]"),
         ("[[form.small.shape]]\nprop = \"phone\"\n", "[[form.small.shape]]\ncast-member = \"phone\"\n", "form.small.shape[0]"),
     ]
 
@@ -147,10 +147,14 @@ final class UpgradeTests: XCTestCase {
     /// Each way a file may write an old value, with the same text in the new value and what the report says.
     let valueForms: [(old: String, new: String, renamed: Upgrade.Report.Renamed)] = [
         // A trailing note keeps its column, as every edit of `SceneFile` keeps it.
-        ("[shot.a]\nkind = \"scene\"   # whole frame\nnote = \"x\"\n", "[shot.a]\nkind = \"full\"    # whole frame\nnote = \"x\"\n",
-         .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"full\"")),
-        ("shot.a.kind = \"scene\"\n", "shot.a.kind = \"full\"\n", .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"full\"")),
-        ("[shot]\na = {kind = \"scene\", length = 2}\n", "[shot]\na = {kind = \"full\", length = 2}\n", .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"full\"")),
+        ("[shot.a]\nkind = \"scene\"   # whole frame\nnote = \"x\"\n", "[shot.a]\nkind = \"graphic\" # whole frame\nnote = \"x\"\n",
+         .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"graphic\"")),
+        ("shot.a.kind = \"scene\"\n", "shot.a.kind = \"graphic\"\n", .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"graphic\"")),
+        ("[shot]\na = {kind = \"scene\", length = 2}\n", "[shot]\na = {kind = \"graphic\", length = 2}\n", .init(address: "shot.a", old: "kind = \"scene\"", new: "kind = \"graphic\"")),
+        ("[shot.a]\nkind = \"full\"    # whole frame\nnote = \"x\"\n", "[shot.a]\nkind = \"graphic\" # whole frame\nnote = \"x\"\n",
+         .init(address: "shot.a", old: "kind = \"full\"", new: "kind = \"graphic\"")),
+        ("shot.a.kind = \"full\"\n", "shot.a.kind = \"graphic\"\n", .init(address: "shot.a", old: "kind = \"full\"", new: "kind = \"graphic\"")),
+        ("[shot]\na = {kind = \"full\", length = 2}\n", "[shot]\na = {kind = \"graphic\", length = 2}\n", .init(address: "shot.a", old: "kind = \"full\"", new: "kind = \"graphic\"")),
         ("# A scene.\nchoreography = \"scene\"\nsize = [10, 10]\n", "# A scene.\nchoreography = \"movie\"\nsize = [10, 10]\n", .init(address: "", old: "choreography = \"scene\"", new: "choreography = \"movie\"")),
     ]
 
@@ -168,8 +172,45 @@ final class UpgradeTests: XCTestCase {
     func testAKeyAndAValueInOneFileAreBothUpgraded() throws {
         let old = "choreography = \"scene\"\n\n[shot.b]\nkind = \"scene\"\n\n[shot.a]\nkind = \"split\"\n\n[[shot.b.shape]]\nprop = \"phone\"\n"
         let made = try upgraded(old)
-        XCTAssertEqual(made.text, "choreography = \"movie\"\n\n[shot.b]\nkind = \"full\"\n\n[shot.a]\nkind = \"split\"\n\n[[shot.b.shape]]\ncast-member = \"phone\"\n")
+        XCTAssertEqual(made.text, "choreography = \"movie\"\n\n[shot.b]\nkind = \"graphic\"\n\n[shot.a]\nkind = \"split\"\n\n[[shot.b.shape]]\ncast-member = \"phone\"\n")
         XCTAssertEqual(made.report.renamed.map(\.address), ["shot.b.shape[0]", "shot.b", ""])
+    }
+
+    /// The whole-frame shot was written `scene`, then `full`: a file written either way, or both ways in its shots,
+    /// arrives at `graphic` in one pass, each old word going straight to today's.
+    func testBothOldWordsForTheWholeFrameShotArriveAtGraphic() throws {
+        let old = "[shot.a]\nkind = \"scene\"\nlength = 1\n\n[shot.b]\nkind = \"full\"\nlength = 1\n\n[shot.c]\nkind = \"camera\"\nlength = 1\n"
+        let made = try upgraded(old)
+        XCTAssertEqual(made.text, old.replacingOccurrences(of: "\"scene\"", with: "\"graphic\"").replacingOccurrences(of: "\"full\"", with: "\"graphic\""))
+        XCTAssertEqual(made.report.renamed.map(\.old), ["kind = \"scene\"", "kind = \"full\""])
+        XCTAssertEqual(made.report.renamed.map(\.new), ["kind = \"graphic\"", "kind = \"graphic\""])
+        // The engine reads either word as the one kind, and today's word needs no upgrade.
+        let read = try Upgrade.values(SceneFile(text: old).values)
+        XCTAssertEqual(((read["shot"] as? [String: Any])?["a"] as? [String: Any])?["kind"] as? String, "graphic")
+        XCTAssertEqual(((read["shot"] as? [String: Any])?["b"] as? [String: Any])?["kind"] as? String, "graphic")
+        XCTAssertTrue(try Upgrade.report(SceneFile(text: made.text).values).isEmpty)
+    }
+
+    /// The table of a movie's shots had an old name and is `[shots]`: written as a header or as dotted keys, it is
+    /// renamed where it stands, and the engine reads the movie's shots from it unsaved; a file that writes both is
+    /// refused.
+    func testTheShotsTableIsRenamedFromItsOldName() throws {
+        let header = "size = [200, 200]\n\n[breakdown]\nshoot = \"camera\"\nscrim = { opacity = 0.4 }\n\n[shot.a]\nkind = \"camera\"\nlength = 1\n"
+        let made = try upgraded(header)
+        XCTAssertEqual(made.text, header.replacingOccurrences(of: "[breakdown]", with: "[shots]"))
+        XCTAssertEqual(made.report, Upgrade.Report(renamed: [.init(address: "", old: "breakdown", new: "shots")]))
+        let dotted = "size = [200, 200]\nbreakdown.shoot = \"voice-over\"\nbreakdown.scrim.opacity = 0.4\n\n[shot.a]\nkind = \"graphic\"\nlength = 1\n"
+        XCTAssertEqual(try upgraded(dotted).text, dotted.replacingOccurrences(of: "breakdown.", with: "shots."))
+        let drawing = try loadDrawing(text: dotted, at: scratch.appendingPathComponent("old.liven"))
+        XCTAssertEqual(drawing.shots?.shoot, .voiceOver)
+        XCTAssertTrue(try Upgrade.report(SceneFile(text: try upgraded(dotted).text).values).isEmpty)
+        // Both tables at once is a mistake to name, not a choice to make.
+        let both = "[breakdown]\nshoot = \"camera\"\n\n[shots]\nshoot = \"camera\"\n\n[shot.a]\nkind = \"camera\"\nlength = 1\n"
+        var file = try SceneFile(text: both)
+        XCTAssertThrowsError(try Upgrade.apply(&file)) {
+            XCTAssertEqual("\($0)", "the file writes both `breakdown`, the old name, and `shots`; keep `shots`")
+        }
+        XCTAssertEqual(file.text, both)
     }
 
     /// A value is renamed only in the tables its row names: the same word under the same key anywhere else is the
@@ -204,8 +245,8 @@ final class UpgradeTests: XCTestCase {
     /// A value has one spelling in one place: one address written twice, a dotted key and a header, is refused by
     /// the reader before the step sees it, so there is no mix of an old value and a new one to refuse.
     func testOneAddressCannotHoldTheOldValueAndTheNew() throws {
-        XCTAssertThrowsError(try SceneFile(text: "shot.x.kind = \"scene\"\n\n[shot.x]\nkind = \"full\"\n"))
-        XCTAssertThrowsError(try SceneFile(text: "[shot.x]\nkind = \"scene\"\nkind = \"full\"\n"))
+        XCTAssertThrowsError(try SceneFile(text: "shot.x.kind = \"scene\"\n\n[shot.x]\nkind = \"graphic\"\n"))
+        XCTAssertThrowsError(try SceneFile(text: "[shot.x]\nkind = \"full\"\nkind = \"graphic\"\n"))
     }
 
     func testTheCommandSaysTheValuesItRewrites() throws {
@@ -213,10 +254,10 @@ final class UpgradeTests: XCTestCase {
         let old = "choreography = \"scene\"\n\n[shot.a]\nkind = \"scene\"\n\n[shot.b]\nkind = \"scene\"\n"
         try old.write(to: url, atomically: true, encoding: .utf8)
         let dry = Upgrade.run([url.path], dryRun: true)
-        XCTAssertEqual(dry.lines, ["\(url.path): would rename kind = \"scene\" → kind = \"full\" ×2, choreography = \"scene\" → choreography = \"movie\" ×1"])
+        XCTAssertEqual(dry.lines, ["\(url.path): would rename kind = \"scene\" → kind = \"graphic\" ×2, choreography = \"scene\" → choreography = \"movie\" ×1"])
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), old)
         XCTAssertEqual(Upgrade.run([url.path]).summary, "1 files upgraded, 0 refused, 0 already current")
-        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "choreography = \"movie\"\n\n[shot.a]\nkind = \"full\"\n\n[shot.b]\nkind = \"full\"\n")
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "choreography = \"movie\"\n\n[shot.a]\nkind = \"graphic\"\n\n[shot.b]\nkind = \"graphic\"\n")
     }
 
     // MARK: Through the engine's reads

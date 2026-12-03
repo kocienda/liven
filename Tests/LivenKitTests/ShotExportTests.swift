@@ -2,7 +2,7 @@ import AVFoundation
 import XCTest
 @testable import LivenKit
 
-/// A breakdown's shots written as movies: which shots get one, what each is named, the refusal of H.264 where alpha
+/// A movie's shots written as movies: which shots get one, what each is named, the refusal of H.264 where alpha
 /// is needed, and each kind's alpha read back out of the movie.
 final class ShotExportTests: XCTestCase {
     var folder: URL!
@@ -33,7 +33,7 @@ final class ShotExportTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
         \(disc("title"))
         [shot.numbers]
@@ -46,7 +46,7 @@ final class ShotExportTests: XCTestCase {
         scrim = { color = "#000000", opacity = 0.5 }
         \(disc("quiet", at: "[150, 40]"))
         [shot.later]
-        kind = "full"
+        kind = "graphic"
         length = 1
         """
         return try loadDrawing(text: text, at: folder.appendingPathComponent("five.liven"), cards: cards)
@@ -54,7 +54,7 @@ final class ShotExportTests: XCTestCase {
 
     func testNames() throws {
         let d = try five()
-        let shots = try XCTUnwrap(d.breakdown).shots
+        let shots = try XCTUnwrap(d.shots).shots
         XCTAssertEqual(ShotExport.name(of: shots[1], among: 5), "02-title")
         var many = shots[1]
         many.number = 7
@@ -93,7 +93,7 @@ final class ShotExportTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
         \(disc("title"))
         """
@@ -118,7 +118,7 @@ final class ShotExportTests: XCTestCase {
         length = 1
 
         [shot.title]
-        kind = "full"
+        kind = "graphic"
         length = 1
         \(disc("title"))
         """
@@ -161,7 +161,7 @@ final class ShotExportTests: XCTestCase {
     func testRefusesAPlainSceneAndTheCards() throws {
         let plain = try loadDrawing(text: "size = [200, 200]\n", at: folder.appendingPathComponent("plain.liven"))
         XCTAssertThrowsError(try ShotExport.plan(plain, format: .prores)) {
-            XCTAssertEqual("\($0)", "the movie is not a breakdown: it has no `[shot.<name>]` tables, so it has no shots to export")
+            XCTAssertEqual("\($0)", "the movie has no shots: it has no `[shot.<name>]` tables, so it has no shots to export")
         }
         XCTAssertThrowsError(try ShotExport.plan(try five(cards: true), format: .prores)) {
             XCTAssertEqual("\($0)", "a shot's video is drawn with the cards off: load the movie without `cards` to export its shots")

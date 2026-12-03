@@ -245,7 +245,7 @@ enum CastMembers {
     }
 
     /// A thing's own `id`, and its `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of
-    /// `ids`, named as the scene knows them: `<group>/<name>`. A breakdown's shot scopes its things' names this way
+    /// `ids`, named as the scene knows them: `<group>/<name>`. A movie's shot scopes its things' names this way
     /// before anything reads them, as a cast member's use does its shapes'.
     static func scopingNames(_ shape: inout [String: Any], ids: Set<String>, group: String) {
         func scope(_ v: Any?) -> Any? {
@@ -269,7 +269,7 @@ enum CastMembers {
     }
 
     /// A thing's `frame` and `physics.step` formulas, each made to read the names of `group`: a cast member's use's, or a
-    /// breakdown's shot's.
+    /// movie's shot's.
     static func namespacing(_ shape: inout [String: Any], group: String) {
         func namespaced(_ formulas: [String: Any]) -> [String: Any] {
             formulas.mapValues { v -> Any in
@@ -397,8 +397,8 @@ enum CastMembers {
                 out.copies.append(copies[u])
                 continue
             }
-            // A use in a breakdown's shot reads its markers in the shot's own time.
-            let beats = env.breakdown?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
+            // A use in a movie's shot reads its markers in the shot's own time.
+            let beats = env.shots?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
             try use.only(useKeys)
             let labeled = try use.bool("label")
             if name.isEmpty || name.contains("/") || name.contains(".") {
@@ -583,8 +583,8 @@ enum CastMembers {
                     env.miss(beat)
                     return 0
                 }, lists: lists, style: env.style)
-                // A cast member used in a breakdown's shot reads the shots' lengths as the scene does.
-                scope.shots = env.breakdown?.lengths
+                // A cast member used in a movie's shot reads the shots' lengths as the scene does.
+                scope.shots = env.shots?.lengths
                 return scope
             }
             // The cast member's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is

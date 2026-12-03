@@ -378,11 +378,19 @@ final class Document: NSDocument {
         // for the scene's own file; typing not yet committed is dropped, and the bar says so.
         if let script = scriptFile, let committed = scriptCommitted, let now = try? String(contentsOf: script, encoding: .utf8), now != committed {
             if prompting == nil { undoer.removeAllActions() }
+            // Words heard from a take follow the script as typing in the Script makes them follow: a fix of one word
+            // for one is a correction that keeps its time, and a cue on a fixed word quotes it again. The scene's
+            // change waits where it would remove shots that hold sprites, which is a question for the Script.
+            let heard = ScriptEditing.heardWords(scene: url) != nil
+            if heard, let change = scriptChange(now) {
+                try? change.words?.apply()
+                if change.question == nil, let sceneChange = change.scene { try? sceneChange.write() }
+            }
             var dropped = false
             for case let controller as DocumentWindowController in windowControllers where controller.takeScript(now) { dropped = true }
             notice = dropped ? .note("The script changed on disk; what was typed since was not kept.") : nil
             scriptCommitted = now
-            estimateWords(at: url)
+            if !heard { estimateWords(at: url) }
             return reload()
         }
         // With an upgrade pending the document holds new names the disk does not: the disk is compared with the
@@ -1068,7 +1076,7 @@ final class Document: NSDocument {
             return try ScriptEditing.change(scene: url, sceneText: pendingUpgrade == nil ? sceneText : nil, scriptFile: file,
                                             before: scriptCommitted, after: text,
                                             present: Transcribing.present(at: FolderExport.wordsFile(for: url)),
-                                            breakdown: scene?.drawing.breakdown, rate: rate)
+                                            shots: scene?.drawing.shots, rate: rate)
         } catch {
             notice = .failure("Typing: \(error)")
             changed()
