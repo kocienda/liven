@@ -5443,7 +5443,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   length, its tip saying which it is; any other shot runs
   from its words to the next shot's, which is no number to type. A click
   into a field selects all it holds, so typing or dictating replaces it; a
-  click in a field already being typed in places the caret. A kind
+  click in a field already being typed in places the caret. A field
+  being typed in draws its own padded box with an accent border, in
+  place of the system's focus ring, and a faint one while the pointer
+  is over it, its text standing in the same place either way. A kind
   changed takes out the keys the new kind does not hold, and a shot that
   holds sprites is refused `camera` and `footage`. A rename is carried through the
   shot's Marker and every name that reads the shot. In the foot, New Silent
@@ -5639,8 +5642,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   A movie's shots stand in the script as heads above their first
   words, each with the times it starts and ends at in the video, its
   number, kind, name, note and length; the kind, name and note are
-  fields, as in the tab, and a click into one selects all it holds, as
-  there. The heads divide the script into sections: a
+  fields, as in the tab, boxed as there, and a click into one selects
+  its shot, as a click on the head does, and all the field holds, so
+  the tint and the field's box appear together. The heads divide the script into sections: a
   rule, the head as a bar the Script's whole width, and under it the
   shot's text, from its first word up to the next shot's first word, the
   first section from the top of the text and the last to its end, so
@@ -5710,7 +5714,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   no shot before it holds a word, it stands before the first word and
   writes `length` alone.
 
-  A head clicked takes the keys, its outline drawn heavier: ⌥← and ⌥→
+  A head clicked takes the keys, a quiet outline drawn inside its bar,
+  never while one of its fields is typed in: ⌥← and ⌥→
   move its cut one word, and with Shift one sentence, never past the
   shot before or after it; Delete removes the shot as Remove Shot does,
   asking first where it holds sprites; and Return opens its name for

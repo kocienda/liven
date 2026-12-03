@@ -17,8 +17,8 @@
 // height `fit(width:)` works out, again whenever its width changes (`ScriptHeadFit`).
 // The name, the note and the length are typed as any Mac field is: Return keeps what was typed and Escape puts back
 // what the field held, each ending the typing and giving the keys back to the head, or to the text after New Shot.
-// A head clicked or gone to takes the keys, its bar outlined in the accent: ⌥← and ⌥→ move its cut a word, with Shift a
-// sentence, Delete removes the shot, and Return opens its name.
+// A head clicked or gone to takes the keys, its bar marked by a quiet outline in the accent: ⌥← and ⌥→ move its cut a
+// word, with Shift a sentence, Delete removes the shot, and Return opens its name.
 
 import AppKit
 import LivenAppCore
@@ -163,7 +163,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.titleMiddle),
             nameWidth, noteHeight,
-            length.widthAnchor.constraint(equalToConstant: 56),
+            length.widthAnchor.constraint(equalToConstant: 48 + FieldBox.width),
             // The note, or what a broken shot says in its place, the bar's width under the first line.
             note.leadingAnchor.constraint(equalTo: leadingAnchor),
             note.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -228,12 +228,12 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         let shownNote = note.isHidden ? gone : note
         let current = shownNote.currentEditor()?.string ?? shownNote.stringValue
         let text = current.isEmpty ? (note.placeholderString ?? "") : current
-        let wrapWidth = max(1, width - 4)
+        let wrapWidth = ScriptHeadFit.noteWrap(width: width)
         let measured = (text as NSString).boundingRect(with: NSSize(width: wrapWidth, height: .greatestFiniteMagnitude),
                                                        options: [.usesLineFragmentOrigin], attributes: [.font: font]).height
         let lines = note.isHidden ? 1 : ScriptHeadFit.lines(noteHeight: measured, line: line)
         note.preferredMaxLayoutWidth = wrapWidth
-        noteHeight.constant = (CGFloat(lines) * line).rounded(.up) + 2
+        noteHeight.constant = ScriptHeadFit.noteHeight(lines: lines, line: line)
         barHeight = ScriptHeadFit.barHeight(lines: lines, line: line)
         return bandHeight
     }
@@ -281,20 +281,36 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
 
     /// The section the Script draws behind the head and the shot's text: the selected shot's tinted whole in the
     /// accent, one whose added time the playhead is in with its bar tinted, a broken one in the caution tone, and the
-    /// bar outlined in the accent while the head has the keys.
+    /// bar marked by a quiet outline in the accent, inside it, while the head itself has the keys; never while one of
+    /// its fields does, whose own box says where the keys are.
     var blockStyle: UnderlingScriptBlockStyle {
-        let broken = row?.broken != nil
-        let ground: NSColor? = selected ? NSColor.controlAccentColor.withAlphaComponent(0.10)
-            : broken ? NSColor.systemOrange.withAlphaComponent(0.06) : nil
-        let bar = selected ? NSColor.controlAccentColor.withAlphaComponent(0.24)
-            : current ? NSColor.controlAccentColor.withAlphaComponent(0.16)
-            : broken ? NSColor.systemOrange.withAlphaComponent(0.14) : NSColor.labelColor.withAlphaComponent(0.07)
-        return UnderlingScriptBlockStyle(ground: ground, bar: bar, rule: NSColor.labelColor.withAlphaComponent(0.18),
-                                         edge: hasKeys ? NSColor.controlAccentColor : nil, edgeWidth: 2,
+        let look = ShotHeadLook(.init(selected: selected, current: current, broken: row?.broken != nil, keys: keys))
+        return UnderlingScriptBlockStyle(ground: look.ground.map(Self.color), bar: Self.color(look.bar),
+                                         rule: NSColor.labelColor.withAlphaComponent(0.18),
+                                         edge: look.edge.map(Self.color),
+                                         edgeWidth: 1, edgeInset: 3,
                                          ruleAt: Self.ruleAt, top: Self.clearTop, title: barHeight, foot: Self.padding)
     }
 
-    /// The block's style changed: the Script draws it again.
+    /// A part of the look in the system's colors.
+    private static func color(_ paint: ShotHeadLook.Paint) -> NSColor {
+        let base: NSColor = switch paint.tone {
+        case .accent: .controlAccentColor
+        case .caution: .systemOrange
+        case .label: .labelColor
+        }
+        return base.withAlphaComponent(paint.alpha)
+    }
+
+    /// Who holds the keys, as the look reads it.
+    private var keys: ShotHeadLook.Keys {
+        if hasKeys { return .head }
+        return [name, note, length].contains { $0.currentEditor() != nil } ? .field : .elsewhere
+    }
+
+    /// The block's look may have changed: the Script is marked to draw it again, at once and in the same event, so
+    /// the one display that follows a gesture reads the selection and the keys as the gesture left them. The look is
+    /// read when the Script draws, never here, so marking it twice in a gesture draws it once.
     private func restyled() {
         needsDisplay = true
         superview?.needsDisplay = true
@@ -372,6 +388,9 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
             onDrag(row.name, nil)
             onDrop(row.name, text.convert(event.locationInWindow, from: nil))
         } else if press != nil, let field = pressedField {
+            // The shot is selected first, playhead and all, as a click on the head selects it; then the field takes
+            // the keys. Both land before the Script draws, so the tint and the field's box appear together.
+            onSelect(row.name)
             edit(field)
         } else if press != nil {
             onSelect(row.name)
@@ -393,12 +412,12 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
     override var acceptsFirstResponder: Bool { row != nil }
 
     override func becomeFirstResponder() -> Bool {
-        DispatchQueue.main.async { [weak self] in self?.restyled() }
+        restyled()
         return true
     }
 
     override func resignFirstResponder() -> Bool {
-        DispatchQueue.main.async { [weak self] in self?.restyled() }
+        restyled()
         return true
     }
 

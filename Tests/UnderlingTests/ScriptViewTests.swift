@@ -3,6 +3,18 @@ import AppKit
 import XCTest
 
 final class ScriptViewTests: XCTestCase {
+    /// A section's outline stands inside its bar by the inset, the whole of its line inside too.
+    func testTheOutlineStandsInsideTheBar() {
+        let bar = NSRect(x: 0, y: 20, width: 400, height: 60)
+        let quiet = UnderlingScriptBlockStyle(ground: nil, bar: .clear, rule: nil, edge: .black, edgeWidth: 1, edgeInset: 3,
+                                              ruleAt: 4, top: 10, title: 60, foot: 5)
+        XCTAssertEqual(quiet.edgeRect(around: bar), NSRect(x: 3.5, y: 23.5, width: 393, height: 53))
+        // With no inset the line runs along the bar's own edge, inside it.
+        let flush = UnderlingScriptBlockStyle(ground: nil, bar: .clear, rule: nil, edge: .black, edgeWidth: 2,
+                                              ruleAt: 4, top: 10, title: 60, foot: 5)
+        XCTAssertEqual(flush.edgeRect(around: bar), NSRect(x: 1, y: 21, width: 398, height: 58))
+    }
+
     private let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
 
     /// A script view in a window, so it lays out and takes typing as it would in the app.

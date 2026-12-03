@@ -75,6 +75,8 @@ public struct UnderlingScriptBlockStyle {
     /// An outline round the bar, dashed or not; nil draws none.
     public var edge: NSColor?
     public var edgeWidth: CGFloat
+    /// How far inside the bar the outline stands.
+    public var edgeInset: CGFloat
     public var dashed: Bool
     /// Where the rule stands, from the band's top: the room above it closes the section before.
     public var ruleAt: CGFloat
@@ -85,17 +87,25 @@ public struct UnderlingScriptBlockStyle {
     public var foot: CGFloat
 
     public init(ground: NSColor?, bar: NSColor, rule: NSColor?, edge: NSColor? = nil, edgeWidth: CGFloat = 1,
-                dashed: Bool = false, ruleAt: CGFloat, top: CGFloat, title: CGFloat, foot: CGFloat) {
+                edgeInset: CGFloat = 0, dashed: Bool = false, ruleAt: CGFloat, top: CGFloat, title: CGFloat, foot: CGFloat) {
         self.ground = ground
         self.bar = bar
         self.rule = rule
         self.edge = edge
         self.edgeWidth = edgeWidth
+        self.edgeInset = edgeInset
         self.dashed = dashed
         self.ruleAt = ruleAt
         self.top = top
         self.title = title
         self.foot = foot
+    }
+
+    /// The line the outline is stroked along round a bar standing at `bar`: inside it by the inset, and by half the
+    /// line's width so the whole line falls inside.
+    public func edgeRect(around bar: NSRect) -> NSRect {
+        let inset = edgeInset + edgeWidth / 2
+        return bar.insetBy(dx: inset, dy: inset)
     }
 }
 
@@ -865,7 +875,7 @@ public final class UnderlingScriptTextView: NSTextView {
                 NSRect(x: bounds.minX, y: ruleY.rounded(.down), width: bounds.width, height: 1).fill(using: .sourceOver)
             }
             if let edge = style.edge {
-                let path = NSBezierPath(rect: rects[0].insetBy(dx: style.edgeWidth / 2, dy: style.edgeWidth / 2))
+                let path = NSBezierPath(rect: style.edgeRect(around: rects[0]))
                 path.lineWidth = style.edgeWidth
                 if style.dashed { path.setLineDash([4, 3], count: 2, phase: 0) }
                 edge.setStroke()

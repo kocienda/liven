@@ -17,11 +17,23 @@ public enum ScriptHeadFit {
     public static let noteFoot: CGFloat = 8
 
     /// The width the first line gives the name, with `room` the width it has left once everything else on it and the
-    /// spacing between are placed, and `name` the width of the name's text. A name longer than the room is cut to
-    /// it; a room narrower than the floor still gives the floor.
+    /// spacing between are placed, and `name` the width of the name's text, which its field's box stands around. A name
+    /// longer than the room is cut to it; a room narrower than the floor still gives the floor.
     public static func nameWidth(room: CGFloat, name: CGFloat) -> CGFloat {
-        let wanted = max(leastName, (name + fieldSlack).rounded(.up))
+        let wanted = max(leastName, (name + fieldSlack + FieldBox.width).rounded(.up))
         return max(leastName, min(wanted, room.rounded(.down)))
+    }
+
+    /// The width the note's text wraps at in a bar `width` wide: the bar's width less its field's box and the cell's
+    /// own margin.
+    public static func noteWrap(width: CGFloat) -> CGFloat {
+        max(1, width - 4 - FieldBox.width)
+    }
+
+    /// The note field's height for `lines` lines of `line` points: its text and the box around it.
+    public static func noteHeight(lines: Int, line: CGFloat) -> CGFloat {
+        let notes = CGFloat(min(2, max(1, lines)))
+        return (notes * line).rounded(.up) + 2 + FieldBox.height
     }
 
     /// How many lines a note of `text` points' height takes at `line` points a line: one or two, never more. An empty
@@ -31,10 +43,10 @@ public enum ScriptHeadFit {
         return text > line * 1.5 ? 2 : 1
     }
 
-    /// The bar's height for a note of `lines` lines of `line` points: the first line, the note's lines and the room
-    /// under them.
+    /// The bar's height for a note of `lines` lines of `line` points: the first line, the note's lines in their field's
+    /// box and the room under them.
     public static func barHeight(lines: Int, line: CGFloat) -> CGFloat {
         let notes = CGFloat(min(2, max(1, lines)))
-        return (oneLine + notes * line + noteFoot).rounded(.up)
+        return (oneLine + notes * line + FieldBox.height + noteFoot).rounded(.up)
     }
 }

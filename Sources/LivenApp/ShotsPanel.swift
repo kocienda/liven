@@ -444,7 +444,7 @@ private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
 
     /// The height of `row`'s row in a list `width` points wide: its note measured at the width the row gives it.
     static func height(of row: ShotRows.Row, width: CGFloat) -> CGFloat {
-        let noteWidth = width - contentLeading - ShotsPanel.margin - 4
+        let noteWidth = ShotRowFit.noteWrap(room: width - contentLeading - ShotsPanel.margin + 2 * FieldBox.horizontal)
         guard noteWidth > 0, !row.note.isEmpty else { return ShotRowFit.height(lines: 1, line: noteLine) }
         let text = (row.note as NSString).boundingRect(with: NSSize(width: noteWidth, height: .greatestFiniteMagnitude),
                                                        options: [.usesLineFragmentOrigin, .usesFontLeading],
@@ -497,25 +497,29 @@ private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
             addSubview(v)
         }
         let m = ShotsPanel.margin
+        // The name, the length and the note stand in their field boxes, out past the row's lines by the box's inset,
+        // so their text lines up with the kind's and the stage's.
+        let pad = FieldBox.horizontal
         NSLayoutConstraint.activate([
             // The first line: the number, the name, and the length at the trailing edge.
             name.topAnchor.constraint(equalTo: topAnchor, constant: ShotRowFit.top),
             name.heightAnchor.constraint(equalToConstant: ShotRowFit.nameLine),
             mark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
             mark.centerYAnchor.constraint(equalTo: name.centerYAnchor),
-            number.leadingAnchor.constraint(equalTo: leadingAnchor, constant: m),
-            number.widthAnchor.constraint(equalToConstant: 18),
+            // The number stands right up to the name's box, its digits where they stood before the box.
+            number.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: m - 4),
+            number.trailingAnchor.constraint(equalTo: name.leadingAnchor, constant: -2),
             number.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor),
-            name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.contentLeading),
-            length.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 6),
-            fill(length.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 6)),
-            length.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
+            name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.contentLeading - pad),
+            length.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 2),
+            fill(length.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 2)),
+            length.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m + pad),
             length.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor),
             // A field that takes typing has no width of its own: the length keeps a fixed one, and the name takes the
             // room that is left.
-            length.widthAnchor.constraint(equalToConstant: 60),
+            length.widthAnchor.constraint(equalToConstant: 60 + 2 * pad),
             // The second: the kind, the fields its kind alone has, and the stage at the trailing edge.
-            kind.leadingAnchor.constraint(equalTo: name.leadingAnchor),
+            kind.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.contentLeading),
             kind.centerYAnchor.constraint(equalTo: name.bottomAnchor, constant: ShotRowFit.gap + ShotRowFit.kindLine / 2),
             side.leadingAnchor.constraint(equalTo: kind.trailingAnchor, constant: 6),
             side.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
@@ -525,7 +529,7 @@ private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
             stage.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
             // Then what the shot shows, the width of the row and one line or two below the second.
             note.leadingAnchor.constraint(equalTo: name.leadingAnchor),
-            note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
+            note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m + pad),
             note.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 2 * ShotRowFit.gap + ShotRowFit.kindLine),
             note.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -ShotRowFit.bottom),
         ])
@@ -708,15 +712,19 @@ final class ShotKindFields: NSStackView, NSTextFieldDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("made in code") }
 
-    /// A number field: bordered, as small as its number, sending when its edit ends.
+    /// A number field: plain text in its field box, as a head's and a row's other fields are, as small as its number,
+    /// sending when its edit ends.
     private static func number(_ label: String) -> NSTextField {
-        let field = NSTextField(string: "")
+        let field = SelectingField(string: "")
+        field.isBordered = false
+        field.drawsBackground = false
+        field.isEditable = true
         field.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .regular)
         field.alignment = .right
         field.cell?.usesSingleLineMode = true
         field.cell?.sendsActionOnEndEditing = true
         field.setAccessibilityLabel(label)
-        field.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        field.widthAnchor.constraint(equalToConstant: 36 + FieldBox.width).isActive = true
         return field
     }
 
