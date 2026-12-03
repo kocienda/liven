@@ -221,6 +221,54 @@ final class ScriptChangeTests: XCTestCase {
         XCTAssertEqual(drawn.shots.map(\.name), ["open", "hello", "numbers", "back", "close"])
     }
 
+    /// A silent shot is carried with its word as any cued shot is: an edit that makes its quote say two places gets
+    /// it a longer quote, and it keeps its `edge = "end"` and its `length`, so it stays silent.
+    func testASilentShotIsCarriedAndStaysSilent() throws {
+        var file = try SceneFile(contentsOf: scene)
+        try file.set("around you", at: shot("close") + "cue")
+        try file.set("end", at: shot("close") + "edge")
+        try file.save()
+        XCTAssertTrue(try XCTUnwrap(try loadDrawing(scene: scene).shots).shots[5].silent)
+
+        let (change, before, after) = try followed { "Around you, the room goes quiet. " + $0 }
+        let sceneChange = try XCTUnwrap(change.scene)
+        let old = try XCTUnwrap(Transcribing.present(at: words)), new = try newWords(change)
+        let was = try scriptWord("close", at: shot("close"), sceneText: sceneChange.before, narration: old, text: before)
+        let now = try scriptWord("close", at: shot("close"), sceneText: sceneChange.after, narration: new, text: after)
+        XCTAssertEqual(now, was + Narration.words(ofScript: after).count - Narration.words(ofScript: before).count)
+        let close = try XCTUnwrap(try SceneFile(text: sceneChange.after).value(at: shot("close")) as? [String: Any])
+        XCTAssertNotEqual(close["cue"] as? String, "around you")
+        XCTAssertEqual(close["edge"] as? String, "end")
+        XCTAssertEqual(close["length"] as? Int, 3)
+        XCTAssertTrue(change.removed.isEmpty)
+        try change.apply()
+        let drawn = try XCTUnwrap(try loadDrawing(scene: scene).shots)
+        XCTAssertTrue(drawn.shots[5].silent)
+    }
+
+    /// A silent shot whose word is taken out with the sentence before its pause follows the last word left before
+    /// the pause, never the next shot's first word, so the movie still reads and the shot stays between the two.
+    func testASilentShotWhoseWordIsTakenOutFollowsTheWordBefore() throws {
+        var file = try SceneFile(contentsOf: scene)
+        try file.insertTable(shot("card"), pairs: [("kind", "graphic"), ("cue", "says it"), ("edge", "end"), ("length", 3)],
+                             after: shot("numbers"))
+        try file.save()
+        let shots = try XCTUnwrap(try loadDrawing(scene: scene).shots)
+        XCTAssertEqual(shots.shots.map(\.name), ["open", "hello", "numbers", "card", "quiet", "back", "close"])
+        XCTAssertTrue(shots.shots[3].silent)
+
+        let (change, _, after) = try followed { $0.replacingOccurrences(of: "Each number lands on the word that says it. ", with: "") }
+        XCTAssertTrue(change.removed.isEmpty)
+        let sceneChange = try XCTUnwrap(change.scene)
+        let new = try newWords(change)
+        let now = try scriptWord("card", at: shot("card"), sceneText: sceneChange.after, narration: new, text: after)
+        XCTAssertEqual(Narration.words(ofScript: after)[now], "shots.")
+        try change.apply()
+        let drawn = try XCTUnwrap(try loadDrawing(scene: scene).shots)
+        XCTAssertEqual(drawn.shots.map(\.name), ["open", "hello", "numbers", "card", "quiet", "back", "close"])
+        XCTAssertTrue(drawn.shots[3].silent)
+    }
+
     /// A rewrite of a 5,000-word script from near its start to near its end, some sentences kept, is compared word for
     /// word: no shot is taken for emptied, every shot that starts on a kept word keeps it, one whose words were
     /// rewritten stays inside the stretch rewritten around it, and every kept word keeps the time it was heard at.

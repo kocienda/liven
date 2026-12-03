@@ -60,10 +60,23 @@ public struct Shots: Equatable, Sendable {
         public var start: Double = 0
         public var end: Double = 0
         public var length: Double { end - start }
-        /// Its written `length`, for a shot that adds time to the video.
+        /// Its written `length`, for a shot that adds time to the video: a plain `length` shot's whole time, or a
+        /// silent shot's least time, which covers the take's pause after its word and adds what the pause lacks.
         public var given: Double?
         /// Whether its start is from a cue on the words.
         public var cued: Bool
+        /// Whether it is a silent shot: cued on a word's end with a `length` of its own, so it covers the take's
+        /// pause after that word and runs at least its `length`.
+        public var silent: Bool { cued && given != nil }
+        /// The take's pause it stands in, once timed: for a silent shot the pause it covers, from its word's end to
+        /// the next word's start; for a plain `length` shot after the first, the pause before the place it adds its
+        /// time; nil for any other shot, and for one with no word before that place.
+        public var pause: Double?
+        /// The word the pause follows, by its place in the narration; nil where `pause` is.
+        public var pauseAfter: Int?
+        /// The seconds it adds to the video: a plain `length` shot's whole length, a silent shot's length less the
+        /// pause it covers and none where the pause is the longer, and none for any other shot.
+        public var added: Double = 0
         /// The narration's words that start within it.
         public var words: Range<Int>?
         /// Up to the first eight of them, joined with spaces; empty for none.
@@ -130,7 +143,8 @@ public struct Shots: Equatable, Sendable {
     /// `diagram[<k>]` for the scene's own, `shot.<name>.diagram[<i>]` for a shot's.
     var diagramPaths: [String] = []
 
-    /// A `length` shot's inserted time: `length` seconds added at `anchor`, a time of the take, by the shot `shot`.
+    /// A shot's inserted time: `length` seconds added at `anchor`, a time of the take, by the shot `shot`. A plain
+    /// `length` shot inserts its whole length; a silent shot only what its length is longer than the pause it covers.
     struct Insert: Equatable, Sendable {
         var shot: Int
         var anchor: Double
@@ -267,7 +281,10 @@ public struct Shots: Equatable, Sendable {
                     throw LivenError("\(s.here("length")) is the shot's seconds, a number above 0")
                 }
                 if let c = cueKeys.first {
-                    throw LivenError("\(s.here("length")) is beside \(s.here(c)): a shot starts on its words or adds its own length, not both")
+                    // A silent shot: it starts as its word ends and covers the pause after it.
+                    guard (try? s.string("edge")) == "end" else {
+                        throw LivenError("\(s.here("length")) is beside \(s.here(c)): a shot that starts on its words takes no `length`, but a silent shot does, starting as a word ends, so write `edge = \"end\"` with its `cue`")
+                    }
                 }
                 given = l
             }
@@ -396,16 +413,35 @@ public struct Shots: Equatable, Sendable {
                 shots[i].broken = "\(error)"
             }
         }
-        // 2. Where each `length` shot adds its time: the take start of the next cued shot, else the words' end.
+        // 2. Where each `length` shot adds its time: the take start of the next cued shot, else the words' end. A
+        // silent shot adds what its length is longer than the pause after its word, at the next word's start.
         inserts = []
         for (i, s) in shots.enumerated() {
             guard let length = s.given else { continue }
+            if s.silent {
+                guard let x = take[i] else { continue }
+                let anchor = Self.nextWordStart(after: x, in: words) ?? lastWordEnd
+                let pause = max(0, anchor - x)
+                shots[i].pause = pause
+                shots[i].pauseAfter = words.lastIndex { $0.end <= x + Self.sameTime }
+                shots[i].added = max(0, length - pause)
+                if shots[i].added > 0 { inserts.append(Insert(shot: i, anchor: anchor, length: shots[i].added)) }
+                continue
+            }
             let anchor = i == 0 ? 0 : ((i + 1)..<shots.count).lazy.compactMap { take[$0] }.first ?? lastWordEnd
+            shots[i].added = length
+            if i > 0, let k = words.lastIndex(where: { $0.end <= anchor + Self.sameTime }) {
+                shots[i].pause = max(0, anchor - words[k].end)
+                shots[i].pauseAfter = k
+            }
             inserts.append(Insert(shot: i, anchor: anchor, length: length))
         }
         // 3, 4. Each shot's start in the video.
         for (i, s) in shots.enumerated() where s.broken == nil {
-            if let x = take[i] {
+            if let x = take[i], s.silent {
+                // Its own time stands after it, at the next word: where the pause is none, at its very start.
+                shots[i].start = x + shift(x, before: i)
+            } else if let x = take[i] {
                 shots[i].start = videoTime(take: x)
             } else if let insert = inserts.first(where: { $0.shot == i }) {
                 shots[i].start = insert.anchor + shift(insert.anchor, before: i)
@@ -442,6 +478,8 @@ public struct Shots: Equatable, Sendable {
             }
         } else if let l = shots[last].given {
             shots[last].end = shots[last].start + l
+            // A last silent shot cued before the last word runs on to the words' end, so none is cut off the video.
+            if shots[last].silent, !words.isEmpty { shots[last].end = max(shots[last].end, videoTime(take: lastWordEnd)) }
         } else {
             guard !words.isEmpty else {
                 throw LivenError("`shot.\(shots[last].name)` has no words after it and no `length`: give it a `length`, or write `end`")
@@ -492,6 +530,21 @@ public struct Shots: Equatable, Sendable {
             let endOnWords = i < last ? shots[i + 1].cued || (shots[i + 1].given != nil) : i == last && endFromWords
             shots[i].estimated = estimated && (shots[i].cued || anchoredOnWords || endOnWords)
         }
+    }
+
+    /// Two times of the take this close are one: a word's end read back as the time a cue on its end gave.
+    static let sameTime = 1e-9
+
+    /// The shortest pause in a heard take that `liven check` notes a plain `length` shot standing after: shorter, the
+    /// speaker is only drawing breath between words.
+    public static let notedPause = 0.25
+
+    /// The start of the word spoken after the one that ends at `x`, a time of the take; nil past the last word.
+    static func nextWordStart(after x: Double, in words: [NarrationWords.Word]) -> Double? {
+        if let k = words.firstIndex(where: { abs($0.end - x) <= sameTime }) {
+            return k + 1 < words.count ? words[k + 1].start : nil
+        }
+        return words.first(where: { $0.start >= x })?.start
     }
 
     /// Writes each shot's things into the scene's own `shape` list and `group` table, before anything reads them:
@@ -667,20 +720,23 @@ public struct Shots: Equatable, Sendable {
     static func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 
     /// The line `liven check` adds after its first: how many shots of each kind, how many scenes where there are any,
-    /// how many shots are empty, and the end.
+    /// how many shots are silent and how many empty, and the end.
     public var summaryLine: String {
         let kinds = Kind.allCases.compactMap { kind -> String? in
             let n = shots.filter { $0.kind == kind }.count
             return n == 0 ? nil : "\(n) \(kind.rawValue)"
         }
         let empty = shots.filter(Shots.isEmpty).count
+        let silent = shots.filter(\.silent).count
         return "shots: \(Shots.count(shots.count, "shot")) (\(kinds.joined(separator: ", ")))"
             + (scenes.isEmpty ? "" : ", \(Shots.count(scenes.count, "scene"))")
+            + (silent > 0 ? ", \(silent) silent" : "")
             + (empty > 0 ? ", \(empty) empty" : "") + ", to \(String(format: "%.2f", end)) s"
     }
 
     /// What `liven shots` prints: a header, then a line a shot with its number, kind, name, start, end and
-    /// length, a split's side or a pip's corner and window, whether it adds time, its first words in quotes (its note
+    /// length, a split's side or a pip's corner and window, whether it adds time (a silent shot the pause it covers and
+    /// the time it adds), its first words in quotes (its note
     /// where it has none) and whether it is empty. Each scene's line, flush left, stands before its first shot: its
     /// name, its shots by number, its start and end, and its note in quotes.
     public func listing() -> [String] {
@@ -694,7 +750,11 @@ public struct Shots: Equatable, Sendable {
                 + " " + NarrationWords.spokenAt(s.start) + " – " + String(format: "%5.2f s", s.end) + "  " + String(format: "%5.2f s", s.length)
             if let side = s.side { line += "  \(side.rawValue) half" }
             if let pip = s.pip { line += "  window \(pip.corner.rawValue)" + (pip.window == .disc ? " disc" : "") }
-            if s.given != nil { line += "  (adds time)" }
+            if s.silent {
+                line += "  (silent: covers " + String(format: "%.2f s", s.pause ?? 0) + ", adds " + String(format: "%.2f s", s.added) + ")"
+            } else if s.given != nil {
+                line += "  (adds time)"
+            }
             if let said = s.firstWords.isEmpty ? s.note : s.firstWords { line += "  \"\(said)\"" }
             if Shots.isEmpty(s) { line += "  empty" }
             return line

@@ -515,6 +515,10 @@ final class ClaudeCodeTests: XCTestCase {
             XCTAssertTrue(ClaudeCode.breakingDown.contains(rule), rule)
         }
         XCTAssertTrue(ClaudeCode.breakingDown.contains("never a time typed in"))
+        // A picture in a pause is a silent shot, written as the app writes one, and a shot comment can ask for one.
+        XCTAssertTrue(ClaudeCode.breakingDown.contains("A picture in a pause between two spoken words is a silent shot"))
+        XCTAssertTrue(ClaudeCode.breakingDown.contains("`edge = \"end\"` and a `length` beside them"))
+        XCTAssertTrue(ClaudeCode.breakingDown.contains("`<!-- shot graphic delphi-card +3s: The oracle at Delphi -->`"))
         // A shot comment is a shot asked for, and one naming a shot the movie has is read by nothing.
         XCTAssertTrue(ClaudeCode.breakingDown.contains("`<!-- shot <name>: <note> -->`"))
         // A script's headings open its scenes.

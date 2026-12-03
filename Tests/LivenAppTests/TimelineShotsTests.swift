@@ -126,6 +126,24 @@ final class TimelineShotsTests: XCTestCase {
         XCTAssertEqual(after.gaps.count, 1, "only the title adds time now")
     }
 
+    /// A silent shot's marker dropped on a word keeps its `edge = "end"` and its `length`: it moves its pause there
+    /// and stays silent.
+    func testASilentShotIsCuedAndKeepsItsLength() throws {
+        var silent = try file
+        try silent.set("Back to camera", at: "shot.close.cue")
+        try silent.set("end", at: "shot.close.edge")
+        try silent.text.write(to: scene, atomically: true, encoding: .utf8)
+        let lane = try lane()
+        let last = lane.words.count - 1
+        let (changed, after) = try made(try TimelineShots.cue("close", onto: last, lane: lane, in: try file).get())
+        XCTAssertEqual(shot("close", in: changed)["edge"] as? String, "end")
+        XCTAssertEqual(shot("close", in: changed)["length"] as? Int, 3)
+        XCTAssertTrue(after.shots[5].silent)
+        // The lane read again: the shot's time now stands after the last word, not after "Back".
+        XCTAssertEqual(after.shots[5].start, try self.lane().words[last].end, accuracy: 1e-9)
+        XCTAssertEqual(after.shots[5].length, 3, accuracy: 1e-9)
+    }
+
     func testTheFirstShotIsHeldAndADropOffEveryWordWritesNothing() throws {
         let lane = try lane()
         let first: (Result<Edit, Placing.Refusal>) -> String? = { if case .failure(let r) = $0 { return r.message }; return nil }

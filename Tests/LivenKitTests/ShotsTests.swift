@@ -381,6 +381,137 @@ final class ShotsTests: XCTestCase {
         XCTAssertEqual(b.shots[0].words, 0..<1)
     }
 
+    /// A silent shot, cued on `alpha`'s end with a `length`, between `o` and a shot `after`: the movie's text.
+    func silent(length: Double, after: String = "cue = \"bravo\"") -> String {
+        """
+        size = [400, 400]
+
+        [beats]
+        m = { cue = "charlie" }
+
+        [shot.o]
+        kind = "camera"
+
+        [shot.s]
+        kind = "graphic"
+        cue = "alpha"
+        edge = "end"
+        length = \(length)
+
+        [shot.b]
+        kind = "camera"
+        \(after)
+        """
+    }
+
+    /// A pause shorter than the length: the shot covers the pause, 10.5 s to 20 s, and adds the 2.5 s it lacks where
+    /// `bravo` is spoken, so every later word and marker moves by the added time alone.
+    func testSilentShotCoversThePauseAndAddsWhatItLacks() throws {
+        let scene = try timed(silent(length: 12))
+        let b = try XCTUnwrap(scene.env.shots)
+        XCTAssertTrue(b.shots[1].silent)
+        XCTAssertFalse(b.shots[0].silent)
+        XCTAssertEqual(b.shots.map(\.start), [0, 10.5, 22.5])
+        XCTAssertEqual(b.shots.map(\.end), [10.5, 22.5, 28])
+        XCTAssertEqual(b.shots[1].length, 12)
+        XCTAssertEqual(b.gaps, [Shots.Gap(take: 20, start: 20, length: 2.5)])
+        XCTAssertEqual(scene.beats["m"], 27.5)
+        XCTAssertEqual(scene.beats["s"], 10.5)
+        XCTAssertEqual(b.videoTime(take: 20), 22.5)
+        XCTAssertEqual(b.takeTime(video: 15), 15)
+        XCTAssertNil(b.takeTime(video: 21))
+        XCTAssertEqual(b.takeTime(video: 23), 20.5)
+        XCTAssertNil(b.shots[1].words)
+        XCTAssertEqual(b.end, 28)
+    }
+
+    /// A pause longer than the length: the shot runs the whole pause and adds nothing, so there is no gap.
+    func testSilentShotShorterThanThePauseAddsNothing() throws {
+        let scene = try timed(silent(length: 4))
+        let b = try XCTUnwrap(scene.env.shots)
+        XCTAssertEqual(b.shots.map(\.start), [0, 10.5, 20])
+        XCTAssertEqual(b.shots[1].end, 20)
+        XCTAssertEqual(b.gaps, [])
+        XCTAssertEqual(scene.beats["m"], 25)
+        XCTAssertEqual(b.end, 25.5)
+    }
+
+    /// The next shot cued later than the next word: the silent shot ends where that shot starts, and the words
+    /// between are spoken in it.
+    func testSilentShotRunsToTheNextShot() throws {
+        let b = try XCTUnwrap(try timed(silent(length: 12, after: "cue = \"charlie\"")).env.shots)
+        // It adds 2.5 s at `bravo`, which it holds, and runs on to `charlie`.
+        XCTAssertEqual(b.shots.map(\.start), [0, 10.5, 27.5])
+        XCTAssertEqual(b.shots[1].words, 2..<3)
+        XCTAssertEqual(b.gaps, [Shots.Gap(take: 20, start: 20, length: 2.5)])
+    }
+
+    /// Cued on the last word, a silent shot has no pause to cover and adds its whole length, as a plain `length`
+    /// shot there does; an end card after it starts where it ends.
+    func testSilentShotOnTheLastWord() throws {
+        let last = """
+        size = [400, 400]
+
+        [shot.o]
+        kind = "camera"
+
+        [shot.c]
+        kind = "camera"
+        cue = "charlie"
+
+        [shot.s]
+        kind = "graphic"
+        cue = "charlie"
+        edge = "end"
+        length = 3
+        """
+        let alone = try XCTUnwrap(try timed(last).env.shots)
+        XCTAssertEqual(alone.shots.map(\.start), [0, 25, 25.5])
+        XCTAssertEqual(alone.shots[2].end, 28.5)
+        XCTAssertEqual(alone.gaps, [Shots.Gap(take: 25.5, start: 25.5, length: 3)])
+        XCTAssertEqual(alone.end, 28.5)
+
+        let carded = try XCTUnwrap(try timed(last + "\n\n[shot.e]\nkind = \"graphic\"\nlength = 2\n").env.shots)
+        XCTAssertEqual(carded.shots.map(\.start), [0, 25, 25.5, 28.5])
+        XCTAssertEqual(carded.shots.map(\.end), [25, 25.5, 28.5, 30.5])
+        XCTAssertEqual(carded.end, 30.5)
+    }
+
+    /// Read leniently, a silent shot whose cue lands on no word is carried as broken and adds no time.
+    func testBrokenSilentShotAddsNothing() throws {
+        let url = folder.appendingPathComponent("scene.liven")
+        try ShotsTests.spaced.write(to: FolderExport.wordsFile(for: url), atomically: true, encoding: .utf8)
+        try silent(length: 12).replacingOccurrences(of: "cue = \"alpha\"", with: "cue = \"nobody says\"").write(to: url, atomically: true, encoding: .utf8)
+        let b = try XCTUnwrap(try loadDrawing(scene: url, lenient: true).shots)
+        XCTAssertNotNil(b.shots[1].broken)
+        XCTAssertEqual(b.gaps, [])
+        XCTAssertEqual(b.shots[1].start, 20)
+        XCTAssertEqual(b.shots[2].start, 20)
+    }
+
+    /// The last shot silent, cued before the last word: it runs at least its length and on to the words' end, so the
+    /// words after its pause are spoken in it rather than cut off past the video's end.
+    func testLastSilentShotRunsToTheWordsEnd() throws {
+        let alone = silent(length: 4).components(separatedBy: "[shot.b]")[0]
+        let b = try XCTUnwrap(try timed(alone).env.shots)
+        XCTAssertEqual(b.shots.map(\.start), [0, 10.5])
+        XCTAssertEqual(b.gaps, [])
+        XCTAssertEqual(b.end, 25.5)
+        XCTAssertEqual(b.shots[1].words, 2..<4)
+        // Longer than the pause, it adds what the pause lacks at `bravo`, and the words after still end it.
+        let long = try XCTUnwrap(try timed(silent(length: 30).components(separatedBy: "[shot.b]")[0]).env.shots)
+        XCTAssertEqual(long.gaps, [Shots.Gap(take: 20, start: 20, length: 20.5)])
+        XCTAssertEqual(long.end, 46)
+    }
+
+    /// A `length` beside a cue on a word's start is still refused, and says the silent form.
+    func testLengthBesideACueOnAStartIsRefused() {
+        for edge in ["", "edge = \"start\"\n"] {
+            let got = timingRefusal("size = [400, 400]\n[shot.o]\nkind = \"camera\"\n[shot.s]\nkind = \"graphic\"\ncue = \"alpha\"\n\(edge)length = 3\n")
+            XCTAssertTrue(got.contains("`shot.s.length` is beside `shot.s.cue`: a shot that starts on its words takes no `length`, but a silent shot does, starting as a word ends, so write `edge = \"end\"` with its `cue`"), got)
+        }
+    }
+
     func testTimingRefusals() {
         let cases: [(String, String?, String)] = [
             ("[shot.o]\nkind = \"camera\"\n[shot.a]\nkind = \"camera\"\ncue = \"bravo\"\n[shot.b]\nkind = \"camera\"\ncue = \"alpha\"\n", ShotsTests.spaced,
@@ -952,12 +1083,43 @@ final class ShotsTests: XCTestCase {
     func testSummaryLineAndNote() throws {
         let heard = try timed(six).summary
         XCTAssertEqual(heard[1], "shots: 6 shots (1 camera, 3 graphic, 1 split, 1 overlay), 2 empty, to 32.00 s")
-        let note = try XCTUnwrap(heard.firstIndex { $0.hasPrefix("note: shots that add their own `length` to a heard take") })
-        XCTAssertEqual(Array(heard[(note + 1)...].prefix(3)), ["  shot.open adds 2.00 s", "  shot.pause adds 1.50 s", "  shot.close adds 3.00 s"])
+        // Only `pause` stands after a pause the take holds: `open` has no word before it, and `close` follows the
+        // last word with no pause.
+        let note = try XCTUnwrap(heard.firstIndex { $0.hasPrefix("note: shots that add their own `length` after a pause the take already holds") })
+        XCTAssertTrue(heard[note].contains("make each a silent shot, with a `cue` on the word before the pause and `edge = \"end\"` beside its `length`"), heard[note])
+        XCTAssertEqual(heard[note + 1], "  shot.pause adds 1.50 s after a 4.50 s pause in the take, following \"bravo\" at 20.50 s")
+        XCTAssertFalse(heard.contains { $0.hasPrefix("  shot.open") || $0.hasPrefix("  shot.close") })
 
         let estimated = try timed(six, words: ShotsTests.words([("zero", 0), ("alpha", 10), ("bravo", 20), ("charlie", 25)], estimated: true)).summary
         XCTAssertTrue(estimated[1].hasPrefix("shots: 6 shots"))
-        XCTAssertFalse(estimated.contains { $0.contains("to a heard take") })
+        XCTAssertFalse(estimated.contains { $0.contains("after a pause the take already holds") })
+    }
+
+    /// A silent shot is not noted as counting its pause twice; it is listed with the pause it covers and the time it
+    /// adds, and counted on the summary line.
+    func testSilentShotSummaryAndListing() throws {
+        let scene = try timed(silent(length: 12))
+        let summary = scene.summary
+        XCTAssertEqual(summary[1], "shots: 3 shots (2 camera, 1 graphic), 1 silent, 1 empty, to 28.00 s")
+        XCTAssertFalse(summary.contains { $0.hasPrefix("note: shots that add their own `length`") })
+        XCTAssertFalse(summary.contains { $0.hasPrefix("note: silent shots that hold spoken words") })
+        let lines = try XCTUnwrap(scene.shots).listing()
+        XCTAssertEqual(lines[2], "   2  graphic  s   10.50 s – 22.50 s  12.00 s  (silent: covers 9.50 s, adds 2.50 s)  empty")
+        let shot = try XCTUnwrap(scene.shots).shots[1]
+        XCTAssertEqual(shot.pause, 9.5)
+        XCTAssertEqual(shot.pauseAfter, 1)
+        XCTAssertEqual(shot.added, 2.5)
+
+        // Longer than its length, the pause is covered whole and nothing is added.
+        XCTAssertTrue(try XCTUnwrap(timed(silent(length: 4)).shots).listing()[2].contains("(silent: covers 9.50 s, adds 0.00 s)"))
+    }
+
+    /// A silent shot whose next shot is cued later than the word after its pause holds the words between, and the
+    /// check notes it.
+    func testSilentShotHoldingWordsIsNoted() throws {
+        let summary = try timed(silent(length: 12, after: "cue = \"charlie\"")).summary
+        let note = try XCTUnwrap(summary.firstIndex { $0.hasPrefix("note: silent shots that hold spoken words") })
+        XCTAssertEqual(summary[note + 1], "  shot.s holds 1 word from 22.50 s (\"bravo\")")
     }
 
     /// The example: six shots of every kind in three scenes, opening and closing on a shot that adds its own time,
@@ -998,6 +1160,26 @@ final class ShotsTests: XCTestCase {
         // The pip's things stand clear of its window.
         let window = try XCTUnwrap(Shots.window(of: shots.shots[1], width: 1080, height: 1920))
         XCTAssertLessThan(window.maxY, 900, "the bars start below the window")
+    }
+
+    /// `Examples/silent.liven`: a silent shot between two spoken stretches, cued on the end of the word before the
+    /// pause, which covers the pause the take holds and adds what it lacks of its `length`, holding no words.
+    func testSilentExample() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/silent.liven"))
+        let shots = try XCTUnwrap(drawing.shots)
+        XCTAssertEqual(shots.shots.map(\.name), ["talk", "beat", "again"])
+        let beat = shots.shots[1]
+        XCTAssertTrue(beat.silent)
+        XCTAssertNil(beat.words, "a silent shot holds no words")
+        let pause = try XCTUnwrap(beat.pause)
+        XCTAssertGreaterThan(pause, 0)
+        XCTAssertEqual(beat.added, 4 - pause, accuracy: 1e-9)
+        XCTAssertEqual(beat.length, 4, accuracy: 1e-9)
+        XCTAssertEqual(shots.gaps.count, 1)
+        XCTAssertEqual(shots.gaps[0].length, 4 - pause, accuracy: 1e-9)
+        XCTAssertEqual(shots.shots[2].start, beat.end, accuracy: 1e-9)
+        XCTAssertTrue(drawing.summary[1].contains("1 silent"), drawing.summary[1])
     }
 
     /// The example's two `length` shots are its gaps, the title before the first word and the end card after the

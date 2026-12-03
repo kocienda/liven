@@ -2779,7 +2779,7 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 | `kind` | `"camera"`, `"graphic"`, `"split"`, `"overlay"`, `"pip"` or `"footage"`; required when shot to camera, and under a voice-over only `"graphic"` (its default) or `"footage"` |
 | `note` | what the shot is, in a few words |
 | `cue`, `on`, `edge`, `nth` | where it starts: the words it opens on, as a quoted marker takes them ("Narration", above) |
-| `length` | in place of a `cue`: seconds the shot adds to the video, above 0 |
+| `length` | in place of a `cue`: seconds the shot adds to the video, above 0; beside a `cue` with `edge = "end"`, the least seconds a silent shot runs ("A silent shot", below) |
 | `side` | a split's own half, over `[shots].side` |
 | `scrim` | an overlay's own scrim, merged over `[shots].scrim` key by key |
 | `corner`, `inset`, `window` | a pip's own window, each over the `[shots]` key of its name |
@@ -2813,13 +2813,31 @@ A shot with a `cue` starts when its words are spoken. The first shot starts at 0
 
 So, with shots `a` cued at 10.0 s, `l` with `length = 2` and `b` cued at 20.0 s: `a` runs from 10.0 to 20.0, `l` from 20.0 to 22.0, `b` from 22.0, and a marker quoting a word spoken at 25.0 lands at 27.0. A shot's name is a marker at its start, for anything that wants to name it.
 
-A `length` belongs to a pause the take does not hold: a title before the first word, an end card after the last. Where the words are heard from a take rather than estimated, the take may already hold the pause, and the shot would count it twice, so `liven check` notes each `length` shot then; write such a shot with a `cue` and `edge = "end"` on the last word before the pause. The movie draws as it is.
+A plain `length` belongs to a pause the take does not hold: a title before the first word, an end card after the last. Where the words are heard from a take rather than estimated, the take may already hold a pause where such a shot stands, and the shot would count it twice: the speaker holds the pause on camera and the shot adds its time after it. So `liven check` notes a plain `length` shot that stands after a pause of a quarter second or more in a heard take, with how long the pause is and the word it follows; make it a silent shot. The movie draws as it is.
+
+#### A silent shot
+
+A silent shot stands in a pause between two spoken words: a picture over the dead air an editor would cut, which still lasts as long as it is asked to. It is written with a `cue` on the word before the pause, `edge = "end"`, and a `length` beside them; a cue of several words names that word with `on`, since a cue lands on its first word:
+
+```toml
+[shot.delphi-card]
+kind = "graphic"
+note = "The oracle at Delphi"
+cue = "make it better"
+on = "better"
+edge = "end"
+length = 4
+```
+
+It starts as that word ends, and covers the take's pause, from the word's end to the start of the next word spoken. Where the pause is shorter than its `length`, it adds the difference to the video, at the place the next word starts, so the take is silent across the added time exactly as across a plain `length` shot's; where the pause is as long or longer, it adds nothing and runs the pause. With the word ending at 185.28 s and the next starting at 187.2 s, a `length` of 4 runs from 185.28 s to 189.28 s and adds 2.08 s. Like every shot it ends where the next starts, so the next shot is cued on the word after the pause; a next shot cued later leaves the words between spoken in the silent shot, which `liven check` notes and draws as it is. A silent shot that is the last shot runs on to the end of the words, so a word after its pause is spoken in it rather than cut off the video. A `length` beside a `cue` whose `edge` is `"start"` is refused: a shot that starts on a word's start is an ordinary spoken shot.
+
+Before the first word or after the last a plain `length` is still the form, since no word stands before the pause or none after it; a silent shot cued on the last word covers no pause and adds its whole `length`.
 
 It is refused, naming the shot and what it found:
 
 - a shot whose words come before the previous shot's ("the shots run in the order the file writes them");
 - a shot with no words after it and no `length`;
-- a `cue` on the first shot, and a `cue` beside a `length`;
+- a `cue` on the first shot, and a `cue` beside a `length` without `edge = "end"`;
 - a `side` on a shot that is not a split, a `scrim` on one that is not an overlay, a `corner`, `inset` or `window` on one that is not a pip, and things on a camera or footage shot;
 - an `inset` outside 0.1 to 0.5, and a `side`, `corner` or `window` that is none of its words;
 - a shot's name that is also a `[beats]` name, and `cut` as a `[beats]` name;
@@ -2877,7 +2895,7 @@ swift run liven still Examples/shots.liven --at 20 --cards --out /tmp/shots.png
 swift run liven storyboard Examples/shots.liven --out /tmp/shots.storyboard.png
 ```
 
-`liven shots <movie>` loads the movie as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a `length` shot, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Each scene's line stands before its first shot: its name, its shots by number, its start and end, and its note. Its first line says how many shots, in how many scenes where there are any, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a movie with no shots. `liven check` carries one line of the same, the shots counted by kind and the scenes counted.
+`liven shots <movie>` loads the movie as `check` does and prints its shots, one line each: its number, kind and name, its start and end and its length, the half a split takes and the corner and form of a pip's window, `(adds time)` for a plain `length` shot and, for a silent shot, the pause it covers and the time it adds, as `(silent: covers 1.92 s, adds 2.08 s)`, its first words in quotes (its note where it has none), and `empty` for a shot other than a camera's or footage's that holds nothing. Each scene's line stands before its first shot: its name, its shots by number, its start and end, and its note. Its first line says how many shots, in how many scenes where there are any, how the video is shot, where it ends, and whether the times are estimated from a speaking rate. It takes `--words <file>`, and fails for a movie with no shots. `liven check` carries one line of the same, the shots counted by kind, the silent ones and the scenes counted.
 
 `liven storyboard <movie>` draws the movie's shots as one picture of boards, one a shot in reading order, every board the same size whatever its shot's length, on a gray sheet under a head that names the file, the count of shots and the video's length. Each board is its head (number, kind and name), its picture (the movie at its board frame with the camera's cards on, or a broken shot's reason in the picture's place), its length bar drawn against the longest shot's, with a tick at each marker inside the shot, the pin where the board frame stands, hollow where Liven chose it and solid where `board` pins it, and the length at its right end, and its caption, the shot's note and then the words spoken across it. The movie is read leniently, as the app reads it, so a shot whose cue lands on no word still has its board. It writes `<movie>.storyboard.png` beside the movie unless `--out` says where, prints a `note:` for each `board` that names no marker inside its shot, and takes the load options `render` does: `--style`, `--styles`, `--library`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. It fails for a movie with no shots.
 
@@ -5411,12 +5429,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   name and note are fields, a split has its Side (Left, Right, Top or
   Bottom), a pip its Corner, Inset and Window, an overlay its Scrim, 0 for
   a lower third, each written only where it is not what `[shots]`
-  gives, and a shot that adds time has its length; any other shot runs
+  gives, and a shot that adds time, a silent shot among them, has its
+  length, its tip saying which it is; any other shot runs
   from its words to the next shot's, which is no number to type. A kind
   changed takes out the keys the new kind does not hold, and a shot that
   holds sprites is refused `camera` and `footage`. A rename is carried through the
-  shot's Marker and every name that reads the shot. In the foot, Add Shot
-  puts a silent shot of three seconds after the selected one; Remove Shot
+  shot's Marker and every name that reads the shot. In the foot, New Silent
+  Shot puts a silent shot after the selected one ("New Silent Shot",
+  below), its name taking the keys; Remove Shot
   asks first where the shot holds sprites, since it takes them with it;
   Split at Playhead starts a new shot of the same kind on the first word at
   or after the playhead, and the sprites stay in the first half; New Shot,
@@ -5648,6 +5668,28 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   drop shortens is taken out. It is one undo step. The first shot does
   not drag, and no shot is dropped on a word a shot starts on.
 
+  A silent shot has a head of its own with no text under it, between
+  the paragraph its pause follows and the next, showing its kind, name,
+  note and length as any head does. Dragged onto a word, it moves its
+  pause to just before that word, its `cue` rewritten to the word before
+  and its table moved to follow the shot holding that word; dropped on a
+  word inside a shot, it splits that shot on the word and stands between
+  the halves, so the words after a pause are never spoken in the silent
+  shot. A drop on the first word, on its own pause, or on a pause another
+  silent shot covers is refused, the bar saying why.
+
+  New Silent Shot, ⇧⌘Return, in the Score menu, makes a `graphic` shot
+  of three seconds in a pause, its `cue` the fewest words said once,
+  `edge = "end"` and its `length`. In the Script, with the caret on the
+  first word of a shot it stands in the pause before that word; with the
+  caret inside a shot it splits the shot at the caret's word and stands
+  between the halves, as one undo step; its head is scrolled to and its
+  name takes the keys. In the Shots tab it is the foot's plus, and in the
+  Storyboard a board's menu, each putting the silent shot after the
+  selected shot; elsewhere it follows the shot the playhead is in. Where
+  no shot before it holds a word, it stands before the first word and
+  writes `length` alone.
+
   A head clicked takes the keys, its outline drawn heavier: ⌥← and ⌥→
   move its cut one word, and with Shift one sentence, never past the
   shot before or after it; Delete removes the shot as Remove Shot does,
@@ -5662,7 +5704,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   A shot can be asked for while writing, in a comment:
   `<!-- shot projects-note: the note as written -->`, with an optional
   kind before the name, as in `<!-- shot split projects-note: … -->`; with
-  none the shot is `graphic`. A comment that names a shot the movie already
+  none the shot is `graphic`. A length after the name, as in
+  `<!-- shot graphic delphi-card +3s: The oracle at Delphi -->`, asks for
+  a silent shot instead: it takes no words, and is made in the pause
+  after the last spoken word before the comment, as New Silent Shot makes
+  one there, splitting the shot it falls in; it is refused before the
+  first spoken word. The length is `+` and seconds above 0, the `s`
+  optional. A comment that names a shot the movie already
   has is an ordinary comment, read by nothing. Any other is a pending
   shot, drawn as a dashed head above its comment's line with a Make Shot
   button. Make Shot, or New Shot with the caret in the comment, makes the
@@ -5682,7 +5730,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   its own line before the caret's, with `name` selected so typing names
   the shot, as its own undo step. A pending comment whose name a shot
   cannot take (letters, digits, `_` and `-`, and not `cut`, `script`, a
-  marker's or a scene's name) or whose kind is no kind is underlined on
+  marker's or a scene's name), whose kind is no kind or whose length is
+  no length is underlined on
   its line, the reason its tip, as a cast annotation's problem is. Make
   Shots for Script… sends the pending comments as a fixed list, each
   shot to be written as it says, and proposes the rest around them.

@@ -44,6 +44,14 @@ public enum ShotRows {
         public var broken: String? = nil
         /// Some of its words were rewritten after the take, so the take wants recording again there.
         public var wantsTake = false
+        /// Whether it is a silent shot, cued on a word's end with a `length` of its own.
+        public var silent = false
+
+        /// What its length field says under the pointer.
+        public var lengthHelp: String {
+            if silent { return "The seconds this silent shot runs at least: it covers the pause after its word and adds what the pause lacks." }
+            return given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
+        }
     }
 
     /// What a shot whose words were rewritten after the take says, on its stage and over its words in the Script.
@@ -110,7 +118,7 @@ public enum ShotRows {
                 pip: shot.pip, scrim: shot.scrim?.opacity,
                 firstWords: shot.firstWords, start: shot.start, end: shot.end, given: shot.given, holds: shot.holds,
                 stage: stage(of: shot, heard: shots.heard), address: shot.address, broken: shot.broken,
-                wantsTake: shot.words.map { words in wanting.contains { $0.overlaps(words) } } ?? false)
+                wantsTake: shot.words.map { words in wanting.contains { $0.overlaps(words) } } ?? false, silent: shot.silent)
         }
     }
 

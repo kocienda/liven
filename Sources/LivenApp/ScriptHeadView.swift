@@ -264,8 +264,8 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         if length.currentEditor() == nil { length.stringValue = ShotRows.lengthText(row.length) }
         length.isEditable = row.given != nil
         length.isSelectable = row.given != nil
-        length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
-        toolTip = draggable ? "Drag to start the shot on another word" : nil
+        length.toolTip = row.lengthHelp
+        toolTip = !draggable ? nil : row.silent ? "Drag to stand the silent shot before another word" : "Drag to start the shot on another word"
         number.toolTip = draggable ? nil : "The first shot starts at 0"
         for field in [name, note] { (field as? GripField)?.grip = draggable }
         // A shot whose words are gone shows that in its note's place, with why, until it is cued again.

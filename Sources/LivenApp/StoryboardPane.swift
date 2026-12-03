@@ -61,6 +61,8 @@ final class StoryboardPane: NSView {
     var onSplit: (String, Int) -> Void = { _, _ in }
     var onNote: (String, String) -> Void = { _, _ in }
     var onMove: (String, Int) -> Void = { _, _ in }
+    /// New Silent Shot from a board's menu: a silent shot after the board's shot.
+    var onNewSilent: (String) -> Void = { _ in }
     var onSpace: () -> Void = {}
     /// A board's pin set by a press or a drag on its bar, as the `board` key it writes; a board's pin taken out.
     var onPin: (String, Shots.Board) -> Void = { _, _ in }
@@ -604,6 +606,7 @@ extension StoryboardPane: NSCollectionViewDataSource, NSCollectionViewDelegateFl
         view.onUnpin = { [weak self] name in self?.onUnpin(name) }
         view.onScrub = { [weak self] view, share in self?.scrub(view, share: share) }
         view.onSplit = { [weak self] name, word in self?.onSplit(name, word) }
+        view.onNewSilent = { [weak self] name in self?.onNewSilent(name) }
         view.onNote = { [weak self] name, note in self?.onNote(name, note) }
         view.onEndedNote = { [weak self] in
             guard let self else { return }
@@ -704,6 +707,8 @@ final class BoardView: NSView {
     var onSplit: (String, Int) -> Void = { _, _ in }
     var onNote: (String, String) -> Void = { _, _ in }
     var onEndedNote: () -> Void = {}
+    /// New Silent Shot chosen in its menu, with its shot's name.
+    var onNewSilent: (String) -> Void = { _ in }
     /// Where a press on the head or the picture fell, from which a drag carries the board away.
     private var pressed: NSPoint?
     /// The gap between two words the pointer is over, where a click would cut.
@@ -910,11 +915,14 @@ final class BoardView: NSView {
         onSetBoard(board.name, own)
     }
 
-    /// The board's menu: Set as Board Frame where the knob stands away from the flag, and Remove Board Frame where the
-    /// board has a pin of its own.
+    /// The board's menu: New Silent Shot, a silent shot after the board's; Set as Board Frame where the knob stands
+    /// away from the flag, and Remove Board Frame where the board has a pin of its own.
     override func menu(for event: NSEvent) -> NSMenu? {
         guard let board else { return nil }
         let menu = NSMenu()
+        let silent = NSMenuItem(title: NewShot.silentTitle, action: #selector(newSilentShot(_:)), keyEquivalent: "")
+        silent.target = self
+        menu.addItem(silent)
         if offersSet {
             let item = NSMenuItem(title: "Set as Board Frame", action: #selector(setBoardFrame(_:)), keyEquivalent: "")
             item.target = self
@@ -926,6 +934,11 @@ final class BoardView: NSView {
             menu.addItem(item)
         }
         return menu.items.isEmpty ? nil : menu
+    }
+
+    @objc private func newSilentShot(_ sender: Any?) {
+        guard let board else { return }
+        onNewSilent(board.name)
     }
 
     @objc private func removePin(_ sender: Any?) {

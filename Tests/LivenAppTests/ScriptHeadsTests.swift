@@ -155,6 +155,139 @@ final class ScriptHeadsTests: XCTestCase {
         XCTAssertEqual(heads.first { $0.row.name == split.name }?.location, camera.location)
     }
 
+    /// New Silent Shot at a caret, saved; answers its name and the shots after.
+    private func silent(atCharacter caret: Int) throws -> (name: String, file: SceneFile, after: Shots) {
+        let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try shots()))
+        let made = try ScriptHeads.newSilentShot(atCharacter: caret, place: try place(), lane: lane, in: try file).get()
+        XCTAssertEqual(made.edit.name, "New Silent Shot")
+        guard case .saved(let saved, _) = Editing.perform(made.edit, on: try file) else { throw CancellationError() }
+        return (made.name, saved, try shots())
+    }
+
+    private func table(_ shot: String, in file: SceneFile) -> [String: Any] {
+        (file.value(at: ShotsEditing.address(shot)) as? [String: Any]) ?? [:]
+    }
+
+    func testNewSilentShotBetweenTwoShotsFollowsTheFirstsLastWord() throws {
+        let before = try shots()
+        let three = (try text as NSString).range(of: "three numbers")
+        let made = try silent(atCharacter: three.location)
+        XCTAssertEqual(made.file.keys(at: "shot"), ["open", "hello", made.name, "numbers", "quiet", "back", "close"])
+        XCTAssertEqual(table(made.name, in: made.file)["edge"] as? String, "end")
+        XCTAssertEqual(table(made.name, in: made.file)["kind"] as? String, "graphic")
+        let shot = made.after.shots[2]
+        XCTAssertTrue(shot.silent)
+        XCTAssertEqual(shot.pauseAfter, before.shots[1].words.map { $0.upperBound - 1 })
+        XCTAssertEqual(made.after.shots[3].words, before.shots[2].words)
+    }
+
+    func testNewSilentShotInsideAShotSplitsItAroundThePause() throws {
+        let before = try shots()
+        let script = try text as NSString
+        let camera = script.range(of: "camera")
+        let place = try place()
+        let word = try XCTUnwrap(ScriptHeads.narrationWord(atCharacter: camera.location + 2, place: place))
+        let made = try silent(atCharacter: camera.location + 2)
+        let order = try XCTUnwrap(made.file.keys(at: "shot"))
+        XCTAssertEqual(order.count, 8)
+        XCTAssertEqual(Array(order.prefix(3)), ["open", "hello", made.name])
+        let second = order[3]
+        // The second half: hello's kind, cued on the caret's word; the silent shot between, after the word before.
+        XCTAssertEqual(table(second, in: made.file)["kind"] as? String, "camera")
+        XCTAssertNil(table(second, in: made.file)["edge"])
+        let halves = made.after.shots
+        XCTAssertEqual(halves[1].words?.upperBound, word)
+        XCTAssertTrue(halves[2].silent)
+        XCTAssertEqual(halves[2].pauseAfter, word - 1)
+        XCTAssertEqual(halves[3].words?.first, word)
+        XCTAssertEqual(halves[3].words?.upperBound, before.shots[1].words?.upperBound)
+    }
+
+    func testNewSilentShotBeforeTheFirstWordIsRefused() throws {
+        let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try shots()))
+        guard case .failure(let refusal) = ScriptHeads.newSilentShot(atCharacter: 0, place: try place(), lane: lane, in: try file) else {
+            return XCTFail("a silent shot before the first word was made")
+        }
+        XCTAssertEqual(refusal.message, "A silent shot stands after a word: put the caret after the first")
+    }
+
+    // MARK: a silent shot's head
+
+    func testASilentShotStandsAsASectionOfItsOwnBeforeTheNextShot() throws {
+        let made = try silent(atCharacter: (try text as NSString).range(of: "three numbers").location)
+        let heads = try heads()
+        let i = try XCTUnwrap(heads.firstIndex { $0.row.name == made.name })
+        let head = heads[i], next = heads[i + 1]
+        XCTAssertTrue(head.silent)
+        XCTAssertFalse(head.beforeNext)
+        XCTAssertTrue(head.row.silent)
+        XCTAssertNotNil(head.row.given)
+        XCTAssertNil(head.stretch)
+        // Between hello's section and numbers', holding no text.
+        XCTAssertEqual(next.row.name, "numbers")
+        XCTAssertEqual(head.location, next.location)
+        XCTAssertEqual(head.section, NSRange(location: next.standsAt, length: 0))
+        XCTAssertEqual(heads[i - 1].section.map(NSMaxRange), next.standsAt)
+        // A plain `length` shot keeps its head at its place.
+        XCTAssertTrue(heads[0].beforeNext)
+        XCTAssertFalse(heads[0].silent)
+        XCTAssertTrue(try XCTUnwrap(heads.last).beforeNext)
+    }
+
+    /// A silent shot after `hello`, before "three numbers", saved; answers its name.
+    private func silentAfterHello() throws -> String {
+        try silent(atCharacter: (try text as NSString).range(of: "three numbers").location).name
+    }
+
+    private func narrationWord(_ phrase: String) throws -> Int {
+        try XCTUnwrap(ScriptHeads.narrationWord(atCharacter: (try text as NSString).range(of: phrase).location, place: try place()))
+    }
+
+    func testASilentShotDroppedOnAShotsFirstWordStandsInThePauseBeforeIt() throws {
+        let name = try silentAfterHello()
+        let back = try narrationWord("Back to camera")
+        XCTAssertTrue(try change(name, on: "Back to camera").isEmpty)
+        let edit = try dropResult(name, on: "Back to camera").get()
+        XCTAssertEqual(edit.name, "Move Shot")
+        guard case .saved = Editing.perform(edit, on: try file) else { throw NotSaved() }
+        XCTAssertEqual(try file.keys(at: "shot"), ["open", "hello", "numbers", "quiet", name, "back", "close"])
+        let table = table(name, in: try file)
+        XCTAssertEqual(table["edge"] as? String, "end")
+        XCTAssertEqual(Placing.number(table["length"]), 3)
+        let after = try shots()
+        let shot = try XCTUnwrap(after.shots.first { $0.name == name })
+        XCTAssertTrue(shot.silent)
+        XCTAssertEqual(shot.pauseAfter, back - 1)
+        XCTAssertEqual(after.shots.first { $0.name == "back" }?.words?.first, back)
+    }
+
+    func testASilentShotDroppedInsideAShotSplitsItAroundThePause() throws {
+        let name = try silentAfterHello()
+        let forty = try narrationWord("forty seconds")
+        let edit = try dropResult(name, on: "forty seconds").get()
+        guard case .saved = Editing.perform(edit, on: try file) else { throw NotSaved() }
+        let order = try XCTUnwrap(try file.keys(at: "shot"))
+        XCTAssertEqual(order.count, 8)
+        XCTAssertEqual(Array(order.prefix(4)), ["open", "hello", "numbers", name])
+        let after = try shots()
+        XCTAssertEqual(after.shots[2].words?.upperBound, forty)
+        XCTAssertEqual(after.shots[3].pauseAfter, forty - 1)
+        XCTAssertEqual(after.shots[4].words?.first, forty)
+        XCTAssertEqual(after.shots[4].kind, .split)
+    }
+
+    func testASilentShotsDropIsRefusedOnItsOwnPauseTheFirstWordAndAnotherSilentShots() throws {
+        let name = try silentAfterHello()
+        let refusal = { (phrase: String) throws -> String? in
+            guard case .failure(let refusal) = try self.dropResult(name, on: phrase) else { return nil }
+            return refusal.message
+        }
+        XCTAssertEqual(try refusal("three numbers"), "`\(name)` stands before that word already")
+        XCTAssertEqual(try refusal("Every video"), "A silent shot stands after a word: drop it after the first")
+        let other = try silent(atCharacter: (try text as NSString).range(of: "Back to camera").location).name
+        XCTAssertEqual(try refusal("Back to camera"), "The silent shot `\(other)` stands after `quiet` already: set its length")
+    }
+
     func testNewShotOnAShotsFirstWordIsRefused() throws {
         let place = try place()
         let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try shots()))

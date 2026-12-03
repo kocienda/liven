@@ -10,6 +10,17 @@ public enum NewShot {
     /// The command's title, everywhere it is offered.
     public static let title = "New Shot"
 
+    /// New Silent Shot's title: a `graphic` shot of three seconds in a pause, which takes no words
+    /// (`ShotsEditing.add`, and in the Script `ScriptHeads.newSilentShot`). Its chord is ⇧⌘Return.
+    public static let silentTitle = "New Silent Shot"
+
+    /// Whether New Silent Shot is offered: in a movie that reads and is no cast member; in the Script only where the
+    /// movie has shots, since it stands between two of them, and elsewhere also as a movie's first shot.
+    public static func silentEnabled(inScript: Bool, reads: Bool, hasFile: Bool, isCastMember: Bool, hasShots: Bool) -> Bool {
+        guard reads, hasFile, !isCastMember else { return false }
+        return hasShots || !inScript
+    }
+
     /// Whether New Shot is offered: in a movie that reads and is no cast member, in the Script always, since it makes a
     /// movie's first shot there, and in the other editors where there is a movie with shots to split.
     public static func enabled(inScript: Bool, reads: Bool, hasFile: Bool, isCastMember: Bool, hasShots: Bool) -> Bool {

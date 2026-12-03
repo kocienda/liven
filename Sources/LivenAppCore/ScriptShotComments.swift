@@ -5,7 +5,10 @@
 // comment out of the script, so a name and a note are never kept in two places. The shot made covers the paragraph
 // after its comment: it is cued on the first spoken word after the comment and cut again at the first spoken word of
 // the paragraph after that, where no cut stands already, the tail taking the divided shot's kind, as New Shot over a
-// selection carves a shot. Making several at once is one change, each made on the movie as the one before it left it.
+// selection carves a shot. A comment that writes a length after its name, `<!-- shot graphic card +3s: note -->`,
+// asks for a silent shot instead: it takes no words, and is made as New Silent Shot makes one at the comment's place,
+// in the pause after the last spoken word before it, running that length. Making several at once is one change, each
+// made on the movie as the one before it left it.
 
 import Foundation
 import LivenKit
@@ -24,18 +27,39 @@ public enum ScriptShotComments {
         public var line: Int
         /// The comment, from its `<!--` through its `-->`.
         public var range: NSRange
+        /// The length as written after the name, `+3s`, for a silent shot; nil where none is.
+        public var length: String? = nil
 
         /// The kind the shot is made as: `graphic` where none is written; nil where what is written is no kind.
         public var shotKind: Shots.Kind? {
             guard let kind else { return .graphic }
             return Shots.Kind(rawValue: kind)
         }
+
+        /// The seconds a silent shot's `length` asks for, `+3s`, `+3` or `+2.5s`; nil where no length is written or
+        /// what is written is no length.
+        public var seconds: Double? { length.flatMap(ScriptShotComments.seconds) }
     }
 
-    /// A comment's text read as a shot comment: `shot`, then a name or a kind and a name, then optionally a colon and
-    /// the note. Nil where the text is not one: it does not open with the word `shot`, or says more than two words
-    /// before its colon, as prose in a comment may.
-    public static func read(_ text: String) -> (kind: String?, name: String, note: String)? {
+    /// A written length's seconds: a `+`, a number above 0 and an optional `s`.
+    static func seconds(_ length: String) -> Double? {
+        guard length.hasPrefix("+") else { return nil }
+        var number = length.dropFirst()
+        if number.hasSuffix("s") { number = number.dropLast() }
+        guard let x = Double(number), x.isFinite, (x * 100).rounded() > 0 else { return nil }
+        return x
+    }
+
+    /// Why a written length is no length.
+    static func badLength(_ length: String) -> String {
+        "`\(length)` is no length: a silent shot's is written after its name as `+3s`, seconds above 0"
+    }
+
+    /// A comment's text read as a shot comment: `shot`, then a name or a kind and a name, then optionally a silent
+    /// shot's length, `+3s`, then optionally a colon and the note. Nil where the text is not one: it does not open
+    /// with the word `shot`, or says more than two words besides the length before its colon, as prose in a comment
+    /// may.
+    public static func read(_ text: String) -> (kind: String?, name: String, note: String, length: String?)? {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard body.hasPrefix("shot"), let after = body.dropFirst(4).first, after.isWhitespace else { return nil }
         let rest = body.dropFirst(4)
@@ -48,10 +72,11 @@ public enum ScriptShotComments {
             head = rest
             note = ""
         }
-        let words = head.split(whereSeparator: \.isWhitespace).map(String.init)
+        var words = head.split(whereSeparator: \.isWhitespace).map(String.init)
+        let length = words.count > 1 && words[words.count - 1].hasPrefix("+") ? words.removeLast() : nil
         switch words.count {
-        case 1: return (nil, words[0], note)
-        case 2: return (words[0], words[1], note)
+        case 1: return (nil, words[0], note, length)
+        case 2: return (words[0], words[1], note, length)
         default: return nil
         }
     }
@@ -62,7 +87,7 @@ public enum ScriptShotComments {
         let ranges = Narration.scriptPlaces(script: script).comments
         return zip(comments, ranges).compactMap { comment, range in
             guard let read = read(comment.text), !shots.contains(read.name) else { return nil }
-            return Pending(name: read.name, kind: read.kind, note: read.note, line: comment.line, range: range)
+            return Pending(name: read.name, kind: read.kind, note: read.note, line: comment.line, range: range, length: read.length)
         }
     }
 
@@ -148,6 +173,10 @@ public enum ScriptShotComments {
             return .failure(Placing.Refusal(message: "`\(pending.kind ?? "")` is no kind of shot: a shot is \(kinds)"))
         }
         if let refusal = ShotsEditing.refusal(ofName: pending.name, in: file) { return .failure(refusal) }
+        if let length = pending.length {
+            guard let seconds = pending.seconds else { return .failure(Placing.Refusal(message: badLength(length))) }
+            return silent(pending, kind: kind, seconds: seconds, place: place, lane: lane, in: file)
+        }
         guard let stretch = stretch(of: pending, script: script, places: place.places) else {
             return .failure(Placing.Refusal(message: "No spoken word follows the comment for the shot to start on"))
         }
@@ -175,6 +204,44 @@ public enum ScriptShotComments {
         })
     }
 
+    /// The edit that makes a pending silent shot: New Silent Shot at the first spoken word after its comment, in the
+    /// pause after the word before, or after the last shot that holds words where no spoken word follows; then the
+    /// shot made named, given its kind, its note and its length.
+    static func silent(_ pending: Pending, kind: Shots.Kind, seconds: Double, place: ScriptPlace, lane: NarrationLane?,
+                       in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        let words = place.places.words
+        let next = words.firstIndex { $0.range.location >= NSMaxRange(pending.range) }
+        if next == 0 {
+            return .failure(Placing.Refusal(message: "A silent shot stands after a word: put its comment after the first spoken word"))
+        }
+        let made: Result<(edit: Edit, name: String), Placing.Refusal>
+        if let next {
+            made = ScriptHeads.newSilentShot(atCharacter: words[next].range.location, place: place, lane: lane, in: file)
+        } else {
+            guard let shots = place.shots, lane != nil, let spoken = shots.shots.last(where: { $0.words?.isEmpty == false }) else {
+                return .failure(Placing.Refusal(message: "A silent shot stands between two shots: make the movie's shots first"))
+            }
+            made = ShotsEditing.add(after: spoken.name, shots: shots, lane: lane, hasWords: true, in: file)
+        }
+        guard case .success(let new) = made else { return made.map(\.edit) }
+        return .success(Edit(makeTitle, needs: new.edit.needs) { file in
+            try new.edit.make(&file)
+            var name = new.name
+            if name != pending.name {
+                guard case .success(let renamed) = ShotsEditing.rename(name, to: pending.name, in: file) else {
+                    throw LivenError("the shot could not be named `\(pending.name)`")
+                }
+                try renamed.edit.make(&file)
+                name = renamed.name
+            }
+            for step in [ShotsEditing.setKind(kind, of: name, in: file), ShotsEditing.setNote(pending.note, of: name, in: file),
+                         ShotsEditing.setLength(seconds, of: name, in: file)] {
+                guard case .success(let edit) = step else { continue }
+                try edit.make(&file)
+            }
+        })
+    }
+
     /// The shot that holds the first word of `stretch`.
     private static func holder(of stretch: NSRange, _ place: ScriptPlace) -> String? {
         guard let shots = place.shots, let words = ScriptHeads.narrationWords(in: stretch, place: place) else { return nil }
@@ -184,7 +251,7 @@ public enum ScriptShotComments {
     // MARK: typing and checking
 
     /// Each pending shot that could not be made as written, on its comment's line, with why: a kind that is no kind,
-    /// or a name a shot cannot take in `file`.
+    /// a name a shot cannot take in `file`, or a length that is no length.
     public static func problems(in script: String, file: SceneFile) -> [(range: NSRange, text: String)] {
         pending(in: script, shots: Set(ShotsEditing.names(in: file))).compactMap { shot in
             let why: String
@@ -193,6 +260,8 @@ public enum ScriptShotComments {
                 why = "`\(shot.kind ?? "")` is no kind of shot: a shot is \(kinds)"
             } else if let refusal = ShotsEditing.refusal(ofName: shot.name, in: file) {
                 why = refusal.message
+            } else if let length = shot.length, shot.seconds == nil {
+                why = badLength(length)
             } else {
                 return nil
             }
@@ -229,9 +298,11 @@ public enum ScriptShotComments {
 
     /// The shots a script's comments ask for, as the shots' prompt carries them: fixed, each written as it says.
     public static func fixedList(_ pending: [Pending]) -> String {
-        "The script asks for these shots in its comments. Write each as it says, its name, kind and note as given, cued on the first words spoken after its comment, and propose the rest around them:\n\n"
+        "The script asks for these shots in its comments. Write each as it says, its name, kind and note as given, cued on the first words spoken after its comment, and propose the rest around them. One with a length is a silent shot: it takes no words, and is cued on the last word spoken before its comment with `edge = \"end\"` and that `length`:\n\n"
             + pending.map { shot in
-                "- `\(shot.name)` (\(shot.kind ?? Shots.Kind.graphic.rawValue))" + (shot.note.isEmpty ? "" : ": " + shot.note)
+                let kind = shot.kind ?? Shots.Kind.graphic.rawValue
+                let silent = shot.seconds.map { ", silent, `length = \(Placing.hundredths($0))`" } ?? ""
+                return "- `\(shot.name)` (\(kind)\(silent))" + (shot.note.isEmpty ? "" : ": " + shot.note)
             }.joined(separator: "\n")
     }
 

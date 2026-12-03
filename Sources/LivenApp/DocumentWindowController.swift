@@ -335,6 +335,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // them and Space each go through the Shots tab's own edits and Play Shot Only's range.
         storyboardPane.onNote = { [weak self] name, note in self?.edit(shot: name, .note(note)) }
         storyboardPane.onSplit = { [weak self] name, word in self?.splitShot(name, beforeWord: word) }
+        storyboardPane.onNewSilent = { [weak self] name in self?.addShot(after: name) }
         storyboardPane.onMove = { [weak self] name, place in
             guard let self, let file = self.doc.scene?.file else { return }
             self.perform(shots: ShotsEditing.move(name, to: place, in: file))
@@ -869,13 +870,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Add Shot: a silent shot after the chosen one, or after the last, selected once it is there.
-    private func addShot() {
+    /// New Silent Shot outside the Script: a silent shot after `after`, else the chosen shot, else the one the
+    /// playhead is in, else the last, selected once it is there and its name taking the keys in the Shots tab where
+    /// that shows.
+    private func addShot(after: String? = nil) {
         guard let file = doc.scene?.file else { return }
         let hasWords = !(doc.narrationBlock?.narration?.words.isEmpty ?? true)
-        let added = ShotsEditing.add(after: shotSelection.chosen ?? shotSelection.names.last, hasWords: hasWords, in: file)
+        let shots = drawing?.shots
+        let atPlayhead = shots.flatMap { b in b.shots.isEmpty ? nil : b.shots[b.shot(at: timeline.time(of: playhead))].name }
+        let added = ShotsEditing.add(after: after ?? shotSelection.chosen ?? atPlayhead ?? shotSelection.names.last, shots: shots,
+                                     lane: timelineView.narration, hasWords: hasWords, in: file)
         guard perform(shots: added.map(\.edit)), case .success(let made) = added else { return }
         select(shots: [made.name])
+        guard !sidebar.isHidden, sidebarTab == .shots else { return }
+        DispatchQueue.main.async { [weak self] in self?.shotsPanel.beginNaming(made.name) }
     }
 
     /// Remove Shot: the selected shots, asked about first where they hold sprites.
@@ -3079,6 +3087,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // In the Script at its caret, a movie's first shot among them; elsewhere a split at the playhead.
             return NewShot.enabled(inScript: scriptShown, reads: doc.failure == nil, hasFile: doc.scene?.file != nil,
                                    isCastMember: doc.isCastMember, hasShots: drawing?.shots != nil)
+        case #selector(newSilentShot(_:)):
+            // In the Script between two shots or inside one; elsewhere after the chosen shot.
+            return NewShot.silentEnabled(inScript: scriptShown, reads: doc.failure == nil, hasFile: doc.scene?.file != nil,
+                                         isCastMember: doc.isCastMember, hasShots: drawing?.shots != nil)
         case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
             // Both are markers of the ruler, which a still's window does not have.
             // A cast member file holds no beats and no stills: they are the scene's.
@@ -4234,6 +4246,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         here.keyEquivalentModifierMask = .command
         here.target = self
         menu.addItem(here)
+        let silent = NSMenuItem(title: NewShot.silentTitle, action: #selector(newSilentShot(_:)), keyEquivalent: "\r")
+        silent.keyEquivalentModifierMask = [.shift, .command]
+        silent.target = self
+        menu.addItem(silent)
         let note = NSMenuItem(title: "Insert Shot Note", action: #selector(insertShotNote(_:)), keyEquivalent: "")
         note.target = self
         menu.addItem(note)
@@ -4316,6 +4332,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let selection = scriptPane.script.textView.selectedRange()
         let hasWords = !(doc.narrationBlock?.narration?.words.isEmpty ?? true)
         let made = ScriptHeads.newShot(over: selection, place: place, lane: timelineView.narration, hasWords: hasWords, in: file)
+        guard perform(shots: made.map(\.edit)), case .success(let shot) = made else { return }
+        select(shots: [shot.name])
+        scriptPane.name(shot: shot.name, returningTo: selection)
+    }
+
+    /// Score ▸ New Silent Shot, ⇧⌘Return: in the Script, a silent shot at the caret, between two shots or splitting
+    /// the one the caret is in, its head scrolled to and its name taking the keys; elsewhere a silent shot after the
+    /// chosen shot, or the one the playhead is in.
+    @objc func newSilentShot(_ sender: Any?) {
+        commitScript()
+        guard scriptShown else { return addShot() }
+        guard let file = doc.scene?.file, let place = scriptPlace else { return }
+        let selection = scriptPane.script.textView.selectedRange()
+        let made = ScriptHeads.newSilentShot(atCharacter: selection.location, place: place, lane: timelineView.narration, in: file)
         guard perform(shots: made.map(\.edit)), case .success(let shot) = made else { return }
         select(shots: [shot.name])
         scriptPane.name(shot: shot.name, returningTo: selection)

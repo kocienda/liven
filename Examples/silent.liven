@@ -1,0 +1,59 @@
+# A silent shot between two spoken stretches, shot to camera. The speaker stops after "hold it", and the `beat` shot
+# stands in that pause: cued on the end of the word before it, it covers the pause the take holds and adds only what
+# the pause lacks of its `length`, so the picture runs four seconds and the take is silent across the added time.
+# The shot after it is cued on the word after the pause.
+#
+#     liven transcribe Examples/silent.liven
+#     liven shots Examples/silent.liven
+#     liven still Examples/silent.liven --at 8 --cards --out /tmp/silent.png
+
+size = [1920, 1080]
+fps = 30
+
+[style]
+name = "neomod"
+
+[narration]
+script = "silent.txt"
+rate = 150
+
+[shots]
+shoot = "camera"
+about = "To camera, with one picture held in a pause."
+
+[shot.talk]
+kind = "camera"
+note = "The speaker sets up the moment"
+
+# The silent shot: four seconds in the pause after "hold it", on the end of "it".
+[shot.beat]
+kind = "graphic"
+note = "What changed, held in the pause"
+cue = "and hold it"
+on = "it"
+edge = "end"
+length = 4
+
+  [[shot.beat.shape]]
+  kind = "disc"
+  id = "ring"
+  color = "orange"
+  at = [960, 540]
+  size = [360, 360]
+  appear = { at = 0.2 }
+  exit = { at = "cut-0.4", dur = 0.3, by = [0, 0] }
+
+  [[shot.beat.shape]]
+  kind = "text"
+  id = "word"
+  color = "cream"
+  text = "What changed?"
+  at = [960, 840]
+  size = [900, 100]
+  appear = { at = 0.6 }
+  exit = { at = "cut-0.4", dur = 0.3, by = [0, 0] }
+
+[shot.again]
+kind = "camera"
+note = "Back on the speaker"
+cue = "Then pick up again"

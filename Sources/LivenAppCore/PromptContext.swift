@@ -482,7 +482,7 @@ public struct ShotList: Equatable, Sendable {
         }.joined(separator: "\n"))
         if let about { out.append("This video's own line, which comes before the house rules: \(about)") }
         if hasGaps {
-            out.append("The narration's times above are the take's. The video runs later than the take by the `length` of each shot that adds time, so a shot's span here is in the video's seconds.")
+            out.append("The narration's times above are the take's. The video runs later than the take by the time each shot that adds time adds, a plain `length` shot its whole `length` and a silent shot its `length` less the pause it covers, so a shot's span here is in the video's seconds.")
         }
         return out.joined(separator: "\n")
     }

@@ -116,8 +116,8 @@ public enum ShotsEditing {
         })
     }
 
-    /// Shot Length: the seconds a shot adds, to two places, for a shot that writes a `length`. Any other shot runs
-    /// from its words to the next shot's, which is not a number to type.
+    /// Shot Length: the seconds a shot adds, to two places, for a shot that writes a `length`, a silent shot's in
+    /// place beside its cue. Any other shot runs from its words to the next shot's, which is not a number to type.
     public static func setLength(_ seconds: Double, of shot: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard has(shot, in: file) else { return .failure(missing(shot)) }
         let at = address(shot)
@@ -278,23 +278,69 @@ public enum ShotsEditing {
 
     // MARK: adding, removing, splitting
 
-    /// Add Shot: a silent shot after `after`, or after the last, of the kind the shoot draws by default (`camera`, or
-    /// `graphic` where there is no camera), adding three seconds. In a file with no shots it is the first: it runs to
-    /// the words' end where the scene has words (`hasWords`) or writes `end`, and so says no `length`, and adds its
-    /// three seconds otherwise. Answers with the name to select.
-    public static func add(after: String?, hasWords: Bool, in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+    /// New Silent Shot: a `graphic` shot of `newLength` seconds after `after`, or after the last, which stands in
+    /// the pause after the last word `after` holds, cued on that word with `edge = "end"` beside its `length`, the
+    /// cue the fewest words the narration says once (`NarrationLane.quote`), so it covers the pause the take holds
+    /// and adds only what the pause lacks. Where no shot up to `after` holds a word, or the movie has no words
+    /// (`shots` or `lane` nil), it stands before the first word and writes `length` alone. Refused after a shot that
+    /// holds no words but follows one that does, and where a silent shot follows that word already, since two in
+    /// one pause would stand at one time.
+    ///
+    /// In a file with no shots it is the first, of the kind the shoot draws by default (`camera`, or `graphic` where
+    /// there is no camera): it runs to the words' end where the scene has words (`hasWords`) or writes `end`, and so
+    /// says no `length`, and adds its three seconds otherwise. Answers with the name to select.
+    public static func add(after: String?, shots movie: Shots?, lane: NarrationLane?, hasWords: Bool,
+                           in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
         let shots = names(in: file)
         if let after, !shots.contains(after) { return .failure(missing(after)) }
         let name = freshName(in: file)
-        let voiceOver = file.value(at: "shots.shoot") as? String == Shots.Shoot.voiceOver.rawValue
-        var pairs: [(String, Any)] = [("kind", (voiceOver ? Shots.Kind.graphic : .camera).rawValue)]
-        let runsToEnd = shots.isEmpty && (hasWords || file.value(at: "end") != nil)
-        if !runsToEnd { pairs.append(("length", newLength)) }
-        let before = after ?? shots.last
-        let edit = Edit("Add Shot", needs: before.map { [address($0)] } ?? []) { file in
-            try file.insertTable(address(name), pairs: pairs, after: before.map(address))
+        guard let before = after ?? shots.last else {
+            let voiceOver = file.value(at: "shots.shoot") as? String == Shots.Shoot.voiceOver.rawValue
+            var pairs: [(String, Any)] = [("kind", (voiceOver ? Shots.Kind.graphic : .camera).rawValue)]
+            if !(hasWords || file.value(at: "end") != nil) { pairs.append(("length", newLength)) }
+            let edit = Edit(NewShot.silentTitle) { file in try file.insertTable(address(name), pairs: pairs, after: nil) }
+            return .success((edit, name))
+        }
+        var word: Int?
+        if let movie, let lane, let i = movie.shots.firstIndex(where: { $0.name == before }) {
+            let k = movie.shots[...i].lastIndex { $0.words?.isEmpty == false }
+            if let k, let words = movie.shots[k].words {
+                if movie.shots.indices.contains(k + 1), movie.shots[k + 1].silent {
+                    return .failure(Placing.Refusal(message: "The silent shot `\(movie.shots[k + 1].name)` stands after `\(movie.shots[k].name)` already: set its length"))
+                }
+                if k != i {
+                    return .failure(Placing.Refusal(message: "`\(before)` holds no words: select the shot whose words the silent shot follows"))
+                }
+                guard lane.words.indices.contains(words.upperBound - 1) else { return .failure(Placing.Refusal(message: "There is no word there")) }
+                word = words.upperBound - 1
+            }
+        }
+        let pairs: [(String, Any)]
+        switch silentPairs(after: word, lane: lane) {
+        case .failure(let refusal): return .failure(refusal)
+        case .success(let made): pairs = made
+        }
+        let edit = Edit(NewShot.silentTitle, needs: [address(before)]) { file in
+            try file.insertTable(address(name), pairs: pairs, after: address(before))
         }
         return .success((edit, name))
+    }
+
+    /// A new silent shot's keys: `graphic` and `newLength` seconds, cued on the end of narration word `word` where
+    /// there is one, and `length` alone before the first word.
+    static func silentPairs(after word: Int?, lane: NarrationLane?) -> Result<[(String, Any)], Placing.Refusal> {
+        var pairs: [(String, Any)] = [("kind", Shots.Kind.graphic.rawValue)]
+        if let word, let lane {
+            guard let quote = lane.quote(of: word) else {
+                return .failure(Placing.Refusal(message: "“\(lane.words[word].text)” has no letters or digits for a silent shot to follow"))
+            }
+            pairs.append(("cue", quote.cue))
+            if let on = quote.on { pairs.append(("on", on)) }
+            if let nth = quote.nth { pairs.append(("nth", nth)) }
+            pairs.append(("edge", "end"))
+        }
+        pairs.append(("length", newLength))
+        return .success(pairs)
     }
 
     /// How many sprites the shots named hold: their shapes.

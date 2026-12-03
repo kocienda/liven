@@ -1,9 +1,11 @@
 // A movie's shots in the Script. Each shot has a head drawn above the line of its first word, at that word, and
 // never as a character of the file. A shot with no words of its own, one that adds its own time, stands just before
-// the head of the next shot that has words, or after the last line where none follows. The heads keep the
-// shots' order, so heads at one place stack as the shots run. The shots with words tile the script in sections:
-// each from its first word up to the next one's, the first from the top of the text and the last to its end, so
-// every line, a blank one or a comment included, stands under one head.
+// the head of the next shot that has words, or after the last line where none follows. A silent shot, which covers
+// the pause after a word, stands there too, but as a section of its own with no text under it, the cut between
+// the two shots it stands between; a drag of its head onto a word moves the pause to before that word. The heads
+// keep the shots' order, so heads at one place stack as the shots run. The shots with words tile the script in
+// sections: each from its first word up to the next one's, the first from the top of the text and the last to its
+// end, so every line, a blank one or a comment included, stands under one head.
 //
 // A scene is a run of shots, and the Script shows it twice: a bracket in the gutter beside the line numbers, the
 // whole height of its shots' sections with its name at its top, and a band over its first shot's head with its name
@@ -24,11 +26,14 @@ public enum ScriptHeads {
         public var row: ShotRows.Row
         /// Whether it stands where the next shot's words start, having none of its own.
         public var beforeNext: Bool
+        /// Whether it is a silent shot with no words of its own: it stands where the next shot's words start, as a
+        /// section of its own that holds no text.
+        public var silent: Bool = false
         /// The stretch of the script its words stand on, first to last, which the Script draws as one block with
         /// the head; nil for a shot the script says none of.
         public var stretch: NSRange? = nil
         /// Its section: the text from where its head stands up to the next shot's first word, or to the text's end;
-        /// nil for a shot the script says none of.
+        /// empty for a silent shot, and nil for any other shot the script says none of.
         public var section: NSRange? = nil
         /// The character its head stands above: its first word's, or the text's start for the heads standing at the
         /// first shot's first word, so the first section holds whatever is written before it.
@@ -45,14 +50,17 @@ public enum ScriptHeads {
                 return Head(location: location, row: row, beforeNext: false, stretch: stretch(of: row.name, place: place))
             }
             let next = own[(k + 1)...].lazy.compactMap { $0 }.first
+            if shots.shots[k].silent { return Head(location: next ?? textLength, row: row, beforeNext: false, silent: true) }
             return Head(location: next ?? textLength, row: row, beforeNext: true)
         }
-        let first = heads.lazy.filter { !$0.beforeNext }.map(\.location).min()
+        let spoken = { (head: Head) in !head.beforeNext && !head.silent }
+        let first = heads.lazy.filter(spoken).map(\.location).min()
         for i in heads.indices {
             let at = heads[i].location
             heads[i].standsAt = at == first ? 0 : at
-            guard !heads[i].beforeNext else { continue }
-            let end = heads.lazy.filter { !$0.beforeNext && $0.location > at }.map(\.location).min() ?? textLength
+            if heads[i].silent { heads[i].section = NSRange(location: heads[i].standsAt, length: 0) }
+            guard spoken(heads[i]) else { continue }
+            let end = heads.lazy.filter { spoken($0) && $0.location > at }.map(\.location).min() ?? textLength
             heads[i].section = NSRange(location: heads[i].standsAt, length: max(0, end - heads[i].standsAt))
         }
         return heads
@@ -131,7 +139,7 @@ public enum ScriptHeads {
         guard ShotsEditing.names(in: file).isEmpty else {
             return split(atCharacter: character, place: place, lane: lane, in: file).map(named)
         }
-        let added = ShotsEditing.add(after: nil, hasWords: hasWords, in: file)
+        let added = ShotsEditing.add(after: nil, shots: nil, lane: nil, hasWords: hasWords, in: file)
         guard case .success(let first) = added else { return added.map(named) }
         guard let lane, let word = narrationWord(atCharacter: character, place: place), word > 0 else { return .success(named(first)) }
         var staged = file
@@ -183,7 +191,7 @@ public enum ScriptHeads {
         var steps: [Edit] = []
         var spans: [(name: String, words: Range<Int>, kind: String, start: Double)]
         if ShotsEditing.names(in: file).isEmpty {
-            guard case .success(let first) = ShotsEditing.add(after: nil, hasWords: hasWords, in: file) else {
+            guard case .success(let first) = ShotsEditing.add(after: nil, shots: nil, lane: nil, hasWords: hasWords, in: file) else {
                 return .failure(Placing.Refusal(message: "The first shot could not be made"))
             }
             do { try first.edit.make(&staged) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
@@ -239,6 +247,47 @@ public enum ScriptHeads {
     /// New Shot's refusal of a selection whose both ends a shot starts on already.
     static let bothEndsCut = "A shot starts at each end of the selection already"
 
+    /// New Silent Shot in the Script, at the caret's word: between two shots, the caret on a shot's first word, it
+    /// stands after the shot before, in the pause after its last word; inside a shot it splits the shot on the
+    /// caret's word, the second half cued there and of the shot's kind, and stands between the halves, cued on the
+    /// end of the word before. One undo step. Refused in a movie with no shots or no words, and before the first word,
+    /// where no word stands before the pause. Answers with the silent shot's name, the one to name.
+    public static func newSilentShot(atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?,
+                                     in file: SceneFile) -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        guard let lane, let shots = place.shots, !ShotsEditing.names(in: file).isEmpty else {
+            return .failure(Placing.Refusal(message: "A silent shot stands between two shots: make the movie's shots first"))
+        }
+        guard let word = narrationWord(atCharacter: character, place: place), let holder = shot(holding: word, in: shots) else {
+            return .failure(Placing.Refusal(message: "Put the caret on a word of the script that a shot holds"))
+        }
+        guard word > 0 else {
+            return .failure(Placing.Refusal(message: "A silent shot stands after a word: put the caret after the first"))
+        }
+        if word == holder.words?.first {
+            // Between two shots: after the last shot before this one that holds words, whose last word the pause follows.
+            guard let i = shots.shots.firstIndex(where: { $0.name == holder.name }),
+                  let spoken = shots.shots[..<i].last(where: { $0.words?.isEmpty == false }) else {
+                return .failure(Placing.Refusal(message: "A silent shot stands after a word: put the caret after the first"))
+            }
+            return ShotsEditing.add(after: spoken.name, shots: shots, lane: lane, hasWords: true, in: file)
+        }
+        let halved = ShotsEditing.split(holder.name, atWord: word, lane: lane, start: holder.start, in: file)
+        guard case .success(let second) = halved else { return halved }
+        let pairs: [(String, Any)]
+        switch ShotsEditing.silentPairs(after: word - 1, lane: lane) {
+        case .failure(let refusal): return .failure(refusal)
+        case .success(let made): pairs = made
+        }
+        var staged = file
+        do { try second.edit.make(&staged) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+        let name = ShotsEditing.freshName(in: staged)
+        let at = ShotsEditing.address(holder.name)
+        return .success((Edit(NewShot.silentTitle, needs: [at]) { file in
+            try second.edit.make(&file)
+            try file.insertTable(ShotsEditing.address(name), pairs: pairs, after: at)
+        }, name))
+    }
+
     /// A shot's head dropped on a character of the script: `drop` on the word that character stands for.
     public static func cue(_ shot: String, atCharacter character: Int, place: ScriptPlace, lane: NarrationLane?,
                            in file: SceneFile) -> Result<Edit, Placing.Refusal> {
@@ -269,6 +318,9 @@ public enum ScriptHeads {
         guard lane.words.indices.contains(word) else {
             return .failure(Placing.Refusal(message: "Drop a shot's head on a word a shot holds"))
         }
+        if shots.shots.first(where: { $0.name == shot })?.silent == true {
+            return silentDrop(shot, onto: word, lane: lane, shots: shots, in: file)
+        }
         let landing: Landing
         switch self.landing(shot, onto: word, shots: shots, in: file) {
         case .failure(let refusal): return .failure(refusal)
@@ -296,20 +348,81 @@ public enum ScriptHeads {
         let trims = [(holder.name, at - holder.start), (shot, holder.end - at)]
         let moved = ShotsEditing.address(shot), after = ShotsEditing.address(holder.name)
         return .success(Edit("Move Shot", needs: [moved, after]) { file in
-            var opened = Set(ShotsEditing.scenes(in: file).compactMap(\.from))
-            for scene in ShotsEditing.scenes(in: file) where scene.from == shot {
-                let address = ShotsEditing.sceneAddress(scene.name)
-                if order.indices.contains(i + 1), !opened.contains(order[i + 1]) {
-                    opened.insert(order[i + 1])
-                    try file.set(order[i + 1], at: address + "from")
-                } else {
-                    try file.removeTable(at: address)
-                }
-            }
+            try leaveScenes(of: shot, order: order, index: i, in: &file)
             try file.moveTable(at: moved, after: after)
             try cue.make(&file)
             try trimBoards(trims, in: &file)
         })
+    }
+
+    /// A silent shot's head dropped on narration word `word`: the pause it covers moves to before that word, its cue
+    /// rewritten to the end of the word before, `edge = "end"` and its `length` kept. Where `word` starts a shot, the
+    /// silent shot stands after the shot holding the word before; inside a shot, that shot is split on `word`, as New
+    /// Silent Shot splits it, and the silent shot stands between the halves. Its table moves to follow the shot whose
+    /// word the pause follows, carrying its kind, name, note and sprites, and a scene that opened on it is left as a
+    /// moved shot leaves one. One undo step. Refused on the first word, where no word stands before the pause, on the
+    /// pause it covers already, and on a pause another silent shot covers.
+    static func silentDrop(_ shot: String, onto word: Int, lane: NarrationLane, shots movie: Shots,
+                           in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = TimelineShots.held(shot, in: file) { return .failure(refusal) }
+        let shots = movie.shots
+        guard let i = shots.firstIndex(where: { $0.name == shot }) else {
+            return .failure(Placing.Refusal(message: "The file has no shot `\(shot)`"))
+        }
+        guard word > 0 else {
+            return .failure(Placing.Refusal(message: "A silent shot stands after a word: drop it after the first"))
+        }
+        guard let holder = self.shot(holding: word, in: movie), let spoken = self.shot(holding: word - 1, in: movie) else {
+            return .failure(Placing.Refusal(message: "Drop a shot's head on a word a shot holds"))
+        }
+        if shots[i].pauseAfter == word - 1 {
+            return .failure(Placing.Refusal(message: "`\(shot)` stands before that word already"))
+        }
+        let splits = holder.words?.first != word
+        if !splits, let k = shots.firstIndex(where: { $0.name == spoken.name }),
+           let next = shots[(k + 1)...].first(where: { $0.name != shot }), next.silent {
+            return .failure(Placing.Refusal(message: "The silent shot `\(next.name)` stands after `\(spoken.name)` already: set its length"))
+        }
+        guard let quote = lane.quote(of: word - 1) else {
+            return .failure(Placing.Refusal(message: "“\(lane.words[word - 1].text)” has no letters or digits for a shot to quote"))
+        }
+        var halve: Edit?
+        if splits {
+            switch ShotsEditing.split(holder.name, atWord: word, lane: lane, start: holder.start, in: file) {
+            case .failure(let refusal): return .failure(refusal)
+            case .success(let made): halve = made.edit
+            }
+        }
+        let order = shots.map(\.name)
+        // It stays at its place in the file where the shot it follows is the same.
+        let stays = !splits && shots[..<i].last(where: { $0.words?.isEmpty == false })?.name == spoken.name
+        let cue = TimelineShots.cueEdit(shot, quote: quote, in: file)
+        let moved = ShotsEditing.address(shot), after = ShotsEditing.address(spoken.name)
+        return .success(Edit("Move Shot", needs: [moved, after]) { file in
+            try halve?.make(&file)
+            if !stays {
+                try leaveScenes(of: shot, order: order, index: i, in: &file)
+                try file.moveTable(at: moved, after: after)
+            }
+            try cue.make(&file)
+            try file.set("end", at: moved + "edge")
+        })
+    }
+
+    /// A scene that opened on `shot`, at `index` of the shots' `order`, as the shot leaves its place: it stays at its
+    /// place and opens on the shot that followed, or where that shot opens a scene already, or there is none, the
+    /// scene's table goes, as on a remove.
+    private static func leaveScenes(of shot: String, order: [String], index i: Int, in file: inout SceneFile) throws {
+        var opened = Set(ShotsEditing.scenes(in: file).compactMap(\.from))
+        for scene in ShotsEditing.scenes(in: file) where scene.from == shot {
+            let address = ShotsEditing.sceneAddress(scene.name)
+            if order.indices.contains(i + 1), !opened.contains(order[i + 1]) {
+                opened.insert(order[i + 1])
+                try file.set(order[i + 1], at: address + "from")
+            } else {
+                try file.removeTable(at: address)
+            }
+        }
     }
 
     /// Where a shot's head dropped on a word lands: the shot's place among the movie's shots, the shot holding the
@@ -344,9 +457,10 @@ public enum ScriptHeads {
     /// The narration words that change hands where `shot`'s head is dropped on word `word`, each stretch with whether
     /// the shot gains it or loses it: a cut moved earlier gains the words up to the shot's old first, one moved later
     /// loses those before the word, and a shot moved past a neighbor loses all its own words and gains the holder's
-    /// from the word on. Empty where the drop is refused.
+    /// from the word on. Empty where the drop is refused, and for a silent shot, which holds no words wherever it stands.
     public static func change(dropping shot: String, onto word: Int, shots: Shots,
                               in file: SceneFile) -> [(words: Range<Int>, gained: Bool)] {
+        if shots.shots.first(where: { $0.name == shot })?.silent == true { return [] }
         guard case .success(let landing) = landing(shot, onto: word, shots: shots, in: file),
               let theirs = landing.holder.words else { return [] }
         let own = shots.shots[landing.index].words

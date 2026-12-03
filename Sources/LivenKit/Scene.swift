@@ -2729,12 +2729,28 @@ public final class Scene: Drawing {
         if let narration = env.narration, narration.estimated {
             out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued markers move when a take is transcribed (the movie draws as it is)")
         }
-        // A shot that adds its own time beside a heard take may count a pause the take already holds.
+        // A plain `length` shot after a pause in a heard take counts that pause twice: the speaker holds it on camera
+        // and the shot adds its time after it. A silent shot covers the pause instead, and is not noted.
         if let narration = env.narration, !narration.estimated, let shots = env.shots {
-            let adding = shots.shots.filter { $0.given != nil }
+            let adding = shots.shots.filter { !$0.silent && $0.given != nil && ($0.pause ?? 0) >= Shots.notedPause }
             if !adding.isEmpty {
-                out.append("note: shots that add their own `length` to a heard take, which may count a pause twice if the take already holds it; write such a shot with a `cue` and `edge = \"end\"` on the last word before the pause (the movie draws as it is):")
-                out += adding.map { "  shot.\($0.name) adds \(s($0.given!)) s" }
+                out.append("note: shots that add their own `length` after a pause the take already holds, so the pause is counted twice; make each a silent shot, with a `cue` on the word before the pause and `edge = \"end\"` beside its `length`, and it covers the pause and adds only what the pause lacks (the movie draws as it is):")
+                out += adding.map { shot in
+                    let after = shot.pauseAfter.flatMap { k in narration.words.indices.contains(k) ? narration.words[k] : nil }
+                    let word = after.map { ", following \"\($0.text)\" at \(s($0.end)) s" } ?? ""
+                    return "  shot.\(shot.name) adds \(s(shot.given!)) s after a \(s(shot.pause!)) s pause in the take\(word)"
+                }
+            }
+        }
+        // A silent shot whose next shot is cued later than the word after its pause holds the words between.
+        if let narration = env.narration, let shots = env.shots {
+            let speaking = shots.shots.filter { $0.silent && $0.broken == nil && $0.words != nil }
+            if !speaking.isEmpty {
+                out.append("note: silent shots that hold spoken words, since the shot after each is cued later than the word after its pause; cue that shot on the word after the pause to keep the silent shot silent (the movie draws as it is):")
+                out += speaking.map { shot in
+                    let w = shot.words!, said = narration.words[w.lowerBound..<min(w.upperBound, w.lowerBound + 4)].map(\.text).joined(separator: " ")
+                    return "  shot.\(shot.name) holds \(w.count == 1 ? "1 word" : "\(w.count) words") from \(s(shots.videoTime(take: narration.words[w.lowerBound].start))) s (\"\(said)\(w.count > 4 ? "…" : "")\")"
+                }
             }
         }
         // Words the script was rewritten into after the take, timed between heard words until the take is recorded again.

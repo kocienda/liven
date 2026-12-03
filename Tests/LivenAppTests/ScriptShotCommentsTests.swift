@@ -47,12 +47,12 @@ final class ScriptShotCommentsTests: XCTestCase {
         ScriptShotComments.pending(in: script, shots: Set(ShotsEditing.names(in: try SceneFile(contentsOf: scene))))
     }
 
-    private func make(_ pending: [ScriptShotComments.Pending], name: String = ScriptShotComments.makeTitle)
+    private func make(_ pending: [ScriptShotComments.Pending], name: String = ScriptShotComments.makeTitle, in text: String? = nil)
         throws -> Result<ScriptShotComments.Made, Placing.Refusal> {
         let sceneText = try String(contentsOf: scene, encoding: .utf8)
         let words = Transcribing.present(at: FolderExport.wordsFile(for: scene))
         let lane = NarrationLane.read(scene: scene, file: try SceneFile(text: sceneText), map: TakeMap(read(sceneText)))
-        return ScriptShotComments.make(pending, name: name, scene: scene, sceneText: sceneText, scriptFile: scriptFile, script: script,
+        return ScriptShotComments.make(pending, name: name, scene: scene, sceneText: sceneText, scriptFile: scriptFile, script: text ?? script,
                                        words: words, lane: lane, rate: 150, read: read)
     }
 
@@ -64,6 +64,83 @@ final class ScriptShotCommentsTests: XCTestCase {
         XCTAssertNil(ScriptShotComments.read("shot of the city at night: wide"))
         XCTAssertNil(ScriptShotComments.read("cast: maya"))
         XCTAssertNil(ScriptShotComments.read("shots wrap"))
+    }
+
+    func testALengthAfterTheNameAsksForASilentShot() {
+        let read = ScriptShotComments.read(" shot graphic delphi-card +3s: The oracle at Delphi ")
+        XCTAssertEqual(read?.kind, "graphic")
+        XCTAssertEqual(read?.name, "delphi-card")
+        XCTAssertEqual(read?.length, "+3s")
+        XCTAssertEqual(read?.note, "The oracle at Delphi")
+        XCTAssertEqual(ScriptShotComments.read("shot card +2.5")?.length, "+2.5")
+        XCTAssertNil(ScriptShotComments.read("shot card")?.length)
+        let pending = { (length: String) in ScriptShotComments.Pending(name: "x", kind: nil, note: "", line: 1, range: NSRange(), length: length) }
+        XCTAssertEqual(pending("+3s").seconds, 3)
+        XCTAssertEqual(pending("+2.5").seconds, 2.5)
+        XCTAssertNil(pending("+0s").seconds)
+        XCTAssertNil(pending("+xs").seconds)
+        XCTAssertNil(pending("3s").seconds)
+    }
+
+    /// The script with a silent shot's comment before "Back to camera", `back`'s first words.
+    private var silentScript: String {
+        script.replacingOccurrences(of: "your face. Back to camera", with: "your face.\n\n<!-- shot graphic beat +4s: a pause -->\nBack to camera")
+    }
+
+    func testMakeShotMakesASilentShotInThePauseBeforeItsComment() throws {
+        let text = silentScript
+        try text.write(to: scriptFile, atomically: true, encoding: .utf8)
+        let pending = ScriptShotComments.pending(in: text, shots: Set(ShotsEditing.names(in: try SceneFile(contentsOf: scene))))
+        let beat = try XCTUnwrap(pending.first { $0.name == "beat" })
+        guard case .success(let made) = try make([beat], in: text) else { return XCTFail("Make Shot was refused") }
+        XCTAssertEqual(made.made, ["beat"])
+        let after = try XCTUnwrap(made.change.script.after)
+        XCTAssertFalse(after.contains("beat"))
+        XCTAssertEqual(Narration.spoken(script: after).words, Narration.spoken(script: text).words)
+        try made.change.apply()
+        let file = try SceneFile(contentsOf: scene)
+        XCTAssertEqual(file.keys(at: "shot"), ["open", "hello", "numbers", "quiet", "beat", "back", "close"])
+        XCTAssertEqual(file.value(at: ShotsEditing.address("beat") + "edge") as? String, "end")
+        XCTAssertEqual(file.value(at: ShotsEditing.address("beat") + "note") as? String, "a pause")
+        let shots = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
+        let shot = try XCTUnwrap(shots.shots.first { $0.name == "beat" })
+        XCTAssertTrue(shot.silent)
+        XCTAssertEqual(shot.kind, .graphic)
+        XCTAssertEqual(shot.given, 4)
+        XCTAssertNil(shot.words)
+        let back = try XCTUnwrap(shots.shots.first { $0.name == "back" }?.words?.lowerBound)
+        XCTAssertEqual(shot.pauseAfter, back - 1)
+    }
+
+    func testASilentShotsCommentAfterTheLastWordFollowsTheLastShotThatSpeaks() throws {
+        let text = script + "<!-- shot after +2s -->\n"
+        try text.write(to: scriptFile, atomically: true, encoding: .utf8)
+        let pending = ScriptShotComments.pending(in: text, shots: Set(ShotsEditing.names(in: try SceneFile(contentsOf: scene))))
+        guard case .success(let made) = try make(pending.filter { $0.name == "after" }, in: text) else { return XCTFail("refused") }
+        try made.change.apply()
+        let file = try SceneFile(contentsOf: scene)
+        XCTAssertEqual(file.keys(at: "shot"), ["open", "hello", "numbers", "quiet", "back", "after", "close"])
+        let shots = try XCTUnwrap(read(try String(contentsOf: scene, encoding: .utf8)))
+        let shot = try XCTUnwrap(shots.shots.first { $0.name == "after" })
+        XCTAssertTrue(shot.silent)
+        XCTAssertEqual(shot.pauseAfter, shots.shots.first { $0.name == "back" }?.words.map { $0.upperBound - 1 })
+    }
+
+    func testASilentShotsBadLengthIsAProblemAndIsRefused() throws {
+        let text = "Words.\n<!-- shot card +x: y -->\n"
+        let problems = ScriptShotComments.problems(in: text, file: try SceneFile(contentsOf: scene))
+        XCTAssertEqual(problems.map { (text as NSString).substring(with: $0.range) }, ["<!-- shot card +x: y -->"])
+        XCTAssertEqual(problems.first?.text, "`+x` is no length: a silent shot's is written after its name as `+3s`, seconds above 0")
+        let pending = ScriptShotComments.pending(in: text, shots: [])
+        guard case .failure(let refusal) = try make(pending, in: text) else { return XCTFail("a bad length was made") }
+        XCTAssertTrue(refusal.message.contains("is no length"), refusal.message)
+    }
+
+    func testTheShotsPromptListsASilentShotWithItsLength() throws {
+        let pending = ScriptShotComments.pending(in: silentScript, shots: [])
+        let list = ScriptShotComments.fixedList(pending)
+        XCTAssertTrue(list.contains("One with a length is a silent shot"))
+        XCTAssertTrue(list.contains("- `beat` (graphic, silent, `length = 4`): a pause"), list)
     }
 
     func testACommentNamingAShotTheMovieHasIsReadByNothing() throws {

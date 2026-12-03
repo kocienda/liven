@@ -64,7 +64,7 @@ final class ShotsPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let again = NSButton(title: ShotsForScript.title, target: nil, action: nil)
     private let footRule = NSBox()
     private let shotOnly = NSButton(checkboxWithTitle: "Play Shot Only", target: nil, action: nil)
-    private let add = ShotsPanel.button("plus", "Add Shot")
+    private let add = ShotsPanel.button("plus", NewShot.silentTitle)
     private let remove = ShotsPanel.button("minus", "Remove Shot")
     private let split = ShotsPanel.button("scissors", "Split at Playhead")
     private let up = ShotsPanel.button("arrow.up", "Move Shot Up")
@@ -214,6 +214,13 @@ final class ShotsPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     /// The table's row of the shot at `index` among the shots.
     private func line(ofShot index: Int) -> Int? { lines.firstIndex(of: .shot(index)) }
+
+    /// The shot named takes the keys in its row's name field, scrolled to, as a shot just made does.
+    func beginNaming(_ shot: String) {
+        guard let i = rows.firstIndex(where: { $0.name == shot }), let line = line(ofShot: i) else { return }
+        table.scrollRowToVisible(line)
+        (table.view(atColumn: 0, row: line, makeIfNecessary: true) as? ShotRowView)?.beginNaming()
+    }
 
     /// The shot a table row draws, by its place among the shots; nil for a scene's head.
     private func shot(atLine line: Int) -> Int? {
@@ -394,6 +401,12 @@ private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
     private let side = ShotKindFields()
     private let stage = StageTag()
 
+    /// The name field takes the keys, its text selected.
+    func beginNaming() {
+        window?.makeFirstResponder(name)
+        name.currentEditor()?.selectAll(nil)
+    }
+
     /// The note's font, and the height of one of its lines.
     static let noteFont = Pane.label
     static let noteLine = ceil(noteFont.ascender - noteFont.descender + noteFont.leading)
@@ -520,7 +533,7 @@ private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
         name.textColor = row.broken == nil ? .labelColor : .systemOrange
         name.toolTip = row.broken
         length.stringValue = ShotRows.lengthText(row.length)
-        length.toolTip = row.given == nil ? "This shot runs from its words to the next shot's." : "The seconds this shot adds to the video."
+        length.toolTip = row.lengthHelp
         note.stringValue = row.note
         note.toolTip = row.note.isEmpty ? nil : row.note
         side.show(row)

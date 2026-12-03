@@ -636,6 +636,7 @@ enum MainMenu {
         m.addItem(item("Clear Poster Frame", #selector(DocumentWindowController.clearPosterFrame(_:))))
         m.addItem(.separator())
         m.addItem(item(NewShot.title, #selector(DocumentWindowController.newShot(_:)), "\r"))
+        m.addItem(item(NewShot.silentTitle, #selector(DocumentWindowController.newSilentShot(_:)), "\r", [.shift, .command]))
         m.addItem(item("Set Board Frame at Playhead", #selector(DocumentWindowController.setBoardFrameAtPlayhead(_:))))
         m.addItem(item("Insert Shot Note", #selector(DocumentWindowController.insertShotNote(_:))))
         m.addItem(item(ScriptShotComments.makeAllTitle, #selector(DocumentWindowController.makeAllShotsFromComments(_:))))

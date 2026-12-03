@@ -260,31 +260,96 @@ final class ShotsEditingTests: XCTestCase {
         XCTAssertTrue(ShotsEditing.freshName(in: try file).hasPrefix("shot"))
     }
 
-    func testAShotIsAddedAfterAShotAndAfterTheLast() throws {
-        let (edit, name) = try ShotsEditing.add(after: "hello", hasWords: true, in: try file).get()
+    /// New Silent Shot after `after`, from the shots and the lane as they stand.
+    private func silent(after: String?) throws -> Result<(edit: Edit, name: String), Placing.Refusal> {
+        ShotsEditing.add(after: after, shots: try shots(), lane: try lane(), hasWords: true, in: try file)
+    }
+
+    func testASilentShotIsAddedInThePauseAfterAShotsLastWord() throws {
+        let before = try shots()
+        let lane = try lane()
+        let hello = try XCTUnwrap(before.shots.first { $0.name == "hello" })
+        let last = try XCTUnwrap(hello.words).upperBound - 1
+        let (edit, name) = try silent(after: "hello").get()
         XCTAssertEqual(name, "shot1")
         let (changed, after, step) = try made(edit)
-        XCTAssertEqual(step.name, "Add Shot")
+        XCTAssertEqual(step.name, "New Silent Shot")
         XCTAssertEqual(changed.keys(at: "shot"), ["open", "hello", "shot1", "numbers", "quiet", "back", "close"])
-        XCTAssertEqual(shot("shot1", in: changed)["kind"] as? String, "camera")
-        XCTAssertEqual(shot("shot1", in: changed)["length"] as? Int, 3)
-        XCTAssertEqual(after.shots[2].given, 3)
-        XCTAssertFalse(after.shots[2].holds)
-        XCTAssertEqual(after.gaps.count, 3)
-        // With no shot chosen it follows the last, under the next free name.
-        let (second, last) = try ShotsEditing.add(after: nil, hasWords: true, in: try file).get()
-        XCTAssertEqual(last, "shot2")
-        let (more, then, _) = try made(second)
-        XCTAssertEqual(more.keys(at: "shot")?.last, "shot2")
-        XCTAssertEqual(then.shots.count, 8)
-        XCTAssertEqual(message(ShotsEditing.add(after: "nowhere", hasWords: true, in: try file)), "The file has no shot `nowhere`")
+        // A graphic of three seconds, cued on the end of hello's last word by the fewest words said once.
+        let written = shot("shot1", in: changed)
+        XCTAssertEqual(written["kind"] as? String, "graphic")
+        XCTAssertEqual(written["cue"] as? String, lane.quote(of: last)?.cue)
+        XCTAssertEqual(written["edge"] as? String, "end")
+        XCTAssertEqual(written["length"] as? Int, 3)
+        // The engine reads it silent, starting as the word ends, and the next shot keeps its words.
+        let made = after.shots[2]
+        XCTAssertTrue(made.silent)
+        XCTAssertEqual(made.pauseAfter, last)
+        XCTAssertEqual(made.added + (made.pause ?? 0), 3, accuracy: 1e-9)
+        XCTAssertEqual(after.shots[3].name, "numbers")
+        XCTAssertEqual(after.shots[3].words, before.shots[2].words)
+        XCTAssertEqual(after.shots[1].words, hello.words)
+        XCTAssertEqual(message(ShotsEditing.add(after: "nowhere", shots: before, lane: lane, hasWords: true, in: try file)),
+                       "The file has no shot `nowhere`")
+    }
+
+    func testASecondSilentShotInOnePauseIsRefused() throws {
+        try made(try silent(after: "hello").get().edit)
+        XCTAssertEqual(message(try silent(after: "hello")), "The silent shot `shot1` stands after `hello` already: set its length")
+        XCTAssertEqual(message(try silent(after: "shot1")), "The silent shot `shot1` stands after `hello` already: set its length")
+    }
+
+    func testASilentShotAfterTheLastWordAddsItsWholeLength() throws {
+        // After the end card, which holds no words but follows the last that do: refused, and with no shot chosen
+        // it would follow that card too.
+        XCTAssertEqual(message(try silent(after: "close")), "`close` holds no words: select the shot whose words the silent shot follows")
+        XCTAssertEqual(message(try silent(after: nil)), "`close` holds no words: select the shot whose words the silent shot follows")
+        let (edit, name) = try silent(after: "back").get()
+        let (changed, after, _) = try made(edit)
+        XCTAssertEqual(changed.keys(at: "shot"), ["open", "hello", "numbers", "quiet", "back", name, "close"])
+        let made = try XCTUnwrap(after.shots.first { $0.name == name })
+        XCTAssertTrue(made.silent)
+        XCTAssertEqual(made.pause, 0)
+        XCTAssertEqual(made.added, 3, accuracy: 1e-9)
+        XCTAssertEqual(made.length, 3, accuracy: 1e-6)
+        // Once it stands there, the end card answers that the pause has its silent shot.
+        XCTAssertEqual(message(try silent(after: "close")), "The silent shot `\(name)` stands after `back` already: set its length")
+    }
+
+    func testASilentShotBeforeTheFirstWordWritesItsLengthAlone() throws {
+        let (edit, name) = try silent(after: "open").get()
+        let (changed, after, _) = try made(edit)
+        XCTAssertEqual(changed.keys(at: "shot"), ["open", name, "hello", "numbers", "quiet", "back", "close"])
+        let written = shot(name, in: changed)
+        XCTAssertEqual(written["kind"] as? String, "graphic")
+        XCTAssertEqual(written["length"] as? Int, 3)
+        XCTAssertNil(written["cue"])
+        XCTAssertNil(written["edge"])
+        XCTAssertEqual(after.shots[1].given, 3)
+        XCTAssertFalse(after.shots[1].silent)
+        XCTAssertEqual(after.shots[1].start, 2.5, accuracy: 1e-6)
+        XCTAssertEqual(after.shots[2].start, 5.5, accuracy: 1e-6)
+    }
+
+    func testASilentShotsLengthIsSetInPlaceBesideItsCue() throws {
+        let (edit, name) = try silent(after: "hello").get()
+        let (added, _, _) = try made(edit)
+        let cue = shot(name, in: added)["cue"] as? String
+        let (changed, after, step) = try made(try ShotsEditing.setLength(4.5, of: name, in: try file).get())
+        XCTAssertEqual(step.name, "Shot Length")
+        XCTAssertEqual(shot(name, in: changed)["length"] as? Double, 4.5)
+        XCTAssertEqual(shot(name, in: changed)["cue"] as? String, cue)
+        XCTAssertEqual(shot(name, in: changed)["edge"] as? String, "end")
+        let made = try XCTUnwrap(after.shots.first { $0.name == name })
+        XCTAssertTrue(made.silent)
+        XCTAssertEqual(made.added + (made.pause ?? 0), 4.5, accuracy: 1e-9)
     }
 
     func testTheFirstShotOfAFileWithNoneRunsToTheWordsEndOrAddsItsOwnTime() throws {
         // Words and no shots: the shot runs to the words' end and says no length.
         try write("size = [1080, 1920]\nfps = 30\n\n[narration]\nscript = \"shots.txt\"\nrate = 150\n")
         XCTAssertNil(try loadDrawing(scene: scene).shots)
-        let (edit, name) = try ShotsEditing.add(after: nil, hasWords: true, in: try file).get()
+        let (edit, name) = try ShotsEditing.add(after: nil, shots: nil, lane: nil, hasWords: true, in: try file).get()
         let (changed, after, _) = try made(edit)
         XCTAssertEqual(name, "shot1")
         XCTAssertEqual(shot("shot1", in: changed)["kind"] as? String, "camera")
@@ -296,7 +361,7 @@ final class ShotsEditingTests: XCTestCase {
         // No words, no shots and no `end`: three seconds of its own, and a scene where there is no camera.
         try FileManager.default.removeItem(at: FolderExport.wordsFile(for: scene))
         try write("size = [1080, 1920]\nfps = 30\n\n[shots]\nshoot = \"voice-over\"\n")
-        let (silent, _) = try ShotsEditing.add(after: nil, hasWords: false, in: try file).get()
+        let (silent, _) = try ShotsEditing.add(after: nil, shots: nil, lane: nil, hasWords: false, in: try file).get()
         let (bare, alone, _) = try made(silent)
         XCTAssertEqual(shot("shot1", in: bare)["kind"] as? String, "graphic")
         XCTAssertEqual(shot("shot1", in: bare)["length"] as? Int, 3)
@@ -304,7 +369,7 @@ final class ShotsEditingTests: XCTestCase {
 
         // An `end` and no words: the shot runs to it.
         try write("size = [1080, 1920]\nfps = 30\nend = 5\n")
-        let (ended, _) = try ShotsEditing.add(after: nil, hasWords: false, in: try file).get()
+        let (ended, _) = try ShotsEditing.add(after: nil, shots: nil, lane: nil, hasWords: false, in: try file).get()
         let (toEnd, whole, _) = try made(ended)
         XCTAssertNil(shot("shot1", in: toEnd)["length"])
         XCTAssertEqual(whole.shots.map(\.end), [5])

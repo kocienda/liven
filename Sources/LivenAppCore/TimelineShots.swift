@@ -84,7 +84,8 @@ public enum TimelineShots {
 
     /// Cue Shot on Word: the shot's marker dropped on word `word` of the lane. Its `cue` quotes the fewest words that
     /// say the word once, with `on` or `nth` where the quote needs one and neither where it does not; its `edge` is
-    /// kept; and a `length` it had is taken out, since a shot starts on its words or adds its own time, not both.
+    /// kept; and a `length` it had is taken out, since a shot that starts on its words adds no time of its own, but
+    /// for a silent shot, cued on a word's end, whose `length` is kept.
     public static func cue(_ shot: String, onto word: Int, lane: NarrationLane, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         let at = address(shot)
         guard file.value(at: at) is [String: Any] else { return .failure(Placing.Refusal(message: "The file has no shot `\(shot)`")) }
@@ -97,7 +98,7 @@ public enum TimelineShots {
     }
 
     /// What a shot's quote writes: its `cue`, with `on` and `nth` where the quote has them and neither where it does
-    /// not, its `edge` kept and a `length` taken out.
+    /// not, its `edge` kept and a `length` taken out, but a silent shot's, whose `edge` is `"end"`.
     public static func cueEdit(_ shot: String, quote: (cue: String, on: String?, nth: Int?), in file: SceneFile) -> Edit {
         let at = address(shot)
         return Edit("Cue Shot on Word", needs: [at]) { file in
@@ -109,7 +110,8 @@ public enum TimelineShots {
                     try file.remove(at: at + key)
                 }
             }
-            if file.value(at: at + "length") != nil { try file.remove(at: at + "length") }
+            let silent = file.value(at: at + "edge") as? String == "end"
+            if !silent, file.value(at: at + "length") != nil { try file.remove(at: at + "length") }
         }
     }
 }

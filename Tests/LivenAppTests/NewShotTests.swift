@@ -52,6 +52,18 @@ final class NewShotTests: XCTestCase {
         XCTAssertFalse(NewShot.enabled(inScript: true, reads: true, hasFile: true, isCastMember: true, hasShots: true))
     }
 
+    func testNewSilentShotIsOfferedInTheScriptOnlyWithShots() {
+        XCTAssertEqual(NewShot.silentTitle, "New Silent Shot")
+        XCTAssertFalse(NewShot.silentEnabled(inScript: true, reads: true, hasFile: true, isCastMember: false, hasShots: false))
+        XCTAssertTrue(NewShot.silentEnabled(inScript: true, reads: true, hasFile: true, isCastMember: false, hasShots: true))
+        // Elsewhere it makes a movie's first shot too, as Add Shot did.
+        XCTAssertTrue(NewShot.silentEnabled(inScript: false, reads: true, hasFile: true, isCastMember: false, hasShots: false))
+        XCTAssertTrue(NewShot.silentEnabled(inScript: false, reads: true, hasFile: true, isCastMember: false, hasShots: true))
+        XCTAssertFalse(NewShot.silentEnabled(inScript: false, reads: false, hasFile: true, isCastMember: false, hasShots: true))
+        XCTAssertFalse(NewShot.silentEnabled(inScript: false, reads: true, hasFile: false, isCastMember: false, hasShots: true))
+        XCTAssertFalse(NewShot.silentEnabled(inScript: true, reads: true, hasFile: true, isCastMember: true, hasShots: true))
+    }
+
     func testTheToolbarItemIsPutOnceIntoASavedArrangementAfterInsertsItems() {
         let insert = ["liven.shape", "liven.text", "liven.castMember"]
         let saved = ["liven.sidebar", "liven.play", "NSToolbarFlexibleSpaceItem", "liven.shape", "liven.text", "NSToolbarFlexibleSpaceItem", "liven.inspector"]

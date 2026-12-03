@@ -191,19 +191,26 @@ public enum ScriptEditing {
         }
 
         // The shots that start on a word, each carried; one that starts inside the change is emptied where the next
-        // one now starts at or before it, or where no word is left after it.
-        var starts: [(name: String, cue: [String: Any]?, to: (script: Int, inside: Bool))] = []
-        // A shot that adds its own time starts on no word of its own.
-        for shot in shots?.shots ?? [] where shot.given == nil {
+        // one now starts at or before it, or where no word is left after it. A silent shot holds no words, so it is
+        // carried with its word and never emptied.
+        var starts: [(name: String, cue: [String: Any]?, silent: Bool, to: (script: Int, inside: Bool))] = []
+        // A plain `length` shot starts on no word of its own; a silent shot starts as its word ends.
+        for shot in shots?.shots ?? [] where shot.given == nil || shot.silent {
             let cue = shot.cued ? cueTable(TimelineShots.address(shot.name)) : nil
             let word = cue.flatMap { try? oldSpoken.landing(ofBeat: shot.name, cue: $0) } ?? (shot.cued ? nil : shot.words?.first)
-            guard let word, let to = carried(word) else { continue }
-            starts.append((shot.name, cue, to))
+            guard let word, var to = carried(word) else { continue }
+            // A silent shot whose word the edit changed follows the last new word before the next word kept, which
+            // still stands before its pause, never the change's first new word, which may be past it.
+            if shot.silent, to.inside, let s = oldPlace.scriptWord(ofNarrationWord: word) {
+                let kept = words[(s + 1)...].first { !$0.inside }?.script ?? newCount
+                to = (max(0, kept - 1), true)
+            }
+            starts.append((shot.name, cue, shot.silent, to))
         }
         var removed: [String] = []
         for (k, start) in starts.enumerated() {
             let next = starts.indices.contains(k + 1) ? starts[k + 1].to.script : newCount
-            if start.to.inside, start.to.script >= next || start.to.script >= newCount {
+            if start.to.inside, !start.silent, start.to.script >= next || start.to.script >= newCount {
                 removed.append(start.name)
             } else if let cue = start.cue, let word = narrationWord(start.to.script) {
                 try requote(start.name, cue, onto: word) { TimelineShots.cueEdit($0, quote: $1, in: file) }
