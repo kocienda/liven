@@ -55,6 +55,15 @@ public struct PromptContext: Equatable, Sendable {
     public var boards: [Reference] = []
     /// The files an Import holds, which a choice the assistant proposes may name as its landing (`Proposal`).
     public var imported: [URL] = []
+    /// The members on audition while the Audition is up, each with its file and its part, in the roster's order;
+    /// empty with any other editor up. With members here the request is an audition's (`PromptRequest.roster`), and
+    /// `frame` is the Audition's picture, its first `auditionPictured` rows, in the place of the Stage's frame.
+    public var auditioned: [Auditioned] = []
+
+    /// How many members the Audition's picture holds; the rest go by name, as the boards past six do.
+    public static let auditionPictured = 6
+    /// The longer side of the Audition's picture, larger than a frame's since it holds up to six rows of takes.
+    public static let auditionLongest = 1568
 
     /// A picture of a reference, a PNG, and the name the prompt calls it by.
     public struct Reference: Equatable, Sendable {
@@ -136,12 +145,16 @@ public struct PromptContext: Equatable, Sendable {
         // A cast member's prompt is about a member at rest: it names the playhead only where the cast member has a time to be at,
         // and never calls what the canvas shows a scene.
         let castMember = cast.imitated
-        if let time, !castMember || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
-        if let state, !castMember {
+        // While the Audition is up the Stage is not, so its playhead, state and selection are not told.
+        let auditioning = !auditioned.isEmpty
+        if let time, !castMember || time != 0, state == nil, !auditioning { lines.append("The playhead is at \(Self.seconds(time)) s.") }
+        if let state, !castMember, !auditioning {
             lines.append("The Stage shows the state `\(state)`, chosen in the States section: each thing as `[state.\(state)]` sets it over the movie as written. "
                 + "A change to where a thing is or how it is painted that the request means for what the Stage shows goes in `[state.\(state)]`; one meant for the movie as written goes on the thing.")
         }
-        if selection.isEmpty {
+        if auditioning {
+            lines.append(Self.auditionLine(auditioned))
+        } else if selection.isEmpty {
             lines.append("Nothing is selected on the Stage.")
         } else {
             let names = selection.map { "`\($0)`" }.joined(separator: ", ")
@@ -157,6 +170,10 @@ public struct PromptContext: Equatable, Sendable {
         }
         if let scriptSelected { lines.append(scriptSelected) }
         switch picture {
+        case .attached where auditioning:
+            lines.append("The image is the Audition: " + Self.auditionPicture(auditioned))
+        case .file(let url) where auditioning:
+            lines.append("A picture of the Audition is `\(url.path)`; read it to see the members: " + Self.auditionPicture(auditioned))
         case .attached:
             lines.append(castMember ? "The image is the cast member as its Stage shows it now, standing alone."
                               : state.map { "The image is the Stage showing the state `\($0)`, drawn as the movie stands now." }
@@ -214,6 +231,23 @@ public struct PromptContext: Equatable, Sendable {
             longest = max(longest, run)
         }
         return String(repeating: "`", count: max(3, longest + 1))
+    }
+
+    /// The line that names the members on audition, each with its file and its part, and what "this" means.
+    static func auditionLine(_ members: [Auditioned]) -> String {
+        "The Audition is up in place of the Stage, and the request is about the cast members on audition: "
+            + members.map(\.line).joined(separator: "; ") + ". "
+            + "\"This\", \"these\" or \"it\" in the request means \(members.count == 1 ? "that member" : "them")."
+    }
+
+    /// What the Audition's picture shows, its first `auditionPictured` members by name, and the rest named as not in it.
+    static func auditionPicture(_ members: [Auditioned]) -> String {
+        let names = { (some: ArraySlice<Auditioned>) in some.map { "`\($0.name)`" }.joined(separator: ", ") }
+        let shown = members.prefix(auditionPictured), rest = members.dropFirst(auditionPictured)
+        var line = "a row a member, \(names(shown)), Before at the left, the member as it came on or was last kept, and Now at the right, "
+            + "its file as it stands, a row with no change one picture across."
+        if !rest.isEmpty { line += " The picture holds the first \(auditionPictured); \(names(rest)) \(rest.count == 1 ? "is" : "are") not in it, and \(rest.count == 1 ? "goes" : "go") by name." }
+        return line
     }
 
     /// The line that says how the reference's pictures reach the model, each by its name; nil where none reaches it.

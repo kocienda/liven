@@ -254,6 +254,6 @@ final class ShotRowsTests: XCTestCase {
         XCTAssertEqual(SidebarTab.cast.shown(castMember: true), .cast)
         XCTAssertEqual(WindowPart.shots.title, "Shots")
         XCTAssertEqual(WindowPart.shots.key, "")
-        XCTAssertEqual(WindowPart.allCases.map(\.key), ["1", "0", "5", "2", "3", "", "4", "", ""])
+        XCTAssertEqual(WindowPart.allCases.map(\.key), ["1", "0", "5", "6", "2", "3", "", "4", "", ""])
     }
 }

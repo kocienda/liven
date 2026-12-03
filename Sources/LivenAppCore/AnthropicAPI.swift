@@ -215,6 +215,12 @@ public enum AnthropicAPI {
         ],
     ]
 
+    /// An audition's tools: the movie's own member tools, `write_member` and `draw_cast_member`, which reach the
+    /// roster's files by name wherever they are, and `list_fonts`. None changes the movie file.
+    public static var auditionTools: [[String: Any]] {
+        tools.filter { ["write_member", "draw_cast_member", "list_fonts"].contains($0["name"] as? String ?? "") }
+    }
+
     /// A cast member's tools: the two that change the cast member file, the one that draws it standing alone on a ground at a size
     /// or a form, and `list_fonts`. None reads a scene's time, beats, narration or cast.
     public static let castMemberTools: [[String: Any]] = [
@@ -373,6 +379,51 @@ public enum AnthropicAPI {
             \(ClaudeCode.castMemberGuiding("give draw_cast_member `guides: true`"))
 
             When the member is drawn as asked, finish with one or two sentences saying what you drew or changed.
+            """])
+        blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
+        return blocks
+    }
+
+    /// What the model is told while the Audition is up: the cast member branch's words widened to the members on
+    /// audition, each named with its file and its part, in the movie's manner, with the movie file left alone. Its tools
+    /// are `auditionTools`.
+    public static func auditionSystem(reference: String?, roster: [Auditioned], manner: Manner? = nil, withheld: [String] = []) -> [[String: Any]] {
+        var blocks: [[String: Any]] = []
+        if let reference {
+            var text = "The part of the reference for Liven's files that a cast member is drawn from:\n\n" + Reference.castMember(reference)
+            if let manner { text += "\n\n\(manner.name), the drawing manner these members are drawn in:\n\n" + Reference.manner(manner.text) }
+            blocks.append(["type": "text", "text": text])
+        }
+        blocks.append(["type": "text", "text": "The kinds of shape:\n\n" + ShapeKinds.listing + "\n\n" + ClaudeCode.members(manner)])
+        let members = roster.map { "- \($0.line)" }.joined(separator: "\n")
+        blocks.append(["type": "text", "text": """
+            You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML. The user has the Audition up for the movie: members of its cast on audition, each drawn standing alone as it was when it came on beside how it is now, which the app redraws each time a member's file is saved. Your job is to refine these members and nothing else. The members on audition:
+
+            \(members)
+
+            Each message from the user gives the movie's file and its text, then what they want. Change the members to do it, only with write_member, which writes a member's whole file: name a member on audition by its name and it is written to its file above, wherever that is. Keep each a cast member the engine reads, and change no other file.
+
+            \(ClaudeCode.auditionStillness)
+
+            \(ClaudeCode.olderMemberWords)
+
+            \(ClaudeCode.castMemberNaming)
+
+            \(ClaudeCode.castMemberDrawing(manner, members: true))
+
+            \(ClaudeCode.stillLettering)
+
+            To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one.
+
+            \(ClaudeCode.stillScripting)
+            \(ClaudeCode.withholding(withheld).map { "\n\($0)\n" } ?? "")
+            After each write the app reads the member with the engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line; a member that does not read is not saved, so mend it and try again.
+
+            \(ClaudeCode.drawingLoop(day: "call draw_cast_member with its `name` and `ground` `day`", night: manner?.twoGrounds == true ? "call it again with `ground` `night`" : nil, form: "call draw_cast_member with `form` `small` or `mark`, which draws that form at its own height", manner: manner, members: true))
+
+            \(ClaudeCode.castMemberGuiding("give draw_cast_member `guides: true`"))
+
+            When the members are drawn as asked, finish with one or two sentences saying what you drew or changed, member by member.
             """])
         blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
         return blocks
@@ -617,6 +668,9 @@ public struct SceneTools {
     let library: Library?
     /// Whether the file is a cast member, which takes the cast member's tools (`AnthropicAPI.castMemberTools`) and no other.
     public let castMember: Bool
+    /// The members on audition, whose names `write_member` and `draw_cast_member` resolve to their files wherever they
+    /// are; empty for any other request.
+    public var roster: [Auditioned] = []
     /// The looks a member is drawn and checked on alone, by day and by night: the manner's (`Manner.day`, `night`),
     /// the one look for both where the manner has one (`twoGrounds`).
     public var day = Manner.fallback?.day ?? "tug", night = Manner.fallback?.night ?? "tug"
@@ -630,7 +684,7 @@ public struct SceneTools {
     }
 
     /// The tools the model is offered for this file.
-    public var offered: [[String: Any]] { castMember ? AnthropicAPI.castMemberTools : AnthropicAPI.tools }
+    public var offered: [[String: Any]] { castMember ? AnthropicAPI.castMemberTools : roster.isEmpty ? AnthropicAPI.tools : AnthropicAPI.auditionTools }
 
     /// One call carried out: the answer for the model, whether it is an error, and for `draw_frame` the frame it
     /// drew as a PNG. A change that reads is saved.
@@ -825,6 +879,9 @@ public struct SceneTools {
         case .failure(let refused): return (refused.message, true, nil)
         }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            if let auditioned = auditioned(at: url), let text = auditioned.text {
+                return drawCastMember(input, url: url, text: text, called: "The cast member `\(auditioned.name)`")
+            }
             return ("Not drawn: there is no cast member `\(url.deletingPathExtension().lastPathComponent)` beside the movie; write it with write_member first.", true, nil)
         }
         return drawCastMember(input, url: url, text: text, called: "The cast member `\(url.deletingPathExtension().lastPathComponent)`")
@@ -835,6 +892,8 @@ public struct SceneTools {
     func memberFile(_ name: Any?, tool: String) -> Result<URL, CastMemberSaving.Refusal> {
         guard let scene = file.url else { return .failure(CastMemberSaving.Refusal(message: "The movie has not been saved to a file, so there is no `props/` beside it.")) }
         guard let typed = name as? String else { return .failure(CastMemberSaving.Refusal(message: "\(tool) takes `name`, the cast member's name.")) }
+        // A member on audition is its file, wherever it is: the movie's own, the library's or a built-in's copy.
+        if let member = roster.first(where: { $0.name == typed }) { return .success(member.file) }
         do {
             let name = try CastMemberSaving.name(typed)
             return .success(Library.propsFolder(of: scene).appendingPathComponent(name).appendingPathExtension("toml"))
@@ -868,7 +927,27 @@ public struct SceneTools {
         } catch {
             return ("Not saved: \(error)", true, nil)
         }
-        return ("Saved `props/\(url.lastPathComponent)` beside the movie. The checker reads it as:\n" + summary.joined(separator: "\n"), false, nil)
+        return ("\(saved(url)) The checker reads it as:\n" + summary.joined(separator: "\n"), false, nil)
+    }
+
+    /// The member on audition edited in `url`; nil for any other file.
+    func auditioned(at url: URL) -> Auditioned? {
+        roster.first { $0.file.standardizedFileURL == url.standardizedFileURL }
+    }
+
+    /// Where `write_member` says it saved `url`: beside the movie, or for a member on audition elsewhere, its path and
+    /// what a change there reaches.
+    func saved(_ url: URL) -> String {
+        if let member = auditioned(at: url), member.part == .shared {
+            return "Saved `\(url.path)`, the \(Cast.externalPart)'s `\(member.name)` in the library: the change reaches every movie that uses it."
+        }
+        if let member = auditioned(at: url), member.part == .builtIn {
+            return "Saved `props/\(url.lastPathComponent)` beside the movie, the copy that stands in for the built-in `\(member.name)`."
+        }
+        guard let scene = file.url, url.deletingLastPathComponent().standardizedFileURL == Library.propsFolder(of: scene).standardizedFileURL else {
+            return "Saved `\(url.path)`."
+        }
+        return "Saved `props/\(url.lastPathComponent)` beside the movie."
     }
 
     /// A cast member at `url` with `text`, standing alone on the ground `input` names, at its height or form.
@@ -1182,6 +1261,7 @@ public final class AnthropicAPIConnection: Connection {
         let file: SceneFile
         do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The \(request.castMember ? "cast member" : "movie") does not read, so the AI cannot change it: \(error)") }
         var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library, castMember: request.castMember)
+        if request.auditioning { tools.roster = request.roster }
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         // The manner the scene's style draws in, or for a cast member the manner of the scene it was opened from: its own
         // or the fallback's, read this turn, with the looks a member is drawn on alone.
@@ -1190,6 +1270,7 @@ public final class AnthropicAPIConnection: Connection {
         let ai = scene ?? settings.apiDefaults
         let system = request.castMember
             ? AnthropicAPI.castMemberSystem(reference: text, manner: resolved?.manner, withheld: settings.offering().withheld)
+            : request.auditioning ? AnthropicAPI.auditionSystem(reference: text, roster: request.roster, manner: resolved?.manner, withheld: settings.offering().withheld)
             : AnthropicAPI.system(reference: text, manner: resolved?.manner, own: resolved?.own ?? false, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
                                   behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
                                   withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies)

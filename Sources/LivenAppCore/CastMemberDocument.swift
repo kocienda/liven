@@ -65,11 +65,26 @@ public enum CastMemberDocument {
     /// the scene no longer reads, with nothing round it. `look` chooses the ground and the form, and writes nothing.
     public static func draw(_ file: SceneFile, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the cast member has no file to be drawn from")) }
-        let size = size(of: look.form, in: file)
+        return draw(file, at: url, in: setting, look: look, bake: bake)
+    }
+
+    /// A cast member's text, bytes that need not be on disk, drawn as the file at `url` would draw holding them: read
+    /// through the upgrade step as a file is. A text that does not read is refused with what `liven check` says.
+    public static func draw(text: String, at url: URL, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+        do {
+            var file = try SceneFile(text: text)
+            let report = try Upgrade.apply(&file)
+            return draw(file, at: url, in: setting, look: look, bake: bake).map { $0.upgraded(report, asRead: text) }
+        } catch { return .failure(LoadFailure("\(error)")) }
+    }
+
+    static func draw(_ file: SceneFile, at url: URL, in setting: Setting, look: Look, bake: BakeExtent) -> Result<LoadedScene, LoadFailure> {
+        let size = look.size ?? size(of: look.form, in: file)
         func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
-            let style = style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
+            let style = look.style ?? style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
             return LoadedScene(file: file, drawing: try loadDrawing(castMember: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
-                                                                    behaviors: setting.behaviors, bingo: setting.bingo, size: size, bake: bake))
+                                                                    behaviors: setting.behaviors, bingo: setting.bingo, size: size, pose: look.pose,
+                                                                    play: look.play, bake: bake))
         }
         do {
             if let scene = setting.scene {
@@ -100,10 +115,23 @@ public enum CastMemberDocument {
         public var night: Bool?
         /// The form drawn: `full`, the cast member at its own height, or the name of one of its `[form.<name>]` tables.
         public var form: String
+        /// The use's size it is drawn at, choosing its form as a use that size would; nil for the size `form` gives.
+        public var size: Double?
+        /// The pose it stands in; nil for rest.
+        public var pose: String?
+        /// The gesture it plays once from the start; nil for none.
+        public var play: String?
+        /// The look it is drawn on, by name, in the place of the one `night` and the setting choose; nil for that one.
+        public var style: String?
 
-        public init(night: Bool? = nil, form: String = CastMemberDocument.full) {
+        public init(night: Bool? = nil, form: String = CastMemberDocument.full, size: Double? = nil, pose: String? = nil, play: String? = nil,
+                    style: String? = nil) {
             self.night = night
             self.form = form
+            self.size = size
+            self.pose = pose
+            self.play = play
+            self.style = style
         }
 
         /// Whether the canvas may be edited: only the full form is, since a smaller form's shapes are its own.

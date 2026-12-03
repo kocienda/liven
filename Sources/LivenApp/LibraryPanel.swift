@@ -23,6 +23,10 @@
 // file that differs; a picture is also renamed, which carries every path in the scene that names it as one undo
 // step, and moved to the Trash, said first where the scene still uses it. Styles are not cast: the
 // Style pop-up is where they are used.
+//
+// A click selects a member and a Command- or Shift-click adds one to the selection or takes it out. Audition, on a
+// cast member's menu, puts it on the window's Audition, or every cast member selected with it; on a category's head
+// it puts the whole category on.
 
 import AppKit
 import LivenAppCore
@@ -52,6 +56,15 @@ final class LibraryPanel: NSView {
             case .builtIn: return Cast.builtInPart
             }
         }
+
+        /// The part as the roster and a prompt name it.
+        var entry: CastList.Entry.Part {
+            switch self {
+            case .scene: return .scene
+            case .shared: return .shared
+            case .builtIn: return .builtIn
+            }
+        }
     }
 
     /// A message for the window's bar, of its kind: what a copy did or left behind, that there was nothing to do,
@@ -70,6 +83,11 @@ final class LibraryPanel: NSView {
     var onEdit: (URL, Bool) -> Void = { _, _ in }
     /// A picture's rename, to be made as one undo step of the window's document.
     var onRename: (PictureRename) -> Void = { _ in }
+    /// Cast members put on the Audition, each with its part: Audition on a member's menu, on several selected, or on a
+    /// category's head.
+    var onAudition: ([(CastMember, CastList.Entry.Part)]) -> Void = { _ in }
+    /// The members selected, by file, in the order they were chosen.
+    private var selected: [CastEntry] = []
 
 
     private let scroll = NSScrollView()
@@ -597,6 +615,10 @@ final class LibraryPanel: NSView {
             menu.addItem(i)
         }
         add("Insert in Movie", #selector(insertInScene(_:)), enabled: scene != nil)
+        if member.kind == .castMember {
+            let several = auditioned(with: item)
+            add(AuditionWords.comeOn(count: several.count), #selector(audition(_:)), enabled: scene != nil)
+        }
         // A built-in is Liven's own: there is no file to edit, rename, note or trash.
         guard item.part != .builtIn else { return menu }
         switch member.kind {
@@ -616,6 +638,60 @@ final class LibraryPanel: NSView {
             add("Move to Trash…", #selector(moveToTrash(_:)))
         }
         return menu
+    }
+
+    /// The cast members a member's Audition brings on: every one selected where it is among them, else itself alone.
+    private func auditioned(with item: CastEntry) -> [CastEntry] {
+        let path = item.member.file.standardizedFileURL.path
+        let castMembers = selected.filter { $0.member.kind == .castMember }
+        return castMembers.contains { $0.member.file.standardizedFileURL.path == path } ? castMembers : [item]
+    }
+
+    @objc private func audition(_ sender: NSMenuItem) {
+        guard let item = member(of: sender) else { return }
+        onAudition(auditioned(with: item).map { ($0.member, $0.part.entry) })
+    }
+
+    /// A category's head's menu: its cast members put on the Audition whole.
+    private func headMenu(for section: Section) -> NSMenu? {
+        guard let title = section.title, scene != nil else { return nil }
+        let members = section.members.map(\.member).filter { $0.kind == .castMember }
+        guard !members.isEmpty else { return nil }
+        let menu = NSMenu()
+        let item = NSMenuItem(title: AuditionWords.comeOn(category: title.capitalized), action: #selector(auditionCategory(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = members.map { CastEntry(member: $0, part: section.part) }
+        menu.addItem(item)
+        return menu
+    }
+
+    @objc private func auditionCategory(_ sender: NSMenuItem) {
+        guard let entries = sender.representedObject as? [CastEntry] else { return }
+        onAudition(entries.map { ($0.member, $0.part.entry) })
+    }
+
+    /// A click on a member: it alone selected, or with `extending` added to the selection or taken out of it.
+    private func select(_ entry: CastEntry, extending: Bool) {
+        let path = entry.member.file.standardizedFileURL.path
+        let index = selected.firstIndex { $0.member.file.standardizedFileURL.path == path }
+        if extending {
+            if let index { selected.remove(at: index) } else { selected.append(entry) }
+        } else {
+            selected = [entry]
+        }
+        showSelected()
+    }
+
+    private func isSelected(_ entry: CastEntry?) -> Bool {
+        guard let path = entry?.member.file.standardizedFileURL.path else { return false }
+        return selected.contains { $0.member.file.standardizedFileURL.path == path }
+    }
+
+    private func showSelected() {
+        for item in collection.visibleItems() {
+            guard let view = item.view as? LibraryItemView else { continue }
+            view.selected = isSelected(view.entry)
+        }
     }
 
     private func member(of sender: NSMenuItem) -> CastEntry? { sender.representedObject as? CastEntry }
@@ -782,6 +858,8 @@ extension LibraryPanel: NSCollectionViewDataSource, NSCollectionViewDelegateFlow
         view.show(section.members[indexPath.item], part: section.part, note: showsNotes)
         view.onMenu = { [weak self] entry in self?.menu(for: entry) }
         view.onOpen = { [weak self] entry in self?.open(entry) }
+        view.onSelect = { [weak self] entry, extending in self?.select(entry, extending: extending) }
+        view.selected = isSelected(view.entry)
         picture(for: view)
         return cell
     }
@@ -794,6 +872,7 @@ extension LibraryPanel: NSCollectionViewDataSource, NSCollectionViewDelegateFlow
         head.show(part: section.opensPart ? part.title : nil, new: section.opensPart && part != .builtIn,
                   script: section.opensPart && part == .scene, group: section.title)
         head.onNew = { [weak self] in self?.newCastMember(in: part) }
+        head.onMenu = { [weak self] in self?.headMenu(for: section) }
         return view
     }
 
@@ -852,6 +931,8 @@ final class CastCell: NSCollectionViewItem {
 final class CastHeadView: NSView, NSCollectionViewElement {
     /// New Cast Member… pressed.
     var onNew: (() -> Void)?
+    /// The head's menu, for a category's head: Audition All.
+    var onMenu: (() -> NSMenu?)?
 
     private let title = NSTextField(labelWithString: "")
     private let group = NSTextField(labelWithString: "")
@@ -917,6 +998,8 @@ final class CastHeadView: NSView, NSCollectionViewElement {
     }
 
     @objc private func pressedNew(_ sender: Any?) { onNew?() }
+
+    override func menu(for event: NSEvent) -> NSMenu? { onMenu?() }
 }
 
 /// One member of the grid: its picture in a well, its name under it, and its note under that where it has one and
@@ -930,6 +1013,12 @@ final class LibraryItemView: NSView, NSDraggingSource {
     var onMenu: ((CastEntry) -> NSMenu?)?
     /// A double-click.
     var onOpen: ((CastEntry) -> Void)?
+    /// A click, and whether it extends the selection (Command or Shift held).
+    var onSelect: ((CastEntry, Bool) -> Void)?
+    /// Whether the member is selected, which its well's outline shows.
+    var selected = false {
+        didSet { well.selected = selected }
+    }
     /// The press a drag may start from.
     private var pressed: NSEvent?
     var image: NSImage? {
@@ -993,6 +1082,7 @@ final class LibraryItemView: NSView, NSDraggingSource {
             if let entry { onOpen?(entry) }
         } else {
             pressed = event
+            if let entry { onSelect?(entry, !event.modifierFlags.intersection([.command, .shift]).isEmpty) }
         }
     }
 
@@ -1012,6 +1102,10 @@ final class LibraryItemView: NSView, NSDraggingSource {
 /// The rounded well a picture sits in, in the appearance's own colors.
 final class PictureWell: NSView {
     let picture = NSImageView()
+    /// Drawn with the accent's outline while its member is selected.
+    var selected = false {
+        didSet { needsDisplay = true }
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1034,8 +1128,8 @@ final class PictureWell: NSView {
     override func updateLayer() {
         layer?.cornerRadius = 5
         layer?.masksToBounds = true
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor.separatorColor.cgColor
+        layer?.borderWidth = selected ? 2 : 1
+        layer?.borderColor = (selected ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
         layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
     }
 }

@@ -1,29 +1,20 @@
-// The Editor Header: the strip above the middle of a scene's window, shared by its editors, the Stage, the Script and,
-// for a movie with shots, the Storyboard. At its left, Stage | Script | Storyboard, the editor that is up and the switch
-// between them, the third segment there only while the scene is a movie with shots. The states themselves are
+// The Editor Header: the strip above the middle of a scene's window, shared by its editors, the Stage, the Script,
+// for a movie with shots the Storyboard, and the Audition. At its left, Stage | Script | Storyboard | Audition, the
+// editor that is up and the switch between them, the Storyboard's segment there only while the scene is a movie with
+// shots (`WindowEditor.offered`). The states themselves are
 // chosen and made in the Property Inspector's States section; while one is shown on the Stage the header wears the go
 // markers' tint, and a band at its right says that what is changed is kept in the state, so that is seen with the
 // section closed or scrolled away. A click on the band opens the section. While the Script is up, the header's right
 // holds the Script's face and size, which are the app's and the same in every window; under the Stage it holds the
 // Stage's zoom, as Final Cut Pro's viewer does, the percentage shown with Fit and the levels under it; under the
-// Storyboard it holds none of these. A cast member's window has no header.
+// Storyboard and the Audition it holds none of these. A cast member's window has no header.
 
 import AppKit
 import LivenAppCore
 
 final class EditorHeader: NSView {
     /// One of the editors the header switches between.
-    enum Editor: Int, CaseIterable {
-        case stage, script, storyboard
-
-        var title: String {
-            switch self {
-            case .stage: return "Stage"
-            case .script: return "Script"
-            case .storyboard: return "Storyboard"
-            }
-        }
-    }
+    typealias Editor = WindowEditor
 
     /// An editor chosen in the switch.
     var onEditor: (Editor) -> Void = { _ in }
@@ -39,7 +30,7 @@ final class EditorHeader: NSView {
     /// The room either side of a segment's word in the switch.
     private static let sideBearing: CGFloat = 16
 
-    private let editors = NSSegmentedControl(labels: [Editor.stage.title, Editor.script.title], trackingMode: .selectOne,
+    private let editors = NSSegmentedControl(labels: [Editor.stage.title, Editor.script.title, Editor.audition.title], trackingMode: .selectOne,
                                              target: nil, action: nil)
     private let band = Band(labelWithString: "")
     private let face = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -53,7 +44,7 @@ final class EditorHeader: NSView {
     /// The editor that is up, which the switch shows.
     var editor: Editor = .stage {
         didSet {
-            editors.selectedSegment = editor.rawValue
+            editors.selectedSegment = offered.firstIndex(of: editor) ?? -1
             for control in [face, size] { control.isHidden = editor != .script }
             band.isHidden = editor != .stage
             zoomMenu.isHidden = editor != .stage
@@ -62,13 +53,13 @@ final class EditorHeader: NSView {
         }
     }
 
-    /// Whether the switch offers the Storyboard (`StateChoice.storyboarded`): its third segment, there or gone.
-    var storyboarded = false {
+    /// The editors the switch offers, in its order (`WindowEditor.offered`): the Storyboard's segment there or gone.
+    var offered: [Editor] = [.stage, .script, .audition] {
         didSet {
-            guard storyboarded != oldValue else { return }
-            editors.segmentCount = storyboarded ? 3 : 2
+            guard offered != oldValue else { return }
+            editors.segmentCount = offered.count
             layoutSegments()
-            editors.selectedSegment = editor.rawValue
+            editors.selectedSegment = offered.firstIndex(of: editor) ?? -1
         }
     }
 
@@ -111,9 +102,9 @@ final class EditorHeader: NSView {
         editors.font = Pane.label
         editors.target = self
         editors.action = #selector(switched)
-        editors.selectedSegment = editor.rawValue
+        editors.selectedSegment = 0
         editors.refusesFirstResponder = true
-        editors.toolTip = "Show the Stage, the Script or the Storyboard"
+        editors.toolTip = "Show the Stage, the Script, the Storyboard or the Audition"
         layoutSegments()
         editors.setContentHuggingPriority(.required, for: .horizontal)
         band.font = Pane.caption
@@ -184,12 +175,12 @@ final class EditorHeader: NSView {
 
     /// As wide as its words and no wider: the band beside it takes the room. Each segment is its word with room either
     /// side of it, all the same width, the widest word's, so the switch does not change its segments' widths when the
-    /// third comes or goes.
+    /// Storyboard's comes or goes.
     private func layoutSegments() {
         let words = Editor.allCases.map { ($0.title as NSString).size(withAttributes: [.font: Pane.label]).width }
         let segment = ((words.max() ?? 0) + 2 * Self.sideBearing).rounded(.up)
         for i in 0..<editors.segmentCount {
-            editors.setLabel(Editor.allCases[i].title, forSegment: i)
+            editors.setLabel(offered[i].title, forSegment: i)
             editors.setWidth(segment, forSegment: i)
         }
         editors.invalidateIntrinsicContentSize()
@@ -211,9 +202,10 @@ final class EditorHeader: NSView {
     }
 
     @objc private func switched() {
-        guard let chosen = Editor(rawValue: editors.selectedSegment) else { return }
+        guard offered.indices.contains(editors.selectedSegment) else { return }
+        let chosen = offered[editors.selectedSegment]
         // The switch shows the editor that is up, so it goes back until the window says the other one is.
-        editors.selectedSegment = editor.rawValue
+        editors.selectedSegment = offered.firstIndex(of: editor) ?? -1
         onEditor(chosen)
     }
 

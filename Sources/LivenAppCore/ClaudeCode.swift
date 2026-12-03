@@ -82,12 +82,20 @@ public enum ClaudeCode {
     /// `room` is the scene's folder, added as a working folder, since the run itself works in `workFolder`.
     /// `take` is the library folder, where one is chosen, and the scene: `take` is allowed with both filled in, so the
     /// run can copy a member of Shared beside this scene and can reach the library no other way.
+    /// `editable` is the members on audition: each one's file is allowed for the turn's edits by its path, wherever it
+    /// is, the library's among them, while the rest of the library is not; and the scene, `room`'s movie, is refused
+    /// for the turn as a left or a referred file is, given in `former` or `referred` by the caller.
     public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
                                  ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
                                  checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = [], referred: [URL] = [],
-                                 take: (library: URL, scene: URL)? = nil, questions: Bool = false) -> [String] {
+                                 take: (library: URL, scene: URL)? = nil, questions: Bool = false, editable: [URL] = []) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
+        for file in editable {
+            for path in [file.standardizedFileURL.path, file.resolvingSymlinksInPath().path] where !allowed.contains("Edit(/\(path))") {
+                allowed.append("Edit(/\(path))")
+            }
+        }
         // The question tool is offered and never allowed outright, so each use of it asks over the control channel,
         // where its choices are read.
         if questions { tools.append(Proposal.questionTool) }
@@ -175,6 +183,17 @@ public enum ClaudeCode {
         if shell { rules += shellEditors.flatMap { ["Bash(\($0))", "Bash(\($0) *)"] } }
         guard !rules.isEmpty else { return [] }
         return ["--disallowedTools", rules.joined(separator: ",")]
+    }
+
+    /// The files a request's turn refuses to edit: those the scene refers to, and while the Audition is up the movie
+    /// file itself.
+    public static func refused(_ request: PromptRequest) -> [URL] {
+        (request.context.referred?.files ?? []) + (request.auditioning ? [request.scene] : [])
+    }
+
+    /// The files a request's turn may edit wherever they are: the members on audition; none for any other request.
+    public static func editable(_ request: PromptRequest) -> [URL] {
+        request.auditioning ? request.roster.map(\.file) : []
     }
 
     /// The allow rule for `take`: the checker's verb with the library folder and the scene filled in, whatever member
@@ -350,6 +369,58 @@ public enum ClaudeCode {
         return lines.joined(separator: "\n\n")
     }
 
+    /// What Claude Code is told while the Audition is up: the movie's conversation, working on the members on audition
+    /// under the cast member branch's own words widened to these members. Each member is named with its file and the
+    /// part of the cast it is in; the movie file `scene` is left alone and refused for the turn (`arguments`' `editable`).
+    /// The rest is the cast member branch's: naming, drawing in the manner, lettering, the loop of write, draw alone,
+    /// look and fix for each member changed, and the reference a cast member is drawn from at the end.
+    public static func auditionPrompt(scene: URL, roster: [Auditioned], reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil,
+                                      withheld: [String] = [], library: URL? = nil, text: String? = nil, manner: Manner? = nil) -> String {
+        let lookup = styles.map { " --styles \($0.path)" } ?? ""
+        let fonts = library.map { " --fonts \($0.appendingPathComponent("fonts").path)" } ?? ""
+        let (day, night) = grounds(manner)
+        let members = roster.map { "- \($0.line)" }.joined(separator: "\n")
+        var lines = [
+            "You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML.",
+            "The user has the Audition up for the movie `\(scene.path)`: members of its cast on audition, each drawn standing alone as it was when it came on beside how it is now, which the app redraws each time a member's file changes. Your job is to refine these members and nothing else. Change their files to do what the user asks, each kept a cast member the engine reads, and change no other file. The members on audition:\n\n\(members)",
+            auditionStillness,
+            olderMemberWords,
+            castMemberNaming,
+            castMemberDrawing(manner, members: true),
+            stillLettering,
+            stillScripting,
+        ]
+        if checker != nil { lines.append(editing("these members")) }
+        if let withheld = withholding(withheld) { lines.append(withheld) }
+        if text != nil {
+            lines.append("You already hold everything a cast member can say: the part of the reference a cast member is drawn from is given at the end of these instructions, and after it \(manner.map { "\($0.name)'s rules, " } ?? "")the kinds of shape and three of the built-in members whole. Draw from them at once. Never read the reference from a file, and never run a command to learn what is given here.")
+        } else if let reference {
+            lines.append("The reference for Liven's files is `\(reference.path)`. Read its parts on cast members and on the shapes before you change a member.")
+        }
+        if let checker {
+            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes.")
+            lines.append("Before you finish, run `\(checker.path) check <member's file> --style \(day) --size <px>\(lookup)\(fonts)` for each member you changed, `--size` its own `height`, and fix whatever it reports.")
+        }
+        if let checker, let pictures {
+            let still = "\(checker.path) still <member's file>"
+            let two = twoGrounds(manner)
+            lines.append(drawingLoop(day: "`\(still) --style \(day) --size <px> --out \(pictures.path)/<name>\(two ? "-day" : "").png\(lookup)\(fonts)`",
+                                     night: two ? "`\(still) --style \(night) --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`" : nil,
+                                     form: "with `--size` that form's own `height`, which is under the height its `under` names, so the use takes that form",
+                                     manner: manner, members: true))
+            lines.append("Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside a member or the movie.")
+            lines.append(castMemberGuiding("add `--guides` to the still"))
+        }
+        lines.append("Finish with one or two sentences saying what you drew or changed, member by member.")
+        if let text {
+            lines.append("# The reference for a cast member\n\n" + Reference.castMember(text))
+            if let manner { lines.append("# \(manner.name), the drawing manner\n\n" + Reference.manner(manner.text)) }
+            lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
+            lines.append(ClaudeCode.members(manner))
+        }
+        return lines.joined(separator: "\n\n")
+    }
+
     /// What a cast member's assistant does with a starter New Cast Member… wrote: draws over it, and says in the comments that
     /// described the starter what the member is, so no member is left calling itself a tag on a cord.
     public static let overStarter = "The cast member may be a starter, a tag on a cord written to be drawn over, and then you draw the member over it and rewrite the comments that describe the starter, the opening one and those beside its shapes, to say what the member is. Keep every other comment"
@@ -357,16 +428,24 @@ public enum ClaudeCode {
     /// That a cast member's assistant draws and never animates, and how it answers a request to.
     public static let stillness = "Draw the member and nothing else. A cast member is drawn at rest; it is given motion only in a movie that uses it. Write nothing in the cast member that moves it: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for the member to move, say that a movie is where a member moves, and draw it as it stands at rest."
 
+    /// `stillness` widened to the members on audition, with the movie file left alone.
+    public static let auditionStillness = "Draw these members and nothing else, and leave the movie file alone: an audition changes the members' files and never the movie. A cast member is drawn at rest; it is given motion only in a movie that uses it. Write nothing in these members that moves them: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for a member to move, say that a movie is where a member moves, and draw it as it stands at rest."
+
     /// How a cast member's assistant is told to name the cast member's parts, which a scene reaches by them.
     public static let castMemberNaming = "Give every shape you make in the cast member an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A movie that uses the cast member knows each part as `<use>/<id>`, so a part's name is how a movie reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
 
     /// How a cast member's assistant is told to draw: in the manner, from a member near it, in the members' shape, the full
     /// form first and the small forms only when they are wanted. With no manner, in the scene's manner, unnamed.
-    public static func castMemberDrawing(_ manner: Manner?) -> String {
-        let start = "Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the cast member as the built-in members are, three of which are given whole at the end of these instructions"
-        let settle = "Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
-        guard let manner else { return "Draw the cast member in the movie's manner. " + start + ". " + settle }
-        return "Draw the cast member in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle
+    /// `members` widens it to the members on audition.
+    public static func castMemberDrawing(_ manner: Manner?, members: Bool = false) -> String {
+        let thing = members ? "each member" : "the cast member"
+        let start = "Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write \(thing) as the built-in members are, three of which are given whole at the end of these instructions"
+        let settle = members
+            ? "Draw and settle each full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says a member is meant to be used small."
+            : "Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
+        let opening = members ? "Draw these members" : "Draw the cast member"
+        guard let manner else { return "\(opening) in the movie's manner. " + start + ". " + settle }
+        return "\(opening) in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle
     }
 
     /// The day and night looks a member is drawn on alone: the manner's, or `tug` for both with none.
@@ -379,11 +458,13 @@ public enum ClaudeCode {
     /// The loop a cast member's assistant works by, the same through either connection but for how it draws: `day` and
     /// `night` draw the cast member alone on each ground, or `day` alone on the manner's one ground where `night` is nil,
     /// and `form` says how a small form is drawn at its own size. Each drawing is checked against `manner`'s rules.
-    public static func drawingLoop(day: String, night: String?, form: String, manner: Manner?) -> String {
+    /// `members` widens it to the members on audition, each drawn alone.
+    public static func drawingLoop(day: String, night: String?, form: String, manner: Manner?, members: Bool = false) -> String {
+        let thing = members ? "each member you changed" : "the cast member"
         let against = manner.map { "Check each drawing against \($0.name)'s rules and its list of what \($0.name) does not do, and check every face" } ?? "Check every face"
-        let drawing = night.map { "draw the cast member standing alone on the day ground, \(day), and on the night ground, \($0), and look at both before you report; fix what fails, and draw both again." }
-            ?? "draw the cast member standing alone on its ground, \(day), and look at it before you report; fix what fails, and draw it again."
-        return "Work by a loop of write, draw alone, look and fix. After every change, \(drawing) \(against) by eye at the size it is used. Where the cast member has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
+        let drawing = night.map { "draw \(thing) standing alone on the day ground, \(day), and on the night ground, \($0), and look at both before you report; fix what fails, and draw both again." }
+            ?? "draw \(thing) standing alone on its ground, \(day), and look at it before you report; fix what fails, and draw it again."
+        return "Work by a loop of write, draw alone, look and fix. After every change, \(drawing) \(against) by eye at the size it is used. Where \(members ? "a member" : "the cast member") has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
     }
 
     /// How a cast member's assistant is told to look at a path it wrote: `guiding` without what moves.
@@ -1121,7 +1202,8 @@ public final class ClaudeCodeConnection: Connection {
         let manner = Manner.resolve(scene: request.scene, styles: settings.stylesFolder)
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
-            systemPrompt: request.castMember ? castMemberPrompt(request) : ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
+            systemPrompt: request.castMember ? castMemberPrompt(request) : request.auditioning ? auditionPrompt(request, manner: manner?.manner)
+                : ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
                                                   styles: settings.stylesFolder, moves: settings.library?.folder(.moves),
                                                   behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo), former: formerScenes,
                                                   withheld: settings.offering().withheld,
@@ -1132,8 +1214,9 @@ public final class ClaudeCodeConnection: Connection {
                                                   behaviorCatalog: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? []))),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
-            referred: request.context.referred?.files ?? [],
-            take: request.castMember ? nil : settings.libraryFolder.map { ($0, request.scene) }, questions: !request.castMember)
+            referred: ClaudeCode.refused(request),
+            take: request.castMember || request.auditioning ? nil : settings.libraryFolder.map { ($0, request.scene) },
+            questions: !request.castMember && !request.auditioning, editable: ClaudeCode.editable(request))
         let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, castMember: request.castMember)].compactMap { $0 }
             + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references, boards: boards)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()
@@ -1177,6 +1260,13 @@ public final class ClaudeCodeConnection: Connection {
                               former: formerScenes, withheld: settings.offering().withheld, library: settings.libraryFolder,
                               text: reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) },
                               manner: Manner.resolve(scene: request.setting, styles: settings.stylesFolder)?.manner)
+    }
+
+    /// The instructions for an audition's request: the cast member branch widened to the roster, in the movie's manner.
+    private func auditionPrompt(_ request: PromptRequest, manner: Manner?) -> String {
+        ClaudeCode.auditionPrompt(scene: request.scene, roster: request.roster, reference: reference, checker: checker, pictures: pictures,
+                                  styles: settings.stylesFolder, withheld: settings.offering().withheld, library: settings.libraryFolder,
+                                  text: reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }, manner: manner)
     }
 
     /// The Test button: one small request with no tools and no session kept, answered with what came back.

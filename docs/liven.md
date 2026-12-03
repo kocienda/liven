@@ -4274,8 +4274,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and the arrangement is kept for every window.
 - **The Window menu.** Above the open windows it lists the parts of a
   movie's window by Director's names: Stage (⌘1), Control Panel (⌘2), Cast
-  (⌘3), Score (⌘4), Storyboard (⌘5), Property Inspector and Library Palette.
-  Storyboard is offered only for a movie with shots. Liven holds them
+  (⌘3), Score (⌘4), Storyboard (⌘5), Audition (⌘6), Property Inspector and
+  Library Palette. Storyboard is offered only for a movie with shots, and
+  Audition for every movie and never a cast member's window. Liven holds them
   all in one window, so each brings that window forward and shows its part
   there: the Stage takes the keys, the Control Panel shows the toolbar, Cast
   chooses the sidebar's Cast tab, Score expands the Score, Property
@@ -5624,6 +5625,59 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - **Move.** A board dragged by its head or picture and dropped between
     two others takes its shot there, past as many places as it crosses,
     and each place keeps its start, as Move Shot Up and Down do.
+- **The Audition.** Every movie's window has a fourth editor for refining its
+  cast members: the Editor Header's switch reads Stage | Script | Audition,
+  or Stage | Script | Storyboard | Audition for a movie with shots, and
+  Window, "Audition" (⌘6), shows it in the Stage's place. A cast member
+  comes on from the Cast: Audition on its menu, Audition 3 Members on a
+  menu of several selected with Command- or Shift-click, or Audition All on
+  a category's head's menu, each bringing the Audition up. Who is on
+  audition is the window's and is written in no file of the movie's; it is
+  kept under `~/Library/Application Support/Liven/Auditions/` with each
+  member's Before, so a quit, a crash or a closed window leaves it, and the
+  members are back when the movie's window next opens.
+
+  Each member is a row of two halves, Before at the left and Now at the
+  right. Before is the member's file as it came on, held until Keep or
+  Discard, so a run of prompts is judged against one picture; Now is its
+  file as it stands, watched, and drawn again on any change, by hand or by
+  the assistant. A member with no change shows one picture across the row.
+  Each half draws the member alone the same way: its full form at the size
+  the slider at the pane's foot sets, then, for a member whose file states
+  its `height`, the ladder at 240, 96, 48 and 24 px, each in the form a use
+  that size draws, then each pose of a rigged member; its gestures are
+  buttons, and a press plays one in both halves at once. The foot's ground
+  is the movie's manner's day, its night where the manner has both, or the
+  movie's own look, and writes nothing. A file the engine refuses keeps its
+  last picture, dimmed, with the message `liven check` prints under it.
+
+  Keep, on a row, makes Now the new Before; Discard writes Before back over
+  the member's file, one write that puts back exactly what it held,
+  and takes a member made new on audition away. Keep All and Discard
+  All at the foot do it for every changed member. A row's menu holds Take
+  Off Audition and Edit Cast Member; taking a changed member off asks Keep
+  or Discard first, and so does closing a window with changed members.
+
+  A member's part decides what its file is. An Internal Cast member is its
+  file beside the movie. An External Cast member is the library's file,
+  changed in place, and its row says that a change there changes every
+  movie that uses it. A Built-In Cast member is never written where Liven
+  carries it: at its first change it is copied to `props/<name>.toml`
+  beside the movie, which stands in for the built-in by name, so Discard
+  removes the copy and the built-in draws again.
+
+  While the Audition is up, a prompt goes in the movie's own conversation
+  but works on the members on audition: it is told each one's name, file
+  and part, and is sent the Audition's picture, both halves, in place of
+  the Stage's frame, the first six members in it and the rest by name. The
+  assistant is told to draw those members and nothing else, in the movie's
+  manner, by the same write, draw and look loop a cast member's own window
+  runs under, and to leave the movie file alone: through Claude Code only
+  the roster's files may be edited, and through the Anthropic API its member
+  tools find each by name wherever it is, the library's included. The
+  prompt's undo step stays the movie's, which an audition does not change;
+  Discard is the way back for a member. With any other editor up, a prompt
+  is the movie's as ever.
 - **The Script.** Window, "Script" (⌘0), shows the movie's script in the
   Stage's place, and "Stage" (⌘1), or the Editor Header's switch, brings the Stage back. It is the file
   `[narration].script` names, plain markdown, styled as it is typed with

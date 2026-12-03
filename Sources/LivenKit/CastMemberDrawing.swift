@@ -31,7 +31,9 @@ import Foundation
 ///
 /// `pose`, when given, is one of the cast member's `[pose.<name>]` or `rest`: the member is drawn standing in it, one
 /// frame with no acts, as a scene is drawn in a state. A name the cast member has no pose of is refused, its poses listed.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, bake: BakeExtent = .whole) throws -> Scene {
+/// `play`, when given, is one of its `[gesture.<name>]`, played once by the use from the drawing's start, so a gesture
+/// is seen on a member drawn alone.
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -124,6 +126,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if let useSize { placed["size"] = useSize }
         if !with.isEmpty { placed["with"] = with }
         if let clock { placed["clock"] = clock }
+        if let gesture { placed["play"] = ["gesture": gesture, "at": 0.0] }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }

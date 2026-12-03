@@ -47,8 +47,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let scriptPane = ScriptPane()
     /// The Storyboard, shown in the canvas's place while it is the editor up, offered only for a movie with shots.
     private let storyboardPane = StoryboardPane()
-    /// The editor up in the middle of the window, which this window keeps and does not save: the Stage, or the Script
-    /// or the Storyboard in its place.
+    /// The Audition, shown in the canvas's place while it is the editor up, offered for every movie.
+    private let auditionPane = AuditionPane()
+    /// The cast members on audition, kept under Application Support by `auditionStore` as each change is made, so the
+    /// roster and its Before bytes outlast the window.
+    private var audition: Audition
+    private let auditionStore = AuditionStore()
+    /// Set while the window closes having asked Keep or Discard, so it is not asked again.
+    private var closingAsked = false
+    /// The editor up in the middle of the window, which this window keeps and does not save: the Stage, or the Script,
+    /// the Storyboard or the Audition in its place.
     private var editorUp: EditorHeader.Editor = .stage
     private var scriptShown: Bool { editorUp == .script }
     /// Whether the Storyboard is offered: a scene's window whose drawing is a movie with shots.
@@ -222,6 +230,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     init(document doc: Document) {
         self.doc = doc
+        // The roster is read when the Audition is first shown or a member comes on (`rosterInHand`).
+        audition = Audition(scene: URL(fileURLWithPath: "/"))
         // Every window, new or read from disk, opens at the size the last was left at, else the same layout,
         // whatever the scene's aspect.
         let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
@@ -243,7 +253,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.toolbarStyle = .unified
 
         let content = DropView()
-        for v in [editorHeader, canvas, scriptPane, storyboardPane, timelineView, message, bar, inspector, sidebar] as [NSView] {
+        for v in [editorHeader, canvas, scriptPane, storyboardPane, auditionPane, timelineView, message, bar, inspector, sidebar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -298,6 +308,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             storyboardPane.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             storyboardPane.topAnchor.constraint(equalTo: editorHeader.bottomAnchor),
             storyboardPane.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
+            auditionPane.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
+            auditionPane.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            auditionPane.topAnchor.constraint(equalTo: editorHeader.bottomAnchor),
+            auditionPane.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             timelineView.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             timelineView.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             timelineView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -321,6 +335,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.initialFirstResponder = canvas
         scriptPane.isHidden = true
         storyboardPane.isHidden = true
+        auditionPane.isHidden = true
+        auditionPane.onKeep = { [weak self] file in self?.keep([file]) }
+        auditionPane.onDiscard = { [weak self] file in self?.discard([file]) }
+        auditionPane.onKeepAll = { [weak self] in self.map { $0.keep($0.audition.changed.map(\.file)) } }
+        auditionPane.onDiscardAll = { [weak self] in self.map { $0.discard($0.audition.changed.map(\.file)) } }
+        auditionPane.onTakeOff = { [weak self] file in self?.takeOff(file) }
+        auditionPane.onEdit = { [weak self] member in
+            // A built-in with no copy yet is opened as the built-in, which stands alone.
+            let file = member.disk == nil ? member.builtIn ?? member.file : member.file
+            let scene = member.part == .scene || member.builtIn != nil ? self?.doc.sceneURL : nil
+            (NSApp.delegate as? AppDelegate)?.openCastMember(file, in: CastMemberDocument.Setting(scene: scene))
+        }
         // A board clicked selects its shot as a row of the Shots tab does; double-clicked, it opens the Stage there.
         storyboardPane.onSelect = { [weak self] name in self?.select(shots: [name]) }
         storyboardPane.onOpen = { [weak self] name in
@@ -502,6 +528,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let scene = own ? self?.doc.sceneURL : nil
             (NSApp.delegate as? AppDelegate)?.openCastMember(castMember, in: CastMemberDocument.Setting(scene: scene))
         }
+        libraryPanel.onAudition = { [weak self] members in self?.comeOn(members) }
         inspector.onPreview = { [weak self] edit in self?.preview(edit) }
         inspector.onGoTo = { [weak self] time in
             guard let self else { return }
@@ -1145,7 +1172,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func say(_ text: String) {
         message.stringValue = text
-        // The Script or the Storyboard stands where the message would; the window's bar still says why over it.
+        // The Script, the Storyboard or the Audition stands where the message would; the window's bar still says why over it.
         message.isHidden = editorUp != .stage
     }
 
@@ -1193,7 +1220,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let headed = StateChoice.headed(isCastMember: doc.isCastMember)
         editorHeaderHeight.constant = headed ? EditorHeader.height : 0
         editorHeader.isHidden = !headed
-        editorHeader.storyboarded = storyboarded
+        editorHeader.offered = WindowEditor.offered(isCastMember: doc.isCastMember, shots: storyboarded)
         editorHeader.editor = editorUp
         let offered = StateChoice.offered(file: doc.scene?.file, isCastMember: doc.isCastMember, isPile: pile != nil)
         let live = StateChoice.live(drawn: drawing != nil, script: editorUp != .stage)
@@ -3029,6 +3056,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             case .storyboard:
                 item.isHidden = doc.isCastMember
                 return storyboarded
+            case .audition:
+                item.isHidden = !AuditionWords.offered(isCastMember: doc.isCastMember)
+                return !item.isHidden
             default: return true
             }
         }
@@ -3548,6 +3578,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         context.scriptSelected = scriptSelected
         context.links = links.files
         context.boards = boardPictures(in: bare)
+        auditioning(&context)
         // A kept mention of lines reaches the model as the lines it names as the script stands; the transcript keeps
         // the prompt as typed.
         let sent = prepared ?? (doc.isCastMember ? nil : ScriptMentions.plain(text, script: doc.scriptCommitted))
@@ -3589,6 +3620,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 tell(.refusal("\(error)"))
             }
         }
+    }
+
+    /// While the Audition is up and holds members, a prompt is the audition's: the context names the roster and its
+    /// picture, the pane's first rows with both halves, stands in for the Stage's frame. A built-in's copy beside the
+    /// movie is made first, so the file the request names is there to edit. With another editor up, nothing changes.
+    private func auditioning(_ context: inout PromptContext) {
+        guard !doc.isCastMember, editorUp == .audition, !audition.members.isEmpty else { return }
+        do { try audition.copyBuiltIns() } catch { tell(.failure("A built-in's copy was not made beside the movie: \(error)")) }
+        context.auditioned = audition.auditioned
+        context.selection = []
+        context.state = nil
+        context.frame = auditionPane.picture(rowsUpTo: PromptContext.auditionPictured)
+            .flatMap { $0.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+            .flatMap { PromptFrame.png($0, longest: PromptContext.auditionLongest) }
     }
 
     /// The board pictures of the shots the prompt names whole, each the frame its Storyboard board shows, drawn with
@@ -3954,9 +3999,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let window { alert.beginSheetModal(for: window, completionHandler: clear) } else { clear(alert.runModal()) }
     }
 
-    /// Window ▸ Stage, Script, Storyboard, Control Panel, Cast, Score, Property Inspector and Library Palette: the part
-    /// shown in this window, which comes forward. Each only ever shows its part; hiding one again is View's, and the
-    /// Stage, the Script and the Storyboard each show in the others' place.
+    /// Window ▸ Stage, Script, Storyboard, Audition, Control Panel, Cast, Score, Property Inspector and Library Palette:
+    /// the part shown in this window, which comes forward. Each only ever shows its part; hiding one again is View's,
+    /// and the Stage, the Script, the Storyboard and the Audition each show in the others' place.
     @objc func showWindowPart(_ sender: Any?) {
         guard let raw = (sender as? NSMenuItem)?.representedObject as? Int, let part = WindowPart(rawValue: raw) else { return }
         window?.makeKeyAndOrderFront(nil)
@@ -3964,6 +4009,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .stage: show(editor: .stage)
         case .script: show(editor: .script)
         case .storyboard: show(editor: .storyboard)
+        case .audition: show(editor: .audition)
         case .controlPanel: window?.toolbar?.isVisible = true
         case .cast: choose(.cast)
         case .shots: choose(.shots)
@@ -3975,8 +4021,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// The editor shown in the middle of the window, which takes the keys: Window ▸ Stage, Script and Storyboard, and
-    /// the Editor Header's switch. A cast member's window has no Script, and only a movie with shots has a Storyboard.
+    /// The editor shown in the middle of the window, which takes the keys: Window ▸ Stage, Script, Storyboard and
+    /// Audition, and the Editor Header's switch. A cast member's window has no Script and no Audition, and only a movie
+    /// with shots has a Storyboard.
     private func show(editor: EditorHeader.Editor) {
         switch editor {
         case .stage:
@@ -3990,10 +4037,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard storyboarded else { return }
             showEditor(.storyboard)
             window?.makeFirstResponder(storyboardPane)
+        case .audition:
+            guard AuditionWords.offered(isCastMember: doc.isCastMember) else { return }
+            showEditor(.audition)
+            window?.makeFirstResponder(auditionPane)
         }
     }
 
-    /// The Script or the Storyboard in the Stage's place, or the Stage back in its own, the Script's typing that waits
+    /// The Script, the Storyboard or the Audition in the Stage's place, or the Stage back in its own, the Script's typing that waits
     /// committed first whenever it is left. The centered message is the Stage's, hidden while another editor shows,
     /// and the inspector's States section is dimmed; both are put back as the scene has them when the Stage returns.
     private func showEditor(_ editor: EditorHeader.Editor) {
@@ -4006,6 +4057,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         scriptPane.isHidden = editor != .script
         storyboardPane.isHidden = editor != .storyboard
+        auditionPane.isHidden = editor != .audition
+        if editor == .audition {
+            rosterInHand()
+            auditionPane.show(audition, styles: Settings().stylesFolder)
+        }
         canvas.isHidden = editor != .stage
         message.isHidden = true
         showState()
@@ -4503,6 +4559,92 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         var kept = window.contentRect(forFrameRect: window.frame).size
         kept.height -= subtitleHeight
         Settings().windowSize = kept
+    }
+
+    // MARK: the Audition's roster
+
+    /// The roster of the movie this window shows, read from the store where it is not yet, or where the movie's file
+    /// has moved, a draft saved somewhere at last among them.
+    private func rosterInHand() {
+        guard AuditionWords.offered(isCastMember: doc.isCastMember), let scene = doc.sceneURL,
+              audition.scene.standardizedFileURL != scene.standardizedFileURL else { return }
+        audition = auditionStore.load(scene)
+    }
+
+    /// The roster kept and shown again.
+    private func rosterChanged() {
+        do { try auditionStore.save(audition) } catch { tell(.failure("The Audition's roster was not kept: \(error)")) }
+        if editorUp == .audition { auditionPane.show(audition, styles: Settings().stylesFolder) }
+    }
+
+    /// Members brought on from the Cast, each with its part, and the Audition brought up.
+    private func comeOn(_ members: [(CastMember, CastList.Entry.Part)]) {
+        guard AuditionWords.offered(isCastMember: doc.isCastMember) else { return }
+        rosterInHand()
+        for (member, part) in members where member.kind == .castMember { audition.pin(member, part: part) }
+        rosterChanged()
+        show(editor: .audition)
+    }
+
+    /// Keep: each member's Now made its Before.
+    private func keep(_ files: [URL]) {
+        for file in files { audition.keep(file) }
+        rosterChanged()
+    }
+
+    /// Discard: each member's file put back as it came on, and its Before kept as it was. A file changed between
+    /// reading and writing is refused and said.
+    private func discard(_ files: [URL]) {
+        for file in files {
+            do { try audition.discard(file) } catch { tell(.failure("\(audition.member(at: file)?.name ?? file.lastPathComponent) was not put back: \(error)")) }
+        }
+        rosterChanged()
+    }
+
+    /// A member taken off the roster, asked Keep or Discard first where it has changed.
+    private func takeOff(_ file: URL) {
+        guard let member = audition.member(at: file) else { return }
+        guard member.changed else {
+            do { try audition.takeOff(file) } catch { tell(.failure("\(member.name) was not taken off: \(error)")) }
+            return rosterChanged()
+        }
+        ask(AuditionWords.takingOff(member)) { [weak self] answer in
+            guard let self, answer < 2 else { return }
+            if answer == 0 { self.audition.keep(file) } else { self.discard([file]) }
+            self.audition.remove(file)
+            self.rosterChanged()
+        }
+    }
+
+    /// An Audition question as a sheet, answered by the index of the button pressed.
+    private func ask(_ ask: AuditionWords.Ask, _ answered: @escaping (Int) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = ask.message
+        alert.informativeText = ask.info
+        for title in ask.buttons { alert.addButton(withTitle: title) }
+        alert.buttons.last?.keyEquivalent = "\u{1b}"
+        let answer: (NSApplication.ModalResponse) -> Void = { response in answered(response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue) }
+        if let window { alert.beginSheetModal(for: window, completionHandler: answer) } else { answer(alert.runModal()) }
+    }
+
+    /// A window with changed members on audition asks Keep All or Discard All before it closes.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        // Asked once for this close: a close the document then cancels asks again next time.
+        if closingAsked {
+            closingAsked = false
+            return true
+        }
+        rosterInHand()
+        let changed = audition.changed
+        guard !changed.isEmpty, AuditionWords.offered(isCastMember: doc.isCastMember) else { return true }
+        ask(AuditionWords.closing(changed)) { [weak self] answer in
+            guard let self, answer < 2 else { return }
+            if answer == 0 { self.keep(changed.map(\.file)) } else { self.discard(changed.map(\.file)) }
+            self.closingAsked = true
+            // The sheet is still attached while its answer runs, and a window with a sheet refuses to close.
+            DispatchQueue.main.async { sender.performClose(nil) }
+        }
+        return false
     }
 
     func windowWillClose(_ notification: Notification) {

@@ -32,14 +32,23 @@ public struct PromptRequest: Equatable {
     /// For a cast member, the scene it was opened from, whose style's manner it is drawn in; nil for one standing alone,
     /// which is drawn in the fallback's.
     public var setting: URL?
+    /// The members on audition while the Audition is up: the request is the movie's, in its conversation, but runs
+    /// under the cast member branch's words for these members' files and leaves the movie file alone. Empty for any
+    /// other request. A built-in's copy beside the movie is made before the request is sent (`Audition.copyBuiltIns`).
+    public var roster: [Auditioned]
 
-    public init(prompt: String, scene: URL, context: PromptContext = PromptContext(), castMember: Bool = false, setting: URL? = nil) {
+    public init(prompt: String, scene: URL, context: PromptContext = PromptContext(), castMember: Bool = false, setting: URL? = nil,
+                roster: [Auditioned] = []) {
         self.prompt = prompt
         self.scene = scene
         self.context = context
         self.castMember = castMember
         self.setting = setting
+        self.roster = roster
     }
+
+    /// Whether the request is an audition's: the movie's, working on the roster's member files.
+    public var auditioning: Bool { !castMember && !roster.isEmpty }
 }
 
 /// A request that did not finish, in the connection's own words: not signed in, no key, the API's error message.

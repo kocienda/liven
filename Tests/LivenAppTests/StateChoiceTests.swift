@@ -112,7 +112,7 @@ final class StateChoiceTests: XCTestCase {
     func testTheStoryboardIsAWindowPartAfterTheScriptOnFive() {
         XCTAssertEqual(WindowPart.storyboard.title, "Storyboard")
         XCTAssertEqual(WindowPart.storyboard.key, "5")
-        XCTAssertEqual(WindowPart.allCases.map(\.title), ["Stage", "Script", "Storyboard", "Control Panel", "Cast", "Shots",
+        XCTAssertEqual(WindowPart.allCases.map(\.title), ["Stage", "Script", "Storyboard", "Audition", "Control Panel", "Cast", "Shots",
                                                            "Score", "Property Inspector", "Library Palette"])
         let keys = WindowPart.allCases.map(\.key).filter { !$0.isEmpty }
         XCTAssertEqual(Set(keys).count, keys.count, "no two parts share a key")
