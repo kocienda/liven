@@ -1,7 +1,9 @@
 // A breakdown's shots in the Script. Each shot has a head drawn above the line of its first word, at that word, and
 // never as a character of the file. A shot with no words of its own, one that adds its own time, stands just before
 // the head of the next shot that has words, or after the last line where none follows. The heads keep the
-// breakdown's order, so heads at one place stack as the shots run.
+// breakdown's order, so heads at one place stack as the shots run. The shots with words tile the script in sections:
+// each from its first word up to the next one's, the first from the top of the text and the last to its end, so
+// every line, a blank one or a comment included, stands under one head.
 //
 // The Script's places are characters, and a shot's start is a word of the narration: these are the turns between
 // the two for New Shot, which splits the shot holding the caret's word on that word, and for a head dragged to
@@ -21,13 +23,19 @@ public enum ScriptHeads {
         /// The stretch of the script its words stand on, first to last, which the Script draws as one block with
         /// the head; nil for a shot the script says none of.
         public var stretch: NSRange? = nil
+        /// Its section: the text from where its head stands up to the next shot's first word, or to the text's end;
+        /// nil for a shot the script says none of.
+        public var section: NSRange? = nil
+        /// The character its head stands above: its first word's, or the text's start for the heads standing at the
+        /// first shot's first word, so the first section holds whatever is written before it.
+        public var standsAt: Int = 0
     }
 
     /// One head for each shot of the breakdown, in its order, at its first word's place in the script.
     public static func heads(breakdown: Breakdown, rows: [BreakdownList.Row], place: ScriptPlace, textLength: Int) -> [Head] {
         let byName = Dictionary(rows.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
         let own: [Int?] = breakdown.shots.map { place.range(ofShot: $0.name)?.location }
-        return breakdown.shots.indices.compactMap { k in
+        var heads: [Head] = breakdown.shots.indices.compactMap { k in
             guard let row = byName[breakdown.shots[k].name] else { return nil }
             if let location = own[k] {
                 return Head(location: location, row: row, beforeNext: false, stretch: stretch(of: row.name, place: place))
@@ -35,6 +43,15 @@ public enum ScriptHeads {
             let next = own[(k + 1)...].lazy.compactMap { $0 }.first
             return Head(location: next ?? textLength, row: row, beforeNext: true)
         }
+        let first = heads.lazy.filter { !$0.beforeNext }.map(\.location).min()
+        for i in heads.indices {
+            let at = heads[i].location
+            heads[i].standsAt = at == first ? 0 : at
+            guard !heads[i].beforeNext else { continue }
+            let end = heads.lazy.filter { !$0.beforeNext && $0.location > at }.map(\.location).min() ?? textLength
+            heads[i].section = NSRange(location: heads[i].standsAt, length: max(0, end - heads[i].standsAt))
+        }
+        return heads
     }
 
     /// The narration word a character of the script stands for: its spoken word's, or the next spoken word's.

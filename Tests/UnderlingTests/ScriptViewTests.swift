@@ -76,13 +76,13 @@ final class ScriptViewTests: XCTestCase {
                        two.height, accuracy: 0.5)
     }
 
-    func testABlockHoldsItsHeadAndTheRowsOfItsStretch() throws {
-        let (view, window) = shown("one\ntwo\nthree-four\nfive")
+    func testASectionHoldsItsBarAndTheRowsOfItsStretch() throws {
+        let (view, window) = shown("one\ntwo\nthree-four\nfive\n")
         defer { window.close() }
         let text = view.textView
-        let style = UnderlingScriptBlockStyle(ground: .clear, head: .clear, edge: .clear, top: 10, title: 20, foot: 5, outset: 8)
-        view.bands = [UnderlingScriptBand(location: 4, height: 34, view: NSView(), covers: NSRange(location: 4, length: 9)),
-                      UnderlingScriptBand(location: 14, height: 34, view: NSView(), covers: NSRange(location: 14, length: 9))]
+        let style = UnderlingScriptBlockStyle(ground: nil, bar: .clear, rule: nil, ruleAt: 4, top: 10, title: 20, foot: 5)
+        view.bands = [UnderlingScriptBand(location: 0, height: 34, view: NSView(), covers: NSRange(location: 0, length: 14)),
+                      UnderlingScriptBand(location: 14, height: 34, view: NSView(), covers: NSRange(location: 14, length: 10))]
         let manager = try XCTUnwrap(text.layoutManager)
         manager.ensureLayout(for: try XCTUnwrap(text.textContainer))
         let frames = text.bandFrames().map(\.frame)
@@ -90,29 +90,33 @@ final class ScriptViewTests: XCTestCase {
         func used(_ character: Int) -> NSRect {
             manager.lineFragmentUsedRect(forGlyphAt: manager.glyphIndexForCharacter(at: character), effectiveRange: nil)
         }
-        // "two" and "three": the head from under the clear room to the first row, then "two" whole and "three" only
-        // as far as its word, below the next block's head.
-        let first = text.blockRects(frame: frames[0], covers: NSRange(location: 4, length: 9), style: style)
-        XCTAssertEqual(first.count, 3)
+        // "one", "two" and "three-": the bar the view's whole width, the first row opening right under it, then
+        // "two" whole and "three-" only as far as its word, which ends no row, so no foot.
+        let first = text.blockRects(frame: frames[0], covers: NSRange(location: 0, length: 14), style: style)
+        XCTAssertEqual(first.count, 4)
         XCTAssertEqual(first[0].minY, frames[0].minY + 10, accuracy: 0.01)
-        XCTAssertEqual(first[0].maxY, origin.y + used(4).minY, accuracy: 0.6)
-        XCTAssertEqual(first[0].minX, frames[0].minX - 8, accuracy: 0.01)
-        XCTAssertEqual(first[1].width, first[0].width, accuracy: 0.01)
-        XCTAssertLessThan(first[2].width, first[0].width / 2)
-        XCTAssertEqual(first[2].minY, origin.y + used(8).minY, accuracy: 0.01)
-        // "four" and "five": the first row starts at its word, the last is whole and takes the foot.
-        let second = text.blockRects(frame: frames[1], covers: NSRange(location: 14, length: 9), style: style)
-        XCTAssertEqual(second.count, 3)
-        XCTAssertGreaterThan(second[1].minX, first[2].maxX)
+        XCTAssertEqual(first[0].minX, text.bounds.minX, accuracy: 0.01)
+        XCTAssertEqual(first[0].width, text.bounds.width, accuracy: 0.01)
+        XCTAssertEqual(first[1].minY, first[0].maxY, accuracy: 0.01)
+        XCTAssertEqual(first[2].width, first[0].width, accuracy: 0.01)
+        XCTAssertEqual(first[2].minY, first[1].maxY, accuracy: 0.01)
+        XCTAssertLessThan(first[3].width, first[0].width / 2)
+        XCTAssertEqual(first[3].minY, origin.y + used(8).minY, accuracy: 0.01)
+        // "four", "five" and the empty line after the closing newline: the first row starts at its word, and the
+        // last, held whole, takes the foot.
+        let second = text.blockRects(frame: frames[1], covers: NSRange(location: 14, length: 10), style: style)
+        XCTAssertEqual(second.count, 4)
+        XCTAssertEqual(second[1].minX, first[3].maxX, accuracy: 0.5)
         XCTAssertEqual(second[1].maxX, second[0].maxX, accuracy: 0.01)
         XCTAssertEqual(second[2].width, second[0].width, accuracy: 0.01)
-        XCTAssertEqual(second[2].maxY, origin.y + used(19).maxY + 5, accuracy: 0.6)
-        // An empty stretch is the head alone.
-        XCTAssertEqual(text.blockRects(frame: frames[0], covers: NSRange(location: 4, length: 0), style: style).count, 1)
-        // Typing before a stretch carries it.
-        text.setSelectedRange(NSRange(location: 0, length: 0))
-        text.insertText("AB", replacementRange: NSRange(location: 0, length: 0))
-        XCTAssertEqual(view.bands.map(\.covers), [NSRange(location: 6, length: 9), NSRange(location: 16, length: 9)])
+        XCTAssertEqual(second[3].minY, second[2].maxY, accuracy: 0.01)
+        XCTAssertEqual(second[3].maxY, origin.y + manager.extraLineFragmentRect.maxY + 5, accuracy: 0.6)
+        // An empty stretch is the bar alone.
+        XCTAssertEqual(text.blockRects(frame: frames[0], covers: NSRange(location: 0, length: 0), style: style).count, 1)
+        // Typing inside a stretch grows it, and carries the next.
+        text.setSelectedRange(NSRange(location: 1, length: 0))
+        text.insertText("AB", replacementRange: NSRange(location: 1, length: 0))
+        XCTAssertEqual(view.bands.map(\.covers), [NSRange(location: 0, length: 16), NSRange(location: 16, length: 10)])
     }
 
     func testABandWithAStretchStartsARowOfItsOwn() throws {
@@ -136,7 +140,7 @@ final class ScriptViewTests: XCTestCase {
         XCTAssertEqual(row(4), row(0))
         XCTAssertEqual(row(8) - row(0), 18 + 20, accuracy: 6)
         XCTAssertEqual(view.text, "one two three four")
-        let style = UnderlingScriptBlockStyle(ground: .clear, head: .clear, edge: .clear, top: 4, title: 16)
+        let style = UnderlingScriptBlockStyle(ground: nil, bar: .clear, rule: nil, ruleAt: 2, top: 4, title: 16, foot: 4)
         let rects = text.blockRects(frame: text.bandFrames()[0].frame, covers: NSRange(location: 8, length: 10), style: style)
         XCTAssertEqual(rects.count, 2)
         XCTAssertEqual(rects[1].width, rects[0].width, accuracy: 0.01)

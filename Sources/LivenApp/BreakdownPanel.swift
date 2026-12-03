@@ -20,8 +20,8 @@ final class BreakdownPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     /// The bar at the panel's foot, which holds the list's edits over the Play Shot Only switch over the summary
     /// line.
     static let footer: CGFloat = 112
-    /// A row's height: its three lines and the room around them.
-    static let rowHeight: CGFloat = 86
+    /// A row's height: its two lines and the room around them.
+    static let rowHeight: CGFloat = 62
     /// A scene's head: its name and note over its shots and length.
     static let sceneHeight: CGFloat = 44
     private static let cellID = NSUserInterfaceItemIdentifier("shot-row")
@@ -338,9 +338,9 @@ private final class SceneHeadRowView: NSTableCellView {
     }
 }
 
-/// One shot's row: its number, kind, name and length; what it shows, and the fields its kind alone has; then its
-/// first words and its stage. Its kind, name, note and kind's fields take edits, and its length where the shot adds
-/// its own time; each sends
+/// One shot's row: its number, kind, name, stage and length; then what it shows and the fields its kind alone has.
+/// Its words are the Script's to show, so the row quotes none. Its kind, name, note and kind's fields take edits, and
+/// its length where the shot adds its own time; each sends
 /// its change when its edit ends and shows the file's value again, so a change that is refused leaves the row true.
 private final class ShotRowView: NSTableCellView {
     var onEdit: (String, BreakdownPanel.Change) -> Void = { _, _ in }
@@ -355,7 +355,6 @@ private final class ShotRowView: NSTableCellView {
     private let length = ShotRowView.field("Length")
     private let note = ShotRowView.field("Note")
     private let side = ShotKindFields()
-    private let words = NSTextField(labelWithString: "")
     private let stage = StageTag()
 
     override init(frame: NSRect) {
@@ -383,22 +382,19 @@ private final class ShotRowView: NSTableCellView {
         note.action = #selector(typedNote(_:))
         for field in [name, length, note] { field.target = self }
         side.onChange = { [weak self] change in self?.send(change) }
-        words.font = Pane.caption
-        words.textColor = .secondaryLabelColor
-        words.lineBreakMode = .byTruncatingTail
-        for field in [name, note, words] { field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
+        for field in [name, note] { field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
         for v in [length, stage, side, kind, number] as [NSView] {
             v.setContentCompressionResistancePriority(.required, for: .horizontal)
             v.setContentHuggingPriority(.required, for: .horizontal)
         }
 
-        for v in [mark, number, kind, name, length, note, side, words, stage] as [NSView] {
+        for v in [mark, number, kind, name, length, note, side, stage] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
         let m = BreakdownPanel.margin
         NSLayoutConstraint.activate([
-            // The first line: the number, the kind, the name, and the length at the trailing edge.
+            // The first line: the number, the kind, the name, and the stage and the length at the trailing edge.
             kind.topAnchor.constraint(equalTo: topAnchor, constant: 7),
             mark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
             mark.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
@@ -408,13 +404,15 @@ private final class ShotRowView: NSTableCellView {
             kind.leadingAnchor.constraint(equalTo: number.trailingAnchor, constant: 6),
             name.leadingAnchor.constraint(equalTo: kind.trailingAnchor, constant: 6),
             name.firstBaselineAnchor.constraint(equalTo: kind.firstBaselineAnchor),
-            length.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 6),
+            stage.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 6),
+            stage.centerYAnchor.constraint(equalTo: kind.centerYAnchor),
+            length.leadingAnchor.constraint(equalTo: stage.trailingAnchor, constant: 6),
             length.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
             length.firstBaselineAnchor.constraint(equalTo: kind.firstBaselineAnchor),
             // A field that takes typing has no width of its own: the length keeps a fixed one, and the name and the
             // note take the room that is left.
             length.widthAnchor.constraint(equalToConstant: 60),
-            fill(length.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 6)),
+            fill(stage.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 6)),
             fill(note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m)),
             // The second: what the shot shows, and the fields its kind alone has.
             note.leadingAnchor.constraint(equalTo: kind.leadingAnchor),
@@ -423,12 +421,6 @@ private final class ShotRowView: NSTableCellView {
             side.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
             side.centerYAnchor.constraint(equalTo: note.centerYAnchor),
             note.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -m),
-            // The third: the first words, and the stage at the trailing edge.
-            words.leadingAnchor.constraint(equalTo: kind.leadingAnchor),
-            words.topAnchor.constraint(equalTo: note.bottomAnchor, constant: 7),
-            stage.leadingAnchor.constraint(greaterThanOrEqualTo: words.trailingAnchor, constant: 6),
-            stage.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -m),
-            stage.centerYAnchor.constraint(equalTo: words.centerYAnchor),
         ])
     }
 
@@ -467,16 +459,6 @@ private final class ShotRowView: NSTableCellView {
         note.stringValue = row.note
         note.toolTip = row.note.isEmpty ? nil : row.note
         side.show(row)
-        if row.broken != nil {
-            words.stringValue = "Its words are gone"
-        } else if !row.firstWords.isEmpty {
-            words.stringValue = "“\(row.firstWords)”"
-        } else if let given = row.given {
-            words.stringValue = "adds \(BreakdownList.lengthText(given))"
-        } else {
-            words.stringValue = ""
-        }
-        words.toolTip = row.broken ?? words.stringValue
         // A shot whose words were rewritten after the take shows its stage in the caution tone, and says why.
         stage.show(row.stage, help: row.wantsTake ? BreakdownList.wantsTakeHelp : BreakdownList.help(for: row.stage, kind: row.kind),
                    caution: row.wantsTake)

@@ -5372,8 +5372,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   own.
 - **The Breakdown.** The sidebar's third tab, and Window, "Breakdown",
   lists a breakdown's shots ("Breakdown: a whole video as shots"), a row a
-  shot in the video's order: its number, kind, name and length, its note,
-  the first words spoken in it, and the stage it has reached. A shot is
+  shot in the video's order: its number, kind, name, the stage it has
+  reached and its length, then its note and the fields its kind alone
+  has. It quotes none of a shot's words; the Script shows them. A shot is
   *proposed* while nothing is drawn in it, *drawn* once it holds a sprite,
   and *timed* once the movie's words were heard from a take; a camera shot
   is never drawn, so it goes from proposed to timed. The stages are read
@@ -5559,12 +5560,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   A breakdown's shots stand in the script as heads above their first
   words, each with the times it starts and ends at in the video, its
   number, kind, name, note and length; the kind, name and note are
-  fields, as in the tab. A head and the words of its shot are drawn as
-  one block, outlined, the head its top, with clear room between one
-  block and the next, so the words a shot holds are the words inside its
-  block and the block's top edge is its cut. A shot that starts inside a
-  line starts a row of its own on screen; the file's lines are not
-  changed. The selected shot's block is in the accent. A head is never a
+  fields, as in the tab. The heads divide the script into sections: a
+  rule, the head as a bar the Script's whole width, and under it the
+  shot's text, from its first word up to the next shot's first word, the
+  first section from the top of the text and the last to its end, so
+  every line, a blank one or a comment included, stands under one head,
+  and the rule is the cut. A shot that starts inside a line starts a row
+  of its own on screen; the file's lines are not changed. A shot with no
+  words of its own is a bar alone. The selected shot's section is tinted
+  whole in the accent. A head is never a
   character of the file: the movie file is still the one place that says
   where the cuts are. New Shot, ⌘Return, in the Score menu, the Script's menu and
   the toolbar, starts a shot on the word at the caret, of the kind of the

@@ -67,6 +67,30 @@ final class ScriptHeadsTests: XCTestCase {
         XCTAssertEqual(end.location, (try text as NSString).length)
     }
 
+    func testSectionsTileTheScript() throws {
+        let heads = try heads()
+        let length = (try text as NSString).length
+        let sections = heads.compactMap(\.section)
+        XCTAssertFalse(sections.isEmpty)
+        // From the top of the text to its end, each section starting where the one before ends.
+        XCTAssertEqual(sections.first?.location, 0)
+        XCTAssertEqual(sections.last.map(NSMaxRange), length)
+        for (a, b) in zip(sections, sections.dropFirst()) { XCTAssertEqual(NSMaxRange(a), b.location) }
+        // A section runs past its last word to the next shot's first, and holds its words.
+        for head in heads {
+            guard let section = head.section, let stretch = head.stretch else {
+                XCTAssertNil(head.section, head.row.name)
+                continue
+            }
+            XCTAssertEqual(NSUnionRange(section, stretch), section, head.row.name)
+            XCTAssertEqual(head.standsAt, section.location)
+        }
+        // A shot with no words stands where the next section starts.
+        let title = try XCTUnwrap(heads.first)
+        XCTAssertNil(title.section)
+        XCTAssertEqual(title.standsAt, heads[1].standsAt)
+    }
+
     func testNewShotCuesTheCaretsWord() throws {
         let place = try place()
         let lane = NarrationLane.read(scene: scene, file: try file, map: TakeMap(try breakdown()))

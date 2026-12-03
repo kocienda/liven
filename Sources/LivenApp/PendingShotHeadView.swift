@@ -61,11 +61,13 @@ final class PendingShotHeadView: NSView, UnderlingScriptBlockHead {
         make.toolTip = "Make the shot over the paragraph after the comment, and take the comment out"
     }
 
-    /// The Script draws the head's block: a shot's, dashed and fainter, with no words under it.
+    /// The Script draws the head's bar as a shot's is, but fainter and outlined dashed, with no section under it.
     var blockStyle: UnderlingScriptBlockStyle {
-        UnderlingScriptBlockStyle(ground: .clear, head: NSColor.labelColor.withAlphaComponent(0.03),
+        UnderlingScriptBlockStyle(ground: nil, bar: NSColor.labelColor.withAlphaComponent(0.03),
+                                  rule: NSColor.labelColor.withAlphaComponent(0.18),
                                   edge: NSColor.labelColor.withAlphaComponent(0.3), dashed: true,
-                                  top: ScriptHeadView.clearTop, title: ScriptHeadView.titleHeight)
+                                  ruleAt: ScriptHeadView.ruleAt, top: ScriptHeadView.clearTop,
+                                  title: ScriptHeadView.titleHeight, foot: ScriptHeadView.padding)
     }
 
     @objc private func pressedMake(_ sender: Any?) {

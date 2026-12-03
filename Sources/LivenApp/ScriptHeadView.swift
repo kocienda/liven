@@ -8,9 +8,10 @@
 // selects the shot on its ground or number and edits the name or note under it. The first shot, which starts at 0,
 // does not drag, and its fields take clicks as any field does. A shot whose cue lands on no word says its words are
 // gone, in the caution tone, and is cued again by a drag or by its menu's Cue Shot at Caret.
-// The head draws no ground of its own: the Script draws it and the shot's words as one block, in the style the head
-// gives (`blockStyle`), the selected shot's in the accent.
-// A head clicked or gone to takes the keys, its outline heavier: ⌥← and ⌥→ move its cut a word, with Shift a
+// The head draws no ground of its own: the Script draws it and the shot's text as one section, a rule, the head's
+// full-width bar and the text under it, in the style the head gives (`blockStyle`), the selected shot's section
+// tinted whole in the accent.
+// A head clicked or gone to takes the keys, its bar outlined in the accent: ⌥← and ⌥→ move its cut a word, with Shift a
 // sentence, Delete removes the shot, and Return opens its name.
 
 import AppKit
@@ -19,11 +20,13 @@ import LivenKit
 import Underling
 
 final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, UnderlingScriptBlockHead {
-    /// The room a head takes above its line: clear room that parts its block from the one above, its own ground
-    /// under that, and a little of the block's ground before the first words.
-    static let clearTop: CGFloat = 16
-    static let titleHeight: CGFloat = 32
-    static let height: CGFloat = clearTop + titleHeight + 4
+    /// The room a head takes above its line: the room that closes the section before, the rule at its foot, clear
+    /// room, the bar, and the room that opens the section under it before its first row.
+    static let padding: CGFloat = 10
+    static let ruleAt: CGFloat = padding
+    static let clearTop: CGFloat = padding + 10
+    static let titleHeight: CGFloat = 30
+    static let height: CGFloat = clearTop + titleHeight + padding
     /// The middle of a head's ground, from its top.
     static let titleMiddle: CGFloat = clearTop + titleHeight / 2
 
@@ -196,19 +199,19 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         restyled()
     }
 
-    /// The block the Script draws behind the head and the shot's words: the selected shot's in the accent, one whose
-    /// added time the playhead is in with its head tinted, a broken one in the caution tone, and the outline heavier
-    /// while the head has the keys.
+    /// The section the Script draws behind the head and the shot's text: the selected shot's tinted whole in the
+    /// accent, one whose added time the playhead is in with its bar tinted, a broken one in the caution tone, and the
+    /// bar outlined in the accent while the head has the keys.
     var blockStyle: UnderlingScriptBlockStyle {
         let broken = row?.broken != nil
-        let ground = selected ? NSColor.controlAccentColor.withAlphaComponent(0.10)
-            : broken ? NSColor.systemOrange.withAlphaComponent(0.07) : NSColor.labelColor.withAlphaComponent(0.04)
-        let head = selected ? NSColor.controlAccentColor.withAlphaComponent(0.22)
+        let ground: NSColor? = selected ? NSColor.controlAccentColor.withAlphaComponent(0.10)
+            : broken ? NSColor.systemOrange.withAlphaComponent(0.06) : nil
+        let bar = selected ? NSColor.controlAccentColor.withAlphaComponent(0.24)
             : current ? NSColor.controlAccentColor.withAlphaComponent(0.16)
-            : broken ? NSColor.systemOrange.withAlphaComponent(0.12) : NSColor.labelColor.withAlphaComponent(0.08)
-        let edge = selected ? NSColor.controlAccentColor : broken ? NSColor.systemOrange : NSColor.labelColor.withAlphaComponent(0.3)
-        return UnderlingScriptBlockStyle(ground: ground, head: head, edge: edge, edgeWidth: hasKeys ? 2 : 1,
-                                         top: Self.clearTop, title: Self.titleHeight)
+            : broken ? NSColor.systemOrange.withAlphaComponent(0.14) : NSColor.labelColor.withAlphaComponent(0.07)
+        return UnderlingScriptBlockStyle(ground: ground, bar: bar, rule: NSColor.labelColor.withAlphaComponent(0.18),
+                                         edge: hasKeys ? NSColor.controlAccentColor : nil, edgeWidth: 2,
+                                         ruleAt: Self.ruleAt, top: Self.clearTop, title: Self.titleHeight, foot: Self.padding)
     }
 
     /// The block's style changed: the Script draws it again.
@@ -217,21 +220,16 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         superview?.needsDisplay = true
     }
 
-    /// Set while the head is drawn alone, for a drag's image and the ghost, when it draws its own ground.
+    /// Set while the head is drawn alone, for a drag's image and the ghost, when it draws its own bar.
     private var alone = false
 
     override func draw(_ dirtyRect: NSRect) {
         guard alone else { return }
-        let style = blockStyle
-        let box = NSRect(x: 0, y: Self.clearTop, width: bounds.width, height: Self.titleHeight).insetBy(dx: 0.5, dy: 0.5)
-        let path = NSBezierPath(roundedRect: box, xRadius: style.radius, yRadius: style.radius)
+        let box = NSRect(x: 0, y: Self.clearTop, width: bounds.width, height: Self.titleHeight)
         NSColor.textBackgroundColor.setFill()
-        path.fill()
-        style.head.setFill()
-        path.fill()
-        style.edge.setStroke()
-        path.lineWidth = 1
-        path.stroke()
+        box.fill()
+        blockStyle.bar.setFill()
+        box.fill(using: .sourceOver)
     }
 
     /// A broken shot's menu: Cue Shot at Caret, which starts it on the word the Script's caret stands for.

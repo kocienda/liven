@@ -43,11 +43,12 @@ public struct UnderlingScriptBand {
     public var height: CGFloat
     public var view: NSView
     /// The stretch of the text the band heads. Where the band's view is an `UnderlingScriptBlockHead`, the band and
-    /// this stretch are drawn as one block, the view's style saying how: the head's ground at the top and under it
-    /// every row the stretch stands on, a row it holds only part of drawn only so far. An empty stretch draws the
-    /// head alone; nil draws nothing, and the view draws itself. A band with a stretch starts a row of its own:
-    /// where its character stands inside a line, after a space or a tab, the line is broken before it on screen and
-    /// never in the text, so a block holds whole rows.
+    /// this stretch are drawn as one section the view's whole width, the view's style saying how: a rule across the
+    /// top, the head's bar under it, and under that the section's ground over every row the stretch stands on, a row
+    /// it holds only part of drawn only so far. An empty stretch draws the rule and the bar alone; nil draws nothing,
+    /// and the view draws itself. A band with a stretch starts a row of its own: where its character stands inside a
+    /// line, after a space or a tab, the line is broken before it on screen and never in the text, so a section holds
+    /// whole rows.
     public var covers: NSRange?
 
     public init(location: Int, height: CGFloat, view: NSView, covers: NSRange? = nil) {
@@ -58,39 +59,43 @@ public struct UnderlingScriptBand {
     }
 }
 
-/// How a band's block is drawn.
+/// How a band's section is drawn, every part the text view's whole width.
 public struct UnderlingScriptBlockStyle {
-    /// The block's ground, the head's own ground laid over it, and its outline.
-    public var ground: NSColor
-    public var head: NSColor
-    public var edge: NSColor
+    /// The section's ground under the bar, over its rows; nil draws none.
+    public var ground: NSColor?
+    /// The bar's fill.
+    public var bar: NSColor
+    /// The rule above the bar, which parts the section from the one before; nil draws none. The text's first band
+    /// draws none, having nothing above it.
+    public var rule: NSColor?
+    /// An outline round the bar, dashed or not; nil draws none.
+    public var edge: NSColor?
     public var edgeWidth: CGFloat
     public var dashed: Bool
-    /// The room at the band's top left clear, which parts one block from the one above.
+    /// Where the rule stands, from the band's top: the room above it closes the section before.
+    public var ruleAt: CGFloat
+    /// Where the bar starts, from the band's top, and its height; the band's room under it opens the section.
     public var top: CGFloat
-    /// The height of the head's ground, from under the clear room.
     public var title: CGFloat
-    /// How far the block reaches below its last row, past the text's two sides, and its corners' radius.
+    /// The room below the section's last row, which the next band's rule stands at.
     public var foot: CGFloat
-    public var outset: CGFloat
-    public var radius: CGFloat
 
-    public init(ground: NSColor, head: NSColor, edge: NSColor, edgeWidth: CGFloat = 1, dashed: Bool = false,
-                top: CGFloat, title: CGFloat, foot: CGFloat = 5, outset: CGFloat = 10, radius: CGFloat = 7) {
+    public init(ground: NSColor?, bar: NSColor, rule: NSColor?, edge: NSColor? = nil, edgeWidth: CGFloat = 1,
+                dashed: Bool = false, ruleAt: CGFloat, top: CGFloat, title: CGFloat, foot: CGFloat) {
         self.ground = ground
-        self.head = head
+        self.bar = bar
+        self.rule = rule
         self.edge = edge
         self.edgeWidth = edgeWidth
         self.dashed = dashed
+        self.ruleAt = ruleAt
         self.top = top
         self.title = title
         self.foot = foot
-        self.outset = outset
-        self.radius = radius
     }
 }
 
-/// A band's view that heads a block: the text view draws the block behind it, in the style it gives now. A view
+/// A band's view that heads a section: the text view draws the section behind it, in the style it gives now. A view
 /// whose style changes marks its superview for display.
 public protocol UnderlingScriptBlockHead: NSView {
     var blockStyle: UnderlingScriptBlockStyle { get }
@@ -719,18 +724,18 @@ public final class UnderlingScriptTextView: NSTextView {
         manager.invalidateGlyphs(forCharacterRange: NSRange(location: 0, length: ns.length), changeInLength: 0, actualCharacterRange: nil)
     }
 
-    // MARK: Blocks
+    // MARK: Sections
 
-    /// The rectangles a band's block is made of, in this view's coordinates: the head, from under the band's clear
-    /// room down to its first row, then each row its stretch stands on, the whole width where the stretch holds all
-    /// that is written on the row and else only as far as it goes, so a stretch that starts or ends inside a line
-    /// stops at that word. The first is the head's own ground.
+    /// The rectangles a band's section is made of, in this view's coordinates, each the view's whole width: the bar,
+    /// then each row its stretch stands on, the first opening under the bar, and a row the stretch holds only part of
+    /// only as far as it goes, so a section that starts or ends inside a line stops at that word. The last row takes
+    /// the foot, and a stretch that runs to the text's end takes the empty line after a closing newline too.
     func blockRects(frame: NSRect, covers: NSRange, style: UnderlingScriptBlockStyle) -> [NSRect] {
-        let left = frame.minX - style.outset, right = frame.maxX + style.outset
-        var head = NSRect(x: left, y: frame.minY + style.top, width: right - left, height: style.title)
+        let left = bounds.minX, right = bounds.maxX
+        let bar = NSRect(x: left, y: frame.minY + style.top, width: right - left, height: style.title)
         let ns = string as NSString
         let range = NSIntersectionRange(covers, NSRange(location: 0, length: ns.length))
-        guard range.length > 0, let manager = layoutManager, let container = textContainer else { return [head] }
+        guard range.length > 0, let manager = layoutManager, let container = textContainer else { return [bar] }
         let origin = textContainerOrigin
         let blank = CharacterSet.whitespacesAndNewlines
         func written(_ from: Int, _ to: Int) -> Bool {
@@ -740,65 +745,58 @@ public final class UnderlingScriptTextView: NSTextView {
             manager.boundingRect(forGlyphRange: NSRange(location: manager.glyphIndexForCharacter(at: character), length: 1), in: container)
         }
         var rows: [NSRect] = []
+        var whole = true
         let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
         manager.enumerateLineFragments(forGlyphRange: glyphs) { rect, used, _, fragment, _ in
             let characters = manager.characterRange(forGlyphRange: fragment, actualGlyphRange: nil)
             let before = written(characters.location, range.location)
             let after = written(NSMaxRange(range), NSMaxRange(characters))
             let first = NSLocationInRange(range.location, characters)
-            let x0 = before ? origin.x + box(range.location).minX - 3 : left
-            let x1 = after ? origin.x + box(NSMaxRange(range) - 1).maxX + 3 : right
-            // The room above a row is its own band's: this block's head on its first row, another's on a row shared.
-            let top = origin.y + (before || after || first ? used.minY : rect.minY)
-            let bottom = origin.y + rect.maxY + (after ? 0 : 0.5)
-            if first { head.size.height = max(head.height, origin.y + used.minY - head.minY + 0.5) }
-            rows.append(NSRect(x: x0, y: top, width: max(0, x1 - x0), height: bottom - top))
+            // Two sections that meet inside a row meet at the glyph between them.
+            let x0 = before ? origin.x + box(range.location).minX : left
+            let x1 = after ? origin.x + box(NSMaxRange(range) - 1).maxX : right
+            // The room above a row is its own band's: this section's bar on its first row, another's on a row shared.
+            let top = first && !before ? bar.maxY : origin.y + (before || after ? used.minY : rect.minY)
+            rows.append(NSRect(x: x0, y: top, width: max(0, x1 - x0), height: origin.y + rect.maxY - top))
+            whole = !after
         }
-        // The last row, held whole, takes the foot.
-        if let last = rows.last, last.minX == left, last.maxX == right { rows[rows.count - 1].size.height += style.foot - 0.5 }
-        return [head] + rows
+        if NSMaxRange(range) == ns.length, ns.length > 0, ns.character(at: ns.length - 1) == 0x0A {
+            let extra = manager.extraLineFragmentRect
+            if extra.height > 0 { rows.append(NSRect(x: left, y: origin.y + extra.minY, width: right - left, height: extra.height)) }
+        }
+        if whole, !rows.isEmpty { rows[rows.count - 1].size.height += style.foot }
+        return [bar] + rows
     }
 
-    /// The outline of a block's rectangles: one rounded box where they stack as one, else their union.
-    private func blockPath(_ rects: [NSRect], style: UnderlingScriptBlockStyle) -> CGPath {
-        let inset = style.edgeWidth / 2
-        let whole = rects.dropFirst().reduce(rects[0]) { $0.union($1) }
-        let stacked = rects.allSatisfy { $0.minX == whole.minX && $0.maxX == whole.maxX }
-            && zip(rects, rects.dropFirst()).allSatisfy { $1.minY <= $0.maxY + 0.01 }
-        if stacked {
-            return CGPath(roundedRect: whole.insetBy(dx: inset, dy: inset), cornerWidth: style.radius, cornerHeight: style.radius, transform: nil)
-        }
-        return rects.dropFirst().reduce(CGPath(rect: rects[0].insetBy(dx: inset, dy: 0), transform: nil)) {
-            $0.union(CGPath(rect: $1.insetBy(dx: inset, dy: 0), transform: nil))
-        }
-    }
-
-    /// Each band's block that shows in `rect`: its ground, its head's ground over that, and its outline.
+    /// Each band's section that shows in `rect`: its ground, its rule, its bar and the bar's outline.
     private func drawBlocks(in rect: NSRect) {
-        guard bands.contains(where: { $0.covers != nil }), let context = NSGraphicsContext.current?.cgContext else { return }
-        for (band, place) in zip(bands, bandFrames()) {
+        guard bands.contains(where: { $0.covers != nil }) else { return }
+        let frames = bandFrames()
+        let top = frames.map(\.frame.minY).min()
+        for (band, place) in zip(bands, frames) {
             guard let covers = band.covers, let view = band.view as? UnderlingScriptBlockHead, view.superview === self else { continue }
             let style = view.blockStyle
             let rects = blockRects(frame: place.frame, covers: covers, style: style)
-            let whole = rects.dropFirst().reduce(rects[0]) { $0.union($1) }
-            guard whole.insetBy(dx: -2, dy: -2).intersects(rect) else { continue }
-            let path = blockPath(rects, style: style)
-            context.saveGState()
-            context.addPath(path)
-            context.clip()
-            style.ground.setFill()
-            whole.fill(using: .sourceOver)
-            style.head.setFill()
+            let ruleY = place.frame.minY + style.ruleAt
+            let whole = rects.dropFirst().reduce(rects[0]) { $0.union($1) }.union(NSRect(x: rects[0].minX, y: ruleY - 1, width: 1, height: 2))
+            guard whole.intersects(rect) else { continue }
+            if let ground = style.ground {
+                ground.setFill()
+                for row in rects.dropFirst() { row.fill(using: .sourceOver) }
+            }
+            style.bar.setFill()
             rects[0].fill(using: .sourceOver)
-            context.restoreGState()
-            context.saveGState()
-            context.addPath(path)
-            context.setStrokeColor(style.edge.cgColor)
-            context.setLineWidth(style.edgeWidth)
-            context.setLineJoin(.round)
-            if style.dashed { context.setLineDash(phase: 0, lengths: [4, 3]) }
-            context.strokePath()
-            context.restoreGState()
+            if let rule = style.rule, place.frame.minY != top {
+                rule.setFill()
+                NSRect(x: bounds.minX, y: ruleY.rounded(.down), width: bounds.width, height: 1).fill(using: .sourceOver)
+            }
+            if let edge = style.edge {
+                let path = NSBezierPath(rect: rects[0].insetBy(dx: style.edgeWidth / 2, dy: style.edgeWidth / 2))
+                path.lineWidth = style.edgeWidth
+                if style.dashed { path.setLineDash([4, 3], count: 2, phase: 0) }
+                edge.setStroke()
+                path.stroke()
+            }
         }
     }
 
