@@ -461,7 +461,7 @@ public enum ClaudeCode {
     /// How a rung of the line ends, through either connection: proposing what comes next with `tool`, the
     /// connection's own tool for choices, and nothing written after it.
     public static func proposing(tool: String) -> String {
-        "A movie is made along a line: a reference, a treatment, a script, a breakdown, the cast, and the movie. When a rung of it is done and stopped on, such as a treatment written, a breakdown proposed or a cast made, end by proposing what comes next for the movie as it then stands with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and a sentence saying what choosing it would write. Write nothing after it: the user's choice, or what they type instead, is their next message. Propose with `\(tool)` only at a rung's end or when a message asks for choices, never in place of doing what the user asked."
+        "A movie is made along a line: a reference, a treatment, a script, a breakdown, the cast, and the movie. When a rung of it is done and stopped on, such as a treatment written, a breakdown proposed or a cast made, end by proposing what comes next for the movie as it then stands with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and one short sentence, fifteen words at most, saying what choosing it would write, in plain words that name no key or table of the file. Write nothing after it: the user's choice, or what they type instead, is their next message. Propose with `\(tool)` only at a rung's end or when a message asks for choices, never in place of doing what the user asked."
     }
 
     /// How a script made from a confirmed treatment records its casting, in the same words in the instructions, the

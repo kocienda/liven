@@ -87,6 +87,26 @@ final class ChoicesAskTests: XCTestCase {
         XCTAssertEqual(view.choiceDetails, [])
     }
 
+    /// What a choice does stands under its button at the ask's width, however long the button's label is.
+    func testAChoicesWordsStandUnderItsButtonAtTheAsksWidth() {
+        let view = UnderlingAskView(tokens: UnderlingTokens())
+        let long = String(repeating: "Writes the shots of the video one by one. ", count: 4)
+        view.show(ToolAsk(word: "Choices", detail: "What should I write next?", choices: [
+            ToolChoice(id: "a", title: "Breakdown, shot to camera (Recommended)", role: .default, detail: long),
+            ToolChoice(id: "b", title: "List the cast", role: .other, detail: long),
+        ], kind: .choices))
+        view.widthAnchor.constraint(equalToConstant: 360).isActive = true
+        view.layoutSubtreeIfNeeded()
+        let frames = view.choiceFrames
+        XCTAssertEqual(frames.count, 2)
+        for frame in frames {
+            XCTAssertLessThanOrEqual(frame.does.maxY, frame.button.minY, "the words are under the button")
+            // A label's text stands two points inside its frame, so the two read as one left edge.
+            XCTAssertEqual(frame.does.minX, frame.button.minX, accuracy: 2)
+            XCTAssertGreaterThan(frame.does.width, 300, "the words take the ask's width")
+        }
+    }
+
     func testADoneCallOfferingChoicesKeepsItsOwnResultWordAndDot() throws {
         let view = UnderlingTranscriptView()
         var transcript = asking()

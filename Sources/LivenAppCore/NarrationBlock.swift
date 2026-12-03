@@ -18,6 +18,26 @@ public struct NarrationBlock: Equatable {
     /// The words as chips.
     public let chips: [UnderlingWordChip]
 
+    /// A narration of more words than this is long: its block starts folded.
+    public static let foldPast = 60
+    /// How many words a folded block shows, from the first.
+    public static let foldedCount = 30
+
+    /// Whether the block folds: a transcript is no place for a whole take's words.
+    public var long: Bool { chips.count > Self.foldPast }
+
+    /// The chips a block shows: all of them, or a long narration's first words while it is folded.
+    public func chips(folded: Bool) -> [UnderlingWordChip] {
+        long && folded ? Array(chips.prefix(Self.foldedCount)) : chips
+    }
+
+    /// The title of the button that unfolds a long narration's words, or folds them again.
+    public func foldTitle(folded: Bool) -> String {
+        guard folded else { return "Show Fewer Words" }
+        let count = NumberFormatter.localizedString(from: NSNumber(value: chips.count), number: .decimal)
+        return "Show All \(count) Words"
+    }
+
     /// The block for the scene at `scene`, whose text is `sceneText`: its words file read now, and the beats of its
     /// text that quote the words matched to the word each lands on. A beat whose cue does not land marks nothing.
     public static func read(scene: URL, sceneText: String?) -> NarrationBlock {

@@ -163,7 +163,7 @@ public struct Proposal: Equatable, Codable, Sendable {
                     "type": "object",
                     "properties": [
                         "label": ["type": "string", "description": "The button's title, a few words."],
-                        "does": ["type": "string", "description": "What choosing it would write, in a sentence."],
+                        "does": ["type": "string", "description": "What choosing it would write, in one short sentence of fifteen words at most, in plain words that name no key or table of the file."],
                     ] as [String: Any],
                     "required": ["label", "does"],
                     "additionalProperties": false,

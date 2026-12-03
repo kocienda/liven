@@ -148,4 +148,21 @@ final class NarrationBlockTests: XCTestCase {
         try correction.undo()
         XCTAssertNoThrow(try loadDrawing(scene: scene))
     }
+
+    /// A long narration's block folds to its first words, and a short one shows them all either way.
+    func testALongNarrationFolds() {
+        func block(_ count: Int) -> NarrationBlock {
+            NarrationBlock(narration: nil, header: "", take: nil, chips: (0..<count).map { UnderlingWordChip("w\($0)") })
+        }
+        let short = block(NarrationBlock.foldPast)
+        XCTAssertFalse(short.long)
+        XCTAssertEqual(short.chips(folded: true).count, NarrationBlock.foldPast)
+        let long = block(2099)
+        XCTAssertTrue(long.long)
+        XCTAssertEqual(long.chips(folded: true), Array(long.chips.prefix(NarrationBlock.foldedCount)))
+        XCTAssertEqual(long.chips(folded: false).count, 2099)
+        XCTAssertTrue(long.foldTitle(folded: true).hasPrefix("Show All 2"))
+        XCTAssertTrue(long.foldTitle(folded: true).hasSuffix("099 Words"))
+        XCTAssertEqual(long.foldTitle(folded: false), "Show Fewer Words")
+    }
 }

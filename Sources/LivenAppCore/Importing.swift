@@ -271,6 +271,6 @@ public enum Rungs {
     /// How the Import prompt's answer is given: choices with `tool`, nothing written before one is chosen, and the
     /// shoot asked for where a breakdown is chosen and the file does not say it.
     public static func proposing(_ tool: String) -> String {
-        "Answer by proposing what to do next with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and a sentence saying what choosing it would write. Write nothing and change nothing before I choose. Where `breakdown.shoot` is not written and a breakdown is among the choices, offer it as two choices, the video shot to camera and as a voice-over, so the choice says how it is shot."
+        "Answer by proposing what to do next with `\(tool)`: two to four choices, the likely one first, each with a label of a few words and one short sentence, fifteen words at most, saying what choosing it would write, in plain words that name no key or table of the file. Write nothing and change nothing before I choose. Where `breakdown.shoot` is not written and a breakdown is among the choices, offer it as two choices, the video shot to camera and as a voice-over, so the choice says how it is shot."
     }
 }

@@ -4900,7 +4900,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   file `[narration].audio` names, where it is there and the times are not
   estimated; and the words as
   chips, a word heard and not confirmed in the caution tone and a word a
-  marker lands on marked with the marker's name. A word is corrected in place,
+  marker lands on marked with the marker's name. A narration of more than
+  sixty words starts folded to its first thirty, under a button, Show All
+  Words with their count, that shows them all in an area that scrolls, and
+  Show Fewer Words folds them again. A word is corrected in place,
   as Phraso corrects one: the first click selects the whole word and a
   second places the caret; Return and Escape keep the edit; Delete on the
   whole word takes it out; a chip left empty is taken out; Tab and
