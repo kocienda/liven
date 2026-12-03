@@ -467,11 +467,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self?.draggedMarker(by: delta, snaps: !keys.contains(.command), ended: ended)
         }
         timelineView.onAddBeat = { [weak self] t in self?.addBeat(at: t) }
+        timelineView.onRulerMenu = { [weak self] t in self?.rulerMenu(at: t) }
         timelineView.onRenamed = { [weak self] marker, new in
             switch marker {
             case .beat(let old): self?.renameBeat(old, to: new)
             case .still(let old): self?.renameStill(old, to: new)
-            case .end, .go, .shot: break
+            case .end, .go, .shot, .poster: break
             }
         }
         timelineView.onRenameRow = { [weak self] address in self?.startRenaming(address) }
@@ -639,7 +640,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 part = PileTimeline.resolved(part, schedule: pile)
             } else {
                 part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills,
-                                                      goes: timelineView.goes, selection: selection)
+                                                      goes: timelineView.goes, poster: timelineView.poster, selection: selection)
             }
             go(to: f)
             if play { self.play() }
@@ -659,6 +660,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The timeline's rows, markers and stills for a drawing: a scene's things, beats and stills from its schedule; a
     /// pile's windows and its `snap`, `until` and fade's end from its times (`PileTimeline`).
     private func showTimelineParts(of drawing: Drawing?, file: SceneFile?) {
+        timelineView.poster = (drawing as? Scene)?.poster
         if let scene = drawing as? Scene {
             // A breakdown's shots are the rows in no group, its markers their own kind, and its words at the
             // video's times.
@@ -1794,6 +1796,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .still(let name):
             picked { _, p in TimelinePicking.still(name, part: &p) }
             if let still = timelineView.stills.first(where: { $0.name == name }) { go(to: timeline.frame(at: still.time)) }
+        case .poster:
+            picked { _, p in TimelinePicking.poster(part: &p) }
+            if let t = timelineView.poster { go(to: timeline.frame(at: t)) }
         case .go(let k): picked { _, p in TimelinePicking.go(k, part: &p) }
         case .shot(let name): select(shots: [name])
         case .end:
@@ -1806,6 +1811,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch marker {
         case .beat(let name): from = beats.first { $0.name == name }?.time ?? 0
         case .still(let name): from = timelineView.stills.first { $0.name == name }?.time ?? 0
+        case .poster: from = timelineView.poster ?? 0
         case .go(let k): from = timelineView.goes.first { $0.index == k }?.time ?? 0
         case .shot(let name): from = timelineView.shots.first { $0.name == name }?.start ?? 0
         case .end: from = drawing.until
@@ -1849,6 +1855,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 showDragged(TimelineBeats.move(name, to: s.time, in: file))
             }
         case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
+        case .poster: showDragged(Poster.move(by: s.time - held.from, in: file))
         case .go(let k): showDragged(Goes.move(k, by: s.time - held.from, in: file))
         case .shot(let name):
             // A shot starts on a word wherever the pointer is: the word under its time is the one it is cued on.
@@ -2010,6 +2017,27 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard drawing is Scene, !isStill, let file = doc.scene?.file else { return }
         tell(nil)
         perform(Poster.set(at: timeline.time(of: playhead), fps: timeline.fps, in: file))
+    }
+
+    /// The Score ruler's menu at the time right-clicked: Set Poster Frame Here, at that frame, and Clear Poster Frame.
+    private func rulerMenu(at t: Double) -> NSMenu? {
+        guard drawing is Scene, !isStill, !doc.isCastMember, doc.scene?.file != nil else { return nil }
+        let menu = NSMenu()
+        let set = NSMenuItem(title: "Set Poster Frame Here", action: #selector(setPosterFrameHere(_:)), keyEquivalent: "")
+        set.target = self
+        set.representedObject = t
+        menu.addItem(set)
+        let clear = NSMenuItem(title: "Clear Poster Frame", action: #selector(clearPosterFrame(_:)), keyEquivalent: "")
+        clear.target = self
+        menu.addItem(clear)
+        return menu
+    }
+
+    /// The ruler menu's Set Poster Frame Here: the poster at the frame right-clicked.
+    @objc func setPosterFrameHere(_ sender: NSMenuItem) {
+        guard drawing is Scene, !isStill, let file = doc.scene?.file, let t = sender.representedObject as? Double else { return }
+        tell(nil)
+        perform(Poster.set(at: timeline.time(of: timeline.frame(at: t)), fps: timeline.fps, in: file))
     }
 
     /// Score ▸ Clear Poster Frame: the movie's `poster` taken out, so an export shows whatever frame the Mac picks.
@@ -3035,7 +3063,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // Both are markers of the ruler, which a still's window does not have.
             // A cast member file holds no beats and no stills: they are the scene's.
             return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill && !doc.isCastMember
-        case #selector(setPosterFrameAtPlayhead(_:)):
+        case #selector(setPosterFrameAtPlayhead(_:)), #selector(setPosterFrameHere(_:)):
             // A movie's poster is one of its frames, which a still's window and a cast member do not have; the item's
             // tip says where the poster stands now.
             guard doc.failure == nil, let file = doc.scene?.file, drawing is Scene, !isStill, !doc.isCastMember else { return false }

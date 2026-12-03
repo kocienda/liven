@@ -4772,11 +4772,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     on it, a drag writes its time in the terms it is written in, a
     double-click on its name renames it, and Delete and the arrows act on it
     as on a marker.
-  - *The poster frame:* Score, "Set Poster Frame at Playhead" writes the
-    movie's `poster` at the playhead, as the name of a marker the playhead
-    stands on (within half a frame), else as seconds; "Clear Poster Frame"
-    takes it out. Each is one undo step, and the first's menu item says in its
-    tip where the poster stands now.
+  - *The poster frame:* the movie's `poster` is a flag in the ruler's time
+    band, the Storyboard's board-frame flag: a pole with a solid pennant at its
+    top and a faint line down through the rows, named on hover. Score, "Set
+    Poster Frame at Playhead" writes it at the playhead, and a right-click on
+    the ruler offers "Set Poster Frame Here", at the frame clicked; either
+    writes the name of a marker within half a frame, else seconds. "Clear
+    Poster Frame" is in both menus. A click on the flag selects it, in the
+    selection's color, and puts the playhead on it; a drag moves it, snapping
+    as a still does, in the terms it is written in; the arrows nudge it and
+    Delete clears it. Each is one undo step.
   - *A still's window* has no Score: while nothing in the movie has an
     act or moves as it stands the Score is out of the window and the
     Stage takes its room,

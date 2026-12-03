@@ -231,7 +231,7 @@ public enum TimelineDragging {
     static func underFormula(_ part: TimelinePart) -> Placing.Refusal {
         switch part {
         case .act(let thing, _, _), .simulation(let thing), .clock(let thing): return underFormula(thing)
-        case .beat, .still, .go: return Placing.Refusal(message: "This runs on a clock given by a formula: change its times in the text")
+        case .beat, .still, .poster, .go: return Placing.Refusal(message: "This runs on a clock given by a formula: change its times in the text")
         }
     }
 

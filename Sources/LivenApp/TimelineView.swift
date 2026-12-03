@@ -59,6 +59,8 @@ final class TimelineView: NSView {
     var onMarkerDrag: (TimelineRulerView.Marker, Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _, _ in }
     /// A double-click on empty ruler, at a time: a beat to add.
     var onAddBeat: (Double) -> Void = { _ in }
+    /// A right-click on the ruler at a time, never before 0: the menu it shows, or none.
+    var onRulerMenu: (Double) -> NSMenu? = { _ in nil }
     /// A double-click on the `k`th go's marker, which chooses the state it goes to on the canvas.
     var onGoChosen: (Int) -> Void = { _ in }
     /// A beat's or a still's name typed in its marker: the marker as it was named and the new name, or nil where
@@ -241,13 +243,17 @@ final class TimelineView: NSView {
                 self?.thawScale()
             }
         }
+        ruler.onMenu = { [weak self] x in
+            guard let self else { return nil }
+            return self.onRulerMenu(max(self.scale.time(at: Double(x - self.rulerLeft) + self.rulerOffset), 0))
+        }
         ruler.onDoubleClick = { [weak self] marker, x in
             guard let self else { return }
             switch marker {
             case .beat(let name)?: self.editName(of: .beat(name))
             case .still(let name)?: self.editName(of: .still(name))
             case .go(let k)?: self.onGoChosen(k)
-            case .end?, .shot?: return
+            case .end?, .shot?, .poster?: return
             case nil: self.onAddBeat(max(self.scale.time(at: Double(x - self.rulerLeft) + self.rulerOffset), 0))
             }
         }
@@ -429,6 +435,11 @@ final class TimelineView: NSView {
         get { ruler.goes }
         set { ruler.goes = newValue }
     }
+    /// The movie's poster frame, drawn on the ruler as the Storyboard draws a board frame: a flag.
+    var poster: Double? {
+        get { ruler.poster }
+        set { ruler.poster = newValue }
+    }
 
     /// Whether the end is a marker that drags, which it is where the file says `end`.
     var endMarker: Bool {
@@ -511,6 +522,7 @@ final class TimelineView: NSView {
         if case .beat(let name) = part { ruler.selectedBeat = name } else { ruler.selectedBeat = nil }
         if case .still(let name) = part { ruler.selectedStill = name } else { ruler.selectedStill = nil }
         if case .go(let k) = part { ruler.selectedGo = k } else { ruler.selectedGo = nil }
+        ruler.selectedPoster = part == .poster
         if changed, let first = selected.first { reveal(first) }
     }
 
@@ -799,6 +811,8 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
         case go(Int)
         /// A shot's start, which drags onto a word.
         case shot(String)
+        /// The movie's poster frame: a flag in the time band, as the Storyboard's board frame is.
+        case poster
         case end
     }
     var onPress: (CGFloat, Phase) -> Void = { _, _ in }
@@ -809,6 +823,8 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     var onMarkerDrag: (Marker, Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _, _ in }
     /// A double-click: on a marker, or on empty ruler at an x.
     var onDoubleClick: (Marker?, CGFloat) -> Void = { _, _ in }
+    /// A right-click at an x in the lanes: the menu it shows, or none.
+    var onMenu: (CGFloat) -> NSMenu? = { _ in nil }
     /// What the press under way is doing.
     private enum Press {
         case none
@@ -872,6 +888,10 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     var selectedGo: Int? { didSet { if selectedGo != oldValue { needsDisplay = true } } }
     /// Whether the end is a marker, which it is where the file says `end`; else the edge is drawn plain.
     var endMarker = false { didSet { if endMarker != oldValue { markersMoved() } } }
+    /// The movie's `poster`, a flag standing in the time band at its time; nil where the movie writes none.
+    var poster: Double? { didSet { if poster != oldValue { needsDisplay = true } } }
+    /// Whether the poster is selected, whose flag is drawn in the selection's color.
+    var selectedPoster = false { didSet { if selectedPoster != oldValue { needsDisplay = true } } }
     /// The markers of a drawing kept while the file does not read: drawn faint, and a press on one scrubs.
     var grayed = false { didSet { if grayed != oldValue { needsDisplay = true } } }
 
@@ -925,7 +945,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     /// Whether a marker is selected, whose tag is filled.
     func isSelected(_ m: Marker) -> Bool {
         selectedBeat.map { m == .beat($0) } ?? false || selectedStill.map { m == .still($0) } ?? false
-            || selectedGo.map { m == .go($0) } ?? false
+            || selectedGo.map { m == .go($0) } ?? false || (selectedPoster && m == .poster)
     }
 
     /// Whether a shrunk marker shows its whole tag: while it is selected, or pressed and dragged.
@@ -936,7 +956,8 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
 
     /// Each marker: the shots' tags in the band on top, then the beats, the stills, the gos and the end each in its
     /// lane of the markers' band under the time, as `placement` stands them, then the shrunk markers' dots, over the
-    /// tags they stand on, and last a shrunk marker that is open, drawn over the rest and pressed before them.
+    /// tags they stand on, then a shrunk marker that is open, drawn over the rest and pressed before them, and last
+    /// the poster's flag in the time band, pressed before anything.
     func markers() -> [Placed] {
         guard let scale else { return [] }
         let laned = lanedMarkers()
@@ -964,12 +985,20 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
             let tag = NSRect(x: x0, y: sceneBand + 1, width: w, height: Self.shotBand - 2)
             return (.shot(s.name), s.label, x0, tag, tag.insetBy(dx: -2, dy: -2), false)
         }
-        return tags + standing + dots + open
+        // The poster's flag: its pennant at the time band's top, taken up within the Storyboard's reach of its pole.
+        let flag = poster.map { t -> Placed in
+            let x = self.x(of: t).rounded() + 0.5
+            let timeTop = band + CGFloat(TimelineHeights.timeBandTop), timeFoot = timeTop + CGFloat(TimelineHeights.timeBand)
+            let tag = NSRect(x: x, y: timeTop + 1, width: CGFloat(StoryboardFlag.width), height: CGFloat(StoryboardFlag.height))
+            let reach = CGFloat(StoryboardFlag.reach)
+            return (.poster, "Poster frame", x, tag, NSRect(x: x - reach, y: timeTop, width: 2 * reach, height: timeFoot - timeTop), false)
+        }
+        return tags + standing + dots + open + (flag.map { [$0] } ?? [])
     }
 
     /// Each shrunk marker's line and dot names it on hover: the tips are made again where the shrunk markers moved.
     private func showTips(_ placed: [Placed]) {
-        let now = placed.filter { $0.shrunk && !isOpen($0.marker) }.map { (rect: $0.hit, name: $0.name) }
+        let now = placed.filter { ($0.shrunk && !isOpen($0.marker)) || $0.marker == .poster }.map { (rect: $0.hit, name: $0.name) }
         guard now.count != tipped.count || zip(now, tipped).contains(where: { $0.rect != $1.rect || $0.name != $1.name }) else { return }
         removeAllToolTips()
         tips = [:]
@@ -1112,6 +1141,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
             }
         }
         for m in placed {
+            if case .poster = m.marker { continue }
             if case .shot(let name) = m.marker {
                 // A cut: a line from the shots' band down to the rows, at every shot's start but the first's.
                 guard name != shots.first?.name else { continue }
@@ -1124,6 +1154,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
         }
         for m in placed {
             if case .shot = m.marker { continue }
+            if case .poster = m.marker { continue }
             var still = false
             if case .still = m.marker { still = true }
             if case .go = m.marker { still = true }
@@ -1160,6 +1191,21 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
             let label = NSAttributedString(string: m.name, attributes: [.font: Self.beatFont, .foregroundColor: color])
             label.draw(at: NSPoint(x: m.tag.minX + (still ? 12 : 4), y: m.tag.midY - label.size().height / 2))
         }
+        // The poster frame, the Storyboard's flag: a pole down the time band with a solid pennant at its top, in the
+        // selection's color while it is selected or dragged, and a faint line on down through the rows.
+        if let flag = placed.last, flag.marker == .poster {
+            let ink: NSColor = isOpen(.poster) ? .selectedContentBackgroundColor : .labelColor
+            ink.withAlphaComponent(0.35).setFill()
+            NSRect(x: flag.x - 0.5, y: timeFoot, width: 1, height: max(field.height - timeFoot, 0)).fill()
+            ink.setFill()
+            NSRect(x: flag.x - 0.75, y: flag.tag.minY, width: 1.5, height: timeFoot - flag.tag.minY).fill()
+            let pennant = NSBezierPath()
+            pennant.move(to: NSPoint(x: flag.x, y: flag.tag.minY))
+            pennant.line(to: NSPoint(x: flag.tag.maxX, y: flag.tag.midY))
+            pennant.line(to: NSPoint(x: flag.x, y: flag.tag.maxY))
+            pennant.close()
+            pennant.fill()
+        }
 
         NSGraphicsContext.current?.cgContext.setAlpha(1)
         // The playhead's head, a small pennant on the time band's foot, over its line. The track lets it overhang
@@ -1176,6 +1222,13 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     }
 
     override func mouseDown(with event: NSEvent) { press(event, .down) }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard enabled, !grayed else { return nil }
+        let p = convert(event.locationInWindow, from: nil)
+        guard p.x >= left, p.x <= bounds.width - right else { return nil }
+        return onMenu(p.x)
+    }
     override func mouseDragged(with event: NSEvent) { press(event, .drag) }
     override func mouseUp(with event: NSEvent) { press(event, .up) }
 

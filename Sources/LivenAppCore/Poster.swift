@@ -1,7 +1,8 @@
 // A movie's poster frame: its top-level `poster`, the moment an exported movie shows as its picture in Finder,
 // Quick Look and Photos, and, in a `.mov`, as its poster time. Score ▸ Set Poster Frame at Playhead writes it where
 // the playhead stands, as the name of a marker the playhead stands on, so it follows the marker when the markers are
-// retimed, and otherwise as seconds to two places; Clear Poster Frame takes it out. Each is one edit.
+// retimed, and otherwise as seconds to two places; Clear Poster Frame takes it out. On the Score it is a tag on the
+// ruler, which a drag or an arrow moves in the terms it is written in and Delete takes out. Each is one edit.
 
 import Foundation
 import LivenKit
@@ -37,4 +38,17 @@ public enum Poster {
 
     /// Clear Poster Frame: the movie's `poster` taken out.
     public static let clear = Edit("Clear Poster Frame", needs: [address]) { try $0.remove(at: address) }
+
+    /// Move Poster Frame: the poster `delta` seconds later, in the terms it is written in (a marker keeps its marker
+    /// and changes the offset), not before 0.
+    public static func move(by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        guard file.value(at: address) != nil else { return .failure(Placing.Refusal(message: "The movie has no poster frame")) }
+        return Stills.move(at: address, by: delta, in: file, title: "Move Poster Frame",
+                           unread: "The poster frame is timed to something the file does not write: change it in the text")
+    }
+
+    /// Delete with the poster's tag selected: Clear Poster Frame.
+    public static func remove(in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        file.value(at: address) == nil ? .failure(Placing.Refusal(message: "The movie has no poster frame")) : .success(clear)
+    }
 }

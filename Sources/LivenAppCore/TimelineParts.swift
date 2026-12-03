@@ -27,6 +27,8 @@ public enum TimelineParts {
             return .success(Edit("Remove Marker", needs: [at]) { try $0.remove(at: at) })
         case .still(let name):
             return Stills.remove(name, in: file)
+        case .poster:
+            return Poster.remove(in: file)
         case .go(let k):
             return Goes.remove(k, in: file)
         case .simulation:
@@ -58,6 +60,8 @@ public enum TimelineParts {
             return TimelineBeats.move(name, to: time + delta, in: file)
         case .still(let name):
             return Stills.move(name, by: delta, in: file)
+        case .poster:
+            return Poster.move(by: delta, in: file)
         case .go(let k):
             return Goes.move(k, by: delta, in: file)
         case .simulation(let thing):

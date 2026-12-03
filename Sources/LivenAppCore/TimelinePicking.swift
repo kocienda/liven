@@ -16,6 +16,8 @@ public enum TimelinePart: Equatable {
     case beat(String)
     /// A still of the `[stills]` table, by name.
     case still(String)
+    /// The movie's `poster`: its tag on the ruler.
+    case poster
     /// A `go` of the scene, by its place among the gos: what a bar it made and its marker on the ruler select.
     case go(Int)
     /// The stretch the simulation moves the thing at `thing`: its `physics` bar.
@@ -38,12 +40,14 @@ public enum TimelinePart: Equatable {
     /// The part against a new drawing: a beat or a still while its table still has it, a go while there is a go at
     /// its place; an act while its thing is the one selected and still has the act. Nil, dropped, otherwise.
     public func resolved(rows: [TimelineRow], beats: [SceneSchedule.Beat], stills: [SceneSchedule.Still] = [],
-                         goes: [SceneSchedule.Go] = [], selection: Selection) -> TimelinePart? {
+                         goes: [SceneSchedule.Go] = [], poster: Double? = nil, selection: Selection) -> TimelinePart? {
         switch self {
         case .beat(let name):
             return beats.contains { $0.name == name } ? self : nil
         case .still(let name):
             return stills.contains { $0.name == name } ? self : nil
+        case .poster:
+            return poster == nil ? nil : self
         case .go(let k):
             return goes.contains { $0.index == k } ? self : nil
         case .simulation(let thing):
@@ -119,6 +123,11 @@ public enum TimelinePicking {
     /// A click on a still's marker: the still, the things selected as they were.
     public static func still(_ name: String, part: inout TimelinePart?) {
         part = .still(name)
+    }
+
+    /// A click on the poster's tag: the poster, the things selected as they were.
+    public static func poster(part: inout TimelinePart?) {
+        part = .poster
     }
 
     /// A click on a go's marker: the go, the things selected as they were.
