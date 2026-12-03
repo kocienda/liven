@@ -64,13 +64,29 @@ The work is five parts, done in this order. Each stands alone and leaves the tre
 
 ### Part 3: one vocabulary
 
-**[B07] The kind `full` is renamed `graphic`.** Approved. The kinds read `camera`, `graphic`, `split`, `overlay`, `pip`, `footage`: each says what fills the frame. `Upgrade` gains `full` to `graphic` beside its `scene` row, and the two must chain so a file still written `scene` arrives at `graphic`. The Swift case `Breakdown.Kind.scene` is renamed with it, since that spelling is the confusion [F03]. A cast member's "full form" is another thing and keeps its word. Rejected: `fullscreen` (the same vagueness), `animation`, `drawn`.
+**[B07] The kind `full` is renamed `graphic`, in the file, on screen and in the code.** Approved. The kinds read `camera`, `graphic`, `split`, `overlay`, `pip`, `footage`: each says what fills the frame. `Upgrade` gains `full` to `graphic` beside its `scene` row, and the two must chain so a file still written `scene` arrives at `graphic`. The Swift case `Breakdown.Kind.scene` is renamed with it, since that spelling is the confusion [F03]. A cast member's "full form" is another thing and keeps its word. Rejected: `fullscreen` (the same vagueness), `animation`, `drawn`.
 
 **[B08] The Breakdown is renamed Shots wherever the user reads it.** Approved. The sidebar tab, the Window menu item, "Make Shots for Script…", the refusals and tooltips that say Breakdown, `docs/liven.md` and the assistant's instructions.
 
 **[B09] The file's `[breakdown]` table becomes `[shots]` and `liven breakdown` becomes `liven shots`.** The user asked for this on top of [B08] ("and also do this"). `Upgrade` gains the table's rename, so an old file opens and is rewritten on Save or by `liven upgrade`. Today's `liven shots`, the reference reading [F05], is renamed `liven reference` to free the word; nothing but the command's own name changes there. `[shots]` stands beside `[shot.<name>]` as two keys, which TOML allows.
 
 **[B10] "Scene" means only the named run of shots, and the Script shows it in the gutter and over its first shot.** Following the user's direction: beside the line numbers, each scene has a bracket running the whole height of its shots, with the scene's name set at its top; and over the scene's first shot stands a band with the scene's name and note, as the Breakdown's head row and the Storyboard's band have. The selected shot's bar, which the gutter draws today, stays and sits inside the bracket. Shots before the first scene have no bracket. The band is read-only in this work.
+
+**[B13] The rename is complete: nothing in the tree goes on saying "breakdown" for the shots.** The user's instruction: "Do a complete job on this rename." Every Swift type, member, file, test, example, comment, doc and prompt follows the word on screen. The measure, from a search of `Sources`, `Tests`, `Examples` and `docs`: 1,413 uses of `breakdown` and some 600 of `Breakdown…` identifiers, all to go. The names:
+
+| Today | Becomes |
+|---|---|
+| `Breakdown` (the engine's type, `Sources/LivenKit/Breakdown.swift`), with `Breakdown.Shot`, `.Kind`, `.Scene`, `.Board` and the rest | `Shots`, in `Shots.swift`, its members unchanged under it |
+| `Env.breakdown`, `Drawing.breakdown`, `hasBreakdown`, `breakdownKeys` | `Env.shots`, `Drawing.shots`, `hasShots`, `shotsKeys` |
+| `BreakdownEditing` | `ShotsEditing` |
+| `BreakdownList` (the tab's rows) | `ShotRows`, since `ShotList` is taken twice, by the export's shot list and the prompt's |
+| `BreakdownForScript`, `makeBreakdownForScript` | `ShotsForScript`, `makeShotsForScript` |
+| `BreakdownPanel`, `breakdownPanel`, `showBreakdown` | `ShotsPanel`, `shotsPanel`, `showShots` |
+| `WindowPart.breakdown`, the sidebar's tab case | `.shots` |
+| `BreakdownTests`, `BreakdownEditingTests`, `BreakdownListTests`, `BreakdownForScriptTests` and every test name that says Breakdown | the same names with the new word |
+| `Examples/breakdown.liven`, `breakdown.txt`, `breakdown.words.json` | `Examples/shots.liven`, `shots.txt`, `shots.words.json` |
+
+In prose, "a breakdown" becomes "a movie with shots" or "the shots", whichever the sentence means, in `docs/liven.md`, `CLAUDE.md`, the code's comments and the assistant's instructions. A value the app has kept under the old word (the sidebar's chosen tab, the window's parts) is read once under the old key and kept under the new, so no user loses a setting. `Upgrade.swift` stays the one place that spells the old words, as it is for every old name. The only other survivors are the four earlier briefs named `liven-breakdown-…`, which are the record of work done and are not rewritten.
 
 ### Part 4: Check Transcription…
 
@@ -92,7 +108,7 @@ The work is five parts, done in this order. Each stands alone and leaves the tre
 
 ## Non-goals {#non-goals}
 
-- **Renaming the Swift types.** `Breakdown`, `BreakdownPanel`, `BreakdownEditing` and their files keep their names, but for `Breakdown.Kind.scene` [B07]. The user reads none of them, and the churn across the tree and `CLAUDE.md` buys nothing on screen.
+- **Leaving any of the rename for later.** Keeping the Swift types under the old word was proposed and refused; [B13] is the whole rename, done in Part 3.
 - **Guessing a correction by how words sound.** A sound-alike test would need a pronunciation source Liven does not carry. The count rule [B01] with the override [B02] is simpler and says what it did.
 - **The assistant checking a word against the take.** It cannot hear audio [F09].
 - **Editing a scene from the Script.** Naming, moving and removing scenes stay where they are.
@@ -107,7 +123,7 @@ The work is five parts, done in this order. Each stands alone and leaves the tre
 
 1. Corrections: the one-for-one rule in `Narration.revised` with its tests, then the Script's context menu items and Play This Stretch.
 2. Names and notes: the Script head's measured name and wrapping note with a band height that follows; the Shots row's three parts and variable row height.
-3. Vocabulary: `graphic` and the two `Upgrade` rows; Shots on screen; `[shots]` and the commands; the scene bracket and band in the Script; `docs/liven.md`, the examples, the assistant's instructions and `CLAUDE.md` brought along.
+3. Vocabulary: `graphic` and the `Upgrade` rows; Shots on screen; `[shots]` and the commands; the whole rename of [B13] through the code, the tests, the examples, `docs/liven.md`, the assistant's instructions and `CLAUDE.md`, ending with a search that finds the old word only in `Upgrade.swift` and the earlier briefs; then the scene bracket and band in the Script.
 4. Check Transcription…: the prompt, its menu item, and its rule for when it is offered.
 5. The spike on recognizing a stretch again with hints, ending in a written answer.
 
