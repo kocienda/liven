@@ -2004,6 +2004,21 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .still(name)) }
     }
 
+    /// Score ▸ Set Poster Frame at Playhead: the frame an exported movie shows as its picture, written as the movie's
+    /// `poster` at the playhead, a marker's name where the playhead stands on one.
+    @objc func setPosterFrameAtPlayhead(_ sender: Any?) {
+        guard drawing is Scene, !isStill, let file = doc.scene?.file else { return }
+        tell(nil)
+        perform(Poster.set(at: timeline.time(of: playhead), fps: timeline.fps, in: file))
+    }
+
+    /// Score ▸ Clear Poster Frame: the movie's `poster` taken out, so an export shows whatever frame the Mac picks.
+    @objc func clearPosterFrame(_ sender: Any?) {
+        guard doc.scene?.file.flatMap(Poster.text(in:)) != nil else { return }
+        tell(nil)
+        perform(Poster.clear)
+    }
+
     /// A still's name typed in its marker: Rename Still; or why not, in the bar.
     private func renameStill(_ old: String, to name: String?) {
         window?.makeFirstResponder(canvas)
@@ -3020,6 +3035,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // Both are markers of the ruler, which a still's window does not have.
             // A cast member file holds no beats and no stills: they are the scene's.
             return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill && !doc.isCastMember
+        case #selector(setPosterFrameAtPlayhead(_:)):
+            // A movie's poster is one of its frames, which a still's window and a cast member do not have; the item's
+            // tip says where the poster stands now.
+            guard doc.failure == nil, let file = doc.scene?.file, drawing is Scene, !isStill, !doc.isCastMember else { return false }
+            item.toolTip = Poster.text(in: file).map { "The poster frame is at \($0)" }
+            return true
+        case #selector(clearPosterFrame(_:)):
+            return doc.failure == nil && !doc.isCastMember && doc.scene?.file.flatMap(Poster.text(in:)) != nil
         case #selector(exportMovie(_:)), #selector(exportFrames(_:)):
             // One frame makes no movie and no folder of frames; Export Frame is its export.
             return drawing.map(Exporting.moves) ?? false

@@ -539,6 +539,7 @@ from shapes, still needs that added to the engine first.
 size = [1080, 1920]        # the Stage's size; the default
 fps = 30                   # the tempo, frames a second; the default
 end = 4.2                  # only for a movie nothing tucks or exits from
+poster = "sessions"        # the frame an exported movie shows as its picture; a time
 
 [style]
 name = "tug"               # the default; `[style.palette]` and the rest override it
@@ -611,6 +612,19 @@ written as any time is, so a still marked on a marker follows the marker. A name
 is letters, digits and `_`. A still changes no frame: it is what
 `liven still --still <name>` draws and what the app's Export Stills writes.
 A pile takes no `[stills]`.
+
+`poster` is the movie's poster frame: a time, written as any time is, so a
+poster on a marker follows the marker. Every movie Liven writes from it
+(`liven render --movie`, `liven export`, the app's Export Video… and Export
+Folder…) carries that frame, the frame nearest the time, held to the movie's
+last, in two places: as the file's artwork, a picture of the frame in its
+metadata, which is what Finder, Quick Look and Photos show for the movie; and,
+in a `.mov`, as the movie header's poster time, the frame QuickTime names as the
+poster. An `.mp4` has no poster time, and carries the artwork alone. A
+movie with no `poster` is written as ever, and the Mac picks its picture. A
+poster changes no frame, and a shot's video from Export Shots… carries it only
+where the shot holds its frame. A time before 0, and a marker the movie does
+not write, are refused.
 
 A time is seconds, a marker's name, or a marker and an offset (`"snap+0.3"`).
 A number written in digits may stand where the marker does (`"2+0.3"`),
@@ -2078,7 +2092,7 @@ below). `liven bingo` prints all of it in short.
 
 A formula is any value of a shape, a sprite (its `with` too), a group
 or a template, a `[state.*]` and a `go`, and the top-level `end` and
-`clear`, `[stills]` and `[beats]`.
+`clear`, `poster`, `[stills]` and `[beats]`.
 `size`, `fps`, `style`, `cells` and `choreography` are read before the movie
 is, and stay plain. In a cast member, its shapes and templates take formulas and
 its `[params]` defaults do not. A whole value can be one (`at = "= …"`), or
@@ -4103,7 +4117,7 @@ own values:
   block and above `bingo/` beside it.
 
 Nothing else is given: the picture and its timing (`[[shape]]`, `[group]`,
-`[beats]`, `[stills]`, `[state]`, `go`, `[narration]`, `end`, `clear` and
+`[beats]`, `[stills]`, `poster`, `[state]`, `go`, `[narration]`, `end`, `clear` and
 `choreography`) are each movie's own. A referred file may refer in turn. The
 nearer file wins: the movie's own values over what it refers to, an earlier
 file of a list over a later one, and a file over what it refers to itself. A
@@ -4758,6 +4772,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     on it, a drag writes its time in the terms it is written in, a
     double-click on its name renames it, and Delete and the arrows act on it
     as on a marker.
+  - *The poster frame:* Score, "Set Poster Frame at Playhead" writes the
+    movie's `poster` at the playhead, as the name of a marker the playhead
+    stands on (within half a frame), else as seconds; "Clear Poster Frame"
+    takes it out. Each is one undo step, and the first's menu item says in its
+    tip where the poster stands now.
   - *A still's window* has no Score: while nothing in the movie has an
     act or moves as it stands the Score is out of the window and the
     Stage takes its room,

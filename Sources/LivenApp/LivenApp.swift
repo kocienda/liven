@@ -628,6 +628,8 @@ enum MainMenu {
         let m = NSMenu(title: "Score")
         m.addItem(item("Add Marker at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
         m.addItem(item("Add Still at Playhead", #selector(DocumentWindowController.addStillAtPlayhead(_:))))
+        m.addItem(item("Set Poster Frame at Playhead", #selector(DocumentWindowController.setPosterFrameAtPlayhead(_:))))
+        m.addItem(item("Clear Poster Frame", #selector(DocumentWindowController.clearPosterFrame(_:))))
         m.addItem(.separator())
         m.addItem(item(NewShot.title, #selector(DocumentWindowController.newShot(_:)), "\r"))
         m.addItem(item("Set Board Frame at Playhead", #selector(DocumentWindowController.setBoardFrameAtPlayhead(_:))))

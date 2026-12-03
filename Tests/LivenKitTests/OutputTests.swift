@@ -114,9 +114,10 @@ final class OutputTests: XCTestCase {
     // MARK: The formats
 
     /// A small scene that moves, with shapes over part of the frame, on a ground of the given pattern.
-    func small(size: [Int] = [320, 240], pattern: String = "none", fps: String = "30") throws -> Drawing {
+    func small(size: [Int] = [320, 240], pattern: String = "none", fps: String = "30", poster: String? = nil) throws -> Drawing {
         let url = scratch.appendingPathComponent("small-\(UUID().uuidString).toml")
         let text = """
+        \(poster.map { "poster = \($0)" } ?? "")
         size = [\(size[0]), \(size[1])]
         fps = \(fps)
         end = 0.5
@@ -254,6 +255,68 @@ final class OutputTests: XCTestCase {
         let corner = Array(frames[0][0..<3]).map(Double.init)
         let want = (ground.components ?? []).prefix(3).reversed().map { Double($0) * 255 }
         for (got, wanted) in zip(corner, want) { XCTAssertEqual(got, wanted, accuracy: 4) }
+    }
+
+    /// The artwork a movie's metadata carries: its identifier and its picture.
+    func artwork(_ url: URL) async throws -> (identifier: String, image: CGImage)? {
+        let items = try await AVURLAsset(url: url).load(.metadata)
+        for item in items where item.identifier == .quickTimeMetadataArtwork || item.identifier == .iTunesMetadataCoverArt {
+            guard let data = try await item.load(.dataValue), let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { continue }
+            return (item.identifier!.rawValue, image)
+        }
+        return nil
+    }
+
+    func testAPosterIsTheMovieArtworkAndItsPosterTime() async throws {
+        // At 0.2 s the rect has landed; the poster is the frame there, frame 6 at 30 fps.
+        let d = try small(poster: "0.2")
+        XCTAssertEqual(d.poster, 0.2)
+        let mov = scratch.appendingPathComponent("poster.mov")
+        try writeMovie(d, to: mov)
+        let posterTime = try XCTUnwrap(try MoviePoster.posterTime(in: mov))
+        XCTAssertEqual(posterTime, 0.2, accuracy: 0.001)
+        let art = try await artwork(mov)
+        XCTAssertEqual(art?.identifier, AVMetadataIdentifier.quickTimeMetadataArtwork.rawValue)
+        XCTAssertEqual(art?.image.width, 320)
+        XCTAssertEqual(art?.image.height, 240)
+        // The movie still holds every frame.
+        let frames = try await movieFrames(mov)
+        XCTAssertEqual(frames, d.frames)
+
+        // An MPEG-4 file has no poster time; it carries the artwork alone.
+        let mp4 = scratch.appendingPathComponent("poster.mp4")
+        try writeMovie(d, to: mp4, format: .h264)
+        let cover = try await artwork(mp4)
+        XCTAssertEqual(cover?.identifier, AVMetadataIdentifier.iTunesMetadataCoverArt.rawValue)
+
+        // A movie with no poster carries no artwork and a poster time of 0.
+        let plain = scratch.appendingPathComponent("plain.mov")
+        try writeMovie(try small(), to: plain)
+        let none = try await artwork(plain)
+        XCTAssertNil(none)
+        XCTAssertEqual(try MoviePoster.posterTime(in: plain), 0)
+    }
+
+    func testAPosterOutsideAStretchIsLeftOut() async throws {
+        let d = try small(poster: "0.4")
+        let url = scratch.appendingPathComponent("stretch.mov")
+        try writeMovie(d, to: url, frames: 0..<5)
+        let art = try await artwork(url)
+        XCTAssertNil(art)
+        // Inside the stretch, its time is counted from the stretch's start: frame 12 of 10..<15 is 2 frames in.
+        try writeMovie(d, to: url, frames: 10..<15)
+        XCTAssertEqual(try XCTUnwrap(try MoviePoster.posterTime(in: url)), 2.0 / 30, accuracy: 0.002)
+    }
+
+    func testAPosterNamesAMarkerOrSecondsFromZero() throws {
+        let url = scratch.appendingPathComponent("marked.toml")
+        try "poster = \"land\"\nsize = [64, 64]\nfps = 30\nend = 1\n\n[beats]\nland = 0.5\n\n[[shape]]\nkind = \"rect\"\nat = [32, 32]\nsize = [10, 10]\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try loadDrawing(scene: url).poster, 0.5)
+        try "poster = -1\nsize = [64, 64]\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try loadDrawing(scene: url))
+        try "poster = \"nowhere\"\nsize = [64, 64]\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try loadDrawing(scene: url))
     }
 
     func testHEVCIsAMovOfTheFramesWithTheirAlpha() async throws {

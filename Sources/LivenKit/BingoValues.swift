@@ -499,7 +499,7 @@ enum BingoValues {
         }
         var scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
         scope.shots = env.breakdown?.lengths
-        for key in ["end", "clear", "stills", "state", "go"] {
+        for key in ["end", "clear", "stills", "poster", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
             values[key] = worked

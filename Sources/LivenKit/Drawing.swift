@@ -20,6 +20,8 @@ public protocol Drawing {
     var isStill: Bool { get }
     /// A fade of the whole drawing off the picture under it, which the composer applies: when, and for how long.
     var fadeOut: (at: Double, dur: Double)? { get }
+    /// The moment an exported movie shows as its poster frame, the movie's `poster`; nil for none.
+    var poster: Double? { get }
     /// Lines for `liven check`: what is in the scene and when.
     var summary: [String] { get }
     func image(at t: Double, panels: [Panel]) throws -> CGImage
@@ -51,6 +53,7 @@ public protocol Drawing {
 
 public extension Drawing {
     var fadeOut: (at: Double, dur: Double)? { nil }
+    var poster: Double? { nil }
     var isStill: Bool { false }
     func guides(at t: Double) -> Guides { Guides() }
     var needsBake: Bool { false }

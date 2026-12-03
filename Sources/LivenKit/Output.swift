@@ -151,10 +151,18 @@ public struct MovieTimebase: Equatable, Sendable {
 /// `frames`, when given, is a stretch of the drawing's frame numbers to write in its place, as `writeFrames` takes
 /// one: each frame is drawn at the drawing's own time for it, `f / fps`, and stamped in the movie from zero, so the
 /// movie is that stretch alone, starting at its first frame.
+///
+/// The drawing's `poster`, where it has one, is the movie's poster frame: the frame nearest that moment, held to the
+/// movie's own frames, is written as the file's picture and, in a `.mov`, its poster time. A stretch that does not
+/// hold the poster's frame is written with none.
 public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .prores, frames: Range<Int>? = nil, progress: WriteProgress? = nil) throws {
     let env = drawing.env
     let stretch = drawing.stretch(frames)
-    try writeMovie(width: Int(env.width), height: Int(env.height), fps: env.fps, ground: env.style.ground.color, frames: stretch.count, to: url, format: format, progress: progress) { n in
+    let poster = drawing.poster.flatMap { t -> Int? in
+        let f = min(max(0, Int((t * env.fps).rounded())), drawing.frames - 1)
+        return stretch.contains(f) ? f - stretch.lowerBound : nil
+    }
+    try writeMovie(width: Int(env.width), height: Int(env.height), fps: env.fps, ground: env.style.ground.color, frames: stretch.count, to: url, format: format, progress: progress, poster: poster) { n in
         let t = Double(stretch.lowerBound + n) / env.fps
         let image = try drawing.image(at: t, panels: [])
         guard let fade = drawing.fadeOut else { return (image, 1) }
@@ -169,7 +177,10 @@ public typealias MovieFrame = (image: CGImage, alpha: Double)
 /// encoding path every movie is written by. `ground`, a hex color, is laid under each frame where the format has no
 /// alpha. `sound`, where given, is written beside the picture as AAC, fed as the picture is so the writer can lay the
 /// two together. Refusals, progress and cancellation are `writeMovie(_:to:format:frames:progress:)`'s.
-public func writeMovie(width: Int, height: Int, fps: Double, ground: String, frames count: Int, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil, sound: MovieSound? = nil, frame: (Int) throws -> MovieFrame) throws {
+///
+/// `poster`, where given, is the place of the movie's poster frame: that frame is drawn once before the rest and
+/// written as the file's artwork (`MoviePoster`), and a `.mov` is told its time as the movie header's poster time.
+public func writeMovie(width: Int, height: Int, fps: Double, ground: String, frames count: Int, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil, sound: MovieSound? = nil, poster: Int? = nil, frame: (Int) throws -> MovieFrame) throws {
     if format != .prores, width % 2 != 0 || height % 2 != 0 {
         throw LivenError("\(format == .h264 ? "an H.264" : "an HEVC") movie needs a frame with even sides, and this one is \(width) × \(height): change the movie's `size`, or write ProRes")
     }
@@ -196,6 +207,32 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
         kCVPixelBufferHeightKey as String: height,
     ])
     writer.add(input)
+    let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    let under = format.hasAlpha ? nil : rgb(ground)
+    /// Lays a frame's picture down in `ctx` as the movie shows it: cleared, on the ground where the format has no
+    /// alpha, at the frame's opacity.
+    func lay(_ image: CGImage, alpha: Double, in ctx: CGContext) {
+        ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
+        if let under {
+            ctx.setFillColor(under)
+            ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        if alpha != 1 { ctx.setAlpha(alpha) }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    }
+    let posterFrame = poster.flatMap { (0..<count).contains($0) ? $0 : nil }
+    if let posterFrame {
+        try autoreleasepool {
+            let (image, alpha) = try frame(posterFrame)
+            guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else {
+                throw LivenError("no context for the poster frame \(posterFrame)")
+            }
+            lay(image, alpha: alpha, in: ctx)
+            guard let laid = ctx.makeImage() else { throw LivenError("no picture of the poster frame \(posterFrame)") }
+            writer.metadata = [try MoviePoster.artwork(laid, format: format)]
+        }
+    }
     var audio: AVAssetWriterInput?
     if let sound, sound.frames > 0 {
         let a = AVAssetWriterInput(mediaType: .audio, outputSettings: [
@@ -257,8 +294,6 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
             try? FileManager.default.removeItem(at: url)
         }
     }
-    let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    let under = format.hasAlpha ? nil : rgb(ground)
     for n in 0..<count {
         try autoreleasepool {
             let (image, alpha) = try frame(n)
@@ -274,13 +309,7 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
                 bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else {
                 throw LivenError("no context for frame \(n)")
             }
-            ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
-            if let under {
-                ctx.setFillColor(under)
-                ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
-            }
-            if alpha != 1 { ctx.setAlpha(alpha) }
-            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            lay(image, alpha: alpha, in: ctx)
             // The time a frame takes to draw is the drawing's, never the writer's.
             took = Date()
             try feed(until: timebase.seconds(ofFrame: n + 1))
@@ -313,6 +342,9 @@ public func writeMovie(width: Int, height: Int, fps: Double, ground: String, fra
         throw LivenError("cannot finish \(url.path): the writer did not finish within \(Int(MovieWriting.finish)) seconds")
     }
     guard writer.status == .completed else { throw LivenError("cannot finish \(url.path): \(writer.error?.localizedDescription ?? "unknown")") }
+    if let posterFrame, format.fileType == .mov {
+        try MoviePoster.setPosterTime(timebase.seconds(ofFrame: posterFrame), in: url)
+    }
     finished = true
 }
 
@@ -323,4 +355,90 @@ enum MovieWriting {
     static let stall: TimeInterval = 60
     /// The longest the writer may take to finish once every frame and sample is in.
     static let finish: TimeInterval = 300
+}
+
+/// A movie's poster frame, as the file carries it. Two places say it: the file's artwork, a picture of the frame in
+/// its metadata, and, in a QuickTime `.mov`, the poster time of the movie header, the frame QuickTime names as the
+/// poster. An MPEG-4 file has no poster time (ISO keeps those bytes as zeros), so an `.mp4` carries the artwork alone.
+public enum MoviePoster {
+    /// The poster frame as a metadata item: a JPEG for a format with no alpha, a PNG, which keeps the frame's
+    /// transparency, for one with it.
+    static func artwork(_ image: CGImage, format: MovieFormat) throws -> AVMetadataItem {
+        let data = NSMutableData()
+        let type = (format.hasAlpha ? "public.png" : "public.jpeg") as CFString
+        guard let dest = CGImageDestinationCreateWithData(data, type, 1, nil) else { throw LivenError("cannot write the poster frame's picture") }
+        CGImageDestinationAddImage(dest, image, format.hasAlpha ? nil : [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { throw LivenError("cannot write the poster frame's picture") }
+        let item = AVMutableMetadataItem()
+        item.identifier = format.fileType == .mov ? .quickTimeMetadataArtwork : .iTunesMetadataCoverArt
+        item.dataType = (format.hasAlpha ? kCMMetadataBaseDataType_PNG : kCMMetadataBaseDataType_JPEG) as String
+        item.value = data
+        return item
+    }
+
+    /// Where the poster time and the timescale of the movie header of the QuickTime movie in `file` are, by offset
+    /// from the file's start; nil where it has no movie header.
+    private static func header(of file: FileHandle) throws -> (scale: UInt64, poster: UInt64)? {
+        let end = try file.seekToEnd()
+        func read(_ count: Int, at offset: UInt64) throws -> [UInt8]? {
+            try file.seek(toOffset: offset)
+            guard let data = try file.read(upToCount: count), data.count == count else { return nil }
+            return [UInt8](data)
+        }
+        /// The box named `type` among those from `start` to `stop`: where its body starts and where it ends.
+        func box(_ type: String, from start: UInt64, to stop: UInt64) throws -> (body: UInt64, end: UInt64)? {
+            var at = start
+            while at + 8 <= stop, let head = try read(8, at: at) {
+                var size = number(head[0..<4]), body = at + 8
+                if size == 1 {
+                    guard let large = try read(8, at: at + 8) else { return nil }
+                    size = number(large[0..<8])
+                    body += 8
+                } else if size == 0 {
+                    size = stop - at
+                }
+                guard size >= body - at, at + size <= stop else { return nil }
+                if String(decoding: head[4..<8], as: UTF8.self) == type { return (body, at + size) }
+                at += size
+            }
+            return nil
+        }
+        guard let moov = try box("moov", from: 0, to: end), let mvhd = try box("mvhd", from: moov.body, to: moov.end),
+              let version = try read(1, at: mvhd.body)?.first else { return nil }
+        // Past the version and flags, the times and the duration are 4 bytes each in version 0 and 8 in version 1:
+        // creation, modification, timescale 4, duration, rate 4, volume 2, reserved 10, matrix 36, preview time 4,
+        // preview duration 4, and then the poster time, 4.
+        let wide: UInt64 = version == 1 ? 8 : 4
+        let scale = mvhd.body + 4 + 2 * wide
+        let poster = scale + 4 + wide + 4 + 2 + 10 + 36 + 4 + 4
+        return poster + 4 <= mvhd.end ? (scale, poster) : nil
+    }
+
+    private static func number(_ bytes: ArraySlice<UInt8>) -> UInt64 { bytes.reduce(0) { $0 << 8 | UInt64($1) } }
+
+    /// Sets the poster time of the QuickTime movie at `url` to `seconds`, in its header's own timescale. The header
+    /// does not change size, so its four bytes are written in place and nothing else in the file moves.
+    public static func setPosterTime(_ seconds: Double, in url: URL) throws {
+        let file = try FileHandle(forUpdating: url)
+        defer { try? file.close() }
+        guard let at = try header(of: file) else { throw LivenError("cannot set the poster time of \(url.path): it has no movie header") }
+        try file.seek(toOffset: at.scale)
+        guard let scale = try file.read(upToCount: 4), scale.count == 4 else { throw LivenError("cannot set the poster time of \(url.path): its header ends early") }
+        let ticks = UInt32(clamping: Int((seconds * Double(number([UInt8](scale)[0..<4]))).rounded()))
+        try file.seek(toOffset: at.poster)
+        try file.write(contentsOf: Data([UInt8(ticks >> 24 & 0xff), UInt8(ticks >> 16 & 0xff), UInt8(ticks >> 8 & 0xff), UInt8(ticks & 0xff)]))
+    }
+
+    /// The poster time of the QuickTime movie at `url`, in seconds; nil where it has no movie header.
+    public static func posterTime(in url: URL) throws -> Double? {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        guard let at = try header(of: file) else { return nil }
+        try file.seek(toOffset: at.scale)
+        guard let scale = try file.read(upToCount: 4), scale.count == 4 else { return nil }
+        try file.seek(toOffset: at.poster)
+        guard let poster = try file.read(upToCount: 4), poster.count == 4 else { return nil }
+        let s = Double(number([UInt8](scale)[0..<4]))
+        return s > 0 ? Double(number([UInt8](poster)[0..<4])) / s : nil
+    }
 }

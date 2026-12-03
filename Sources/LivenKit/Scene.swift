@@ -227,6 +227,9 @@ public final class Scene: Drawing {
     let clearAt: Double?
     /// The `[stills]`: moments of the scene kept by name. A still draws nothing and changes no frame.
     let stills: [String: Double]
+    /// The `poster`: the moment an exported movie shows as its poster frame and its picture, a beat's name or
+    /// seconds; nil where the movie writes none.
+    public let poster: Double?
     /// The `[[go]]`s, earliest first, each worked into made moves of the things its state changes.
     let goes: [SceneSchedule.Go]
     /// Each made move that starts while another move of the same thing runs: a note, never a refusal.
@@ -428,7 +431,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "breakdown", "shot", "scene", "diagram"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "breakdown", "shot", "scene", "diagram"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -475,6 +478,10 @@ public final class Scene: Drawing {
             }
         }
         self.stills = stills
+        poster = try time(t, "poster")
+        if let poster, !poster.isFinite || poster < 0 {
+            throw LivenError("`poster` is \(poster): it is the moment an exported movie shows as its poster, a beat's name or seconds from 0")
+        }
 
         let templates = try t.table("template")
         let motion = env.style.motion
