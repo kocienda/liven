@@ -4,14 +4,14 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 import UniformTypeIdentifiers
 
-/// The window's content: it takes a file dragged from the Cast or the Finder and hands it to the window.
+/// The window's content: it takes a file dragged from the Cast or the Finder and hands it to the window, as every view
+/// inside it that would otherwise refuse a file does (`DropRouting`).
 final class DropView: NSView {
-    /// Whether a drop would be taken now.
-    var onOver: (() -> Bool)?
-    /// The drop: the pasteboard, and where it is in the window.
-    var onDrop: ((NSPasteboard, NSPoint) -> Bool)?
+    /// What a file dragged over the window does, the window's.
+    var fileDrop: UnderlingFileDrop?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -20,10 +20,42 @@ final class DropView: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { onOver?() == true ? .copy : [] }
-    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { onOver?() == true ? .copy : [] }
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        onDrop?(sender.draggingPasteboard, sender.draggingLocation) ?? false
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { fileDrop?.over(sender) ?? [] }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { fileDrop?.over(sender) ?? [] }
+    override func draggingExited(_ sender: NSDraggingInfo?) { fileDrop?.exited() }
+    override func draggingEnded(_ sender: NSDraggingInfo) { fileDrop?.exited() }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool { fileDrop?.drop(sender) ?? false }
+}
+
+/// A blank movie's window while files are over it: one outline around the whole window and the words "Drop to
+/// import". It takes no event and no drag, so whatever is under it still gets them.
+final class DropTargetView: NSView {
+    private let label = NSTextField(labelWithString: DropRouting.dropToImport)
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        isHidden = true
+        label.font = .systemFont(ofSize: 20, weight: .semibold)
+        label.textColor = .controlAccentColor
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerXAnchor.constraint(equalTo: centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.controlAccentColor.withAlphaComponent(0.08).setFill()
+        bounds.fill()
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 4, dy: 4), xRadius: 10, yRadius: 10)
+        outline.lineWidth = 3
+        NSColor.controlAccentColor.setStroke()
+        outline.stroke()
     }
 }
 

@@ -376,9 +376,33 @@ public final class UnderlingScriptTextView: NSTextView {
     }
 
     public override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let fileDrop, UnderlingFileDrop.carriesFiles(sender) { return fileDrop.drop(sender) }
         var done = false
         named("Drag") { done = super.performDragOperation(sender) }
         return done
+    }
+
+    /// Where files dragged over the text go in the host's place of typing their paths: nil leaves them to the text view.
+    public var fileDrop: UnderlingFileDrop?
+
+    public override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if let fileDrop, UnderlingFileDrop.carriesFiles(sender) { return fileDrop.over(sender) }
+        return super.draggingEntered(sender)
+    }
+
+    public override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if let fileDrop, UnderlingFileDrop.carriesFiles(sender) { return fileDrop.over(sender) }
+        return super.draggingUpdated(sender)
+    }
+
+    public override func draggingExited(_ sender: NSDraggingInfo?) {
+        fileDrop?.exited()
+        super.draggingExited(sender)
+    }
+
+    public override func draggingEnded(_ sender: NSDraggingInfo) {
+        fileDrop?.exited()
+        super.draggingEnded(sender)
     }
 
     /// Edit ▸ Copy as Plain Text.

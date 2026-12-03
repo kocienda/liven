@@ -17,7 +17,7 @@ public enum Importing {
     public static let whatNext = "What Next?"
     public static let invitation = "Drop a script, a take, a picture or a video on the window, or type what you want."
     public static let panelMessage = "Choose what to import: a script, a take, a picture, a video, a Tug transcript, an SVG drawing or a font."
-    public static let waiting = "Import waits until the request running now has ended."
+    public static let waiting = "Import waits until the request running now has ended, and starts then."
 
     /// What the transcript shows as the turn's prompt where nothing was typed.
     public static func shown(names: [String]) -> String {
@@ -29,9 +29,13 @@ public enum Importing {
         "`\(name)` is a Liven file, and is opened or dragged from the Cast, not imported."
     }
 
-    /// The bar's refusal of a file that is none of the kinds.
-    public static func refused(name: String) -> String {
-        "`\(name)` is not something Liven imports."
+    /// What Liven imports, as the refusal of a file that is none of it says.
+    public static let kinds = "a script (text, markdown, RTF, Word, PDF, SRT or VTT), a take, a picture, a video, a Tug transcript, an SVG drawing or a font"
+
+    /// The bar's refusal of files that are none of the kinds, saying what Liven does import.
+    public static func refused(names: [String]) -> String {
+        let are = names.count == 1 ? "is not something" : "are not things"
+        return "\(listed(names)) \(are) Liven imports. Liven imports \(kinds)."
     }
 
     /// The bar, where a proposal is wanted and no connection is set up.
@@ -39,6 +43,28 @@ public enum Importing {
         names.isEmpty
             ? "No AI connection is set up, so Liven cannot propose what comes next. Set one up in Settings ▸ AI."
             : "No AI connection is set up, so Liven cannot propose what to do with \(listed(names)). Set one up in Settings ▸ AI."
+    }
+
+    /// The call an import with no connection ends its turn on, drawn as its buttons: Liven's own, never a model's.
+    public static let nextTool = "liven_next_step"
+    /// The ids of its buttons.
+    public static let openScript = "open-script", setUpAI = "set-up-ai"
+
+    /// How the call is drawn: a header reading Next, opening to nothing, its buttons under it.
+    public static let nextShown = ToolPresentation(title: "Next", target: "", result: "", body: ToolBody.none)
+
+    /// The next step an import with no connection ends on: what needs no model, the script opened where there is
+    /// one, and Settings ▸ AI, where a connection is set up so Liven can propose what comes next.
+    public static func nextStep(script: String?) -> ToolAsk {
+        var choices: [ToolChoice] = []
+        if let script {
+            choices.append(ToolChoice(id: openScript, title: "Open Script", role: .default,
+                                      detail: "Shows `\(script)` in the Script, where its words are read and changed."))
+        }
+        choices.append(ToolChoice(id: setUpAI, title: "Set Up AI…", role: choices.isEmpty ? .default : .other,
+                                  detail: "Opens Settings ▸ AI, where a connection is chosen, so Liven can propose what comes next."))
+        return ToolAsk(word: "says what is next", detail: "No AI connection is set up, so this is what can be done next.",
+                       choices: choices, kind: .choices)
     }
 
     /// The bar, once an SVG drawing is a cast member: then what the import could not carry, where it says anything.
@@ -59,9 +85,10 @@ public enum Importing {
         }
     }
 
-    /// Whether the untitled window invites a first import: a movie never saved, whose conversation has no turn.
-    public static func invites(untitled: Bool, turns: Int) -> Bool {
-        untitled && turns == 0
+    /// Whether the window invites a first import: a blank movie (`Development.isBlank`), saved or not, whose
+    /// conversation has no turn.
+    public static func invites(blank: Bool, turns: Int) -> Bool {
+        blank && turns == 0
     }
 
     /// Whether a file dropped on the window is placed rather than imported: a built-in member's file, a cast member's
@@ -99,23 +126,36 @@ public enum Importing {
     /// The kind of the file at `url`. A movie or a cast member's file is sorted first, by its extension, since its type
     /// may read as plain text and it would otherwise be taken for a script.
     public static func kind(of url: URL) async -> Kind {
+        await file(of: url).kind
+    }
+
+    /// The file at `url` sorted, with what the set's resolution weighs: a take's seconds and whether it has a
+    /// picture, a script's characters. RTF, Word, PDF and caption files are scripts.
+    public static func file(of url: URL) async -> ImportSet.File {
         let ext = url.pathExtension.lowercased()
-        if ["toml", "json", SceneFiles.own].contains(ext) { return .liven }
-        if Cast.isFont(url) { return .font }
-        if Dropping.isDrawing(url) { return .drawing }
+        if ["toml", "json", SceneFiles.own].contains(ext) { return .init(url: url, kind: .liven) }
+        if Cast.isFont(url) { return .init(url: url, kind: .font) }
+        if Dropping.isDrawing(url) { return .init(url: url, kind: .drawing) }
+        if ScriptFormats.isScript(url) { return script(url) }
         switch Attachment.Kind.guess(for: url) {
         case .image:
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else { return .other }
-            return .picture
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else { return .init(url: url, kind: .other) }
+            return .init(url: url, kind: .picture)
         case .text:
-            return Attaching.isFigured(url) ? .document : .script
+            return Attaching.isFigured(url) ? .init(url: url, kind: .document) : script(url)
         case .audio, .file:
             let video = await hasPicture(url)
             let sound = await Attaching.hasSound(url)
-            guard video else { return sound ? .take : .other }
             let seconds = (try? await AVURLAsset(url: url).load(.duration).seconds) ?? 0
-            return kind(ofVideo: seconds, sound: sound)
+            guard video else { return .init(url: url, kind: sound ? .take : .other, length: seconds) }
+            return .init(url: url, kind: kind(ofVideo: seconds, sound: sound), length: seconds, video: true)
         }
+    }
+
+    /// A script, its length its text's characters; one whose text cannot be read is none of the kinds.
+    static func script(_ url: URL) -> ImportSet.File {
+        guard let text = try? ScriptFormats.text(of: url) else { return .init(url: url, kind: .other) }
+        return .init(url: url, kind: .script, length: Double(text.count))
     }
 
     /// What a video is: a take where it has sound and runs longer than a reference is read, since it can only be the
@@ -192,7 +232,7 @@ public enum Importing {
         }
 
         public init(_ change: NarrationChange, name: String) {
-            self.init(name: name, report: NarrationReport.text(change))
+            self.init(name: name, report: NarrationReport.detail(change))
         }
     }
 

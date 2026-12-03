@@ -2,7 +2,12 @@
 // the script as `<scene>.script.md`, `[narration]` written to name them, and the words file made from what the scene
 // then has, by the one way words are made (`Transcribing`). All of it is worked out before anything is written, from
 // the attached files where they stand, so the whole is one change, written together and undone together. A scene has
-// one narration: a second take or script stands in for the first, whose file stays in the folder.
+// one narration: a second take or script stands in for the first, whose file stays in the folder. A take given with no
+// script, to a scene whose narration names none, leaves a script all the same, made from the words heard in it
+// (`TakeScript`), so a movie with words always has a script.
+// A video made the take is never copied: its sound alone is written into `audio/` as `<name>.m4a`, worked out before
+// anything is written as the rest is, so a long video does not fill the movie's folder.
+import AVFoundation
 import Foundation
 import LivenKit
 import Underling
@@ -15,6 +20,8 @@ public struct NarrationChange: Equatable {
         public let to: URL
         /// False where the same bytes are there already, so nothing is copied and nothing is taken away on undo.
         public let copies: Bool
+        /// The video whose sound `from` is, where the take was a video: the video stays where it is.
+        public var video: URL? = nil
     }
 
     public var name: String { "Set Narration" }
@@ -29,6 +36,14 @@ public struct NarrationChange: Equatable {
     public let settings: NarrationSettings
     /// What is said of the words made: a first line, then one a word not paired.
     public let report: [String]
+    /// How many words the narration now has, and how long it runs, in seconds: its last word's end.
+    public var count: Int = 0
+    public var length: Double = 0
+    /// Whether the words' times are estimated from a speaking rate rather than heard.
+    public var estimated: Bool = false
+    /// What to ask before the change is made, where it replaces a script that is not the one made from the take: one
+    /// edited since it was made, or written by hand. Nil where nothing is lost that undo would not put back unasked.
+    public var question: String? = nil
 
     /// Every file checked against what the change was made from; nothing is written.
     public func check() throws {
@@ -124,23 +139,48 @@ public enum Narrating {
         scene.deletingLastPathComponent().appendingPathComponent("audio", isDirectory: true)
     }
 
-    /// Where a take is copied beside a scene: `audio/` under its own name, or the first free `<name> 2` and on where
-    /// another file has that name; a file with the same bytes is the take, and is used where it is.
-    static func takeCopy(of take: URL, for scene: URL) -> NarrationChange.TakeCopy {
+    /// Where a take is copied beside a scene: `audio/` under its own name or `named`, or the first free `<name> 2` and
+    /// on where another file has that name; a file with the same bytes is the take, and is used where it is.
+    static func takeCopy(of take: URL, for scene: URL, named: String? = nil) -> NarrationChange.TakeCopy {
         let fm = FileManager.default
         let folder = audioFolder(for: scene)
         if take.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL {
             return .init(from: take, to: take, copies: false)
         }
-        let base = take.deletingPathExtension().lastPathComponent, ext = take.pathExtension
+        let whole = named ?? take.lastPathComponent
+        let base = (whole as NSString).deletingPathExtension, ext = (whole as NSString).pathExtension
         var n = 1
         while true {
-            let name = n == 1 ? take.lastPathComponent : "\(base) \(n)" + (ext.isEmpty ? "" : ".\(ext)")
+            let name = n == 1 ? whole : "\(base) \(n)" + (ext.isEmpty ? "" : ".\(ext)")
             let to = folder.appendingPathComponent(name)
             if !fm.fileExists(atPath: to.path) { return .init(from: take, to: to, copies: true) }
             if fm.contentsEqual(atPath: take.path, andPath: to.path) { return .init(from: take, to: to, copies: false) }
             n += 1
         }
+    }
+
+    /// A video's sound written as an M4A file of its own, in the temporary folder, to be copied beside the scene
+    /// when the change is made. Refused where the video has no sound or it cannot be written.
+    static func sound(of video: URL) async throws -> URL {
+        let to = FileManager.default.temporaryDirectory.appendingPathComponent("liven-sound-\(UUID().uuidString).m4a")
+        let asset = AVURLAsset(url: video)
+        guard try await !asset.loadTracks(withMediaType: .audio).isEmpty else {
+            throw LivenError("\(video.lastPathComponent) has no sound to make the narration of")
+        }
+        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+            throw LivenError("the sound of \(video.lastPathComponent) cannot be written")
+        }
+        if #available(macOS 15, *) {
+            try await session.export(to: to, as: .m4a)
+        } else {
+            session.outputURL = to
+            session.outputFileType = .m4a
+            await session.export()
+            guard session.status == .completed else {
+                throw LivenError("the sound of \(video.lastPathComponent) was not written: \(session.error?.localizedDescription ?? "the export failed")")
+            }
+        }
+        return to
     }
 
     /// The narration sending `attachments` makes for the scene at `scene`, whose text is `text`: the last take and
@@ -152,7 +192,9 @@ public enum Narrating {
                               hear: Transcribing.Hear = Transcribing.recognizer) async throws -> NarrationChange {
         var file = try SceneFile(text: text)
         let narration = file.value(at: "narration")
+        // The scene's own narration, before anything attached stands in for it: what a replaced script is judged by.
         var settings = try NarrationSettings.read(narration.map { ["narration": $0] } ?? [:]) ?? NarrationSettings()
+        let own = settings
         let folder = scene.deletingLastPathComponent()
 
         let attachedTake = attachments.last { $0.kind == .audio }
@@ -162,10 +204,20 @@ public enum Narrating {
         var copy: NarrationChange.TakeCopy?
         var take: Transcribing.Take?
         if let attachedTake {
-            let made = takeCopy(of: attachedTake.url, for: scene)
+            var heard = attachedTake.url
+            var made: NarrationChange.TakeCopy
+            // A video's sound is the take; the video is never copied.
+            if await Importing.hasPicture(attachedTake.url) {
+                heard = try await sound(of: attachedTake.url)
+                let named = attachedTake.url.deletingPathExtension().lastPathComponent + ".m4a"
+                made = takeCopy(of: heard, for: scene, named: named)
+                made.video = attachedTake.url
+            } else {
+                made = takeCopy(of: attachedTake.url, for: scene)
+            }
             copy = made
             let name = "audio/" + made.to.lastPathComponent
-            take = Transcribing.Take(file: attachedTake.url, name: name)
+            take = Transcribing.Take(file: heard, name: name)
             settings.audio = name
         } else if let audio = settings.audio {
             let url = folder.appendingPathComponent(audio)
@@ -175,9 +227,11 @@ public enum Narrating {
 
         var files: [FileWrite] = []
         var script: Transcribing.Script?
+        var question: String?
         if let attachedScript {
-            let words = try String(contentsOf: attachedScript.url, encoding: .utf8)
+            let words = try ScriptFormats.text(of: attachedScript.url)
             let to = scriptFile(for: scene)
+            question = replacing(scene: scene, settings: own, with: words)
             let write = FileWrite(file: to, before: try? String(contentsOf: to, encoding: .utf8), after: words)
             if !write.isEmpty { files.append(write) }
             script = Transcribing.Script(text: words, name: to.lastPathComponent)
@@ -195,6 +249,14 @@ public enum Narrating {
         let words = FileWrite(file: wordsFile, before: try? String(contentsOf: wordsFile, encoding: .utf8), after: json)
         if !words.isEmpty { files.append(words) }
 
+        // A take with no script leaves one, made from the words heard in it, which align with them one for one.
+        if script == nil, take != nil, !made.narration.estimated, !made.narration.words.isEmpty {
+            let to = scriptFile(for: scene)
+            let write = FileWrite(file: to, before: try? String(contentsOf: to, encoding: .utf8), after: TakeScript.text(made.narration.words))
+            if !write.isEmpty { files.insert(write, at: 0) }
+            settings.script = to.lastPathComponent
+        }
+
         if narration == nil {
             var pairs: [(String, Any)] = []
             if let audio = settings.audio { pairs.append(("audio", audio)) }
@@ -205,19 +267,56 @@ public enum Narrating {
             if let path = settings.script { try file.set(path, at: "narration.script") }
         }
         let sceneChange = file.text == text ? nil : FileChange(file: scene, before: text, after: file.text)
-        return NarrationChange(take: copy, files: files, wordsFile: wordsFile, scene: sceneChange, settings: settings, report: made.report)
+        return NarrationChange(take: copy, files: files, wordsFile: wordsFile, scene: sceneChange, settings: settings, report: made.report, count: made.narration.words.count, length: made.narration.words.last?.end ?? 0, estimated: made.narration.estimated,
+                               question: question)
+    }
+
+    /// What to ask before `words` replaces the script of a scene narrated by a take, `settings` its narration as it
+    /// was before anything attached, where that script is not the one Liven made from the take's words: it was edited
+    /// since, or written by hand. Nil where the scene had no take or no script, the script is the made one, or it
+    /// already holds `words`.
+    static func replacing(scene: URL, settings: NarrationSettings, with words: String) -> String? {
+        guard settings.audio != nil, let path = settings.script else { return nil }
+        let url = scene.deletingLastPathComponent().appendingPathComponent(path)
+        guard let now = try? String(contentsOf: url, encoding: .utf8), now != words else { return nil }
+        let heard = Transcribing.present(at: FolderExport.wordsFile(for: scene))
+        if let heard, !heard.estimated, TakeScript.isMade(now, from: heard.words) { return nil }
+        return "Replace the script `\(path)`? It was changed since it was made from the take; Undo puts it back."
     }
 }
 
-/// What the reply says of a narration set by a sent attachment: what the scene's narration now names, and how its
-/// words were made, as markdown.
+/// What is said of a narration set by a sent attachment, as markdown: in the reply, what the scene's narration now
+/// names, its word count and its length, and nothing more; to the assistant, how its words were made.
 public enum NarrationReport {
     public static func text(_ change: NarrationChange) -> String {
+        var names: [String] = []
+        if let audio = change.settings.audio {
+            names.append("`\(audio)`" + (change.take?.video.map { ", the sound of `\($0.lastPathComponent)`, which stays where it is" } ?? ""))
+        }
+        if let script = change.settings.script { names.append("`\(script)`") }
+        let words = change.count == 1 ? "1 word" : "\(change.count) words"
+        let length = (change.estimated ? "about " : "") + duration(change.length)
+        let and = change.take?.video != nil ? ", and " : " and "
+        return "The narration is now \(names.joined(separator: and)): \(words), \(length)."
+    }
+
+    /// How the words were made, in full: what the assistant is told of a narration the import landed.
+    public static func detail(_ change: NarrationChange) -> String {
         let names = [change.settings.audio, change.settings.script].compactMap { $0 }.map { "`\($0)`" }
         let words = change.wordsFile.lastPathComponent
         var lines = ["The narration is now \(names.joined(separator: " and ")). Wrote `\(words)`: \(change.report.first ?? "")."]
+        if let take = change.take, let video = take.video {
+            lines.append("The sound of `\(video.lastPathComponent)` was written as `audio/\(take.to.lastPathComponent)`; the video stays where it is and was not copied.")
+        }
         let rest = change.report.dropFirst().map { "- " + $0.trimmingCharacters(in: .whitespaces) }
         if !rest.isEmpty { lines.append(rest.joined(separator: "\n")) }
         return lines.joined(separator: "\n\n")
+    }
+
+    /// A length as a clock reads it: `m:ss`, or `h:mm:ss` from an hour.
+    public static func duration(_ seconds: Double) -> String {
+        let whole = Int(seconds.rounded())
+        let (h, m, s) = (whole / 3600, whole / 60 % 60, whole % 60)
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 }

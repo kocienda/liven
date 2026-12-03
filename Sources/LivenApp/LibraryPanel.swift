@@ -27,6 +27,7 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 
 final class LibraryPanel: NSView {
 
@@ -519,8 +520,36 @@ final class LibraryPanel: NSView {
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
 
+    /// What files the panel does not take into a part do: the window's, which imports them or places a cast file.
+    var windowDrop: UnderlingFileDrop?
+    /// Whether the movie is blank, when every file dropped anywhere is imported, a part's included.
+    var blank: () -> Bool = { false }
+
+    /// The part a lone dragged file joins, where the movie is under way and the part takes such a file.
+    private func joining(_ sender: NSDraggingInfo) -> (file: URL, part: Part)? {
+        guard !blank(), UnderlingFileDrop.carriesFiles(sender),
+              let files = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              files.count == 1, let file = files.first, let part = part(at: sender.draggingLocation) else { return nil }
+        return ownOperation(file, part) == [] ? nil : (file, part)
+    }
+
+    /// Whether the drag began in the panel itself: a member dragged out of the Cast and let go over it again is put
+    /// down, never placed in the movie or imported.
+    private func isOwn(_ sender: NSDraggingInfo) -> Bool {
+        (sender.draggingSource as? NSView)?.isDescendant(of: self) == true
+    }
+
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let file = dropped(sender), let part = part(at: sender.draggingLocation) else { return [] }
+        guard joining(sender) != nil else { return isOwn(sender) ? [] : windowDrop?.over(sender) ?? [] }
+        windowDrop?.exited()
+        return .copy
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { windowDrop?.exited() }
+    override func draggingEnded(_ sender: NSDraggingInfo) { windowDrop?.exited() }
+
+    /// What the part takes the file as: a font into its fonts, a drawing into its cast, a picture into its pictures.
+    private func ownOperation(_ file: URL, _ part: Part) -> NSDragOperation {
         if Cast.isFont(file) { return fontsFolder(of: part) != nil ? .copy : [] }
         guard Cast.isImage(file) else { return [] }
         if Dropping.isDrawing(file) { return propsFolder(of: part) != nil ? .copy : [] }
@@ -529,6 +558,7 @@ final class LibraryPanel: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard joining(sender) != nil else { return isOwn(sender) ? false : windowDrop?.drop(sender) ?? false }
         if let file = dropped(sender), Dropping.isDrawing(file), let part = part(at: sender.draggingLocation), let props = propsFolder(of: part) {
             return importDrawing(file, into: props, part: part)
         }

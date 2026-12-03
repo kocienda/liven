@@ -110,21 +110,29 @@ final class ScriptChangeTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(ScriptEditing.start(scene: spelled, sceneText: text).scene).after.contains("script = \"hello.script.md\""))
     }
 
-    /// Where the scene's words were heard from a take, the script starts as their lines, one a line.
+    /// Where the scene's words were heard from a take, the script starts as their prose in paragraphs, and the Script
+    /// owes such a scene that script, made unasked; a scene with no heard words is owed none.
     func testStartScriptFromHeardWords() throws {
         var file = try SceneFile(contentsOf: scene)
         try file.remove(at: "narration.script")
         try file.set("take.m4a", at: "narration.audio")
         try file.save()
+        XCTAssertNil(ScriptEditing.owed(scene: scene, sceneText: file.text), "estimated words are owed no script")
         var words = try XCTUnwrap(Transcribing.present(at: self.words))
         words.estimated = false
         try words.write(to: self.words)
         let change = try ScriptEditing.start(scene: scene, sceneText: file.text)
-        let lines = try NarrationWords.read(self.words).lines().map(\.text)
-        XCTAssertGreaterThan(lines.count, 1)
-        XCTAssertEqual(change.script.after, lines.joined(separator: "\n") + "\n")
+        XCTAssertEqual(change.script.after, TakeScript.text(words.words))
+        XCTAssertEqual(Narration.spoken(script: try XCTUnwrap(change.script.after)).words, words.words.map(\.text))
+        XCTAssertEqual(change.name, "Start Script")
         XCTAssertEqual(change.script.file.lastPathComponent, "breakdown.script.md")
         XCTAssertTrue(try XCTUnwrap(change.scene).after.contains("script = \"breakdown.script.md\""))
+        let owed = try XCTUnwrap(ScriptEditing.owed(scene: scene, sceneText: file.text))
+        XCTAssertEqual(owed.script, change.script)
+        XCTAssertEqual(owed.scene, change.scene)
+        XCTAssertEqual(owed.name, "Make Script from Take")
+        try owed.apply()
+        XCTAssertNil(ScriptEditing.owed(scene: scene, sceneText: try String(contentsOf: scene, encoding: .utf8)), "a scene with a script is owed none")
     }
 
     // MARK: the scene following an edit

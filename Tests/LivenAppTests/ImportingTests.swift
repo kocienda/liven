@@ -110,13 +110,26 @@ final class ImportingTests: XCTestCase {
                        "Added `lamp` to the Internal Cast. Drag it onto the Stage to use it. 1 filter was not carried.")
     }
 
-    func testOnlyAnUntitledMovieWithNoTurnInvitesAnImport() {
-        XCTAssertTrue(Importing.invites(untitled: true, turns: 0))
-        XCTAssertFalse(Importing.invites(untitled: true, turns: 1))
-        XCTAssertFalse(Importing.invites(untitled: false, turns: 0))
+    /// With no connection, an import's turn ends on Open Script where the narration has a script, and Set Up AI….
+    func testWithNoConnectionTheTurnEndsOnANextStep() {
+        let both = Importing.nextStep(script: "talk.script.md")
+        XCTAssertEqual(both.kind, .choices)
+        XCTAssertEqual(both.choices.map(\.id), [Importing.openScript, Importing.setUpAI])
+        XCTAssertEqual(both.choices.map(\.title), ["Open Script", "Set Up AI…"])
+        XCTAssertEqual(both.defaultChoice?.id, Importing.openScript)
+        XCTAssertTrue(both.choices[0].detail?.contains("`talk.script.md`") == true)
+        let ai = Importing.nextStep(script: nil)
+        XCTAssertEqual(ai.choices.map(\.id), [Importing.setUpAI])
+        XCTAssertEqual(ai.defaultChoice?.id, Importing.setUpAI)
+    }
+
+    func testOnlyABlankMovieWithNoTurnInvitesAnImport() {
+        XCTAssertTrue(Importing.invites(blank: true, turns: 0))
+        XCTAssertFalse(Importing.invites(blank: true, turns: 1))
+        XCTAssertFalse(Importing.invites(blank: false, turns: 0))
         XCTAssertEqual(Importing.invitation, "Drop a script, a take, a picture or a video on the window, or type what you want.")
         XCTAssertEqual(Importing.panelMessage, "Choose what to import: a script, a take, a picture, a video, a Tug transcript, an SVG drawing or a font.")
-        XCTAssertEqual(Importing.waiting, "Import waits until the request running now has ended.")
+        XCTAssertEqual(Importing.waiting, "Import waits until the request running now has ended, and starts then.")
     }
 
     /// A drop of what the movie already casts is placed; a file from outside is imported, whatever it is.

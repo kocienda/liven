@@ -91,6 +91,9 @@ public enum ToolPresenting {
                 shown.result = lines(after)
             }
             return shown
+        case Importing.nextTool:
+            // Liven's own next step, its buttons drawn under it.
+            return Importing.nextShown
         case Proposal.tool, Proposal.questionTool:
             // The choices are drawn under the call as buttons, so it opens to nothing that repeats them.
             let question = input["question"] as? String ?? ((input["questions"] as? [[String: Any]])?.first?["question"] as? String) ?? ""

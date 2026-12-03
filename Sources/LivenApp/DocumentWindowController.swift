@@ -159,6 +159,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private static let fillers = min(8, max(1, ProcessInfo.processInfo.activeProcessorCount - 2))
     /// The sheet of the export under way, if one is.
     private var exporting: ExportSheet?
+    /// The outline over a blank movie's window while files are dragged over it.
+    private let dropTarget = DropTargetView()
+    /// Files dropped or chosen while a request ran, imported when it ends.
+    private var waitingImport: [URL] = []
     /// The report the last Export Shots… ended in, kept while it shows.
     private var shotsReport: NSWindow?
     /// What is selected on the canvas, by address; resolved again against every new drawing.
@@ -239,12 +243,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.toolbarStyle = .unified
 
         let content = DropView()
-        content.onOver = { [weak self] in self?.takesDrops ?? false }
-        content.onDrop = { [weak self] pasteboard, point in self?.dropped(pasteboard, at: point) ?? false }
         for v in [editorHeader, canvas, scriptPane, storyboardPane, timelineView, message, bar, inspector, sidebar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
+        // Every view that would refuse a file or type its path hands it to the window's one router; the outline over a
+        // blank movie stands above them all and takes no event.
+        content.fileDrop = fileDrop(on: .window)
+        prompt.windowDrop = fileDrop(on: .transcript)
+        libraryPanel.windowDrop = fileDrop(on: .cast)
+        libraryPanel.blank = { [weak self] in self?.blank ?? false }
+        scriptPane.script.textView.fileDrop = fileDrop(on: .script)
+        dropTarget.frame = content.bounds
+        dropTarget.autoresizingMask = [.width, .height]
+        content.addSubview(dropTarget)
         message.isSelectable = true
         message.alignment = .center
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
@@ -510,6 +522,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // An answer to a request to run a call, given on its row in the reply.
         prompt.transcriptView.onChoose = { [weak self] tool, choice in self?.doc.choose(choice, for: tool) }
         doc.onProposal = { [weak self] id, choice, proposal in self?.chose(id, choice, of: proposal) }
+        doc.onNextStep = { [weak self] id in
+            switch id {
+            case Importing.openScript: self?.show(editor: .script)
+            case Importing.setUpAI: SettingsWindowController.shared.show(pane: .ai)
+            default: break
+            }
+        }
         if let url = doc.sceneURL {
             prompt.history = Settings().promptHistory(for: url)
             prompt.draft = Settings().promptDraft(for: url)
@@ -565,6 +584,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// the bake's progress in the bar; it is taken when the bake is in, and plays then if Play was pressed meanwhile.
     func documentReloaded() {
         placeMap = nil
+        blankRead = nil
         headsStale = true
         scriptPane.show(doc.scriptCommitted)
         showScriptCompletion()
@@ -2272,10 +2292,37 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return true
     }
 
-    /// A drop on the window: files from the Cast or the Finder. A cast member, a style, a movie or a picture already
-    /// cast is placed where it is dropped (`Importing.isPlacement`); every other file is imported, all together.
-    private func dropped(_ pasteboard: NSPasteboard, at point: NSPoint) -> Bool {
-        guard takesDrops else { return false }
+    /// Whether the movie is blank (`Development.isBlank`), read once for each reading of the movie: what a drop does
+    /// and whether the window invites an import both turn on it.
+    private var blank: Bool {
+        if let blankRead { return blankRead }
+        guard !doc.isCastMember, let scene = doc.sceneURL, let file = doc.scene?.file else { return false }
+        let read = Development.isBlank(scene: scene, file: file, breakdown: drawing?.breakdown)
+        blankRead = read
+        return read
+    }
+    private var blankRead: Bool?
+
+    /// What files dragged over `surface` of the window do: taken unless the movie is exporting, the window outlined
+    /// while the movie is blank, and dropped by the one router (`DropRouting`).
+    private func fileDrop(on surface: DropRouting.Surface) -> UnderlingFileDrop {
+        UnderlingFileDrop(over: { [weak self] _ in
+            guard let self, !self.doc.isCastMember, self.doc.sceneURL != nil, DropRouting.takes(exporting: self.exporting != nil) else { return [] }
+            self.dropTarget.isHidden = !self.blank
+            return .copy
+        }, drop: { [weak self] sender in
+            guard let self else { return false }
+            self.dropTarget.isHidden = true
+            return self.dropped(sender.draggingPasteboard, at: sender.draggingLocation, on: surface)
+        }, exited: { [weak self] in self?.dropTarget.isHidden = true })
+    }
+
+    /// A drop on the window: files from the Cast or the Finder, each going where the router sends it from `surface`.
+    /// A cast member, a style, a movie or a picture already cast is placed where it is dropped, and on a blank movie
+    /// only a file Liven writes is; every other file is imported, all together. A file to place while the movie cannot
+    /// take one is refused in the bar, and the rest still land.
+    private func dropped(_ pasteboard: NSPasteboard, at point: NSPoint, on surface: DropRouting.Surface) -> Bool {
+        guard !doc.isCastMember, DropRouting.takes(exporting: exporting != nil) else { return false }
         // A drop from the Finder leaves the Finder active: Liven comes forward, so a question the drop asks is seen.
         if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window?.makeKeyAndOrderFront(nil)
@@ -2285,8 +2332,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let p = canvas.convert(point, from: nil)
         let at = canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil
         let library = Settings().library
-        let placed = files.filter { Importing.isPlacement($0, scene: scene, library: library) }
-        for file in placed { take(file, at: at) }
+        let blank = self.blank
+        let placed = files.filter { DropRouting.fate(of: $0, on: surface, blank: blank, scene: scene, library: library) == .placed }
+        for file in placed {
+            if doc.state != nil, refusedInState(.insert) { break }
+            guard takesDrops else {
+                tell(.refusal("`\(file.lastPathComponent)` is placed only while the movie reads; fix what the bar says first."))
+                break
+            }
+            take(file, at: at)
+        }
         let imported = files.filter { !placed.contains($0) }
         if !imported.isEmpty { importFiles(imported) }
         return true
@@ -2560,9 +2615,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let panel = NSOpenPanel()
         panel.message = Importing.panelMessage
         panel.allowedContentTypes = [.image, .movie, .audio, .text, .svg, .font]
-            + [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md")].compactMap { $0 }
+            + [.rtf, .pdf, .folder]
+            + [UTType("net.daringfireball.markdown"), UTType(filenameExtension: "md"), UTType(filenameExtension: "doc"),
+               UTType(filenameExtension: "docx"), UTType(filenameExtension: "srt"), UTType(filenameExtension: "vtt")].compactMap { $0 }
         panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = true
         panel.prompt = "Import"
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK else { return }
@@ -2575,27 +2632,36 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         importFiles([])
     }
 
-    /// The one entry every door to Import calls: File ▸ Import…, a drop, a paste, the strip and What Next?. Each file
-    /// is sorted by what it is; a font or an SVG drawing lands in the Internal Cast at once, a file Liven writes or
-    /// none of the kinds is refused in the bar, and what is left goes to the document, a script or a take to be made
-    /// the narration and a picture, a document or a video to be read and proposed about. With no connection the
-    /// by-rule landings are all an import does, and the bar says so.
+    /// The one entry every door to Import calls: File ▸ Import…, a drop, a paste, the strip and What Next?. A folder
+    /// is its files (`ImportSet.expand`); each file is sorted by what it is and the set resolved to one take and one
+    /// script (`ImportSet.resolve`); a font or an SVG drawing lands in the Internal Cast at once, a file Liven writes
+    /// or none of the kinds is named in the bar without stopping the rest, and what is left goes to the document, a
+    /// script or a take to be made the narration and a picture, a document or a video to be read and proposed about.
+    /// With no connection the by-rule landings are all an import does: a narration's turn ends on Open Script and Set Up AI…, and the bar names the rest.
     func importFiles(_ files: [URL], typed: String = "") {
         commitScript()
         guard !doc.isCastMember, doc.sceneURL != nil else { return }
-        guard !doc.isPrompting else { return tell(.refusal(Importing.waiting)) }
+        guard !doc.isPrompting else {
+            waitingImport += files
+            return tell(.note(Importing.waiting))
+        }
         Task { @MainActor [weak self] in
-            var sorted: [(url: URL, kind: Importing.Kind)] = []
-            for file in files { sorted.append((file, await Importing.kind(of: file))) }
-            self?.importSorted(sorted, asked: !files.isEmpty, typed: typed)
+            var sorted: [ImportSet.File] = []
+            for file in ImportSet.expand(files) { sorted.append(await Importing.file(of: file)) }
+            let set = ImportSet.resolve(sorted)
+            self?.importSorted(set.files.map { ($0.url, $0.kind) }, leftOut: set.leftOut, asked: !files.isEmpty, typed: typed)
         }
     }
 
     /// The sorted files imported: what lands by rule landed now, the rest handed to the document in one turn.
-    private func importSorted(_ files: [(url: URL, kind: Importing.Kind)], asked: Bool, typed: String) {
-        guard !doc.isPrompting else { return tell(.refusal(Importing.waiting)) }
+    private func importSorted(_ files: [(url: URL, kind: Importing.Kind)], leftOut: [ImportSet.LeftOut], asked: Bool, typed: String) {
+        guard !doc.isPrompting else {
+            waitingImport += files.map(\.url)
+            return tell(.note(Importing.waiting))
+        }
         var narration: [Attachment] = []
         var read: [(url: URL, kind: Importing.Kind)] = []
+        var unknown: [String] = [], said: [String] = []
         for (url, kind) in files {
             switch kind {
             case .font: insertFont(url, at: nil, insert: false)
@@ -2603,18 +2669,27 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             case .script: narration.append(Attachment(kind: .text, url: url))
             case .take: narration.append(Attachment(kind: .audio, url: url))
             case .picture, .document, .video: read.append((url, kind))
-            case .liven: tell(.refusal(Importing.liven(name: url.lastPathComponent)))
-            case .other: tell(.refusal(Importing.refused(name: url.lastPathComponent)))
+            case .liven: said.append(Importing.liven(name: url.lastPathComponent))
+            case .other: unknown.append(url.lastPathComponent)
             }
         }
+        // What was not imported is said once, in one line, and stops nothing else.
+        if !unknown.isEmpty { said.append(Importing.refused(names: unknown)) }
+        if !leftOut.isEmpty { said.append(ImportSet.report(leftOut)) }
+        let refused = said.count > (leftOut.isEmpty ? 0 : 1)
+        let say = { (more: String?) in
+            let line = (said + [more].compactMap { $0 }).joined(separator: " ")
+            if !line.isEmpty { self.tell(refused ? .refusal(line) : .note(line)) }
+        }
         // Files that all landed by rule, or were refused, are the whole of the import.
-        if asked, narration.isEmpty, read.isEmpty { return }
+        if asked, narration.isEmpty, read.isEmpty { return say(nil) }
         let propose = connectionReady == true
         let names = (read.isEmpty ? narration.map(\.url) : read.map(\.url)).map(\.lastPathComponent)
-        guard propose || !narration.isEmpty else { return tell(.note(Importing.noConnection(names: names))) }
+        guard propose || !narration.isEmpty else { return say(Importing.noConnection(names: names)) }
         doc.importing(read, narration: narration, typed: typed, propose: propose, context: promptContext(for: typed),
                       standing: { [weak self] in self?.standing() ?? (Development(), nil, CastForScript.Annotations()) }) { [weak self] in self?.showPrompt() }
-        if !propose { tell(.note(Importing.noConnection(names: names))) }
+        // With no connection the turn ends on its next step's buttons; the bar names only what was read and not proposed about.
+        say(propose || read.isEmpty ? nil : Importing.noConnection(names: names))
     }
 
     /// Where the movie stands as it is now: what the Import prompt states, read when the import is asked.
@@ -3289,11 +3364,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showChip()
         // The request ended: the next prompt that waited on it goes.
         if !doc.isPrompting, connectionReady == true, let next = queue.next() { sendPrompt(next) }
+        // Or the files that waited on it are imported.
+        if !doc.isPrompting, !waitingImport.isEmpty {
+            let files = waitingImport
+            waitingImport = []
+            importFiles(files)
+        }
     }
 
-    /// The untitled window's invitation, while the movie is unsaved and its conversation has no turn.
+    /// The invitation, while the movie is blank, saved or not, and its conversation has no turn.
     private func showInvitation() {
-        prompt.invite(!doc.isCastMember && Importing.invites(untitled: doc.fileURL == nil, turns: doc.transcript.turns.count))
+        prompt.invite(!doc.isCastMember && Importing.invites(blank: blank, turns: doc.transcript.turns.count))
     }
 
     /// The document was saved, or renamed: the invitation goes once the movie has a file.
@@ -3826,7 +3907,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if editor != .script { commitScript() }
         guard editor != editorUp else { return }
         editorUp = editor
-        if editor == .script { scriptPane.show(doc.scriptCommitted) }
+        if editor == .script {
+            makeOwedScript()
+            scriptPane.show(doc.scriptCommitted)
+        }
         scriptPane.isHidden = editor != .script
         storyboardPane.isHidden = editor != .storyboard
         canvas.isHidden = editor != .stage
@@ -3888,6 +3972,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         } catch {
             tell(.failure("Start Script: \(error)"))
         }
+    }
+
+    /// A movie narrated by a take, with words heard in it and no script, gets its script made from those words as the
+    /// Script shows it, as one undo step and with no question (`ScriptEditing.owed`).
+    private func makeOwedScript() {
+        guard doc.scriptCommitted == nil, !doc.isCastMember, let scene = doc.sceneURL, let text = doc.scene?.file?.text,
+              let change = ScriptEditing.owed(scene: scene, sceneText: text) else { return }
+        _ = doc.changeScript(change)
     }
 
     /// The text the document committed, which the Script takes where it holds other text: an undo's or a redo's.

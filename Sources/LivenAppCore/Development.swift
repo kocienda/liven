@@ -121,6 +121,12 @@ public struct Development: Equatable, Sendable {
 }
 
 public extension Development {
+    /// Whether the movie at `scene`, whose text is `file`, is blank: read without a cast, which only a script's comments
+    /// are looked up in, and a movie with a script is not blank.
+    static func isBlank(scene: URL, file: SceneFile, breakdown: Breakdown?) -> Bool {
+        read(scene: scene, file: file, breakdown: breakdown, cast: CastList()).isBlank
+    }
+
     /// The movie at `scene` as it stands: `file` its text, `breakdown` its shots where it has them, and `cast` the
     /// cast its script's comments are looked up in.
     static func read(scene: URL, file: SceneFile, breakdown: Breakdown?, cast: CastList) -> Development {

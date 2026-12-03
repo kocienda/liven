@@ -106,6 +106,8 @@ final class Document: NSDocument {
     private var imported: [URL] = []
     /// A press of a choice the assistant proposed, set by the window: the choice's id, the choice and its proposal.
     var onProposal: ((_ id: String, _ choice: Proposal.Choice, _ proposal: Proposal) -> Void)?
+    /// A press of a button of Liven's own next step, set by the window: the button's id.
+    var onNextStep: ((_ id: String) -> Void)?
     /// The document's Claude Code connection, kept so that its prompts are one conversation.
     private var claudeCode: ClaudeCodeConnection {
         if let made = claudeCodeMade { return made }
@@ -775,7 +777,7 @@ final class Document: NSDocument {
         narrate(narration, at: url) { [weak self] change in
             guard let self else { return }
             guard let change else { return self.endTurn(.failed(self.notice?.text ?? "The narration was not set."), at: url, update: update) }
-            guard propose else { return self.endTurn(.finished, at: url, update: update) }
+            guard propose else { return self.endOnNextStep(script: change.settings.script, at: url, update: update) }
             let landed = Importing.Landed(change, name: narration[0].url.lastPathComponent)
             self.readImport(files, landed: landed, typed: said, at: url, context: given, standing: standing, update: update)
         }
@@ -825,6 +827,18 @@ final class Document: NSDocument {
         transcript.finish(outcome)
         keepTranscript()
         update()
+    }
+
+    /// A turn with no connection ended on Liven's own next step: a call whose buttons open the script, where the
+    /// narration has one, and Settings ▸ AI.
+    private func endOnNextStep(script: String?, at url: URL, update: @escaping () -> Void) {
+        let id = "\(Importing.nextTool)-\(UUID().uuidString)"
+        transcript.apply(.toolStarted(id: id, name: Importing.nextTool))
+        transcript.apply(.toolInput(id: id, input: "{}", target: ""))
+        transcript.apply(.toolPresented(id: id, Importing.nextShown))
+        transcript.apply(.toolFinished(id: id, result: "", failed: false))
+        transcript.apply(.toolAsked(id: id, Importing.nextStep(script: script)))
+        endTurn(.finished, at: url, update: update)
     }
 
     /// The prompt put to the model through the chosen connection, in the turn already begun.
@@ -909,10 +923,27 @@ final class Document: NSDocument {
                 }
                 switch result {
                 case .success(let change):
-                    guard self.narrate(change, forward: true) else { return done(nil) }
-                    self.recordNarration(change, forward: true)
-                    self.transcript.apply(.text(NarrationReport.text(change) + "\n\n"))
-                    done(change)
+                    let land = {
+                        guard self.narrate(change, forward: true) else { return done(nil) }
+                        self.recordNarration(change, forward: true)
+                        self.transcript.apply(.text(NarrationReport.text(change) + "\n\n"))
+                        done(change)
+                    }
+                    guard let question = change.question else { return land() }
+                    // A script that is not the one made from the take is replaced only when the user says so.
+                    let ask = NSAlert()
+                    ask.messageText = question
+                    ask.addButton(withTitle: "Replace")
+                    ask.addButton(withTitle: "Keep the Script")
+                    let answered = { (response: NSApplication.ModalResponse) in
+                        guard response == .alertFirstButtonReturn else {
+                            self.notice = .refusal("The narration was not set: the script was kept.")
+                            self.changed()
+                            return done(nil)
+                        }
+                        land()
+                    }
+                    if let window = self.windowControllers.first?.window { ask.beginSheetModal(for: window, completionHandler: answered) } else { answered(ask.runModal()) }
                 case .failure(let error):
                     self.notice = .failure("The narration was not set: \(error)")
                     done(nil)
@@ -1166,6 +1197,7 @@ final class Document: NSDocument {
         guard let turn = transcript.turns.last else { return }
         for block in turn.blocks {
             guard case .tool(let call) = block.kind, call.id == tool, let ask = call.ask, ask.kind == .choices else { continue }
+            if call.name == Importing.nextTool { return onNextStep?(choice) ?? () }
             let input = (try? JSONSerialization.jsonObject(with: Data(call.input.utf8))) as? [String: Any] ?? [:]
             let read = call.name == Proposal.questionTool ? Proposal.read(question: input, files: imported) : Proposal.read(tool: input, files: imported)
             guard let proposal = read ?? Proposal(ask: ask), let picked = proposal.choice(choice) else { return }

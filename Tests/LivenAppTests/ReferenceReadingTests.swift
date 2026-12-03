@@ -140,14 +140,48 @@ final class ReferenceReadingTests: XCTestCase {
         XCTAssertEqual(ReferenceReading.frameTimes(start: 0, end: 30).count, 8)
     }
 
-    func testAReferencePastTheLimitIsRefusedWithTheReason() async throws {
-        do {
-            _ = try await ReferenceReading.read(movie, longest: 2)
-            XCTFail("a 4.5 s movie was read past a 2 s limit")
-        } catch {
-            XCTAssertEqual("\(error)", "cuts.mp4 runs 4s, and a reference is read up to 2s: cut a shorter stretch of it to read")
-        }
+    /// A movie past the limit is read, not refused: across its whole length by frames sampled at a coarser step, its
+    /// shots covering all of it, and the reading says the step it was read at.
+    func testAReferencePastTheLimitIsReadAcrossItsWholeLength() async throws {
+        let said = LockedLines()
+        let reading = try await ReferenceReading.read(movie, longest: 2) { said.add($0) }
+        let lines = said.lines
+        // The movie as encoded runs a frame or so past the 4.5 s its scene asks for; its step is its own length
+        // over the four samples two seconds hold at two a second.
+        XCTAssertGreaterThan(reading.duration, 4.4)
+        XCTAssertEqual(try XCTUnwrap(reading.step), reading.duration / 4, accuracy: 1e-9)
+        XCTAssertEqual(reading.shots.first?.start, 0)
+        XCTAssertEqual(try XCTUnwrap(reading.shots.last?.end), reading.duration, accuracy: 0.001)
+        XCTAssertFalse(reading.shots.isEmpty)
+        XCTAssertTrue(lines.first?.hasPrefix("reading cuts.mp4 across its whole length, a frame every") == true, "\(lines)")
+        let short = try await ReferenceReading.read(movie)
+        XCTAssertNil(short.step, "a movie inside the limit is read frame by frame")
         XCTAssertEqual(ReferenceReading.longest, 180)
+    }
+
+    /// A long movie is sampled at as many frames as three minutes are at two a second, whatever its length, each at
+    /// the middle of its step; a movie up to the limit is not sampled.
+    func testALongMovieIsSampledAtAsManyFramesAsThreeMinutesHold() {
+        XCTAssertNil(ReferenceReading.sampling(duration: 180))
+        XCTAssertNil(ReferenceReading.sampling(duration: 180.4))
+        for duration in [600.0, 3600, 7200] {
+            let step = try! XCTUnwrap(ReferenceReading.sampling(duration: duration))
+            XCTAssertEqual(step, duration / 360, accuracy: 1e-9)
+            let times = ReferenceReading.sampleTimes(duration: duration, step: step)
+            XCTAssertEqual(times.count, 360)
+            XCTAssertEqual(times[0], step / 2, accuracy: 1e-9)
+            XCTAssertEqual(times[times.count - 1], duration - step / 2, accuracy: 1e-6)
+        }
+    }
+
+    /// The reading of a long video says how it was read, so the treatment can weigh its cuts.
+    func testTheTreatmentSaysHowALongVideoWasRead() async throws {
+        let reading = try await ReferenceReading.read(movie, longest: 2)
+        let text = Treatment.reading(reference: "cuts.mp4", reading: reading, heard: ReferenceReading.Heard(words: [], rate: nil, line: "it has no words"))
+        XCTAssertTrue(text.contains("so it was read across its whole length by one frame every"), text)
+        let short = try await ReferenceReading.read(movie)
+        XCTAssertFalse(Treatment.reading(reference: "cuts.mp4", reading: short, heard: ReferenceReading.Heard(words: [], rate: nil, line: "it has no words"))
+            .contains("read across its whole length"))
     }
 
     /// Stop cancels the turn's task, and a reading under a cancelled task ends rather than decoding the movie through.
@@ -203,5 +237,23 @@ final class ReferenceReadingTests: XCTestCase {
         // Core Graphics counts up from the bottom: shift the image so the wanted pixel lands on the context's one.
         ctx.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - yFromTop), width: image.width, height: image.height))
         return (Int(bytes[0]), Int(bytes[1]), Int(bytes[2]))
+    }
+}
+
+/// The lines a reading says, kept from whatever thread says them.
+private final class LockedLines: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [String] = []
+
+    func add(_ line: String) {
+        lock.lock()
+        kept.append(line)
+        lock.unlock()
+    }
+
+    var lines: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return kept
     }
 }

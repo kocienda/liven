@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 @testable import LivenAppCore
 import LivenKit
@@ -148,10 +149,106 @@ final class NarratingTests: XCTestCase {
         XCTAssertEqual(try NarrationSettings.read(scene: scene), NarrationSettings(script: "s.script.md"))
     }
 
+    /// A take sent alone leaves a script made from its words, in the same change, whose words are the take's; undo takes
+    /// it away with the rest.
+    func testATakeAloneLeavesAScriptMadeFromItsWords() async throws {
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: Self.heard)
+        XCTAssertEqual(change.settings, NarrationSettings(audio: "audio/take.wav", script: "s.script.md"))
+        XCTAssertEqual(change.files.map(\.file), [script, words])
+        XCTAssertNil(change.question)
+        try change.perform()
+        let heard = try Narration.load(words)
+        XCTAssertEqual(heard.words.map(\.text), ["every", "scene", "starts", "here"])
+        XCTAssertEqual(text(script), "every scene starts here\n")
+        XCTAssertEqual(Narration.spoken(script: text(script)!).words, heard.words.map(\.text))
+        XCTAssertEqual(try NarrationSettings.read(scene: scene), NarrationSettings(audio: "audio/take.wav", script: "s.script.md"))
+        XCTAssertTrue(NarrationReport.text(change).hasPrefix("The narration is now `audio/take.wav` and `s.script.md`: 4 words, 0:0"), NarrationReport.text(change))
+        try change.undo()
+        XCTAssertNil(text(script))
+        XCTAssertNil(text(words))
+        XCTAssertEqual(text(scene), Self.sceneText)
+    }
+
+    /// A video made the take is never copied: its sound alone is written as `audio/<name>.m4a`, named in
+    /// `[narration]`, and the report says the video stayed where it was. Undo takes the sound away.
+    func testAVideosSoundIsTheTakeAndTheVideoIsNeverCopied() async throws {
+        let video = folder.appendingPathComponent("elsewhere/talk.mov")
+        let ctx = CGContext(data: nil, width: 64, height: 36, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let image = try XCTUnwrap(ctx.makeImage())
+        try writeMovie(width: 64, height: 36, fps: 10, ground: "#000000", frames: 20, to: video, format: .h264,
+                       sound: try MovieSound.read(Self.take)) { _ in (image, 1) }
+
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [Attachment(kind: .audio, url: video)],
+                                                hear: Self.heard)
+        let sound = folder.appendingPathComponent("audio/talk.m4a")
+        XCTAssertEqual(change.take?.to, sound)
+        XCTAssertEqual(change.take?.video, video)
+        XCTAssertEqual(change.settings.audio, "audio/talk.m4a")
+        try change.perform()
+        let audio = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("audio").path)
+        XCTAssertEqual(audio, ["talk.m4a"], "the sound alone, never the video")
+        let hasSound = await Attaching.hasSound(sound)
+        let hasPicture = await Importing.hasPicture(sound)
+        XCTAssertTrue(hasSound)
+        XCTAssertFalse(hasPicture)
+        XCTAssertEqual(try NarrationSettings.read(scene: scene)?.audio, "audio/talk.m4a")
+        XCTAssertTrue(NarrationReport.text(change).hasPrefix(
+            "The narration is now `audio/talk.m4a`, the sound of `talk.mov`, which stays where it is, and `s.script.md`: 4 words, "), NarrationReport.text(change))
+        XCTAssertTrue(NarrationReport.detail(change).contains(
+            "The sound of `talk.mov` was written as `audio/talk.m4a`; the video stays where it is and was not copied."))
+        try change.undo()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: video.path))
+    }
+
+    /// A script in another format is read for its text, which is what the script file holds.
+    func testAScriptInAnotherFormatIsReadForItsText() async throws {
+        let srt = try attach(script: "1\n00:00:00,100 --> 00:00:01,900\nEvery scene starts here.\n", named: "talk.srt")
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [srt], hear: Self.heard)
+        try change.perform()
+        XCTAssertEqual(text(script), "Every scene starts here.\n")
+    }
+
+    /// A script sent later replaces the one made from the take with no question; one edited since it was made is
+    /// replaced only once the user says so.
+    func testALaterScriptAsksOnlyWhereTheMadeScriptWasEdited() async throws {
+        let first = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: Self.heard)
+        try first.perform()
+        let unedited = try await Narrating.change(scene: scene, text: text(scene)!, attachments: [try attach(script: "Every scene starts here.")],
+                                                  hear: Self.heard)
+        XCTAssertNil(unedited.question)
+        try "every scene starts here, I said\n".write(to: script, atomically: true, encoding: .utf8)
+        let edited = try await Narrating.change(scene: scene, text: text(scene)!, attachments: [try attach(script: "Every scene starts here.")],
+                                                hear: Self.heard)
+        XCTAssertEqual(edited.question, "Replace the script `s.script.md`? It was changed since it was made from the take; Undo puts it back.")
+        try edited.perform()
+        XCTAssertEqual(text(script), "Every scene starts here.")
+        try edited.undo()
+        XCTAssertEqual(text(script), "every scene starts here, I said\n")
+    }
+
+    /// A take and a script sent together to a movie whose script was written by hand, with no take of its own, ask
+    /// nothing: the question guards a script against a take's words, and the movie had none.
+    func testATakeAndAScriptSentTogetherAskNothingOfAMovieWithNoTake() async throws {
+        let first = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attach(script: "Written by hand.")],
+                                               hear: Self.heard)
+        try first.perform()
+        let both = try await Narrating.change(scene: scene, text: text(scene)!,
+                                              attachments: [try attachTake(), try attach(script: "Every scene starts here.", named: "new.txt")],
+                                              hear: Self.heard)
+        XCTAssertNil(both.question)
+    }
+
     /// A take sent again over words a person corrected keeps the correction, and undo puts the words file back as it was.
     func testATakeSentAgainKeepsTheCorrectionAndUndoRestoresTheWordsBefore() async throws {
         let first = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: Self.heard)
         try first.perform()
+        // A movie narrated by a take before a take left a script: its narration names the take alone.
+        var file = try SceneFile(contentsOf: scene)
+        try file.remove(at: "narration.script")
+        try file.save()
+        try FileManager.default.removeItem(at: script)
         var corrected = try Narration.load(words)
         for i in 0..<3 { corrected.words[i].heard = true }
         corrected.words[3].text = "here!"
@@ -273,14 +370,27 @@ final class NarratingTests: XCTestCase {
         }
     }
 
+    /// The reply says only what the narration now is, its word count and its length; the assistant is told how its
+    /// words were made.
     func testOnlyAScriptOrATakeSetsTheNarrationAndTheReplySaysWhatItNowIs() async throws {
         XCTAssertFalse(Narrating.narrates([Attachment(kind: .image, name: "a.png", path: "/tmp/a.png")]))
         XCTAssertTrue(Narrating.narrates([Attachment(kind: .image, name: "a.png", path: "/tmp/a.png"), try attachTake()]))
         let change = try await Narrating.change(scene: scene, text: Self.sceneText,
                                                 attachments: [try attach(script: "Every scene starts here today."), try attachTake()], hear: Self.heard)
-        let report = NarrationReport.text(change).components(separatedBy: "\n\n")
+        XCTAssertEqual(NarrationReport.text(change), "The narration is now `audio/take.wav` and `s.script.md`: \(change.count) words, \(NarrationReport.duration(change.length)).")
+        XCTAssertEqual(change.count, 5)
+        let report = NarrationReport.detail(change).components(separatedBy: "\n\n")
         XCTAssertEqual(report.count, 2)
         XCTAssertEqual(report[0], "The narration is now `audio/take.wav` and `s.script.md`. Wrote `s.words.json`: the words of s.script.md at the times heard in audio/take.wav: 4 paired, 1 not heard, 0 heard but not in the script.")
         XCTAssertTrue(report[1].hasPrefix("- not heard in the take: \"today.\", given "), report[1])
+    }
+}
+
+extension NarratingTests {
+    /// A length is written as a clock reads it.
+    func testALengthReadsAsAClock() {
+        XCTAssertEqual(NarrationReport.duration(4.4), "0:04")
+        XCTAssertEqual(NarrationReport.duration(171), "2:51")
+        XCTAssertEqual(NarrationReport.duration(3723), "1:02:03")
     }
 }

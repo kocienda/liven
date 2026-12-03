@@ -98,8 +98,8 @@ public enum ScriptEditing {
 
     /// Start Script: `<scene>.script.md` written beside a scene whose `[narration]` names no script, and named there,
     /// `[narration]` made where the scene has none. Where the scene's words were heard from a take, the script starts
-    /// as their lines, one a line, so the two align word for word; otherwise it starts empty. A file of that name
-    /// already there is named as it stands. Undone as one: the script removed and the name taken out.
+    /// as their prose in paragraphs (`TakeScript`), so the two align word for word; otherwise it starts empty. A file
+    /// of that name already there is named as it stands. Undone as one: the script removed and the name taken out.
     public static func start(scene: URL, sceneText: String) throws -> ScriptChange {
         var file = try SceneFile(text: sceneText)
         let narration = file.value(at: "narration") as? [String: Any]
@@ -107,15 +107,35 @@ public enum ScriptEditing {
         let scriptFile = Narrating.scriptFile(for: scene)
         let present = try? String(contentsOf: scriptFile, encoding: .utf8)
         var text = present ?? ""
-        if present == nil, narration?["audio"] != nil, let words = try? NarrationWords.read(FolderExport.wordsFile(for: scene)), !words.estimated {
-            text = words.lines().map(\.text).joined(separator: "\n")
-            if !text.isEmpty { text += "\n" }
+        if present == nil, narration?["audio"] != nil, let words = heardWords(scene: scene) {
+            text = TakeScript.text(words)
         }
         // Written beside the scene, so named by its own name: no spelling of the folder can make it whole.
         let name = scriptFile.lastPathComponent
         if narration == nil { try file.set([("script", name)], at: "narration") } else { try file.set(name, at: "narration.script") }
-        return ScriptChange(script: FileWrite(file: scriptFile, before: present, after: text),
-                            words: nil, scene: FileChange(file: scene, before: sceneText, after: file.text))
+        var change = ScriptChange(script: FileWrite(file: scriptFile, before: present, after: text),
+                                  words: nil, scene: FileChange(file: scene, before: sceneText, after: file.text))
+        change.name = "Start Script"
+        return change
+    }
+
+    /// The script a scene narrated by a take is owed: for a scene whose `[narration]` names a take and no script, and
+    /// whose words were heard in it, Start Script's change, made from those words, named for what it does. Nil for any
+    /// other scene, which keeps Start Script as its way to a script. The Script writes it the first time it shows such
+    /// a scene, with no question, as one undo step.
+    public static func owed(scene: URL, sceneText: String) -> ScriptChange? {
+        guard let file = try? SceneFile(text: sceneText), let narration = file.value(at: "narration") as? [String: Any],
+              narration["script"] == nil, narration["audio"] != nil, heardWords(scene: scene) != nil,
+              var change = try? start(scene: scene, sceneText: sceneText) else { return nil }
+        change.name = "Make Script from Take"
+        return change
+    }
+
+    /// The scene's words where they were heard from a take and are not empty: nil for none, or for words estimated
+    /// from a script.
+    static func heardWords(scene: URL) -> [Narration.Word]? {
+        guard let words = Transcribing.present(at: FolderExport.wordsFile(for: scene)), !words.estimated, !words.words.isEmpty else { return nil }
+        return words.words
     }
 
     /// Each old spoken word carried to the new list, compared as a cue compares them: a word the two share is the

@@ -19,9 +19,14 @@ public enum ReferenceReading {
     /// What is said while a reference is read, a line at a time.
     public typealias Status = @Sendable (String) -> Void
 
-    /// The longest reference read, in seconds: about three minutes, what a single prompt can carry as strips and
-    /// still be read well. A longer one is refused with the reason.
+    /// The longest reference read frame by frame, in seconds: about three minutes, what a single prompt can carry as
+    /// strips and still be read well. A longer one is read across its whole length by frames sampled at a coarser
+    /// step (`sampling`), so its reading holds about as many pictures.
     public static let longest: Double = 180
+
+    /// How many frames a second of `longest` a long movie is sampled at: its whole length is read as this many
+    /// frames as a three-minute movie's would be at this rate.
+    static let samplesPerSecond = 2.0
 
     /// What the reference is: a picture, a movie, or a markdown document, read as text alone.
     public enum Kind: String, Sendable {
@@ -48,6 +53,9 @@ public enum ReferenceReading {
         public var cuts: [Double]
         public var shots: [Shot]
         public var document: [TugDiagrams.Block] = []
+        /// Where a movie past `longest` was read by sampled frames, the seconds between them; nil where every frame
+        /// was read.
+        public var step: Double? = nil
     }
 
     /// The tuning of the cut finder. A frame is a cut when its score is at least `least`, and at least `above` times
@@ -76,8 +84,8 @@ public enum ReferenceReading {
     }
 
     /// The reading of an image, a movie or a markdown document at `url`. A movie longer than `longest` seconds is
-    /// refused before any frame is decoded, and so is a file with no picture. A document's figures are placed in a
-    /// frame of `frame`, at its center in a box of the frame less `TugDiagrams.margin`.
+    /// read by frames sampled across its whole length; a file with no picture is refused. A document's figures are
+    /// placed in a frame of `frame`, at its center in a box of the frame less `TugDiagrams.margin`.
     public static func read(_ url: URL, longest: Double = longest, tuning: Tuning = Tuning(), frame: [Double] = TugDiagrams.frame,
                             status: @escaping Status = { _ in }) async throws -> Reading {
         if isDocument(url) { return try document(url, frame: frame) }
@@ -109,7 +117,21 @@ public enum ReferenceReading {
                        shots: [Shot(start: 0, end: 0, times: [], strip: strip)])
     }
 
-    /// A movie's shots.
+    /// The seconds between the frames a movie of `duration` is read by, where it runs past `longest`: its whole
+    /// length cut into as many steps as `longest` holds samples. Nil for a movie read frame by frame.
+    public static func sampling(duration: Double, longest: Double = longest) -> Double? {
+        guard duration > longest + 0.5 else { return nil }
+        return duration / (longest * samplesPerSecond)
+    }
+
+    /// The times a long movie is sampled at, every `step` seconds, each at the middle of its step.
+    public static func sampleTimes(duration: Double, step: Double) -> [Double] {
+        let count = max(1, Int((duration / step).rounded()))
+        return (0..<count).map { (Double($0) + 0.5) * duration / Double(count) }
+    }
+
+    /// A movie's shots: every frame scored where it runs up to `longest`, and frames sampled across its whole length
+    /// where it runs past, the cut finder then taking no two cuts closer than a step.
     static func movie(_ url: URL, longest: Double, tuning: Tuning, status: @escaping Status) async throws -> Reading {
         let name = url.lastPathComponent
         let asset = AVURLAsset(url: url)
@@ -118,15 +140,21 @@ public enum ReferenceReading {
         }
         let duration = try await asset.load(.duration).seconds
         guard duration.isFinite, duration > 0 else { throw LivenError("\(name) has no length to read") }
-        if duration > longest + 0.5 {
-            throw LivenError("\(name) runs \(UnderlingFormat.duration(duration)), and a reference is read up to \(UnderlingFormat.duration(longest)): cut a shorter stretch of it to read")
-        }
+        let step = sampling(duration: duration, longest: longest)
         let (natural, transform) = try await track.load(.naturalSize, .preferredTransform)
         let shown = natural.applying(transform)
         let width = Int(abs(shown.width).rounded()), height = Int(abs(shown.height).rounded())
 
-        status("reading the frames of \(name)")
-        let (times, scores) = try differences(asset: asset, track: track)
+        var tuning = tuning
+        let times: [Double], scores: [Double]
+        if let step {
+            status("reading \(name) across its whole length, a frame every \(UnderlingFormat.duration(step))")
+            (times, scores) = try await sampledDifferences(asset: asset, times: sampleTimes(duration: duration, step: step), step: step)
+            tuning.shortest = max(tuning.shortest, step)
+        } else {
+            status("reading the frames of \(name)")
+            (times, scores) = try differences(asset: asset, track: track)
+        }
         guard !times.isEmpty else { throw LivenError("\(name) has no frames that can be read") }
         let cutFrames = cuts(scores: scores, times: times, tuning: tuning)
         let cutTimes = cutFrames.map { times[$0] }
@@ -155,7 +183,7 @@ public enum ReferenceReading {
             let strip = try StripSheet.draw(width: Double(width), height: Double(height), times: shown) { k, _ in pictures[k] }
             shots.append(Shot(start: start, end: end, times: shown, strip: strip))
         }
-        return Reading(kind: .movie, duration: duration, width: width, height: height, cuts: cutTimes, shots: shots)
+        return Reading(kind: .movie, duration: duration, width: width, height: height, cuts: cutTimes, shots: shots, step: step)
     }
 
     /// The times a shot's strip shows: one frame a second of its length, rounded up, at least two once it lasts half a
@@ -182,6 +210,62 @@ public enum ReferenceReading {
             found.append(i)
         }
         return found
+    }
+
+    /// The frames at `times`, each read near its time (within half a step) at a small size, and each one's score
+    /// against the one before it, as `differences` scores every frame.
+    static func sampledDifferences(asset: AVAsset, times: [Double], step: Double) async throws -> (times: [Double], scores: [Double]) {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        let slack = CMTime(seconds: step / 2, preferredTimescale: 600)
+        generator.requestedTimeToleranceBefore = slack
+        generator.requestedTimeToleranceAfter = slack
+        generator.maximumSize = CGSize(width: grid.columns * 8, height: grid.rows * 8)
+        var read: [Double] = [], scores: [Double] = []
+        var before: [Double]?
+        for t in times {
+            try Task.checkCancellation()
+            guard let got = try? await generator.image(at: CMTime(seconds: t, preferredTimescale: 600)) else { continue }
+            let grid = means(got.image)
+            read.append(got.actualTime.seconds.isFinite ? got.actualTime.seconds : t)
+            scores.append(before.map { difference($0, grid) } ?? 0)
+            before = grid
+        }
+        return (read, scores)
+    }
+
+    /// A picture boiled down to the grid of mean colors `means` makes of a decoded frame: drawn at four pixels a side
+    /// for each cell, each cell the mean of its pixels.
+    static func means(_ picture: CGImage) -> [Double] {
+        let lattice = 4, width = grid.columns * lattice, height = grid.rows * lattice
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { bytes in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let ctx = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            ctx.interpolationQuality = .medium
+            ctx.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return Array(repeating: 0, count: grid.columns * grid.rows * 3) }
+        var out: [Double] = []
+        out.reserveCapacity(grid.columns * grid.rows * 3)
+        for gy in 0..<grid.rows {
+            for gx in 0..<grid.columns {
+                var r = 0, g = 0, b = 0
+                for sy in 0..<lattice {
+                    for sx in 0..<lattice {
+                        let p = ((gy * lattice + sy) * width + gx * lattice + sx) * 4
+                        r += Int(pixels[p]); g += Int(pixels[p + 1]); b += Int(pixels[p + 2])
+                    }
+                }
+                let n = Double(lattice * lattice * 255)
+                out.append(Double(r) / n)
+                out.append(Double(g) / n)
+                out.append(Double(b) / n)
+            }
+        }
+        return out
     }
 
     /// Every frame's time and its score against the frame before it: the mean difference of the two frames' grids of

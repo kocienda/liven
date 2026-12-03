@@ -42,7 +42,7 @@ final class BreakdownForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("Write `[breakdown]` with `shoot = \"camera\"` and one `[shot.<name>]` a shot in the script's order"))
         XCTAssertTrue(told.contains("each with its `kind`, a `note` saying what it shows and, after the first, a `cue`"))
         XCTAssertTrue(told.contains("Draw nothing: write no `[[shot.<name>.shape]]`"))
-        XCTAssertTrue(told.contains("answer with one line a shot, its name, its kind and its note, and stop."))
+        XCTAssertTrue(told.contains("answer with one line a shot, its name, its kind and its note, and where there are scenes, one line a scene, its name and note, before its first shot's line, and stop."), told)
         XCTAssertTrue(told.hasSuffix("The script:\n\nOne hundred hours. Forty shots.\n\n" + Rungs.chain), "the script comes last, and the chain to the next rung after it")
         XCTAssertFalse(told.contains("own line"))
         // A voice-over has no camera, and the video's own line goes with the prompt where there is one.
@@ -53,7 +53,8 @@ final class BreakdownForScriptTests: XCTestCase {
     }
 
     /// A script with headings has each heading proposed as a scene opening on the first shot under it, and the
-    /// answer lists the scenes with the shots; a script with none asks for no scenes.
+    /// answer lists the scenes with the shots; a script with none has its shots grouped into scenes past about twelve.
+    /// Either way a scene is a table, never a comment in the movie file.
     func testTheScriptsHeadingsAreProposedAsScenes() {
         let headed = CastForScript.Script(text: "# The hook\nOne hundred hours.\n\n## The proof\nForty shots.\n", source: .narration("talk.md"))
         let told = BreakdownForScript.prompt(script: headed, shoot: .camera)
@@ -61,8 +62,24 @@ final class BreakdownForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("with `from` the first shot under the heading and a `note` that is the heading's words"), told)
         XCTAssertTrue(told.contains("The headings, in order: “The hook”, “The proof”."), told)
         XCTAssertTrue(told.contains("answer with one line a scene, its name and note, before its first shot's line, and one line a shot"), told)
+        XCTAssertTrue(told.contains("never write a section, a scene's name or a heading as a comment in the movie file."), told)
         let plain = BreakdownForScript.prompt(script: script, shoot: .camera)
-        XCTAssertFalse(plain.contains("scene"), plain)
+        XCTAssertTrue(plain.contains("The script has no headings. Where it breaks into more than about 12 shots, group the shots into scenes"), plain)
+        XCTAssertTrue(plain.contains("With 12 shots or fewer, write no scene."), plain)
+        XCTAssertTrue(plain.contains("never write a section, a scene's name or a heading as a comment in the movie file."), plain)
+        XCTAssertTrue(plain.contains("and where there are scenes, one line a scene"), plain)
+    }
+
+    /// Proposing again for a breakdown with no scenes over a script with no headings asks for scenes once it has more
+    /// than twelve shots, and not before.
+    func testManyShotsWithNoHeadingsAreGroupedIntoScenes() throws {
+        let (_, rows, breakdown) = try example()
+        let few = BreakdownForScript.prompt(script: script, shoot: breakdown.shoot, rows: rows)
+        XCTAssertFalse(few.contains("[scene."), few)
+        let many = Array((rows + rows + rows).enumerated().map { index, row in var row = row; row.number = index + 1; return row })
+        let told = BreakdownForScript.prompt(script: script, shoot: breakdown.shoot, rows: many)
+        XCTAssertTrue(told.contains("The movie has no scenes and the script no headings, and its 18 shots want grouping: group the shots into scenes"), told)
+        XCTAssertTrue(told.contains("answer with one line a scene, its name and note, before its first shot's line, and one line a shot"), told)
     }
 
     /// Proposing again lists the breakdown's scenes with their shots and keeps them.

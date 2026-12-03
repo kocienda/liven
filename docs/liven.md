@@ -419,7 +419,9 @@ needs a model; the folder is what a person or an assistant reads to write
 one. It prints a line for what it wrote, one for each shot and one for what
 was heard. It writes into a new or empty folder, or one it wrote before,
 whose strips it clears first; a folder holding anything else is refused
-before the reference is read, as is a video longer than three minutes.
+before the reference is read. A video longer than three minutes is read
+across its whole length by frames sampled at a coarser step, about as many
+as a three-minute video's reading holds, and its line says the step.
 
 ```sh
 swift run liven shots ad.mov --out /tmp/ad-shots
@@ -5080,13 +5082,34 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **Import.** File, "Import…" (⌥⇧⌘I), is how a file comes into a movie
   from outside it. Its panel says "Choose what to import: a script, a
   take, a picture, a video, a Tug transcript, an SVG drawing or a font."
-  and takes several files at once. The same import is reached by dropping
-  files from the Finder on the window, by pasting files, and by the strip
-  under the prompt: a picture, a video or a Tug transcript there sent with
-  nothing typed is imported, and a Tug transcript or a video sent with
-  words is imported with the words as what was asked. A drop or a paste
-  that names a cast member, a style, a movie's own picture or a `.toml`
-  or `.liven` places it as before; everything else is imported together.
+  and takes several files and folders at once. The same import is reached
+  by dropping files from the Finder on the window, by pasting files, and
+  by the strip under the prompt: a picture, a video or a Tug transcript
+  there sent with nothing typed is imported, and a Tug transcript or a
+  video sent with words is imported with the words as what was asked.
+  Where a drop lands decides what it does, by one rule: the strip under
+  the prompt attaches, the prompt's text links, and everywhere else in
+  the window (the Stage, the Score, the Storyboard, the Script, the
+  inspector, the toolbar, the transcript, the Breakdown tab) imports. On a
+  movie under way a cast member, a style, a movie's own picture or a
+  `.toml` or `.liven` is placed as before, and on a part of the Cast a
+  picture, a font or an SVG drawing joins that part. A blank movie, one
+  with no sprite, shot or narration, imports everything but a file Liven
+  itself writes, and while files are over its window the whole window is
+  one target, outlined, reading "Drop to import". Only an export refuses
+  a drop; a drop while a request runs waits and is imported when it ends,
+  and the bar says so.
+  A folder is its files, to any depth, less hidden files and those Liven
+  writes beside a movie (`.toml`, `.json`, `.liven`, a `.script.md`, a
+  `.treatment.md`, a `.storyboard.png`). A set holds one take and one
+  script: of two takes a sound file is kept over a video and of two of a
+  kind the longer, of two scripts the longer, and the bar says "Left out
+  `<name>`: `<kept>` is the take, since …" for each file left out.
+  A script may be text or markdown, RTF, Word (`.doc`, `.docx`), PDF, or
+  a caption file (SRT, WebVTT): each is read for its plain text, a PDF's
+  lines joined into paragraphs and a caption file's cues set as
+  paragraphs with their timings dropped, and that text is what
+  `<movie>.script.md` holds.
   Liven sorts each file by what it is, and some land at once, by rule,
   asking nothing: a font is copied into `fonts/` beside the movie; an SVG
   drawing is converted by `liven import`'s rule into a cast member in
@@ -5094,14 +5117,29 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Internal Cast. Drag it onto the Stage to use it." and what it could not
   carry; a script or a take becomes the movie's narration, as one sent on
   the prompt does, and so does a video with sound that runs past the three
-  minutes a reference is read up to, since it can only be the narration. A movie or a cast member's file is refused ("is a Liven
-  file, and is opened or dragged from the Cast, not imported."), as is a
-  file Liven does not import.
+  minutes a reference is read up to, since it can only be the narration. A
+  take always leaves a script: where none comes with it, its heard words
+  are written as `<movie>.script.md`, prose in paragraphs, a new one at a
+  pause of about a second or after about five sentences, which aligns
+  with the words one for one. A video made the take is never copied: its
+  sound is written as `audio/<name>.m4a` and the video stays where it is.
+  A script imported later replaces the one made from the take, its words
+  timed by the take; where that script is not exactly the text the take's
+  words make, because it was edited or written by hand, Liven asks before
+  replacing it, and Undo puts it back either way. The reply says what the
+  narration now is, its word count and its length: "The narration is now
+  `audio/talk.m4a` and `talk.script.md`: 412 words, 2:51." A movie or a
+  cast member's file is named in the bar ("is a Liven file, and is opened
+  or dragged from the Cast, not imported."), and so is a file Liven does
+  not import, with what Liven does import; neither stops the rest.
   A picture, a video and a Tug transcript saved as markdown with a
   `tugdiagram` figure are read with no model: a video cut into shots where
   its picture changes, each shot a strip of up to eight frames, its sound
   heard for its words and their speaking rate, and a video past three
-  minutes refused; a transcript read as its headings, paragraphs and
+  minutes read across its whole length by frames sampled at a coarser
+  step, so its reading holds about as many pictures as a three-minute
+  video's and the assistant is told the step, how far a cut may be from
+  where the reading puts it; a transcript read as its headings, paragraphs and
   figures in order, each `states` or `layers` figure written as a
   `[[diagram]]` ("A figure from a Tug transcript", under "Diagrams") in the
   movie's frame. Then the assistant is asked, once, in the movie's own
@@ -5121,18 +5159,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   an import ("Import waits until the request running now has ended."). The
   turn's prompt in the transcript reads "Import `<names>`", with the files
   as its tiles. With no AI connection set up the files that land by rule
-  still land and the bar says "No AI connection is set up, so Liven cannot
-  propose what to do with `<names>`. Set one up in Settings ▸ AI." Each
+  still land; a narration's turn ends on two buttons of Liven's own, Open
+  Script, which shows the script in the Script, and Set Up AI…, which
+  opens Settings ▸ AI, and a picture, a video or a transcript that could
+  only be proposed about is named in the bar: "No AI connection is set up,
+  so Liven cannot propose what to do with `<names>`. Set one up in
+  Settings ▸ AI." Each
   rung of the line, once done, ends the same way, proposing what comes
   next from the movie as it then stands, so a movie is made a step and a
   choice at a time.
 - **What Next?** Edit, "What Next?", and the sparkles button beside the
   prompt's paperclip, ask the same question with no file: the assistant
   reads where the movie stands and proposes what comes next, as choices.
-  An untitled movie with nothing in its conversation shows, centered over
-  the transcript, "Drop a script, a take, a picture or a video on the
-  window, or type what you want." with What Next? under it; it goes once
-  a turn starts or the movie is saved. With no connection the button is
+  A blank movie with nothing in its conversation, saved or not, shows,
+  centered over the transcript, "Drop a script, a take, a picture or a
+  video on the window, or type what you want." with What Next? under it;
+  it goes once a turn starts. With no connection the button is
   hidden, and the menu item says so in the bar.
 - **Using a style.** Drag a style's `.toml` from
   the Finder onto the window: it writes `style.name`, the edit the Style
@@ -5399,7 +5441,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   writes `[breakdown]` and one `[shot.<name>]` a shot, each with its kind,
   its note and the words it starts on, and where the script has headings
   one `[scene.<name>]` a heading, opening on the first shot under it with
-  the heading's words as its note, draws nothing, and stops. The
+  the heading's words as its note, or, where it has none and breaks into
+  more than about twelve shots, a `[scene.<name>]` for each group of shots
+  a viewer would follow as one, draws nothing, and stops. A scene is only
+  ever a table: the prompt says never to write a section as a comment in
+  the movie file. Run again on a breakdown with no scenes and more than
+  twelve shots over a script with no headings, it asks for the groups. The
   proposal is then in the list to be read and edited, which is the
   confirming step. Run again on a movie that has shots, it keeps every
   shot and scene as it stands, name, kind, note and cue; with rows selected it
@@ -5721,10 +5768,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 
   A movie whose narration names no script shows Start Script, which
   writes `<movie>.script.md` beside it and names it in `[narration]`, as
-  one undo step. Where the movie's words were heard from a take, the
-  script starts as their lines, so the two agree word for word; otherwise
-  it starts empty. Any movie with a script may show it; the heads are a
-  breakdown's.
+  one undo step, starting empty. A movie whose words were heard from a
+  take and that has no script, one made before a take always left one,
+  has its script written from those words the first time the Script
+  shows, as one undo step with no question, in the paragraphs an import
+  writes, so the two agree word for word. Any movie with a script may
+  show it; the heads are a breakdown's.
 - **Cast members and bindings.** Cast members are `props/` beside the movie. A movie is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<movie>.bind.json` beside it, which the

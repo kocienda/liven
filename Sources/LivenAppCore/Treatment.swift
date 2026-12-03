@@ -89,6 +89,9 @@ public enum Treatment {
         } else {
             let shots = reading.shots.count == 1 ? "1 shot" : "\(reading.shots.count) shots"
             reads.append("The reference is `\(reference)`, a video \(UnderlingFormat.duration(reading.duration)) long, read as \(shots), cut where its picture changes. Each shot comes with this message as one picture, a strip of its frames with each frame's time under it, named for the shot in order. A cut found by the reading may be wrong: two shots that are one, or one that is two. Say so in the treatment and keep the shots as they tell the story.")
+            if let step = reading.step {
+                reads.append("It runs past \(UnderlingFormat.duration(ReferenceReading.longest)), so it was read across its whole length by one frame every \(UnderlingFormat.duration(step)) rather than by every frame: a cut may fall up to \(UnderlingFormat.duration(step)) from where the reading puts it, and a shot shorter than that may be missed inside another.")
+            }
             let lines = zip(reading.shots.indices, words(of: heard, in: reading.shots)).map { k, said -> String in
                 let shot = reading.shots[k]
                 let words = said.isEmpty ? "no words spoken" : "spoken: \u{201C}\(said.map(\.text).joined(separator: " "))\u{201D}"

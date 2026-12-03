@@ -529,24 +529,39 @@ final class AssistantView: NSView, NSTextViewDelegate {
         (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
     }
 
-    /// The drop target shows while files are over the assistant, lit and taking them only over the strip.
+    /// What files dragged over the assistant but off the strip do: the window's, which imports them.
+    var windowDrop: UnderlingFileDrop?
+
+    /// The drop target shows while files are over the assistant, lit and taking them over the strip; anywhere else
+    /// the window takes them (`DropRouting`).
     private func overStrip(_ sender: NSDraggingInfo) -> NSDragOperation {
         if sender.draggingPasteboard.string(forType: UnderlingMentions.pasteboardType) != nil {
             return entry.isHidden || !input.isEditable ? [] : .copy
         }
         let files = draggedFiles(sender)
-        guard !files.isEmpty, !entry.isHidden else { return [] }
+        guard !files.isEmpty else { return [] }
+        guard !entry.isHidden else { return windowDrop?.over(sender) ?? [] }
         entry.showDropTarget(files)
         let over = entry.strip(contains: sender.draggingLocation)
         entry.lightDropTarget(over)
-        return over ? .copy : []
+        if over {
+            windowDrop?.exited()
+            return .copy
+        }
+        return windowDrop?.over(sender) ?? []
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { overStrip(sender) }
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { overStrip(sender) }
 
-    override func draggingExited(_ sender: NSDraggingInfo?) { entry.showDropTarget(nil) }
-    override func draggingEnded(_ sender: NSDraggingInfo) { entry.showDropTarget(nil) }
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        entry.showDropTarget(nil)
+        windowDrop?.exited()
+    }
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        entry.showDropTarget(nil)
+        windowDrop?.exited()
+    }
     override func concludeDragOperation(_ sender: NSDraggingInfo?) { entry.showDropTarget(nil) }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
@@ -556,7 +571,8 @@ final class AssistantView: NSView, NSTextViewDelegate {
             return true
         }
         let files = draggedFiles(sender)
-        guard !files.isEmpty, entry.strip(contains: sender.draggingLocation) else { return false }
+        guard !files.isEmpty else { return false }
+        guard !entry.isHidden, entry.strip(contains: sender.draggingLocation) else { return windowDrop?.drop(sender) ?? false }
         entry.attach(files)
         return true
     }
