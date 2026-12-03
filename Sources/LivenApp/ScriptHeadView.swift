@@ -1,4 +1,5 @@
-// One shot's head in the Script, standing above the line of the shot's first word: its number, kind, name and note,
+// One shot's head in the Script, standing above the line of the shot's first word: the times it starts and ends at
+// in the video, its number, kind, name and note,
 // the fields its kind alone has (a split's side, a pip's corner, inset and window, an overlay's scrim), and its
 // length, which a shot that adds its own time takes typed. Its fields edit the shot as the
 // Breakdown list's row does, through the same handler. The whole head is its grip: a press anywhere on it but the
@@ -7,6 +8,8 @@
 // selects the shot on its ground or number and edits the name or note under it. The first shot, which starts at 0,
 // does not drag, and its fields take clicks as any field does. A shot whose cue lands on no word says its words are
 // gone, in the caution tone, and is cued again by a drag or by its menu's Cue Shot at Caret.
+// The head draws no ground of its own: the Script draws it and the shot's words as one block, in the style the head
+// gives (`blockStyle`), the selected shot's in the accent.
 // A head clicked or gone to takes the keys, its outline heavier: ⌥← and ⌥→ move its cut a word, with Shift a
 // sentence, Delete removes the shot, and Return opens its name.
 
@@ -15,8 +18,14 @@ import LivenAppCore
 import LivenKit
 import Underling
 
-final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
-    static let height: CGFloat = 44
+final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, UnderlingScriptBlockHead {
+    /// The room a head takes above its line: clear room that parts its block from the one above, its own ground
+    /// under that, and a little of the block's ground before the first words.
+    static let clearTop: CGFloat = 16
+    static let titleHeight: CGFloat = 32
+    static let height: CGFloat = clearTop + titleHeight + 4
+    /// The middle of a head's ground, from its top.
+    static let titleMiddle: CGFloat = clearTop + titleHeight / 2
 
     /// A field ended its edit, as the Breakdown list's rows send it.
     var onEdit: (String, BreakdownPanel.Change) -> Void = { _, _ in }
@@ -40,10 +49,12 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
     private(set) var row: BreakdownList.Row?
     /// Whether the head may be dragged: false for the first shot.
     var draggable = true
-    var selected = false { didSet { if selected != oldValue { needsDisplay = true } } }
+    var selected = false { didSet { if selected != oldValue { restyled() } } }
     /// Whether the playhead is in the time this shot adds, which has no word to mark.
-    var current = false { didSet { if current != oldValue { needsDisplay = true } } }
+    var current = false { didSet { if current != oldValue { restyled() } } }
 
+    /// The times the shot starts and ends at in the video.
+    private let times = NSTextField(labelWithString: "")
     private let number = NSTextField(labelWithString: "")
     private let kind = NSPopUpButton()
     private let name = ScriptHeadView.field("Name")
@@ -63,6 +74,9 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        times.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .medium)
+        times.textColor = .labelColor
+        times.toolTip = "When the shot starts and ends in the video"
         number.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .semibold)
         number.textColor = .secondaryLabelColor
         kind.addItems(withTitles: Breakdown.Kind.allCases.map(\.rawValue))
@@ -95,11 +109,11 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
         note.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
         name.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         name.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        for v in [number, kind, side, length] as [NSView] {
+        for v in [times, number, kind, side, length] as [NSView] {
             v.setContentHuggingPriority(.required, for: .horizontal)
             v.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
-        let stack = NSStackView(views: [number, kind, name, note, gone, side, length])
+        let stack = NSStackView(views: [times, number, kind, name, note, gone, side, length])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 8
@@ -109,9 +123,10 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -3),
+            // The head's first word stands over the text's.
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.titleMiddle),
             name.widthAnchor.constraint(greaterThanOrEqualToConstant: 80),
             length.widthAnchor.constraint(equalToConstant: 56),
         ])
@@ -136,7 +151,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
     override func hitTest(_ point: NSPoint) -> NSView? {
         let hit = super.hitTest(point)
         guard draggable, let hit, hit !== side else { return hit }
-        if hit === name || hit === note || hit === number || hit === gone || hit.superview === self { return self }
+        if hit === name || hit === note || hit === number || hit === times || hit === gone || hit.superview === self { return self }
         return hit
     }
 
@@ -155,6 +170,7 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
 
     func show(_ row: BreakdownList.Row) {
         self.row = row
+        times.stringValue = "\(StoryboardScrubber.clock(row.start))–\(StoryboardScrubber.clock(row.end))"
         number.stringValue = "\(row.number)"
         kind.selectItem(withTitle: row.kind.rawValue)
         // A field being typed in keeps what is typed until its edit ends.
@@ -177,19 +193,44 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
         name.textColor = row.broken == nil ? .labelColor : .systemOrange
         window?.invalidateCursorRects(for: self)
         setAccessibilityLabel("Shot \(row.number), \(row.name), \(row.kind.rawValue)")
-        needsDisplay = true
+        restyled()
     }
 
+    /// The block the Script draws behind the head and the shot's words: the selected shot's in the accent, one whose
+    /// added time the playhead is in with its head tinted, a broken one in the caution tone, and the outline heavier
+    /// while the head has the keys.
+    var blockStyle: UnderlingScriptBlockStyle {
+        let broken = row?.broken != nil
+        let ground = selected ? NSColor.controlAccentColor.withAlphaComponent(0.10)
+            : broken ? NSColor.systemOrange.withAlphaComponent(0.07) : NSColor.labelColor.withAlphaComponent(0.04)
+        let head = selected ? NSColor.controlAccentColor.withAlphaComponent(0.22)
+            : current ? NSColor.controlAccentColor.withAlphaComponent(0.16)
+            : broken ? NSColor.systemOrange.withAlphaComponent(0.12) : NSColor.labelColor.withAlphaComponent(0.08)
+        let edge = selected ? NSColor.controlAccentColor : broken ? NSColor.systemOrange : NSColor.labelColor.withAlphaComponent(0.3)
+        return UnderlingScriptBlockStyle(ground: ground, head: head, edge: edge, edgeWidth: hasKeys ? 2 : 1,
+                                         top: Self.clearTop, title: Self.titleHeight)
+    }
+
+    /// The block's style changed: the Script draws it again.
+    private func restyled() {
+        needsDisplay = true
+        superview?.needsDisplay = true
+    }
+
+    /// Set while the head is drawn alone, for a drag's image and the ghost, when it draws its own ground.
+    private var alone = false
+
     override func draw(_ dirtyRect: NSRect) {
-        let box = bounds.insetBy(dx: 0, dy: 4).offsetBy(dx: 0, dy: -3)
-        let path = NSBezierPath(roundedRect: box, xRadius: 6, yRadius: 6)
-        let ground = selected ? NSColor.selectedContentBackgroundColor.withAlphaComponent(0.18)
-            : current ? NSColor.controlAccentColor.withAlphaComponent(0.10)
-            : row?.broken != nil ? NSColor.systemOrange.withAlphaComponent(0.10) : NSColor.quaternaryLabelColor.withAlphaComponent(0.08)
-        ground.setFill()
+        guard alone else { return }
+        let style = blockStyle
+        let box = NSRect(x: 0, y: Self.clearTop, width: bounds.width, height: Self.titleHeight).insetBy(dx: 0.5, dy: 0.5)
+        let path = NSBezierPath(roundedRect: box, xRadius: style.radius, yRadius: style.radius)
+        NSColor.textBackgroundColor.setFill()
         path.fill()
-        (selected ? NSColor.controlAccentColor : row?.broken != nil ? NSColor.systemOrange : NSColor.separatorColor).setStroke()
-        path.lineWidth = hasKeys ? 2 : 1
+        style.head.setFill()
+        path.fill()
+        style.edge.setStroke()
+        path.lineWidth = 1
         path.stroke()
     }
 
@@ -273,12 +314,12 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
     override var acceptsFirstResponder: Bool { row != nil }
 
     override func becomeFirstResponder() -> Bool {
-        needsDisplay = true
+        DispatchQueue.main.async { [weak self] in self?.restyled() }
         return true
     }
 
     override func resignFirstResponder() -> Bool {
-        needsDisplay = true
+        DispatchQueue.main.async { [weak self] in self?.restyled() }
         return true
     }
 
@@ -315,6 +356,8 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate {
     func snapshot() -> NSImage {
         let image = NSImage(size: bounds.size)
         guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return image }
+        alone = true
+        defer { alone = false }
         cacheDisplay(in: bounds, to: rep)
         image.addRepresentation(rep)
         return image

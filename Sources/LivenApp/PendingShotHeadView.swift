@@ -5,8 +5,9 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 
-final class PendingShotHeadView: NSView {
+final class PendingShotHeadView: NSView, UnderlingScriptBlockHead {
     /// Make Shot pressed, for the comment this head shows.
     var onMake: (ScriptShotComments.Pending) -> Void = { _ in }
 
@@ -42,9 +43,9 @@ final class PendingShotHeadView: NSView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -3),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.centerYAnchor.constraint(equalTo: topAnchor, constant: ScriptHeadView.titleMiddle),
         ])
     }
 
@@ -60,15 +61,11 @@ final class PendingShotHeadView: NSView {
         make.toolTip = "Make the shot over the paragraph after the comment, and take the comment out"
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        let box = bounds.insetBy(dx: 0.5, dy: 4.5).offsetBy(dx: 0, dy: -3)
-        let path = NSBezierPath(roundedRect: box, xRadius: 6, yRadius: 6)
-        NSColor.quaternaryLabelColor.withAlphaComponent(0.04).setFill()
-        path.fill()
-        NSColor.separatorColor.setStroke()
-        path.lineWidth = 1
-        path.setLineDash([4, 3], count: 2, phase: 0)
-        path.stroke()
+    /// The Script draws the head's block: a shot's, dashed and fainter, with no words under it.
+    var blockStyle: UnderlingScriptBlockStyle {
+        UnderlingScriptBlockStyle(ground: .clear, head: NSColor.labelColor.withAlphaComponent(0.03),
+                                  edge: NSColor.labelColor.withAlphaComponent(0.3), dashed: true,
+                                  top: ScriptHeadView.clearTop, title: ScriptHeadView.titleHeight)
     }
 
     @objc private func pressedMake(_ sender: Any?) {

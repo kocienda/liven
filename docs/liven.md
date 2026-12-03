@@ -5557,10 +5557,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   at a pause, and each commit is one undo step.
 
   A breakdown's shots stand in the script as heads above their first
-  words, each with its number, kind, name, note and length; the kind,
-  name and note are fields, as in the tab. A head is never a character of
-  the file: the movie file is still the one place that says where the
-  cuts are. New Shot, ⌘Return, in the Score menu, the Script's menu and
+  words, each with the times it starts and ends at in the video, its
+  number, kind, name, note and length; the kind, name and note are
+  fields, as in the tab. A head and the words of its shot are drawn as
+  one block, outlined, the head its top, with clear room between one
+  block and the next, so the words a shot holds are the words inside its
+  block and the block's top edge is its cut. A shot that starts inside a
+  line starts a row of its own on screen; the file's lines are not
+  changed. The selected shot's block is in the accent. A head is never a
+  character of the file: the movie file is still the one place that says
+  where the cuts are. New Shot, ⌘Return, in the Score menu, the Script's menu and
   the toolbar, starts a shot on the word at the caret, of the kind of the
   shot it divides, its `cue` the fewest words said once. In a movie with
   no shots it makes the first, as Add Shot does, and where the caret is

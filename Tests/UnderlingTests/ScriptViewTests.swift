@@ -76,6 +76,78 @@ final class ScriptViewTests: XCTestCase {
                        two.height, accuracy: 0.5)
     }
 
+    func testABlockHoldsItsHeadAndTheRowsOfItsStretch() throws {
+        let (view, window) = shown("one\ntwo\nthree-four\nfive")
+        defer { window.close() }
+        let text = view.textView
+        let style = UnderlingScriptBlockStyle(ground: .clear, head: .clear, edge: .clear, top: 10, title: 20, foot: 5, outset: 8)
+        view.bands = [UnderlingScriptBand(location: 4, height: 34, view: NSView(), covers: NSRange(location: 4, length: 9)),
+                      UnderlingScriptBand(location: 14, height: 34, view: NSView(), covers: NSRange(location: 14, length: 9))]
+        let manager = try XCTUnwrap(text.layoutManager)
+        manager.ensureLayout(for: try XCTUnwrap(text.textContainer))
+        let frames = text.bandFrames().map(\.frame)
+        let origin = text.textContainerOrigin
+        func used(_ character: Int) -> NSRect {
+            manager.lineFragmentUsedRect(forGlyphAt: manager.glyphIndexForCharacter(at: character), effectiveRange: nil)
+        }
+        // "two" and "three": the head from under the clear room to the first row, then "two" whole and "three" only
+        // as far as its word, below the next block's head.
+        let first = text.blockRects(frame: frames[0], covers: NSRange(location: 4, length: 9), style: style)
+        XCTAssertEqual(first.count, 3)
+        XCTAssertEqual(first[0].minY, frames[0].minY + 10, accuracy: 0.01)
+        XCTAssertEqual(first[0].maxY, origin.y + used(4).minY, accuracy: 0.6)
+        XCTAssertEqual(first[0].minX, frames[0].minX - 8, accuracy: 0.01)
+        XCTAssertEqual(first[1].width, first[0].width, accuracy: 0.01)
+        XCTAssertLessThan(first[2].width, first[0].width / 2)
+        XCTAssertEqual(first[2].minY, origin.y + used(8).minY, accuracy: 0.01)
+        // "four" and "five": the first row starts at its word, the last is whole and takes the foot.
+        let second = text.blockRects(frame: frames[1], covers: NSRange(location: 14, length: 9), style: style)
+        XCTAssertEqual(second.count, 3)
+        XCTAssertGreaterThan(second[1].minX, first[2].maxX)
+        XCTAssertEqual(second[1].maxX, second[0].maxX, accuracy: 0.01)
+        XCTAssertEqual(second[2].width, second[0].width, accuracy: 0.01)
+        XCTAssertEqual(second[2].maxY, origin.y + used(19).maxY + 5, accuracy: 0.6)
+        // An empty stretch is the head alone.
+        XCTAssertEqual(text.blockRects(frame: frames[0], covers: NSRange(location: 4, length: 0), style: style).count, 1)
+        // Typing before a stretch carries it.
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        text.insertText("AB", replacementRange: NSRange(location: 0, length: 0))
+        XCTAssertEqual(view.bands.map(\.covers), [NSRange(location: 6, length: 9), NSRange(location: 16, length: 9)])
+    }
+
+    func testABandWithAStretchStartsARowOfItsOwn() throws {
+        let (view, window) = shown("one two three four")
+        defer { window.close() }
+        let text = view.textView
+        let manager = try XCTUnwrap(text.layoutManager)
+        let container = try XCTUnwrap(text.textContainer)
+        func row(_ character: Int) -> CGFloat {
+            manager.ensureLayout(for: container)
+            return manager.lineFragmentUsedRect(forGlyphAt: manager.glyphIndexForCharacter(at: character), effectiveRange: nil).minY
+        }
+        XCTAssertEqual(row(0), row(8))
+        // A band with no stretch stands above its line, which is not broken.
+        view.bands = [UnderlingScriptBand(location: 8, height: 20, view: NSView())]
+        XCTAssertEqual(row(0), row(8))
+        // With a stretch its word starts a row, the text unchanged, and the block holds that row whole.
+        view.bands = [UnderlingScriptBand(location: 8, height: 20, view: NSView(), covers: NSRange(location: 8, length: 10))]
+        XCTAssertGreaterThan(row(8), row(0))
+        XCTAssertEqual(row(8), row(14))
+        XCTAssertEqual(row(4), row(0))
+        XCTAssertEqual(row(8) - row(0), 18 + 20, accuracy: 6)
+        XCTAssertEqual(view.text, "one two three four")
+        let style = UnderlingScriptBlockStyle(ground: .clear, head: .clear, edge: .clear, top: 4, title: 16)
+        let rects = text.blockRects(frame: text.bandFrames()[0].frame, covers: NSRange(location: 8, length: 10), style: style)
+        XCTAssertEqual(rects.count, 2)
+        XCTAssertEqual(rects[1].width, rects[0].width, accuracy: 0.01)
+        // Typed before it, the break follows its band; the band gone, the line is whole again.
+        text.insertText("zero ", replacementRange: NSRange(location: 0, length: 0))
+        XCTAssertGreaterThan(row(13), row(0))
+        XCTAssertEqual(row(0), row(9))
+        view.bands = []
+        XCTAssertEqual(row(0), row(13))
+    }
+
     func testBandsFollowAnEdit() {
         let (view, window) = shown(String(repeating: "abcdefghij", count: 6))
         defer { window.close() }

@@ -18,6 +18,9 @@ public enum ScriptHeads {
         public var row: BreakdownList.Row
         /// Whether it stands where the next shot's words start, having none of its own.
         public var beforeNext: Bool
+        /// The stretch of the script its words stand on, first to last, which the Script draws as one block with
+        /// the head; nil for a shot the script says none of.
+        public var stretch: NSRange? = nil
     }
 
     /// One head for each shot of the breakdown, in its order, at its first word's place in the script.
@@ -26,7 +29,9 @@ public enum ScriptHeads {
         let own: [Int?] = breakdown.shots.map { place.range(ofShot: $0.name)?.location }
         return breakdown.shots.indices.compactMap { k in
             guard let row = byName[breakdown.shots[k].name] else { return nil }
-            if let location = own[k] { return Head(location: location, row: row, beforeNext: false) }
+            if let location = own[k] {
+                return Head(location: location, row: row, beforeNext: false, stretch: stretch(of: row.name, place: place))
+            }
             let next = own[(k + 1)...].lazy.compactMap { $0 }.first
             return Head(location: next ?? textLength, row: row, beforeNext: true)
         }

@@ -42,12 +42,58 @@ public struct UnderlingScriptBand {
     public var location: Int
     public var height: CGFloat
     public var view: NSView
+    /// The stretch of the text the band heads. Where the band's view is an `UnderlingScriptBlockHead`, the band and
+    /// this stretch are drawn as one block, the view's style saying how: the head's ground at the top and under it
+    /// every row the stretch stands on, a row it holds only part of drawn only so far. An empty stretch draws the
+    /// head alone; nil draws nothing, and the view draws itself. A band with a stretch starts a row of its own:
+    /// where its character stands inside a line, after a space or a tab, the line is broken before it on screen and
+    /// never in the text, so a block holds whole rows.
+    public var covers: NSRange?
 
-    public init(location: Int, height: CGFloat, view: NSView) {
+    public init(location: Int, height: CGFloat, view: NSView, covers: NSRange? = nil) {
         self.location = location
         self.height = height
         self.view = view
+        self.covers = covers
     }
+}
+
+/// How a band's block is drawn.
+public struct UnderlingScriptBlockStyle {
+    /// The block's ground, the head's own ground laid over it, and its outline.
+    public var ground: NSColor
+    public var head: NSColor
+    public var edge: NSColor
+    public var edgeWidth: CGFloat
+    public var dashed: Bool
+    /// The room at the band's top left clear, which parts one block from the one above.
+    public var top: CGFloat
+    /// The height of the head's ground, from under the clear room.
+    public var title: CGFloat
+    /// How far the block reaches below its last row, past the text's two sides, and its corners' radius.
+    public var foot: CGFloat
+    public var outset: CGFloat
+    public var radius: CGFloat
+
+    public init(ground: NSColor, head: NSColor, edge: NSColor, edgeWidth: CGFloat = 1, dashed: Bool = false,
+                top: CGFloat, title: CGFloat, foot: CGFloat = 5, outset: CGFloat = 10, radius: CGFloat = 7) {
+        self.ground = ground
+        self.head = head
+        self.edge = edge
+        self.edgeWidth = edgeWidth
+        self.dashed = dashed
+        self.top = top
+        self.title = title
+        self.foot = foot
+        self.outset = outset
+        self.radius = radius
+    }
+}
+
+/// A band's view that heads a block: the text view draws the block behind it, in the style it gives now. A view
+/// whose style changes marks its superview for display.
+public protocol UnderlingScriptBlockHead: NSView {
+    var blockStyle: UnderlingScriptBlockStyle { get }
 }
 
 /// The text view inside `UnderlingScriptView`.
@@ -67,7 +113,10 @@ public final class UnderlingScriptTextView: NSTextView {
     }
     /// The views stood above their lines.
     public var bands: [UnderlingScriptBand] = [] {
-        didSet { if !inEdit { bandsChanged(from: oldValue) } }
+        didSet {
+            fitRowBreaks()
+            if !inEdit { bandsChanged(from: oldValue) }
+        }
     }
     /// Each change of the text the user makes, with the text after it.
     public var onChange: ((String) -> Void)?
@@ -649,6 +698,110 @@ public final class UnderlingScriptTextView: NSTextView {
         needsDisplay = true
     }
 
+    // MARK: Rows a band starts
+
+    /// The spaces and tabs a line is broken at on screen: each the character before a band that has a stretch and
+    /// stands inside a line.
+    private var rowBreaks: Set<Int> = []
+
+    /// Works the breaks out from the bands and the text as they stand, and has the glyphs made again where they
+    /// changed outside an edit, whose own glyphs are made after it.
+    private func fitRowBreaks() {
+        let ns = string as NSString
+        var next: Set<Int> = []
+        for band in bands where band.covers != nil && band.location > 0 && band.location < ns.length {
+            let before = ns.character(at: band.location - 1)
+            if before == 0x20 || before == 0x09 { next.insert(band.location - 1) }
+        }
+        guard next != rowBreaks else { return }
+        rowBreaks = next
+        guard !inEdit, let manager = layoutManager else { return }
+        manager.invalidateGlyphs(forCharacterRange: NSRange(location: 0, length: ns.length), changeInLength: 0, actualCharacterRange: nil)
+    }
+
+    // MARK: Blocks
+
+    /// The rectangles a band's block is made of, in this view's coordinates: the head, from under the band's clear
+    /// room down to its first row, then each row its stretch stands on, the whole width where the stretch holds all
+    /// that is written on the row and else only as far as it goes, so a stretch that starts or ends inside a line
+    /// stops at that word. The first is the head's own ground.
+    func blockRects(frame: NSRect, covers: NSRange, style: UnderlingScriptBlockStyle) -> [NSRect] {
+        let left = frame.minX - style.outset, right = frame.maxX + style.outset
+        var head = NSRect(x: left, y: frame.minY + style.top, width: right - left, height: style.title)
+        let ns = string as NSString
+        let range = NSIntersectionRange(covers, NSRange(location: 0, length: ns.length))
+        guard range.length > 0, let manager = layoutManager, let container = textContainer else { return [head] }
+        let origin = textContainerOrigin
+        let blank = CharacterSet.whitespacesAndNewlines
+        func written(_ from: Int, _ to: Int) -> Bool {
+            from < to && ns.rangeOfCharacter(from: blank.inverted, range: NSRange(location: from, length: to - from)).location != NSNotFound
+        }
+        func box(_ character: Int) -> NSRect {
+            manager.boundingRect(forGlyphRange: NSRange(location: manager.glyphIndexForCharacter(at: character), length: 1), in: container)
+        }
+        var rows: [NSRect] = []
+        let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        manager.enumerateLineFragments(forGlyphRange: glyphs) { rect, used, _, fragment, _ in
+            let characters = manager.characterRange(forGlyphRange: fragment, actualGlyphRange: nil)
+            let before = written(characters.location, range.location)
+            let after = written(NSMaxRange(range), NSMaxRange(characters))
+            let first = NSLocationInRange(range.location, characters)
+            let x0 = before ? origin.x + box(range.location).minX - 3 : left
+            let x1 = after ? origin.x + box(NSMaxRange(range) - 1).maxX + 3 : right
+            // The room above a row is its own band's: this block's head on its first row, another's on a row shared.
+            let top = origin.y + (before || after || first ? used.minY : rect.minY)
+            let bottom = origin.y + rect.maxY + (after ? 0 : 0.5)
+            if first { head.size.height = max(head.height, origin.y + used.minY - head.minY + 0.5) }
+            rows.append(NSRect(x: x0, y: top, width: max(0, x1 - x0), height: bottom - top))
+        }
+        // The last row, held whole, takes the foot.
+        if let last = rows.last, last.minX == left, last.maxX == right { rows[rows.count - 1].size.height += style.foot - 0.5 }
+        return [head] + rows
+    }
+
+    /// The outline of a block's rectangles: one rounded box where they stack as one, else their union.
+    private func blockPath(_ rects: [NSRect], style: UnderlingScriptBlockStyle) -> CGPath {
+        let inset = style.edgeWidth / 2
+        let whole = rects.dropFirst().reduce(rects[0]) { $0.union($1) }
+        let stacked = rects.allSatisfy { $0.minX == whole.minX && $0.maxX == whole.maxX }
+            && zip(rects, rects.dropFirst()).allSatisfy { $1.minY <= $0.maxY + 0.01 }
+        if stacked {
+            return CGPath(roundedRect: whole.insetBy(dx: inset, dy: inset), cornerWidth: style.radius, cornerHeight: style.radius, transform: nil)
+        }
+        return rects.dropFirst().reduce(CGPath(rect: rects[0].insetBy(dx: inset, dy: 0), transform: nil)) {
+            $0.union(CGPath(rect: $1.insetBy(dx: inset, dy: 0), transform: nil))
+        }
+    }
+
+    /// Each band's block that shows in `rect`: its ground, its head's ground over that, and its outline.
+    private func drawBlocks(in rect: NSRect) {
+        guard bands.contains(where: { $0.covers != nil }), let context = NSGraphicsContext.current?.cgContext else { return }
+        for (band, place) in zip(bands, bandFrames()) {
+            guard let covers = band.covers, let view = band.view as? UnderlingScriptBlockHead, view.superview === self else { continue }
+            let style = view.blockStyle
+            let rects = blockRects(frame: place.frame, covers: covers, style: style)
+            let whole = rects.dropFirst().reduce(rects[0]) { $0.union($1) }
+            guard whole.insetBy(dx: -2, dy: -2).intersects(rect) else { continue }
+            let path = blockPath(rects, style: style)
+            context.saveGState()
+            context.addPath(path)
+            context.clip()
+            style.ground.setFill()
+            whole.fill(using: .sourceOver)
+            style.head.setFill()
+            rects[0].fill(using: .sourceOver)
+            context.restoreGState()
+            context.saveGState()
+            context.addPath(path)
+            context.setStrokeColor(style.edge.cgColor)
+            context.setLineWidth(style.edgeWidth)
+            context.setLineJoin(.round)
+            if style.dashed { context.setLineDash(phase: 0, lengths: [4, 3]) }
+            context.strokePath()
+            context.restoreGState()
+        }
+    }
+
     // MARK: The current line
 
     /// The status line hears of each change of the text (true) and of the selection (false).
@@ -684,9 +837,12 @@ public final class UnderlingScriptTextView: NSTextView {
 
     public override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
-        guard let line = currentLineRect(), line.intersects(rect) else { return }
-        tokens.currentLine.setFill()
-        line.intersection(rect).fill(using: .sourceOver)
+        // The current line first, so a block's ground and outline run unbroken over it.
+        if let line = currentLineRect(), line.intersects(rect) {
+            tokens.currentLine.setFill()
+            line.intersection(rect).fill(using: .sourceOver)
+        }
+        drawBlocks(in: rect)
     }
 
     public override func draw(_ dirtyRect: NSRect) {
@@ -695,6 +851,8 @@ public final class UnderlingScriptTextView: NSTextView {
         tokens.marker.setStroke()
         for (band, place) in zip(bands, bandFrames()) {
             guard let tick = place.tick, band.view.superview === self else { continue }
+            // A block's own shape says where it starts.
+            if band.covers != nil, band.view is UnderlingScriptBlockHead { continue }
             let path = NSBezierPath()
             path.lineWidth = 1
             path.move(to: NSPoint(x: tick.x.rounded() + 0.5, y: place.frame.maxY))
@@ -707,6 +865,32 @@ public final class UnderlingScriptTextView: NSTextView {
 // MARK: Room above a band's line
 
 extension UnderlingScriptTextView: NSLayoutManagerDelegate {
+    /// A space or tab a band's row breaks at is made a control character, white space the next two methods give the
+    /// rest of its row to, so the word after it starts the next.
+    public func layoutManager(_ layoutManager: NSLayoutManager, shouldGenerateGlyphs glyphs: UnsafePointer<CGGlyph>,
+                              properties: UnsafePointer<NSLayoutManager.GlyphProperty>, characterIndexes: UnsafePointer<Int>,
+                              font: NSFont, forGlyphRange glyphRange: NSRange) -> Int {
+        guard !rowBreaks.isEmpty, (0..<glyphRange.length).contains(where: { rowBreaks.contains(characterIndexes[$0]) }) else { return 0 }
+        var changed = Array(UnsafeBufferPointer(start: properties, count: glyphRange.length))
+        for i in 0..<glyphRange.length where rowBreaks.contains(characterIndexes[i]) { changed[i] = .controlCharacter }
+        layoutManager.setGlyphs(glyphs, properties: changed, characterIndexes: characterIndexes, font: font, forGlyphRange: glyphRange)
+        return glyphRange.length
+    }
+
+    public func layoutManager(_ layoutManager: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
+                              forControlCharacterAt charIndex: Int) -> NSLayoutManager.ControlCharacterAction {
+        rowBreaks.contains(charIndex) ? .whitespace : action
+    }
+
+    public func layoutManager(_ layoutManager: NSLayoutManager, boundingBoxForControlGlyphAt glyphIndex: Int,
+                              for textContainer: NSTextContainer, proposedLineFragment proposedRect: NSRect,
+                              glyphPosition: NSPoint, characterIndex charIndex: Int) -> NSRect {
+        guard rowBreaks.contains(charIndex) else { return .zero }
+        // The glyph's place is measured from inside the line's padding.
+        let rest = proposedRect.width - 2 * textContainer.lineFragmentPadding - glyphPosition.x - 0.5
+        return NSRect(x: glyphPosition.x, y: proposedRect.minY, width: max(0, rest), height: proposedRect.height)
+    }
+
     public func layoutManager(_ layoutManager: NSLayoutManager,
                               shouldSetLineFragmentRect lineFragmentRect: UnsafeMutablePointer<NSRect>,
                               lineFragmentUsedRect: UnsafeMutablePointer<NSRect>,
@@ -740,11 +924,20 @@ extension UnderlingScriptTextView: NSTextStorageDelegate {
         let newEnd = start + edit.length
         let delta = edit.length - edit.range.length
         func moved(_ at: Int) -> Int { at >= oldEnd ? at + delta : (at < start ? at : start) }
+        func moved(_ r: NSRange) -> NSRange {
+            let end = NSMaxRange(r)
+            let from = r.location < start ? r.location : (r.location >= oldEnd ? r.location + delta : start)
+            let to = end <= start ? end : (end >= oldEnd ? end + delta : newEnd)
+            return NSRange(location: from, length: max(0, to - from))
+        }
         inEdit = true
         defer { inEdit = false }
         if !bands.isEmpty {
             var next = bands
-            for i in next.indices { next[i].location = moved(next[i].location) }
+            for i in next.indices {
+                next[i].location = moved(next[i].location)
+                next[i].covers = next[i].covers.map(moved)
+            }
             // Moving characters is not a change of views: the edit's own layout opens the room, and the views are
             // placed after it.
             bands = next
@@ -752,13 +945,7 @@ extension UnderlingScriptTextView: NSTextStorageDelegate {
         }
         if !decorations.isEmpty {
             var next = decorations
-            for i in next.indices {
-                let r = next[i].range
-                let end = NSMaxRange(r)
-                let from = r.location < start ? r.location : (r.location >= oldEnd ? r.location + delta : start)
-                let to = end <= start ? end : (end >= oldEnd ? end + delta : newEnd)
-                next[i].range = NSRange(location: from, length: max(0, to - from))
-            }
+            for i in next.indices { next[i].range = moved(next[i].range) }
             // Set without restyling now: the storage is still processing the edit, and a restyle follows it.
             decorations = next
             scheduleRestyle()

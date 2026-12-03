@@ -5,7 +5,9 @@
 // since. The parts the reader leaves out of the words, headings, comments, rules, table rows and fences, are drawn
 // quiet. The word spoken at the playhead and the selected shot's first word are marked over them, and the caret,
 // moved by the user while nothing waits to be committed, is handed to the window as a place. A breakdown's shots
-// stand as heads above their first words, one view a shot kept across reloads. A head dragged lands on a word's
+// stand as heads above their first words, one view a shot kept across reloads, each head and the words of its shot
+// drawn as one block, outlined, with clear room between it and the next, so which words a shot holds is seen at
+// once; a block starts and ends inside a line where its shot does. A head dragged lands on a word's
 // start, sentence and paragraph starts pulling harder (`ScriptSnap`); a ghost of it stands above the line it would
 // land on, and the words the shot would gain or lose are tinted. Its cast annotations are checked at the same pause,
 // each problem underlined in the caution tone over its line, and inside a `cast:` or `not cast:` comment the cast's
@@ -267,7 +269,8 @@ final class ScriptPane: NSView {
             view.selected = name == selected
             view.current = name == current
             view.show(head.row)
-            bands.append(UnderlingScriptBand(location: head.location, height: ScriptHeadView.height, view: view))
+            bands.append(UnderlingScriptBand(location: head.location, height: ScriptHeadView.height, view: view,
+                                             covers: head.stretch ?? NSRange(location: head.location, length: 0)))
         }
         heads = kept
         headBands = bands
@@ -287,7 +290,8 @@ final class ScriptPane: NSView {
             }()
             view.show(pending)
             kept[key] = view
-            return UnderlingScriptBand(location: pending.range.location, height: ScriptHeadView.height, view: view)
+            return UnderlingScriptBand(location: pending.range.location, height: ScriptHeadView.height, view: view,
+                                       covers: NSRange(location: pending.range.location, length: 0))
         }
         pendingHeads = kept
         script.bands = headBands + pendingBands

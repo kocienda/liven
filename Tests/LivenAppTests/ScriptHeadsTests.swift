@@ -353,6 +353,10 @@ final class ScriptHeadsTests: XCTestCase {
         XCTAssertEqual((try text as NSString).substring(with: stretch), "a thought worth stopping on comes up over your face.")
         // A shot that adds its own time stands on no words.
         XCTAssertNil(ScriptHeads.stretch(of: "open", place: try place()))
+        // Each head carries its shot's stretch, which the Script draws as one block with it.
+        let heads = try self.heads()
+        XCTAssertEqual(heads.first { $0.row.name == "quiet" }?.stretch, stretch)
+        XCTAssertNil(heads.first { $0.row.name == "open" }?.stretch)
     }
 
     func testTheFirstShotAndAShotsFirstWordAreRefused() throws {
