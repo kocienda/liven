@@ -5093,7 +5093,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `props/` beside the movie, and the bar says "Added `<name>` to the
   Internal Cast. Drag it onto the Stage to use it." and what it could not
   carry; a script or a take becomes the movie's narration, as one sent on
-  the prompt does. A movie or a cast member's file is refused ("is a Liven
+  the prompt does, and so does a video with sound that runs past the three
+  minutes a reference is read up to, since it can only be the narration. A movie or a cast member's file is refused ("is a Liven
   file, and is opened or dragged from the Cast, not imported."), as is a
   file Liven does not import.
   A picture, a video and a Tug transcript saved as markdown with a

@@ -76,6 +76,14 @@ final class ImportingTests: XCTestCase {
         XCTAssertEqual(fakeKind, .other, "a picture ImageIO cannot read is not one")
     }
 
+    /// A video too long to read as a reference is a take where it has sound, so it lands as the narration.
+    func testALongVideoWithSoundIsATake() {
+        XCTAssertEqual(Importing.kind(ofVideo: 800, sound: true), .take)
+        XCTAssertEqual(Importing.kind(ofVideo: 800, sound: false), .video)
+        XCTAssertEqual(Importing.kind(ofVideo: ReferenceReading.longest, sound: true), .video)
+        XCTAssertEqual(Importing.kind(ofVideo: 30, sound: true), .video)
+    }
+
     func testAFileOfOneReadingLandsByRuleAndTheRestAreRead() {
         XCTAssertEqual(Importing.byRule(.font), .font)
         XCTAssertEqual(Importing.byRule(.drawing), .castMember)

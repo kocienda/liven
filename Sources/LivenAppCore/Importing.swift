@@ -80,7 +80,8 @@ public enum Importing {
     // MARK: What a file is
 
     /// What a file is, decided in this order: a file Liven writes, a font, an SVG drawing, a picture, a document (a
-    /// markdown file holding a figure), a script (any other text), a take (sound and no picture), a video, or none.
+    /// markdown file holding a figure), a script (any other text), a take (sound and no picture, or a video with sound
+    /// too long to be read as a reference), a video, or none.
     public enum Kind: String, Equatable, Sendable {
         case liven, font, drawing, picture, document, script, take, video, other
     }
@@ -110,9 +111,17 @@ public enum Importing {
             return Attaching.isFigured(url) ? .document : .script
         case .audio, .file:
             let video = await hasPicture(url)
-            if video { return .video }
-            return await Attaching.hasSound(url) ? .take : .other
+            let sound = await Attaching.hasSound(url)
+            guard video else { return sound ? .take : .other }
+            let seconds = (try? await AVURLAsset(url: url).load(.duration).seconds) ?? 0
+            return kind(ofVideo: seconds, sound: sound)
         }
+    }
+
+    /// What a video is: a take where it has sound and runs longer than a reference is read, since it can only be the
+    /// movie's narration, and otherwise a video, read and proposed about.
+    public static func kind(ofVideo seconds: Double, sound: Bool, longest: Double = ReferenceReading.longest) -> Kind {
+        sound && seconds > longest + 0.5 ? .take : .video
     }
 
     /// Whether the file has a video track AVFoundation can read.
