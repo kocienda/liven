@@ -2,7 +2,10 @@
 // scene is. A line naming the take and its length, or saying the times are estimated; Play and the take's waveform
 // where there is a take; and the words as chips the user corrects in place, and selects with the window's words.
 // A long narration starts folded to its first words, with a button that shows them all; unfolded, the words scroll
-// in an area of a fixed height, so the transcript never holds a whole take's words down its length.
+// in an area of a fixed height, so the transcript never holds a whole take's words down its length. Only then are the
+// words in a scroll view, of a fixed height and a width the scroller never changes: a scroll view whose height follows
+// words whose height follows its width kept the window's layout dirty while the sidebar was resized, and AppKit ends
+// the app for that.
 import AppKit
 import LivenAppCore
 import Underling
@@ -22,7 +25,9 @@ final class NarrationBlockView: NSView {
 
     private let scroll = WordsScrollView()
     private let fold = NSButton(title: "", target: nil, action: nil)
-    private var cap: NSLayoutConstraint!
+    private let stack = NSStackView()
+    /// The constraints that hold the words where they stand now, in the stack or in the scroll area.
+    private var placed: [NSLayoutConstraint] = []
     private var block: NarrationBlock?
     /// Whether a long narration shows its first words alone. Kept by the view, for as long as it is on show.
     private(set) var folded = true
@@ -43,25 +48,21 @@ final class NarrationBlockView: NSView {
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
         scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        scroll.autohidesScrollers = false
         scroll.verticalScrollElasticity = .none
-        scroll.documentView = chips
+        scroll.isHidden = true
         fold.bezelStyle = .inline
         fold.controlSize = .small
         fold.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         fold.target = self
         fold.action = #selector(toggleFold(_:))
         fold.isHidden = true
-        let stack = NSStackView(views: [header, take, scroll, fold])
+        for view in [header, take, chips, scroll, fold] { stack.addArrangedSubview(view) }
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 6
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
-        // The words' area is as tall as the words, up to the cap an unfolded long narration puts on it.
-        let follow = scroll.heightAnchor.constraint(equalTo: chips.heightAnchor)
-        follow.priority = NSLayoutConstraint.Priority(NSLayoutConstraint.Priority.defaultHigh.rawValue - 1)
-        cap = scroll.heightAnchor.constraint(lessThanOrEqualToConstant: Self.wordsHeight)
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -69,12 +70,10 @@ final class NarrationBlockView: NSView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             take.widthAnchor.constraint(equalTo: stack.widthAnchor),
             scroll.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            chips.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
-            chips.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
-            chips.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
-            follow,
+            scroll.heightAnchor.constraint(lessThanOrEqualToConstant: Self.wordsHeight),
             header.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
         ])
+        place(scrolling: false)
     }
 
     @available(*, unavailable)
@@ -88,11 +87,39 @@ final class NarrationBlockView: NSView {
         take.isHidden = block?.take == nil
         let long = block?.long ?? false
         let shown = block?.chips(folded: folded) ?? []
+        place(scrolling: long && !folded)
         chips.show(shown)
-        scroll.isHidden = shown.isEmpty
+        chips.isHidden = shown.isEmpty
         fold.isHidden = !long
         fold.title = block?.foldTitle(folded: folded) ?? ""
-        cap.isActive = long && !folded
+    }
+
+    /// Puts the words in the stack at the block's width, or in the scroll area at its width less a scroller's, so
+    /// whether the scroller shows never changes how they wrap.
+    private func place(scrolling: Bool) {
+        let inScroll = chips.superview === scroll.contentView
+        guard placed.isEmpty || inScroll != scrolling else { return }
+        NSLayoutConstraint.deactivate(placed)
+        if scrolling {
+            stack.removeArrangedSubview(chips)
+            scroll.documentView = chips
+            let reserve = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+            placed = [
+                chips.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+                chips.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+                chips.widthAnchor.constraint(equalTo: scroll.widthAnchor, constant: -reserve),
+            ]
+            // As tall as the words, up to the cap; their width is the scroll area's alone, so this cannot feed back.
+            let follow = scroll.heightAnchor.constraint(equalTo: chips.heightAnchor)
+            follow.priority = NSLayoutConstraint.Priority(NSLayoutConstraint.Priority.defaultHigh.rawValue - 1)
+            placed.append(follow)
+        } else {
+            if inScroll { scroll.documentView = nil }
+            stack.insertArrangedSubview(chips, at: 2)
+            placed = [chips.widthAnchor.constraint(equalTo: stack.widthAnchor)]
+        }
+        scroll.isHidden = !scrolling
+        NSLayoutConstraint.activate(placed)
     }
 
     @objc private func toggleFold(_ sender: Any?) {
