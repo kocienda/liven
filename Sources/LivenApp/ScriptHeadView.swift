@@ -11,9 +11,12 @@
 // The head draws no ground of its own: the Script draws it and the shot's text as one section, a rule, the head's
 // full-width bar and the text under it, in the style the head gives (`blockStyle`), the selected shot's section
 // tinted whole in the accent.
-// The name is as wide as its text, growing as it is typed, up to a share of the bar, and the note takes the rest,
-// wrapping to two lines where it needs them; the bar then stands two lines tall, and the Script gives the head's band
-// the height `fit(width:)` works out, again whenever its width changes (`ScriptHeadFit`).
+// The bar is laid out as a row of the Shots tab is: the times, number, kind, name, the kind's own fields and the length
+// on its first line, and the note under them the bar's whole width, on one line or two. The name is as wide as its
+// text, growing as it is typed, up to all the room the first line has left, and the Script gives the head's band the
+// height `fit(width:)` works out, again whenever its width changes (`ScriptHeadFit`).
+// The name, the note and the length are typed as any Mac field is: Return keeps what was typed and Escape puts back
+// what the field held, each ending the typing and giving the keys back to the head, or to the text after New Shot.
 // A head clicked or gone to takes the keys, its bar outlined in the accent: ⌥← and ⌥→ move its cut a word, with Shift a
 // sentence, Delete removes the shot, and Return opens its name.
 
@@ -29,13 +32,13 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
     static let ruleAt: CGFloat = padding
     static let clearTop: CGFloat = padding + 10
     static let titleHeight: CGFloat = ScriptHeadFit.oneLine
-    /// A head's height with a note of one line, as a pending shot's head always stands.
+    /// The height of a head of one line, as a pending shot's head stands.
     static let height: CGFloat = clearTop + titleHeight + padding
     /// The middle of a one-line head's bar, from its top, where a pending shot's head sets its row.
     static let titleMiddle: CGFloat = clearTop + titleHeight / 2
 
-    /// The bar's height as the head was last fitted: one line's, or two lines' where the note wraps.
-    private(set) var barHeight: CGFloat = ScriptHeadView.titleHeight
+    /// The bar's height as the head was last fitted: its first line and a note of one line, or of two where it wraps.
+    private(set) var barHeight: CGFloat = ScriptHeadFit.barHeight(lines: 1, line: 16)
     /// The head's height as it was last fitted, which its band takes.
     var bandHeight: CGFloat { Self.clearTop + barHeight + Self.padding }
     /// The width the head was last fitted to.
@@ -87,7 +90,6 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
     private var draggedOut = false
     /// Set while New Shot has given the name the keys: what puts them back in the text, on Return or Escape.
     private var namingDone: (() -> Void)?
-    private var stackMiddle: NSLayoutConstraint!
     private var nameWidth: NSLayoutConstraint!
     private var noteHeight: NSLayoutConstraint!
 
@@ -120,42 +122,55 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         length.alignment = .right
         length.action = #selector(typedLength(_:))
         for field in [name, note, length] { field.target = self }
-        for field in [name, note] { field.delegate = self }
+        for field in [name, note, length] { field.delegate = self }
         name.nextKeyView = note
         side.onChange = { [weak self] change in self?.send(change) }
+        side.onTypingEnded = { [weak self] in self?.typingEnded() }
         gone.font = Pane.label
         gone.textColor = .systemOrange
         gone.lineBreakMode = .byTruncatingTail
         gone.isHidden = true
         gone.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         gone.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
-        // The name keeps the width `fit` gives it and the note takes the room left over.
-        note.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        note.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
+        // The name keeps the width `fit` gives it, and the room left over on the first line stays empty.
         name.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         name.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         for v in [times, number, kind, side, length] as [NSView] {
             v.setContentHuggingPriority(.required, for: .horizontal)
             v.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
-        let stack = NSStackView(views: [times, number, kind, name, note, gone, side, length])
+        let spare = NSView()
+        spare.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
+        spare.setContentCompressionResistancePriority(NSLayoutConstraint.Priority(1), for: .horizontal)
+        let stack = NSStackView(views: [times, number, kind, name, spare, side, length])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 8
-        // Spare width goes to the note, never between the views.
+        // Spare width goes after the name, never between the views.
         stack.distribution = .fill
         stack.setHuggingPriority(.defaultLow, for: .horizontal)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
-        stackMiddle = stack.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.clearTop + Self.titleHeight / 2)
+        for v in [note, gone] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
         nameWidth = name.widthAnchor.constraint(equalToConstant: ScriptHeadFit.leastName)
         noteHeight = note.heightAnchor.constraint(equalToConstant: 18)
         NSLayoutConstraint.activate([
             // The head's first word stands over the text's.
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stackMiddle, nameWidth, noteHeight,
+            stack.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.titleMiddle),
+            nameWidth, noteHeight,
             length.widthAnchor.constraint(equalToConstant: 56),
+            // The note, or what a broken shot says in its place, the bar's width under the first line.
+            note.leadingAnchor.constraint(equalTo: leadingAnchor),
+            note.trailingAnchor.constraint(equalTo: trailingAnchor),
+            note.topAnchor.constraint(equalTo: topAnchor, constant: Self.clearTop + Self.titleHeight),
+            gone.leadingAnchor.constraint(equalTo: leadingAnchor),
+            gone.trailingAnchor.constraint(equalTo: trailingAnchor),
+            gone.firstBaselineAnchor.constraint(equalTo: note.firstBaselineAnchor),
         ])
     }
 
@@ -195,30 +210,31 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         return field
     }
 
-    /// Fits the head to a band `width` wide: the name held at its text's width up to its share, the note given the
-    /// rest and one line or two, and the bar as tall as the note needs. Answers the band's height.
+    /// Fits the head to a band `width` wide: the name held at its text's width up to the room its line has left, the
+    /// note given the bar's width and one line or two, and the bar as tall as the note needs. Answers the band's
+    /// height.
     @discardableResult
     func fit(width: CGFloat) -> CGFloat {
         fittedWidth = width
         layoutSubtreeIfNeeded()
         let shown = ([times, number, kind, side, length] as [NSView]).filter { !$0.isHidden }
+        // The views beside the name, and the spacing between the first line's views.
         let fixed = shown.reduce(0) { $0 + $1.fittingSize.width } + CGFloat(shown.count + 1) * 8
         let typed = name.currentEditor()?.string ?? name.stringValue
         let nameText = Self.width(of: typed.isEmpty ? (name.placeholderString ?? "") : typed, font: name.font)
-        let widths = ScriptHeadFit.widths(bar: width, fixed: fixed, name: nameText)
-        nameWidth.constant = widths.name
+        nameWidth.constant = ScriptHeadFit.nameWidth(room: width - fixed, name: nameText)
         let font = note.font ?? Pane.label
         let line = NSLayoutManager().defaultLineHeight(for: font)
         let shownNote = note.isHidden ? gone : note
-        let text = shownNote.stringValue.isEmpty ? (note.placeholderString ?? "") : shownNote.stringValue
-        let wrapWidth = max(1, widths.note - 4)
+        let current = shownNote.currentEditor()?.string ?? shownNote.stringValue
+        let text = current.isEmpty ? (note.placeholderString ?? "") : current
+        let wrapWidth = max(1, width - 4)
         let measured = (text as NSString).boundingRect(with: NSSize(width: wrapWidth, height: .greatestFiniteMagnitude),
                                                        options: [.usesLineFragmentOrigin], attributes: [.font: font]).height
         let lines = note.isHidden ? 1 : ScriptHeadFit.lines(noteHeight: measured, line: line)
         note.preferredMaxLayoutWidth = wrapWidth
         noteHeight.constant = (CGFloat(lines) * line).rounded(.up) + 2
         barHeight = ScriptHeadFit.barHeight(lines: lines, line: line)
-        stackMiddle.constant = Self.clearTop + barHeight / 2
         return bandHeight
     }
 
@@ -227,9 +243,9 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
         (text as NSString).size(withAttributes: [.font: font ?? Pane.title]).width
     }
 
-    /// The name typed: it grows to its text, and the band follows where the note's lines change with it.
+    /// The name or the note typed: the name grows to its text, and the band follows where the note's lines change.
     func controlTextDidChange(_ obj: Notification) {
-        guard (obj.object as? NSTextField) === name, fittedWidth > 0 else { return }
+        guard let field = obj.object as? NSTextField, field === name || field === note, fittedWidth > 0 else { return }
         let before = bandHeight
         fit(width: fittedWidth)
         if bandHeight != before { onHeightChange() }
@@ -442,23 +458,47 @@ final class ScriptHeadView: NSView, NSDraggingSource, NSTextFieldDelegate, Under
     }
 
     /// New Shot made this shot: its name takes the keys with its text selected, Tab goes to the note, and Return or
-    /// Escape in either ends the typing, which is kept, and calls `done` to put the keys back in the text.
+    /// Escape in either ends the typing, Return keeping it and Escape putting back what the field held, and calls
+    /// `done` to put the keys back in the text.
     func beginNaming(done: @escaping () -> Void) {
         guard let window, window.makeFirstResponder(name) else { return }
         name.currentEditor()?.selectAll(nil)
         namingDone = done
     }
 
+    /// Return or Escape in the name, the note or the length, as in any Mac field: Escape puts back what the field
+    /// held, so the end of the typing sends no change, and either ends it.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard let done = namingDone, control === name || control === note,
-              selector == #selector(NSResponder.insertNewline(_:)) || selector == #selector(NSResponder.cancelOperation(_:)) else { return false }
-        namingDone = nil
-        // Putting the keys elsewhere ends the field's edit, which sends what was typed.
-        done()
-        return true
+        guard let field = control as? NSTextField, field === name || field === note || field === length else { return false }
+        return ShotFieldKeys.handle(selector, in: textView, original: row.map { shown(in: field, of: $0) }) { [weak self] in
+            self?.typingEnded()
+        }
+    }
+
+    /// What `field` shows of `row` when nothing is being typed in it.
+    private func shown(in field: NSTextField, of row: ShotRows.Row) -> String {
+        field === name ? row.name : field === note ? row.note : ShotRows.lengthText(row.length)
+    }
+
+    /// The typing in one of the head's fields ended by Return or Escape: the keys go back to the text where New Shot
+    /// opened the name, and else to the head. Putting the keys elsewhere ends the field's edit, which sends what it
+    /// holds.
+    private func typingEnded() {
+        if let done = namingDone {
+            namingDone = nil
+            done()
+        } else {
+            window?.makeFirstResponder(self)
+        }
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
+        // Escape may have put back a note of another length than was typed: the band follows it.
+        if (obj.object as? NSTextField) === note, fittedWidth > 0 {
+            let before = bandHeight
+            fit(width: fittedWidth)
+            if bandHeight != before { onHeightChange() }
+        }
         // Leaving both fields by a click ends the naming, so a later Return is the field's own again; Tab from the
         // name to the note keeps it. Where the keys went is known only once they have gone.
         guard namingDone != nil else { return }

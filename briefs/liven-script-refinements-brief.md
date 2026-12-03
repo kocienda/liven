@@ -56,9 +56,9 @@ The work is five parts, done in this order. Each stands alone and leaves the tre
 
 ### Part 2: names and notes
 
-**[B04] A shot's name is as wide as its text.** In the Script head the name is measured and held at that width, growing as it is typed, up to about 40% of the bar; the note takes the rest. In the Shots row the name has a line to itself with only the number before it and the length after it.
+**[B04] A shot's name is as wide as its text.** In the Script head the name is measured and held at that width, growing as it is typed, up to all the room its first line has left; the note stands on a line of its own under it, as in the Shots row (revised 2026-12-03 after the arc joined: the note beside the name was too cramped). In the Shots row the name has a line to itself with only the number before it and the length after it.
 
-**[B05] A note runs to two lines where it needs them, and its container grows to hold it.** In the Script head the note wraps, the bar grows from 30 pt to the height of two lines, and the band's height follows; a head with a one-line note is unchanged, and the heights are worked out again when the Script's width changes. A note past two lines ends in an ellipsis with the whole note as its tooltip, as today. Return still ends the edit.
+**[B05] A note runs to two lines where it needs them, and its container grows to hold it.** In the Script head the note wraps under the first line, the bar grows by the second line, and the band's height follows; a head with a one-line note is unchanged, and the heights are worked out again when the Script's width changes. A note past two lines ends in an ellipsis with the whole note as its tooltip, as today. In both places Return keeps what was typed and Escape puts back what the field held, each ending the edit, as in any Mac field.
 
 **[B06] The Shots row is three parts, its height following its note.** Line 1: number, name, length. Line 2: the kind's popup, the kind's own fields, and the stage chip at the trailing edge. Then the note, on one line or two. This undoes none of the last change: the row still quotes no script words.
 

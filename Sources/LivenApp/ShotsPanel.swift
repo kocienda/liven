@@ -354,12 +354,32 @@ private final class SceneHeadRowView: NSTableCellView {
     }
 }
 
+/// Return and Escape in a shot's field, in the Shots tab and in a Script head alike, as in any Mac field: Return keeps
+/// what was typed and Escape puts back what the field held, `original`, so the end of the typing sends no change;
+/// either then calls `end`, which puts the keys elsewhere and so ends the field's edit. Answers whether it took the key.
+@MainActor
+enum ShotFieldKeys {
+    static func handle(_ selector: Selector, in textView: NSTextView, original: String?, end: () -> Void) -> Bool {
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            end()
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            if let original { textView.string = original }
+            end()
+            return true
+        default:
+            return false
+        }
+    }
+}
+
 /// One shot's row, in three parts: its number, name and length; its kind, the fields its kind alone has and its stage
 /// at the trailing edge; then what it shows, on one line or two. Its words are the Script's to show, so the row quotes
 /// none. Its kind, name, note and kind's fields take edits, and its length where the shot adds its own time; each
 /// sends its change when its edit ends and shows the file's value again, so a change that is refused leaves the row
-/// true.
-private final class ShotRowView: NSTableCellView {
+/// true. Return keeps what a field was given and Escape puts back what it held, each giving the keys back to the list.
+private final class ShotRowView: NSTableCellView, NSTextFieldDelegate {
     var onEdit: (String, ShotsPanel.Change) -> Void = { _, _ in }
     /// False for a list that no longer reads: the fields show and take nothing.
     var isEnabled = true { didSet { showEnabled() } }
@@ -422,6 +442,8 @@ private final class ShotRowView: NSTableCellView {
         note.lineBreakMode = .byWordWrapping
         for field in [name, length, note] { field.target = self }
         side.onChange = { [weak self] change in self?.send(change) }
+        for field in [name, length, note] { field.delegate = self }
+        side.onTypingEnded = { [weak self] in self?.typingEnded() }
         for field in [name, note] { field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
         for v in [length, stage, side, kind, number] as [NSView] {
             v.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -529,6 +551,21 @@ private final class ShotRowView: NSTableCellView {
         onEdit(row.name, change)
     }
 
+    /// Return or Escape in the name, the note or the length, as in any Mac field.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard let row, let field = control as? NSTextField else { return false }
+        let original = field === name ? row.name : field === note ? row.note : ShotRows.lengthText(row.length)
+        return ShotFieldKeys.handle(selector, in: textView, original: original) { [weak self] in self?.typingEnded() }
+    }
+
+    /// The typing in one of the row's fields ended by Return or Escape: the keys go back to the list, its row still
+    /// selected.
+    private func typingEnded() {
+        var view = superview
+        while let v = view, !(v is NSTableView) { view = v.superview }
+        window?.makeFirstResponder(view)
+    }
+
     @objc private func choseKind(_ sender: Any?) {
         guard let row, let chosen = kind.titleOfSelectedItem.flatMap(Shots.Kind.init(rawValue:)), chosen != row.kind else { return }
         send(.kind(chosen))
@@ -559,8 +596,10 @@ private final class ShotRowView: NSTableCellView {
 /// Right, Top or Bottom; a pip's corner, its inset, the window's height as a share of the frame's, and its window, a
 /// rounded rectangle or a disc; and an overlay's scrim, its opacity from 0 to 1, 0 for a lower third. A row of the Shots tab
 /// and a Script head both show them, and each sends its change as their other fields do.
-final class ShotKindFields: NSStackView {
+final class ShotKindFields: NSStackView, NSTextFieldDelegate {
     var onChange: (ShotsPanel.Change) -> Void = { _ in }
+    /// Return or Escape ended the typing in the inset or the scrim: the host puts the keys where they go next.
+    var onTypingEnded: () -> Void = {}
     /// False for a list that no longer reads: the fields show and take nothing.
     var isEnabled = true { didSet { showEnabled() } }
 
@@ -611,6 +650,7 @@ final class ShotKindFields: NSStackView {
         form.action = #selector(choseWindow(_:))
         scrim.toolTip = "The scrim's opacity over the speaker, from 0 to 1; 0 for a lower third."
         scrim.action = #selector(typedScrim(_:))
+        for field in [inset, scrim] { field.delegate = self }
         for label in [insetLabel, scrimLabel] {
             label.font = Pane.caption
             label.textColor = .secondaryLabelColor
@@ -676,6 +716,14 @@ final class ShotKindFields: NSStackView {
     private func send(_ change: ShotsPanel.Change) {
         if let row { show(row) }
         onChange(change)
+    }
+
+    /// Return or Escape in the inset or the scrim, as in any Mac field.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        let original = row.map { row in
+            control === inset ? Self.text((row.pip ?? .standard).inset) : Self.text(row.scrim ?? 0.5)
+        }
+        return ShotFieldKeys.handle(selector, in: textView, original: original) { [weak self] in self?.onTypingEnded() }
     }
 
     @objc private func choseSide(_ sender: Any?) {
