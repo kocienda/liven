@@ -89,6 +89,44 @@ final class AuditionTakesTests: XCTestCase {
         XCTAssertGreaterThan(played.drawing.until, still.drawing.until, "a gesture played runs for its span")
     }
 
+    func testAFaceSetToLookAtIsDrawnAndWritesNoFile() throws {
+        let file = Cast.builtInFile(named: "adult", scene: scene)
+        let text = try XCTUnwrap(Cast.builtInText(of: file))
+        let rest = try XCTUnwrap(AuditionTakes.face(text: text, file: file, on: .movie, scene: scene, styles: nil, wear: FaceWear()))
+        XCTAssertNil(rest.expression)
+        // An expression and a gaze, made by the Face section's own edits on the setting.
+        var wear = FaceWear().applying(Facing.choose("smug", of: FaceWear.use, face: rest))
+        wear = wear.applying(Facing.gaze([1, 0], of: FaceWear.use, face: rest))
+        wear = wear.applying(Facing.tilt(-6, of: FaceWear.use))
+        XCTAssertFalse(wear.isRest)
+        let worn = try XCTUnwrap(AuditionTakes.face(text: text, file: file, on: .movie, scene: scene, styles: nil, wear: wear))
+        XCTAssertEqual(worn.expression, "smug")
+        XCTAssertEqual(worn.setting.gaze, [1, 0])
+        XCTAssertEqual(worn.head?.tilt, -6)
+        // A gesture played is drawn wearing it too.
+        let gesture = try XCTUnwrap(try CastMemberFile(contentsOf: file).gestures.first)
+        let played = try AuditionTakes.draw(.full, text: text, file: file, on: .movie, scene: scene, styles: nil, play: gesture, wear: wear, bake: .later).get()
+        XCTAssertEqual(played.drawing.faces.first?.expression, "smug")
+        // The setting is kept apart from the picture drawn without it, and the file is as it was.
+        XCTAssertNotEqual(AuditionTakes.Key(file: file, text: text, ground: .movie, take: .full, pixels: 100),
+                          AuditionTakes.Key(file: file, text: text, ground: .movie, wear: wear, take: .full, pixels: 100))
+        XCTAssertEqual(Cast.builtInText(of: file), text)
+        // Rest, a gaze straight ahead and no tilt come back to the member's own face.
+        var back = wear.applying(Facing.choose("rest", of: FaceWear.use, face: worn))
+        back = back.applying(Facing.gaze([0, 0], of: FaceWear.use, face: worn))
+        back = back.applying(Facing.tilt(0, of: FaceWear.use))
+        XCTAssertEqual(back, FaceWear())
+    }
+
+    func testACastMembersWindowDrawsTheFaceItsLookWears() throws {
+        let file = Cast.builtInFile(named: "adult", scene: scene)
+        let text = try XCTUnwrap(Cast.builtInText(of: file))
+        let look = CastMemberDocument.Look(wear: FaceWear().applying(Edit("Expression") { try $0.set("surprised", at: "wear.expression") }))
+        let drawn = try CastMemberDocument.draw(text: text, at: file, in: CastMemberDocument.Setting(), look: look, bake: .later).get()
+        XCTAssertEqual(drawn.drawing.faces.first?.expression, "surprised")
+        XCTAssertEqual(drawn.file?.text, text, "the look writes nothing into the member's text")
+    }
+
     func testEachPoseButRestIsOfferedToPlayGoneToFromRestAndBack() throws {
         let (file, text) = cat
         let read = try CastMemberFile(contentsOf: file)

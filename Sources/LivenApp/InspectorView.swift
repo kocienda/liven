@@ -78,6 +78,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     private var filled: Set<InspectorSection> = []
     /// The facts the sections are chosen by, as last built.
     private var situation = InspectorSections.Situation(window: .scene)
+    /// The member shown alone whose face is set only to look at, as last told.
+    private var looking: FaceLooking?
 
     private struct SelectionKey: Equatable {
         var kinds: [SceneLayout.Item.Kind?]
@@ -85,6 +87,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         var locked: Bool
         var state: String?
         var castMemberWindow: Bool
+        /// The face set to look at, by what its section is built for (`FaceLooking.signature`).
+        var looking: String?
     }
 
     private struct SceneKey: Equatable {
@@ -245,17 +249,19 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         items[.states]?.detail = statesDetail
         items[.markers]?.detail = markersDetail
         guard let document = context.document else { return }
-        tell(selection: context.selection, layout: context.layout, document: document)
+        tell(selection: context.selection, layout: context.layout, document: document, looking: looking)
     }
 
-    /// The selection, the layout at the playhead and the document, as they are now.
-    func tell(selection: [SceneFile.Address], layout: SceneLayout?, document: Document) {
+    /// The selection, the layout at the playhead and the document, as they are now, and the member shown alone whose
+    /// face can be set to look at: a cast member's window's, or the Audition's selected row's while it is up.
+    func tell(selection: [SceneFile.Address], layout: SceneLayout?, document: Document, looking: FaceLooking? = nil) {
+        self.looking = looking
         context.selection = selection
         context.layout = layout
         context.document = document
         let locked = layout.map { l in selection.contains { l.index(of: $0).map { l.items[$0].locked } ?? false } } ?? false
         let selectionKey = SelectionKey(kinds: selection.map(kind), locked: locked, state: document.state,
-                                        castMemberWindow: document.isCastMember)
+                                        castMemberWindow: document.isCastMember, looking: looking?.signature)
         let sceneKey = readScene(document)
         var built = false
         if selectionKey != selectionShown {
@@ -350,6 +356,13 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
                 }
             }
         }
+        // A member drawn alone: the face it is shown wearing, where no sprite's face is already shown.
+        var lookedAt = false
+        if a.bodies[.face] == nil, let looking, let pane = FacePane.make(looking: looking) {
+            a.put([pane], untitled: .face)
+            lookedAt = true
+        }
+        situation.looking = lookedAt
         let sections = InspectorSections.order.prefix { $0 != .states }
         if key.locked {
             // A locked thing shows what it holds, grayed, and says why.
@@ -444,7 +457,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
     /// The rail's title: what is selected in a word or two, or with nothing selected what the window holds.
     private var headTitle: String {
         let selection = context.selection
-        if selection.isEmpty { return context.document?.isCastMember == true ? "Cast Member" : "Movie" }
+        if selection.isEmpty { return looking?.title ?? (context.document?.isCastMember == true ? "Cast Member" : "Movie") }
         if selection.count == 1, case .shape? = kind(selection[0]), let title = ShapePane.title(context) { return title }
         return title
     }

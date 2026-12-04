@@ -21,7 +21,8 @@ public enum InspectorSection: String, CaseIterable, Sendable {
     case inEachFrame = "in-each-frame"
     /// The params a cast member's use hands in.
     case params
-    /// A sprite's face: its expression, each part's state, its gaze and its head's tilt.
+    /// A sprite's face: its expression, each part's state, its gaze and its head's tilt. In a cast member's window and
+    /// in the Audition, the face the member is drawn wearing, set only to look at.
     case face
     case acts
     case note
@@ -121,9 +122,12 @@ public enum InspectorSections {
         public var statesOffered: Bool
         /// `StateChoice.live` for the window.
         public var statesLive: Bool
+        /// Whether a member is shown alone wearing a face that can be set to look at: a cast member's window showing
+        /// its full form, or the Audition with a row selected whose member wears a face.
+        public var looking: Bool
 
         public init(window: Window, selected: Selected = .nothing, opened: Bool = true, stills: Bool = false,
-                    data: Bool = false, statesOffered: Bool = false, statesLive: Bool = false) {
+                    data: Bool = false, statesOffered: Bool = false, statesLive: Bool = false, looking: Bool = false) {
             self.window = window
             self.selected = selected
             self.opened = opened
@@ -131,6 +135,7 @@ public enum InspectorSections {
             self.data = data
             self.statesOffered = statesOffered
             self.statesLive = statesLive
+            self.looking = looking
         }
     }
 
@@ -147,6 +152,7 @@ public enum InspectorSections {
     /// The sections that apply, each with how it shows; a section not here is hidden and keeps its place.
     public static func shown(_ s: Situation) -> [InspectorSection: Presence] {
         var shown = Set(selection(s))
+        if s.looking { shown.insert(.face) }
         switch s.window {
         case .castMember:
             shown.formUnion([.view, .castMemberParams])

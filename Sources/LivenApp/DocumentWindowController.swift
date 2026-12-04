@@ -337,6 +337,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         auditionPane.onKeepAll = { [weak self] in self.map { $0.keep($0.audition.changed.map(\.file)) } }
         auditionPane.onDiscardAll = { [weak self] in self.map { $0.discard($0.audition.changed.map(\.file)) } }
         auditionPane.onTakeOff = { [weak self] file in self?.takeOff(file) }
+        auditionPane.onLookingChanged = { [weak self] in
+            guard let self, self.editorUp == .audition else { return }
+            self.tellInspector(self.layout)
+        }
         auditionPane.onEdit = { [weak self] member in
             // A built-in with no copy yet is opened as the built-in, which stands alone.
             let file = member.disk == nil ? member.builtIn ?? member.file : member.file
@@ -3903,7 +3907,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// reload, a click and a step of the playhead. While the scene plays it is not told, and holds still.
     private func tellInspector(_ layout: SceneLayout?) {
         guard !playing else { return }
-        inspector.tell(selection: selection.addresses, layout: layout, document: doc)
+        // The Audition stands in the Stage's place, and the inspector follows the row selected there, not the Stage's.
+        if editorUp == .audition {
+            return inspector.tell(selection: [], layout: layout, document: doc, looking: auditionPane.looking)
+        }
+        inspector.tell(selection: selection.addresses, layout: layout, document: doc, looking: castMemberLooking)
+    }
+
+    /// A cast member's window showing its full form: the face it is drawn wearing, set only to look at.
+    private var castMemberLooking: FaceLooking? {
+        guard doc.isCastMember, doc.look.form == CastMemberDocument.full, let url = doc.sceneURL,
+              let face = doc.scene?.drawing.faces.first(where: { $0.form == nil }) else { return nil }
+        return FaceLooking(signature: Facing.signature(url.standardizedFileURL.path, face), title: nil,
+                           face: { [weak self] in self?.doc.scene?.drawing.faces.first { $0.form == nil } },
+                           wear: { [weak self] in self?.doc.look.wear ?? FaceWear() },
+                           show: { [weak self] wear in
+                               guard let self else { return }
+                               var look = self.doc.look
+                               look.wear = wear
+                               self.doc.show(look)
+                           })
     }
 
     /// The Markers section as the Score has its markers, the one selected there selected, in the ruler's units.
@@ -4089,6 +4112,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.isHidden = true
         showState()
         showFailure()
+        tellInspector(layout)
         if editor == .script { showScriptPlace(reveal: .third) }
     }
 

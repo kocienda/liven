@@ -2,24 +2,56 @@
 // wears, then each part's state and how far it is toward it, the lids and the brows as one row while their sides are
 // linked and two while they are apart, where the eyes look on a pad, and the head's tilt. Each control is one edit of
 // `Facing`, which writes the fewest keys that say the face.
+//
+// A cast member's window and the Audition show the same section for the member they draw alone (`FaceLooking`): there
+// the edits are made on a face set only to look at (`FaceWear`), which draws the member wearing it and writes no file.
 
 import AppKit
 import LivenAppCore
 import LivenKit
 
+/// A face set only to look at, written to no file: a cast member's window's or the Audition's selected member's.
+@MainActor struct FaceLooking {
+    /// What the section is built for (`Facing.signature`): it is built again when this changes.
+    let signature: String
+    /// The rail's title while it is shown with nothing selected; nil to keep the window's.
+    let title: String?
+    /// The face the member wears as drawn now, with the setting laid over it.
+    let face: () -> FaceListing?
+    /// The setting, and the member drawn again wearing another.
+    let wear: () -> FaceWear
+    let show: (FaceWear) -> Void
+}
+
 @MainActor enum FacePane {
+    /// What the controls read each time they show: the face as drawn now, the file its keys are written in, and where.
+    typealias Reading = (face: FaceListing, file: SceneFile, use: SceneFile.Address)
+
     /// The pane for the sprite `sprite`; nil for a sprite whose cast member has no face.
     static func make(sprite: String, _ ctx: Inspecting) -> NSView? {
-        guard let one = ctx.one, let file = ctx.file, let face = Facing.face(of: sprite, in: ctx.drawing) else { return nil }
-        let built = Facing.listing(face, of: one, in: file)
-        // What the controls read, each time they show: the face as the drawing has it now.
-        let read = { [weak ctx] () -> (face: FaceListing, listing: Facing.Listing, use: SceneFile.Address)? in
+        let read = { [weak ctx] () -> Reading? in
             guard let ctx, let one = ctx.one, let file = ctx.file, let face = Facing.face(of: sprite, in: ctx.drawing) else { return nil }
-            return (face, Facing.listing(face, of: one, in: file), one)
+            return (face, file, one)
         }
-        let edit = { [weak ctx] (make: (FaceListing, SceneFile.Address) -> Edit) in
-            guard let ctx, let now = read() else { return }
-            ctx.edit(make(now.face, now.use))
+        return make(read: read, edit: { [weak ctx] in ctx?.edit($0) }, note: nil)
+    }
+
+    /// The pane for a member drawn alone, its face set only to look at; nil while it wears none.
+    static func make(looking: FaceLooking) -> NSView? {
+        let read = { () -> Reading? in looking.face().map { ($0, looking.wear().file, FaceWear.use) } }
+        return make(read: read, edit: { looking.show(looking.wear().applying($0)) },
+                    note: "Shown only: the cast member's file is not changed.")
+    }
+
+    private static func make(read reading: @escaping () -> Reading?, edit made: @escaping (Edit) -> Void, note: String?) -> NSView? {
+        guard let first = reading() else { return nil }
+        let built = Facing.listing(first.face, of: first.use, in: first.file)
+        let read = { () -> (face: FaceListing, listing: Facing.Listing, use: SceneFile.Address)? in
+            reading().map { ($0.face, Facing.listing($0.face, of: $0.use, in: $0.file), $0.use) }
+        }
+        let edit = { (make: (FaceListing, SceneFile.Address) -> Edit) in
+            guard let now = read() else { return }
+            made(make(now.face, now.use))
         }
 
         var rows: [NSView] = []
@@ -58,6 +90,7 @@ import LivenKit
         let tilt = ValueField(in: -90...90, suffix: "°", get: { CGFloat(read()?.listing.tilt ?? 0) },
                               set: { degrees in edit { _, use in Facing.tilt(Double(degrees), of: use) } })
         rows.append(LabelRow("Head tilt", tilt))
+        if let note { rows.append(paneNote(note)) }
         return PaneStack("Face", rows)
     }
 

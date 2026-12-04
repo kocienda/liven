@@ -84,7 +84,7 @@ public enum CastMemberDocument {
             let style = look.style ?? style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
             return LoadedScene(file: file, drawing: try loadDrawing(castMember: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
                                                                     behaviors: setting.behaviors, bingo: setting.bingo, size: size, pose: look.pose,
-                                                                    play: look.play, visit: look.visit, bake: bake))
+                                                                    play: look.play, visit: look.visit, wearing: look.wear.keys, bake: bake))
         }
         do {
             if let scene = setting.scene {
@@ -108,7 +108,7 @@ public enum CastMemberDocument {
     // MARK: How the canvas looks at it
 
     /// How a cast member document's canvas looks at the cast member, which writes nothing to the cast member file: the ground it is drawn
-    /// on and the form it is drawn in, kept by the document for the session.
+    /// on, the form it is drawn in and the face it wears, kept by the document for the session.
     public struct Look: Equatable {
         /// True for the night ground and false for the day; nil for the ground the setting draws on, which is the
         /// scene's own style, or the fallback manner's day for a cast member standing alone.
@@ -125,9 +125,11 @@ public enum CastMemberDocument {
         public var visit: String?
         /// The look it is drawn on, by name, in the place of the one `night` and the setting choose; nil for that one.
         public var style: String?
+        /// The face it is drawn wearing, its own resting face where nothing is set.
+        public var wear: FaceWear
 
         public init(night: Bool? = nil, form: String = CastMemberDocument.full, size: Double? = nil, pose: String? = nil, play: String? = nil,
-                    visit: String? = nil, style: String? = nil) {
+                    visit: String? = nil, style: String? = nil, wear: FaceWear = FaceWear()) {
             self.night = night
             self.form = form
             self.size = size
@@ -135,6 +137,7 @@ public enum CastMemberDocument {
             self.play = play
             self.visit = visit
             self.style = style
+            self.wear = wear
         }
 
         /// Whether the canvas may be edited: only the full form is, since a smaller form's shapes are its own.

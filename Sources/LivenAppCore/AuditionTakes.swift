@@ -105,9 +105,9 @@ public enum AuditionTakes {
     }
 
     /// What a take on `ground` is drawn with: the setting round the member, and the look.
-    public static func drawing(_ take: Take, on ground: Ground, scene: URL, styles: URL?, play: String? = nil, visit: String? = nil)
-        -> (setting: CastMemberDocument.Setting, look: CastMemberDocument.Look) {
-        var look = CastMemberDocument.Look(play: play, visit: visit)
+    public static func drawing(_ take: Take, on ground: Ground, scene: URL, styles: URL?, play: String? = nil, visit: String? = nil,
+                               wear: FaceWear = FaceWear()) -> (setting: CastMemberDocument.Setting, look: CastMemberDocument.Look) {
+        var look = CastMemberDocument.Look(play: play, visit: visit, wear: wear)
         switch take {
         case .full: break
         case .height(let h): look.size = h
@@ -126,24 +126,35 @@ public enum AuditionTakes {
     /// A take of the member's `text`, as the file at `file` would draw holding it, on `ground`: the drawing, or the
     /// message `liven check` prints where the engine refuses it.
     public static func draw(_ take: Take, text: String, file: URL, on ground: Ground, scene: URL, styles: URL?, play: String? = nil, visit: String? = nil,
-                            bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        let (setting, look) = drawing(take, on: ground, scene: scene, styles: styles, play: play, visit: visit)
+                            wear: FaceWear = FaceWear(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+        let (setting, look) = drawing(take, on: ground, scene: scene, styles: styles, play: play, visit: visit, wear: wear)
         return CastMemberDocument.draw(text: text, at: file, in: setting, look: look, bake: bake)
     }
 
-    /// What a picture is kept by: the member's file, its bytes, the ground and the take at the size it is drawn.
+    /// The face a member's full form wears as `text` draws it on `ground` with `wear` laid over it, for the Face
+    /// section; nil where the member wears none or the text does not draw.
+    public static func face(text: String, file: URL, on ground: Ground, scene: URL, styles: URL?, wear: FaceWear) -> FaceListing? {
+        guard case .success(let loaded) = draw(.full, text: text, file: file, on: ground, scene: scene, styles: styles, wear: wear, bake: .later)
+        else { return nil }
+        return loaded.drawing.faces.first { $0.form == nil }
+    }
+
+    /// What a picture is kept by: the member's file, its bytes, the ground, the face it wears and the take at the size
+    /// it is drawn.
     public struct Key: Hashable, Sendable {
         public let file: String
         public let bytes: String
         public let ground: Ground
+        public let wear: FaceWear
         public let take: Take
         /// The picture's height in pixels.
         public let pixels: Int
 
-        public init(file: URL, text: String?, ground: Ground, take: Take, pixels: Int) {
+        public init(file: URL, text: String?, ground: Ground, wear: FaceWear = FaceWear(), take: Take, pixels: Int) {
             self.file = file.standardizedFileURL.path
             self.bytes = text.map { SHA256.hash(data: Data($0.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined() } ?? ""
             self.ground = ground
+            self.wear = wear
             self.take = take
             self.pixels = pixels
         }

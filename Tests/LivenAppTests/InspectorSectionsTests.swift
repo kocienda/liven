@@ -94,6 +94,14 @@ final class InspectorSectionsTests: XCTestCase {
         XCTAssertFalse(StateFields.allows(.face), "a state holds no face, so the section is held while one is shown")
     }
 
+    func testAMemberShownAloneHasAFaceSectionToLookWith() {
+        // A cast member's window showing a person: its face first, then View and Params.
+        XCTAssertEqual(S.listed(.init(window: .castMember, looking: true)), [.face, .view, .castMemberParams])
+        // The Audition with a person's row selected: the face, then the movie's own sections.
+        XCTAssertEqual(S.listed(.init(window: .scene, looking: true)).prefix(2), [.face, .document])
+        XCTAssertFalse(S.listed(.init(window: .scene)).contains(.face), "with nothing selected and no member shown alone, no face")
+    }
+
     func testSeveralThingsShowWhatTheyShareAndAreArrangedTogether() {
         XCTAssertEqual(S.listed(.init(window: .scene, selected: .several(shared: true))).prefix(3),
                        [.fields, .arrange, .document])

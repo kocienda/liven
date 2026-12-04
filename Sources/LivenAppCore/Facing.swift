@@ -3,6 +3,9 @@
 // expression; and `head`, a tilt. The listing reads the engine's `FaceListing` for what the face comes to, and each
 // edit writes the fewest keys that say it: a part set to what the expression already gives is not written, `rest` is
 // no `expression` at all, and a table left empty is taken out.
+//
+// The same edits set a face only to look at (`FaceWear`): a cast member's window and the Audition draw a member in a
+// face written to no file, held as the one table a use would write it in.
 
 import Foundation
 import LivenKit
@@ -108,6 +111,13 @@ public enum Facing {
     }
 
     // MARK: The edits
+
+    /// What the Face section is built for: the member, its set, its parts' states and its expressions. A section built
+    /// for one signature is built again for another; one that keeps it only reads its values again.
+    public static func signature(_ owner: String, _ face: FaceListing) -> String {
+        ([owner, face.set] + face.states.map { "\($0.part):\($0.states.joined(separator: ","))" } + [face.expressions.joined(separator: ",")])
+            .joined(separator: "|")
+    }
 
     /// Choose an expression: `expression` written, or taken out for `rest`, and every `face` key the choice now gives
     /// taken out with it.

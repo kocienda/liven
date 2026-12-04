@@ -36,8 +36,10 @@ import Foundation
 /// from rest and back again (`Visit`), so a pose is seen reached as a movie's `[[go]]` would reach it; the frame is
 /// fitted to the member at rest and in that pose both. `expression`, when given, is the use's `expression`: one of the host movie's or of the
 /// member's face set, the member's face drawn in it; `expressions` are expressions laid over the host movie's own,
-/// each a face table by its name, which a member drawn with no movie may then be drawn in.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
+/// each a face table by its name, which a member drawn with no movie may then be drawn in. `wearing` is laid on the
+/// use as a movie's sprite writes its face: its `expression`, `face` and `head`, so a member is seen in a face that no
+/// file says; an `expression` given apart wins over the one it holds.
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -134,6 +136,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if !with.isEmpty { placed["with"] = with }
         if let clock { placed["clock"] = clock }
         if let gesture { placed["play"] = ["gesture": gesture, "at": 0.0] }
+        for key in ["expression", "face", "head"] { if let value = wearing[key] { placed[key] = value } }
         if let expression { placed["expression"] = expression }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if let visit { values["go"] = Visit.goes(use: "\(name)#1", to: visit) }

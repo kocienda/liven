@@ -8,8 +8,10 @@
 // button plays it in both halves at once, and a pose's button goes to the pose from rest and back. A take the engine refuses keeps the last picture it drew, dimmed, with the
 // message `liven check` prints under its half. A member of the External Cast carries the line that says its change
 // reaches every movie that uses it. Each row has Keep and Discard, and the foot Keep All, Discard All, the size slider
-// and the ground the pictures are drawn on, none of which writes a file. The roster's files are watched, the library's
-// among them, and a change draws Now again. The roster itself is the window's: it hands this pane what to show and
+// and the ground the pictures are drawn on, none of which writes a file. The selected row's member, where it wears a
+// face, is offered to the Property Inspector's Face section (`looking`): the face set there is laid over every take and
+// play of that row's halves, and is written to no file. The roster's files are watched, the library's among them, and
+// a change draws Now again. The roster itself is the window's: it hands this pane what to show and
 // carries out what its buttons ask.
 
 import AppKit
@@ -43,11 +45,16 @@ final class AuditionPane: NSView, NSMenuItemValidation {
     var onEdit: (Audition.Member) -> Void = { _ in }
     /// What files dragged over the pane do, the window's (`DropRouting.Surface.audition`).
     var fileDrop: UnderlingFileDrop?
+    /// The selection, a face set on it, or the roster's files changed: what `looking` offers may be other.
+    var onLookingChanged: () -> Void = {}
 
     /// The member selected, by its file's path: a click on its row puts it there, the arrows move it, and Delete takes
     /// it off.
     private(set) var selected: String? {
-        didSet { for (id, row) in rows { row.isSelected = id == selected } }
+        didSet {
+            for (id, row) in rows { row.isSelected = id == selected }
+            if selected != oldValue { onLookingChanged() }
+        }
     }
 
     private let scroll = NSScrollView()
@@ -67,6 +74,10 @@ final class AuditionPane: NSView, NSMenuItemValidation {
     private var size = AuditionPane.keptSize
     private var rows: [String: RowView] = [:]
     private var watcher: PathWatcher?
+    /// The face each member is shown wearing, by its file's path; a member not here wears its own resting face.
+    private var wears: [String: FaceWear] = [:]
+    /// The face each member's full form wears as last read, by what it was read from; nil for one that wears none.
+    private var faces: [AuditionTakes.Key: FaceListing?] = [:]
 
     /// A picture as drawn, at its size in points.
     struct Picture {
@@ -262,8 +273,14 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         }
         groundMenu.selectItem(at: grounds.firstIndex(of: ground) ?? 0)
         let files = audition.members.map(\.file)
-        if let watcher { watcher.watch(files) } else { watcher = PathWatcher(files) { [weak self] in self?.refresh() } }
+        if let watcher { watcher.watch(files) } else {
+            watcher = PathWatcher(files) { [weak self] in
+                self?.refresh()
+                self?.onLookingChanged()
+            }
+        }
         refresh()
+        onLookingChanged()
     }
 
     /// Draws every row again from the roster and the files as they stand, asking for each picture not yet drawn.
@@ -284,6 +301,7 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         }
         for (id, row) in rows where kept[id] == nil { row.removeFromSuperview() }
         rows = kept
+        wears = wears.filter { kept[$0.key] != nil }
         if let selected, kept[selected] == nil { self.selected = nil }
         for (id, row) in rows { row.isSelected = id == selected }
         layoutRows()
@@ -322,7 +340,8 @@ final class AuditionPane: NSView, NSMenuItemValidation {
 
     private func picture(of member: Audition.Member, half: Half, take: AuditionTakes.Take, text: String) -> Shown {
         let points = height(of: take)
-        let key = AuditionTakes.Key(file: member.file, text: text, ground: ground, take: take, pixels: Int(points * backing))
+        let key = AuditionTakes.Key(file: member.file, text: text, ground: ground, wear: wear(of: member), take: take,
+                                    pixels: Int(points * backing))
         let id = tileID(member, half, take)
         if let picture = pictures[key] {
             lastGood[id] = picture
@@ -346,7 +365,7 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         let (ground, styles, generation, scale) = (self.ground, self.styles, self.generation, backing)
         queue.addOperation { [weak self] in
             let result: Result<NSImage, LoadFailure> = autoreleasepool {
-                AuditionTakes.draw(take, text: text, file: file, on: ground, scene: scene, styles: styles).flatMap { loaded in
+                AuditionTakes.draw(take, text: text, file: file, on: ground, scene: scene, styles: styles, wear: key.wear).flatMap { loaded in
                     Self.image(of: loaded.drawing, at: 0, points: points, take: take, scale: scale)
                 }
             }
@@ -421,6 +440,8 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         drawing.removeAll()
         lastGood.removeAll()
         refresh()
+        // The movie's look offers its own expressions, and a manner's does not.
+        onLookingChanged()
     }
 
     /// The slider moved: the rows take the size at once, showing the pictures they have, and the pictures are drawn
@@ -444,7 +465,7 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         playing?.timer.invalidate()
         playing = nil
         let halves = halves(of: member).halves
-        let (ground, styles, points, scale) = (self.ground, self.styles, size, backing)
+        let (ground, styles, points, scale, wear) = (self.ground, self.styles, size, backing, wear(of: member))
         let file = member.file
         let (gesture, visit): (String?, String?)
         switch played {
@@ -456,7 +477,7 @@ final class AuditionPane: NSView, NSMenuItemValidation {
             var fps = 30.0
             for (half, text) in halves {
                 guard let text, case .success(let loaded) = AuditionTakes.draw(.full, text: text, file: file, on: ground, scene: scene,
-                                                                                styles: styles, play: gesture, visit: visit) else { continue }
+                                                                                styles: styles, play: gesture, visit: visit, wear: wear) else { continue }
                 let drawing = loaded.drawing
                 fps = drawing.env.fps
                 let count = min(drawing.frames, 240)
@@ -490,6 +511,40 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         if let id = playing?.file { rows[id]?.showPlaying([:]) }
         playing = nil
         refresh()
+    }
+
+    // MARK: the face it is shown wearing
+
+    private func wear(of member: Audition.Member) -> FaceWear { wears[member.file.standardizedFileURL.path] ?? FaceWear() }
+
+    /// The face `member`'s full form wears as drawn now, with what is set laid over it: from Now, or from Before for
+    /// a member whose file is gone. Nil for one that wears none.
+    private func face(of member: Audition.Member) -> FaceListing? {
+        guard let scene = audition?.scene, let text = member.now ?? member.before else { return nil }
+        let wear = wear(of: member)
+        let key = AuditionTakes.Key(file: member.file, text: text, ground: ground, wear: wear, take: .full, pixels: 0)
+        if let read = faces[key] { return read }
+        if faces.count > 32 { faces.removeAll() }
+        let read = AuditionTakes.face(text: text, file: member.file, on: ground, scene: scene, styles: styles, wear: wear)
+        faces[key] = read
+        return read
+    }
+
+    /// The selected row's member for the Face section, where it wears a face: what the section reads and what it sets,
+    /// laid over every take of the row.
+    var looking: FaceLooking? {
+        guard let member = selectedMember, let face = face(of: member) else { return nil }
+        let id = member.file.standardizedFileURL.path
+        let current = { [weak self] in self?.audition?.members.first { $0.file.standardizedFileURL.path == id } }
+        return FaceLooking(signature: Facing.signature(id, face), title: member.name,
+                           face: { [weak self] in current().flatMap { self?.face(of: $0) } },
+                           wear: { [weak self] in self?.wears[id] ?? FaceWear() },
+                           show: { [weak self] wear in
+                               guard let self, (self.wears[id] ?? FaceWear()) != wear else { return }
+                               self.wears[id] = wear.isRest ? nil : wear
+                               self.refresh()
+                               self.onLookingChanged()
+                           })
     }
 
     // MARK: the picture a prompt carries
