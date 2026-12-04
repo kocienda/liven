@@ -5,7 +5,7 @@
 // and Now at the right, drawn from its file as it stands; a member with no change shows its one picture across the
 // row. Each half draws the same takes (`AuditionTakes.row`): the full form at the slider's size, then the ladder at
 // 240, 96, 48 and 24 px at their own size, each in the form a use that size would draw, then each pose. A gesture's
-// button plays it in both halves at once. A take the engine refuses keeps the last picture it drew, dimmed, with the
+// button plays it in both halves at once, and a pose's button goes to the pose from rest and back. A take the engine refuses keeps the last picture it drew, dimmed, with the
 // message `liven check` prints under its half. A member of the External Cast carries the line that says its change
 // reaches every movie that uses it. Each row has Keep and Discard, and the foot Keep All, Discard All, the size slider
 // and the ground the pictures are drawn on, none of which writes a file. The roster's files are watched, the library's
@@ -294,7 +294,7 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         let now = member.now
         let row = AuditionTakes.row(before: member.before, now: now)
         let halves: [(Half, String?)] = member.changed ? [(.before, member.before), (.now, now)] : [(.both, now)]
-        return RowView.Halves(halves: halves, takes: row.takes, gestures: row.gestures)
+        return RowView.Halves(halves: halves, takes: row.takes, played: row.played)
     }
 
     /// What a tile shows: the picture, the last one with the refusal, or nothing yet while it is drawn.
@@ -386,7 +386,7 @@ final class AuditionPane: NSView, NSMenuItemValidation {
         row.onTakeOff = { [weak self] file in self?.onTakeOff(file) }
         row.onEdit = { [weak self] member in self?.onEdit(member) }
         row.onSelect = { [weak self] file in self?.select(file) }
-        row.onPlay = { [weak self] member, gesture in self?.play(gesture, of: member) }
+        row.onPlay = { [weak self] member, played in self?.play(played, of: member) }
         return row
     }
 
@@ -437,21 +437,26 @@ final class AuditionPane: NSView, NSMenuItemValidation {
 
     // MARK: a gesture played
 
-    /// `gesture` played in each half's full form at once: its frames drawn off the main thread, then shown together
-    /// at the movie's rate, each half back on its still picture when it ends.
-    private func play(_ gesture: String, of member: Audition.Member) {
+    /// A gesture, or a pose gone to and back, played in each half's full form at once: its frames drawn off the main
+    /// thread, then shown together at the movie's rate, each half back on its still picture when it ends.
+    private func play(_ played: AuditionTakes.Played, of member: Audition.Member) {
         guard let scene = audition?.scene else { return }
         playing?.timer.invalidate()
         playing = nil
         let halves = halves(of: member).halves
         let (ground, styles, points, scale) = (self.ground, self.styles, size, backing)
         let file = member.file
+        let (gesture, visit): (String?, String?)
+        switch played {
+        case .gesture(let name): (gesture, visit) = (name, nil)
+        case .pose(let name): (gesture, visit) = (nil, name)
+        }
         queue.addOperation { [weak self] in
             var frames: [Half: [NSImage]] = [:]
             var fps = 30.0
             for (half, text) in halves {
                 guard let text, case .success(let loaded) = AuditionTakes.draw(.full, text: text, file: file, on: ground, scene: scene,
-                                                                                styles: styles, play: gesture) else { continue }
+                                                                                styles: styles, play: gesture, visit: visit) else { continue }
                 let drawing = loaded.drawing
                 fps = drawing.env.fps
                 let count = min(drawing.frames, 240)
@@ -514,14 +519,14 @@ final class AuditionRowView: NSView {
     struct Halves {
         let halves: [(AuditionPane.Half, String?)]
         let takes: [AuditionTakes.Take]
-        let gestures: [String]
+        let played: [AuditionTakes.Played]
     }
 
     var onKeep: (URL) -> Void = { _ in }
     var onDiscard: (URL) -> Void = { _ in }
     var onTakeOff: (URL) -> Void = { _ in }
     var onEdit: (Audition.Member) -> Void = { _ in }
-    var onPlay: (Audition.Member, String) -> Void = { _, _ in }
+    var onPlay: (Audition.Member, AuditionTakes.Played) -> Void = { _, _ in }
     /// A click anywhere on the row: it is selected.
     var onSelect: (URL) -> Void = { _ in }
 
@@ -537,6 +542,7 @@ final class AuditionRowView: NSView {
     private let keep = NSButton(title: AuditionWords.keep, target: nil, action: nil)
     private let discard = NSButton(title: AuditionWords.discard, target: nil, action: nil)
     private var gestureButtons: [NSButton] = []
+    private var played: [AuditionTakes.Played] = []
     private var halfViews: [HalfView] = []
     private var member: Audition.Member?
 
@@ -598,16 +604,22 @@ final class AuditionRowView: NSView {
         discard.isEnabled = member.changed
         keep.toolTip = "Make what \(member.name) draws now its Before"
         discard.toolTip = member.before == nil ? "Remove \(member.name), made new on audition" : "Put \(member.name)'s file back as it came on"
-        if gestureButtons.map(\.title) != halves.gestures {
+        if played != halves.played {
+            played = halves.played
             gestureButtons.forEach { $0.removeFromSuperview() }
-            gestureButtons = halves.gestures.map { gesture in
-                let button = NSButton(title: gesture, target: self, action: #selector(pressedGesture(_:)))
+            gestureButtons = halves.played.enumerated().map { index, played in
+                let button = NSButton(title: played.title, target: self, action: #selector(pressedGesture(_:)))
+                button.tag = index
                 button.controlSize = .small
                 button.font = Pane.caption
                 button.bezelStyle = .push
-                button.image = NSImage(systemSymbolName: "play.fill", accessibilityDescription: "Play")
+                if case .pose = played {
+                    button.image = NSImage(systemSymbolName: "figure.stand", accessibilityDescription: "Go to pose")
+                } else {
+                    button.image = NSImage(systemSymbolName: "play.fill", accessibilityDescription: "Play")
+                }
                 button.imagePosition = .imageLeading
-                button.toolTip = "Play \(gesture) in both halves"
+                button.toolTip = played.help
                 addSubview(button)
                 return button
             }
@@ -682,7 +694,9 @@ final class AuditionRowView: NSView {
     @objc private func takeOff() { if let member { onTakeOff(member.file) } }
     @objc private func edit() { if let member { onEdit(member) } }
     @objc private func clicked() { if let member { onSelect(member.file) } }
-    @objc private func pressedGesture(_ sender: NSButton) { if let member { onPlay(member, sender.title) } }
+    @objc private func pressedGesture(_ sender: NSButton) {
+        if let member, played.indices.contains(sender.tag) { onPlay(member, played[sender.tag]) }
+    }
 }
 
 extension AuditionPane {

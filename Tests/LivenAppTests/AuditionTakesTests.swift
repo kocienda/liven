@@ -89,6 +89,21 @@ final class AuditionTakesTests: XCTestCase {
         XCTAssertGreaterThan(played.drawing.until, still.drawing.until, "a gesture played runs for its span")
     }
 
+    func testEachPoseButRestIsOfferedToPlayGoneToFromRestAndBack() throws {
+        let (file, text) = cat
+        let read = try CastMemberFile(contentsOf: file)
+        let poses = read.poses.filter { $0 != "rest" }
+        XCTAssertFalse(poses.isEmpty)
+        XCTAssertEqual(AuditionTakes.played(in: text),
+                       read.gestures.map(AuditionTakes.Played.gesture) + poses.map(AuditionTakes.Played.pose))
+        XCTAssertEqual(AuditionTakes.row(before: nil, now: text).played, AuditionTakes.played(in: text))
+        XCTAssertEqual(AuditionTakes.played(in: plain), [])
+        let visited = try AuditionTakes.draw(.full, text: text, file: file, on: .movie, scene: scene, styles: nil, visit: poses[0], bake: .later).get()
+        let still = try AuditionTakes.draw(.full, text: text, file: file, on: .movie, scene: scene, styles: nil, bake: .later).get()
+        XCTAssertGreaterThanOrEqual(visited.drawing.until, Visit.end, "the pose is gone to, held and left")
+        XCTAssertGreaterThan(visited.drawing.until, still.drawing.until)
+    }
+
     func testBothHalvesShowTheSameTakesBeforeFromKeptBytesNowFromTheFile() throws {
         let (file, text) = cat
         let pose = try XCTUnwrap(try CastMemberFile(contentsOf: file).poses.first { $0 != "rest" })

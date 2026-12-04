@@ -84,7 +84,7 @@ public enum CastMemberDocument {
             let style = look.style ?? style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
             return LoadedScene(file: file, drawing: try loadDrawing(castMember: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
                                                                     behaviors: setting.behaviors, bingo: setting.bingo, size: size, pose: look.pose,
-                                                                    play: look.play, bake: bake))
+                                                                    play: look.play, visit: look.visit, bake: bake))
         }
         do {
             if let scene = setting.scene {
@@ -121,16 +121,19 @@ public enum CastMemberDocument {
         public var pose: String?
         /// The gesture it plays once from the start; nil for none.
         public var play: String?
+        /// The pose it goes to from rest and back again; nil for none.
+        public var visit: String?
         /// The look it is drawn on, by name, in the place of the one `night` and the setting choose; nil for that one.
         public var style: String?
 
         public init(night: Bool? = nil, form: String = CastMemberDocument.full, size: Double? = nil, pose: String? = nil, play: String? = nil,
-                    style: String? = nil) {
+                    visit: String? = nil, style: String? = nil) {
             self.night = night
             self.form = form
             self.size = size
             self.pose = pose
             self.play = play
+            self.visit = visit
             self.style = style
         }
 

@@ -32,10 +32,12 @@ import Foundation
 /// `pose`, when given, is one of the cast member's `[pose.<name>]` or `rest`: the member is drawn standing in it, one
 /// frame with no acts, as a scene is drawn in a state. A name the cast member has no pose of is refused, its poses listed.
 /// `play`, when given, is one of its `[gesture.<name>]`, played once by the use from the drawing's start, so a gesture
-/// is seen on a member drawn alone. `expression`, when given, is the use's `expression`: one of the host movie's or of the
+/// is seen on a member drawn alone. `visit`, when given, is one of its poses other than `rest`, which the use goes to
+/// from rest and back again (`Visit`), so a pose is seen reached as a movie's `[[go]]` would reach it; the frame is
+/// fitted to the member at rest and in that pose both. `expression`, when given, is the use's `expression`: one of the host movie's or of the
 /// member's face set, the member's face drawn in it; `expressions` are expressions laid over the host movie's own,
 /// each a face table by its name, which a member drawn with no movie may then be drawn in.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -134,6 +136,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if let gesture { placed["play"] = ["gesture": gesture, "at": 0.0] }
         if let expression { placed["expression"] = expression }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
+        if let visit { values["go"] = Visit.goes(use: "\(name)#1", to: visit) }
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
         if let block { values["bingo"] = block }
@@ -159,7 +162,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     let probe = try build(size: size ?? [2, 2], at: size.map { [$0[0] / 2, $0[1] / 2] } ?? [0, 0], end: end ?? 0, bake: .later)
     if end == nil, !probe.isStill {
         let over = probe.schedule.items.flatMap(\.acts).map(\.end).filter(\.isFinite).max() ?? 0
-        end = over + 0.5
+        end = max(over, visit == nil ? 0 : Visit.end) + 0.5
     }
     if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
@@ -171,23 +174,25 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     // turned at its joint would otherwise claim that whole box turned, and the member be drawn small in its frame. A
     // face's shape is always measured by its outline, a flat line among them, whose bounds have no area: its box is
     // the face set's, which says nothing of how large the member is.
-    func stand(_ a: Scene.Actor) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
-        if pose != nil, let (p, _) = probe.pose(a, 0) { return (p.x, p.y, p.w, p.h, p.tilt) }
+    // A pose visited is measured at rest and again while it is held, so neither leaves the frame.
+    func stand(_ a: Scene.Actor, _ t: Double) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
+        if pose != nil || t > 0, let (p, _) = probe.pose(a, t) { return (p.x, p.y, p.w, p.h, p.tilt) }
         return (a.x, a.y, a.w, a.h, a.tilt)
     }
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
-    for (n, a) in probe.actors.enumerated() {
-        if let box = probe.frameOutline(n, 0)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty || probe.isFaceShape(n) {
+    let moments: [Double] = visit == nil ? [0] : [0, Visit.held]
+    for (t, (n, a)) in moments.flatMap({ t in probe.actors.enumerated().map { (t, $0) } }) {
+        if let box = probe.frameOutline(n, t)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty || probe.isFaceShape(n) {
             lo = (min(lo.x, box.minX), min(lo.y, box.minY))
             hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))
             continue
         }
-        let at = stand(a)
+        let at = stand(a, t)
         for c in SceneLayout.Outline(x: at.x, y: at.y, w: at.w, h: at.h, tilt: at.tilt).corners {
             var p = c
             var up = a.parent
             while let i = up {
-                let g = stand(probe.groups[i])
+                let g = stand(probe.groups[i], t)
                 let s: Double = abs(g.w), turn: Double = g.tilt * .pi / 180
                 let rx: Double = p.x * cos(turn) - p.y * sin(turn), ry: Double = p.x * sin(turn) + p.y * cos(turn)
                 p = (g.x + s * rx, g.y + s * ry)
@@ -227,4 +232,20 @@ func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?)
     return try Style.load(
         name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:],
         folder: styleName == nil ? url.deletingLastPathComponent() : nil, standIn: styleName == nil)
+}
+
+/// A pose visited by a cast member drawn alone: the use goes to it from rest, holds it, and goes back, as two of a
+/// movie's `[[go]]` with `use` would write it.
+public enum Visit {
+    /// When the go to the pose starts, how long each go takes, and how long the pose is held between them.
+    public static let start = 0.3, dur = 0.6, hold = 1.0
+    /// A moment the pose is held, at which it is measured for the frame.
+    public static var held: Double { start + dur + hold / 2 }
+    /// When the go back to rest has finished.
+    public static var end: Double { start + 2 * dur + hold }
+
+    static func goes(use: String, to pose: String) -> [[String: Any]] {
+        [["use": use, "to": pose, "at": start, "dur": dur],
+         ["use": use, "to": "rest", "at": start + dur + hold, "dur": dur]]
+    }
 }

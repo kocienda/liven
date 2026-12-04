@@ -1,6 +1,6 @@
 // What a row of the Audition draws, the same in both its halves: the member's takes, read from its text. The full
 // form large, then the ladder at 240, 96, 48 and 24 px, each in the form a use that size would draw, then each pose of
-// a rigged member; its gestures are listed beside them as things a press plays. Before is drawn from the kept bytes and
+// a rigged member; its gestures, and its poses gone to from rest and back, are listed beside them as things a press plays. Before is drawn from the kept bytes and
 // Now from the file, each through the cast member document's own draw from text in hand, on the ground the pane's foot
 // chooses: the movie manner's day, its night where the manner has both, or the movie's own look. A text the engine
 // refuses yields the message `liven check` prints in the place of a picture. A picture is kept by the member, its
@@ -41,6 +41,33 @@ public enum AuditionTakes {
         return [.full] + (read.height == nil ? [] : ladder.map(Take.height)) + read.poses.filter { $0 != "rest" }.map(Take.pose)
     }
 
+    /// What a row's button plays in the full form: a gesture, or a pose gone to from rest and back.
+    public enum Played: Hashable, Sendable {
+        case gesture(String)
+        case pose(String)
+
+        /// The button's title: the gesture's or the pose's name.
+        public var title: String {
+            switch self {
+            case .gesture(let name), .pose(let name): return name
+            }
+        }
+
+        /// What the button's tip says it plays.
+        public var help: String {
+            switch self {
+            case .gesture(let name): return "Play \(name) in both halves"
+            case .pose(let name): return "Go to the pose \(name) and back in both halves"
+            }
+        }
+    }
+
+    /// What a row's buttons play, in order: each gesture, then each pose but `rest`.
+    public static func played(in text: String) -> [Played] {
+        guard let read = try? CastMemberFile(name: "member", text: text) else { return [] }
+        return read.gestures.map(Played.gesture) + read.poses.filter { $0 != "rest" }.map(Played.pose)
+    }
+
     /// The gestures a press plays, by name in the rig's order.
     public static func gestures(in text: String) -> [String] {
         (try? CastMemberFile(name: "member", text: text).gestures) ?? []
@@ -48,10 +75,11 @@ public enum AuditionTakes {
 
     /// A row's takes and gestures, the same in both halves: Now's, then any Before has that Now does not, so a pose
     /// taken out is still seen beside the drawing that had it. A half lacking a take draws the engine's refusal.
-    public static func row(before: String?, now: String?) -> (takes: [Take], gestures: [String]) {
+    public static func row(before: String?, now: String?) -> (takes: [Take], gestures: [String], played: [Played]) {
         func union<T: Hashable>(_ a: [T], _ b: [T]) -> [T] { a + b.filter { !a.contains($0) } }
         let takes = union(now.map(takes(in:)) ?? [.full], before.map(takes(in:)) ?? [])
-        return (takes, union(now.map(gestures(in:)) ?? [], before.map(gestures(in:)) ?? []))
+        return (takes, union(now.map(gestures(in:)) ?? [], before.map(gestures(in:)) ?? []),
+                union(now.map(played(in:)) ?? [], before.map(played(in:)) ?? []))
     }
 
     /// The ground a row is drawn on, which writes nothing to any file.
@@ -77,9 +105,9 @@ public enum AuditionTakes {
     }
 
     /// What a take on `ground` is drawn with: the setting round the member, and the look.
-    public static func drawing(_ take: Take, on ground: Ground, scene: URL, styles: URL?, play: String? = nil)
+    public static func drawing(_ take: Take, on ground: Ground, scene: URL, styles: URL?, play: String? = nil, visit: String? = nil)
         -> (setting: CastMemberDocument.Setting, look: CastMemberDocument.Look) {
-        var look = CastMemberDocument.Look(play: play)
+        var look = CastMemberDocument.Look(play: play, visit: visit)
         switch take {
         case .full: break
         case .height(let h): look.size = h
@@ -97,9 +125,9 @@ public enum AuditionTakes {
 
     /// A take of the member's `text`, as the file at `file` would draw holding it, on `ground`: the drawing, or the
     /// message `liven check` prints where the engine refuses it.
-    public static func draw(_ take: Take, text: String, file: URL, on ground: Ground, scene: URL, styles: URL?, play: String? = nil,
+    public static func draw(_ take: Take, text: String, file: URL, on ground: Ground, scene: URL, styles: URL?, play: String? = nil, visit: String? = nil,
                             bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        let (setting, look) = drawing(take, on: ground, scene: scene, styles: styles, play: play)
+        let (setting, look) = drawing(take, on: ground, scene: scene, styles: styles, play: play, visit: visit)
         return CastMemberDocument.draw(text: text, at: file, in: setting, look: look, bake: bake)
     }
 
