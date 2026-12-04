@@ -4,12 +4,12 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 
 ## Where the work stands
 
-Updated 2026-12-04, after the review of round 2 of the target frames spike. This section is the place to pick the work up from.
+Updated 2026-12-04, after the review of round 4 of the target frames spike. This section is the place to pick the work up from.
 
 ### Done
 
 - **Sub-project -1, spikes, has landed** (`2601598b`, from `briefs/liven-spikes-brief.md`). A spike is a folder `spikes/<name>/` with a `spike.toml`, a `notes.md`, its movies, `props/`, an ignored `reference/` and untracked rounds in `out/r<n>/`. `liven spike <name>` draws a round's sheets and its `index.png`, `--round` starts the next round, and `--list` lists every spike. The rules are in `spikes/README.md` and the procedure is the `/spike` skill in `.claude/skills/spike/`.
-- **Sub-project 0, target frames, is open** as `spikes/target-frames/`, with rounds 1 and 2 drawn and reviewed. Round 1 is committed (`a690f1ee`). Round 2 is committed (`cc0e32d2`). Round 3, the individual alone and the map, was reviewed. Round 4, the individual rebuilt on a skeleton and the map made one move, is drawn and awaits review; its files are in the working tree, with the `limb` shape kind added to the engine for it.
+- **Sub-project 0, target frames, is open** as `spikes/target-frames/`, with rounds 1 and 2 drawn and reviewed. Round 1 is committed (`a690f1ee`). Round 2 is committed (`cc0e32d2`). Rounds 3 and 4, the individual alone and the map, are drawn, reviewed and committed (`468ed710`), with the `limb` shape kind added to the engine for round 4. Round 5 is next and not yet started.
 
 ### The spike's state
 
@@ -17,11 +17,11 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 
 - Its movies: `delphi.liven`, `pythia.liven`, `demo.liven`, `map.liven` and `individual.liven`.
 - Its cast members, in `props/`: `individual.toml` (the build), `demo-jobs.toml`, `pythia-priestess.toml`, `pythia-tripod.toml`, and the map's `map-rose.toml`, `map-serpent.toml`, `map-whale.toml` and `map-ship.toml`.
-- Its sheets: `out/r1/index.png` and `out/r2/index.png`.
-- `spike.toml` says round 4, and its sheet is `out/r4/index.png`. `props/map-ship.toml` is gone.
+- Its sheets: `out/r1/index.png` to `out/r4/index.png`. The individual's own sheet, with its two stills, is `out/r4/individual.png`.
+- `spike.toml` says round 4, and its sheet is `out/r4/index.png`. Round 5 starts with `.build/debug/liven spike target-frames --round`, after `swift build --product liven`. `props/map-ship.toml` is gone.
 - Round 1's `demo.liven`, with the larger head of Jobs the user praised, is in git at `a690f1ee`: `git show a690f1ee:spikes/target-frames/demo.liven`.
 
-### What the two rounds settled
+### What the rounds settled
 
 1. **Places carry.** A scene built of flat enamel planes, with depth told by tone, by repetition and by overlap, reads as a real place. Delphi and the map worked from round 1.
 2. **The box set works.** Five flat planes to one vanishing point, with things repeated smaller down the walls, make a room.
@@ -35,16 +35,19 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 10. **An individual is built from the bones out** (round 4, on the user's direction): a skeleton whose measures are data, then flesh, then skin, clothes and hair. One file is every build. The engine's `limb` shape, the flesh on a bone, was added for it.
 11. **An individual's face is its own kind,** with whites, an iris, a gaze and lids. The cast's face set cannot carry it.
 12. **The engine is given a tool where the drawing needs one,** when it is small and general, with its tests and docs, in the same pass.
+13. **The map is nearly done** (round 4): one land color on one sea, a rounded coast, a red route whose head arrives as the zoom settles, one Delphi marker that grows with the camera, and nothing that fades or swaps. One change is left: the arrowhead becomes a round dot when it reaches Delphi.
+14. **A face is its eyes and its mouth, and it must be attractive** (the review of round 4). Some realism is accepted; quirk and simplicity are kept by drawing the eyes and mouth with care and the rest of the face lightly. Round 4's faces were "homely and ugly", which the next pass must fix.
 
 ### Next
 
-1. **Round 3 of the spike**, to the direction in its notes: the individual alone first, on its own sheet, then stop for review. The map's pull-back can be drawn beside it.
-2. Then the scenes again, with the approved individual and desaturated backgrounds.
+1. **Round 5 of the spike**, to the direction in its notes, section "Round 5": first the map's one change (the arrowhead turns into a dot at Delphi), then one more complete pass over the individual on its round 4 skeleton (attractive faces first; then the hanging hands, the arms, the trunk, the stride and sit, the hair and the skirt). Then stop for review.
+2. Then the scenes again, with the approved individual and desaturated backgrounds: `demo.liven` with Jobs on the new build and round 1's larger head, `pythia.liven`, `delphi.liven`.
 3. When the spike is answered, it graduates: its rules into a world chapter of `docs/neomod.md`, its drawings into the cast, and its Faked list into the briefs for sub-projects 1 to 5.
 
 ### How the rounds have been drawn
 
 Each movie is drawn by its own background agent, to a direction written into the spike's notes before the agents start, so the frames read as one look. Each agent draws, looks at its own stills and fixes, then reports what worked, what it faked and what fought it. The reports are folded into the notes, `liven spike` draws the round, and the index sheet is looked at before the user is asked anything. A frame that depends on another's files (the Pythia on the individual's build) is drawn after it. Agents are told to touch only their own movie and `props/<prefix>-*.toml`, to edit with the edit tools and never the shell, and not to build or to run `liven spike`.
+ A full pass on the individual takes an agent about 25 minutes; a map change about 5. An agent that drew a file can be sent a follow-up while the session lasts; after a compact a fresh agent is briefed from the notes. Each brief quotes the user's words, says what I read as the causes, and asks for an honest list of what is still weak. Pictures an agent makes while working go under `/tmp/r<n>-<name>/`. After an engine change, `swift test` and `./check-frames` (which must print `1149 frames, 0 differ`) are run before the round is drawn.
 
 ## The concern
 

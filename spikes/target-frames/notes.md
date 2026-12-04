@@ -396,6 +396,37 @@ What the sheet shows:
 5. The engine: `limb` is in the tree with its tests. The spike asked for these next: a pose that sets a hand and a face, a pose that changes draw order, a limb that foreshortens, a slot placed by a formula, and a mark whose size follows a camera. Should I add them as they come up, as I did `limb`, or brief them as an arc?
 
 
+## Round 5
+
+Not yet drawn. `spike.toml` still says round 4: start round 5 with `liven spike target-frames --round`. Rounds 3 and 4 and the `limb` kind are committed (`468ed710`).
+
+### The user's answers to round 4 (2026-12-04)
+
+1. **The map** "is really nice" and "*nearly* done". One thing left: "at the end, the arrow point should turn into a round dot once it reaches the destination."
+2. **The individual's weak points are all agreed,** as the round 4 notes list them: the hanging hands are claws and the open hand's fingers bunch; the bent arm is a stiff triangle and the upper arms are lumpy sleeves; the man's trunk is wide and boxy with slight legs under it; the stride has no twist and the sit is short in the lap; the hair sits like a cap and the skirt is one stiff plane. "Let's take one more pass over individuals to address these points."
+3. **The faces' move toward realism "maybe that's necessary".** Quirkiness and simplicity are kept "by focusing on expressive eyes and an expressive mouth and leaving the rest of the face a little bit more sketchy."
+4. **The major problem in the faces: "the people are homely and ugly".** The pass must find "how to make a more attractive face that isn't repulsively ugly."
+5. The order: the map's change first, since it is simpler, then one more complete pass over the individual. The scenes still wait.
+6. Not answered: whether the engine tools the drawing asked for are added as they come up or briefed as an arc. Until the user says, a tool is added only where a drawing is blocked without it and it is small and general, as `limb` was.
+
+### The direction for round 5
+
+1. **The map:** when the route's head reaches Delphi, the arrowhead becomes a round dot, as a move and not a swap or a fade: the head's shape changes in place as it lands. Nothing else on the map changes.
+2. **The individual, one more complete pass,** on the round 4 skeleton, which stays:
+   - **Attractive faces.** This comes first. The eyes and the mouth carry the face and are drawn with care; everything else is sketched lightly or left out. Less modeling: no hard shade planes on the nose, no heavy lash and lid lines, no lined lips. Likely causes of the homeliness to test: eyes too close and too high, lids too heavy, a long hard nose, a mouth too low and too wide, a narrow jaw under a wide skull, brows too thick and too near the eyes. A face reads as appealing with larger eyes set a little apart and low on the head, a small light nose, a soft jaw and a simple mouth. Draw several faces and pick by looking.
+   - **Hands that hang alive.** A relaxed hand is a soft mitten shape with the fingers together, gently curled, the first finger a little apart, the thumb lying along the palm. The open hand is a fan with clear gaps. Fingers shorter and fuller, never hooked.
+   - **Arms:** a bent arm with a shaped elbow, and an upper arm that tapers cleanly, with no lumps.
+   - **The trunk:** narrower and less boxy on the man, with a taper to the waist, and legs with enough mass to carry it.
+   - **Stride and sit:** a stride with the trunk turned and the weight carried; a sit with a real lap.
+   - **Hair** that grows from a hairline and has a shape of its own. **A skirt** that hangs and moves with the legs.
+3. The scenes come after the user approves the individual.
+
+### What round 5 draws, in order
+
+1. `map.liven`: the arrowhead turning into a dot at Delphi.
+2. `props/individual.toml` and `individual.liven`: the complete pass above, faces first.
+3. Draw the round, look, write the findings, stop for review.
+
 ## Faked
 
 Each was done by hand in round 1.
