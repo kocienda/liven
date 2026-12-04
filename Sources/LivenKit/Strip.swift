@@ -42,7 +42,14 @@ public enum StripSheet {
     /// frame at `times[k]` drawn at `scale`, which is centered in its cell at its own size, and its time is written
     /// under it.
     public static func draw(width: Double, height: Double, times: [Double], frame: (Int, Double) throws -> CGImage) throws -> CGImage {
-        let count = times.count
+        try draw(width: width, height: height, labels: times.map(Strip.label), frame: frame)
+    }
+
+    /// A sheet of `labels.count` pictures, at least one, of a picture `width` × `height`, each with its label written
+    /// under it: a strip's times, or the names of a movie's stills. `frame(k, scale)` gives picture `k` drawn at
+    /// `scale`, which is centered in its cell at its own size.
+    public static func draw(width: Double, height: Double, labels: [String], frame: (Int, Double) throws -> CGImage) throws -> CGImage {
+        let count = labels.count
         guard count > 0 else { throw LivenError("a strip needs at least one frame") }
         let (cellW, cellH, scale) = cell(width: width, height: height)
         let columns = min(count, width > height ? 3 : 6)
@@ -63,7 +70,6 @@ public enum StripSheet {
         let ink = CGColor(srgbRed: 0.08, green: 0.08, blue: 0.08, alpha: 1)
 
         for k in 0..<count {
-            let t = times[k]
             let column = k % columns, row = k / columns
             // Core Graphics counts up from the bottom; rows are laid from the top.
             let left = gutter + column * (cellW + gutter)
@@ -73,7 +79,7 @@ public enum StripSheet {
             let fy = Double(top - cellH) + (Double(cellH) - Double(picture.height)) / 2
             ctx.draw(picture, in: CGRect(x: fx, y: fy, width: Double(picture.width), height: Double(picture.height)))
 
-            let label = NSAttributedString(string: Strip.label(t), attributes: [
+            let label = NSAttributedString(string: labels[k], attributes: [
                 NSAttributedString.Key(kCTFontAttributeName as String): font,
                 NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
             ])

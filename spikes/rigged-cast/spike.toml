@@ -1,0 +1,6 @@
+# Marked closed when spikes were given one shape; the folder is kept as it was, and nothing reads it.
+question = "Does the built-in cast, rigged to one contract, load and move in both manners from one file?"
+opened = "2026-11-25"
+state = "closed"
+round = 1
+findings = "briefs/liven-rigged-cast-brief.md, and the rigged built-in cast in Sources/LivenKit/Styles/tooled/props/ and neomod/props/"

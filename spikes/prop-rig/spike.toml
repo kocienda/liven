@@ -1,0 +1,6 @@
+# Marked closed when spikes were given one shape; the folder is kept as it was, and nothing reads it.
+question = "What can a cast member's rig say with today's groups, states, moves and clocks, and what must the engine add?"
+opened = "2026-11-25"
+state = "closed"
+round = 1
+findings = "briefs/liven-prop-rig-brief.md, and the rig the engine now reads (Sources/LivenKit/Rig.swift)"

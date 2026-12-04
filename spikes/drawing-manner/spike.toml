@@ -1,0 +1,6 @@
+# Marked closed when spikes were given one shape; the folder is kept as it was, and nothing reads it.
+question = "In what manner should Liven draw things?"
+opened = "2026-11-24"
+state = "closed"
+round = 1
+findings = "docs/tooled.md and docs/neomod.md, carried with their casts as the style folders Sources/LivenKit/Styles/tooled/ and neomod/"

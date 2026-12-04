@@ -1,0 +1,6 @@
+# Marked closed when spikes were given one shape; the folder is kept as it was, and nothing reads it.
+question = "Can the assistant draw a new cast member, an object, a person and an animal, from one sentence each?"
+opened = "2026-11-24"
+state = "closed"
+round = 1
+findings = "The mends in notes.md: ClaudeCode.overStarter, the prop window's tool names and its kept size (Sources/LivenAppCore/ClaudeCode.swift)"

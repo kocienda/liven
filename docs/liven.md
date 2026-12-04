@@ -6636,6 +6636,21 @@ swift run liven sheet --faces --style neomod --out /tmp/neomod-faces.png        
 
 `--sizes` asks what each member's smaller forms ("A cast member's sizes", above) are for. Each member is drawn four times: its full form as a sprite 48 px tall beside its small form at 48, and its small form at 24 beside its mark at 24. Each cell draws the form it is headed with, whatever the height would choose, with the lines and the shed shapes of a sprite of that height; it is drawn at 2×, the pixels of a Retina screen, and each pixel enlarged whole with no smoothing, so the sheet shows what a screen would. A form the member does not have is left plainly empty.
 
+## Spikes
+
+A spike asks one question about how something should look, and answers it by drawing it in rounds and looking. Each is a folder `spikes/<name>/` holding `spike.toml`, which states the spike, its `notes.md`, its movies at the folder's top level, and `props/` and `styles/` where it needs its own. `spikes/README.md` holds the rules, and the `/spike` skill (`.claude/skills/spike/`) is the procedure.
+
+```bash
+swift run liven spike --list                 # every spike: name, state, round, question
+swift run liven spike likeness               # draw the spike's current round
+swift run liven spike canted-wall --round    # start the next round and draw it
+swift run liven spike landing --spikes /tmp/spikes  # a spike in another spikes folder
+```
+
+`spike.toml` says five things and nothing else: `question`, the one question in a sentence; `opened`, the day it opened, written `"YYYY-MM-DD"`; `state`, `"open"` or `"closed"`; `round`, the round being drawn, from 1; and `findings`, where its findings went, which a closed spike must say. A file missing a key, holding one it does not know, or giving one a value of the wrong kind is refused with the file and the key named; `--list` shows such a spike as refused and exits 1.
+
+`liven spike <name>` draws every movie of the spike into `out/r<n>/`, `n` its round: a sheet per movie, `<movie>.png`, of its named stills (`[stills]`) where it has them and otherwise eight frames across its length, each labeled, and `index.png`, every movie of the round on one sheet under the spike's name, round and question, which is the picture a round is judged by. Each movie is read leniently with the cards on, and reads the spike's own `styles/` and `props/` before the carried ones. A movie that fails to load is named with why and drawn on the index as a box; the rest are drawn, and the command exits 1. Drawing again replaces the round's folder whole. `--round` writes `round` one higher into `spike.toml`, touching nothing else in the file, and draws the new round, leaving the last round's pictures where they are; a closed spike draws no more rounds. A spike with no movie says there is nothing to draw and writes nothing. Two movies of one name, or one named `index`, are refused before anything is written. The command reads the carried styles from the tree its `liven` was built from, as `liven sheet` does, and says which folder it read. The pictures are never tracked, and nothing in the tree reads a spike.
+
 ## What an edit keeps
 
 A movie, a style and a cast member are written by people and models as well as by

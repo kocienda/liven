@@ -2,6 +2,9 @@
 .swiftpm/
 *.mov
 *.png
+# A spike's reference pictures are other people's work, kept on the user's disk and described in the spike's notes,
+# so the notes stand without them (spikes/README.md).
+spikes/*/reference/
 .DS_Store
 Liven.app/
 xcuserdata/

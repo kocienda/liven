@@ -92,6 +92,16 @@
 //                                             `tooled` `gent` and `grandpa` too), a row each state of each part over
 //                                             the neutral face and then a row each expression, each cell the
 //                                             member's head drawn large
+//     liven spike <name> [--round] [--spikes <dir>]
+//                                             a spike's round drawn as sheets into its `out/r<n>/`: one sheet a movie,
+//                                             of its `[stills]` by name or else a strip across its length, and
+//                                             `index.png`, every movie's pictures under its name with the spike's
+//                                             question at its head, whose path is printed last. `--round` starts the
+//                                             next round first, leaving the last one's pictures alone. `<name>` is a
+//                                             folder of `--spikes` (`spikes/` under the current directory unless
+//                                             given) or a path to a spike's folder. It reads the carried styles from
+//                                             the tree this `liven` was built from, as `sheet` does, and names them
+//     liven spike --list [--spikes <dir>]     every spike, one line each: its name, state, round and question
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
@@ -181,6 +191,8 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven upgrade <file | folder>… [--dry-run]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        liven sheet --faces --style <s> --out <png> [<member>…] [--styles <dir>]
+       liven spike <name> [--round] [--spikes <dir>]
+       liven spike --list [--spikes <dir>]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -221,9 +233,9 @@ let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
     + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression"] : [])
-    + (command == "sheet" ? ["--size", "--category", "--columns"] : [])
+    + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
-    + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : [])
+    + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -292,9 +304,65 @@ if command == "import" {
         fail("\(error)")
     }
 }
-// `sheet` draws members of the built-in cast together as one picture. It reads the carried styles from the tree this
-// `liven` was built from, not the bundle beside it, which a build may have left behind the tree; a `liven` whose tree
-// is gone reads the bundle's, and says which it read.
+/// Points the carried styles at the `Sources/LivenKit/Styles/` of the tree this `liven` was built from, not the bundle
+/// beside it, which a build may have left behind the tree, so a picture is never of a stale cast; a `liven` whose tree
+/// is gone reads the bundle's. Gives the folder read, which the command names; it fails where there is neither.
+func readTreeStyles() -> URL {
+    let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LivenKit/Styles", isDirectory: true)
+    var isDir: ObjCBool = false
+    if FileManager.default.fileExists(atPath: tree.path, isDirectory: &isDir), isDir.boolValue {
+        setenv(StyleFolder.rootVariable, tree.path, 0)
+    }
+    guard let root = StyleFolder.carriedRoot else { fail("no carried styles: neither \(tree.path) nor the engine's bundle, \(EngineBundle.name), was found") }
+    return root
+}
+
+// `spike` draws a spike's round as sheets, or lists every spike; the walk and the sheets are the engine's
+// (`Spike`, `SpikeRound`), and this prints what they did.
+if command == "spike" {
+    if let one = options.keys.sorted().first(where: { !["--spikes", "--round", "--list"].contains($0) }) {
+        fail("\(one) is not for spike: it draws a spike's movies from the spike's own folder", code: 2)
+    }
+    let spikes = URL(fileURLWithPath: options["--spikes"]?.last ?? "spikes", isDirectory: true)
+    if options["--list"] != nil {
+        guard positional.isEmpty, options["--round"] == nil else { fail("--list lists every spike and draws none: give it no name and no --round", code: 2) }
+        do {
+            let entries = try Spikes.list(in: spikes)
+            if entries.isEmpty { print("no spikes in \(spikes.path)") }
+            for line in Spikes.listing(entries) { print(line) }
+            let refused = entries.contains { if case .refused = $0 { return true } else { return false } }
+            exit(refused ? 1 : 0)
+        } catch {
+            fail("\(error)")
+        }
+    }
+    guard positional.count == 1 else { fail(usage, code: 2) }
+    // A name is a folder of the spikes folder; anything that is itself a spike's folder is taken as one.
+    let given = URL(fileURLWithPath: positional[0], isDirectory: true)
+    let folder = Spike.isSpike(given) && (positional[0].contains("/") || !Spike.isSpike(spikes.appendingPathComponent(positional[0])))
+        ? given : spikes.appendingPathComponent(positional[0], isDirectory: true)
+    guard Spike.isSpike(folder) else {
+        fail("no spike `\(positional[0])`: \(folder.path) has no \(Spike.file) (`liven spike --list` names the spikes in \(spikes.path))")
+    }
+    let root = readTreeStyles()
+    do {
+        var spike = try Spike(folder: folder)
+        if options["--round"] != nil {
+            spike = try spike.nextRound()
+            print("\(spike.name): started round \(spike.round)")
+        }
+        let round = try SpikeRound(spike)
+        if !round.movies.isEmpty { print("read the styles of \(root.path)") }
+        let report = try round.run()
+        for line in report.lines { print(line) }
+        exit(report.broken.isEmpty ? 0 : 1)
+    } catch {
+        fail("\(error)")
+    }
+}
+
+// `sheet` draws members of the built-in cast together as one picture, from the carried styles of the tree this
+// `liven` was built from (`readTreeStyles`), and says which it read.
 if command == "sheet" {
     if let one = options.keys.sorted().first(where: { !["--style", "--styles", "--library", "--out", "--size", "--sizes", "--category", "--columns", "--faces"].contains($0) }) {
         fail("\(one) is not for sheet: it draws members of the cast together and nothing else", code: 2)
@@ -317,13 +385,8 @@ if command == "sheet" {
         guard let n = Int(text) else { fail("--columns is a whole number, not `\(text)`", code: 2) }
         columns = n
     }
-    let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LivenKit/Styles", isDirectory: true)
-    var isDir: ObjCBool = false
-    if FileManager.default.fileExists(atPath: tree.path, isDirectory: &isDir), isDir.boolValue {
-        setenv(StyleFolder.rootVariable, tree.path, 0)
-    }
     let folder = options["--styles"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("styles") }
-    guard let root = StyleFolder.carriedRoot else { fail("no carried styles: neither \(tree.path) nor the engine's bundle, \(EngineBundle.name), was found") }
+    let root = readTreeStyles()
     if options["--faces"] != nil {
         if let one = ["--sizes", "--category", "--size", "--columns"].first(where: { options[$0] != nil }) {
             fail("\(one) is not for --faces: a faces sheet draws one style's states and expressions on the members named", code: 2)

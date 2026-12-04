@@ -1,0 +1,6 @@
+# Marked closed when spikes were given one shape; the folder is kept as it was, and nothing reads it.
+question = "Can Liven check a corrected word by hearing its stretch of the take again with the word given as a hint?"
+opened = "2026-12-03"
+state = "closed"
+round = 1
+findings = "README.md here, The answer: nothing built yet; a quiet confirmation through DictationTranscriber is left for a later arc"
