@@ -29,7 +29,7 @@ final class ShapeFieldsTests: XCTestCase {
     /// optional key, so neither is drawn.
     func testEveryDefaultIsTheOneTheEngineDrawsWith() throws {
         let needs = ["mark": "state = \"working\"\n", "symbol": "name = \"star.fill\"\n", "text": "text = \"A\"\n", "path": "d = \"M 0 0 L 20 10\"\n",
-                     "polygon": "sides = 5\n", "star": "points = 5\n", "arc": "angles = [0, 180]\n", "line": "from = [100, 120]\nto = [300, 260]\n"]
+                     "polygon": "sides = 5\n", "star": "points = 5\n", "arc": "angles = [0, 180]\n", "line": "from = [100, 120]\nto = [300, 260]\n", "limb": "from = [100, 120]\nto = [300, 260]\nwidth = [60, 30]\n"]
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-fields-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -44,7 +44,7 @@ final class ShapeFieldsTests: XCTestCase {
             let size = kind.name == "wave" ? "200" : "[240, 200]"
             func scene(_ extra: String) -> String {
                 // A line is placed by its two ends, and takes no `at` or `size`.
-                let placed = kind.name == "line" ? "" : "at = [200, 200]\nsize = \(size)\n"
+                let placed = TwoEndedKinds.names.contains(kind.name) ? "" : "at = [200, 200]\nsize = \(size)\n"
                 return "size = [400, 400]\nend = 1\n\n[[shape]]\nkind = \"\(kind.name)\"\n\(needs[kind.name] ?? "")\(extra)\(placed)"
             }
             let plain = try frame(scene(""))
@@ -53,8 +53,9 @@ final class ShapeFieldsTests: XCTestCase {
                     // A path's box is its size where none is given, a path with no color is a line in `ink`, and a
                     // stroke and a dash are nothing until given, and a path with no `op` and `of` is the one its `d`
                     // writes, and a text with no `case` reads as typed, and a core and its width are nothing until
-                    // given: none has a value to show as its default.
-                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case")
+                    // given, and a limb with no `swell` is straight-sided and with no `flat` round at both ends: none
+                    // has a value to show as its default.
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat"].contains(field.key))
                     XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }
@@ -67,7 +68,7 @@ final class ShapeFieldsTests: XCTestCase {
                 drawn += 1
             }
         }
-        XCTAssertEqual(drawn, 64)
+        XCTAssertEqual(drawn, 71)
         // And the crop's two, which are not drawn, are the ones its `init` gives.
         XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
     }

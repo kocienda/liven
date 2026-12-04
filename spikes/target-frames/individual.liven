@@ -1,19 +1,29 @@
-# The individual's model sheet (`props/individual.toml`): the build standing at rest, large; four poses in a row,
-# `point`, `hold`, `stride` and `sit`; and the three hands drawn large, the resting hand, the gripping hand and the
-# pointing hand. The ground is one bright plane of `cream` over the style's teal.
+# The individual's model sheet (`props/individual.toml`), in two stills.
 #
-# Each pose is a `[[go]]` made at once, and the still `sheet` is taken after them. A hand drawn large is the whole
-# individual at seven times its size in a pose `reach`, its right arm straight out, clipped to a window round that hand.
+# `sheet`, the bodies: the man at rest, large; the same pose as bare skeleton over a pale cast of his flesh, so it
+# is plain what the flesh hangs on; the woman at rest, who is other measures of the same skeleton; then five poses
+# on five people, `point`, `hold` (a staff in the gripping hand's slot), `stride`, `sit` (on a stool) and `greet`,
+# and the man as one black shape.
+#
+# `hands_faces`: six hands large, one for each word a hand is given, and six faces close, one for each mood and
+# the woman's own.
+#
+# A person is a casting: the member with a build's measures and its skin, hair and clothes. A pose is a `[[go]]`
+# made at once; what a hand does, the mood and where the eyes look are params. The second still is a page of its
+# own: a group that appears at 1 second, its first thing a ground that covers the first page. A thing seen large is
+# the whole individual drawn large and clipped to a window; a hand is shown in the pose `show`, a face in `square`.
+# The skins are written as hex since the look has one gray and one yellow.
 
 size = [1920, 1080]
 fps = 30
-end = 1
+end = 2
 
 [style]
 name = "neomod"
 
 [stills]
 sheet = 0.5
+hands_faces = 1.5
 
 [template.name]            # a name under a thing: engraved capitals, widely spaced
 kind = "text"
@@ -22,16 +32,34 @@ font = "IBMPlexSans-Medm"
 case = "upper"
 tracking = 240
 color = "hood"
-size = 22
+size = 20
 
-[template.window]          # the window a large hand is seen through
+[template.window]          # the window a thing is seen large through
 kind = "rect"
 shadow = false
-radius = 18
+radius = 16
 color = "plate"
-size = [310, 230]
+size = [290, 290]
 
-[[shape]]                  # the bright ground
+# ---- the people: one skeleton, four builds
+
+[template.man]             # the build as written
+cast-member = "individual"
+with = { skin = "#e3a57c" }
+
+[template.woman]           # narrower shoulders and a smaller rib cage over a waist and wider hips, slighter limbs, a
+cast-member = "individual" # longer and slimmer neck, a narrow chin
+with = { head = 43, head_w = 34, chin = 11, jaw = 0.8, neck = 10, neck_w = 11.5, ribs = 38, waist = 15, pelvis = 21, thigh = 45, shin = 42, arm = 34, fore = 29, hand = 23, shoulder = 21, chest = 19.5, waist_w = 14.5, hip = 12.5, thigh_w = 23.5, arm_w = 10.5, elbow_w = 8.4, wrist_w = 6, knee_w = 13, calf = 2.4, ankle_w = 8, bust = 3, bustline = 0.5, hairdo = "bob", lip = "red", lip_w = 2.2, skirt = 1, sleeve = 0, gown = "maroon", top = "rose", hair = "black", skin = "#c98d62", eyes = "bakelite" }
+
+[template.stocky]          # a broad man: a barrel of a rib cage that keeps its width to the belt, a short thick neck,
+cast-member = "individual" # heavy limbs, shorter legs
+with = { head = 44, head_w = 37, chin = 20, jaw = 1.4, neck = 6, neck_w = 20, ribs = 44, waist = 15, pelvis = 20, thigh = 42, shin = 40, shoulder = 27, chest = 26.5, waist_w = 25, hip = 13, thigh_w = 26, arm_w = 15.5, elbow_w = 12.4, wrist_w = 8.4, knee_w = 16.5, calf = 2.6, ankle_w = 10.6, bust = 2.4, bustline = 0.7, hand = 27, hairdo = "crop", beard = 1, skin = "#8a5a3c", hair = "black", eyes = "bakelite", top = "orange", trousers = "maroon" }
+
+[template.slight]          # a slight, long man: narrow all the way down, long in the neck, the arm and the shin
+cast-member = "individual"
+with = { head = 42, head_w = 32, chin = 13, jaw = 0.8, neck = 11, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 32, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, skin = "#c98d62", hair = "black", top = "blue", trousers = "bakelite" }
+
+[[shape]]                  # the quiet ground
 kind = "rect"
 shadow = false
 radius = 0
@@ -39,27 +67,63 @@ color = "cream"
 corner = [0, 0]
 size = [1920, 1080]
 
-# ---- the build, standing at rest
+# ---- the man at rest, his skeleton, the woman at rest
 
 [[shape]]
-cast-member = "individual"
+like = "man"
 id = "stand"
-at = [250, 520]
-size = 900
+at = [190, 250]
+size = 850
 
 [[shape]]
 like = "name"
-text = "the individual, at rest"
-at = [250, 1030]
+text = "the man, at rest"
+at = [200, 935]
 
-# ---- the poses
+[[shape]]                  # a pale cast of the flesh, and the bones in it
+like = "man"
+id = "cast"
+with = { skin = "plate", hair = "plate", top = "plate", trousers = "plate", shoes = "plate", sole = "plate", buckle = "plate", deep = "plate", shade = "#00000000", face = 0 }
+at = [510, 250]
+size = 850
 
 [[shape]]
-cast-member = "individual"
+like = "man"
+id = "skeleton"
+with = { flesh = 0, bones = 1 }
+at = [510, 250]
+size = 850
+
+[[shape]]
+like = "name"
+text = "his skeleton"
+at = [520, 935]
+
+[[shape]]
+like = "woman"
+id = "woman"
+at = [820, 258]
+size = 850
+
+[[shape]]
+like = "name"
+text = "the woman"
+at = [830, 935]
+
+[[shape]]
+like = "name"
+text = "one skeleton, other measures"
+size = 15
+at = [830, 968]
+
+# ---- the poses, on five people
+
+[[shape]]
+like = "slight"
 id = "pointing"
-with = { top = "blue", trousers = "bakelite", hair = "black" }
-at = [640, 300]
-size = 520
+with = { right = "point", look_x = 1, mood = "wry" }
+at = [1090, 125]
+size = 430
 
 [[go]]
 use = "pointing"
@@ -70,14 +134,23 @@ dur = 0.1
 [[shape]]
 like = "name"
 text = "point"
-at = [640, 590]
+at = [1100, 487]
 
 [[shape]]
-cast-member = "individual"
+like = "woman"
 id = "holding"
-with = { top = "green", trousers = "hood", hair = "brass", skin = "skin-yellow" }
-at = [1070, 300]
-size = 520
+with = { right = "grip", mood = "grin", look_x = -0.5, top = "green", gown = "navy", hair = "brass", skin = "#f0c39c", eyes = "green" }
+at = [1440, 127]
+size = 430
+
+[[shape]]                  # the staff, in the gripping hand's slot: the palm behind it, the fingers in front
+in = "holding/held-right"
+kind = "rect"
+shadow = false
+radius = 1.4
+color = "bakelite"
+at = [66, -5]
+size = [184, 4.6]
 
 [[go]]
 use = "holding"
@@ -88,14 +161,14 @@ dur = 0.1
 [[shape]]
 like = "name"
 text = "hold"
-at = [1070, 590]
+at = [1460, 487]
 
 [[shape]]
-cast-member = "individual"
+like = "stocky"
 id = "striding"
-with = { top = "cream-shade", trousers = "maroon", hair = "bakelite" }
-at = [1370, 300]
-size = 520
+with = { mood = "grin", look_x = 0.6 }
+at = [1770, 133]
+size = 430
 
 [[go]]
 use = "striding"
@@ -106,14 +179,30 @@ dur = 0.1
 [[shape]]
 like = "name"
 text = "stride"
-at = [1370, 590]
+at = [1770, 487]
+
+[[shape]]                  # the stool
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate-shade"
+at = [1095, 850]
+size = [150, 128]
 
 [[shape]]
-cast-member = "individual"
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate"
+at = [1095, 792]
+size = [166, 14]
+
+[[shape]]
+like = "man"
 id = "sitting"
-with = { top = "orange", trousers = "navy", hair = "black" }
-at = [1700, 300]
-size = 520
+with = { top = "yellow", hair = "black", skin = "#c98d62", eyes = "bakelite", sleeve = 0, right = "open", mood = "wow", look_x = 0.8 }
+at = [1095, 640]
+size = 430
 
 [[go]]
 use = "sitting"
@@ -124,75 +213,396 @@ dur = 0.1
 [[shape]]
 like = "name"
 text = "sit"
-at = [1700, 590]
-
-# ---- the hands, large
+at = [1100, 1010]
 
 [[shape]]
-like = "window"
-id = "window-rest"
-at = [820, 800]
-
-[[shape]]
-cast-member = "individual"
-id = "hand-rest"
-clip = "window-rest"
-at = [28, 1290]
-size = 1680
+like = "woman"
+id = "greeting"
+with = { right = "open", mood = "grin", hairdo = "long", top = "cream", gown = "red" }
+at = [1430, 646]
+size = 430
 
 [[go]]
-use = "hand-rest"
-to = "reach"
+use = "greeting"
+to = "greet"
 at = 0
 dur = 0.1
 
 [[shape]]
 like = "name"
-text = "a resting hand"
-at = [820, 985]
+text = "greet"
+at = [1440, 1010]
 
 [[shape]]
+like = "man"
+id = "silhouette"
+with = { skin = "black", hair = "black", top = "black", trousers = "black", shoes = "black", sole = "black", buckle = "black", deep = "black", shade = "#00000000", face = 0 }
+at = [1760, 640]
+size = 430
+
+[[shape]]
+like = "name"
+text = "one shape"
+at = [1770, 1010]
+
+# ---- the second page: hands and faces
+
+[group.page]
+at = [0, 0]
+appear = { at = 1, dur = 0.02 }
+
+[[shape]]
+in = "page"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[[shape]]
+in = "page"
+like = "name"
+text = "hands: a palm, four fingers of three bones, a thumb of two"
+align = "left"
+at = [70, 62]
+
+[[shape]]
+in = "page"
 like = "window"
-id = "window-grip"
-at = [1180, 800]
+id = "window-relaxed"
+at = [215, 240]
 
 [[shape]]
-cast-member = "individual"
-id = "hand-grip"
-clip = "window-grip"
-at = [388, 1290]
-size = 1680
+in = "page"
+like = "man"
+id = "hand-relaxed"
+clip = "window-relaxed"
+with = { right = "relaxed" }
+at = [-652, 198]
+size = 2000
 
 [[go]]
-use = "hand-grip"
-to = "reach-grip"
+use = "hand-relaxed"
+to = "show"
 at = 0
 dur = 0.1
 
 [[shape]]
+in = "page"
 like = "name"
-text = "a gripping hand"
-at = [1180, 985]
+text = "relaxed"
+at = [215, 420]
 
 [[shape]]
+in = "page"
+like = "window"
+id = "window-open"
+at = [513, 240]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "hand-open"
+clip = "window-open"
+with = { right = "open" }
+at = [-354, 198]
+size = 2000
+
+[[go]]
+use = "hand-open"
+to = "show"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "open"
+at = [513, 420]
+
+[[shape]]
+in = "page"
 like = "window"
 id = "window-point"
-at = [1540, 800]
+at = [811, 240]
 
 [[shape]]
-cast-member = "individual"
+in = "page"
+like = "man"
 id = "hand-point"
 clip = "window-point"
-at = [748, 1290]
-size = 1680
+with = { right = "point" }
+at = [-56, 198]
+size = 2000
 
 [[go]]
 use = "hand-point"
-to = "reach-point"
+to = "show"
 at = 0
 dur = 0.1
 
 [[shape]]
+in = "page"
 like = "name"
-text = "a pointing hand"
-at = [1540, 985]
+text = "point"
+at = [811, 420]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-grip"
+at = [1109, 240]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "hand-grip"
+clip = "window-grip"
+with = { right = "grip" }
+at = [242, 198]
+size = 2000
+
+[[shape]]
+in = "hand-grip/held-right"
+kind = "rect"
+shadow = false
+radius = 1.4
+color = "bakelite"
+at = [0, 0]
+size = [60, 4.6]
+
+[[go]]
+use = "hand-grip"
+to = "show"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "grip"
+at = [1109, 420]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-fist"
+at = [1407, 240]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "hand-fist"
+clip = "window-fist"
+with = { right = "fist" }
+at = [540, 198]
+size = 2000
+
+[[go]]
+use = "hand-fist"
+to = "show"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "fist"
+at = [1407, 420]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-thumb"
+at = [1705, 240]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "hand-thumb"
+clip = "window-thumb"
+with = { right = "thumb" }
+at = [838, 198]
+size = 2000
+
+[[go]]
+use = "hand-thumb"
+to = "show"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "thumb"
+at = [1705, 420]
+
+[[shape]]
+in = "page"
+like = "name"
+text = "faces: a white, an iris and a highlight under a lid; brows; five mouths"
+align = "left"
+at = [70, 532]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-easy"
+at = [215, 720]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "face-easy"
+clip = "window-easy"
+with = { mood = "easy" }
+at = [215, 912]
+size = 1500
+
+[[go]]
+use = "face-easy"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "easy"
+at = [215, 900]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-grin"
+at = [513, 720]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "face-grin"
+clip = "window-grin"
+with = { mood = "grin", look_x = -0.7 }
+at = [513, 912]
+size = 1500
+
+[[go]]
+use = "face-grin"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "grin"
+at = [513, 900]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-wry"
+at = [811, 720]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "face-wry"
+clip = "window-wry"
+with = { mood = "wry", look_x = 0.9, look_y = -0.2 }
+at = [811, 912]
+size = 1500
+
+[[go]]
+use = "face-wry"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "wry"
+at = [811, 900]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-wow"
+at = [1109, 720]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "face-wow"
+clip = "window-wow"
+with = { mood = "wow" }
+at = [1109, 912]
+size = 1500
+
+[[go]]
+use = "face-wow"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "wow"
+at = [1109, 900]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-hmm"
+at = [1407, 720]
+
+[[shape]]
+in = "page"
+like = "man"
+id = "face-hmm"
+clip = "window-hmm"
+with = { mood = "hmm", look_x = -0.8, look_y = 0.5 }
+at = [1407, 912]
+size = 1500
+
+[[go]]
+use = "face-hmm"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "hmm"
+at = [1407, 900]
+
+[[shape]]
+in = "page"
+like = "window"
+id = "window-her"
+at = [1705, 720]
+
+[[shape]]
+in = "page"
+like = "woman"
+id = "face-her"
+clip = "window-her"
+with = { mood = "easy", look_x = 0.6 }
+at = [1705, 922]
+size = 1500
+
+[[go]]
+use = "face-her"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "page"
+like = "name"
+text = "hers"
+at = [1705, 900]

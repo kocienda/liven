@@ -932,19 +932,19 @@ public final class Scene: Drawing {
             // frame, so it takes no key that places it and no act that moves it. It may be in a group, whose
             // fade, hide and clip reach it (`framePose`).
             var w: Double, h: Double
-            let line = shape as? LineShape
+            let line = shape as? any TwoEnded
             if (shape as? PathShape)?.op != nil {
                 for key in ["at", "corner", "size", "skew", "pivot", "on", "fly", "move", "tuck", "accent", "frame", "physics"] where s.has(key) {
                     throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
                 }
                 w = 1; h = 1
             } else if let line {
-                // A line is written by its ends: it stands at their middle, as long as they are apart, as tall as
-                // its stroke and turned their way.
+                // A line and a limb are written by their ends: each stands at their middle, as long as they are
+                // apart, as tall as its stroke or its width and turned their way.
                 for key in ["at", "corner", "size", "tilt"] where s.has(key) {
-                    throw LivenError("\(s.here(key)): a line is placed by `from` and `to`, so it takes no `\(key)`")
+                    throw LivenError("\(s.here(key)): a \(kind.name) is placed by `from` and `to`, so it takes no `\(key)`")
                 }
-                w = line.length; h = line.paint.width
+                w = line.length; h = line.thickness
             } else if let one = Table.double(s.values["size"]) {
                 w = one
                 h = one * (shape.aspect ?? 1)

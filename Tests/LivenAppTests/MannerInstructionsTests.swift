@@ -162,6 +162,13 @@ final class MannerInstructionsTests: XCTestCase {
         ("  shot_length('name')      the length in seconds of the movie's shot `name`; inside a shot, `cut` is its own\n", ""),
     ]
 
+    /// The two lines of `liven shapes` for a kind added after the goldens were taken, the `limb`.
+    var kinded: [(String, String)] {
+        let lines = ShapeKinds.listing.components(separatedBy: "\n")
+        guard let at = lines.firstIndex(where: { $0.hasPrefix("limb ") }) else { return [] }
+        return [(lines[at] + "\n" + lines[at + 1] + "\n", "")]
+    }
+
     /// The paragraphs on a person's face, which both connections were given after the goldens were taken: the movie's
     /// keys with the face set's states and expressions, how a member's file places its face, and the sentence on the
     /// face of a person a movie's assistant makes.
@@ -197,7 +204,7 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return (faced + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return (kinded + faced + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
 
     func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }

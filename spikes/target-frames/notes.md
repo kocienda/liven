@@ -214,7 +214,7 @@ Drawn 2026-12-04. The index is `out/r2/index.png`; round 1's is still at `out/r1
 
 ## Round 3
 
-Not yet drawn. `spike.toml` still says round 2: start round 3 with `liven spike target-frames --round`.
+Started 2026-12-04. Its first part is drawn: the individual alone and the map. The scenes wait on the user's approval of the individual.
 
 ### The user's answers to round 2 (2026-12-04)
 
@@ -246,6 +246,155 @@ It replaces round 2's where the two differ.
 1. `individual.liven` and `props/individual.toml` alone, to the new build. Stop for review.
 2. Then, once the individual is approved: `demo.liven` with Jobs on the new build and round 1's head, `pythia.liven` on the new build, and all three scenes with desaturated backgrounds.
 3. `map.liven` pulled back. It does not depend on the individual and may be drawn with step 1.
+
+### What the round 3 sheet shows
+
+Drawn 2026-12-04. The index is `out/r3/index.png`. `delphi`, `demo` and `pythia` are on it unchanged from round 2 and are not to be judged; `demo-jobs.toml` and `pythia-priestess.toml` are still round 2's build.
+
+**`individual.liven`.** `props/individual.toml` redrawn: 230 tall in a box of 240 and 5.5 heads, the head 42 by 34, shoulders 71 across, a chest, a waist and a pelvis. Upper arm 17 wide narrowing to 13, a wrist of 7.6 under a cuff of 10, a hand of 27; thigh 25 narrowing to 17, a shin with a calf.
+
+- How it is made one body: the shirt's outline includes the shoulder caps and each upper arm's round end is that same round in the same color; the pelvis's sides are the thighs' rounds. No part has a shade stripe of its own. Shade is one plane down the trunk's right side, one under the chin, and the shadow each arm throws on the shirt.
+- Each limb is drawn once: the left side is the right's mirror, a group at `scale = [-1, 1]`.
+- Hands: the wrist, the heel of the palm and the thumb are one outline, the fingers a stepped mass with creases. The grip has a slot between the palm and the fingers, so a held thing is gripped; the sheet's staff stands in it.
+- Params: `sleeve = 0` for a bare forearm, `robe = 1` with `gown` for a robe, `bob = 1` for hair to the jaw.
+- Poses: `rest` (weight on one leg, one arm hanging and a fist on the hip), `point`, `hold`, `stride` and `sit`. `sit` is a true seat, drawn as a seated lower body the pose switches in.
+- The sheet adds three proofs: the figure as one black shape, a close view of a shoulder and one of a wrist.
+
+What the sheet shows:
+
+- It reads as one body. The black shape is a person. No ball or notch shows at a shoulder, elbow or hip in any pose, and the arms have mass. The scarecrow is gone.
+- The larger head carries a face, and five different people now stand on the sheet: skin, hair, a beard, a bob.
+- The hands are the best part: the grip round the staff and the pointing hand read at once, and the wrist narrows under its cuff.
+- `sit` reads as sitting, and the robe reads as a skirt on a standing woman.
+- Weak: the fist on the hip lands on the belly, with the elbow thrown far out, since a forearm cannot foreshorten. It is the large figure's pose, so it is the first thing seen.
+- Weak: the eyes are the cast's black discs scaled up with the head. On the large figure they are very large and bring back some of the emoji.
+- Weak: the legs are plain tubes with no knee, and long against the trunk. The hanging arm reaches low on the thigh.
+- Weak: `stride` swings the arm with the leg of the same side and reads as a lurch.
+- Weak: the neck is narrow for the head it carries.
+- Weak: the woman is the man's build with a bob and a skirt. The robe is one fixed shape for standing only.
+
+**`map.liven`.** Pulled back to a travel map. One color of land (`#ece5d2`) on one color of sea (`#b3cdd6`) with a thin coast line. Cut: the peaks, groves, upland, deeps, wave marks, shallows, rivers, galleys, Parnassus, the cartouche and scales, the graticule border, the nameplates, the towers and nearly every region name. Kept: the coast, the timing, the whale and the serpent, a small rose in a corner, the seas' arced italic, and a thin navy border. A city is a bold navy ring with its name in navy capitals; Athens and Delphi are a small navy temple front, and Delphi carries a red plate, a swallowtail banner in the close view. Six places wide and four close. The route is 11 px of the palette's red with an arrowhead that turns with the line.
+
+- It is quiet, and the route is the loudest thing on it. The places are found at a glance and the temple front reads as Greek.
+- It is plainly Raiders and still plainly Neomod: the whale and the serpent carry the jaunt alone.
+- Weak: the serpent is the route's red, and is the second loudest thing in the wide view.
+- Weak: with nothing over it, the coast's facets show, most of all in the close view, which is sparse.
+- Weak: the route ends before the zoom does, so the close still shows a finished line with no head.
+- To judge: whether the rose and the border stay, and whether HELLAS and ASIA MINOR are too faint to bother with.
+
+### The answer so far, after round 3's first part
+
+1. **A body is one body when its joins are hidden in one color and its shade belongs to the whole figure.** Shoulder caps in the trunk's outline, a pelvis the thighs share, and one light did what thicker limbs alone would not have.
+2. **Five and a half heads carries a face.** What the face is drawn with is now the limit: the cast's eyes were made for a small head.
+3. **A map is a quiet ground, a few strong marks and a red line.** Cutting did more than any addition in round 2.
+
+### Questions for the user
+
+1. The individual: is this build approved to go back into the scenes, or does it want another pass alone first?
+2. If another pass: the eyes (smaller, or with whites and an iris), the legs (a knee, shorter), the neck, and the rest pose are what I would change. Which matter to you?
+3. Should a woman have measures of her own now, or after the scenes?
+4. The map: is this the level? Do the rose and the border stay, and should the serpent leave the route's red?
+
+## Round 4
+
+Started 2026-12-04. Another pass on the individual and the map alone. The scenes still wait.
+
+### The user's answers to round 3 (2026-12-04)
+
+The map:
+
+1. "make the serpent green!"
+2. The route ending before the zoom, so the close view has no head: "this is a bit awkward."
+3. The coast's facets showing: agreed.
+4. The sparse close view "looks good".
+5. Delphi's two markers cross-dissolving mid-zoom: "This is indeed a weak part. We need to be able to zoom the individual elements without cross-fading them. The move must be smooth and integrated."
+6. The thin frame round the map does no good and is removed.
+7. On the engine fighting the drawing: "Enhance the engine! Give yourself the tools you need!"
+
+The individual:
+
+1. "Joints are still a little weak, and *hands in particular* remain weak. Hands are *lifeless*, not jaunty at all."
+2. "We need to do something with the eyes. They are the locus of life. Mouths need a little plussing too."
+3. The legs, tubes with no knee and long against the trunk: "Not good." The stride: "Not good." "No pencil necks!" The woman as the man's build with a bob and a skirt: agreed, not right.
+4. The direction: "In order to make a convincing human, we need to start with an actual skeleton." Pixar's designers on The Incredibles decided each figure needed a skeleton, which is then given musculature, skin and hair. Not every bone a human has, but "a deeper structure underlying these individuals", to model what holds them up, to make convincing limbs, joints and hands, "and make all this *jaunty*!"
+5. Another pass on the map and the individual before the scenes.
+
+### The direction for round 4
+
+1. **An individual is built from the bones out: skeleton, then flesh, then skin, clothes and hair.**
+   - The skeleton is data: the measures of its bones and their girths are the member's params, and every joint and every limb is a formula of them. Another set of measures is another person, so a woman is a build of her own.
+   - Three masses, the skull, the rib cage and the pelvis, on a spine whose neck and waist turn. A standing figure's jaunt is the pelvis tilting one way and the rib cage the other.
+   - The skeleton can be shown, and the sheet shows it beside the same figure fleshed.
+   - Flesh is a limb on each bone, with a swell where a muscle is: a shoulder, a forearm, a thigh, a knee that narrows, a calf, a thick neck.
+   - A hand has bones too, so a hand's pose is how far each finger curls and spreads. Hands are drawn with life: tapered fingers, a clear silhouette, a bent wrist.
+   - The eyes get whites, a pupil that looks somewhere and lids that cut an attitude; the mouth is plussed.
+   - Poses are tables of bone angles, each with a line of action; the stride crosses arm and leg.
+2. **The engine is given the tools the drawing needs,** where a tool is small and plainly general. The first is `limb`, below.
+3. **The map:** a green serpent; the route and the zoom as one move that ends together; a rounded coast; one Delphi marker that grows with the camera, and nothing that fades or swaps; no frame.
+
+### The engine tool added: `limb`
+
+A spike holds no engine code, and this is none of the spike's: it is a shape kind added to the engine in the tree, on the user's word, with its tests and its section in `docs/liven.md` ("Lines, arcs, polygons and stars").
+
+- `kind = "limb"` is the flesh on a bone: an outline from `from` to `to`, placed by them as a `line` is, `width[0]` across at one end and `width[1]` at the other, a half round about each end, each side pushed out by `swell` at `belly` of the way along, and an end cut square by `flat`.
+- Two limbs that share a joint and a width meet in one round, so a knee and an elbow hold at any bend.
+- Every number may be a formula of a cast member's params, which is what makes a skeleton's measures data.
+- `swift test`: 3,122 tests, none failed. `./check-frames`: 1149 frames, 0 differ.
+
+### What the round 4 sheet shows
+
+**`map.liven`.** Drawn to the answers.
+
+- The serpent is green enamel with its orange fins, and no longer competes with the route.
+- The route draws from 1 s to 6.6 s and the zoom runs from 3.2 s to 6.6 s, so they end together; the head slows into Delphi and in `close` has just arrived under the temple's step.
+- `radius = 60` on the coast. It was 2 in round 3, which is why it did nothing: the reach is held to half the shorter side, so a large radius rounds every corner as far as it can go. The coast now reads as drawn.
+- Delphi is one group, temple and banner, for the whole movie, its scale a `frame` formula of the zoom (`0.62 * pow(z, 0.5)`): 60 px across wide and 140 px close. Nothing fades or swaps anywhere. The close view's names and its two cities grow in from their places, and the seas' names grow as they slide off.
+- The frame is gone. The rose stays.
+- Looked at as a strip of twelve frames through the zoom, it is one continuous push.
+- Weak: the small islands are pebbles; the route's corners are angular against the soft coast; the names that grow in are specks for about half a second; a second, small whale off Euboea shows in the wide view.
+- Two follow-ups, done the same round: `radius = 40` on the route, so the red line flows through its bends with its head still riding it; and the small whale now grows in with the zoom, so the wide view has one whale and the serpent.
+
+**`individual.liven`.** `props/individual.toml` rebuilt from a skeleton, with two stills: `sheet` (the bodies) and `hands_faces`.
+
+- **The skeleton is 28 measures,** all params, from the pit of the neck: lengths (`head neck ribs waist pelvis thigh shin foot arm fore hand`), half widths (`head_w chin shoulder chest waist_w hip`) and girths (`neck_w arm_w elbow_w wrist_w thigh_w knee_w calf ankle_w bust jaw`). Every joint and every limb is a formula of them. The man is 228 tall and 5.2 heads.
+- **A build is a `with`.** The sheet has the man, a woman (narrow shoulders, a small rib cage, a waist, wider hips, a long slim neck, a narrow chin), a stocky man and a slight one, all one file.
+- **The chain** is hips, waist, chest, neck, head. Nearly everything is a `limb`; only the shoes are paths. A waist limb bridges the rib cage and the pelvis as they tilt against each other. Trapezius limbs slope from the neck into the shoulders. Clothes are the same bones with a little ease and flat hems.
+- **`bones = 1`** draws the skull, spine, ribs, collarbones, pelvis and every bone to the fingertips. The sheet lays it over a pale cast of the man's flesh in his own pose.
+- **Hands** are a palm, four fingers of three nested bones and a thumb of two. A hand is set by a word (`relaxed`, `open`, `point`, `grip`, `fist`, `thumb`), which sets each finger's curl, fan, turn and fold. Fingers are told apart by tone, not by lines.
+- **The face is the member's own parts,** since the face set's eyes are black discs: a white, an iris, a pupil, a highlight, lids with a lash line, tapered brows and five mouths. `mood` takes `easy`, `grin`, `wry`, `wow` and `hmm`; `look_x` and `look_y` aim the eyes.
+- **Poses:** `rest` (contrapposto, a thumb at the pocket), `point`, `hold`, `stride`, `sit` and `greet`.
+
+What the sheet shows:
+
+- The eyes are alive. Each face on the sheet is someone, looking somewhere, in a mood; the lids and the brows carry most of it. This is the largest gain of the round.
+- The woman is plainly a woman of her own build, and the stocky and slight men differ from the first man by measures alone. The skeleton as data works.
+- The neck is a column, the shoulders have a slope, the legs have a thigh, a knee and a calf, and they are no longer too long.
+- The skeleton reads as a skeleton under the figure, and is itself a jaunty drawing.
+- The hands are better on their own sheet: the point, the grip round the staff, the fist and the thumb up read at once and have a wrist.
+- Weak: on the large figures the relaxed hands are claws, the fingers long and hooked. The open hand's fingers bunch. Hands are still the weakest part.
+- Weak: the man's arm bent to his pocket is a stiff triangle, and the upper arms read as lumpy sleeves.
+- Weak: the trunk is wide and boxy on the man, and the legs a little slight under it.
+- Weak: `stride` is a front-on saunter with no twist. `sit` is short in the lap.
+- Weak: the hair sits on the head like a cap. The skirt is one stiff plane. One shoe for everyone.
+- To judge: the faces have moved toward realism, with modeled noses and lips. Whether that is still quirky enough for the Liven world is the user's call.
+
+`limb` after its first use: its sides were first drawn square to the bone at each round end, which kinked a strong taper (a jaw, the heel of a palm). They are now the two rounds' common tangents, and the round was redrawn with that.
+
+### The answer so far, after round 4
+
+1. **A skeleton as data works.** One file is every build, and a person is a set of measures. Flesh as limbs on bones gives knees, calves, necks and shoulders that hand-cut paths did not.
+2. **Life is in the eyes and the lids,** and the cast's face set cannot carry them. An individual needs a face of its own kind: whites, an iris, a gaze, lids.
+3. **Hands want more than bones.** A hand set by curl numbers reads when it does something and goes dead when it hangs. A relaxed hand needs a drawing of its own, or better numbers.
+4. **A map's move is one move.** Every mark is one thing whose size follows the camera; nothing fades.
+
+### Questions for the user
+
+1. The individual: is the skeleton the right foundation, and is this close enough to take into the scenes, or does it want one more pass alone?
+2. The faces: are they at the right pitch, or too far toward realism?
+3. If another pass, I would work on the relaxed and open hands, the bent arm, the trunk's width, the stride and the hair. What else?
+4. The map: is it done?
+5. The engine: `limb` is in the tree with its tests. The spike asked for these next: a pose that sets a hand and a face, a pose that changes draw order, a limb that foreshortens, a slot placed by a formula, and a mark whose size follows a camera. Should I add them as they come up, as I did `limb`, or brief them as an arc?
+
 
 ## Faked
 
@@ -288,6 +437,32 @@ Added in round 2:
 | A shaft of light | A clear quad across the room (`pythia`) | A beam from an opening, cut by what it crosses |
 | A trance | The face set's eyes painted cream through `[face.paint]`, so half lids leave only white (`pythia`) | A state of the eyes rolled under the lid, and whites in the set |
 
+Added in round 3:
+
+| Fake | How it was done | What the engine would have to do |
+|---|---|---|
+| A mirrored limb | The left side is a group at `scale = [-1, 1]` holding the right's shapes (`individual`) | A part that says it is another's mirror |
+| A shadow one part throws on another | A dark copy of each arm, offset and clipped by the shirt; the offset turns with the arm (`individual`) | A shade thrown by a part onto the part behind it, from the scene's light |
+| A seated lower body | Alternate parts a pose switches in by opacity, the standing legs hidden (`individual`) | A pose that picks among named drawings of a part |
+| A far leg in a stride | A dark overlay the pose switches on (`individual`) | A pose that changes draw order, and a tone for the far side |
+| Skins | Written as hex on the sheet, since the look has one gray and one yellow (`individual`) | Skin roles for people in Neomod |
+| Two sizes of one marker | Delphi's wide and close temples cross-dissolve mid-zoom (`map`) | A mark that holds or steps its size as the camera closes |
+
+The route's head now turns with the line by `heading`, which retires that part of round 1's fake.
+
+Added in round 4:
+
+| Fake | How it was done | What the engine would have to do |
+|---|---|---|
+| A hand's and a face's pose | Params (`right`, `left`, `mood`, `look_x`), since a pose cannot set a param; so a `[[go]]` cannot change them (`individual`) | A pose that sets params, or poses that compose: a body's, a hand's, a face's |
+| A hand turned over | `scale = [-1, 1]` on the hand in the pose (`individual`) | A turn of the forearm |
+| Foreshortening | A part's `scale`, with its child scaled back (`individual`) | A limb with a length toward the viewer |
+| A held thing on another build | The slot's `at` refuses a formula, so the woman's staff is offset by hand (`individual`) | A slot placed by a formula |
+| An arm behind the trunk | Not possible: a pose cannot change draw order (`individual`) | Draw order by pose |
+| A second still of other content | A group appearing at 1 s over a cover (`individual`) | Nothing; two movies would do |
+| A mark's size by zoom | `frame.scale` formulas of the zoom on each mark, and a use's `frame.scale` replaces the scale its `size` gave, so the factor is carried by hand (`map`) | A key for how far a thing's size follows its group's scale; `frame.scale` on a use relative to its sized scale |
+| A route's head | An arrow placed by `along` and `heading` (`map`) | A head on a drawn stroke |
+
 What fought the drawing, apart from the fakes:
 
 - A path cannot be written in its group's or the frame's coordinates without `box`, `at` and `size` all set to the frame.
@@ -298,3 +473,9 @@ What fought the drawing, apart from the fakes:
 - A `text` has no measure, so a nameplate's width is set by hand for each name.
 - The copies of an `each` draw layer by layer, not thing by thing.
 - A `radius` does nothing for a coast of many short segments.
+- A param named `robe-color` is read as `$robe` followed by `-color`.
+- The style rounds every `rect`, so a small temple needs `radius = 0` on each part.
+- A shade cannot be worked out from a param's color.
+- A member's `bingo` block cannot read its `$params`, so formulas repeat their sums.
+- A still's name takes no hyphen.
+- A `radius` rounds small islands as far as the mainland, so they turn to pebbles.

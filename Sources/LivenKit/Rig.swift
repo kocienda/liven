@@ -393,7 +393,7 @@ extension CastMembers {
             return [x - j[0], y - j[1]]
         }
         var out = values
-        let keys = !shape ? ["at"] : values["kind"] as? String == "line" ? ["at", "corner", "from", "to"] : ["at", "corner"]
+        let keys = !shape ? ["at"] : TwoEndedKinds.names.contains(values["kind"] as? String ?? "") ? ["at", "corner", "from", "to"] : ["at", "corner"]
         for k in keys where out[k] != nil { out[k] = moved(out[k]) }
         func move(_ m: Any) -> Any {
             guard var t = m as? [String: Any], t["to"] != nil else { return m }

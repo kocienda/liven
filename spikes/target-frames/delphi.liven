@@ -31,7 +31,7 @@ close = 2
 
 [group.world]
 at = [0, 0]
-move = { at = 0, dur = 2, to = [-903, -329.4], scale = 2.7 }
+move = { at = 0, dur = 2, to = [-893, -329], scale = 2.7 }
 
 [group.temple]             # the temple's own space: its front's center at x = 500, its stylobate at y = 550
 in = "world"

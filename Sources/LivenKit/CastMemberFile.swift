@@ -1050,9 +1050,11 @@ enum CastMembers {
             return (a, b)
         }
         let reach = (Table.double(s["stroke_width"]) ?? 0) / 2
-        if s["kind"] as? String == "line" {
+        if let kind = s["kind"] as? String, TwoEndedKinds.names.contains(kind) {
             guard let from = pair(s["from"]), let to = pair(s["to"]) else { return nil }
-            return max(from.1, to.1) + reach
+            // A limb's round end reaches half its width past its point.
+            let widths = (s["width"] as? [Any])?.compactMap(Table.double) ?? Table.double(s["width"]).map { [$0] } ?? []
+            return max(from.1, to.1) + reach + (kind == "limb" ? (widths.max() ?? 0) / 2 : 0)
         }
         guard let (w, h) = pair(s["size"]) ?? Table.double(s["size"]).map({ ($0, $0) }) else { return nil }
         // `at` places the shape's pivot, the box's center where it names none, and its tilt turns the box about it.

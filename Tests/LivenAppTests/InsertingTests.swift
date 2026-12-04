@@ -69,7 +69,7 @@ final class InsertingTests: XCTestCase {
                 let file = try XCTUnwrap(scene.file)
                 let keys = try XCTUnwrap(Inserting.keys(of: kind.name, width: Double(width), height: Double(height), given: given(kind.name))).map(\.0)
                 XCTAssertEqual(keys.first, "kind")
-                if kind.name == "line" {
+                if TwoEndedKinds.names.contains(kind.name) {
                     XCTAssertEqual(Array(keys.suffix(2)), ["from", "to"])
                     XCTAssertTrue(keys.dropFirst().allSatisfy(kind.keys.contains), "\(kind.name): \(keys)")
                 } else {

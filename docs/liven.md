@@ -3680,7 +3680,7 @@ size = [300, 300]
 
 #### Lines, arcs, polygons and stars
 
-Four kinds are written by numbers rather than path data. Each is an outline
+Five kinds are written by numbers rather than path data. Each is an outline
 painted by the paint keys, as a `path` is, so it takes a stroke, a `draw`, an
 `edge` and a `core`, and may be clipped to, traced and combined by `op`.
 
@@ -3700,6 +3700,35 @@ from = [240, 960]
 to = [840, 760]
 stroke_width = "line"
 draw = { at = 0.5, dur = 0.8 }
+```
+
+A `limb` is the flesh on a bone. It runs from `from` to `to` as a line does
+and is placed by them as a line is, so it takes no `at`, `corner`, `size` or
+`tilt`, but it is an outline with a fill: `width[0]` across at `from` and
+`width[1]` at `to` (one number is both), tapering between, each end a half
+round about its point. Two limbs that share a joint and a width there meet in
+one round, so a thigh and a shin are one leg however the knee bends. `swell`
+pushes each side out at `belly` of the way along (0.05 to 0.95, 0.4 by
+default), by that many pixels, or in where it is negative: `[left, right]`
+going from `from` to `to`, one number both. It is a muscle: a calf is a shin
+with a swell high on one side. `flat` cuts an end square at its point, `from`,
+`to` or `both`: a hem or a cuff. It fills in `color`, blue by default, and
+takes a stroke as a `path` does.
+
+Every number of it may be a formula, so in a cast member whose measures are
+params a build is changed by changing them: the bones are the data and the
+flesh follows.
+
+```toml
+[[shape]]
+kind = "limb"
+from = [540, 700]           # the knee
+to = [540, 960]             # the ankle
+width = [90, 56]
+swell = [0, 22]             # a calf, on the right going down
+belly = 0.3
+flat = "to"                 # the trouser's hem
+color = "navy"
 ```
 
 An `arc` is part of the ellipse inscribed in its box, from `angles[0]` to

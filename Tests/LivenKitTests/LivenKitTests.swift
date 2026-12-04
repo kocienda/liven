@@ -178,6 +178,8 @@ final class LivenKitTests: XCTestCase {
             // A line is placed by its ends; every other kind by `at` and `size`.
             if kind == "line" {
                 shapes += "[[shape]]\nkind = \"line\"\nfrom = [\(i * 60 - 325), 0]\nto = [\(i * 60 - 275), 0]\n"
+            } else if kind == "limb" {
+                shapes += "[[shape]]\nkind = \"limb\"\nfrom = [\(i * 60 - 325), 0]\nto = [\(i * 60 - 275), 0]\nwidth = [20, 10]\n"
             } else {
                 shapes += "[[shape]]\nkind = \"\(kind)\"\nat = [\(i * 60 - 300), 0]\nsize = 50\n"
             }

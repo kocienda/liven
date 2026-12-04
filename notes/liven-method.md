@@ -9,7 +9,7 @@ Updated 2026-12-04, after the review of round 2 of the target frames spike. This
 ### Done
 
 - **Sub-project -1, spikes, has landed** (`2601598b`, from `briefs/liven-spikes-brief.md`). A spike is a folder `spikes/<name>/` with a `spike.toml`, a `notes.md`, its movies, `props/`, an ignored `reference/` and untracked rounds in `out/r<n>/`. `liven spike <name>` draws a round's sheets and its `index.png`, `--round` starts the next round, and `--list` lists every spike. The rules are in `spikes/README.md` and the procedure is the `/spike` skill in `.claude/skills/spike/`.
-- **Sub-project 0, target frames, is open** as `spikes/target-frames/`, with rounds 1 and 2 drawn and reviewed. Round 1 is committed (`a690f1ee`). Round 2's files and the notes for round 3 are in the working tree, uncommitted as of this writing.
+- **Sub-project 0, target frames, is open** as `spikes/target-frames/`, with rounds 1 and 2 drawn and reviewed. Round 1 is committed (`a690f1ee`). Round 2 is committed (`cc0e32d2`). Round 3, the individual alone and the map, was reviewed. Round 4, the individual rebuilt on a skeleton and the map made one move, is drawn and awaits review; its files are in the working tree, with the `limb` shape kind added to the engine for it.
 
 ### The spike's state
 
@@ -18,7 +18,7 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 - Its movies: `delphi.liven`, `pythia.liven`, `demo.liven`, `map.liven` and `individual.liven`.
 - Its cast members, in `props/`: `individual.toml` (the build), `demo-jobs.toml`, `pythia-priestess.toml`, `pythia-tripod.toml`, and the map's `map-rose.toml`, `map-serpent.toml`, `map-whale.toml` and `map-ship.toml`.
 - Its sheets: `out/r1/index.png` and `out/r2/index.png`.
-- `spike.toml` says round 2. Round 3 starts with `.build/debug/liven spike target-frames --round`, after `swift build --product liven`.
+- `spike.toml` says round 4, and its sheet is `out/r4/index.png`. `props/map-ship.toml` is gone.
 - Round 1's `demo.liven`, with the larger head of Jobs the user praised, is in git at `a690f1ee`: `git show a690f1ee:spikes/target-frames/demo.liven`.
 
 ### What the two rounds settled
@@ -32,6 +32,9 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 7. **A map is Raiders of the Lost Ark meets Neomod.** One color of land, one of sea, a route, a few places that stand out, and the whale and the sea monster. Round 2's mountains, wave marks, small ships and towers were too busy.
 8. **Scenes do not use the style's hard shadow,** and they do use strokes for small marks. Both are departures the manner chapter will have to state.
 9. **The palette has no scene colors.** Each round wrote them as hex; they are to become roles, likely a base color with a pull toward the sky.
+10. **An individual is built from the bones out** (round 4, on the user's direction): a skeleton whose measures are data, then flesh, then skin, clothes and hair. One file is every build. The engine's `limb` shape, the flesh on a bone, was added for it.
+11. **An individual's face is its own kind,** with whites, an iris, a gaze and lids. The cast's face set cannot carry it.
+12. **The engine is given a tool where the drawing needs one,** when it is small and general, with its tests and docs, in the same pass.
 
 ### Next
 

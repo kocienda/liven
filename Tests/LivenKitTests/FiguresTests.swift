@@ -72,6 +72,66 @@ final class FiguresTests: XCTestCase {
         XCTAssertTrue(message(shape("line", line + "color = \"blue\"")).contains("`shape[0].color` is not a key here"))
     }
 
+    /// A limb is the flesh on a bone: round about each end at its width there, tapering between.
+    func testALimbRunsFromItsFromToItsToAtItsWidths() throws {
+        // A bone straight down from (200, 60) to (200, 240), 80 across at the top and 40 at the bottom.
+        let px = try pixels(try scene(shape("limb", "from = [200, 60]\nto = [200, 240]\nwidth = [80, 40]\ncolor = \"#0000ff\""))).px
+        XCTAssertEqual(px(200, 150), blue)
+        // Each end is a half round about its point: 40 above the top one is its edge, 20 below the bottom one its.
+        XCTAssertEqual(px(200, 24), blue)
+        XCTAssertEqual(px(200, 16), white)
+        XCTAssertEqual(px(200, 256), blue)
+        XCTAssertEqual(px(200, 264), white)
+        // 36 px out is inside at the top and outside at the bottom.
+        XCTAssertEqual(px(236, 62), blue)
+        XCTAssertEqual(px(236, 238), white)
+        XCTAssertEqual(px(216, 238), blue)
+        // One width is both ends'.
+        let even = try pixels(try scene(shape("limb", "from = [200, 60]\nto = [200, 240]\nwidth = 40\ncolor = \"#0000ff\""))).px
+        XCTAssertEqual(even(216, 62), blue)
+        XCTAssertEqual(even(226, 62), white)
+    }
+
+    func testALimbSwellsOnTheSideSaidAndIsCutFlat() throws {
+        // Running down the frame, the left going from `from` to `to` is the frame's right (+x).
+        let limb = "from = [200, 60]\nto = [200, 240]\nwidth = 40\ncolor = \"#0000ff\"\n"
+        let px = try pixels(try scene(shape("limb", limb + "swell = [30, 0]\nbelly = 0.5"))).px
+        XCTAssertEqual(px(240, 150), blue)
+        XCTAssertEqual(px(160, 150), white)
+        XCTAssertEqual(px(176, 150), white)
+        XCTAssertEqual(px(184, 150), blue)
+        // A flat end stops at its point.
+        let flat = try pixels(try scene(shape("limb", limb + "flat = \"to\""))).px
+        XCTAssertEqual(flat(200, 236), blue)
+        XCTAssertEqual(flat(200, 246), white)
+        XCTAssertEqual(flat(200, 44), blue)
+        let both = try pixels(try scene(shape("limb", limb + "flat = \"both\""))).px
+        XCTAssertEqual(both(200, 54), white)
+    }
+
+    func testALimbIsPlacedByItsEndsAndRefusesWhatItCannotBe() {
+        let limb = "from = [100, 100]\nto = [300, 200]\nwidth = [30, 20]\n"
+        for key in ["at = [1, 2]", "size = [3, 4]", "tilt = 30", "corner = [0, 0]"] {
+            let name = String(key.prefix { $0 != " " })
+            XCTAssertEqual(message(shape("limb", limb + key)), "`shape[0].\(name)`: a limb is placed by `from` and `to`, so it takes no `\(name)`")
+        }
+        XCTAssertEqual(message(shape("limb", "from = [5, 5]\nto = [5, 5]\nwidth = 4")), "`shape[0].to` is where `from` is: a limb runs between two points")
+        XCTAssertEqual(message(shape("limb", "from = [5, 5]\nto = [9, 5]")), "`shape[0].width` is missing")
+        XCTAssertTrue(message(shape("limb", "from = [5, 5]\nto = [9, 5]\nwidth = [0, 0]")).contains("how wide the limb is"))
+        XCTAssertTrue(message(shape("limb", limb + "belly = 1")).contains("from 0.05 to 0.95"))
+        XCTAssertTrue(message(shape("limb", limb + "flat = \"round\"")).contains("one of from, to, both"))
+    }
+
+    /// In a group, a limb's ends are the group's, and it grows with the group's scale, its widths with it.
+    func testALimbInAGroupScalesWhole() throws {
+        let px = try pixels(try scene("\n[group.g]\nat = [0, 0]\nscale = 2\n" + shape("limb", "in = \"g\"\nfrom = [100, 30]\nto = [100, 120]\nwidth = [40, 20]\ncolor = \"#0000ff\""))).px
+        XCTAssertEqual(px(200, 150), blue)
+        XCTAssertEqual(px(236, 62), blue)
+        XCTAssertEqual(px(236, 238), white)
+        XCTAssertEqual(px(200, 256), blue)
+        XCTAssertEqual(px(200, 264), white)
+    }
+
     func testAnArcSweepsClockwiseFromTwelve() throws {
         let stroked = try pixels(try scene(boxed("arc", "angles = [0, 90]"))).px
         // 45 degrees, on the ellipse in the top right: (200 + 70.7, 150 − 70.7).

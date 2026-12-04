@@ -45,7 +45,7 @@ private func whole(_ t: Table, _ key: String, _ range: ClosedRange<Int>, what: S
 
 /// A straight line from `from` to `to`, in the space `at` would be written in. The engine stands it at their
 /// midpoint, its length its width and its direction its tilt (`Scene.init`), so it moves and turns as any shape.
-struct LineShape: Figure {
+struct LineShape: Figure, TwoEnded {
     let from: [Double]
     let to: [Double]
     let paint: Paint
@@ -57,15 +57,124 @@ struct LineShape: Figure {
         paint = try Paint(t, env, color: nil)
     }
 
-    var length: Double { hypot(to[0] - from[0], to[1] - from[1]) }
-    var middle: (x: Double, y: Double) { ((from[0] + to[0]) / 2, (from[1] + to[1]) / 2) }
-    /// Its direction, in degrees clockwise from pointing right.
-    var angle: Double { atan2(to[1] - from[1], to[0] - from[0]) * 180 / .pi }
+    var thickness: Double { paint.width }
 
     func outline(w: Double, h: Double) -> CGPath {
         let p = CGMutablePath()
         p.move(to: CGPoint(x: -w / 2, y: 0))
         p.addLine(to: CGPoint(x: w / 2, y: 0))
+        return p
+    }
+}
+
+/// A shape written by its two ends, `from` and `to`, in the space `at` would be written in. The engine stands it
+/// at their midpoint, its length its width, its `thickness` its height and its direction its tilt (`Scene.init`),
+/// so it moves and turns as any shape and takes no `at`, `corner`, `size` or `tilt`.
+protocol TwoEnded {
+    var from: [Double] { get }
+    var to: [Double] { get }
+    /// The height of its box: how thick it is across its direction.
+    var thickness: Double { get }
+}
+
+extension TwoEnded {
+    var length: Double { hypot(to[0] - from[0], to[1] - from[1]) }
+    var middle: (x: Double, y: Double) { ((from[0] + to[0]) / 2, (from[1] + to[1]) / 2) }
+    /// Its direction, in degrees clockwise from pointing right.
+    var angle: Double { atan2(to[1] - from[1], to[0] - from[0]) * 180 / .pi }
+}
+
+/// The kinds written by two ends (`TwoEnded`), which place themselves and so are moved with their ends.
+public enum TwoEndedKinds {
+    public static let names: Set<String> = ["line", "limb"]
+}
+
+/// The flesh on a bone: a tapered outline from `from` to `to`, each end a half round about its point, `width[0]`
+/// across at `from` and `width[1]` at `to`, so two limbs that share a joint and a width meet in one round. `swell`
+/// pushes each side out (or, negative, in) by that much at `belly` of the way along, the first side the one on the
+/// left going from `from` to `to`: a muscle. An end `flat` names (`from`, `to` or `both`) is cut square at its point. Filled and
+/// stroked by the paint keys as a `path` is.
+struct LimbShape: Figure, TwoEnded {
+    enum End: String, CaseIterable { case round, flat }
+    let from: [Double]
+    let to: [Double]
+    let width: [Double]
+    let swell: [Double]
+    let belly: Double
+    let ends: [End]
+    let paint: Paint
+
+    init(_ t: Table, _ env: Env) throws {
+        from = try t.require("from", try t.numbers("from", count: [2]))
+        to = try t.require("to", try t.numbers("to", count: [2]))
+        if from == to { throw LivenError("\(t.here("to")) is where `from` is: a limb runs between two points") }
+        /// One number, which is both ends' or both sides', or two.
+        func pair(_ key: String) throws -> [Double]? {
+            if t.values[key] is [Any] { return try t.numbers(key, count: [2]) }
+            return try t.number(key).map { [$0, $0] }
+        }
+        width = try t.require("width", try pair("width"))
+        guard width.allSatisfy({ $0 >= 0 }), width.contains(where: { $0 > 0 }) else {
+            throw LivenError("\(t.here("width")) is how wide the limb is at `from` and at `to`, neither below 0 and one above it")
+        }
+        swell = try pair("swell") ?? [0, 0]
+        belly = try t.number("belly", or: 0.4)
+        guard (0.05...0.95).contains(belly) else {
+            throw LivenError("\(t.here("belly")) is how far along the limb its swell is greatest, from 0.05 to 0.95 of the way" + t.note("belly"))
+        }
+        switch try t.string("flat") {
+        case nil: ends = [.round, .round]
+        case "from": ends = [.flat, .round]
+        case "to": ends = [.round, .flat]
+        case "both": ends = [.flat, .flat]
+        case let other?: throw LivenError("\(t.here("flat")) is the end cut square, one of from, to, both, not `\(other)`")
+        }
+        paint = try Paint(t, env, color: "blue")
+    }
+
+    /// The widest it is written, which is its box's height: the outline is scaled by the box's height over this,
+    /// so a limb in a scaled cast member keeps its shape.
+    var thickness: Double {
+        let mid = width[0] + (width[1] - width[0]) * belly
+        return max(width[0], width[1], mid + 2 * max(swell[0], swell[1], 0))
+    }
+
+    func outline(w: Double, h: Double) -> CGPath {
+        let k = thickness > 0 ? h / thickness : 1
+        let r0 = width[0] / 2 * k, r1 = width[1] / 2 * k
+        let x0 = -w / 2, x1 = w / 2, xb = x0 + w * belly
+        let p = CGMutablePath()
+        /// One side from `a` through `m` to `b`: two cubics that meet smoothly at `m`, straight where the three
+        /// are in line.
+        func side(_ a: CGPoint, _ m: CGPoint, _ b: CGPoint) {
+            let t = CGPoint(x: (b.x - a.x) / 2, y: (b.y - a.y) / 2)
+            p.addCurve(to: m, control1: CGPoint(x: a.x + (m.x - a.x) / 3, y: a.y + (m.y - a.y) / 3),
+                       control2: CGPoint(x: m.x - t.x / 3, y: m.y - t.y / 3))
+            p.addCurve(to: b, control1: CGPoint(x: m.x + t.x / 3, y: m.y + t.y / 3),
+                       control2: CGPoint(x: b.x - (b.x - m.x) / 3, y: b.y - (b.y - m.y) / 3))
+        }
+        // A side leaves a round end where the two rounds' common tangent touches it, so a strong taper has no
+        // kink there: the tangent leans by `lean` from square to the bone. A flat end is left at its point.
+        let lean = w > 0 ? asin(max(-0.95, min(0.95, (r0 - r1) / w))) : 0
+        let a0 = ends[0] == .round ? lean : 0, a1 = ends[1] == .round ? lean : 0
+        let from = CGPoint(x: x0 + r0 * sin(a0), y: r0 * cos(a0)), to = CGPoint(x: x1 + r1 * sin(a1), y: r1 * cos(a1))
+        /// The point of a side at `belly`, pushed out by its swell.
+        func middle(_ sign: Double, _ swell: Double) -> CGPoint {
+            CGPoint(x: from.x + (to.x - from.x) * belly, y: sign * (from.y + (to.y - from.y) * belly + swell * k))
+        }
+        // With y down and the limb running toward +x, the left side is the one at -y.
+        p.move(to: CGPoint(x: from.x, y: -from.y))
+        side(CGPoint(x: from.x, y: -from.y), middle(-1, swell[0]), CGPoint(x: to.x, y: -to.y))
+        if ends[1] == .round, r1 > 0 {
+            p.addArc(center: CGPoint(x: x1, y: 0), radius: r1, startAngle: -.pi / 2 + a1, endAngle: .pi / 2 - a1, clockwise: false)
+        } else {
+            p.addLine(to: to)
+        }
+        side(to, middle(1, swell[1]), from)
+        if ends[0] == .round, r0 > 0 {
+            p.addArc(center: CGPoint(x: x0, y: 0), radius: r0, startAngle: .pi / 2 - a0, endAngle: 3 * .pi / 2 + a0, clockwise: false)
+        }
+        p.closeSubpath()
         return p
     }
 }

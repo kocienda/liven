@@ -285,7 +285,7 @@ public enum Acting {
     }
 
     /// The kinds with an outline a `draw` reveals.
-    public static let outlined = ["path", "rect", "disc", "text", "line", "arc", "polygon", "star"]
+    public static let outlined = ["path", "rect", "disc", "text", "line", "limb", "arc", "polygon", "star"]
 
     /// Whether a shape has a stroke for a `draw` to trim: one it says, its template's, or the `ink` the engine strokes a
     /// shape in when it has no fill, a `path` with no `color` or any of the three with `fill = false`. A `draw` added to a

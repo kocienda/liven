@@ -139,6 +139,14 @@ public enum ShapeFields {
             ShapeField("from", "From", .pair(-100000...100000), required: true),
             ShapeField("to", "To", .pair(-100000...100000), required: true),
         ] + paint(color: nil).filter { $0.key != "color" && $0.key != "fill" },
+        "limb": [
+            ShapeField("from", "From", .pair(-100000...100000), required: true),
+            ShapeField("to", "To", .pair(-100000...100000), required: true),
+            ShapeField("width", "Width", .pair(0...100000), required: true),
+            ShapeField("swell", "Swell", .pair(-100000...100000)),
+            ShapeField("belly", "Belly", .slider(0.05...0.95, step: 0.05, places: 2), fallback: "0.4"),
+            ShapeField("flat", "Flat End", .choice(["from", "to", "both"], none: true)),
+        ] + paint(color: "blue"),
         "arc": [
             ShapeField("angles", "Angles", .pair(-720...720), required: true),
             ShapeField("close", "Close", .choice(["none", "chord", "pie"], none: false), fallback: "none"),

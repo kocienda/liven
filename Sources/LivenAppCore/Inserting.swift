@@ -36,6 +36,7 @@ public enum Inserting {
         "text": ([("text", "Text"), ("color", "white")], .pair(400, 120)),
         "picture": ([], .one(0)),
         "line": ([("stroke", "ink")], .pair(300, 300)),
+        "limb": ([("width", [80, 50]), ("color", "blue")], .pair(300, 300)),
         "arc": ([("angles", [-90, 90]), ("stroke", "ink")], .pair(300, 300)),
         "polygon": ([("sides", 6), ("color", "blue")], .pair(300, 300)),
         "star": ([("points", 5), ("color", "yellow")], .pair(300, 300)),
@@ -96,6 +97,7 @@ public enum Inserting {
         case "text": return "textformat"
         case "picture": return "photo"
         case "line": return "line.diagonal"
+        case "limb": return "figure.arms.open"
         case "arc": return "rainbow"
         case "polygon": return "hexagon"
         case "star": return "star.leadinghalf.filled"
@@ -131,8 +133,8 @@ public enum Inserting {
         keys += start.keys
         if kind == "text", let font = given.font { keys.append(("font", font)) }
         let at = given.at ?? (x: width / 2, y: height / 2)
-        if kind == "line" {
-            // A line is placed by its two ends, level, as long as its box is wide, about where `at` would be.
+        if TwoEndedKinds.names.contains(kind) {
+            // A line and a limb are placed by their two ends, level, as long as the box is wide, about where `at` would be.
             let half = Double(whole(150))
             keys.append(("from", [Int((at.x - half).rounded()), Int(at.y.rounded())]))
             keys.append(("to", [Int((at.x + half).rounded()), Int(at.y.rounded())]))
