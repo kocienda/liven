@@ -320,6 +320,7 @@ final class UnderlingRowView: NSView {
             parts.forEach { $0.view.removeFromSuperview() }
             parts = []
         }
+        let lastThinking = turn.blocks.lastIndex { if case .thinking = $0.kind { true } else { false } }
         for (index, block) in turn.blocks.enumerated() {
             if index == parts.count {
                 let view = makePart(block)
@@ -327,7 +328,8 @@ final class UnderlingRowView: NSView {
                 parts.append((block.id, view))
             }
             let running = turn.isRunning && index == turn.blocks.count - 1
-            updatePart(parts[index].view, block, running: running, turnRunning: turn.isRunning)
+            updatePart(parts[index].view, block, running: running, turnRunning: turn.isRunning,
+                       latest: index == lastThinking)
         }
 
         if case .failed(let words) = turn.outcome {
@@ -377,12 +379,12 @@ final class UnderlingRowView: NSView {
         }
     }
 
-    private func updatePart(_ view: NSView, _ block: Block, running: Bool, turnRunning: Bool) {
+    private func updatePart(_ view: NSView, _ block: Block, running: Bool, turnRunning: Bool, latest: Bool) {
         switch block.kind {
         case .text(let text):
             (view as? UnderlingMarkdownView)?.setText(text)
         case .thinking(let text):
-            (view as? UnderlingThinkingBlockView)?.show(text, streaming: running, turnRunning: turnRunning)
+            (view as? UnderlingThinkingBlockView)?.show(text, streaming: running, turnRunning: turnRunning, latest: latest)
         case .tool(let call):
             (view as? UnderlingToolBlockView)?.show(call)
         case .compaction(let before, let after):

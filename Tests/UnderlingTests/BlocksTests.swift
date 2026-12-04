@@ -176,6 +176,56 @@ final class BlocksTests: XCTestCase {
         XCTAssertFalse(bare.isOpen)
     }
 
+    func testARunningNoteShowsItsLastLinesAndTheRestOnAsking() {
+        let long = (1...60).map { "Weighing step \($0) of the walk, and what it does to the other leg." }
+            .joined(separator: "\n\n")
+        let view = UnderlingThinkingBlockView(tokens: .standard)
+        view.widthAnchor.constraint(equalToConstant: 320).isActive = true
+        view.show(long, streaming: false, turnRunning: true)
+        view.layoutSubtreeIfNeeded()
+        XCTAssertTrue(view.isOpen)
+        XCTAssertTrue(view.isTail)
+        XCTAssertEqual(view.tailHeight, 216, "twelve lines of the body's type")
+        XCTAssertEqual(view.clip.frame.height, view.tailHeight, accuracy: 0.5)
+        XCTAssertTrue(view.clip.overflows)
+        // The words shown are the last: the body's foot stands at the clip's.
+        let body = try? XCTUnwrap(view.clip.body)
+        XCTAssertFalse(view.clip.isFlipped)
+        XCTAssertEqual(body?.frame.minY ?? -1, 0, accuracy: 0.5)
+        XCTAssertGreaterThan(body?.frame.height ?? 0, view.tailHeight * 2)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(view.showsEarlier)
+
+        // Show Earlier Thinking opens the whole note, which stands open after the turn as the user's choice.
+        view.showWhole()
+        view.layoutSubtreeIfNeeded()
+        XCTAssertFalse(view.isTail)
+        XCTAssertFalse(view.showsEarlier)
+        XCTAssertGreaterThan(view.clip.frame.height, view.tailHeight * 2)
+        view.show(long, streaming: false, turnRunning: false)
+        XCTAssertTrue(view.isOpen)
+
+        // A short note is as tall as its words, with nothing to ask for.
+        let short = UnderlingThinkingBlockView(tokens: .standard)
+        short.widthAnchor.constraint(equalToConstant: 320).isActive = true
+        short.show("hm", streaming: false, turnRunning: true)
+        short.layoutSubtreeIfNeeded()
+        XCTAssertTrue(short.isTail)
+        XCTAssertFalse(short.clip.overflows)
+        XCTAssertLessThan(short.clip.frame.height, 40)
+        XCTAssertGreaterThan(short.clip.frame.height, 10)
+
+        // A later note takes the open place: the one before folds while the turn still runs.
+        let earlier = UnderlingThinkingBlockView(tokens: .standard)
+        earlier.show(long, streaming: false, turnRunning: true, latest: false)
+        XCTAssertFalse(earlier.isOpen)
+        XCTAssertEqual(earlier.previewText, "Weighing step 1 of the walk, and what it does to the other leg.")
+        // Opened by hand, it is all there.
+        earlier.toggle()
+        XCTAssertTrue(earlier.isOpen)
+        XCTAssertFalse(earlier.isTail)
+    }
+
     func testEachBodyKindOpensToItsView() throws {
         func opened(_ body: ToolBody) throws -> NSView {
             let view = UnderlingToolBlockView(tokens: .standard)

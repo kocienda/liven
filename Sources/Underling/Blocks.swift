@@ -89,7 +89,7 @@ public struct UnderlingFold: Equatable, Sendable {
     /// A tool call: folded until the user opens it.
     public static let tool = UnderlingFold(open: false)
 
-    /// Thinking: open while the turn runs, folded once it has ended.
+    /// Thinking: the turn's latest note open while the turn runs, folded once it has ended.
     public static func thinking(running: Bool) -> UnderlingFold {
         UnderlingFold(open: running)
     }
@@ -105,6 +105,11 @@ public struct UnderlingFold: Equatable, Sendable {
         if !chosen { self.open = open }
     }
 
+    /// Makes how it stands the user's choice.
+    public mutating func keep() {
+        chosen = true
+    }
+
     /// Whether the error band shows: only while folded, and only when there is a line for it.
     public func showsBand(_ line: String?) -> Bool {
         !open && line != nil
@@ -114,6 +119,10 @@ public struct UnderlingFold: Equatable, Sendable {
 /// The words of a thinking note: its label, and the line it shows while folded.
 public enum UnderlingThinkingText {
     public static let label = "Thinking"
+    /// The button over a running note's last lines, which opens the whole note.
+    public static let earlier = "Show Earlier Thinking"
+    /// How many lines of a running note show; the rest stand behind `earlier`.
+    public static let tailLines = 12
 
     /// The first line of the thinking with words on it, its markdown markers dropped and its spaces run together.
     public static func preview(_ text: String) -> String {

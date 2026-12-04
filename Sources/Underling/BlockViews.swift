@@ -104,8 +104,18 @@ func underlingCopy(_ text: String) {
 /// The body under a header, which opens and folds with its height animated. Hidden while folded.
 final class UnderlingFoldClip: NSView {
     private var height: NSLayoutConstraint!
+    private var limit: NSLayoutConstraint!
+    /// The body's edges: `whole` holds its top and lets its bottom go, `tail` holds its bottom and lets its top go.
+    private var whole: [NSLayoutConstraint] = []
+    private var tail: [NSLayoutConstraint] = []
     private(set) var body: NSView?
     private(set) var open = false
+    /// The most height the clip takes, when it has one: a body taller than it shows its foot, its top cut off.
+    private(set) var cap: CGFloat?
+    /// Whether a capped body is taller than its cap, so some of it is out of sight.
+    private(set) var overflows = false
+    /// `overflows` changed, in a layout pass.
+    var onOverflow: (() -> Void)?
 
     init() {
         super.init(frame: .zero)
@@ -114,6 +124,7 @@ final class UnderlingFoldClip: NSView {
         layer?.masksToBounds = true
         isHidden = true
         height = heightAnchor.constraint(equalToConstant: 0)
+        limit = heightAnchor.constraint(lessThanOrEqualToConstant: 0)
     }
 
     @available(*, unavailable)
@@ -124,15 +135,46 @@ final class UnderlingFoldClip: NSView {
         body?.removeFromSuperview()
         view.translatesAutoresizingMaskIntoConstraints = false
         addSubview(view)
+        let top = view.topAnchor.constraint(equalTo: topAnchor, constant: 2)
         let bottom = view.bottomAnchor.constraint(equalTo: bottomAnchor)
-        bottom.priority = .defaultHigh
+        let looseTop = view.topAnchor.constraint(equalTo: topAnchor, constant: 2)
+        let looseBottom = view.bottomAnchor.constraint(equalTo: bottomAnchor)
+        looseBottom.priority = .defaultHigh
+        // Under a label's own resistance to being squeezed, so a body past the cap keeps its height and loses its top.
+        looseTop.priority = .init(700)
+        NSLayoutConstraint.deactivate(whole + tail)
+        whole = [top, looseBottom]
+        tail = [looseTop, bottom]
         NSLayoutConstraint.activate([
             view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
             view.trailingAnchor.constraint(equalTo: trailingAnchor),
-            view.topAnchor.constraint(equalTo: topAnchor, constant: 2),
-            bottom,
-        ])
+        ] + (cap == nil ? whole : tail))
         body = view
+    }
+
+    /// Holds the clip to a height, or lets it stand as tall as its body.
+    func setCap(_ cap: CGFloat?) {
+        guard cap != self.cap else { return }
+        self.cap = cap
+        NSLayoutConstraint.deactivate(whole + tail)
+        if let cap { limit.constant = cap }
+        limit.isActive = cap != nil
+        NSLayoutConstraint.activate(cap == nil ? whole : tail)
+        if cap == nil, overflows {
+            overflows = false
+            onOverflow?()
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        // Not while a fold's animation holds the height.
+        guard !height.isActive else { return }
+        let over = cap != nil && open && (body?.frame.height ?? 0) + 2 > bounds.height + 0.5
+        if over != overflows {
+            overflows = over
+            onOverflow?()
+        }
     }
 
     /// Opens or folds; animated when on screen.
@@ -591,8 +633,10 @@ final class UnderlingAskView: NSView {
 // MARK: - Thinking
 
 /// The model's thinking as a folded note: the dot, the label, a one-line preview while folded, and a chevron;
-/// its body is the thinking as markdown. Open while the turn runs and folded when it ends, unless the user has
-/// chosen; a note with no words is its header alone.
+/// its body is the thinking as markdown. The turn's latest note is open while the turn runs and folded when it
+/// ends or a later note starts, unless the user has chosen; a note with no words is its header alone. While the
+/// turn runs the open note shows its last `UnderlingThinkingText.tailLines` lines and no more, with no scroller of
+/// its own: Show Earlier Thinking over them opens the whole note in the transcript, where it stays.
 final class UnderlingThinkingBlockView: NSView {
     private let tokens: UnderlingTokens
     let dot: UnderlingDotView
@@ -608,6 +652,12 @@ final class UnderlingThinkingBlockView: NSView {
     private let words: UnderlingMarkdownView
     private(set) var fold = UnderlingFold.thinking(running: true)
     private var text = ""
+    private var earlier: NSButton!
+    private let earlierRow = NSView()
+    /// Whether it is the latest note of a turn still running, which is when it is held to its last lines.
+    private var tailing = false
+    /// Whether the user asked for all of it.
+    private var whole = false
 
     init(tokens: UnderlingTokens) {
         self.tokens = tokens
@@ -633,12 +683,30 @@ final class UnderlingThinkingBlockView: NSView {
         chevron = underlingChevron(tokens, target: self, action: #selector(toggle))
         let header = underlingHeaderRow([dot, label, clock, preview, underlingSpacer(), chevron])
         header.setCustomSpacing(8, after: dot)
-        let stack = underlingStack(self, [header, clip])
+        earlier = NSButton(title: "", target: self, action: #selector(showWhole))
+        earlier.isBordered = false
+        earlier.attributedTitle = NSAttributedString(string: UnderlingThinkingText.earlier, attributes: [
+            .font: NSFont.systemFont(ofSize: tokens.bodySize - 1, weight: .medium),
+            .foregroundColor: tokens.muted,
+        ])
+        earlier.translatesAutoresizingMaskIntoConstraints = false
+        earlierRow.translatesAutoresizingMaskIntoConstraints = false
+        earlierRow.addSubview(earlier)
+        earlierRow.isHidden = true
+        let stack = underlingStack(self, [header, earlierRow, clip])
         NSLayoutConstraint.activate([
             header.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            earlierRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            earlier.leadingAnchor.constraint(equalTo: earlierRow.leadingAnchor, constant: underlingBodyInset),
+            earlier.topAnchor.constraint(equalTo: earlierRow.topAnchor),
+            earlier.bottomAnchor.constraint(equalTo: earlierRow.bottomAnchor),
             clip.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
         clip.setBody(words, inset: underlingBodyInset)
+        // The row is an arranged view, so it is shown and hidden after the layout pass that found the overflow.
+        clip.onOverflow = { [weak self] in
+            DispatchQueue.main.async { self?.updateEarlier() }
+        }
         update()
     }
 
@@ -646,6 +714,14 @@ final class UnderlingThinkingBlockView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     var isOpen: Bool { fold.open && UnderlingThinkingText.opens(text) }
+    /// Whether the open note is held to its last lines.
+    var isTail: Bool { isOpen && tailing && !whole }
+    /// Whether Show Earlier Thinking shows: only over a tail with more above it.
+    var showsEarlier: Bool { !earlierRow.isHidden }
+    /// The height a tail is held to: so many lines of the body's type.
+    var tailHeight: CGFloat {
+        CGFloat(UnderlingThinkingText.tailLines) * (tokens.bodySize * tokens.lineHeight).rounded()
+    }
     var hasChevron: Bool { !chevron.isHidden }
     /// The preview line, when it shows: only while folded.
     var previewText: String? { preview.isHidden ? nil : preview.stringValue }
@@ -653,8 +729,9 @@ final class UnderlingThinkingBlockView: NSView {
     /// The clock, when it shows.
     var clockText: String? { clock.isHidden ? nil : clock.stringValue }
 
-    /// Shows the thinking so far: `streaming` while its words are still arriving, and open while its turn runs.
-    func show(_ text: String, streaming: Bool, turnRunning: Bool) {
+    /// Shows the thinking so far: `streaming` while its words are still arriving, and open while its turn runs and
+    /// it is the turn's `latest` thinking.
+    func show(_ text: String, streaming: Bool, turnRunning: Bool, latest: Bool = true) {
         self.text = text
         if words.text != text { words.setText(text) }
         if !streaming { words.flush() }
@@ -662,7 +739,8 @@ final class UnderlingThinkingBlockView: NSView {
         if streaming, started == nil { started = Date() }
         if !streaming, started != nil, stopped == nil { stopped = Date() }
         updateClock()
-        fold.settle(open: turnRunning)
+        tailing = turnRunning && latest
+        fold.settle(open: tailing)
         update()
     }
 
@@ -700,7 +778,22 @@ final class UnderlingThinkingBlockView: NSView {
         if preview.stringValue != line { preview.stringValue = line }
         preview.isHidden = isOpen || line.isEmpty
         underlingSetChevron(chevron, open: isOpen, tokens: tokens)
+        clip.setCap(isTail ? tailHeight : nil)
         clip.setOpen(isOpen)
+        updateEarlier()
+    }
+
+    private func updateEarlier() {
+        let shows = isTail && clip.overflows
+        if earlierRow.isHidden == shows { earlierRow.isHidden = !shows }
+    }
+
+    /// Show Earlier Thinking: the whole note, which then stands open as the user's choice.
+    @objc func showWhole() {
+        guard isOpen else { return }
+        whole = true
+        fold.keep()
+        update()
     }
 
     @objc func toggle() {
