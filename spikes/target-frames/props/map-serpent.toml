@@ -1,0 +1,128 @@
+# A sea serpent for an old map, in the Neomod manner: two coils and a tail tip breaking the surface behind a raised
+# neck and a wedge of a head, red enamel with a shade tone along its underside, orange fins down its back, a shine on
+# its largest coil, and the people's deadpan: a lid half down and a mouth turned up at one end. Each part stands in
+# a lens of foam at the waterline, y = 40. It swims toward the right.
+about = "a sea serpent for a map: red coils breaking the surface, orange fins, a deadpan half-lidded head; `paint` is its enamel"
+category = "animals"
+label = "serpent"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.foam]
+kind = "disc"
+shadow = false
+color = "#eaf8f4"
+
+# ---- the fins, behind the body they stand on (the box's center is 120, 120; the waterline is y = 160)
+
+[[shape]]
+like = "piece"
+color = "orange"
+d = """
+M 30 142 L 37 124 L 46 140 Z
+M 84 128 L 98 106 L 112 128 Z
+M 146 104 L 136 90 L 150 88 Z
+M 152 82 L 146 64 L 164 70 Z
+M 170 66 L 172 48 L 186 64 Z
+"""
+
+# ---- the tail tip, the small coil and the large coil
+
+[[shape]]
+like = "piece"
+color = "red"
+d = """
+M 2 160 C 2 142 10 130 22 124 L 18 138 C 14 146 14 154 14 160 Z
+M 16 160 A 22 22 0 0 1 60 160 L 49 160 A 11 11 0 0 0 27 160 Z
+M 64 160 A 34 34 0 0 1 132 160 L 115 160 A 17 17 0 0 0 81 160 Z
+"""
+
+[[shape]]
+like = "piece"
+color = "red-shade"
+d = """
+M 22 160 A 16 16 0 0 1 54 160 L 49 160 A 11 11 0 0 0 27 160 Z
+M 73 160 A 25 25 0 0 1 123 160 L 115 160 A 17 17 0 0 0 81 160 Z
+"""
+
+# ---- the neck and the head
+
+[[shape]]
+like = "piece"
+color = "red"
+d = """
+M 148 160 L 148 112 C 148 80 170 64 194 66 L 220 74 C 229 77 229 87 220 90 L 190 95 C 174 95 166 102 166 114
+L 166 160 Z
+"""
+
+[[shape]]
+like = "piece"
+color = "red-shade"
+d = """
+M 166 160 L 166 114 C 166 102 174 95 190 95 L 220 90 L 219 85 L 189 89 C 170 89 159 98 159 114 L 159 160 Z
+"""
+
+# ---- the shine, on the large coil's upper left
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "red-shine"
+stroke_width = 4
+cap = "round"
+d = "M 74 144 L 80 136 M 84 132 L 87 130"
+
+# ---- the face: an eye under a lid half down, and a mouth turned up at its end
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [79, -43]
+size = 13
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [80, -41]
+size = 6
+
+[[shape]]
+like = "piece"
+color = "red-shade"
+d = "M 192 78 A 7 7 0 0 1 206 78 Z"
+
+[[shape]]
+like = "piece"
+color = "black"
+d = "M 196 89 L 217 84 L 221 79 L 220 86 L 197 92 Z"
+
+# ---- the foam at the waterline
+
+[[shape]]
+like = "foam"
+at = [-112, 41]
+size = [22, 7]
+
+[[shape]]
+like = "foam"
+at = [-82, 41]
+size = [58, 9]
+
+[[shape]]
+like = "foam"
+at = [-22, 41]
+size = [84, 11]
+
+[[shape]]
+like = "foam"
+at = [37, 41]
+size = [40, 10]

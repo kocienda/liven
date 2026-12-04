@@ -1,0 +1,858 @@
+# The individual: a proportioned, posable adult, the build a character in a story is drawn from. A plain person in
+# a long-sleeved shirt, trousers and shoes, seen from the front, drawn to be used at 400 px and up.
+#
+# THE BUILD. The box is 240, the member's space running from -120 to 120 with y down. A `path` is written through
+# the template `cut` in the box's own numbers, 0 to 240, which are the member's plus 120; a joint, a `line`, a `rect`
+# and a `disc` are written in the member's. The measures below are the member's.
+#
+#   head           33 tall, 25 wide: its crown at y = -116, its chin at -83. The figure is 230 tall, seven heads.
+#   eye line       y = -100.5, the middle of the head; the face set is worn there at 0.6
+#   neck           joint [0, -80]; the neck 9 wide
+#   shoulders      joints [-26, -70] and [26, -70]: two heads across, the arm's round end level with the shirt's top
+#   chest          52 wide at y = -50
+#   waist          joint [0, -26], where the torso turns on the hips; 38 wide
+#   hips           joints [-11, -4] and [11, -4]; the pelvis 45 wide; the crotch at y = 6, the figure's middle
+#   elbows         y = -28, the waist's height; the upper arm 42 long, 15 wide at the shoulder and 12 at the elbow
+#   wrists         y = 8; the forearm 36 long, 12 wide at the elbow and 8.8 at the wrist
+#   hand           24 long from the wrist, three quarters of a head: a palm 11.5 long and fingers up to 10.5
+#   knees          y = 52; the thigh 56 long, 23 wide at the hip and 16 at the knee
+#   ankles         y = 104; the shin 52 long, 16 at the knee and 10.4 at the ankle, with a calf
+#   sole           y = 114; a shoe 26 long with a heel and a toe, turned out
+#
+# THE PARTS. Each part that moves is a group at its joint, inside the part it grows from:
+#
+#   hips ── torso ── head
+#     │       ├──── arm-left ── forearm-left ── hand-left ── rest-left | grip-left | point-left
+#     │       └──── arm-right ── forearm-right ── hand-right ── rest-right | grip-right | point-right
+#     ├──── leg-left ── shin-left ── foot-left
+#     └──── leg-right ── shin-right ── foot-right
+#
+# `left` is the side at -x, our left as we look at it. Every limb is written hanging straight down from its joint and
+# is turned into its pose by its part's `tilt`: a positive tilt turns a hanging limb's far end toward -x, clockwise
+# on the page, and a negative one toward +x. A limb is a tapered piece with a round end at each joint, overlapping
+# its neighbor's round end there, so a turn opens no gap.
+#
+# THE HANDS. A hand is a palm, four fingers and a thumb. Each finger is a `line` with round ends, the four lying
+# side by side as one mass with a scalloped end, a shade crease between them and a break at the knuckles. A hand has
+# three drawings, each a part of its own inside the hand, one shown at a time by its `opacity`: `rest-` (the back of
+# the hand, the fingers hanging), `grip-` (the fingers wrapped across the palm, the thumb over them) and `point-`
+# (the first finger out along the arm, the other three folded under the thumb). A pose shows one and puts out the
+# other two.
+#
+# THE TONES. Two to a part: its paint, and a shade down its right side, a veil of black at part opacity
+# (`#1d1b1833`), since a named shade cannot follow a param. A face is one flat tone but for the nose's shade plane.
+# No part casts the style's shadow: a scene draws a figure's shadow on its floor as a shape of its own.
+#
+# THE POSES. `rest` is a contrapposto stand, the weight on the left leg, the left hip up and the shoulders
+# tilted against it, the right knee easy. `point` throws the right arm out level with a pointing hand, the left
+# hand on the hip. `hold` bends the right forearm up with a gripping hand, as round a staff or a cup. `stride` is
+# mid-step toward +x. `sit` is seated facing us: the thighs are redrawn foreshortened by their `d` and the shins
+# hung from where the knees then are, which is as far as a pose carries sitting (see the pose).
+#
+# To draw another individual: copy this file, keep the joints, and redraw the garments, the hair and the head's
+# own things over the same measures.
+about = "a proportioned adult, seven heads tall, in a long-sleeved shirt, trousers and shoes, standing in contrapposto; posable at every joint, with resting, gripping and pointing hands"
+category = "people"
+label = "individual"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"
+hair = "bakelite"
+top = "red"
+trousers = "navy"
+shoes = "black"
+
+[template.cut]             # a path in the box's own numbers
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.shade]           # the shade tone: a veil of black down a part's right side
+like = "cut"
+color = "#1d1b1833"
+
+[template.finger]          # a finger: a line with round ends, in the member's own numbers
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "$skin"
+stroke_width = 2.7
+
+[template.crease]          # the shade between two fingers, and at the knuckles
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "#1d1b1840"
+stroke_width = 0.6
+
+# ---- the parts, each at its joint. The tilts written here are the rest pose, the contrapposto.
+
+[group.hips]               # the pelvis, which carries everything: the left hip up
+joint = [0, -4]
+tilt = 4
+
+[group.torso]              # turns at the waist, against the hips
+joint = [0, -26]
+in = "hips"
+tilt = -8
+
+[group.head]               # turns at the neck
+joint = [0, -80]
+in = "torso"
+tilt = 6
+
+[group.leg-left]           # the standing leg, its foot under the head
+joint = [-11, -4]
+in = "hips"
+tilt = -8
+
+[group.shin-left]          # the knee
+joint = [-11, 52]
+in = "leg-left"
+tilt = 2
+
+[group.foot-left]          # the ankle
+joint = [-11, 104]
+in = "shin-left"
+tilt = 2
+
+[group.leg-right]          # the easy leg, out to the side, its knee bent
+joint = [11, -4]
+in = "hips"
+tilt = -15
+
+[group.shin-right]
+joint = [11, 52]
+in = "leg-right"
+tilt = 12
+
+[group.foot-right]
+joint = [11, 104]
+in = "shin-right"
+tilt = -6
+
+[group.arm-left]           # the shoulder
+joint = [-26, -70]
+in = "torso"
+tilt = 10
+
+[group.forearm-left]       # the elbow
+joint = [-26, -28]
+in = "arm-left"
+tilt = -12
+
+[group.hand-left]          # the wrist; the socket a thing is held at
+joint = [-26, 8]
+in = "forearm-left"
+tilt = -6
+
+[group.rest-left]
+joint = [-26, 8]
+in = "hand-left"
+
+[group.grip-left]
+joint = [-26, 8]
+in = "hand-left"
+opacity = 0
+
+[group.point-left]
+joint = [-26, 8]
+in = "hand-left"
+opacity = 0
+
+[group.arm-right]
+joint = [26, -70]
+in = "torso"
+tilt = -4
+
+[group.forearm-right]
+joint = [26, -28]
+in = "arm-right"
+tilt = 16
+
+[group.hand-right]
+joint = [26, 8]
+in = "forearm-right"
+tilt = 8
+
+[group.rest-right]
+joint = [26, 8]
+in = "hand-right"
+
+[group.grip-right]
+joint = [26, 8]
+in = "hand-right"
+opacity = 0
+
+[group.point-right]
+joint = [26, 8]
+in = "hand-right"
+opacity = 0
+
+[face]                     # Neomod's face, small on a head of real size
+set = "neomod"
+at = [0, -100.5]
+scale = 0.6
+in = "head"
+after = "hair"             # so a hand that crosses the head is drawn over the features
+
+# ---- poses
+
+[pose.square]              # the build as it is written, every part hanging true from its joint: for measuring a
+hips = { tilt = 0 }        # new drawing against, never for a scene
+torso = { tilt = 0 }
+head = { tilt = 0 }
+leg-left = { tilt = 0 }
+shin-left = { tilt = 0 }
+foot-left = { tilt = 0 }
+leg-right = { tilt = 0 }
+shin-right = { tilt = 0 }
+foot-right = { tilt = 0 }
+arm-left = { tilt = 0 }
+forearm-left = { tilt = 0 }
+hand-left = { tilt = 0 }
+arm-right = { tilt = 0 }
+forearm-right = { tilt = 0 }
+hand-right = { tilt = 0 }
+
+[pose.reach]               # the right arm straight out level from a square body, its hand clear of everything:
+hips = { tilt = 0 }        # the three poses the model sheet shows the hands in, large
+torso = { tilt = 0 }
+arm-right = { tilt = -90 }
+forearm-right = { tilt = 0 }
+hand-right = { tilt = 0 }
+
+[pose.reach-grip]
+hips = { tilt = 0 }
+torso = { tilt = 0 }
+arm-right = { tilt = -90 }
+forearm-right = { tilt = 0 }
+hand-right = { tilt = 0 }
+rest-right = { opacity = 0 }
+grip-right = { opacity = 1 }
+
+[pose.reach-point]
+hips = { tilt = 0 }
+torso = { tilt = 0 }
+arm-right = { tilt = -90 }
+forearm-right = { tilt = 0 }
+hand-right = { tilt = 0 }
+rest-right = { opacity = 0 }
+point-right = { opacity = 1 }
+
+[pose.point]               # the right arm thrown out level, pointing; the left hand on the hip
+torso = { tilt = -4 }
+head = { tilt = -6 }
+arm-right = { tilt = -84 }
+forearm-right = { tilt = -4 }
+hand-right = { tilt = 0 }
+rest-right = { opacity = 0 }
+point-right = { opacity = 1 }
+arm-left = { tilt = 38 }
+forearm-left = { tilt = -96 }
+hand-left = { tilt = -30 }
+
+[pose.hold]                # the right forearm bent up, the hand gripping, as round a staff
+arm-right = { tilt = -14 }
+forearm-right = { tilt = -112 }
+hand-right = { tilt = 0 }
+rest-right = { opacity = 0 }
+grip-right = { opacity = 1 }
+
+[pose.stride]              # mid-step toward +x: the right leg reaching, the left pushing off, the arms against them
+hips = { tilt = 0 }
+torso = { tilt = 4 }
+head = { tilt = -4 }
+leg-right = { tilt = -26 }
+shin-right = { tilt = 8 }
+foot-right = { tilt = -4 }
+leg-left = { tilt = 18 }
+shin-left = { tilt = 24 }
+foot-left = { tilt = -14, scale = [-1, 1] }
+arm-left = { tilt = 20 }
+forearm-left = { tilt = -34 }
+hand-left = { tilt = 0 }
+arm-right = { tilt = -24 }
+forearm-right = { tilt = -40 }
+hand-right = { tilt = 0 }
+
+[pose.sit]                 # seated, facing us. A thigh that comes toward us cannot be turned there, so each is
+hips = { tilt = 0 }        # redrawn short and wide by its `d`, and its shin hung from the knee's new place
+torso = { tilt = 5 }
+head = { tilt = -5 }
+leg-left = { tilt = 0 }
+leg-right = { tilt = 0 }
+thigh-left = { d = "M 97.5 116 A 11.5 11.5 0 0 1 120.5 116 L 111.5 136 A 10 10 0 0 1 91.5 136 Z" }
+thigh-left-shade = { d = "M 112.5 116 L 120.5 116 L 111.5 136 L 104.5 136 Z" }
+thigh-right = { d = "M 119.5 116 A 11.5 11.5 0 0 1 142.5 116 L 150.5 134 A 10 10 0 0 1 130.5 134 Z" }
+thigh-right-shade = { d = "M 134.5 116 L 142.5 116 L 150.5 134 L 143.5 134 Z" }
+shin-left = { at = [-18.5, 16], tilt = 4 }
+shin-right = { at = [20.5, 14], tilt = -10 }
+foot-left = { tilt = -4 }
+foot-right = { tilt = 10 }
+arm-left = { tilt = 12 }
+forearm-left = { tilt = -34 }
+hand-left = { tilt = -20 }
+arm-right = { tilt = -30 }
+forearm-right = { tilt = 62 }
+hand-right = { tilt = 30 }
+
+# ---- the legs: a shoe, a shin over it, a thigh over the knee
+
+[[shape]]
+id = "shoe-left"
+in = "foot-left"
+like = "cut"
+color = "$shoes"
+d = "M 114 226 C 114 222 110 221 106 222 L 98 227 C 93 228 90 230 90 234 L 114 234 Z"
+
+[[shape]]                  # its sole, with the step before the heel
+id = "sole-left"
+in = "foot-left"
+like = "cut"
+color = "steel"
+d = "M 114 232 H 90 V 234.4 H 103 L 104 233.4 H 107 L 108 234.4 H 114 Z"
+
+[[shape]]
+id = "calf-left"
+in = "shin-left"
+like = "cut"
+color = "$trousers"
+d = "M 101 172 A 8 8 0 0 1 117 172 C 118 190 115.5 206 114.2 224 A 5.2 5.2 0 0 1 103.8 224 C 102.5 206 100 190 101 172 Z"
+
+[[shape]]
+id = "calf-left-shade"
+in = "shin-left"
+like = "shade"
+d = "M 111.4 172 L 117 172 C 118 190 115.5 206 114.2 224 L 110.6 224 Z"
+
+[[shape]]
+id = "thigh-left"
+in = "leg-left"
+like = "cut"
+color = "$trousers"
+d = "M 97.5 116 A 11.5 11.5 0 0 1 120.5 116 L 117 172 A 8 8 0 0 1 101 172 Z"
+
+[[shape]]
+id = "thigh-left-shade"
+in = "leg-left"
+like = "shade"
+d = "M 112.5 116 L 120.5 116 L 117 172 L 111.4 172 Z"
+
+[[shape]]
+id = "shoe-right"
+in = "foot-right"
+like = "cut"
+color = "$shoes"
+d = "M 126 226 C 126 222 130 221 134 222 L 142 227 C 147 228 150 230 150 234 L 126 234 Z"
+
+[[shape]]
+id = "sole-right"
+in = "foot-right"
+like = "cut"
+color = "steel"
+d = "M 126 232 H 150 V 234.4 H 137 L 136 233.4 H 133 L 132 234.4 H 126 Z"
+
+[[shape]]
+id = "calf-right"
+in = "shin-right"
+like = "cut"
+color = "$trousers"
+d = "M 123 172 A 8 8 0 0 1 139 172 C 140 190 137.5 206 136.2 224 A 5.2 5.2 0 0 1 125.8 224 C 124.5 206 122 190 123 172 Z"
+
+[[shape]]
+id = "calf-right-shade"
+in = "shin-right"
+like = "shade"
+d = "M 133.4 172 L 139 172 C 140 190 137.5 206 136.2 224 L 132.6 224 Z"
+
+[[shape]]
+id = "thigh-right"
+in = "leg-right"
+like = "cut"
+color = "$trousers"
+d = "M 119.5 116 A 11.5 11.5 0 0 1 142.5 116 L 139 172 A 8 8 0 0 1 123 172 Z"
+
+[[shape]]
+id = "thigh-right-shade"
+in = "leg-right"
+like = "shade"
+d = "M 134.5 116 L 142.5 116 L 139 172 L 133.4 172 Z"
+
+# ---- the pelvis: round at its top, where the torso turns on it
+
+[[shape]]
+id = "pelvis"
+in = "hips"
+like = "cut"
+color = "$trousers"
+d = "M 101 108 C 101 98 110 92 120 92 C 130 92 139 98 139 108 L 142.5 116 C 142.5 124 138 128 131 128 L 120 125 L 109 128 C 102 128 97.5 124 97.5 116 Z"
+
+# ---- the torso: the neck, the shirt from the shoulders through the chest and the waist to its hem
+
+[[shape]]
+id = "neck"
+in = "torso"
+kind = "rect"
+shadow = false
+radius = 2
+color = "$skin"
+at = [0, -80]
+size = [9, 14]
+
+[[shape]]                  # the shade under the chin
+id = "neck-shade"
+in = "torso"
+kind = "rect"
+shadow = false
+radius = 0
+color = "#1d1b1833"
+at = [0, -81]
+size = [9, 5]
+
+[[shape]]
+id = "shirt"
+in = "torso"
+like = "cut"
+color = "$top"
+d = "M 113 43 L 127 43 C 136 43 146 42 151 45.5 C 153 47 153.5 49 153 52 L 146 70 C 144 80 139 88 139 96 L 139.5 104 C 134 108.5 106 108.5 100.5 104 L 101 96 C 101 88 96 80 94 70 L 87 52 C 86.5 49 87 47 89 45.5 C 94 42 104 43 113 43 Z"
+
+[[shape]]
+id = "shirt-shade"
+in = "torso"
+like = "shade"
+d = "M 142 42.8 C 146 42.8 149 44 151 45.5 C 153 47 153.5 49 153 52 L 146 70 C 144 80 139 88 139 96 L 139.5 104 C 137.5 105.6 134 106.6 130 107.2 C 131 92 138 70 142 42.8 Z"
+
+[[shape]]                  # the skin in the shirt's round neck
+id = "neckline"
+in = "torso"
+like = "cut"
+color = "$skin"
+d = "M 114.5 42.8 Q 120 49.5 125.5 42.8 Z"
+
+# ---- the head: the ears, the egg with its jaw and chin, the nose's shade plane, the hair with its hairline
+
+[[shape]]
+id = "ear-left"
+in = "head"
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [-12.6, -98.5]
+size = [4.4, 8]
+
+[[shape]]
+id = "ear-right"
+in = "head"
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [12.6, -98.5]
+size = [4.4, 8]
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "cut"
+color = "$skin"
+d = "M 107.5 18 C 107.5 8.5 113 4 120 4 C 127 4 132.5 8.5 132.5 18 L 132 26 C 131.5 30.5 128 34.5 124.5 36.6 Q 120 37.6 115.5 36.6 C 112 34.5 108.5 30.5 108 26 Z"
+
+[[shape]]                  # the nose: a shade plane down its right side
+id = "nose"
+in = "head"
+like = "cut"
+color = "#1d1b1838"
+d = "M 120.8 18.6 L 123.4 25.6 Q 121.6 27.2 119.2 26.2 Z"
+
+[[shape]]                  # the hair: one mass, parted at our left, its hairline across the brow
+id = "hair"
+in = "head"
+like = "cut"
+color = "$hair"
+d = "M 106.6 20.5 C 106 8 112 2.8 120 2.8 C 128 2.8 134 8 133.4 20.5 L 131.4 19 C 131.6 14.5 130 12 127.5 10.6 C 123 12.8 115.5 12.6 112 9.4 C 109.8 11.6 108.4 14.5 108.6 19 Z"
+
+# ---- the arms, over the torso: an upper arm, a forearm, a cuff and the hand's three drawings
+
+[[shape]]
+id = "upper-arm-left"
+in = "arm-left"
+like = "cut"
+color = "$top"
+d = "M 86.5 50 A 7.5 7.5 0 0 1 101.5 50 L 100 92 A 6 6 0 0 1 88 92 Z"
+
+[[shape]]
+id = "upper-arm-left-shade"
+in = "arm-left"
+like = "shade"
+d = "M 96.2 50 L 101.5 50 L 100 92 L 95.8 92 Z"
+
+[[shape]]
+id = "lower-arm-left"
+in = "forearm-left"
+like = "cut"
+color = "$top"
+d = "M 88 92 A 6 6 0 0 1 100 92 L 98.4 126 A 4.4 4.4 0 0 1 89.6 126 Z"
+
+[[shape]]
+id = "lower-arm-left-shade"
+in = "forearm-left"
+like = "shade"
+d = "M 95.8 92 L 100 92 L 98.4 126 L 95.3 126 Z"
+
+[[shape]]
+id = "upper-arm-right"
+in = "arm-right"
+like = "cut"
+color = "$top"
+d = "M 138.5 50 A 7.5 7.5 0 0 1 153.5 50 L 152 92 A 6 6 0 0 1 140 92 Z"
+
+[[shape]]
+id = "upper-arm-right-shade"
+in = "arm-right"
+like = "shade"
+d = "M 148.2 50 L 153.5 50 L 152 92 L 147.8 92 Z"
+
+[[shape]]
+id = "lower-arm-right"
+in = "forearm-right"
+like = "cut"
+color = "$top"
+d = "M 140 92 A 6 6 0 0 1 152 92 L 150.4 126 A 4.4 4.4 0 0 1 141.6 126 Z"
+
+[[shape]]
+id = "lower-arm-right-shade"
+in = "forearm-right"
+like = "shade"
+d = "M 147.8 92 L 152 92 L 150.4 126 L 147.3 126 Z"
+
+# ---- the left hand, at our left: its thumb on the body's side, at +x
+
+# rest: the back of the hand, the fingers hanging
+
+[[shape]]
+in = "rest-left"
+like = "finger"
+stroke_width = 3.3
+from = [-22.4, 12.5]
+to = [-18.8, 21]
+
+[[shape]]
+in = "rest-left"
+like = "cut"
+color = "$skin"
+d = "M 89.8 127 L 98.2 127 C 98.8 130 99 134 98.6 138.6 L 88.8 138.6 C 88.6 134 88.8 130 89.8 127 Z"
+
+[[shape]]
+in = "rest-left"
+like = "finger"
+from = [-30, 18.4]
+to = [-30.6, 25.6]
+
+[[shape]]
+in = "rest-left"
+like = "finger"
+from = [-27.5, 18.4]
+to = [-27.9, 28]
+
+[[shape]]
+in = "rest-left"
+like = "finger"
+from = [-25, 18.4]
+to = [-25.1, 29]
+
+[[shape]]
+in = "rest-left"
+like = "finger"
+from = [-22.5, 18.4]
+to = [-22.2, 27.4]
+
+[[shape]]
+in = "rest-left"
+like = "crease"
+from = [-28.75, 19.4]
+to = [-29.1, 25.4]
+
+[[shape]]
+in = "rest-left"
+like = "crease"
+from = [-26.25, 19.4]
+to = [-26.5, 27]
+
+[[shape]]
+in = "rest-left"
+like = "crease"
+from = [-23.75, 19.4]
+to = [-23.7, 26.8]
+
+[[shape]]
+in = "rest-left"
+like = "crease"
+from = [-30.6, 18.6]
+to = [-21.6, 18.6]
+
+# grip: the fingers wrapped across the palm, the thumb over the first of them
+
+[[shape]]
+in = "grip-left"
+like = "cut"
+color = "$skin"
+d = "M 89.8 127 L 98.2 127 C 99.4 130 99.6 136 98.6 141.6 L 89 141.6 C 88.4 136 88.6 130 89.8 127 Z"
+
+[[shape]]
+in = "grip-left"
+like = "finger"
+from = [-30.2, 13.2]
+to = [-22.6, 13.2]
+
+[[shape]]
+in = "grip-left"
+like = "finger"
+from = [-30.6, 15.9]
+to = [-22.2, 15.9]
+
+[[shape]]
+in = "grip-left"
+like = "finger"
+from = [-30.6, 18.6]
+to = [-22.4, 18.6]
+
+[[shape]]
+in = "grip-left"
+like = "finger"
+from = [-30, 21.2]
+to = [-23, 21.2]
+
+[[shape]]
+in = "grip-left"
+like = "crease"
+from = [-31, 14.55]
+to = [-22.6, 14.55]
+
+[[shape]]
+in = "grip-left"
+like = "crease"
+from = [-31, 17.25]
+to = [-22.4, 17.25]
+
+[[shape]]
+in = "grip-left"
+like = "crease"
+from = [-31, 19.9]
+to = [-22.8, 19.9]
+
+[[shape]]
+in = "grip-left"
+like = "finger"
+stroke_width = 3.3
+from = [-22, 10.6]
+to = [-25.4, 15.4]
+
+# point: the first finger out along the arm, the other three folded, the thumb across them
+
+[[shape]]
+in = "point-left"
+like = "cut"
+color = "$skin"
+d = "M 89.8 127 L 98.2 127 C 98.8 130 99 134 98.6 138.6 L 88.8 138.6 C 88.6 134 88.8 130 89.8 127 Z"
+
+[[shape]]
+in = "point-left"
+like = "finger"
+from = [-30, 18.4]
+to = [-30, 21.4]
+
+[[shape]]
+in = "point-left"
+like = "finger"
+from = [-27.5, 18.4]
+to = [-27.5, 22.2]
+
+[[shape]]
+in = "point-left"
+like = "finger"
+from = [-25, 18.4]
+to = [-25, 22.4]
+
+[[shape]]                  # the folded fingers are the shade tone
+in = "point-left"
+like = "shade"
+d = "M 88.6 138.2 L 96.4 138.2 L 96.4 143.6 C 94 144.4 91 144 88.6 142.6 Z"
+
+[[shape]]
+in = "point-left"
+like = "finger"
+stroke_width = 2.9
+from = [-22.4, 18.2]
+to = [-22.2, 31]
+
+[[shape]]
+in = "point-left"
+like = "finger"
+stroke_width = 3.3
+from = [-21.6, 13]
+to = [-25.6, 20.4]
+
+# ---- the right hand, the left's mirror: its thumb at -x
+
+[[shape]]
+in = "rest-right"
+like = "finger"
+stroke_width = 3.3
+from = [22.4, 12.5]
+to = [18.8, 21]
+
+[[shape]]
+in = "rest-right"
+like = "cut"
+color = "$skin"
+d = "M 150.2 127 L 141.8 127 C 141.2 130 141 134 141.4 138.6 L 151.2 138.6 C 151.4 134 151.2 130 150.2 127 Z"
+
+[[shape]]
+in = "rest-right"
+like = "finger"
+from = [30, 18.4]
+to = [30.6, 25.6]
+
+[[shape]]
+in = "rest-right"
+like = "finger"
+from = [27.5, 18.4]
+to = [27.9, 28]
+
+[[shape]]
+in = "rest-right"
+like = "finger"
+from = [25, 18.4]
+to = [25.1, 29]
+
+[[shape]]
+in = "rest-right"
+like = "finger"
+from = [22.5, 18.4]
+to = [22.2, 27.4]
+
+[[shape]]
+in = "rest-right"
+like = "crease"
+from = [28.75, 19.4]
+to = [29.1, 25.4]
+
+[[shape]]
+in = "rest-right"
+like = "crease"
+from = [26.25, 19.4]
+to = [26.5, 27]
+
+[[shape]]
+in = "rest-right"
+like = "crease"
+from = [23.75, 19.4]
+to = [23.7, 26.8]
+
+[[shape]]
+in = "rest-right"
+like = "crease"
+from = [30.6, 18.6]
+to = [21.6, 18.6]
+
+[[shape]]
+in = "grip-right"
+like = "cut"
+color = "$skin"
+d = "M 150.2 127 L 141.8 127 C 140.6 130 140.4 136 141.4 141.6 L 151 141.6 C 151.6 136 151.4 130 150.2 127 Z"
+
+[[shape]]
+in = "grip-right"
+like = "finger"
+from = [30.2, 13.2]
+to = [22.6, 13.2]
+
+[[shape]]
+in = "grip-right"
+like = "finger"
+from = [30.6, 15.9]
+to = [22.2, 15.9]
+
+[[shape]]
+in = "grip-right"
+like = "finger"
+from = [30.6, 18.6]
+to = [22.4, 18.6]
+
+[[shape]]
+in = "grip-right"
+like = "finger"
+from = [30, 21.2]
+to = [23, 21.2]
+
+[[shape]]
+in = "grip-right"
+like = "crease"
+from = [31, 14.55]
+to = [22.6, 14.55]
+
+[[shape]]
+in = "grip-right"
+like = "crease"
+from = [31, 17.25]
+to = [22.4, 17.25]
+
+[[shape]]
+in = "grip-right"
+like = "crease"
+from = [31, 19.9]
+to = [22.8, 19.9]
+
+[[shape]]
+in = "grip-right"
+like = "finger"
+stroke_width = 3.3
+from = [22, 10.6]
+to = [25.4, 15.4]
+
+[[shape]]
+in = "point-right"
+like = "cut"
+color = "$skin"
+d = "M 150.2 127 L 141.8 127 C 141.2 130 141 134 141.4 138.6 L 151.2 138.6 C 151.4 134 151.2 130 150.2 127 Z"
+
+[[shape]]
+in = "point-right"
+like = "finger"
+from = [30, 18.4]
+to = [30, 21.4]
+
+[[shape]]
+in = "point-right"
+like = "finger"
+from = [27.5, 18.4]
+to = [27.5, 22.2]
+
+[[shape]]
+in = "point-right"
+like = "finger"
+from = [25, 18.4]
+to = [25, 22.4]
+
+[[shape]]
+in = "point-right"
+like = "shade"
+d = "M 151.4 138.2 L 143.6 138.2 L 143.6 143.6 C 146 144.4 149 144 151.4 142.6 Z"
+
+[[shape]]
+in = "point-right"
+like = "finger"
+stroke_width = 2.9
+from = [22.4, 18.2]
+to = [22.2, 31]
+
+[[shape]]
+in = "point-right"
+like = "finger"
+stroke_width = 3.3
+from = [21.6, 13]
+to = [25.6, 20.4]

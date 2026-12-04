@@ -1,0 +1,150 @@
+# The Pythia's tripod, in bronze: a deep wide bowl with two ring handles standing on its rim, on three splayed legs
+# with lion-paw feet and a brace between them. It is turned a little, so the far leg shows between the near two, off
+# the middle, its foot higher on the floor. It is written in the priestess's own space
+# (`props/pythia-priestess.toml`), to be drawn at her place and size and before her: the bowl's rim is at y = 10, just
+# under her seat, and the near feet stand at y = 122, which is the floor. So it overruns the box at its foot, which a
+# use's size does not mind.
+#
+# Bronze is the palette's `brass`: lit, `brass-shade` down the right of each part and for the far leg and the brace,
+# and one shine, `brass-shine`, on the bowl's upper left. Paths are in the box's numbers, the member's plus 120.
+about = "a tall bronze tripod: a deep bowl with two ring handles on three splayed legs with lion-paw feet, turned a little so the far leg shows"
+category = "things"
+label = "tripod"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the far leg and its paw, the brace from each near leg back to it
+
+[[shape]]
+id = "leg-far"
+like = "cut"
+color = "brass-shade"
+d = "M 131 150 L 139 150 L 145.6 226 L 139.4 226 Z"
+
+[[shape]]
+id = "paw-far"
+like = "cut"
+color = "brass-shade"
+d = "M 136 226 H 149 C 151.6 226 153 228 153 230.4 H 133.4 C 133.4 228 134.4 226 136 226 Z"
+
+[[shape]]
+id = "brace"
+like = "cut"
+color = "brass-shade"
+d = "M 57 199 L 140.4 190 L 140.4 194.4 L 57 203.6 Z M 140.4 190 L 177 199 L 177 203.6 L 140.4 194.4 Z"
+
+# ---- the ring handles, behind the rim
+
+[[shape]]
+id = "ring-left"
+kind = "path"
+shadow = false
+rule = "evenodd"
+box = [20, 20]
+d = "M 0 10 A 10 10 0 1 0 20 10 A 10 10 0 1 0 0 10 Z M 4.6 10 A 5.4 5.4 0 1 0 15.4 10 A 5.4 5.4 0 1 0 4.6 10 Z"
+color = "brass"
+at = [-55, 0]
+size = [21, 21]
+
+[[shape]]
+id = "ring-right"
+kind = "path"
+shadow = false
+rule = "evenodd"
+box = [20, 20]
+d = "M 0 10 A 10 10 0 1 0 20 10 A 10 10 0 1 0 0 10 Z M 4.6 10 A 5.4 5.4 0 1 0 15.4 10 A 5.4 5.4 0 1 0 4.6 10 Z"
+color = "brass-shade"
+at = [53, 0]
+size = [21, 21]
+
+# ---- the bowl: its body, the shade on its lower right, the shine, the rim
+
+[[shape]]
+id = "bowl"
+like = "cut"
+color = "brass"
+d = "M 56 132 H 178 C 178 160 152 178 117 178 C 82 178 56 160 56 132 Z"
+
+[[shape]]
+id = "bowl-shade"
+like = "cut"
+color = "brass-shade"
+d = "M 150 132 H 178 C 178 160 152 178 117 178 C 140 168 152 152 150 132 Z"
+
+[[shape]]
+id = "bowl-shine"
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "brass-shine"
+stroke_width = 2.6
+from = [-45.6, 28]
+to = [-42, 40]
+
+[[shape]]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "brass-shine"
+stroke_width = 2.6
+from = [-40.4, 44]
+to = [-39.6, 46]
+
+[[shape]]
+id = "rim"
+like = "cut"
+color = "brass"
+d = "M 51 127 H 183 C 185 127 186 128 186 130.4 C 186 133 185 134 183 134 H 51 C 49 134 48 133 48 130.4 C 48 128 49 127 51 127 Z"
+
+[[shape]]
+id = "rim-shade"
+like = "cut"
+color = "brass-shade"
+d = "M 156 127 H 183 C 185 127 186 128 186 130.4 C 186 133 185 134 183 134 H 156 Z"
+
+# ---- the two near legs, over the bowl, each with its shade and its paw
+
+[[shape]]
+id = "leg-left"
+like = "cut"
+color = "brass"
+d = "M 63 134 L 75 134 L 54.6 238 L 46 238 Z"
+
+[[shape]]
+id = "leg-left-shade"
+like = "cut"
+color = "brass-shade"
+d = "M 71.2 134 L 75 134 L 54.6 238 L 51.6 238 Z"
+
+[[shape]]
+id = "paw-left"
+like = "cut"
+color = "brass"
+d = "M 42 238 H 56.4 C 59 238 60.4 240 60.4 242.6 H 37.6 C 37.6 240 39.6 238 42 238 Z"
+
+[[shape]]
+id = "leg-right"
+like = "cut"
+color = "brass"
+d = "M 159 134 L 171 134 L 190 238 L 181.4 238 Z"
+
+[[shape]]
+id = "leg-right-shade"
+like = "cut"
+color = "brass-shade"
+d = "M 167.2 134 L 171 134 L 190 238 L 187 238 Z"
+
+[[shape]]
+id = "paw-right"
+like = "cut"
+color = "brass"
+d = "M 179.6 238 H 194 C 196.4 238 198.4 240 198.4 242.6 H 175.6 C 175.6 240 177.2 238 179.6 238 Z"

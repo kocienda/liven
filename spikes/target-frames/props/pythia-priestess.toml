@@ -1,12 +1,27 @@
-# The Pythia in the Neomod manner, for the spike's box set: the oracle's priestess seated straight on, on a tall brass
-# tripod, in a cream robe in two tones with a red girdle, a red mantle over her head and shoulders, a laurel sprig held
-# up in one hand and a shallow brass bowl in the other on her lap. She wears the manner's face set, so a movie puts her
-# in a trance with `expression`. The light is taken to come from her right hand side (the frame's left), so every
-# shade is on the frame's right, where the manner puts it anyway. She carries no light of her own: the scene's flame
-# is the one light.
+# The Pythia as an individual (`props/individual.toml`): the same measures, joints and part tree from the hips up,
+# redrawn as the oracle's priestess and written seated in her trance. She sits facing us on the tripod's bowl
+# (`props/pythia-tripod.toml`, drawn behind her at the same place and size), swaying to our right: the torso leans,
+# the head lolls farther the same way, the arm at our left is thrown up and out with a laurel sprig gripped in its
+# fist, and the arm at our right holds a shallow bowl out low. The line of action runs from the sprig at the upper
+# left down through the head and the hips to the bowl at the lower right.
 #
-# The joints: the neck at (0, -46), the point between the eyes at (0, -76).
-about = "the Pythia in the Neomod manner: the oracle's priestess seated on a tall brass tripod in a cream robe and a red mantle, a laurel sprig held up in one hand and a brass bowl on her lap"
+# She is known by a few things: a sleeveless cream robe pinned at each shoulder with a brass brooch and girt with
+# brass, a blue mantle over her head and down her back, black hair bound with a gold fillet, bare arms and feet in
+# sandals, the laurel and the bowl.
+#
+# What differs from the individual's build:
+#   head           scaled 1.14 at the neck, as the seated man's is, so the face reads at the size she is drawn
+#   the legs       are not limbs. Seated in a long robe she shows none, so the hips carry three large planes in
+#                  their place: the lap, the thighs coming toward us, drawn short; the fall, the robe hanging from
+#                  the knees to the ankles; and two feet under its hem. The part tree ends at `hips` below the waist.
+#   the hands      each has the one drawing its pose needs, the grip, written straight into `hand-left` and
+#                  `hand-right`; the sprig and the bowl are shapes of the hand that holds them
+#   the eyes       the face set's, painted cream by `[face.paint]`, so that under half lids only white shows: a
+#                  movie's `trance` expression does the rest
+#
+# Paths are in the box's numbers, 0 to 240 (the member's plus 120); joints, lines, rects and discs in the member's.
+# The light is taken to come from our left, so every shade is down a part's right.
+about = "the Pythia as an individual: the oracle's priestess seated in a trance, swaying, a laurel sprig gripped in a raised fist and a shallow brass bowl held out low; a cream robe, a blue mantle over her head, black hair under a gold fillet"
 category = "people"
 label = "pythia"
 height = 240
@@ -14,16 +29,34 @@ lines = "scale"
 
 [params]
 skin = "skin"
-
-[template.flat]
-kind = "rect"
-shadow = false
+hair = "black"
+robe = "cream"
+mantle = "blue"
 
 [template.cut]
 kind = "path"
+shadow = false
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
+
+[template.shade]           # a veil of black down a part's right side
+like = "cut"
+color = "#1d1b1833"
+
+[template.finger]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "$skin"
+stroke_width = 2.7
+
+[template.crease]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "#1d1b1840"
+stroke_width = 0.6
 
 [template.leaf]
 kind = "path"
@@ -31,254 +64,526 @@ shadow = false
 box = [10, 20]
 d = "M 5 0 C 10 6 10 14 5 20 C 0 14 0 6 5 0 Z"
 color = "green"
+size = [5.4, 12]
 
-[group.head]
-joint = [0, -46]
+# ---- the parts, each at its joint, with the tilts of the trance
+
+[group.hips]
+joint = [0, -4]
+
+[group.torso]              # swaying to our right
+joint = [0, -26]
+in = "hips"
+tilt = 9
+
+[group.head]               # lolling farther the same way
+joint = [0, -80]
+in = "torso"
+tilt = 13
+scale = 1.14
+
+[group.arm-left]           # thrown out and up
+joint = [-26, -70]
+in = "torso"
+tilt = 96
+
+[group.forearm-left]
+joint = [-26, -28]
+in = "arm-left"
+tilt = 45
+
+[group.hand-left]          # the fist round the sprig
+joint = [-26, 8]
+in = "forearm-left"
+tilt = 6
+
+[group.arm-right]          # the elbow out
+joint = [26, -70]
+in = "torso"
+tilt = -30
+
+[group.forearm-right]      # the forearm out level
+joint = [26, -28]
+in = "arm-right"
+tilt = -52
+
+[group.hand-right]
+joint = [26, 8]
+in = "forearm-right"
+tilt = -8
+
+[group.phiale]             # the bowl in the hand at our right, held level whatever the arm does
+joint = [26, 18]
+in = "hand-right"
+tilt = 72
 
 [face]
 set = "neomod"
-at = [0, -76]
+at = [0, -100.5]
+scale = 0.6
 in = "head"
+after = "hood"
 
-[gesture.nod]
-head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+[face.paint]
+eyes = "cream"
 
-# ---- the tripod: the far leg and the brace in the shade tone, the two near legs splayed, the seat
-
-[[shape]]
-id = "leg-back"
-kind = "rect"
-radius = 4
-color = "brass-shade"
-at = [0, 100]
-size = [8, 136]
+# ---- the mantle down her back, behind everything, swung out to our right as she sways
 
 [[shape]]
-id = "brace"
-kind = "rect"
-radius = 3
-color = "brass-shade"
-at = [0, 110]
-size = [116, 7]
+id = "mantle-back"
+in = "torso"
+like = "cut"
+color = "$mantle"
+d = "M 104 30 C 96 42 82 50 79 66 C 76 86 82 104 84 126 L 160 130 C 168 104 170 78 160 60 C 154 48 144 42 136 30 Z"
 
 [[shape]]
-id = "leg-left"
-kind = "rect"
-radius = 4
-color = "brass"
-at = [-58, 102]
-size = [10, 138]
-tilt = 7
+id = "mantle-back-shade"
+in = "torso"
+like = "cut"
+color = "blue-shade"
+d = "M 146 44 C 154 48 158 54 160 60 C 170 78 168 104 160 130 L 142 129 C 150 100 152 70 146 44 Z"
+
+# ---- the robe below the waist: the feet, the fall from the knees, the lap
 
 [[shape]]
-id = "leg-right"
-kind = "rect"
-radius = 4
-color = "brass"
-at = [58, 102]
-size = [10, 138]
-tilt = -7
-
-[[shape]]                  # the cauldron under the seat
-id = "cauldron"
-kind = "path"
-box = [100, 34]
-d = "M 0 0 H 100 C 100 22 76 34 50 34 C 24 34 0 22 0 0 Z"
-color = "brass-shade"
-at = [0, 57]
-size = [100, 34]
-
-[[shape]]                  # the ring handles standing on the seat
-id = "ring"
-each = 2
-kind = "path"
-rule = "evenodd"
-box = [20, 20]
-d = "M 0 10 A 10 10 0 1 0 20 10 A 10 10 0 1 0 0 10 Z M 5 10 A 5 5 0 1 0 15 10 A 5 5 0 1 0 5 10 Z"
-color = "brass"
-at = "= [-56 + i * 112, 20]"
-size = [24, 24]
-
-[[shape]]
-id = "seat"
-kind = "rect"
-radius = 7
-color = "brass"
-at = [0, 36]
-size = [128, 12]
-
-[[shape]]                  # the seat's shaded end
-like = "flat"
-radius = 7
-color = "brass-shade"
-at = [50, 36]
-size = [28, 12]
-
-# ---- the feet under the hem
-
-[[shape]]
-id = "foot"
-each = 2
-like = "flat"
-radius = 5
+id = "foot-left"
+in = "hips"
+like = "cut"
 color = "$skin"
-at = "= [-13 + i * 26, 99]"
-size = [18, 12]
-
-# ---- the robe in two tones, the girdle
+d = "M 110 203 C 110 199 106 198 102 199 L 94 204 C 89 205 86 207 86 211 L 110 211 Z"
 
 [[shape]]
-id = "robe"
+id = "sandal-left"
+in = "hips"
 like = "cut"
-d = "M 86 75.5 L 154 72.5 L 148 116 L 166 128 L 164 150 L 150 162 L 152 216 L 88 216 L 90 162 L 76 150 L 74 128 L 92 116 Z"
-radius = 8
-color = "cream"
+color = "bakelite"
+d = "M 110 209.6 H 86 V 212 H 110 Z M 95.4 203.2 L 98.6 201.2 L 101 205.4 L 97.8 207.4 Z"
 
 [[shape]]
-id = "robe-shade"
+id = "foot-right"
+in = "hips"
 like = "cut"
-shadow = false
-d = "M 138 73 L 154 72.5 L 148 116 L 166 128 L 164 150 L 150 162 L 152 216 L 132 216 L 132 128 L 136 116 Z"
-radius = 6
+color = "$skin"
+d = "M 127 198 C 127 194 131 193 135 194 L 143 199 C 148 200 151 202 151 206 L 127 206 Z"
+
+[[shape]]
+id = "sandal-right"
+in = "hips"
+like = "cut"
+color = "bakelite"
+d = "M 127 204.6 H 151 V 207 H 127 Z M 141.6 198.2 L 138.4 196.2 L 136 200.4 L 139.2 202.4 Z"
+
+[[shape]]
+id = "fall"
+in = "hips"
+like = "cut"
+color = "$robe"
+d = "M 84 134 L 146 130 L 143 170 L 140 201 L 121 199 L 93 204 L 90 170 Z"
+
+[[shape]]                  # the fall's shade: its right side, the valley between the knees, one fold
+id = "fall-shade"
+in = "hips"
+like = "cut"
 color = "cream-shade"
+d = "M 84 134 L 146 130 L 145 147 L 85.4 152 Z M 132 140 L 146 132 L 143 170 L 140 201 L 128 199.7 Z M 108 146 L 122 145 L 117 188 Z M 96 152 L 100 152 L 100 203 L 95.4 203.6 Z"
 
 [[shape]]
-id = "girdle"
-like = "flat"
-radius = 3
-color = "red"
-at = [0, -5]
-size = [58, 8]
-tilt = -2
-
-# ---- the mantle over the head and the shoulders, open in a V at the throat
-
-[[shape]]
-id = "mantle"
+id = "lap"
+in = "hips"
 like = "cut"
-d = "M 120 0 C 156 0 166 26 166 52 L 178 98 L 142 98 L 120 76 L 98 98 L 62 98 L 74 52 C 74 26 84 0 120 0 Z"
-radius = 6
-color = "red"
+color = "$robe"
+d = "M 97 106 L 143 106 L 151 124 C 152 134 146 140 137 140 C 129 140 124 136 122 129 C 119 138 111 144 101 144 L 91 144 C 81 144 75 137 77 127 Z"
 
 [[shape]]
-id = "mantle-shade"
+id = "lap-shade"
+in = "hips"
 like = "cut"
-shadow = false
-d = "M 150 10 C 163 22 166 38 166 52 L 178 98 L 154 98 L 152 52 Z"
-radius = 4
-color = "red-shade"
-
-# ---- the arm that rests: its sleeve, the forearm across the lap, the hand and the bowl it holds
-
-[[shape]]
-id = "sleeve-right"
-kind = "rect"
-radius = 10
 color = "cream-shade"
-at = [42, -18]
-size = [20, 44]
-tilt = -8
+d = "M 137 106 L 143 106 L 151 124 C 152 134 146 140 137 140 C 143 133 142 120 137 106 Z M 118 112 L 122 129 C 121 132 120 134 118.6 136 Z"
 
-[[shape]]
-id = "bowl"
-kind = "rect"
-radius = 5
-color = "brass"
-at = [-6, 4]
-size = [44, 10]
-
-[[shape]]
-id = "forearm-right"
-kind = "rect"
-radius = 7
-color = "$skin"
-at = [28, 4]
-size = [42, 14]
-tilt = -10
-
-[[shape]]
-id = "hand-right"
-kind = "disc"
-color = "$skin"
-at = [8, 8]
-size = [20, 20]
-
-# ---- the arm that holds the laurel up: its sleeve, the forearm, the sprig, the hand over its stem
-
-[[shape]]
-id = "sleeve-left"
-kind = "rect"
-radius = 10
-color = "cream"
-at = [-43, -20]
-size = [20, 44]
-tilt = 14
-
-[[shape]]
-id = "forearm-left"
-kind = "rect"
-radius = 7
-color = "$skin"
-at = [-56, -24]
-size = [14, 46]
-tilt = -19
-
-[[shape]]
-id = "stem"
-like = "flat"
-radius = 2
-color = "green-shade"
-at = [-68, -72]
-size = [4, 62]
-tilt = -8
-
-[[shape]]
-id = "sprig-leaf"
-like = "leaf"
-each = 6
-at = "= [-64.5 - 1.4 * i + (if mod(i, 2) == 0 then -8 else 8), -58 - 9 * i]"
-size = [11, 24]
-tilt = "= -8 + (if mod(i, 2) == 0 then -48 else 48)"
-
-[[shape]]
-id = "sprig-tip"
-like = "leaf"
-at = [-72.5, -112]
-size = [11, 22]
-tilt = -8
-
-[[shape]]
-id = "hand-left"
-kind = "disc"
-color = "$skin"
-at = [-63, -46]
-size = [20, 20]
-
-# ---- the head: the neck, the face, the mantle's edge over the brow; the face set draws the features
+# ---- the torso: the neck, the robe's bodice, its neckline, the girdle, the brooches
 
 [[shape]]
 id = "neck"
-in = "head"
-like = "flat"
+in = "torso"
+kind = "rect"
+shadow = false
+radius = 2
 color = "$skin"
-at = [0, -48]
-size = [20, 12]
+at = [0, -80]
+size = [8.4, 14]
 
 [[shape]]
-id = "face"
-in = "head"
+id = "neck-shade"
+in = "torso"
 kind = "rect"
-radius = 28
+shadow = false
+radius = 0
+color = "#1d1b1833"
+at = [0, -81]
+size = [8.4, 5]
+
+[[shape]]
+id = "bodice"
+in = "torso"
+like = "cut"
+color = "$robe"
+d = "M 113 43 L 127 43 C 134 43 142 42.4 146 45.5 C 148 47 148.4 49 148 52 L 144 70 C 142.6 80 139 88 139 96 L 143 112 L 97 112 L 101 96 C 101 88 97.4 80 96 70 L 92 52 C 91.6 49 92 47 94 45.5 C 98 42.4 106 43 113 43 Z"
+
+[[shape]]
+id = "bodice-shade"
+in = "torso"
+like = "cut"
+color = "cream-shade"
+d = "M 138 42.8 C 142 42.8 144.6 44 146 45.5 C 148 47 148.4 49 148 52 L 144 70 C 142.6 80 139 88 139 96 L 143 112 L 130 112 C 131 94 136 70 138 42.8 Z"
+
+[[shape]]
+id = "neckline"
+in = "torso"
+like = "cut"
 color = "$skin"
-at = [0, -82]
-size = [56, 64]
+d = "M 111.5 42.8 Q 120 55 128.5 42.8 Z"
+
+[[shape]]                  # the overfold's hem, a shade plane across the ribs
+id = "overfold"
+in = "torso"
+like = "cut"
+color = "cream-shade"
+d = "M 96.6 74 Q 120 82 143.4 74 L 142.8 77 Q 120 85.4 97.2 77 Z"
+
+[[shape]]
+id = "girdle"
+in = "torso"
+like = "cut"
+color = "brass"
+d = "M 100.6 92 L 139.4 92 L 139.6 97 L 100.4 97 Z"
+
+[[shape]]
+id = "girdle-shade"
+in = "torso"
+like = "cut"
+color = "brass-shade"
+d = "M 131 92 L 139.4 92 L 139.6 97 L 130.6 97 Z"
+
+# ---- the head: the mantle's hood behind, the ears, the egg, the nose, the hair, the fillet, the hood over the crown
+
+[[shape]]
+id = "hood-back"
+in = "head"
+like = "cut"
+color = "$mantle"
+d = "M 120 -0.6 C 108 -0.6 102 7 102 19 C 102 30 100 38 95 47 L 145 47 C 140 38 138 30 138 19 C 138 7 132 -0.6 120 -0.6 Z"
+
+[[shape]]
+id = "hood-back-shade"
+in = "head"
+like = "cut"
+color = "blue-shade"
+d = "M 132.6 6 C 136.4 9 138 13 138 19 C 138 30 140 38 145 47 L 133 47 C 134 36 134.4 22 132.6 6 Z"
+
+[[shape]]
+id = "ear-left"
+in = "head"
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [-12.4, -98.5]
+size = [4.2, 7.6]
+
+[[shape]]
+id = "ear-right"
+in = "head"
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [12.4, -98.5]
+size = [4.2, 7.6]
+
+[[shape]]                  # a narrower jaw than the build's
+id = "skull"
+in = "head"
+like = "cut"
+color = "$skin"
+d = "M 107.8 18 C 107.8 8.5 113 4 120 4 C 127 4 132.2 8.5 132.2 18 L 131.6 26 C 130.6 30.5 127.4 34.6 124 36.8 Q 120 37.8 116 36.8 C 112.6 34.6 109.4 30.5 108.4 26 Z"
+
+[[shape]]
+id = "nose"
+in = "head"
+like = "cut"
+color = "#1d1b1838"
+d = "M 120.6 18.6 L 122.8 25.4 Q 121.2 26.8 119.2 26 Z"
+
+[[shape]]                  # the hair: parted in the middle, drawn down over each temple to the ear
+id = "hair"
+in = "head"
+like = "cut"
+color = "$hair"
+d = "M 106.8 24 C 105.8 9 112 2.8 120 2.8 C 128 2.8 134.2 9 133.2 24 L 131.4 22 C 131.4 15.6 127 11.4 120 9.4 C 113 11.4 108.6 15.6 108.6 22 Z"
+
+[[shape]]
+id = "fillet"
+in = "head"
+like = "cut"
+color = "gold"
+d = "M 107.4 13.4 Q 120 3.6 132.6 13.4 L 133 16 Q 120 6.4 107 16 Z"
 
 [[shape]]
 id = "hood"
 in = "head"
-kind = "path"
-box = [66, 32]
-d = "M 0 32 Q 0 0 33 0 Q 66 0 66 32 L 66 36 Q 50 14 33 14 Q 16 14 0 36 Z"
-color = "red"
-at = [0, -103]
-size = [64, 32]
+like = "cut"
+color = "$mantle"
+d = "M 106.4 14.4 C 106.4 3 112 -0.6 120 -0.6 C 128 -0.6 133.6 3 133.6 14.4 Q 120 3.2 106.4 14.4 Z"
+
+# ---- the arm at our right, bare: the upper arm, the forearm, the bowl and the hand that holds it
+
+[[shape]]
+id = "upper-arm-right"
+in = "arm-right"
+like = "cut"
+color = "$skin"
+d = "M 139.6 50 A 6.4 6.4 0 0 1 152.4 50 L 151.2 92 A 5.2 5.2 0 0 1 140.8 92 Z"
+
+[[shape]]
+id = "upper-arm-right-shade"
+in = "arm-right"
+like = "shade"
+d = "M 148 50 L 152.4 50 L 151.2 92 L 147.6 92 Z"
+
+[[shape]]
+id = "brooch-right"
+in = "torso"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [22.6, -74.6]
+size = 4.4
+
+[[shape]]
+id = "lower-arm-right"
+in = "forearm-right"
+like = "cut"
+color = "$skin"
+d = "M 140.8 92 A 5.2 5.2 0 0 1 151.2 92 L 150 126 A 4 4 0 0 1 142 126 Z"
+
+[[shape]]
+id = "lower-arm-right-shade"
+in = "forearm-right"
+like = "shade"
+d = "M 147.6 92 L 151.2 92 L 150 126 L 147.2 126 Z"
+
+[[shape]]
+id = "bracelet-right"
+in = "forearm-right"
+like = "cut"
+color = "brass"
+d = "M 141.6 118 H 150.4 L 150.2 121.6 H 141.8 Z"
+
+[[shape]]
+id = "phiale-bowl"
+in = "phiale"
+like = "cut"
+color = "brass"
+d = "M 131 138 H 161 C 161 144.4 153 147.4 146 147.4 C 139 147.4 131 144.4 131 138 Z"
+
+[[shape]]
+id = "phiale-shade"
+in = "phiale"
+like = "cut"
+color = "brass-shade"
+d = "M 152 138 H 161 C 161 144.4 153 147.4 146 147.4 C 151 145.4 153 142 152 138 Z"
+
+[[shape]]
+id = "phiale-rim"
+in = "phiale"
+like = "cut"
+color = "brass-shine"
+d = "M 129.6 136.4 H 162.4 V 138.4 H 129.6 Z"
+
+[[shape]]                  # the palm under the bowl
+in = "hand-right"
+like = "cut"
+color = "$skin"
+d = "M 149.8 127 L 142.2 127 C 141 130 140.8 136 141.8 141.2 L 150.6 141.2 C 151.2 136 151 130 149.8 127 Z"
+
+[[shape]]                  # the thumb over the bowl's rim
+in = "hand-right"
+like = "finger"
+stroke_width = 3
+from = [22.6, 10.6]
+to = [20.4, 17]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [30, 13.6]
+to = [23.4, 13.6]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [30.2, 16.2]
+to = [23.2, 16.2]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [30.2, 18.8]
+to = [23.4, 18.8]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [29.6, 21.2]
+to = [24, 21.2]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [30.6, 14.9]
+to = [23.4, 14.9]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [30.6, 17.5]
+to = [23.4, 17.5]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [30.4, 20]
+to = [23.8, 20]
+
+# ---- the arm at our left, bare and raised: the upper arm, the forearm, the sprig and the fist round it
+
+[[shape]]
+id = "upper-arm-left"
+in = "arm-left"
+like = "cut"
+color = "$skin"
+d = "M 87.6 50 A 6.4 6.4 0 0 1 100.4 50 L 99.2 92 A 5.2 5.2 0 0 1 88.8 92 Z"
+
+[[shape]]                  # the raised arm's shade is its under side, which the turn brings to our right
+id = "upper-arm-left-shade"
+in = "arm-left"
+like = "shade"
+d = "M 87.6 50 L 91.6 50 L 92 92 L 88.8 92 Z"
+
+[[shape]]
+id = "brooch-left"
+in = "torso"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [-22.6, -74.6]
+size = 4.4
+
+[[shape]]
+id = "lower-arm-left"
+in = "forearm-left"
+like = "cut"
+color = "$skin"
+d = "M 88.8 92 A 5.2 5.2 0 0 1 99.2 92 L 98 126 A 4 4 0 0 1 90 126 Z"
+
+[[shape]]
+id = "lower-arm-left-shade"
+in = "forearm-left"
+like = "shade"
+d = "M 88.8 92 L 92 92 L 92.4 126 L 90 126 Z"
+
+[[shape]]
+id = "bracelet-left"
+in = "forearm-left"
+like = "cut"
+color = "brass"
+d = "M 89.6 118 H 98.4 L 98.2 121.6 H 89.8 Z"
+
+[[shape]]
+id = "stem"
+in = "hand-left"
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "green-shade"
+stroke_width = 1.5
+from = [-26, 9]
+to = [-26, 60]
+
+[[shape]]
+id = "leaf-a"
+in = "hand-left"
+like = "leaf"
+each = 4
+at = "= [-30.4, 31 + 8 * i]"
+tilt = 38
+
+[[shape]]
+id = "leaf-b"
+in = "hand-left"
+like = "leaf"
+each = 4
+color = "green-shade"
+at = "= [-21.6, 34 + 8 * i]"
+tilt = -38
+
+[[shape]]
+id = "leaf-tip"
+in = "hand-left"
+like = "leaf"
+at = [-26, 65]
+tilt = 0
+
+[[shape]]                  # the palm
+in = "hand-left"
+like = "cut"
+color = "$skin"
+d = "M 90.2 127 L 97.8 127 C 99 130 99.2 136 98.2 141.2 L 89.4 141.2 C 88.8 136 89 130 90.2 127 Z"
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-30, 13.6]
+to = [-23, 13.6]
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-30.4, 16.2]
+to = [-22.6, 16.2]
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-30.4, 18.8]
+to = [-22.8, 18.8]
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-29.8, 21.2]
+to = [-23.4, 21.2]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-30.8, 14.9]
+to = [-23, 14.9]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-30.8, 17.5]
+to = [-22.8, 17.5]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-30.6, 20]
+to = [-23.2, 20]
+
+[[shape]]                  # the thumb over the first finger
+in = "hand-left"
+like = "finger"
+stroke_width = 3.2
+from = [-22.2, 10.8]
+to = [-25.4, 15.2]

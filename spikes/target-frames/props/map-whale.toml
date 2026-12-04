@@ -1,0 +1,107 @@
+# A spouting whale for an old map, in the Neomod manner: a blue enamel block of a body swimming left, a shade tone
+# along its lower right, a cream belly, flukes raised, a spout in two curls, a shine on its back, and the people's
+# deadpan: a lid half down and a mouth turned up at one end. It lies in a lens of foam.
+about = "a spouting whale for a map: a blue body with a cream belly, raised flukes, a two-curl spout and a deadpan half-lidded eye"
+category = "animals"
+label = "whale"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the spout, behind the body (the box's center is 120, 120)
+
+[[shape]]
+like = "piece"
+color = "#eaf8f4"
+d = """
+M 66 82 L 68 50 L 74 50 L 76 82 Z
+M 68 52 C 62 30 40 30 38 50 C 46 42 58 46 62 58 Z
+M 74 52 C 80 30 102 30 104 50 C 96 42 84 46 80 58 Z
+"""
+
+# ---- the flukes and the body
+
+[[shape]]
+like = "piece"
+color = "blue"
+d = """
+M 182 104 L 204 90 C 200 76 206 64 218 60 C 216 72 220 80 228 84 C 220 90 214 100 216 112 L 190 118 Z
+"""
+
+[[shape]]
+like = "piece"
+color = "blue-shade"
+d = "M 204 90 C 210 92 216 100 216 112 L 190 118 L 186 108 Z"
+
+[[shape]]
+like = "piece"
+color = "blue"
+d = """
+M 28 126 C 28 86 76 72 126 80 C 154 84 174 98 190 96 L 192 116 C 170 124 150 142 100 146 C 60 148 28 142 28 126 Z
+"""
+
+[[shape]]
+like = "piece"
+color = "blue-shade"
+d = "M 190 96 L 192 116 C 170 124 150 142 100 146 C 140 134 166 116 190 96 Z"
+
+[[shape]]
+like = "piece"
+color = "cream"
+d = "M 29 132 C 60 140 100 140 140 128 C 128 140 110 145 100 146 C 60 148 31 143 29 132 Z"
+
+[[shape]]
+like = "piece"
+color = "blue-shade"
+d = "M 92 134 L 108 156 L 118 132 Z"
+
+# ---- the shine, on the back
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "blue-shine"
+stroke_width = 5
+cap = "round"
+d = "M 84 92 L 100 86 M 108 85 L 114 84"
+
+# ---- the face
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [-64, -6]
+size = 14
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [-65, -4]
+size = 7
+
+[[shape]]
+like = "piece"
+color = "blue-shade"
+d = "M 48 113 A 8 8 0 0 1 64 113 Z"
+
+[[shape]]
+like = "piece"
+color = "black"
+d = "M 29 124 L 52 129 L 59 124 L 55 132 L 30 128 Z"
+
+# ---- the foam
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#eaf8f4"
+at = [-12, 27]
+size = [170, 11]

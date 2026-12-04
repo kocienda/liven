@@ -1,19 +1,27 @@
-# Inside the oracle at Delphi: the adyton as a box set, seen straight on. A flat back wall with a dark niche, two side
-# walls, a ceiling and a floor each one canted plane narrowing to the vanishing point at (960, 470), pilasters down
-# each side wall and beams across the ceiling drawn smaller at each step, and the Pythia on her tripod at the middle
-# depth. A flame in a brazier at the left is the scene's one light; a visitor's head and shoulders stand at the front.
+# Inside the oracle at Delphi: the adyton as a small box set, seen straight on and lit warm by its fire. A back wall
+# of sunlit ochre stone, more than half the frame wide, with a dark doorway at its left and a small opening of daylight
+# high at its right; two side walls, a low ceiling and a floor, each one canted plane narrowing to the vanishing point
+# at (960, 500); two pilasters down each side wall and two beams across the ceiling. The fire burns in an iron brazier
+# before the dark doorway and is the scene's one light: the wall at its side is lit, the far wall is in warm shade, and
+# its light lies on the floor. The Pythia sways on her tripod at the middle, an individual, the laurel thrown up toward
+# the fire; the pneuma rises from a crack in the floor across the tripod's legs; a shaft of daylight falls on the floor
+# at the right, where a visitor seen from behind raises a hand.
 #
-# The box: the back wall is the frame scaled by 0.3125 about the vanishing point, x 660 to 1260 and y 323 to 661.
-# At a depth whose scale is s, a wall's floor line is at y = 470 + 610 s, its ceiling line at y = 470 - 470 s and its
-# sides at x = 960 ± 960 s. Everything on a canted plane is written already narrowed, by those three lines: the
-# engine has no perspective. The pilasters and beams stand at 1/s = 1.15, 1.65, 2.15 and 2.65, each 0.2 deep, its capital and base 0.3.
+# The box: the back wall is x 420 to 1500, y 150 to 760. At a depth k (1 at the back wall, larger nearer) a side
+# wall's edge is at x = 960 ∓ 540 k, its ceiling line at y = 500 - 350 k, its floor line at y = 500 + 260 k, the foot
+# of its frieze at y = 500 - 276.8 k and the top of its dado at y = 500 + 174.6 k. The side walls leave the frame at
+# k = 1.778. Everything on a canted plane is written already narrowed by those lines: the engine has no perspective.
 #
-# Colors the palette lacks, all stone in the ground's teal family, the far planes nearest the ground's #2f4f5a:
-#   ceiling #14242a    beams #1a2d34 #1e333b #223a43 #27414a (near to far)
-#   side walls #1f353d    their frieze #172930    pilasters #2b4149 #2e464f #314b54 #344f59 (near to far)
-#   back wall #36535d    its frieze #2a444d    the niche #172930
-#   floor #34484c    the way down its middle #3e5458    the threshold #101b20
-#   the flame's light on the floor #465a58    cast shadows on the floor #1f2f33    the vapor #f7ecd738 (cream, clear)
+# The scene's palette, written as hex since the style has none of it. The stone is ochre where the fire or the day
+# reaches it and terracotta where it does not, and the dark is a warm dark:
+#   back wall #ecc27a, its frieze #d9a25a, its dado #d3a362, a few blocks of its courses #e4b56c
+#   the lit left wall #d99a52, its frieze #c07f40, its dado #c58743, its pilasters #eeb869
+#   the shaded right wall #b4673c, its frieze #964f2f, its dado #a15833, its pilasters #c87c47
+#   ceiling #8a442e, its beams #7b3a28 (far) and #6f3122 (near)
+#   floor #b56d44, its paving courses #a9623c, cast shadows #8b4a30
+#   the doorway's dark #5c261c, the niche #8f3f2a, the crack #4a1e16 and its lit lip #d9925a
+#   the fire's light on the floor #eda24a; the day in the opening #cfe9ee, its reveal #b98a52, its light on the
+#   floor #e9c49a, its shaft #fff6dc at part opacity; the pneuma #eef7f0 at part opacity
 
 size = [1920, 1080]
 fps = 30
@@ -25,12 +33,12 @@ name = "neomod"
 [stills]
 frame = 0
 
-# The trance: the eyes rolled up under half lids, the brows level, the mouth a little open.
+# The trance: the eyes, painted white by the priestess's own file, half under their lids; the brows lifted at the
+# nose; the mouth parted.
 [expression.trance]
-eyes = "wide"
-brows = { to = "raised", amount = 0.5 }
-mouth = { to = "open", amount = 0.45 }
-gaze = [0, -1]
+lids = "half"
+brows = { to = "sad", amount = 0.8 }
+mouth = { to = "open", amount = 0.55 }
 
 [template.plane]           # a plane of the room, written in the frame's own pixels
 kind = "path"
@@ -44,268 +52,487 @@ size = [1920, 1080]
 [[shape]]
 id = "ceiling"
 like = "plane"
-d = "M 0 0 L 1920 0 L 1260 323 L 660 323 Z"
-color = "#14242a"
+d = "M 188.6 0 L 1731.4 0 L 1500 150 L 420 150 Z"
+color = "#8a442e"
 
 [[shape]]
 id = "wall-left"
 like = "plane"
-d = "M 0 0 L 660 323 L 660 661 L 0 1080 Z"
-color = "#1f353d"
+d = "M 0 0 L 188.6 0 L 420 150 L 420 760 L 0 962.3 Z"
+color = "#d99a52"
 
 [[shape]]
 id = "wall-right"
 like = "plane"
-d = "M 1920 0 L 1260 323 L 1260 661 L 1920 1080 Z"
-color = "#1f353d"
+d = "M 1920 0 L 1731.4 0 L 1500 150 L 1500 760 L 1920 962.3 Z"
+color = "#b4673c"
 
 [[shape]]
 id = "floor"
 like = "plane"
-d = "M 0 1080 L 660 661 L 1260 661 L 1920 1080 Z"
-color = "#34484c"
+d = "M 0 962.3 L 420 760 L 1500 760 L 1920 962.3 L 1920 1080 L 0 1080 Z"
+color = "#b56d44"
 
 [[shape]]
 id = "wall-back"
 like = "plane"
-d = "M 660 323 H 1260 V 661 H 660 Z"
-color = "#36535d"
+d = "M 420 150 H 1500 V 760 H 420 Z"
+color = "#ecc27a"
 
-# ---- the back wall: a frieze under the ceiling, a dark niche behind the tripod
+# ---- the back wall: its frieze and dado, a few blocks of its courses, the doorway, the opening of daylight
 
 [[shape]]
 id = "frieze-back"
 like = "plane"
-d = "M 660 323 H 1260 V 357 H 660 Z"
-color = "#2a444d"
+d = "M 420 150 H 1500 V 223.2 H 420 Z"
+color = "#d9a25a"
 
 [[shape]]
+id = "dado-back"
+like = "plane"
+d = "M 420 674.6 H 1500 V 760 H 420 Z"
+color = "#d3a362"
+
+[[shape]]
+id = "blocks"
+like = "plane"
+d = "M 720 250 H 800 V 310 H 720 Z M 1200 430 H 1330 V 490 H 1200 Z M 730 540 H 810 V 600 H 730 Z M 1230 590 H 1400 V 650 H 1230 Z M 1380 400 H 1500 V 460 H 1380 Z M 420 250 H 520 V 310 H 420 Z"
+color = "#e4b56c"
+
+[[shape]]                  # the niche the tripod stands before
 id = "niche"
 like = "plane"
-d = "M 826 661 V 410 C 826 368 880 362 960 362 C 1040 362 1094 368 1094 410 V 661 Z"
-color = "#172930"
+d = "M 830 760 V 320 C 830 262 900 246 1000 246 C 1100 246 1170 262 1170 320 V 760 Z"
+color = "#8f3f2a"
 
-# ---- the ceiling's beams, near to far
+[[shape]]
+id = "doorway"
+like = "plane"
+d = "M 446 760 V 372 C 446 320 500 306 575 306 C 650 306 704 320 704 372 V 760 Z"
+color = "#5c261c"
+
+[[shape]]
+id = "opening"
+like = "plane"
+d = "M 1330 262 H 1440 V 352 H 1330 Z"
+color = "#cfe9ee"
+
+[[shape]]                  # the opening's reveal: the thickness of the wall, in shade
+id = "opening-reveal"
+like = "plane"
+d = "M 1330 262 H 1440 V 276 H 1346 V 352 H 1330 Z"
+color = "#b98a52"
+
+# ---- the ceiling's beams, far and near
 
 [[shape]]
 like = "plane"
-d = "M 125.2 61.3 L 1794.8 61.3 L 1671.1 121.9 L 248.9 121.9 Z"
-color = "#1a2d34"
+d = "M 379.5 123.8 L 1540.5 123.8 L 1595 88.4 L 325 88.4 Z"
+color = "#7b3a28"
 
 [[shape]]
 like = "plane"
-d = "M 378.2 185.1 L 1541.8 185.1 L 1478.9 216 L 441.1 216 Z"
-color = "#1e333b"
+d = "M 210 13.9 L 1710 13.9 L 1731.4 0 L 188.6 0 Z"
+color = "#6f3122"
 
-[[shape]]
-like = "plane"
-d = "M 513.5 251.4 L 1406.5 251.4 L 1368.5 270 L 551.5 270 Z"
-color = "#223a43"
-
-[[shape]]
-like = "plane"
-d = "M 597.7 292.6 L 1322.3 292.6 L 1296.8 305.1 L 623.2 305.1 Z"
-color = "#27414a"
-
-# ---- the side walls' friezes and pilasters, near to far, each side the other's mirror
+# ---- the side walls: frieze, dado, then two pilasters each with its capital and base. The left wall is lit by the
+# fire and the right is in shade, so the right is the left's mirror in darker stone.
 
 [[shape]]
 id = "frieze-left"
 like = "plane"
-d = "M 0 0 L 660 323 L 660 357 L 0 108 Z"
-color = "#172930"
+d = "M 0 0 L 188.6 0 L 420 150 L 420 223.2 L 0 7.9 Z"
+color = "#c07f40"
+
+[[shape]]
+id = "dado-left"
+like = "plane"
+d = "M 420 674.6 L 420 760 L 0 962.3 L 0 810.4 Z"
+color = "#c58743"
+
+[[shape]]
+id = "pilasters-left"
+like = "plane"
+d = "M 379.5 202.4 L 325 174.5 L 325 805.8 L 379.5 779.5 Z M 393 209.4 L 309.3 166.5 L 309.3 198.8 L 393 237.5 Z M 393 746.8 L 309.3 783.2 L 309.3 813.3 L 393 773 Z M 210 115.5 L 89 53.5 L 89 919.4 L 210 861.1 Z M 231 126.3 L 63.6 40.5 L 63.6 85 L 231 162.5 Z M 231 817.3 L 63.6 890.1 L 63.6 931.6 L 231 851 Z"
+color = "#eeb869"
 
 [[shape]]
 id = "frieze-right"
 like = "plane"
-d = "M 1920 0 L 1260 323 L 1260 357 L 1920 108 Z"
-color = "#172930"
+d = "M 1920 0 L 1731.4 0 L 1500 150 L 1500 223.2 L 1920 7.9 Z"
+color = "#964f2f"
 
 [[shape]]
+id = "dado-right"
 like = "plane"
-d = "M 125.2 155.2 L 248.9 201.9 L 248.9 921.8 L 125.2 1000.4 Z M 1794.8 155.2 L 1671.1 201.9 L 1671.1 921.8 L 1794.8 1000.4 Z M 87.3 140.9 L 274.3 211.4 L 274.3 242.9 L 87.3 180.9 Z M 1832.7 140.9 L 1645.7 211.4 L 1645.7 242.9 L 1832.7 180.9 Z M 87.3 990 L 274.3 878.6 L 274.3 905.7 L 87.3 1024.5 Z M 1832.7 990 L 1645.7 878.6 L 1645.7 905.7 L 1832.7 1024.5 Z"
-color = "#2b4149"
+d = "M 1500 674.6 L 1500 760 L 1920 962.3 L 1920 810.4 Z"
+color = "#a15833"
 
 [[shape]]
+id = "pilasters-right"
 like = "plane"
-d = "M 378.2 250.6 L 441.1 274.3 L 441.1 799.7 L 378.2 839.7 Z M 1541.8 250.6 L 1478.9 274.3 L 1478.9 799.7 L 1541.8 839.7 Z M 360 243.8 L 454.7 279.5 L 454.7 302.6 L 360 271.2 Z M 1560 243.8 L 1465.3 279.5 L 1465.3 302.6 L 1560 271.2 Z M 360 827.5 L 454.7 771.1 L 454.7 791.1 L 360 851.2 Z M 1560 827.5 L 1465.3 771.1 L 1465.3 791.1 L 1560 851.2 Z"
-color = "#2e464f"
+d = "M 1540.5 202.4 L 1595 174.5 L 1595 805.8 L 1540.5 779.5 Z M 1527 209.4 L 1610.7 166.5 L 1610.7 198.8 L 1527 237.5 Z M 1527 746.8 L 1610.7 783.2 L 1610.7 813.3 L 1527 773 Z M 1710 115.5 L 1831 53.5 L 1831 919.4 L 1710 861.1 Z M 1689 126.3 L 1856.4 40.5 L 1856.4 85 L 1689 162.5 Z M 1689 817.3 L 1856.4 890.1 L 1856.4 931.6 L 1689 851 Z"
+color = "#c87c47"
+
+# ---- the floor: two courses of paving, the fire's light, the day's light, the cast shadows, the crack
 
 [[shape]]
+id = "paving"
 like = "plane"
-d = "M 513.5 301.6 L 551.5 316 L 551.5 729.6 L 513.5 753.7 Z M 1406.5 301.6 L 1368.5 316 L 1368.5 729.6 L 1406.5 753.7 Z M 502.9 297.6 L 560 319.2 L 560 337.5 L 502.9 318.6 Z M 1417.1 297.6 L 1360 319.2 L 1360 337.5 L 1417.1 318.6 Z M 502.9 742.4 L 560 708.3 L 560 724.2 L 502.9 760.5 Z M 1417.1 742.4 L 1360 708.3 L 1360 724.2 L 1417.1 760.5 Z"
-color = "#314b54"
+d = "M 366 786 L 1554 786 L 1586.4 801.6 L 333.6 801.6 Z M 85.2 921.2 L 1834.8 921.2 L 1920 962.3 L 1920 966 L 0 966 L 0 962.3 Z"
+color = "#a9623c"
 
-[[shape]]
-like = "plane"
-d = "M 597.7 333.4 L 623.2 343 L 623.2 684 L 597.7 700.2 Z M 1322.3 333.4 L 1296.8 343 L 1296.8 684 L 1322.3 700.2 Z M 590.8 330.8 L 629 345.2 L 629 360.3 L 590.8 347.7 Z M 1329.2 330.8 L 1291 345.2 L 1291 360.3 L 1329.2 347.7 Z M 590.8 690 L 629 667.2 L 629 680.3 L 590.8 704.6 Z M 1329.2 690 L 1291 667.2 L 1291 680.3 L 1329.2 704.6 Z"
-color = "#344f59"
-
-# ---- the floor: the paved way down its middle, the flame's light on it, the cast shadows, the cleft
-
-[[shape]]
-id = "way"
-like = "plane"
-d = "M 780 1080 L 903.8 661 L 1016.2 661 L 1140 1080 Z"
-color = "#3e5458"
-
-[[shape]]                  # the flame's light on the floor: a flat patch, an ellipse because the floor is canted
-id = "light-floor"
+[[shape]]                  # the fire's light on the floor: a round of light, an ellipse on the canted floor
+id = "light-fire"
 kind = "disc"
 shadow = false
-color = "#465a58"
-at = [500, 880]
-size = [540, 116]
+color = "#eda24a"
+at = [596, 856]
+size = [660, 132]
+
+[[shape]]                  # the day's light on the floor, at the foot of its shaft
+id = "light-day"
+like = "plane"
+d = "M 1200 930 L 1400 910 L 1500 990 L 1260 1020 Z"
+color = "#e9c49a"
 
 [[shape]]                  # the brazier's shadow
 kind = "disc"
 shadow = false
-color = "#1f2f33"
-at = [478, 876]
-size = [150, 26]
+color = "#8b4a30"
+at = [590, 846]
+size = [170, 26]
 
-[[shape]]                  # the Pythia's shadow, thrown away from the flame
+[[shape]]                  # the Pythia's and the tripod's shadow, thrown away from the fire
 id = "shadow-pythia"
 like = "plane"
-d = "M 860 874 C 870 858 1040 856 1110 854 L 1240 846 C 1282 846 1282 872 1240 876 L 1090 890 C 1010 896 870 894 860 874 Z"
-color = "#1f2f33"
+d = "M 806 884 C 860 866 1100 872 1190 868 L 1400 852 C 1444 852 1446 876 1402 882 L 1170 906 C 1050 914 836 908 806 884 Z"
+color = "#8b4a30"
 
 [[shape]]
 id = "cleft"
 like = "plane"
-d = "M 868 876 L 912 868 L 950 874 L 1000 866 L 1052 872 L 1012 882 L 962 890 L 910 884 Z"
-color = "#101b20"
+d = "M 800 950 L 880 936 L 950 948 L 1040 930 L 1200 944 L 1090 960 L 1012 978 L 900 964 Z"
+color = "#4a1e16"
 
-# ---- the brazier and its flame, at the left, a little nearer than the tripod
+[[shape]]                  # the crack's far lip, catching the light
+like = "plane"
+d = "M 800 950 L 880 936 L 950 948 L 1040 930 L 1200 944 L 1040 937 L 950 955 L 880 943 Z"
+color = "#d9925a"
+
+# ---- the fire in its brazier, before the dark doorway
+
+[[shape]]                  # its glow on the doorway and the wall
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffc85a88"], [0.45, "#f2a03238"], [1, "#f2a03200"]], radial = true }
+at = [575, 452]
+size = 660
 
 [group.brazier]
-at = [478, 872]
+at = [575, 572]
 
-[[shape]]                  # the light's halo on the wall behind it
-in = "brazier"
-kind = "disc"
-shadow = false
-color = { stops = [[0, "#f2b33260"], [0.5, "#f2b33222"], [1, "#f2b33200"]], radial = true }
-at = [0, -345]
-size = 520
-
-[[shape]]
-in = "brazier"
-kind = "rect"
-radius = 6
-color = "brass-shade"
-at = [0, -8]
-size = [96, 16]
-
-[[shape]]
-in = "brazier"
-kind = "rect"
-radius = 5
-color = "brass"
-at = [0, -136]
-size = [14, 250]
-
-[[shape]]
-in = "brazier"
-kind = "disc"
-color = "brass"
-at = [0, -150]
-size = 34
-
-[[shape]]
-id = "brazier-bowl"
-in = "brazier"
-kind = "path"
-box = [150, 56]
-d = "M 0 0 H 150 C 150 36 110 56 75 56 C 40 56 0 36 0 0 Z"
-color = "brass"
-at = [0, -262]
-size = [150, 56]
-
-[[shape]]
+[[shape]]                  # the foot
 in = "brazier"
 kind = "path"
 shadow = false
-box = [150, 56]
-d = "M 104 0 H 150 C 150 36 110 56 75 56 C 96 44 104 24 104 0 Z"
-color = "brass-shade"
-at = [0, -262]
-size = [150, 56]
-
-[[shape]]
-in = "brazier"
-kind = "rect"
-radius = 5
+box = [120, 22]
+d = "M 44 0 H 76 L 120 16 V 22 H 0 V 16 Z"
 color = "black"
-at = [0, -292]
-size = [166, 12]
+at = [0, 259]
+size = [120, 22]
+
+[[shape]]                  # the stem
+in = "brazier"
+kind = "rect"
+shadow = false
+radius = 3
+color = "black"
+at = [0, 160]
+size = [18, 190]
 
 [[shape]]
 in = "brazier"
-cast-member = "flame"
-at = [0, -356]
-size = 130
+kind = "rect"
+shadow = false
+radius = 6
+color = "black"
+at = [0, 150]
+size = [40, 14]
 
-# ---- the vapor from the cleft, behind the tripod's legs and beside her
-
-[template.wisp]
+[[shape]]                  # the outer fire, behind the bowl's rim
+id = "fire-outer"
+in = "brazier"
 kind = "path"
 shadow = false
-box = [100, 300]
-d = "M 30 300 C 0 240 70 210 44 150 C 26 108 60 70 50 0 C 84 60 62 110 78 150 C 100 210 40 250 72 300 Z"
-color = "#f7ecd738"
+box = [200, 240]
+d = "M 30 240 C 4 200 14 160 40 130 C 44 150 52 160 62 164 C 50 110 74 50 110 0 C 104 50 128 80 146 108 C 152 92 150 76 146 62 C 180 100 200 160 176 240 Z"
+color = "orange"
+at = [0, -114]
+size = [200, 240]
 
 [[shape]]
-like = "wisp"
-at = [838, 690]
-size = [110, 380]
+id = "fire-mid"
+in = "brazier"
+kind = "path"
+shadow = false
+box = [200, 240]
+d = "M 56 240 C 40 206 50 178 68 160 C 70 176 78 184 86 186 C 80 140 96 96 112 66 C 112 110 134 132 142 160 C 148 150 150 140 148 130 C 166 166 168 206 152 240 Z"
+color = "amber"
+at = [0, -114]
+size = [200, 240]
 
 [[shape]]
-like = "wisp"
-at = [1082, 700]
-size = [100, 360]
-tilt = 4
+id = "fire-core"
+in = "brazier"
+kind = "path"
+shadow = false
+box = [60, 110]
+d = "M 16 110 C 2 86 8 62 22 46 C 26 58 28 30 34 0 C 40 40 60 70 46 110 Z"
+color = { stops = [[0, "#fffbe6"], [0.5, "#fff3cf"], [1, "#ffd76a"]], radial = true }
+at = [2, -52]
+size = [64, 116]
 
-# ---- the Pythia
+[[shape]]
+id = "spark"
+in = "brazier"
+kind = "disc"
+shadow = false
+each = 5
+color = "amber"
+at = "= [-52 + 27 * i + 14 * sin(i * 2.1), -250 - 18 * mod(i * 3, 5)]"
+size = "= 7 + 2 * mod(i, 3)"
+
+[[shape]]                  # the bowl
+in = "brazier"
+kind = "path"
+shadow = false
+box = [200, 74]
+d = "M 0 0 H 200 C 200 46 150 74 100 74 C 50 74 0 46 0 0 Z"
+color = "black"
+at = [0, 40]
+size = [200, 74]
+
+[[shape]]                  # its lit left side, the fire's own light on the iron
+in = "brazier"
+kind = "path"
+shadow = false
+box = [200, 74]
+d = "M 0 0 H 46 C 44 30 62 56 100 74 C 50 74 0 46 0 0 Z"
+color = "black-shine"
+at = [0, 40]
+size = [200, 74]
+
+[[shape]]                  # the rim
+in = "brazier"
+kind = "rect"
+shadow = false
+radius = 6
+color = "black"
+at = [0, 2]
+size = [220, 14]
+
+# ---- the shaft of daylight, from the opening to the floor before the visitor
+
+[[shape]]
+id = "shaft"
+like = "plane"
+d = "M 1330 262 L 1440 262 L 1500 990 L 1200 930 Z"
+color = "#fff6dc2e"
+
+# ---- the Pythia on her tripod
+
+[[shape]]
+cast-member = "pythia-tripod"
+id = "tripod"
+at = [1000, 575]
+size = 600
 
 [[shape]]
 cast-member = "pythia-priestess"
 id = "pythia"
 expression = "trance"
-at = [960, 583]
-size = 400
+at = [1000, 575]
+size = 600
 
-# ---- the front: the threshold, and a visitor seen from behind
+# ---- the pneuma, rising from the crack across the tripod's legs
 
-[[shape]]
-id = "threshold"
-like = "plane"
-d = "M 0 1044 H 1920 V 1080 H 0 Z"
-color = "#101b20"
-
-[[shape]]
-id = "visitor-cloak"
-like = "plane"
-shadow = true
-d = "M 1290 1080 C 1290 990 1360 950 1440 944 L 1560 944 C 1640 950 1710 990 1710 1080 Z"
-color = "maroon"
+[template.plume]
+kind = "path"
+shadow = false
+box = [100, 300]
+color = "#eef7f0a6"
 
 [[shape]]
-like = "plane"
-d = "M 1590 947 C 1650 958 1710 995 1710 1080 L 1630 1080 C 1630 1020 1616 980 1590 947 Z"
-color = "maroon-shade"
+like = "plume"
+d = "M 30 300 C 0 240 70 210 44 150 C 26 108 60 70 50 0 C 84 60 62 110 78 150 C 100 210 40 250 72 300 Z"
+at = [850, 812]
+size = [84, 290]
 
 [[shape]]
+like = "plume"
+d = "M 70 300 C 100 240 30 210 56 150 C 74 108 40 70 50 0 C 16 60 38 110 22 150 C 0 210 60 250 28 300 Z"
+at = [1148, 830]
+size = [74, 250]
+
+[[shape]]
+like = "plume"
+d = "M 30 300 C 0 240 70 210 44 150 C 26 108 60 70 50 0 C 84 60 62 110 78 150 C 100 210 40 250 72 300 Z"
+at = [1010, 900]
+size = [40, 110]
+
+# ---- the visitor, seen from behind at the front: the back of a head on the individual's measures, six frame pixels
+# to one of the build's, the shoulders in a green cloak, and the hand at our left raised, its back to us
+
+[template.vcut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.vfinger]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "skin"
+stroke_width = 16.2
+
+[template.vcrease]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "#1d1b1840"
+stroke_width = 3.6
+
+[group.visitor-hand]
+at = [1470, 1046]
+scale = 6
+tilt = 172
+
+[[shape]]
+in = "visitor-hand"
+like = "vcut"
+color = "green"
+d = "M 139 80 A 7 7 0 0 1 153 80 L 151.4 122 A 5.4 5.4 0 0 1 140.6 122 Z"
+
+[[shape]]
+in = "visitor-hand"
+like = "vcut"
+color = "green-shade"
+d = "M 139 80 L 143 80 L 143.4 122 L 140.6 122 Z"
+
+[[shape]]
+in = "visitor-hand"
+like = "vfinger"
+stroke_width = 19.8
+from = [22.4, 12.5]
+to = [17.6, 20]
+
+[[shape]]
+in = "visitor-hand"
+like = "vcut"
+color = "skin"
+d = "M 150.2 124 L 141.8 124 C 141.2 130 141 134 141.4 138.6 L 151.2 138.6 C 151.4 134 151.2 130 150.2 124 Z"
+
+[[shape]]
+in = "visitor-hand"
+like = "vfinger"
+from = [30, 18.4]
+to = [31.6, 25.6]
+
+[[shape]]
+in = "visitor-hand"
+like = "vfinger"
+from = [27.5, 18.4]
+to = [28.3, 28.2]
+
+[[shape]]
+in = "visitor-hand"
+like = "vfinger"
+from = [25, 18.4]
+to = [24.9, 29.2]
+
+[[shape]]
+in = "visitor-hand"
+like = "vfinger"
+from = [22.5, 18.4]
+to = [21.4, 27.4]
+
+[[shape]]
+in = "visitor-hand"
+like = "vcrease"
+from = [30.6, 18.6]
+to = [21.6, 18.6]
+
+[group.visitor]
+at = [1610, 1456]
+scale = 6
+tilt = -3
+
+[[shape]]
+in = "visitor"
+like = "vcut"
+color = "green"
+d = "M 113 43 L 127 43 C 136 43 147 42 153 46 C 156 48 157 52 157 56 L 157 82 L 83 82 L 83 56 C 83 52 84 48 87 46 C 93 42 104 43 113 43 Z"
+
+[[shape]]
+in = "visitor"
+like = "vcut"
+color = "green-shade"
+d = "M 140 42.6 C 147 42.4 151 44.6 153 46 C 156 48 157 52 157 56 L 157 82 L 136 82 C 139 66 141 54 140 42.6 Z"
+
+[[shape]]
+in = "visitor"
 kind = "rect"
 shadow = false
+radius = 2
 color = "skin"
-at = [1500, 936]
-size = [52, 34]
+at = [0, -80]
+size = [10.4, 14]
 
 [[shape]]
-id = "visitor-head"
-kind = "rect"
-radius = 62
-color = "black"
-at = [1500, 850]
-size = [132, 152]
+in = "visitor"
+kind = "disc"
+shadow = false
+color = "skin"
+at = [-12.8, -98]
+size = [4.6, 8.4]
+
+[[shape]]
+in = "visitor"
+kind = "disc"
+shadow = false
+color = "skin"
+at = [12.8, -98]
+size = [4.6, 8.4]
+
+[[shape]]
+in = "visitor"
+like = "vcut"
+color = "skin"
+d = "M 107.5 18 C 107.5 8.5 113 4 120 4 C 127 4 132.5 8.5 132.5 18 L 132 26 C 131.5 30.5 128 34.5 124.5 36.6 Q 120 37.6 115.5 36.6 C 112 34.5 108.5 30.5 108 26 Z"
+
+[[shape]]                  # the shade under the hair, on the nape
+in = "visitor"
+like = "vcut"
+color = "#1d1b1833"
+d = "M 111 32.4 H 129 L 128 35 H 112 Z"
+
+[[shape]]                  # the hair, all the back of the head
+in = "visitor"
+like = "vcut"
+color = "bakelite"
+d = "M 107.2 19 C 107 8.2 113 3.4 120 3.4 C 127 3.4 133 8.2 132.8 19 L 132.4 26 C 131.6 29 129.6 31.2 127.6 32.4 L 112.4 32.4 C 110.4 31.2 108.4 29 107.6 26 Z"
+
+[[shape]]
+in = "visitor"
+like = "vcut"
+color = "bakelite-shade"
+d = "M 127 5.6 C 131 8.4 133 12.6 132.8 19 L 132.4 26 C 131.6 29 129.6 31.2 127.6 32.4 L 124 32.4 C 127.6 24 128.6 14 127 5.6 Z"
+
+[[shape]]                  # a pilgrim's fillet
+in = "visitor"
+like = "vcut"
+color = "cream"
+d = "M 107.2 14 Q 120 18.4 132.8 14 L 132.8 16.8 Q 120 21.2 107.2 16.8 Z"

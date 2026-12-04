@@ -2,6 +2,47 @@
 
 A punch list for making Liven carry story. It sits between a sketch and a brief: it records what was found, what was decided and the sub-projects that follow, and each sub-project gets a brief of its own when it opens. Written 2026-12-04.
 
+## Where the work stands
+
+Updated 2026-12-04, after the review of round 2 of the target frames spike. This section is the place to pick the work up from.
+
+### Done
+
+- **Sub-project -1, spikes, has landed** (`2601598b`, from `briefs/liven-spikes-brief.md`). A spike is a folder `spikes/<name>/` with a `spike.toml`, a `notes.md`, its movies, `props/`, an ignored `reference/` and untracked rounds in `out/r<n>/`. `liven spike <name>` draws a round's sheets and its `index.png`, `--round` starts the next round, and `--list` lists every spike. The rules are in `spikes/README.md` and the procedure is the `/spike` skill in `.claude/skills/spike/`.
+- **Sub-project 0, target frames, is open** as `spikes/target-frames/`, with rounds 1 and 2 drawn and reviewed. Round 1 is committed (`a690f1ee`). Round 2's files and the notes for round 3 are in the working tree, uncommitted as of this writing.
+
+### The spike's state
+
+Everything is in `spikes/target-frames/notes.md`: the question, each round's direction, what each sheet showed, the user's answers, the build's needs, and the Faked list, which is the raw material for the engine briefs. Read it first.
+
+- Its movies: `delphi.liven`, `pythia.liven`, `demo.liven`, `map.liven` and `individual.liven`.
+- Its cast members, in `props/`: `individual.toml` (the build), `demo-jobs.toml`, `pythia-priestess.toml`, `pythia-tripod.toml`, and the map's `map-rose.toml`, `map-serpent.toml`, `map-whale.toml` and `map-ship.toml`.
+- Its sheets: `out/r1/index.png` and `out/r2/index.png`.
+- `spike.toml` says round 2. Round 3 starts with `.build/debug/liven spike target-frames --round`, after `swift build --product liven`.
+- Round 1's `demo.liven`, with the larger head of Jobs the user praised, is in git at `a690f1ee`: `git show a690f1ee:spikes/target-frames/demo.liven`.
+
+### What the two rounds settled
+
+1. **Places carry.** A scene built of flat enamel planes, with depth told by tone, by repetition and by overlap, reads as a real place. Delphi and the map worked from round 1.
+2. **The box set works.** Five flat planes to one vanishing point, with things repeated smaller down the walls, make a room.
+3. **A scene has its own sky and light.** Far planes go toward the scene's sky, never toward the style's teal ground. Neomod is jaunty, never dusk and gloom.
+4. **The subject must pop.** Round 2's bright scenes fought their figures. The background is substantially desaturated, as aerial perspective, and full color and contrast are kept for the subject. This is the rule round 3 is drawn to.
+5. **The cast's person is "an emoji with a body".** Story needs a new figure, the individual: proportioned, posable, with real hands. It is five or six heads tall with a larger head, so the face and eyes carry, and it must read as one body and not a bag of parts.
+6. **A likeness is a few known things on a head large enough to show them.** Round 1's Jobs was "a good capture". A sparing line on a face (a nose, the rims of glasses) is accepted.
+7. **A map is Raiders of the Lost Ark meets Neomod.** One color of land, one of sea, a route, a few places that stand out, and the whale and the sea monster. Round 2's mountains, wave marks, small ships and towers were too busy.
+8. **Scenes do not use the style's hard shadow,** and they do use strokes for small marks. Both are departures the manner chapter will have to state.
+9. **The palette has no scene colors.** Each round wrote them as hex; they are to become roles, likely a base color with a pull toward the sky.
+
+### Next
+
+1. **Round 3 of the spike**, to the direction in its notes: the individual alone first, on its own sheet, then stop for review. The map's pull-back can be drawn beside it.
+2. Then the scenes again, with the approved individual and desaturated backgrounds.
+3. When the spike is answered, it graduates: its rules into a world chapter of `docs/neomod.md`, its drawings into the cast, and its Faked list into the briefs for sub-projects 1 to 5.
+
+### How the rounds have been drawn
+
+Each movie is drawn by its own background agent, to a direction written into the spike's notes before the agents start, so the frames read as one look. Each agent draws, looks at its own stills and fixes, then reports what worked, what it faked and what fought it. The reports are folded into the notes, `liven spike` draws the round, and the index sheet is looked at before the user is asked anything. A frame that depends on another's files (the Pythia on the individual's build) is drawn after it. Agents are told to touch only their own movie and `props/<prefix>-*.toml`, to edit with the edit tools and never the shell, and not to build or to run `liven spike`.
+
 ## The concern
 
 Liven is good at small sketches: a laptop and a phone, as in `~/Desktop/livens/vhome-telnet-1.liven`. The worry is the involved scenes a voice-over needs:
@@ -47,6 +88,9 @@ Settled with Ken on 2026-12-04.
 5. **Map data is imported.** It is never fetched to build and never carried in the engine, except one world map in the built-in cast.
 6. **An interior is a box of a few flat planes in simple perspective.** See the next section.
 7. **Spikes come first.** A way to run spikes in Liven is built before any of the drawing or engine work, because every later sub-project begins with one.
+8. **A scene is never dusk and gloom.** It has a time of day and a light of its own. Settled in the review of round 1 of the target frames spike.
+9. **The individual is a new build of figure,** not the cast's person: five or six heads tall, proportioned, posable, with real hands. Settled in the reviews of rounds 1 and 2.
+10. **The subject of a scene pops, and its background is desaturated.** Settled in the review of round 2.
 
 ## The box set
 

@@ -1,0 +1,594 @@
+# The man the demo is given to, as an individual (`props/individual.toml`): the same build, joints and parts,
+# redrawn as him and written seated. His rest is the pose: on an office chair, facing us, leaning to our right onto
+# the arm of his chair, his left ankle crossed onto his right knee, one hand on the crossed ankle and the other,
+# elbow out, on the crossed knee. The line of action runs from his head at the upper right down through his hips to
+# the crossed foot at the lower left.
+#
+# He is known by a few things and nothing traced: a black mock turtleneck, its sleeves pushed up to the elbow; blue
+# jeans; gray sneakers; round rimless glasses; a close gray beard as one mass; short gray hair gone well back from
+# the brow; a long lean head with a square chin; one brow low and the other cocked, the lids half down, the mouth
+# set on a slant.
+#
+# What differs from the individual's build:
+#   head           36 tall and 22.8 wide, a little longer and leaner: its crown at y = -118.5, its chin at -82.4
+#   the legs       are written where they are seated, not hanging. The right leg's thigh (`leg-left`, at our left)
+#                  comes toward us and is drawn short, its knee at [-19, 17], its shin hanging from there to the
+#                  floor. The crossed leg's thigh (`leg-right`) lies out level to its knee at [43, 4], and its shin
+#                  comes back across to the ankle at [-16, 11], on the other knee.
+#   the tones      the turtleneck is `black` with `black-shade` down its right, and a third, lifted tone, `#3a3631`,
+#                  for its collar, its rolled cuffs and the light down the left of the chest and each sleeve
+#
+# Paths are in the box's numbers, 0 to 240 (the member's plus 120); joints, lines, rects and discs in the member's.
+about = "a man seated on an office chair, leaning onto its arm, one ankle crossed on the other knee: black mock turtleneck with pushed-up sleeves, blue jeans, gray sneakers, round rimless glasses, a close gray beard"
+category = "people"
+label = "the man"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.shade]           # a veil of black, the shade on skin
+like = "cut"
+color = "#1d1b1833"
+
+[template.finger]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "$skin"
+stroke_width = 2.7
+
+[template.crease]
+kind = "line"
+shadow = false
+cap = "round"
+stroke = "#1d1b1840"
+stroke_width = 0.6
+
+# ---- the parts, each at its joint, with the tilts of the seated pose
+
+[group.hips]
+joint = [0, -4]
+
+[group.torso]              # leaning to our right, onto the chair's arm
+joint = [0, -26]
+in = "hips"
+tilt = 7
+
+[group.head]               # held level against the lean, a little the other way; drawn a little large for the
+joint = [0, -80]           # build, since the frame is about his face
+in = "torso"
+tilt = -11
+scale = 1.14
+
+[group.leg-left]           # the leg on the floor: its thigh toward us
+joint = [-11, -4]
+in = "hips"
+
+[group.shin-left]          # its knee
+joint = [-19, 17]
+in = "leg-left"
+tilt = 3
+
+[group.foot-left]
+joint = [-19, 69]
+in = "shin-left"
+
+[group.leg-right]          # the crossed leg: its thigh out level
+joint = [11, -4]
+in = "hips"
+
+[group.shin-right]         # its knee, out at our right
+joint = [43, 4]
+in = "leg-right"
+
+[group.foot-right]         # its ankle, on the other knee
+joint = [-16, 11]
+in = "shin-right"
+tilt = -16
+
+[group.arm-left]
+joint = [-26, -70]
+in = "torso"
+tilt = 5
+
+[group.forearm-left]
+joint = [-26, -28]
+in = "arm-left"
+tilt = -31
+
+[group.hand-left]          # on the crossed ankle
+joint = [-26, 8]
+in = "forearm-left"
+tilt = -24
+
+[group.arm-right]          # the elbow out
+joint = [26, -70]
+in = "torso"
+tilt = -47
+
+[group.forearm-right]
+joint = [26, -28]
+in = "arm-right"
+tilt = 64
+
+[group.hand-right]         # on the crossed knee
+joint = [26, 8]
+in = "forearm-right"
+tilt = 10
+
+[face]                     # Neomod's face, with his own brows and mouth, among the beard and the glasses
+set = "neomod"
+at = [0, -100.5]
+scale = 0.52
+in = "head"
+after = { eyes = "beard", lids = "beard", brows = "spectacles", mouth = "lip" }
+
+[face.own]
+brow-left = "M 101 107.6 L 115 110.6 L 115 107.8 L 101 104.6 Z"
+brow-right = "M 125 106.4 L 139 101.6 L 139 98.8 L 125 103.4 Z"
+mouth = "M 113 138 Q 117 137.4 121 136.8 Q 125 136.2 130 135.4 L 130 137.8 Q 125 138.6 121 139.2 Q 117 139.8 113 140.4 Z"
+
+# ---- the pelvis, in the shade under the shirt
+
+[[shape]]
+id = "pelvis"
+in = "hips"
+like = "cut"
+color = "blue-shade"
+d = "M 101 108 C 101 98 110 92 120 92 C 130 92 139 98 139 108 L 142.5 116 C 142.5 124 138 128 131 128 L 109 128 C 102 128 97.5 124 97.5 116 Z"
+
+# ---- the leg on the floor: a sneaker seen from in front, the shin a tone darker, the thigh toward us over its knee
+
+[[shape]]
+id = "sneaker-left"
+in = "foot-left"
+like = "cut"
+color = "steel-shine"
+d = "M 95.4 189 C 95.4 185.4 106.6 185.4 106.6 189 L 108.4 197 C 108.6 201.4 93.4 201.4 93.6 197 Z"
+
+[[shape]]
+id = "sole-left"
+in = "foot-left"
+like = "cut"
+color = "steel"
+d = "M 93.7 197.4 C 94.4 202.2 107.6 202.2 108.3 197.4 C 106 200 96 200 93.7 197.4 Z"
+
+[[shape]]
+id = "calf-left"
+in = "shin-left"
+like = "cut"
+color = "blue-shade"
+d = "M 93 137 A 8 8 0 0 1 109 137 C 110 155 107.5 171 106.2 189 A 5.2 5.2 0 0 1 95.8 189 C 94.5 171 92 155 93 137 Z"
+
+[[shape]]
+id = "calf-left-shade"
+in = "shin-left"
+like = "shade"
+d = "M 103.4 137 L 109 137 C 110 155 107.5 171 106.2 189 L 102.6 189 Z"
+
+[[shape]]
+id = "thigh-left"
+in = "leg-left"
+like = "cut"
+color = "blue"
+d = "M 97.5 116 A 11.5 11.5 0 0 1 120.5 116 L 111.5 137 A 10.5 10.5 0 0 1 90.5 137 Z"
+
+[[shape]]
+id = "thigh-left-shade"
+in = "leg-left"
+like = "cut"
+color = "blue-shade"
+d = "M 113 116 L 120.5 116 L 111.5 137 C 111.5 141 109.6 144.4 106.6 146 L 106 137 Z"
+
+# ---- the crossed leg: the thigh out level, the shin back across, the sneaker past the other knee
+
+[[shape]]
+id = "thigh-right"
+in = "leg-right"
+like = "cut"
+color = "blue"
+d = "M 131 104.5 L 163 114.5 A 9.5 9.5 0 0 1 163 133.5 L 131 127.5 A 11.5 11.5 0 0 1 131 104.5 Z"
+
+[[shape]]
+id = "thigh-right-shade"
+in = "leg-right"
+like = "cut"
+color = "blue-shade"
+d = "M 131 120.5 L 164 127 L 163 133.5 L 131 127.5 Z"
+
+[[shape]]
+id = "sneaker-right"
+in = "foot-right"
+like = "cut"
+color = "steel-shine"
+d = "M 108 125 C 104 123.4 98.4 124 95 126.4 L 87 130.6 C 83 132 81.4 134.6 82 137 L 108 137 Z"
+
+[[shape]]
+id = "sole-right"
+in = "foot-right"
+like = "cut"
+color = "steel"
+d = "M 82 136 H 108 V 138.8 H 82.6 C 82 138 81.8 137 82 136 Z"
+
+[[shape]]
+id = "calf-right"
+in = "shin-right"
+like = "cut"
+color = "blue"
+d = "M 163 115.5 A 8.5 8.5 0 0 1 163 132.5 L 104 136.5 A 5.5 5.5 0 0 1 104 125.5 Z"
+
+[[shape]]
+id = "calf-right-shade"
+in = "shin-right"
+like = "cut"
+color = "blue-shade"
+d = "M 165 127.5 L 163 132.5 L 104 136.5 L 104 133 Z"
+
+# ---- the torso: the neck, the black shirt, the light down its left, the shade down its right, the high collar
+
+[[shape]]
+id = "neck"
+in = "torso"
+kind = "rect"
+shadow = false
+radius = 2
+color = "$skin"
+at = [0, -80]
+size = [9.6, 14]
+
+[[shape]]
+id = "shirt"
+in = "torso"
+like = "cut"
+color = "black"
+d = "M 113 43 L 127 43 C 136 43 146 42 151 45.5 C 153 47 153.5 49 153 52 L 146 70 C 144 80 139 88 139 96 L 139.5 106 C 134 110.5 106 110.5 100.5 106 L 101 96 C 101 88 96 80 94 70 L 87 52 C 86.5 49 87 47 89 45.5 C 94 42 104 43 113 43 Z"
+
+[[shape]]                  # the third tone: the light on the left of the chest
+id = "shirt-light"
+in = "torso"
+like = "cut"
+color = "#3a3631"
+d = "M 104 43 C 99 43 93 43 89 45.5 C 87 47 86.5 49 87 52 L 94 70 C 96 79 100 86 101 94 C 99 78 99 58 104 43 Z"
+
+[[shape]]
+id = "shirt-shade"
+in = "torso"
+like = "cut"
+color = "black-shade"
+d = "M 142 42.8 C 146 42.8 149 44 151 45.5 C 153 47 153.5 49 153 52 L 146 70 C 144 80 139 88 139 96 L 139.5 106 C 137.5 107.6 134 108.6 130 109.2 C 131 92 138 70 142 42.8 Z"
+
+[[shape]]                  # the mock turtleneck's collar, up the neck
+id = "collar"
+in = "torso"
+kind = "rect"
+shadow = false
+radius = 2.4
+color = "#3a3631"
+at = [0, -78.4]
+size = [13.6, 9.6]
+
+# ---- the head: ears, the long face with its square chin, the nose, the hair, the beard, the glasses
+
+[[shape]]
+id = "ear-left"
+in = "head"
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [-11.9, -98.6]
+size = [4.4, 8.6]
+
+[[shape]]
+id = "ear-left-hollow"
+in = "head"
+kind = "disc"
+shadow = false
+color = "#1d1b1833"
+at = [-12.3, -98.8]
+size = [1.8, 4.6]
+
+[[shape]]
+id = "ear-right"
+in = "head"
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [11.9, -98.6]
+size = [4.4, 8.6]
+
+[[shape]]
+id = "ear-right-hollow"
+in = "head"
+kind = "disc"
+shadow = false
+color = "#1d1b1833"
+at = [12.3, -98.8]
+size = [1.8, 4.6]
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "cut"
+color = "$skin"
+d = "M 108.6 17 C 108.6 7 113.5 1.5 120 1.5 C 126.5 1.5 131.4 7 131.4 17 L 131 26 C 130.6 30 129.4 33.4 126.8 36 L 125 37.6 L 115 37.6 L 113.2 36 C 110.6 33.4 109.4 30 109 26 Z"
+
+[[shape]]                  # the nose: a shade plane down its right side
+id = "nose-plane"
+in = "head"
+like = "cut"
+color = "#1d1b1838"
+d = "M 120.7 18.6 L 123.7 25.2 Q 122 27 119.2 26.1 Z"
+
+[[shape]]                  # and a sparing line down its left and under its tip
+id = "nose"
+in = "head"
+like = "cut"
+fill = false
+stroke = "#5f6875"
+stroke_width = 0.7
+d = "M 119.5 19.6 L 118.5 24.4 Q 118.2 26.2 120.6 26.3"
+
+[[shape]]                  # the hair: short, gray, gone well back, deepest at either side of its middle
+id = "hair"
+in = "head"
+like = "cut"
+color = "steel-shade"
+d = "M 107.8 20 C 107.2 6.5 113 0.6 120 0.6 C 127 0.6 132.8 6.5 132.2 20 L 130.6 19 C 130.9 15 130.6 11.5 129.4 8.6 C 127.6 4.6 125 4.6 123 3.4 C 121 2.9 119 2.9 117 3.4 C 115 4.6 112.4 4.6 110.6 8.6 C 109.4 11.5 109.1 15 109.4 19 Z"
+
+[[shape]]                  # the beard as one mass: the sideburns, the cheeks, the jaw and the moustache
+id = "beard"
+in = "head"
+like = "cut"
+color = "steel"
+d = "M 108.8 22 L 110.6 22.6 C 111.6 26.6 114 28.2 116.4 27.2 L 120 26.5 L 123.6 27.2 C 126 28.2 128.4 26.6 129.4 22.6 L 131.2 22 L 131 26 C 130.6 30 129.4 33.4 126.8 36 L 125 37.6 L 115 37.6 L 113.2 36 C 110.6 33.4 109.4 30 109 26 Z"
+
+[[shape]]                  # the lower lip, a window of skin in the beard
+id = "lip"
+in = "head"
+like = "cut"
+color = "$skin"
+d = "M 117.2 29.3 L 123 28.3 Q 122 30.6 120.2 30.6 Q 118.2 30.6 117.2 29.3 Z"
+
+[[shape]]                  # the glasses: round and rimless, a thin line and a breath of glass
+id = "lens-left"
+in = "head"
+kind = "disc"
+shadow = false
+color = "#f7ecd72e"
+stroke = "black"
+stroke_width = 0.55
+at = [-6.25, -100.5]
+size = 11
+
+[[shape]]
+id = "lens-right"
+in = "head"
+kind = "disc"
+shadow = false
+color = "#f7ecd72e"
+stroke = "black"
+stroke_width = 0.55
+at = [6.25, -100.5]
+size = 11
+
+[[shape]]                  # the bridge and the arms back to the ears
+id = "spectacles"
+in = "head"
+like = "cut"
+fill = false
+stroke = "black"
+stroke_width = 0.55
+d = "M 119.2 18.9 Q 120 18.1 120.8 18.9 M 108.3 19.1 L 107.5 19.7 M 131.7 19.1 L 132.5 19.7"
+
+# ---- the arm at our left: the sleeve to the elbow, its rolled cuff, the bare forearm, the hand on the ankle
+
+[[shape]]
+id = "upper-arm-left"
+in = "arm-left"
+like = "cut"
+color = "black"
+d = "M 86.5 50 A 7.5 7.5 0 0 1 101.5 50 L 100 92 A 6 6 0 0 1 88 92 Z"
+
+[[shape]]
+id = "upper-arm-left-light"
+in = "arm-left"
+like = "cut"
+color = "#3a3631"
+d = "M 86.5 50 C 86.5 47.4 87.8 45.2 89.8 43.8 L 90.2 92 L 88 92 Z"
+
+[[shape]]
+id = "lower-arm-left"
+in = "forearm-left"
+like = "cut"
+color = "$skin"
+d = "M 88.4 92 A 5.6 5.6 0 0 1 99.6 92 L 98.4 126 A 4.4 4.4 0 0 1 89.6 126 Z"
+
+[[shape]]
+id = "lower-arm-left-shade"
+in = "forearm-left"
+like = "shade"
+d = "M 95.8 92 L 99.6 92 L 98.4 126 L 95.3 126 Z"
+
+[[shape]]
+id = "cuff-left"
+in = "arm-left"
+kind = "rect"
+shadow = false
+radius = 2.4
+color = "#3a3631"
+at = [-26, -30]
+size = [14.4, 9]
+
+# ---- the arm at our right: the elbow out, the hand on the crossed knee
+
+[[shape]]
+id = "upper-arm-right"
+in = "arm-right"
+like = "cut"
+color = "black"
+d = "M 138.5 50 A 7.5 7.5 0 0 1 153.5 50 L 152 92 A 6 6 0 0 1 140 92 Z"
+
+[[shape]]
+id = "upper-arm-right-shade"
+in = "arm-right"
+like = "cut"
+color = "black-shade"
+d = "M 148.2 50 L 153.5 50 L 152 92 L 147.8 92 Z"
+
+[[shape]]
+id = "lower-arm-right"
+in = "forearm-right"
+like = "cut"
+color = "$skin"
+d = "M 140.4 92 A 5.6 5.6 0 0 1 151.6 92 L 150.4 126 A 4.4 4.4 0 0 1 141.6 126 Z"
+
+[[shape]]
+id = "lower-arm-right-shade"
+in = "forearm-right"
+like = "shade"
+d = "M 147.8 92 L 151.6 92 L 150.4 126 L 147.3 126 Z"
+
+[[shape]]
+id = "cuff-right"
+in = "arm-right"
+kind = "rect"
+shadow = false
+radius = 2.4
+color = "#3a3631"
+at = [26, -30]
+size = [14.4, 9]
+
+# ---- the left hand, resting: its thumb at +x
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+stroke_width = 3.3
+from = [-22.4, 12.5]
+to = [-18.8, 21]
+
+[[shape]]
+in = "hand-left"
+like = "cut"
+color = "$skin"
+d = "M 89.8 127 L 98.2 127 C 98.8 130 99 134 98.6 138.6 L 88.8 138.6 C 88.6 134 88.8 130 89.8 127 Z"
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-30, 18.4]
+to = [-30.6, 25.6]
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-27.5, 18.4]
+to = [-27.9, 28]
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-25, 18.4]
+to = [-25.1, 29]
+
+[[shape]]
+in = "hand-left"
+like = "finger"
+from = [-22.5, 18.4]
+to = [-22.2, 27.4]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-28.75, 19.4]
+to = [-29.1, 25.4]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-26.25, 19.4]
+to = [-26.5, 27]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-23.75, 19.4]
+to = [-23.7, 26.8]
+
+[[shape]]
+in = "hand-left"
+like = "crease"
+from = [-30.6, 18.6]
+to = [-21.6, 18.6]
+
+# ---- the right hand, resting: its thumb at -x
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+stroke_width = 3.3
+from = [22.4, 12.5]
+to = [18.8, 21]
+
+[[shape]]
+in = "hand-right"
+like = "cut"
+color = "$skin"
+d = "M 150.2 127 L 141.8 127 C 141.2 130 141 134 141.4 138.6 L 151.2 138.6 C 151.4 134 151.2 130 150.2 127 Z"
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [30, 18.4]
+to = [30.6, 25.6]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [27.5, 18.4]
+to = [27.9, 28]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [25, 18.4]
+to = [25.1, 29]
+
+[[shape]]
+in = "hand-right"
+like = "finger"
+from = [22.5, 18.4]
+to = [22.2, 27.4]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [28.75, 19.4]
+to = [29.1, 25.4]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [26.25, 19.4]
+to = [26.5, 27]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [23.75, 19.4]
+to = [23.7, 26.8]
+
+[[shape]]
+in = "hand-right"
+like = "crease"
+from = [30.6, 18.6]
+to = [21.6, 18.6]

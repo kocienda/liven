@@ -1,0 +1,132 @@
+# A compass rose for an old map, in the Neomod manner: a brass ring, eight short brass points, four orange
+# ordinal points and four long cardinal points, every point split down its middle into a lit half and a shade half,
+# a brass hub in a black bezel, and N on a cream round above the north point. It stands true, as a round thing does.
+about = "a compass rose for a map: a brass ring, sixteen points each split lit and shade, a brass hub and N on a cream round"
+category = "signs"
+label = "rose"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the ring
+
+[[shape]]
+kind = "disc"
+shadow = false
+fill = false
+stroke = "brass-shade"
+stroke_width = 9
+at = [0, 2]
+size = 172
+
+[[shape]]
+kind = "disc"
+shadow = false
+fill = false
+stroke = "brass"
+stroke_width = 7
+at = [0, 0]
+size = 172
+
+# ---- the eight short points, between the others
+
+[[shape]]
+like = "piece"
+each = 8
+color = "brass-shine"
+tilt = "= 22.5 + i * 45"
+d = "M 120 56 L 113 110 L 120 120 Z"
+
+[[shape]]
+like = "piece"
+each = 8
+color = "brass-shade"
+tilt = "= 22.5 + i * 45"
+d = "M 120 56 L 127 110 L 120 120 Z"
+
+# ---- the four ordinal points
+
+[[shape]]
+like = "piece"
+each = 4
+color = "orange"
+tilt = "= 45 + i * 90"
+d = "M 120 36 L 108 106 L 120 120 Z"
+
+[[shape]]
+like = "piece"
+each = 4
+color = "orange-shade"
+tilt = "= 45 + i * 90"
+d = "M 120 36 L 132 106 L 120 120 Z"
+
+# ---- the four cardinal points
+
+[[shape]]
+like = "piece"
+each = 4
+color = "cream"
+tilt = "= i * 90"
+d = "M 120 6 L 104 104 L 120 120 Z"
+
+[[shape]]
+like = "piece"
+each = 4
+color = "hood"
+tilt = "= i * 90"
+d = "M 120 6 L 136 104 L 120 120 Z"
+
+# ---- the hub
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [0, 0]
+size = 30
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [0, 0]
+size = 20
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "brass-shine"
+stroke_width = 3
+cap = "round"
+d = "M 115 119 L 119 115"
+
+# ---- N
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "hood"
+at = [0, -132]
+size = 40
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, -133]
+size = 34
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "N"
+font = "IBMPlexSansCond-Bold"
+color = "hood"
+at = [0, -133]
+size = [34, 24]

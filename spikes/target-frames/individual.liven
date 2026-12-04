@@ -1,0 +1,198 @@
+# The individual's model sheet (`props/individual.toml`): the build standing at rest, large; four poses in a row,
+# `point`, `hold`, `stride` and `sit`; and the three hands drawn large, the resting hand, the gripping hand and the
+# pointing hand. The ground is one bright plane of `cream` over the style's teal.
+#
+# Each pose is a `[[go]]` made at once, and the still `sheet` is taken after them. A hand drawn large is the whole
+# individual at seven times its size in a pose `reach`, its right arm straight out, clipped to a window round that hand.
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+sheet = 0.5
+
+[template.name]            # a name under a thing: engraved capitals, widely spaced
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "hood"
+size = 22
+
+[template.window]          # the window a large hand is seen through
+kind = "rect"
+shadow = false
+radius = 18
+color = "plate"
+size = [310, 230]
+
+[[shape]]                  # the bright ground
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+# ---- the build, standing at rest
+
+[[shape]]
+cast-member = "individual"
+id = "stand"
+at = [250, 520]
+size = 900
+
+[[shape]]
+like = "name"
+text = "the individual, at rest"
+at = [250, 1030]
+
+# ---- the poses
+
+[[shape]]
+cast-member = "individual"
+id = "pointing"
+with = { top = "blue", trousers = "bakelite", hair = "black" }
+at = [640, 300]
+size = 520
+
+[[go]]
+use = "pointing"
+to = "point"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "point"
+at = [640, 590]
+
+[[shape]]
+cast-member = "individual"
+id = "holding"
+with = { top = "green", trousers = "hood", hair = "brass", skin = "skin-yellow" }
+at = [1070, 300]
+size = 520
+
+[[go]]
+use = "holding"
+to = "hold"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "hold"
+at = [1070, 590]
+
+[[shape]]
+cast-member = "individual"
+id = "striding"
+with = { top = "cream-shade", trousers = "maroon", hair = "bakelite" }
+at = [1370, 300]
+size = 520
+
+[[go]]
+use = "striding"
+to = "stride"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "stride"
+at = [1370, 590]
+
+[[shape]]
+cast-member = "individual"
+id = "sitting"
+with = { top = "orange", trousers = "navy", hair = "black" }
+at = [1700, 300]
+size = 520
+
+[[go]]
+use = "sitting"
+to = "sit"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "sit"
+at = [1700, 590]
+
+# ---- the hands, large
+
+[[shape]]
+like = "window"
+id = "window-rest"
+at = [820, 800]
+
+[[shape]]
+cast-member = "individual"
+id = "hand-rest"
+clip = "window-rest"
+at = [28, 1290]
+size = 1680
+
+[[go]]
+use = "hand-rest"
+to = "reach"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "a resting hand"
+at = [820, 985]
+
+[[shape]]
+like = "window"
+id = "window-grip"
+at = [1180, 800]
+
+[[shape]]
+cast-member = "individual"
+id = "hand-grip"
+clip = "window-grip"
+at = [388, 1290]
+size = 1680
+
+[[go]]
+use = "hand-grip"
+to = "reach-grip"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "a gripping hand"
+at = [1180, 985]
+
+[[shape]]
+like = "window"
+id = "window-point"
+at = [1540, 800]
+
+[[shape]]
+cast-member = "individual"
+id = "hand-point"
+clip = "window-point"
+at = [748, 1290]
+size = 1680
+
+[[go]]
+use = "hand-point"
+to = "reach-point"
+at = 0
+dur = 0.1
+
+[[shape]]
+like = "name"
+text = "a pointing hand"
+at = [1540, 985]
