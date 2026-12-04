@@ -6188,6 +6188,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   View, "Clear Transcript…", also on the transcript's own menu, asks and
   then empties it and forgets the conversation. A request that fails says why in the
   connection's own words, with a button to the AI settings under the entry.
+  Edit, "Compact Conversation" has the AI go on from a summary of the
+  conversation so far, so a long one stops climbing toward the model's limit
+  without being thrown away. A click on CONTEXT in the status bar runs it too,
+  and a right-click there offers it as a menu; typing `/compact` in the prompt,
+  with an optional focus after it (`/compact keep the cast decisions`), runs it
+  with the focus added to what the summary keeps. While a request runs the
+  menu item is dimmed and a typed `/compact` waits its turn. The transcript keeps every turn and marks the place with a divider,
+  "Compacted · before → after". Under the API connection a conversation also
+  compacts by itself before the next prompt once a turn fills 60% of the
+  model's window; Claude Code compacts its own session near the window's end,
+  which draws the same divider.
 - **Settings.** Liven, "Settings…" (⌘,) has six panes, chosen in its
   toolbar: each a form of labels on the left and controls on the right, the
   window as tall as the pane, with a line of help under a control only where

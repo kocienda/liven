@@ -577,6 +577,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         prompt.onWhatNext = { [weak self] in self?.whatNext(nil) }
         prompt.statusBar.contextHelp = Compacting.help
         prompt.statusBar.onContextClick = { [weak self] in self?.compactConversation(nil) }
+        // A right-click on CONTEXT offers the same command as Edit's, enabled as it is there.
+        prompt.statusBar.contextMenu = { [weak self] in
+            let menu = NSMenu()
+            let item = NSMenuItem(title: Compacting.title, action: #selector(DocumentWindowController.compactConversation(_:)), keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+            return menu
+        }
         // A sent prompt's mentions are chips by the entry's own rule, its links blanked so a `#` in a path is none;
         // a click goes to what each names as the script and the shots stand then.
         prompt.transcriptView.mentionChips = { [weak self] text in

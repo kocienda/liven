@@ -17,6 +17,10 @@ public final class UnderlingStatusBarView: NSView {
     public var contextHelp: String? {
         didSet { if onContextClick != nil { cells[.context]?.toolTip = contextHelp } }
     }
+    /// The menu a right-click or Control-click on CONTEXT shows; none shows no menu.
+    public var contextMenu: (() -> NSMenu?)? {
+        didSet { cells[.context]?.onMenu = contextMenu }
+    }
 
     private(set) var status: UnderlingStatus
     private var transcript = Transcript()
@@ -148,6 +152,8 @@ public final class UnderlingStatusBarView: NSView {
     final class Cell: NSView {
         let kind: UnderlingStatusCell
         let value = NSTextField(labelWithString: "")
+        /// The cell's menu, asked for when it is shown.
+        var onMenu: (() -> NSMenu?)?
         private let bracket: BracketView
         private let line = NSStackView()
 
@@ -183,6 +189,8 @@ public final class UnderlingStatusBarView: NSView {
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func menu(for event: NSEvent) -> NSMenu? { onMenu?() ?? super.menu(for: event) }
 
         /// Puts an indicator at each end of the value's line, the value centered between them.
         func flank(_ start: NSView, _ end: NSView) {
