@@ -90,8 +90,22 @@ final class Document: NSDocument {
     /// The request under way, which Stop cancels.
     private var prompting: Task<Void, Never>? {
         // An upgrade read while the assistant was writing the file is offered once it has finished.
-        didSet { if prompting == nil, oldValue != nil { DispatchQueue.main.async { [weak self] in self?.offerUpgrade() } } }
+        // A read that failed while it wrote was held back (`heldFailure`): the files are read again as it left them.
+        didSet {
+            guard prompting == nil, oldValue != nil else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if self.heldFailure, self.prompting == nil {
+                    self.heldFailure = false
+                    self.reload()
+                }
+                self.offerUpgrade()
+            }
+        }
     }
+    /// A read failed while a request was writing the scene's files and the scene drawn before it was kept: a file the
+    /// assistant is part way through writing is not a failure to show. The read is made again when the request ends.
+    private var heldFailure = false
     /// The upgrade the file in hand waits on: it was read in names Liven no longer writes, and is held in today's
     /// (`Upgrading`). Set by every load, and until Save, Save As… or Close answers the sheet nothing edits the file,
     /// since the first edit would write the new names over it unasked.
@@ -205,8 +219,15 @@ final class Document: NSDocument {
             // A form the cast member no longer has is not shown: it was drawn full, and is edited so.
             if isCastMember, let file = loaded.file, !CastMemberDocument.forms(in: file).contains(look.form) { look.form = CastMemberDocument.full }
             pendingUpgrade = Upgrading.pending(loaded)
+            heldFailure = false
             adopt(loaded)
         case .failure(let refused):
+            // While a request writes the files, a scene that drew before it keeps its picture: see `heldFailure`.
+            if prompting != nil, failure == nil, scene != nil {
+                heldFailure = true
+                others = ChangeDetector.read(watchedOthers)
+                return
+            }
             pendingUpgrade = nil
             failure = refused.description
             failedText = try? String(contentsOf: url, encoding: .utf8)

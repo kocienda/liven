@@ -3483,6 +3483,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func showPrompt() {
         prompt.show(doc.transcript, running: doc.isPrompting, ready: connectionReady, queued: queue.count)
+        // The Audition keeps each picture while the assistant writes, and says what is refused once it has finished.
+        auditionPane.holding = doc.isPrompting
         showInvitation()
         showChip()
         // The request ended: the next prompt that waited on it goes.

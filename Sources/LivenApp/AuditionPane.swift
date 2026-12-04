@@ -67,6 +67,12 @@ final class AuditionPane: NSView {
     private var refusals: [AuditionTakes.Key: String] = [:]
     /// The last picture each take of each half drew, shown dimmed while the take is refused.
     private var lastGood: [String: Picture] = [:]
+    /// Whether a turn is running. While one is, a take the engine refuses keeps its last picture as it was, with no
+    /// message: a file the assistant is part way through writing is not yet anything to report. When the turn ends, a
+    /// take still refused is dimmed and says why.
+    var holding = false {
+        didSet { if holding != oldValue { refresh() } }
+    }
     private var drawing: Set<AuditionTakes.Key> = []
     /// Bumped when the ground or what is on changes, so a picture still being drawn for before lands nowhere.
     private var generation = 0
@@ -235,9 +241,15 @@ final class AuditionPane: NSView {
             lastGood[id] = picture
             return .picture(picture)
         }
-        if let refusal = refusals[key] { return .refused(lastGood[id], refusal) }
+        // The last picture this take drew: its own half's, or the other's where the row has just split in two or
+        // closed up again, so a half that has drawn nothing yet starts from the member as it stood.
+        let last = ([half, .both, .now, .before] as [Half]).lazy.compactMap { self.lastGood[self.tileID(member, $0, take)] }.first
+        if let refusal = refusals[key] {
+            if holding { return last.map { .picture($0) } ?? .waiting }
+            return .refused(last, refusal)
+        }
         draw(key, take: take, text: text, file: member.file, points: points)
-        return lastGood[id].map { .picture($0) } ?? .waiting
+        return last.map { .picture($0) } ?? .waiting
     }
 
     /// A take drawn off the main thread, kept by its key; the rows are shown again when it lands.
@@ -628,19 +640,23 @@ final class AuditionHalfView: NSView {
                 tile.picture.alphaValue = 0.35
                 tile.picture.toolTip = why
                 if let last { tile.size = last.image.size }
+                else if tile.size == .zero { tile.size = Self.placeholder(tile.take) }
                 refusal = refusal ?? why
             case .waiting:
                 tile.picture.image = nil
-                if tile.size == .zero {
-                    let h: CGFloat
-                    if case .height(let rung) = tile.take { h = rung } else { h = 120 }
-                    tile.size = NSSize(width: h, height: h)
-                }
+                if tile.size == .zero { tile.size = Self.placeholder(tile.take) }
             }
         }
         message.stringValue = refusal ?? ""
         message.isHidden = refusal == nil
         if let playingImage, let full = tiles.first(where: { $0.take == .full }) { full.picture.image = playingImage }
+    }
+
+    /// The box a take with no picture yet holds its place with: a rung's own height, else a small square.
+    private static func placeholder(_ take: AuditionTakes.Take) -> NSSize {
+        let h: CGFloat
+        if case .height(let rung) = take { h = rung } else { h = 120 }
+        return NSSize(width: h, height: h)
     }
 
     func showPlaying(_ image: NSImage?) {

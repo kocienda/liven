@@ -4982,7 +4982,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   drawn from (its style, its cast members, its pictures, its bindings) and redraws
   when one changes, at the time it was showing, playing if it was. A change
   that does not read keeps the last picture under a red bar with the engine's
-  message and line; the bar goes when the file reads again.
+  message and line; the bar goes when the file reads again. While the
+  assistant is writing, a change that does not read shows no bar: the window
+  keeps its picture and reads the files again when the turn ends.
 - **The library.** Settings ▸ General's Library row, Choose…, sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
   `props/`, `pictures/`, `fonts/`, and the `moves/`, `behaviors/` and
@@ -5649,7 +5651,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   buttons, and a press plays one in both halves at once. The foot's ground
   is the movie's manner's day, its night where the manner has both, or the
   movie's own look, and writes nothing. A file the engine refuses keeps its
-  last picture, dimmed, with the message `liven check` prints under it.
+  last picture: as it was while the assistant is still writing, and once the
+  turn has ended, dimmed, with the message `liven check` prints under it.
 
   Keep, on a row, makes Now the new Before; Discard writes Before back over
   the member's file, one write that puts back exactly what it held,
