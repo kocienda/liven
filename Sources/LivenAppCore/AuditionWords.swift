@@ -38,7 +38,7 @@ public enum AuditionWords {
     public static func comeOn(category: String) -> String { "Audition All \(category)" }
 
     /// What the pane says with no member on audition.
-    public static let empty = "No cast member is on audition. Choose Audition from a member's menu in the Cast, from a selection of several, or from a category's head."
+    public static let empty = "No cast member is on audition. Drag a member here from the Cast, or choose Audition from a member's menu, from a selection of several, or from a category's head."
 
     /// A question asked before something leaves a changed member behind: its words and its buttons, the first the
     /// default and the last Cancel.
@@ -49,6 +49,19 @@ public enum AuditionWords {
     }
 
     public static let keep = "Keep", discard = "Discard", keepAll = "Keep All", discardAll = "Discard All", cancel = "Cancel"
+
+    /// What a row's button and its menu call taking the member off, and the button's tip.
+    public static let takeOff = "Take Off Audition"
+    public static func takeOffTip(_ name: String) -> String { "Take \(name) off the Audition (Delete)" }
+
+    /// What the pane says while cast members are dragged over it.
+    public static let dropToAudition = "Drop to audition"
+
+    /// The refusal of cast member files dropped on the Audition that no part of the movie's cast holds.
+    public static func strays(_ files: [URL]) -> String {
+        let names = files.map { "`\($0.lastPathComponent)`" }.joined(separator: ", ")
+        return "\(names) \(files.count == 1 ? "is" : "are") in no part of the cast, so the Audition cannot edit \(files.count == 1 ? "it" : "them") where the movie finds \(files.count == 1 ? "it" : "them"): add \(files.count == 1 ? "it" : "them") to the Internal or External Cast first."
+    }
 
     /// Before taking a changed member off the roster.
     public static func takingOff(_ member: Audition.Member) -> Ask {

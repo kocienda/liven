@@ -261,6 +261,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         libraryPanel.windowDrop = fileDrop(on: .cast)
         libraryPanel.blank = { [weak self] in self?.blank ?? false }
         scriptPane.script.textView.fileDrop = fileDrop(on: .script)
+        auditionPane.fileDrop = auditionDrop()
         dropTarget.frame = content.bounds
         dropTarget.autoresizingMask = [.width, .height]
         content.addSubview(dropTarget)
@@ -4600,9 +4601,35 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func comeOn(_ members: [(CastMember, CastList.Entry.Part)]) {
         guard AuditionWords.offered(isCastMember: doc.isCastMember) else { return }
         rosterInHand()
-        for (member, part) in members where member.kind == .castMember { audition.pin(member, part: part) }
+        let brought = members.filter { $0.0.kind == .castMember }
+        for (member, part) in brought { audition.pin(member, part: part) }
         rosterChanged()
         show(editor: .audition)
+        // The first member brought is selected and scrolled to, whether it came on now or was on already.
+        if let (member, part) = brought.first { auditionPane.reveal(audition.editedFile(of: member, part: part)) }
+    }
+
+    /// What files dragged over the Audition do: a cast member of one of the cast's three parts comes on audition, and
+    /// is never placed in the movie; a cast member's file in no part is refused in the toast; every other file is
+    /// imported, as a drop on the window imports it.
+    private func auditionDrop() -> UnderlingFileDrop {
+        UnderlingFileDrop(over: { [weak self] sender in
+            guard let self, !self.doc.isCastMember, self.doc.sceneURL != nil, DropRouting.takes(exporting: self.exporting != nil),
+                  UnderlingFileDrop.carriesFiles(sender) else { return [] }
+            return .copy
+        }, drop: { [weak self] sender in
+            guard let self, !self.doc.isCastMember, DropRouting.takes(exporting: self.exporting != nil), let scene = self.doc.sceneURL,
+                  let files = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+                  !files.isEmpty else { return false }
+            if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+            self.window?.makeKeyAndOrderFront(nil)
+            let settings = Settings()
+            let sorted = Audition.arrivals(files, scene: scene, library: settings.library, styles: settings.stylesFolder)
+            if !sorted.strays.isEmpty { self.tell(.refusal(AuditionWords.strays(sorted.strays))) }
+            if !sorted.members.isEmpty { self.comeOn(sorted.members.map { ($0.member, $0.part) }) }
+            if !sorted.others.isEmpty { self.importFiles(sorted.others) }
+            return true
+        })
     }
 
     /// Keep: each member's Now made its Before.

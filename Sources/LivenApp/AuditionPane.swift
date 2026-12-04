@@ -15,8 +15,9 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import Underling
 
-final class AuditionPane: NSView {
+final class AuditionPane: NSView, NSMenuItemValidation {
     /// The room round the rows and between their parts.
     static let margin: CGFloat = 16, gap: CGFloat = 12
     /// The foot's height.
@@ -40,8 +41,17 @@ final class AuditionPane: NSView {
     /// A row's menu: the member taken off, or its document opened.
     var onTakeOff: (URL) -> Void = { _ in }
     var onEdit: (Audition.Member) -> Void = { _ in }
+    /// What files dragged over the pane do, the window's (`DropRouting.Surface.audition`).
+    var fileDrop: UnderlingFileDrop?
+
+    /// The member selected, by its file's path: a click on its row puts it there, the arrows move it, and Delete takes
+    /// it off.
+    private(set) var selected: String? {
+        didSet { for (id, row) in rows { row.isSelected = id == selected } }
+    }
 
     private let scroll = NSScrollView()
+    private let dropOutline = AuditionDropOutline()
     private let rowsView = Flipped()
     private let empty = NSTextField(wrappingLabelWithString: AuditionWords.empty)
     private let keepAll = NSButton(title: AuditionWords.keepAll, target: nil, action: nil)
@@ -128,7 +138,7 @@ final class AuditionPane: NSView {
         let foot = NSStackView(views: [keepAll, discardAll, spacer, groundMenu, glyph(10), slider, glyph(15)])
         foot.spacing = 8
         foot.edgeInsets = NSEdgeInsets(top: 0, left: Self.margin, bottom: 0, right: Self.margin)
-        for v in [scroll, empty, rule, foot] as [NSView] {
+        for v in [scroll, empty, rule, foot, dropOutline] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -137,6 +147,10 @@ final class AuditionPane: NSView {
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: rule.topAnchor),
+            dropOutline.topAnchor.constraint(equalTo: scroll.topAnchor),
+            dropOutline.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            dropOutline.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
+            dropOutline.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
             empty.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
             empty.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
             empty.widthAnchor.constraint(lessThanOrEqualToConstant: 380),
@@ -149,6 +163,7 @@ final class AuditionPane: NSView {
             foot.heightAnchor.constraint(equalToConstant: Self.footer),
             slider.widthAnchor.constraint(equalToConstant: 110),
         ])
+        registerForDraggedTypes([.fileURL])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -161,6 +176,76 @@ final class AuditionPane: NSView {
     }
 
     override var acceptsFirstResponder: Bool { true }
+
+    // MARK: a drop
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { over(sender) }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { over(sender) }
+    override func draggingExited(_ sender: NSDraggingInfo?) { left() }
+    override func draggingEnded(_ sender: NSDraggingInfo) { left() }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        dropOutline.isHidden = true
+        return fileDrop?.drop(sender) ?? false
+    }
+
+    private func over(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let operation = fileDrop?.over(sender) ?? []
+        dropOutline.isHidden = operation.isEmpty
+        return operation
+    }
+
+    private func left() {
+        dropOutline.isHidden = true
+        fileDrop?.exited()
+    }
+
+    // MARK: the selection
+
+    /// The row of the member edited in `file` selected and scrolled to, with the keys.
+    func reveal(_ file: URL) {
+        let id = file.standardizedFileURL.path
+        guard let row = rows[id] else { return }
+        selected = id
+        rowsView.scrollToVisible(row.frame.insetBy(dx: 0, dy: -Self.margin))
+        window?.makeFirstResponder(self)
+    }
+
+    private func select(_ file: URL) {
+        selected = file.standardizedFileURL.path
+        window?.makeFirstResponder(self)
+    }
+
+    private var selectedMember: Audition.Member? {
+        guard let selected else { return nil }
+        return audition?.members.first { $0.file.standardizedFileURL.path == selected }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 51, 117: deleteSelection(nil)
+        case 125, 126: step(event.keyCode == 125 ? 1 : -1)
+        default: super.keyDown(with: event)
+        }
+    }
+
+    /// Delete, the key or Edit ▸ Delete, while the pane has the keys: the selected member taken off, asked Keep or
+    /// Discard first where it has changed.
+    @objc func deleteSelection(_ sender: Any?) {
+        guard let member = selectedMember else { return NSSound.beep() }
+        onTakeOff(member.file)
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(deleteSelection(_:)) ? selectedMember != nil : true
+    }
+
+    /// The selection moved a row down or up, from the first or last row where there is none.
+    private func step(_ by: Int) {
+        guard let members = audition?.members, !members.isEmpty else { return }
+        let at = members.firstIndex { $0.file.standardizedFileURL.path == selected }
+        let next = at.map { min(max($0 + by, 0), members.count - 1) } ?? (by > 0 ? 0 : members.count - 1)
+        reveal(members[next].file)
+    }
 
     // MARK: what is shown
 
@@ -199,6 +284,8 @@ final class AuditionPane: NSView {
         }
         for (id, row) in rows where kept[id] == nil { row.removeFromSuperview() }
         rows = kept
+        if let selected, kept[selected] == nil { self.selected = nil }
+        for (id, row) in rows { row.isSelected = id == selected }
         layoutRows()
     }
 
@@ -298,6 +385,7 @@ final class AuditionPane: NSView {
         row.onDiscard = { [weak self] file in self?.onDiscard(file) }
         row.onTakeOff = { [weak self] file in self?.onTakeOff(file) }
         row.onEdit = { [weak self] member in self?.onEdit(member) }
+        row.onSelect = { [weak self] file in self?.select(file) }
         row.onPlay = { [weak self] member, gesture in self?.play(gesture, of: member) }
         return row
     }
@@ -434,7 +522,15 @@ final class AuditionRowView: NSView {
     var onTakeOff: (URL) -> Void = { _ in }
     var onEdit: (Audition.Member) -> Void = { _ in }
     var onPlay: (Audition.Member, String) -> Void = { _, _ in }
+    /// A click anywhere on the row: it is selected.
+    var onSelect: (URL) -> Void = { _ in }
 
+    /// Whether the row is the pane's selection, outlined in the accent.
+    var isSelected = false {
+        didSet { if isSelected != oldValue { needsDisplay = true } }
+    }
+
+    private let close = NSButton()
     private let name = NSTextField(labelWithString: "")
     private let part = NSTextField(labelWithString: "")
     private let reach = NSTextField(labelWithString: "")
@@ -463,8 +559,19 @@ final class AuditionRowView: NSView {
             button.font = Pane.caption
             button.bezelStyle = .push
         }
-        for v in [name, part, reach, keep, discard] as [NSView] { addSubview(v) }
+        close.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: AuditionWords.takeOff)
+        close.imagePosition = .imageOnly
+        close.isBordered = false
+        close.contentTintColor = .tertiaryLabelColor
+        close.symbolConfiguration = .init(pointSize: 13, weight: .regular)
+        close.target = self
+        close.action = #selector(takeOff)
+        close.setAccessibilityLabel(AuditionWords.takeOff)
+        for v in [close, name, part, reach, keep, discard] as [NSView] { addSubview(v) }
         wantsLayer = true
+        let click = NSClickGestureRecognizer(target: self, action: #selector(clicked))
+        click.delaysPrimaryMouseButtonEvents = false
+        addGestureRecognizer(click)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -473,8 +580,8 @@ final class AuditionRowView: NSView {
 
     override func updateLayer() {
         layer?.cornerRadius = 8
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor.separatorColor.cgColor
+        layer?.borderWidth = isSelected ? 2 : 1
+        layer?.borderColor = (isSelected ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
         layer?.backgroundColor = NSColor.controlBackgroundColor.withAlphaComponent(0.4).cgColor
     }
 
@@ -483,6 +590,7 @@ final class AuditionRowView: NSView {
     func show(_ member: Audition.Member, halves: Halves, picture: (AuditionPane.Half, AuditionTakes.Take, String) -> AuditionPane.Shown) {
         self.member = member
         name.stringValue = member.name
+        close.toolTip = AuditionWords.takeOffTip(member.name)
         part.stringValue = member.part.title
         reach.stringValue = member.reach ?? ""
         reach.isHidden = member.reach == nil
@@ -539,8 +647,10 @@ final class AuditionRowView: NSView {
             button.frame.origin = NSPoint(x: x, y: inset - 2)
             x -= 4
         }
+        close.sizeToFit()
+        close.frame.origin = NSPoint(x: inset, y: inset + 1)
         name.sizeToFit()
-        name.frame.origin = NSPoint(x: inset, y: inset)
+        name.frame.origin = NSPoint(x: close.frame.maxX + 6, y: inset)
         part.sizeToFit()
         part.frame.origin = NSPoint(x: name.frame.maxX + 8, y: inset + 2)
         var y = inset + Self.headHeight
@@ -561,7 +671,8 @@ final class AuditionRowView: NSView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Take Off Audition", action: #selector(takeOff), keyEquivalent: "").target = self
+        if let member { onSelect(member.file) }
+        menu.addItem(withTitle: AuditionWords.takeOff, action: #selector(takeOff), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Edit Cast Member", action: #selector(edit), keyEquivalent: "").target = self
         return menu
     }
@@ -570,11 +681,45 @@ final class AuditionRowView: NSView {
     @objc private func pressedDiscard() { if let member { onDiscard(member.file) } }
     @objc private func takeOff() { if let member { onTakeOff(member.file) } }
     @objc private func edit() { if let member { onEdit(member) } }
+    @objc private func clicked() { if let member { onSelect(member.file) } }
     @objc private func pressedGesture(_ sender: NSButton) { if let member { onPlay(member, sender.title) } }
 }
 
 extension AuditionPane {
     typealias RowView = AuditionRowView
+}
+
+/// The pane while files it would take are dragged over it: an outline round the rows and the words "Drop to audition".
+/// It takes no event and no drag, so the pane under it gets them.
+final class AuditionDropOutline: NSView {
+    private let label = NSTextField(labelWithString: AuditionWords.dropToAudition)
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        isHidden = true
+        wantsLayer = true
+        label.font = .systemFont(ofSize: 20, weight: .semibold)
+        label.textColor = .controlAccentColor
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerXAnchor.constraint(equalTo: centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.cornerRadius = 10
+        layer?.borderWidth = 3
+        layer?.borderColor = NSColor.controlAccentColor.cgColor
+        layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.08).cgColor
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// One half of a row: its caption, its takes flowed left to right with their captions, and under them the first

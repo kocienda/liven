@@ -87,7 +87,7 @@ public struct Audition: Equatable, Sendable {
     public mutating func pin(_ member: CastMember, part: CastList.Entry.Part) -> Bool {
         let entry: Member
         if part == .builtIn {
-            let copy = Library.propsFolder(of: scene).appendingPathComponent("\(member.name).toml")
+            let copy = editedFile(of: member, part: part)
             let text = Cast.builtInText(of: member.file) ?? (try? String(contentsOf: member.file, encoding: .utf8))
             entry = Member(name: member.name, part: part, file: copy, builtIn: member.file, before: text,
                            restore: try? String(contentsOf: copy, encoding: .utf8))
@@ -199,6 +199,55 @@ public struct Auditioned: Equatable, Sendable {
 extension Audition {
     /// The roster as a request names it.
     public var auditioned: [Auditioned] { members.map { Auditioned(name: $0.name, file: $0.file, part: $0.part, builtIn: $0.builtIn) } }
+
+    /// One cast member a drop on the Audition brings on, with the part of the cast it is in.
+    public struct Arrival: Equatable {
+        public let member: CastMember
+        public let part: CastList.Entry.Part
+
+        public init(member: CastMember, part: CastList.Entry.Part) {
+            self.member = member
+            self.part = part
+        }
+    }
+
+    /// What files dropped on the Audition are: `members`, each a cast member's file found in one of the cast's three
+    /// parts (`scene`, the movie's own; `shared`, the library's; `builtIn`, those the movie draws by name), found by its
+    /// file; `strays`, a cast member's file in none of them, which is not put on, since the Audition edits a member
+    /// where the movie finds it; and `others`, every other file, which goes where a drop on the window sends it.
+    public static func arrivals(_ files: [URL], scene: [CastMember], shared: [CastMember], builtIn: [CastMember],
+                                isCastMember: (URL) -> Bool) -> (members: [Arrival], strays: [URL], others: [URL]) {
+        let parts: [(CastList.Entry.Part, [CastMember])] = [(.scene, scene), (.shared, shared), (.builtIn, builtIn)]
+        var members: [Arrival] = [], strays: [URL] = [], others: [URL] = []
+        for file in files {
+            let key = file.standardizedFileURL.resolvingSymlinksInPath().path
+            let found = parts.lazy.compactMap { part, cast in
+                cast.first { $0.kind == .castMember && $0.file.standardizedFileURL.resolvingSymlinksInPath().path == key }
+                    .map { Arrival(member: $0, part: part) }
+            }.first
+            if let found {
+                if !members.contains(found) { members.append(found) }
+            } else if isCastMember(file) {
+                strays.append(file)
+            } else {
+                others.append(file)
+            }
+        }
+        return (members, strays, others)
+    }
+
+    /// `arrivals` with the cast of `scene` read now: its own, `library`'s, and the built-ins it draws by name, read with
+    /// `styles` (the library's `styles/` where none is given).
+    public static func arrivals(_ files: [URL], scene: URL, library: Library?, styles: URL?) -> (members: [Arrival], strays: [URL], others: [URL]) {
+        arrivals(files, scene: Cast.members(of: scene), shared: library?.members ?? [],
+                 builtIn: Cast.builtIns(besides: scene, styles: styles ?? library?.folder(.styles)),
+                 isCastMember: CastMemberFile.isCastMember)
+    }
+
+    /// The file a member is edited in once on audition: a built-in's copy beside the movie, any other member's own.
+    public func editedFile(of member: CastMember, part: CastList.Entry.Part) -> URL {
+        part == .builtIn ? Library.propsFolder(of: scene).appendingPathComponent("\(member.name).toml") : member.file
+    }
 }
 
 /// Where each movie's roster and its kept bytes are kept: under the app's folder in Application Support, one folder a

@@ -146,6 +146,28 @@ final class AuditionTests: XCTestCase {
         XCTAssertEqual(read(cup.file), "a\n", "an unchanged member of the movie's own is left as it is")
     }
 
+    func testADropSortsMembersOfTheCastFromStraysAndOtherFiles() throws {
+        let cup = try own("cup", "label = \"Cup\"\n")
+        let shared = library.appendingPathComponent("props/lamp.toml")
+        try write("label = \"Lamp\"\n", shared)
+        let lamp = CastMember(name: "lamp", kind: .castMember, file: shared)
+        let name = try XCTUnwrap(StyleCast.fallback.names.first)
+        let carried = Cast.builtInFile(named: name)
+        let builtIn = CastMember(name: name, kind: .castMember, file: carried)
+        let stray = folder.appendingPathComponent("elsewhere/props/kite.toml")
+        let script = folder.appendingPathComponent("script.md")
+        let dropped = [script, cup.file, stray, shared, carried, cup.file]
+        let sorted = Audition.arrivals(dropped, scene: [cup], shared: [lamp], builtIn: [builtIn]) { $0 == stray }
+        XCTAssertEqual(sorted.members, [Audition.Arrival(member: cup, part: .scene), Audition.Arrival(member: lamp, part: .shared),
+                                        Audition.Arrival(member: builtIn, part: .builtIn)], "in drop order, each once")
+        XCTAssertEqual(sorted.strays, [stray], "a member's file in no part of the cast is not put on")
+        XCTAssertEqual(sorted.others, [script], "any other file goes where the window sends it")
+
+        let audition = Audition(scene: scene)
+        XCTAssertEqual(audition.editedFile(of: builtIn, part: .builtIn), Library.propsFolder(of: scene).appendingPathComponent("\(name).toml"))
+        XCTAssertEqual(audition.editedFile(of: lamp, part: .shared), shared, "the library's member is edited in place")
+    }
+
     func testTheRosterIsReadBackFromItsKeptBytesAlone() throws {
         let cup = try own("cup", "a\n")
         let file = Library.propsFolder(of: scene).appendingPathComponent("kite.toml")

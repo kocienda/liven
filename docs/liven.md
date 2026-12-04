@@ -5820,7 +5820,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Window, "Audition" (⌘6), shows it in the Stage's place. A cast member
   comes on from the Cast: Audition on its menu, Audition 3 Members on a
   menu of several selected with Command- or Shift-click, or Audition All on
-  a category's head's menu, each bringing the Audition up. Who is on
+  a category's head's menu, each bringing the Audition up, or by a drag
+  from the Cast or the Finder onto the Audition, outlined with "Drop to
+  audition" while it is over it. A dropped member comes on and is never
+  placed in the movie; one already on is selected and scrolled to; a cast
+  member's file in no part of the cast is refused, since the Audition edits
+  a member where the movie finds it; and any other file dropped there is
+  imported, as anywhere in the window. Who is on
   audition is the window's and is written in no file of the movie's; it is
   kept under `~/Library/Application Support/Liven/Auditions/` with each
   member's Before, so a quit, a crash or a closed window leaves it, and the
@@ -5844,9 +5850,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Keep, on a row, makes Now the new Before; Discard writes Before back over
   the member's file, one write that puts back exactly what it held,
   and takes a member made new on audition away. Keep All and Discard
-  All at the foot do it for every changed member. A row's menu holds Take
-  Off Audition and Edit Cast Member; taking a changed member off asks Keep
-  or Discard first, and so does closing a window with changed members.
+  All at the foot do it for every changed member. A click on a row selects
+  it and the arrows move the selection. The ✕ before a row's name, Delete
+  on the selected row, and Take Off Audition on a row's menu, beside Edit
+  Cast Member, take a member off; taking a changed member off asks Keep,
+  Discard or Cancel first, and so does closing a window with changed
+  members.
 
   A member's part decides what its file is. An Internal Cast member is its
   file beside the movie. An External Cast member is the library's file,
