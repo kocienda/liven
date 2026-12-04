@@ -253,7 +253,7 @@ import LivenKit
     /// then one text row a `frame` formula the thing has (`Framing`), with its value at the playhead under it, or the
     /// message `liven check` prints where the formula breaks the scene; then, for a simulated thing, its place,
     /// velocity and states now. A formula typed sets it, empty text removes it, and text that is no formula is
-    /// refused with the reason in the window's bar. It shows for every lone thing, for Add Behavior; the text and the
+    /// refused with the reason in the window's toasts. It shows for every lone thing, for Add Behavior; the text and the
     /// assistant write a new formula.
     static func frameSection(_ ctx: Inspecting) -> [NSView] {
         guard let one = ctx.one, let file = ctx.file else { return [] }
@@ -346,7 +346,7 @@ final class ValueLine: NSTextField, Refreshing {
 
 /// The Name pane, which heads the panes of a lone shape, group or cast member's use: its name, typed in place. A name typed
 /// renames it through the whole file, every `in` and `on` that names it with it (`Renaming`), as one undo step; one
-/// that cannot be a name is refused with the reason in the window's bar, and the field goes back. A shape with no
+/// that cannot be a name is refused with the reason in the window's toasts, and the field goes back. A shape with no
 /// name shows none, and is given one by typing it. A cast member's own shapes take no name, so a cast member's window has no pane.
 @MainActor enum NamePane {
     static func make(_ ctx: Inspecting) -> NSView? {

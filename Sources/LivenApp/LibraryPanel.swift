@@ -67,9 +67,9 @@ final class LibraryPanel: NSView {
         }
     }
 
-    /// A message for the window's bar, of its kind: what a copy did or left behind, that there was nothing to do,
+    /// A message for the window's toasts, of its kind: what a copy did or left behind, that there was nothing to do,
     /// a refusal or a failure.
-    var onNotice: (BarMessage) -> Void = { _ in }
+    var onNotice: (Toast) -> Void = { _ in }
     /// A cast member to add to the scene at the center of its frame: a double-click on one of Shared or Built In, or Insert
     /// in Scene.
     var onInsert: (URL) -> Void = { _ in }

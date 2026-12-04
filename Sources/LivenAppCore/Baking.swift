@@ -1,5 +1,5 @@
 // What the app knows of a scene's bake without a window: which bake is the one that counts, how far it has got,
-// what the window's bar says meanwhile, and when a drawing may be shown.
+// what the window's toast says meanwhile, and when a drawing may be shown.
 
 import Foundation
 import LivenKit
@@ -63,7 +63,7 @@ public struct Baking {
     /// Whether a bake is under way.
     public var running: Bool { share != nil }
 
-    /// The line the window's bar shows while the bake runs; nil while none does.
+    /// The line the window's toast shows while the bake runs; nil while none does.
     public var text: String? {
         share.map { "Working out the physics… \(Int(($0 * 100).rounded(.down)))%" }
     }

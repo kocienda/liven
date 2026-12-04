@@ -48,7 +48,7 @@ public enum EditResult {
     case reapplied(SceneFile, UndoStep)
     /// The file had been changed by somebody else and the change no longer fits it, or could not be saved: nothing
     /// was written. The file is what is there now (nil when it is gone or does not read), and the reason is for the
-    /// window's bar. Every earlier undo step is void.
+    /// window's toasts. Every earlier undo step is void.
     case dropped(SceneFile?, String)
     /// The edits left the text as it was: nothing to save, and no undo step.
     case unchanged

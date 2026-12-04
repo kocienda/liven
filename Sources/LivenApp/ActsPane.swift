@@ -293,7 +293,7 @@ final class AddAct: NSPopUpButton, Refreshing {
             guard let found = try catalog.move(named: name) else { return }
             move = found
         } catch {
-            // The move's file does not read: the edit is refused with why, in the window's bar.
+            // The move's file does not read: the edit is refused with why, in the window's toasts.
             return ctx.edit(Edit("Add \(Acting.title(name))") { _ in throw error })
         }
         let edit = Acting.addMove(name, role: move.role, to: one, at: ctx.layout?.time ?? 0, cells: cells,

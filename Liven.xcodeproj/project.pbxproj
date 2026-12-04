@@ -12,7 +12,7 @@
 		B1000001000000000000A003 /* DocumentWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F003 /* DocumentWindowController.swift */; };
 		B1000001000000000000A004 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F004 /* CanvasView.swift */; };
 		B1000001000000000000A005 /* TimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F005 /* TimelineView.swift */; };
-		B1000001000000000000A006 /* MessageBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F006 /* MessageBar.swift */; };
+		B1000001000000000000A006 /* ToastStackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F006 /* ToastStackView.swift */; };
 		B1000001000000000000A007 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F007 /* ExportSheet.swift */; };
 		B1000001000000000000A008 /* SizePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F008 /* SizePicker.swift */; };
 		B1000001000000000000A009 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F009 /* SettingsWindow.swift */; };
@@ -64,7 +64,7 @@
 		B1000001000000000000F003 /* DocumentWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentWindowController.swift; sourceTree = "<group>"; };
 		B1000001000000000000F004 /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F005 /* TimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineView.swift; sourceTree = "<group>"; };
-		B1000001000000000000F006 /* MessageBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageBar.swift; sourceTree = "<group>"; };
+		B1000001000000000000F006 /* ToastStackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastStackView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F007 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		B1000001000000000000F008 /* SizePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizePicker.swift; sourceTree = "<group>"; };
 		B1000001000000000000F009 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
@@ -161,7 +161,7 @@
 				B1000001000000000000F003 /* DocumentWindowController.swift */,
 				B1000001000000000000F004 /* CanvasView.swift */,
 				B1000001000000000000F005 /* TimelineView.swift */,
-				B1000001000000000000F006 /* MessageBar.swift */,
+				B1000001000000000000F006 /* ToastStackView.swift */,
 				B1000001000000000000F007 /* ExportSheet.swift */,
 				B1000001000000000000F008 /* SizePicker.swift */,
 				B1000001000000000000F009 /* SettingsWindow.swift */,
@@ -315,7 +315,7 @@
 				B1000001000000000000A003 /* DocumentWindowController.swift in Sources */,
 				B1000001000000000000A004 /* CanvasView.swift in Sources */,
 				B1000001000000000000A005 /* TimelineView.swift in Sources */,
-				B1000001000000000000A006 /* MessageBar.swift in Sources */,
+				B1000001000000000000A006 /* ToastStackView.swift in Sources */,
 				B1000001000000000000A007 /* ExportSheet.swift in Sources */,
 				B1000001000000000000A008 /* SizePicker.swift in Sources */,
 				B1000001000000000000A009 /* SettingsWindow.swift in Sources */,

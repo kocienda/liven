@@ -132,7 +132,7 @@ public enum Handle: CaseIterable, Equatable {
 }
 
 public enum Placing {
-    /// Why a gesture writes nothing, for the window's bar.
+    /// Why a gesture writes nothing, for the window's toasts.
     public struct Refusal: Error, Equatable, CustomStringConvertible {
         public let message: String
         public var description: String { message }

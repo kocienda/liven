@@ -42,7 +42,7 @@ final class Document: NSDocument {
     /// Counts the scenes that have opened, so a window can tell a new drawing from the one it has.
     private(set) var version = 0
     /// The bake of the newest drawing, when its simulation is still to be worked out: run off the main thread, its
-    /// progress shown in the window's bar, the window keeping the drawing it has until it is in.
+    /// progress shown in the window's toasts, the window keeping the drawing it has until it is in.
     private(set) var baking = Baking()
     /// Where the bakes run, one at a time.
     private let bakeQueue = DispatchQueue(label: "Liven.bake", qos: .userInitiated)
@@ -64,9 +64,14 @@ final class Document: NSDocument {
     /// What the cast members about to be opened by Edit Cast Member or from the library panel are to be drawn in, by path: each
     /// is taken by its document as it first reads.
     static var opening: [String: CastMemberDocument.Setting] = [:]
-    /// Why the last change was not saved, or was refused, for the window's bar; nil once a change saves or the file
-    /// is read again.
-    private(set) var notice: BarMessage?
+    /// Why the last change was not saved, or was refused, posted to the window's toasts as it is set; nil once a
+    /// change saves or the file is read again, which takes its toast off.
+    private(set) var notice: Toast? {
+        didSet {
+            guard notice != nil || oldValue != nil else { return }
+            for case let controller as DocumentWindowController in windowControllers { controller.noticed(notice) }
+        }
+    }
     /// The script the scene's narration names as the Script last committed it, or as it was read from disk: what a
     /// commit is made against and what tells a change on disk from the app's own write. Nil where the scene names no
     /// script or the file is not there.
@@ -396,7 +401,7 @@ final class Document: NSDocument {
         let disk = try? String(contentsOf: url, encoding: .utf8)
         let othersChanged = ChangeDetector.read(watchedOthers) != others
         // The script written elsewhere: taken into the Script, its words made again, and the undo steps voided, as
-        // for the scene's own file; typing not yet committed is dropped, and the bar says so.
+        // for the scene's own file; typing not yet committed is dropped, and a toast says so.
         if let script = scriptFile, let committed = scriptCommitted, let now = try? String(contentsOf: script, encoding: .utf8), now != committed {
             if prompting == nil { undoer.removeAllActions() }
             // Words heard from a take follow the script as typing in the Script makes them follow: a fix of one word

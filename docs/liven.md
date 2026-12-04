@@ -4465,9 +4465,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `at`, `scale` or `fit`; a child in its group's space, and a thing placed
   `on` a part as its offset. A key that came from a template is written on the
   shape. A thing in motion at the playhead can be selected and not dragged, and
-  the bar says so. A place, size or angle a `frame` formula decides is dragged
+  a toast says so. A place, size or angle a `frame` formula decides is dragged
   only when the formula reads `pose`, which moves with what the drag writes;
-  one that does not is refused, the bar quoting the formula and pointing to
+  one that does not is refused, a toast quoting the formula and pointing to
   the Property Inspector.
 - **The Editor Header.** The Stage and the Script are the movie's two
   editors, one at a time in the middle of the window, and the strip above
@@ -4506,11 +4506,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   it is painted changes in a state: the Property Inspector's other fields, its Acts and
   Note, and every command that adds, removes or reorders things (Insert,
   Paste, Delete, Duplicate, Modify's orders, Convert to Paths, Save Selection as
-  Cast Member… and a drop) are held until Rest, and the bar says why. In the
+  Cast Member… and a drop) are held until Rest, and a toast says why. In the
   section a click on a row chooses its state, and a double-click on the
   chosen state's name renames it in place, carrying the new name through
   every `[[go]]` to it; a name refused (`rest`, one taken, one with a space,
-  a dot or a quote) is said in the bar and the row goes back, and Escape
+  a dot or a quote) is said in a toast and the row goes back, and Escape
   leaves it as it was. Under the rows, + (New State…) asks for a name, writes
   an empty `[state.<name>]` after the last state and chooses it, refusing
   the same names; − (Delete State…) asks first, saying how many gos go with
@@ -4550,7 +4550,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   it is spelled and not what it draws; a quadratic is written as the cubic
   that draws it. A path whose `d` is a cast member's `$` param or comes from a
   template, one built by `op`, and one standing at the end of a move that
-  changes its `d` are not edited on the Stage, and the bar says why.
+  changes its `d` are not edited on the Stage, and a toast says why.
 - **Delete, Duplicate and Modify.** Delete removes the selected shapes with
   their notes. Edit, "Duplicate" (⇧⌘D) copies them as written, comments
   included, to the end of the file, where they draw over everything, less
@@ -4569,8 +4569,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **Convert to Paths.** With one text selected, Edit, "Convert to Paths"
   writes it as a group of paths, one a glyph, as `liven outline` does
   ("Converting text to paths"), as one undo step, and selects the group. The
-  bar says what was made and names any key not carried. A font whose file
-  restricts it is refused, and the bar says which font and why. A text in a
+  toast says what was made and names any key not carried. A font whose file
+  restricts it is refused, and a toast says which font and why. A text in a
   cast member's own window is not offered it.
 - **Convert to Pen Path.** With one text written by hand selected, Edit,
   "Convert to Pen Path" writes its pen path into the movie as a hidden path
@@ -4697,7 +4697,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     with nothing else in the file moved. Naming a sprite that had no
     `id` renumbers the unnamed uses of the same cast member after it (`phone#2`
     becomes `phone#1`), and what named them by number goes with them. An
-    empty name, one with a dot and one already taken are refused in the bar,
+    empty name, one with a dot and one already taken are refused in a toast,
     saying why, and the field goes back to the name it had. A renamed
     group stays selected under its new name. One undo puts every byte back.
   - *One shape:* its kind and address, then the kind's own fields, each key
@@ -4705,7 +4705,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     swatches and "Custom…" for any other, a pop-up of a key's choices, a
     number with a stepper, a text field. A key the file does not say shows
     the engine's default. A value the engine refuses is not saved, and the
-    bar says why. A `path` shows Path Data (`d`), Box, Fill Rule, and
+    toast says why. A `path` shows Path Data (`d`), Box, Fill Rule, and
     Operation and Of for one built from other shapes. The paint of a `path`,
     a `rect` or a `disc`, its Color and its Stroke, is a pop-up of the
     style's colors, then the style's gradients by name, then Gradient, which
@@ -4733,7 +4733,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     param that names it. Then In Each Frame shows each `frame` formula the thing has, Position,
     Size, Angle and Opacity, as text: a formula typed sets it, an empty field
     removes it (and `frame` once it is empty), and text that is no formula
-    is refused in the bar. A new formula is written in the text or by the
+    is refused in a toast. A new formula is written in the text or by the
     assistant. Under each formula is its value at the playhead, to two
     places as `liven trace` prints it, `—` where the thing is not in the
     frame; it changes as the playhead moves, and a thing an `each` copies
@@ -4931,7 +4931,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Delete and the arrows:* with an act or a marker selected, Delete removes
     it, never the shape, and ← and → move it by a hundredth of a second, a
     tenth with Shift. A marker something still names is refused,
-    and the bar says why in the engine's words.
+    and a toast says why in the engine's words.
   - *Cut, copy and paste:* with an act selected, Edit, "Copy" puts its
     table on the pasteboard as one line of TOML,
     `move = { at = 2, to = [400, 300] }`, which an editor takes as it is;
@@ -4940,7 +4940,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     seconds, and its other keys as copied; a fly lands its flight after the
     playhead. A `move` joins the channel's moves in time order; any other act the
     channel has already is replaced, as a `fly` and an `appear` replace each
-    other, and the bar says which went. A `type` on a thing that is not a
+    other, and a toast says which went. A `type` on a thing that is not a
     `text`, an act a group does not take, a `tuck` on a shape in a group and a
     `move` on a thing whose moves are its template's are refused, saying why.
     Text from an editor pastes the same way when it is one act's table, as
@@ -5005,7 +5005,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and a copy's channel cannot be
   dragged to reorder. A click on any copy on the Stage selects the written
   thing, and every copy is outlined, with no handles: a drag would move one
-  copy, so it is refused in the window's bar ("`shape[2]` is drawn 16 times
+  copy, so it is refused in a toast ("`shape[2]` is drawn 16 times
   by its `each`: …"), and so is a thing in a repeated group and a path's
   points. A value written as a formula is never overwritten by a gesture: a
   Stage or bar drag that would set it, and a marker's drag on the ruler, are
@@ -5021,14 +5021,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   no Save command and nothing unsaved, so the file an editor or a model reads
   is what the Stage shows. A file changed on disk under a gesture is never
   overwritten: the app reads it again and applies the gesture there if what it
-  names is still there, and otherwise drops it and says so in the bar. ⌘Z
+  names is still there, and otherwise drops it and says so in a toast. ⌘Z
   undoes one gesture at a time, by text, giving the file's bytes back; an
   edit made anywhere else clears the undo steps, which describe a file that no
   longer exists.
 - **A simulated movie's edit.** A movie with `physics` is saved on its checks
   (every key read, every formula and read checked) and its simulation worked
   out after, off the main thread, so a large simulation never holds the
-  window. Meanwhile the Stage keeps the frames it has, and the bar says
+  window. Meanwhile the Stage keeps the frames it has, and a toast says
   "Working out the physics… 42%"; when the bake is in, the new frames replace
   the old, and Play pressed meanwhile plays then. A bake that fails, such as a
   `step` formula refused at some step, shows as a movie that does not read,
@@ -5078,7 +5078,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   a linked text file's words and a linked picture go with the request,
   the picture at most 2576 px on its longest side; a folder, any other
   kind of file, or text past 256 KB stops the prompt. Through either, a
-  link to nothing stops it. Every problem is said at once in the bar, and
+  link to nothing stops it. Every problem is said at once in a toast, and
   the text stays to be fixed. In the transcript a sent prompt's links are
   chips: a click opens the file, a movie or a cast member in Liven and
   anything else as the Finder would, and the menu holds Show in Finder,
@@ -5146,7 +5146,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   that the narration says once, with `on` where the quote does not start
   with the word, or the word with `nth`; a cued marker keeps its `edge`. A
   cued marker dropped on no word, or nudged with the arrows, stays where its
-  word is, and the bar says to drag it onto another word.
+  word is, and a toast says to drag it onto another word.
 - **Selecting words.** A click on a word, in a block or on the lane, selects
   it and puts the playhead on its start; a drag across the words, or
   Shift-click, selects a run of them. The words selected are outlined in
@@ -5155,10 +5155,23 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **Editing elsewhere.** The window watches the movie and every file it was
   drawn from (its style, its cast members, its pictures, its bindings) and redraws
   when one changes, at the time it was showing, playing if it was. A change
-  that does not read keeps the last picture under a red bar with the engine's
-  message and line; the bar goes when the file reads again. While the
-  assistant is writing, a change that does not read shows no bar: the window
+  that does not read keeps the last picture under a toast with the engine's
+  message and line; the toast goes when the file reads again. While the
+  assistant is writing, a change that does not read shows no toast: the window
   keeps its picture and reads the files again when the turn ends.
+- **Toasts.** What the window has to say stands in toasts, small cards in a
+  stack in the top trailing corner of the editor area, under the Editor
+  Header and over whichever editor is up, the newest on top. Each window has
+  its own stack, and nothing goes to the system's notifications. A card is
+  neutral, with its kind's color in its icon alone: a failure red, a refusal
+  amber, a guide in the accent, a done green (amber with a warning when it
+  left something behind), a note gray and progress a spinner. A done goes
+  after 4 s and a refusal after 6 s, the clock stopping while the pointer is
+  over the card or the window is in the background; a failure, the bake's
+  progress, a note and the pen's guide stand while they hold and go when they
+  end. Every card has a close button under the pointer, and a condition
+  closed by hand stays closed until what it says changes. At most four cards
+  stand, a fifth pushing out the oldest that is timed, never one that holds.
 - **The library.** Settings ▸ General's Library row, Choose…, sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
   `props/`, `pictures/`, `fonts/`, and the `moves/`, `behaviors/` and
@@ -5247,7 +5260,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   is asked about first.
 - **Adding a font.** A font file (`.ttf`, `.otf`, `.ttc`, `.otc`) dropped
   on a part of the panel is copied into that part's `fonts/`, and one
-  dropped on the window into `fonts/` beside the movie; the bar says the
+  dropped on the window into `fonts/` beside the movie; a toast says the
   names its faces go by, which a `text` shape's `font` then takes. A
   double-click on a font, or its "Insert in Movie", sets a lone selected
   text in it, and otherwise adds a line of text in it; a font of the External Cast is
@@ -5258,7 +5271,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   converted into paths, as `liven import` converts it ("Importing an SVG
   drawing"), and written into that part's `props/` as a cast member named after
   the file; where the part has a cast member of that name, the new one takes a
-  number after it rather than replacing it. The bar says how many shapes it
+  number after it rather than replacing it. A toast says how many shapes it
   wrote and what it could not carry.
 - **A member's menu.** Control-click a member for "Insert in Movie", "Edit
   Cast Member" on a cast member, "Rename…" on a picture, "Edit Note…", and on one of
@@ -5276,7 +5289,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   it, a picture its note, and a font its note and, for a built-in IBM Plex
   file, IBM's license; each asks before replacing a file that
   differs, listing the files. A picture a cast member names by a whole path, or
-  one outside the cast member's folder, stays where it is, and the bar says so.
+  one outside the cast member's folder, stays where it is, and a toast says so.
 - **Using a cast member.** Drag a cast member from the Cast, or a cast member's `.toml` from the
   Finder, onto the Stage: it writes one sprite, a `[[shape]]` entry with
   `cast-member` and `at`, where it is dropped, last in the file so it draws over
@@ -5288,7 +5301,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `props/<name>.toml` beside it with the pictures the cast member names, and draws
   with `liven` anywhere; a later change to the External Cast's original does not
   move it. Where the movie already has a cast member of that name, that is the one
-  used, and the bar says so when the two differ. A built-in has no file to
+  used, and a toast says so when the two differ. A built-in has no file to
   copy: its sprite is written by name alone, and a sprite of it draws anywhere
   Liven draws. Its sprite shows its params in the Property Inspector and has no Edit
   Cast Member, and Save As… carries nothing for it. It is one edit: `end` is
@@ -5301,8 +5314,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   pixels or six tenths of the frame's width where it is wider. An image
   from outside the movie's folder, a member of "External Cast" among them, is
   copied into `pictures/` beside the movie first, with its note; where the
-  movie has a picture of that name already, that is the one used, and the
-  bar says so when the two differ. A double-click on a picture and "Insert
+  movie has a picture of that name already, that is the one used, and a
+  toast says so when the two differ. A double-click on a picture and "Insert
   in Movie" put one at the center of the frame. Undo takes the shape out
   and leaves the copy.
 - **Import.** File, "Import…" (⌥⇧⌘I), is how a file comes into a movie
@@ -5324,12 +5337,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   itself writes, and while files are over its window the whole window is
   one target, outlined, reading "Drop to import". Only an export refuses
   a drop; a drop while a request runs waits and is imported when it ends,
-  and the bar says so.
+  and a toast says so.
   A folder is its files, to any depth, less hidden files and those Liven
   writes beside a movie (`.toml`, `.json`, `.liven`, a `.script.md`, a
   `.treatment.md`, a `.storyboard.png`). A set holds one take and one
   script: of two takes a sound file is kept over a video and of two of a
-  kind the longer, of two scripts the longer, and the bar says "Left out
+  kind the longer, of two scripts the longer, and a toast says "Left out
   `<name>`: `<kept>` is the take, since …" for each file left out.
   A script may be text or markdown, RTF, Word (`.doc`, `.docx`), PDF, or
   a caption file (SRT, WebVTT): each is read for its plain text, a PDF's
@@ -5339,7 +5352,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Liven sorts each file by what it is, and some land at once, by rule,
   asking nothing: a font is copied into `fonts/` beside the movie; an SVG
   drawing is converted by `liven import`'s rule into a cast member in
-  `props/` beside the movie, and the bar says "Added `<name>` to the
+  `props/` beside the movie, and a toast says "Added `<name>` to the
   Internal Cast. Drag it onto the Stage to use it." and what it could not
   carry; a script or a take becomes the movie's narration, as one sent on
   the prompt does, and so does a video with sound that runs past the three
@@ -5355,7 +5368,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   replacing it, and Undo puts it back either way. The reply says what the
   narration now is, its word count and its length: "The narration is now
   `audio/talk.m4a` and `talk.script.md`: 412 words, 2:51." A movie or a
-  cast member's file is named in the bar ("is a Liven file, and is opened
+  cast member's file is named in a toast ("is a Liven file, and is opened
   or dragged from the Cast, not imported."), and so is a file Liven does
   not import, with what Liven does import; neither stops the rest.
   A picture, a video and a Tug transcript saved as markdown with a
@@ -5388,7 +5401,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   still land; a narration's turn ends on two buttons of Liven's own, Open
   Script, which shows the script in the Script, and Set Up AI…, which
   opens Settings ▸ AI, and a picture, a video or a transcript that could
-  only be proposed about is named in the bar: "No AI connection is set up,
+  only be proposed about is named in a toast: "No AI connection is set up,
   so Liven cannot propose what to do with `<names>`. Set one up in
   Settings ▸ AI." Each
   rung of the line, once done, ends the same way, proposing what comes
@@ -5401,7 +5414,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   centered over the transcript, "Drop a script, a take, a picture or a
   video on the window, or type what you want." with What Next? under it;
   it goes once a turn starts. With no connection the button is
-  hidden, and the menu item says so in the bar.
+  hidden, and the menu item says so in a toast.
 - **Using a style.** Drag a style's `.toml` from
   the Finder onto the window: it writes `style.name`, the edit the Style
   pop-up makes, and leaves the movie's own `[style]` overrides. A style in
@@ -5412,7 +5425,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   where it stood, so the movie draws the same frames. It takes loose shapes
   or one group; places are rewritten about the cast member's origin, each marker a
   time names becomes a param the sprite hands in, and the templates the shapes
-  take are copied. It refuses, in the bar, what a cast member cannot hold: a group
+  take are copied. It refuses, in a toast, what a cast member cannot hold: a group
   with anything else, a shape of a group without its group, a sprite, a
   `tuck`, an `id` something outside the selection uses. "Add to External Cast"
   in its panel copies the new cast member to the library too. A cast member of that name
@@ -5436,7 +5449,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     with the movie's first sprite of it. Opened from "External Cast" or the Finder
     it stands alone: its params' defaults, Tooled's one ground, a frame
     fitted to its shapes. A time naming a marker nothing there supplies reads
-    as 0, and the bar says which markers.
+    as 0, and a toast says which markers.
   - *Params.* With nothing selected the Property Inspector shows Params: each name
     with its default to type over, a button to remove it, and Add with a
     name and a default (0 where none is typed). A removal is refused in the
@@ -5462,10 +5475,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     to bind it to another, and "Release to Plain Value", which writes the
     value with each param's default in its place. "Param", under a shape's
     fields, binds any field to a param. A drag, a nudge or a typed number
-    on a place or a size a param holds is refused in the bar, naming the
+    on a place or a size a param holds is refused in a toast, naming the
     param.
   - *What is not offered.* A cast member's shape may say less than a movie's, so
-    Add Act has no `tuck`, Insert has no Cast Member, there is no Name and no group (a double-click on a channel's name says in the bar that a cast member's shapes take no names, and that a use is named in the movie that uses it),
+    Add Act has no `tuck`, Insert has no Cast Member, there is no Name and no group (a double-click on a channel's name says in a toast that a cast member's shapes take no names, and that a use is named in the movie that uses it),
     and neither Insert nor Add Act writes an `end`; markers, stills, the
     Stage size, bindings, templates and dropped cast members and styles are the
     movie's and are not offered either.
@@ -5931,7 +5944,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   word inside a shot, it splits that shot on the word and stands between
   the halves, so the words after a pause are never spoken in the silent
   shot. A drop on the first word, on its own pause, or on a pause another
-  silent shot covers is refused, the bar saying why.
+  silent shot covers is refused, a toast saying why.
 
   New Silent Shot, ⇧⌘Return, in the Score menu, makes a `graphic` shot
   of three seconds in a pause, its `cue` the fewest words said once,
@@ -5978,7 +5991,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   step across the script and the movie. Score ▸ Make All Shots from
   Comments makes every pending shot as one step, the last first so each
   paragraph keeps its own shot; one that cannot be made, a name already
-  taken or a kind that is no kind, stays in the script and the bar says
+  taken or a kind that is no kind, stays in the script and a toast says
   why. One that lands on the wrong words is fixed by dragging its head.
   Typed just inside `<!-- `, the Script offers `shot` and `cast:` to
   complete the comment's opening word. Insert Shot Note, in the Script's
@@ -6098,7 +6111,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   shows, up to six to a prompt. A mention that names nothing, lines whose
   words are gone, a line past the last, a section, a stretch or a shot
   that is not there, or a part a shot does not have, stops the prompt
-  with every problem in the bar, and the text stays to be fixed.
+  with every problem in a toast, and the text stays to be fixed.
   A color written as hex, as `#ff8800` or `#fff`, is the prompt's own
   text and no mention, unless a shot has that name.
   What is selected in the Script goes with a prompt, so "this" means it,
@@ -6117,7 +6130,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   prompt: a click on one shows the Script with those lines selected, the
   Storyboard with those shots selected (the Stage where the movie has no
   Storyboard), or opens a cast member's file, and one whose lines or shot
-  are gone says so in the bar; its menu puts it back into the prompt.
+  are gone says so in a toast; its menu puts it back into the prompt.
 
   Once the words were heard from a take, the script may still change: the
   words outside the edit keep their heard times, and each rewritten

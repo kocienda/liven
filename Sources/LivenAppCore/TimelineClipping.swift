@@ -111,7 +111,7 @@ public enum TimelineClipping {
 
     // MARK: paste
 
-    /// What a paste did beside writing the act, for the window's bar: the act it replaced, if any.
+    /// What a paste did beside writing the act, for the window's toasts: the act it replaced, if any.
     public struct Pasted {
         public let edit: Edit
         public let note: String?

@@ -91,7 +91,7 @@ public enum ImportSet {
         return file.length > best.length
     }
 
-    /// What the bar says of the files left out: one sentence each.
+    /// What a toast says of the files left out: one sentence each.
     public static func report(_ leftOut: [LeftOut]) -> String {
         leftOut.map { "Left out `\($0.name)`: `\($0.kept)` is the \($0.role), since \($0.why)." }.joined(separator: " ")
     }

@@ -38,7 +38,7 @@ public struct CastMemberSaving {
     public let edit: Edit
     /// Where the use stands after the edit.
     public let use: SceneFile.Address
-    /// What the bar says once it is done; nil where there is nothing to say.
+    /// What a toast says once it is done; nil where there is nothing to say.
     public let notice: String?
 
     /// True where a different file is already there under the name, which a caller asks about first.

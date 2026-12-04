@@ -122,7 +122,7 @@ public enum Dropping {
         return name
     }
 
-    /// The line the bar shows when an import ends: what was made, and what was not carried.
+    /// The line a toast shows when an import ends: what was made, and what was not carried.
     public static func report(of drawing: SVGImport, from file: URL, as what: String) -> String {
         "Imported \(file.lastPathComponent) as \(what): " + drawing.report.joined(separator: "; ") + "."
     }
@@ -234,7 +234,7 @@ public enum Dropping {
                        list: list, center: list.shot == nil ? nil : point)
     }
 
-    /// The line the bar shows once a font file has joined a part: that it did, and the names its faces go by.
+    /// The line a toast shows once a font file has joined a part: that it did, and the names its faces go by.
     public static func added(font copy: PictureCopy, to part: String) -> String {
         "Added the font `\(copy.name)` to the \(part). " + Cast.fontUse(copy.destination)
     }

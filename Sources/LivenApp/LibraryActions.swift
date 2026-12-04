@@ -123,7 +123,7 @@ final class CastMemberMenu: NSObject, NSMenuDelegate {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
-    /// A line said in a panel of its own, where there is no window's bar to say it in.
+    /// A line said in a panel of its own, where there is no window's toast to say it in.
     static func say(_ message: String, _ detail: String) {
         let alert = NSAlert()
         alert.messageText = message
