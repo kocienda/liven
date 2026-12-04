@@ -84,7 +84,7 @@ public enum CastMemberDocument {
             let style = look.style ?? style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
             return LoadedScene(file: file, drawing: try loadDrawing(castMember: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
                                                                     behaviors: setting.behaviors, bingo: setting.bingo, size: size, pose: look.pose,
-                                                                    play: look.play, visit: look.visit, wearing: look.wear.keys, bake: bake))
+                                                                    play: look.play, visit: look.visit, wearing: look.wear.keys, steady: look.steady, bake: bake))
         }
         do {
             if let scene = setting.scene {
@@ -127,9 +127,13 @@ public enum CastMemberDocument {
         public var style: String?
         /// The face it is drawn wearing, its own resting face where nothing is set.
         public var wear: FaceWear
+        /// True to draw it alone in its steady frame, the one frame that holds it at rest, in each pose and through each
+        /// gesture (`loadDrawing(castMember:steady:)`), so it is the same size still and moving; false for the frame
+        /// fitted to what this drawing shows. Beside a movie the frame is the movie's either way.
+        public var steady: Bool
 
         public init(night: Bool? = nil, form: String = CastMemberDocument.full, size: Double? = nil, pose: String? = nil, play: String? = nil,
-                    visit: String? = nil, style: String? = nil, wear: FaceWear = FaceWear()) {
+                    visit: String? = nil, style: String? = nil, wear: FaceWear = FaceWear(), steady: Bool = false) {
             self.night = night
             self.form = form
             self.size = size
@@ -138,6 +142,7 @@ public enum CastMemberDocument {
             self.visit = visit
             self.style = style
             self.wear = wear
+            self.steady = steady
         }
 
         /// Whether the canvas may be edited: only the full form is, since a smaller form's shapes are its own.

@@ -33,25 +33,31 @@ final class AuditionTakesTests: XCTestCase {
     fill = "ink"
     """
 
-    func testARiggedMemberIsTheFullFormTheLadderThenItsPosesWithItsGesturesToPlay() throws {
+    func testARiggedMemberIsTheStageItsPosesInTheStripAndTheLadderWithItsGesturesToPlay() throws {
         let (file, text) = cat
         let read = try CastMemberFile(contentsOf: file)
         XCTAssertFalse(read.poses.isEmpty)
-        XCTAssertEqual(AuditionTakes.takes(in: text),
-                       [.full, .height(240), .height(96), .height(48), .height(24)] + read.poses.filter { $0 != "rest" }.map(AuditionTakes.Take.pose))
+        let parts = AuditionTakes.parts(in: text)
+        XCTAssertEqual(parts.stage, .full)
+        XCTAssertEqual(parts.strip, read.poses.filter { $0 != "rest" }.map(AuditionTakes.Take.pose))
+        XCTAssertEqual(parts.ladder, [.height(240), .height(96), .height(48), .height(24)])
         XCTAssertEqual(AuditionTakes.gestures(in: text), read.gestures)
         XCTAssertEqual(AuditionTakes.Take.height(96).title, "96 px")
     }
 
-    func testAnUnriggedMemberIsTheFullFormAndTheLadderAlone() {
+    func testASizedMemberWithNoRigIsTheStageAndTheLadderWithAnEmptyStrip() {
         let sized = "height = 60\n" + plain
-        XCTAssertEqual(AuditionTakes.takes(in: sized), [.full, .height(240), .height(96), .height(48), .height(24)])
+        let parts = AuditionTakes.parts(in: sized)
+        XCTAssertEqual(parts.stage, .full)
+        XCTAssertEqual(parts.strip, [])
+        XCTAssertEqual(parts.ladder, [.height(240), .height(96), .height(48), .height(24)])
         XCTAssertEqual(AuditionTakes.gestures(in: plain), [])
     }
 
     func testAMemberWithNoHeightHasNoLadderSinceNoUseCanSizeIt() throws {
-        XCTAssertEqual(AuditionTakes.takes(in: plain), [.full])
-        XCTAssertEqual(AuditionTakes.takes(in: "label = \"Box\n[[shape]\n"), [.full])
+        XCTAssertEqual(AuditionTakes.parts(in: plain), AuditionTakes.Parts())
+        XCTAssertEqual(AuditionTakes.parts(in: plain).all, [.full])
+        XCTAssertEqual(AuditionTakes.parts(in: "label = \"Box\n[[shape]\n"), AuditionTakes.Parts(), "a text that does not read is the stage alone")
         let file = folder.appendingPathComponent("props/box.toml")
         let drawable = plain.replacingOccurrences(of: "fill = \"ink\"", with: "color = \"ink\"")
         if case .success = AuditionTakes.draw(.height(96), text: drawable, file: file, on: .movie, scene: scene, styles: nil, bake: .later) {
@@ -148,16 +154,42 @@ final class AuditionTakesTests: XCTestCase {
         // Now loses a pose Before had: the row keeps it, and Now's half draws the refusal there.
         let now = text.replacingOccurrences(of: "[pose.\(pose)]", with: "[pose.\(pose)-gone]")
         let row = AuditionTakes.row(before: text, now: now)
-        XCTAssertTrue(row.takes.contains(.pose(pose)))
-        XCTAssertTrue(row.takes.contains(.pose("\(pose)-gone")))
-        XCTAssertEqual(row.takes.prefix(5), [.full, .height(240), .height(96), .height(48), .height(24)])
+        XCTAssertEqual(row.parts.strip.first, .pose("\(pose)-gone"), "Now's poses first")
+        XCTAssertTrue(row.parts.strip.contains(.pose(pose)), "Before's lost pose kept after them")
+        XCTAssertEqual(row.parts.ladder, [.height(240), .height(96), .height(48), .height(24)], "the ladder is not doubled")
+        XCTAssertEqual(row.parts.stage, .full)
         let own = folder.appendingPathComponent("props/cat.toml")
         XCTAssertNoThrow(try AuditionTakes.draw(.pose(pose), text: text, file: own, on: .movie, scene: scene, styles: nil, bake: .later).get())
         if case .success = AuditionTakes.draw(.pose(pose), text: now, file: own, on: .movie, scene: scene, styles: nil, bake: .later) {
             XCTFail("a pose the text no longer has is refused")
         }
         // A member made new on audition has no Before: the row is Now's.
-        XCTAssertEqual(AuditionTakes.row(before: nil, now: plain).takes, AuditionTakes.takes(in: plain))
+        XCTAssertEqual(AuditionTakes.row(before: nil, now: plain).parts, AuditionTakes.parts(in: plain))
+        // A member sized in Before alone keeps its ladder in the row.
+        XCTAssertEqual(AuditionTakes.row(before: "height = 60\n" + plain, now: plain).parts.ladder, AuditionTakes.ladder.map(AuditionTakes.Take.height))
+    }
+
+    /// The stage still, a pose shown on it, a gesture and a pose visited are drawn in one frame, so the member is one
+    /// size still and moving; a pose in the strip is fitted alone.
+    func testTheStageAndEveryPlayAreDrawnInOneFrame() throws {
+        let (file, text) = cat
+        let read = try CastMemberFile(contentsOf: file)
+        let pose = try XCTUnwrap(read.poses.first { $0 != "rest" }), gesture = try XCTUnwrap(read.gestures.first)
+        func size(_ take: AuditionTakes.Take, play: String? = nil, visit: String? = nil, frame: AuditionTakes.Frame? = nil) throws -> [Double] {
+            let layout = try AuditionTakes.draw(take, text: text, file: file, on: .manner(night: false), scene: scene, styles: nil,
+                                                play: play, visit: visit, frame: frame, bake: .later).get().drawing as? Scene
+            let l = try XCTUnwrap(layout).layout(at: 0)
+            return [l.width, l.height]
+        }
+        let stage = try size(.full)
+        XCTAssertEqual(try size(.full, play: gesture), stage)
+        XCTAssertEqual(try size(.full, visit: pose), stage)
+        XCTAssertEqual(try size(.pose(pose), frame: .steady), stage)
+        XCTAssertEqual(AuditionTakes.Frame.of(.pose(pose)), .fitted)
+        XCTAssertEqual(AuditionTakes.Frame.of(.height(96)), .fitted)
+        XCTAssertEqual(AuditionTakes.Frame.of(.full), .steady)
+        XCTAssertEqual(AuditionTakes.Frame.of(.pose(pose), visit: pose), .steady)
+        XCTAssertNotEqual(try size(.pose(pose)), stage, "a pose in the strip is fitted to itself")
     }
 
     func testARefusedFileYieldsTheMessageNotAPicture() {
@@ -175,6 +207,47 @@ final class AuditionTakesTests: XCTestCase {
         XCTAssertNotEqual(key, AuditionTakes.Key(file: file, text: plain, ground: .manner(night: false), take: .full, pixels: 200))
         XCTAssertNotEqual(key, AuditionTakes.Key(file: file, text: plain, ground: .movie, take: .full, pixels: 100))
         XCTAssertNotEqual(key, AuditionTakes.Key(file: folder.appendingPathComponent("props/cup.toml"), text: plain, ground: .movie, take: .full, pixels: 200))
+        // A pose in the strip and the same pose shown on the stage are two pictures.
+        let strip = AuditionTakes.Key(file: file, text: plain, ground: .movie, take: .pose("sit"), pixels: 200)
+        XCTAssertEqual(strip.frame, .fitted)
+        XCTAssertNotEqual(strip, AuditionTakes.Key(file: file, text: plain, ground: .movie, take: .pose("sit"), frame: .steady, pixels: 200))
+        XCTAssertEqual(key.frame, .steady)
+    }
+
+    func testTheSizesDisclosureIsClosedUntilOpenedAndKept() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "audition-\(UUID().uuidString)"))
+        XCTAssertFalse(AuditionKept.sizesOpen(in: defaults))
+        AuditionKept.setSizesOpen(true, in: defaults)
+        XCTAssertTrue(AuditionKept.sizesOpen(in: defaults))
+        AuditionKept.setSizesOpen(false, in: defaults)
+        XCTAssertFalse(AuditionKept.sizesOpen(in: defaults))
+    }
+
+    /// The stage's size starts large, and one kept from the old range is brought into the new.
+    func testTheStageSizeStartsLargeAndAnOldKeptSizeIsClampedIn() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "audition-\(UUID().uuidString)"))
+        XCTAssertEqual(AuditionKept.size(in: defaults), AuditionKept.defaultSize)
+        XCTAssertTrue(AuditionKept.sizes.contains(AuditionKept.defaultSize))
+        AuditionKept.setSize(180, in: defaults)
+        XCTAssertEqual(AuditionKept.size(in: defaults), AuditionKept.sizes.lowerBound)
+        AuditionKept.setSize(5000, in: defaults)
+        XCTAssertEqual(AuditionKept.size(in: defaults), AuditionKept.sizes.upperBound)
+        AuditionKept.setSize(600, in: defaults)
+        XCTAssertEqual(AuditionKept.size(in: defaults), 600)
+    }
+
+    /// A pose clicked in the strip is held on the stage; a click on it again, or on the stage, is rest; a pose the
+    /// strip no longer has is rest.
+    func testAClickedPoseIsHeldOnTheStageUntilClickedAgain() {
+        let parts = AuditionTakes.Parts(strip: [.pose("sit"), .pose("wave")])
+        XCTAssertEqual(parts.stage(holding: nil), .full)
+        let held = AuditionTakes.Parts.held(nil, clicked: "sit")
+        XCTAssertEqual(held, "sit")
+        XCTAssertEqual(parts.stage(holding: held), .pose("sit"))
+        XCTAssertEqual(AuditionTakes.Parts.held("sit", clicked: "wave"), "wave")
+        XCTAssertNil(AuditionTakes.Parts.held("sit", clicked: "sit"))
+        XCTAssertNil(AuditionTakes.Parts.held("sit", clicked: nil))
+        XCTAssertEqual(parts.stage(holding: "gone"), .full)
     }
 
     func testTheGroundsAreTheMannersAndTheMovies() {

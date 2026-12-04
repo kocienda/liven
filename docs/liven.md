@@ -5837,11 +5837,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Discard, so a run of prompts is judged against one picture; Now is its
   file as it stands, watched, and drawn again on any change, by hand or by
   the assistant. A member with no change shows one picture across the row.
-  Each half draws the member alone the same way: its full form at the size
-  the slider at the pane's foot sets, then, for a member whose file states
-  its `height`, the ladder at 240, 96, 48 and 24 px, each in the form a use
-  that size draws, then each pose of a rigged member; its gestures are
-  buttons, and a press plays one in both halves at once. The foot's ground
+  Each half is built round one large stage: the member's full form at the
+  size the slider at the pane's foot sets, from 240 to 720 points and 480
+  to start, kept for every window. Under the stage is a strip of each pose
+  of a rigged member, small. The row's head has a button for each gesture
+  and each pose, and a press plays it on the stage in both halves at once,
+  a pose gone to from rest and back; nothing else moves. A click on a pose
+  in the strip holds it on the stage, and a click on it again, or on the
+  stage, puts the stage back at rest; a play ends on what the stage held.
+  The stage, a pose held on it and every play are drawn in one frame, the
+  member's steady frame, worked out to hold it at rest, in every pose and
+  through every frame of every gesture, so the member is one size still
+  and moving and a gesture that reaches out stays in view. For a member
+  whose file states its `height`, a Sizes disclosure under the halves
+  folds the ladder at 240, 96, 48 and 24 px, each in the form a use that
+  size draws, Before over Now at each size; it is closed until opened, and
+  open or closed for every row and every window. The foot's ground
   is the movie's manner's day, its night where the manner has both, or the
   movie's own look, and writes nothing. A file the engine refuses keeps its
   last picture: as it was while the assistant is still writing, and once the

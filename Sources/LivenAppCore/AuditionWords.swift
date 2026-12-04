@@ -89,4 +89,8 @@ public enum AuditionWords {
     public static func nothing(before: Bool) -> String {
         before ? "New on audition: nothing before." : "No file: Discard to put it back."
     }
+
+    /// The disclosure the ladder is folded under, and its tip.
+    public static let sizes = "Sizes"
+    public static let sizesTip = "Show the member at 240, 96, 48 and 24 px, as a use that size draws it"
 }

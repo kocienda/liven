@@ -39,7 +39,13 @@ import Foundation
 /// each a face table by its name, which a member drawn with no movie may then be drawn in. `wearing` is laid on the
 /// use as a movie's sprite writes its face: its `expression`, `face` and `head`, so a member is seen in a face that no
 /// file says; an `expression` given apart wins over the one it holds.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
+///
+/// `steady`, for a member drawn with no movie, draws it in the one frame that holds it at rest, held in each of its
+/// poses, through every frame of a visit to each, and through every frame of each of its gestures, with the use
+/// placed in it at one place: so the member is drawn at one size and one place whatever `pose`, `play` or `visit`
+/// asks, and a gesture that reaches out stays in the frame. Off, the frame is fitted to what this drawing shows
+/// alone, as above. Beside a movie the frame is the movie's either way.
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], steady: Bool = false, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -130,7 +136,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     if let file = style.file { sources.append(file) }
     with.merge(given) { $1 }
 
-    func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent) throws -> Scene {
+    func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent, pose: String? = pose, play gesture: String? = gesture, visit: String? = visit) throws -> Scene {
         var placed: [String: Any] = ["cast-member": name, "at": at]
         if let useSize { placed["size"] = useSize }
         if !with.isEmpty { placed["with"] = with }
@@ -178,34 +184,53 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     // face's shape is always measured by its outline, a flat line among them, whose bounds have no area: its box is
     // the face set's, which says nothing of how large the member is.
     // A pose visited is measured at rest and again while it is held, so neither leaves the frame.
-    func stand(_ a: Scene.Actor, _ t: Double) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
-        if pose != nil || t > 0, let (p, _) = probe.pose(a, t) { return (p.x, p.y, p.w, p.h, p.tilt) }
-        return (a.x, a.y, a.w, a.h, a.tilt)
-    }
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
-    let moments: [Double] = visit == nil ? [0] : [0, Visit.held]
-    for (t, (n, a)) in moments.flatMap({ t in probe.actors.enumerated().map { (t, $0) } }) {
-        if let box = probe.frameOutline(n, t)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty || probe.isFaceShape(n) {
-            lo = (min(lo.x, box.minX), min(lo.y, box.minY))
-            hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))
-            continue
+    func measure(_ probe: Scene, at moments: [Double], posed: Bool) {
+        func stand(_ a: Scene.Actor, _ t: Double) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
+            if posed || t > 0, let (p, _) = probe.pose(a, t) { return (p.x, p.y, p.w, p.h, p.tilt) }
+            return (a.x, a.y, a.w, a.h, a.tilt)
         }
-        let at = stand(a, t)
-        for c in SceneLayout.Outline(x: at.x, y: at.y, w: at.w, h: at.h, tilt: at.tilt).corners {
-            var p = c
-            var up = a.parent
-            while let i = up {
-                let g = stand(probe.groups[i], t)
-                let s: Double = abs(g.w), turn: Double = g.tilt * .pi / 180
-                let rx: Double = p.x * cos(turn) - p.y * sin(turn), ry: Double = p.x * sin(turn) + p.y * cos(turn)
-                p = (g.x + s * rx, g.y + s * ry)
-                up = probe.groups[i].parent
+        for (t, (n, a)) in moments.flatMap({ t in probe.actors.enumerated().map { (t, $0) } }) {
+            if let box = probe.frameOutline(n, t)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty || probe.isFaceShape(n) {
+                lo = (min(lo.x, box.minX), min(lo.y, box.minY))
+                hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))
+                continue
             }
-            lo = (min(lo.x, p.x), min(lo.y, p.y))
-            hi = (max(hi.x, p.x), max(hi.y, p.y))
+            let at = stand(a, t)
+            for c in SceneLayout.Outline(x: at.x, y: at.y, w: at.w, h: at.h, tilt: at.tilt).corners {
+                var p = c
+                var up = a.parent
+                while let i = up {
+                    let g = stand(probe.groups[i], t)
+                    let s: Double = abs(g.w), turn: Double = g.tilt * .pi / 180
+                    let rx: Double = p.x * cos(turn) - p.y * sin(turn), ry: Double = p.x * sin(turn) + p.y * cos(turn)
+                    p = (g.x + s * rx, g.y + s * ry)
+                    up = probe.groups[i].parent
+                }
+                lo = (min(lo.x, p.x), min(lo.y, p.y))
+                hi = (max(hi.x, p.x), max(hi.y, p.y))
+            }
         }
     }
-    if probe.actors.isEmpty { lo = (-200, -200); hi = (200, 200) }
+    if steady {
+        // Every frame of a stretch the member moves through, from its start to `until`, at the frame rate.
+        func frames(through until: Double) -> [Double] { (0...Int((until * fps).rounded(.up))).map { Double($0) / fps } }
+        let rig = try CastMemberFile(name: name, text: text)
+        let rest = try build(size: [2, 2], at: [0, 0], end: 0, bake: .later, pose: nil, play: nil, visit: nil)
+        measure(rest, at: [0], posed: false)
+        for p in rig.poses where p != "rest" {
+            let visited = try build(size: [2, 2], at: [0, 0], end: 0, bake: .later, pose: nil, play: nil, visit: p)
+            measure(visited, at: frames(through: Visit.end), posed: false)
+        }
+        for g in rig.gestures {
+            let played = try build(size: [2, 2], at: [0, 0], end: 0, bake: .later, pose: nil, play: g, visit: nil)
+            let over = played.schedule.items.flatMap(\.acts).map(\.end).filter(\.isFinite).max() ?? 0
+            measure(played, at: frames(through: over), posed: false)
+        }
+    } else {
+        measure(probe, at: visit == nil ? [0] : [0, Visit.held], posed: pose != nil)
+    }
+    if !lo.x.isFinite { lo = (-200, -200); hi = (200, 200) }
     let margin = max(40, 0.1 * max(hi.x - lo.x, hi.y - lo.y))
     // Even sides, so the frame can be written in every movie format.
     func side(_ length: Double) -> Double { 2 * ((length + 2 * margin) / 2).rounded(.up) }
