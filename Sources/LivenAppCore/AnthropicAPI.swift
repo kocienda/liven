@@ -43,10 +43,76 @@ public enum AnthropicAPI {
     public static func takesFallbacks(_ model: String) -> Bool { fallbackModels.contains(model) }
 
     /// The headers of a request with `key`.
-    public static func headers(key: String, model: String?) -> [String: String] {
+    /// `compaction` adds the compaction beta, which a request asking for a compaction or carrying a compaction block
+    /// needs (`carriesCompaction`).
+    public static func headers(key: String, model: String?, compaction: Bool = false) -> [String: String] {
         var headers = ["x-api-key": key, "anthropic-version": version, "content-type": "application/json"]
-        if let model, takesFallbacks(model) { headers["anthropic-beta"] = fallbackBeta }
+        var betas: [String] = []
+        if let model, takesFallbacks(model) { betas.append(fallbackBeta) }
+        if compaction { betas.append(compactionBeta) }
+        if !betas.isEmpty { headers["anthropic-beta"] = betas.joined(separator: ",") }
         return headers
+    }
+
+    // MARK: Compaction
+
+    /// The beta of on-demand compaction, sent with the request that asks for one and with every later request whose
+    /// history carries its block.
+    public static let compactionBeta = "compact-2026-09-04"
+    /// The share of the model's window a turn's last request may reach before the conversation is compacted ahead of
+    /// the next prompt.
+    public static let compactionShare = 0.6
+
+    /// What the summarizer is told to keep and to leave, with the user's focus from `/compact <focus>` after it.
+    public static func compactionInstructions(focus: String? = nil) -> String {
+        var text = """
+            Summarize this conversation between a user and the assistant of Liven, an app that draws movies from a movie file written in TOML, so the conversation can go on from the summary alone. Keep:
+            - the movie file's path;
+            - every decision the user made, and what they asked for that is not yet done;
+            - the cast members written beside the movie, by file;
+            - where the narration and the shots stand: the script, the take, the words file, and the shots made;
+            - any proposal or choice still waiting on the user.
+            Leave out the old copies of the movie file and the old frames of the Stage: the next turn carries the movie file and the frame as they stand. Write the summary as text only, and call no tool.
+            """
+        if let focus = focus?.trimmingCharacters(in: .whitespacesAndNewlines), !focus.isEmpty {
+            text += "\n\nThe user asks the summary to keep in particular: \(focus)"
+        }
+        return text
+    }
+
+    /// The body that asks for the conversation's summary: the history as it was last sent, with the same system,
+    /// tools and settings, and the compaction asked for.
+    public static func compactionBody(model: String, system: [[String: Any]], messages: [[String: Any]], tools: [[String: Any]]? = AnthropicAPI.tools, effort: String? = AnthropicAPI.effort, focus: String? = nil) -> [String: Any] {
+        var request = body(model: model, system: system, messages: messages, tools: tools, effort: effort)
+        request["compaction"] = ["type": "summarize", "instructions": compactionInstructions(focus: focus)]
+        return request
+    }
+
+    /// Whether a body needs the compaction beta: it asks for a compaction, or one of its messages carries a block.
+    public static func carriesCompaction(_ body: [String: Any]) -> Bool {
+        if body["compaction"] != nil { return true }
+        let messages = body["messages"] as? [[String: Any]] ?? []
+        return messages.contains { message in
+            (message["content"] as? [[String: Any]])?.contains { $0["type"] as? String == "compaction" } == true
+        }
+    }
+
+    /// Whether a turn whose last request took `usage` has filled enough of `model`'s window to be compacted before
+    /// the next prompt; never for a model whose window is not known.
+    public static func wantsCompaction(_ usage: Usage?, model: String) -> Bool {
+        guard let usage, let window = ModelWindows.window(for: model) else { return false }
+        return Double(usage.total) >= Double(window) * compactionShare
+    }
+
+    /// Why a compaction's response held no summary, from its stop reason.
+    public static func noSummary(stopReason: String?) -> String {
+        switch stopReason {
+        case "max_tokens": return "the summary ran past its length"
+        case "model_context_window_exceeded": return "the conversation is too long for the model to summarize"
+        case "tool_use": return "the summarizer called a tool instead of writing the summary"
+        case "refusal": return "the AI declined to summarize it"
+        default: return "the API sent back no summary"
+        }
     }
 
     /// The scene's tools, streamed as the model writes them; their input is checked here before it is used.
@@ -448,8 +514,15 @@ public enum AnthropicAPI {
     /// The user's turn: the frame at the playhead when there is one, then where the scene is, its text as it stands,
     /// what the user is looking at, and what they asked.
     /// `cast-member` says the file is a cast member rather than a scene.
-    public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext(), castMember: Bool = false) -> [String: Any] {
-        let shown = text.isEmpty ? "(The file is empty.)" : "```toml\n\(text)\(text.hasSuffix("\n") ? "" : "\n")```"
+    /// `history` is the conversation as last sent: where its latest copy of the file is this text, and its latest
+    /// picture of the Stage these bytes, the turn says each is unchanged in a line in place of sending it again. Turns
+    /// already sent are never edited, so the history stays a prefix of every later request. After a compaction the
+    /// history holds no copy, and both go in full.
+    public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext(), castMember: Bool = false,
+                                history: [[String: Any]] = []) -> [String: Any] {
+        let header = fileHeader(scene: scene, castMember: castMember)
+        let held = "It holds:\n\n" + (text.isEmpty ? "(The file is empty.)" : "```toml\n\(text)\(text.hasSuffix("\n") ? "" : "\n")```") + "\n\n"
+        let same = unchanged(in: history, header: header, held: held, frame: context.frame)
         var content: [[String: Any]] = []
         func image(_ data: Data, mediaType: String = "image/png") -> Int {
             content.append(["type": "image", "source": ["type": "base64", "media_type": mediaType, "data": data.base64EncodedString()]])
@@ -457,7 +530,7 @@ public enum AnthropicAPI {
         }
         // The canvas first, then each member the sentence names, then the reference's pictures, then the boards of
         // the shots it names, then each linked picture, numbered as the request holds them.
-        if let frame = context.frame { _ = image(frame) }
+        if let frame = context.frame, !same.frame { _ = image(frame) }
         let members = context.named.map { $0.picture.map { PromptContext.MemberPicture.image(image($0)) } }
         let references = context.references.map { PromptContext.MemberPicture.image(image($0.picture)) }
         let boards = context.boards.map { PromptContext.MemberPicture.image(image($0.picture)) }
@@ -465,10 +538,55 @@ public enum AnthropicAPI {
             guard case .picture(let data, let mediaType) = link.kind else { return nil }
             return .image(image(data, mediaType: mediaType))
         }
-        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members, references: references,
+        let picture: PromptContext.Picture? = context.frame == nil ? nil : same.frame ? .unchanged : .attached
+        let asked = context.text(before: prompt, picture: picture, members: members, references: references,
                                  boards: boards, links: links)
-        content.append(["type": "text", "text": "The \(castMember ? "member's" : "movie") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
+        content.append(["type": "text", "text": header + (same.file ? unchangedFile : held) + asked])
         return ["role": "user", "content": content]
+    }
+
+    /// How a turn names the file it carries.
+    static func fileHeader(scene: URL, castMember: Bool) -> String {
+        "The \(castMember ? "member's" : "movie") file is `\(scene.path)`. "
+    }
+
+    /// What a turn says in place of a file it sent before unchanged.
+    public static let unchangedFile = "It is unchanged since its last copy above.\n\n"
+
+    /// The calls that change the file a turn carries.
+    static let fileChangingTools: Set<String> = ["replace_in_scene", "write_scene", "replace_in_cast_member", "write_cast_member"]
+    /// The calls that answer with a picture of their own.
+    static let drawingTools: Set<String> = ["draw_frame", "draw_cast_member"]
+
+    /// Whether the history's latest copy of the file under this header is `held`, and whether its latest picture of
+    /// the Stage is `frame`, reading back from the last turn the user sent: a turn that said either was unchanged
+    /// points further back, and a turn that sent a different one, or a history with no turn that sent one, answers no.
+    /// A call that changed the file after a copy answers no for both, since what the model last knew is its own edit,
+    /// which an undo may since have taken back to that copy; a call that drew a picture answers no for the picture, so
+    /// "the last one above" is never one the model drew.
+    static func unchanged(in history: [[String: Any]], header: String, held: String, frame: Data?) -> (file: Bool, frame: Bool) {
+        var file: Bool?
+        var picture: Bool? = frame == nil ? false : nil
+        for message in history.reversed() {
+            let content = message["content"] as? [[String: Any]] ?? []
+            if message["role"] as? String == "assistant" {
+                let called = Set(content.filter { $0["type"] as? String == "tool_use" }.compactMap { $0["name"] as? String })
+                if !called.isDisjoint(with: fileChangingTools) { return (file ?? false, picture ?? false) }
+                if picture == nil, !called.isDisjoint(with: drawingTools) { picture = false }
+                continue
+            }
+            guard message["role"] as? String == "user", let last = content.last, last["type"] as? String == "text",
+                  let text = last["text"] as? String, text.hasPrefix(header) else { continue }
+            let rest = text.dropFirst(header.count)
+            if file == nil, !rest.hasPrefix(unchangedFile) { file = rest.hasPrefix(held) }
+            if picture == nil, !text.contains(PromptContext.unchangedPicture), let frame {
+                let first = content.first
+                let data = first?["type"] as? String == "image" ? (first?["source"] as? [String: Any])?["data"] as? String : nil
+                picture = data == frame.base64EncodedString()
+            }
+            if let file, let picture { return (file, picture) }
+        }
+        return (file ?? false, picture ?? false)
     }
 
     /// An error body's message, in the API's words; nil when the body is not one.
@@ -564,6 +682,11 @@ public struct MessageReader {
             case "signature_delta":
                 blocks[at]["signature"] = (blocks[at]["signature"] as? String ?? "") + (delta["signature"] as? String ?? "")
                 return []
+            case "compaction_delta":
+                // A threshold compaction's summary comes whole in one delta; an on-demand one has none, its block
+                // arriving whole in its start.
+                if let content = delta["content"] { blocks[at]["content"] = content }
+                return []
             case "input_json_delta":
                 partial[index, default: ""] += delta["partial_json"] as? String ?? ""
                 return []
@@ -604,7 +727,15 @@ public struct MessageReader {
     private mutating func take(_ object: Any?) {
         guard let object = object as? [String: Any] else { return }
         for (key, value) in object { if let count = value as? Int { usage[key] = count } }
+        if let iterations = object["iterations"] as? [[String: Any]],
+           let summarizing = iterations.last(where: { $0["type"] as? String == "compaction" }) {
+            summaryTokens = summarizing["output_tokens"] as? Int
+        }
     }
+
+    /// How many tokens the summary took, from the compaction's entry under `usage.iterations`; the response's own
+    /// usage is zero for a compaction.
+    public private(set) var summaryTokens: Int?
 
     /// What a tool acts on: the scene for the two that change it, the moment for `draw_frame`, or the stretch of a
     /// strip (`1 s to 2 s`).
@@ -639,6 +770,13 @@ public struct MessageReader {
             guard block["type"] as? String == "tool_use", let id = block["id"] as? String else { return nil }
             return (id, block["name"] as? String ?? "", block["invalid"] as? Bool == true ? nil : block["input"] as? [String: Any])
         }
+    }
+
+    /// The compaction block the response holds, exactly as the API sent it, signature included, so it can be sent
+    /// back unchanged; none where the response holds none, or one whose summary was not written (`content` empty, as
+    /// an on-demand compaction sends it, or null, as a threshold compaction leaves it when its summarizer calls a tool).
+    public var compaction: [String: Any]? {
+        blocks.first { $0["type"] as? String == "compaction" && ($0["content"] as? String)?.isEmpty == false }
     }
 
     /// The assistant turn to send back. After a fallback in the middle of the turn, the thinking and the tool calls
@@ -1082,12 +1220,48 @@ public struct ToolLoop {
     public let model: String
     public let effort: String?
     public let system: [[String: Any]]
+    /// What the last request sent took in and gave out, which the automatic compaction is read from; none before the
+    /// first, and none again once the conversation is compacted.
+    public var lastUsage: Usage?
 
-    public init(history: [[String: Any]] = [], model: String, effort: String? = AnthropicAPI.effort, system: [[String: Any]]) {
+    public init(history: [[String: Any]] = [], model: String, effort: String? = AnthropicAPI.effort, system: [[String: Any]], lastUsage: Usage? = nil) {
         self.history = history
         self.model = model
         self.effort = effort
         self.system = system
+        self.lastUsage = lastUsage
+    }
+
+    /// How a compaction came out: the summary in the history's place, with the context before it and the summary's
+    /// tokens where the API said them, or the history left as it was and why.
+    public enum Compaction: Equatable {
+        case compacted(before: Int?, summary: Int?)
+        case kept(String)
+    }
+
+    /// Whether the last request filled enough of the model's window to compact before the next prompt.
+    public var wantsCompaction: Bool { AnthropicAPI.wantsCompaction(lastUsage, model: model) }
+
+    /// Asks the API to summarize the conversation and, where it does, makes its block the whole history, an
+    /// assistant message of its own sent back exactly as it came. A response with no summary leaves the history and
+    /// says why; a failure throws, the history left as it was. Nothing is asked while the history is empty or ends in
+    /// a call with no result, which the API refuses.
+    public mutating func compact(focus: String? = nil, tools: [[String: Any]]?, over stream: MessageStream) async throws -> Compaction {
+        guard !history.isEmpty else { return .kept("there is no conversation yet") }
+        if let last = history.last, last["role"] as? String == "assistant",
+           (last["content"] as? [[String: Any]])?.contains(where: { $0["type"] as? String == "tool_use" }) == true {
+            return .kept("the last turn has a tool call with no answer yet")
+        }
+        var reader = MessageReader()
+        let body = AnthropicAPI.compactionBody(model: model, system: system, messages: history, tools: tools, effort: effort, focus: focus)
+        for try await line in try await stream.lines(body) { _ = reader.read(line) }
+        try Task.checkCancellation()
+        if let error = reader.error { throw ConnectionFailure(error) }
+        guard let block = reader.compaction else { return .kept(AnthropicAPI.noSummary(stopReason: reader.stopReason)) }
+        let before = lastUsage?.total
+        history = [["role": "assistant", "content": [block]]]
+        lastUsage = nil
+        return .compacted(before: before, summary: reader.summaryTokens)
     }
 
     /// Runs the prompt, reporting the reply as it arrives and each tool's answer once it is carried out; a failure
@@ -1095,8 +1269,23 @@ public struct ToolLoop {
     /// text. `history` keeps the conversation, the prompt's turns appended, for the document's next prompt.
     /// Each frame `draw_frame` draws is kept in `pictures` under the call's id, when a folder is given.
     public mutating func run(_ prompt: String, scene: URL, context: PromptContext = PromptContext(), tools: inout SceneTools, over stream: MessageStream, pictures: URL? = nil, report: (TurnEvent) -> Void) async throws {
+        // The last turn filled the window past its share: the conversation is summarized before the prompt goes. A
+        // compaction that fails leaves the history and the prompt goes all the same.
+        if wantsCompaction {
+            let outcome: Compaction
+            do {
+                outcome = try await compact(tools: tools.offered, over: stream)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                outcome = .kept("\(error)")
+            }
+            for event in outcome.events { report(event) }
+            if case .kept = outcome { report(.text("\n\n")) }
+        }
         let start = history.count
-        history.append(AnthropicAPI.userTurn(prompt: prompt, scene: scene, text: tools.file.text, context: context, castMember: tools.castMember))
+        history.append(AnthropicAPI.userTurn(prompt: prompt, scene: scene, text: tools.file.text, context: context, castMember: tools.castMember,
+                                             history: history))
         /// Words of the loop's own, set apart from the reply's text when that is what came last.
         func note(_ text: String, after reader: MessageReader?) {
             report(.text(reader?.blocks.last?["type"] as? String == "text" ? "\n\n" + text : text))
@@ -1105,7 +1294,10 @@ public struct ToolLoop {
             var reader = MessageReader(scene: scene.lastPathComponent)
             let body = AnthropicAPI.body(model: model, system: system, messages: history, tools: tools.offered, effort: effort)
             for try await line in try await stream.lines(body) {
-                for event in reader.read(line) { report(event) }
+                for event in reader.read(line) {
+                    if case .usage(let usage) = event { lastUsage = usage }
+                    report(event)
+                }
             }
             try Task.checkCancellation()
             if let error = reader.error {
@@ -1190,7 +1382,7 @@ public struct URLSessionStream: MessageStream {
     public func lines(_ body: [String: Any]) async throws -> AsyncThrowingStream<String, Error> {
         var request = URLRequest(url: AnthropicAPI.endpoint)
         request.httpMethod = "POST"
-        for (field, value) in AnthropicAPI.headers(key: key, model: body["model"] as? String) { request.setValue(value, forHTTPHeaderField: field) }
+        for (field, value) in AnthropicAPI.headers(key: key, model: body["model"] as? String, compaction: AnthropicAPI.carriesCompaction(body)) { request.setValue(value, forHTTPHeaderField: field) }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (bytes, response): (URLSession.AsyncBytes, URLResponse)
         do { (bytes, response) = try await session.bytes(for: request) } catch {
@@ -1235,6 +1427,8 @@ public final class AnthropicAPIConnection: Connection {
     private let reference: URL?
     /// The conversation so far, as the API is sent it; kept with the transcript, so it goes on after the app quits.
     public var history: [[String: Any]] = []
+    /// What the conversation's last request took, which says whether the next prompt compacts it first.
+    public var lastUsage: Usage?
     /// The scene's own model and effort, kept with its transcript; nil follows the defaults in Settings ▸ AI.
     public var scene: AISettings?
 
@@ -1274,9 +1468,18 @@ public final class AnthropicAPIConnection: Connection {
             : AnthropicAPI.system(reference: text, manner: resolved?.manner, own: resolved?.own ?? false, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
                                   behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
                                   withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies)
-        var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue, system: system)
+        var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue, system: system, lastUsage: lastUsage)
+        // Compact Conversation: the summary asked for now, with the same system and tools, and nothing else sent.
+        if let focus = request.compaction {
+            let outcome = try await loop.compact(focus: focus, tools: tools.offered, over: URLSessionStream(key: key))
+            for event in outcome.events { report(event) }
+            history = loop.history
+            lastUsage = loop.lastUsage
+            return
+        }
         try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)
         history = loop.history
+        lastUsage = loop.lastUsage
     }
 
     /// The Test button: one small request with no tools, answered with what came back.

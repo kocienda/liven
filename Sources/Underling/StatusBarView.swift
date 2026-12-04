@@ -9,6 +9,14 @@ public final class UnderlingStatusBarView: NSView {
     public let tokens: UnderlingTokens
     /// A model's window, for a connection that does not report one.
     public var windowSize: (String) -> Int? = { _ in nil }
+    /// A click on CONTEXT; none leaves the cell a plain one.
+    public var onContextClick: (() -> Void)? {
+        didSet { cells[.context]?.toolTip = onContextClick == nil ? nil : contextHelp }
+    }
+    /// What CONTEXT's tooltip says while a click on it does something.
+    public var contextHelp: String? {
+        didSet { if onContextClick != nil { cells[.context]?.toolTip = contextHelp } }
+    }
 
     private(set) var status: UnderlingStatus
     private var transcript = Transcript()
@@ -30,6 +38,7 @@ public final class UnderlingStatusBarView: NSView {
             views.append(cell)
         }
         cells[.state]?.flank(leading, trailing)
+        cells[.context]?.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(contextClicked)))
         let row = NSStackView(views: views)
         row.orientation = .horizontal
         row.alignment = .top
@@ -54,6 +63,8 @@ public final class UnderlingStatusBarView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func contextClicked() { onContextClick?() }
 
     /// Shows the cells for the transcript as it now stands.
     public func show(_ transcript: Transcript, now: Date = Date()) {

@@ -32,6 +32,20 @@ final class ConversationStoreTests: XCTestCase {
         XCTAssertTrue(store.loadConversation(for: scene).isEmpty)
     }
 
+    func testACompactionBlockIsKeptByteForByteWithTheConversation() throws {
+        let scene = temporary.appendingPathComponent("hello.liven")
+        let block: [String: Any] = ["type": "compaction", "content": "Summary: the block is 60 pixels square.", "signature": "EuYBCkQYcompact"]
+        let history: [[String: Any]] = [["role": "assistant", "content": [block]],
+                                        ["role": "user", "content": "now make it blue"],
+                                        ["role": "assistant", "content": [["type": "compaction", "content": NSNull()], ["type": "text", "text": "Done."]]]]
+        try store.saveConversation(Conversation(apiHistory: history), for: scene)
+        let loaded = store.loadConversation(for: scene)
+        XCTAssertEqual(try JSONSerialization.data(withJSONObject: loaded.apiHistory, options: .sortedKeys),
+                       try JSONSerialization.data(withJSONObject: history, options: .sortedKeys))
+        let first = try XCTUnwrap((loaded.apiHistory.first?["content"] as? [[String: Any]])?.first)
+        XCTAssertEqual(first as NSDictionary, block as NSDictionary)
+    }
+
     func testSaveAsStartsTheNewSceneWithACopyOfTheTranscriptAndItsPictures() throws {
         let scene = temporary.appendingPathComponent("hello.liven"), other = temporary.appendingPathComponent("copy.liven")
         let drawn = temporary.appendingPathComponent("frame.png")

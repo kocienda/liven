@@ -210,6 +210,9 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
             context = usage.total
         case .window(let size):
             window = size
+        case .compacted(let before, let after):
+            if let after { context = after }
+            blocks.append(Block(kind: .compaction(before: before, after: after)))
         }
     }
 
@@ -282,6 +285,9 @@ public enum TurnEvent: Equatable, Sendable {
     case usage(Usage)
     /// The size of the model's window.
     case window(Int)
+    /// The conversation was compacted: the model goes on from a summary. The context before it and after it, where
+    /// the connection says; the count after is what the conversation now fills.
+    case compacted(before: Int?, after: Int?)
 }
 
 /// The tokens of one request: what it was sent, as new input, as input written to the cache and as input read
@@ -328,6 +334,9 @@ public struct Block: Codable, Equatable, Identifiable, Sendable {
         case thinking(String)
         /// A tool the model called.
         case tool(ToolCall)
+        /// Where the conversation was compacted: the model went on from a summary. The context before and after, where
+        /// the connection says them. The turns above it stay in the transcript; only the model stopped seeing them.
+        case compaction(before: Int?, after: Int?)
     }
 }
 

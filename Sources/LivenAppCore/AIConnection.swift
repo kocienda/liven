@@ -36,15 +36,19 @@ public struct PromptRequest: Equatable {
     /// under the cast member branch's words for these members' files and leaves the movie file alone. Empty for any
     /// other request. A built-in's copy beside the movie is made before the request is sent (`Audition.copyBuiltIns`).
     public var roster: [Auditioned]
+    /// For Compact Conversation, the focus the summary is to keep, empty for none (`Compacting`): the request asks
+    /// for the conversation's summary and nothing else, and `prompt` is not sent. Nil for any other request.
+    public var compaction: String?
 
     public init(prompt: String, scene: URL, context: PromptContext = PromptContext(), castMember: Bool = false, setting: URL? = nil,
-                roster: [Auditioned] = []) {
+                roster: [Auditioned] = [], compaction: String? = nil) {
         self.prompt = prompt
         self.scene = scene
         self.context = context
         self.castMember = castMember
         self.setting = setting
         self.roster = roster
+        self.compaction = compaction
     }
 
     /// Whether the request is an audition's: the movie's, working on the roster's member files.

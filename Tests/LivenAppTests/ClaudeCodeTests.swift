@@ -409,6 +409,7 @@ final class ClaudeCodeTests: XCTestCase {
             case .thinking: return "thinking"
             case .text: return "text"
             case .tool(let call): return call.name
+            case .compaction: return "compaction"
             }
         }
         XCTAssertEqual(kinds.filter { $0 != "thinking" }, ["Read", "Edit", "text"])

@@ -132,7 +132,13 @@ public struct PromptContext: Equatable, Sendable {
     public enum Picture: Equatable {
         case attached
         case file(URL)
+        /// The same picture as the last one sent, so none goes with this turn.
+        case unchanged
     }
+
+    /// What a turn says in place of a picture of the Stage, or of the cast member or the Audition, that is the same as
+    /// the last one sent.
+    public static let unchangedPicture = "The picture is unchanged since the last one above, so none is attached this time."
 
     /// The lines that go before the prompt: the playhead, the selection, the words selected, where the frame is, if
     /// one goes, the cast, where it has a member, the narration, where there is one, and a line for each member named,
@@ -182,6 +188,8 @@ public struct PromptContext: Equatable, Sendable {
             lines.append(castMember ? "A picture of the cast member as its Stage shows it now, standing alone, is `\(url.path)`. Read it to see what the cast member draws."
                               : state.map { "A picture of the Stage showing the state `\($0)`, drawn as the movie stands now, is `\(url.path)`. Read it to see what the state draws." }
                               ?? "A picture of the Stage at the playhead, drawn as the movie stands now, is `\(url.path)`. Read it to see what the movie draws.")
+        case .unchanged:
+            lines.append(Self.unchangedPicture)
         case nil:
             break
         }

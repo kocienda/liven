@@ -870,8 +870,18 @@ final class Document: NSDocument {
         endTurn(.finished, at: url, update: update)
     }
 
+    /// Compact Conversation: one turn, shown as the command and its focus, that asks the connection for the
+    /// conversation's summary and sends nothing else. The transcript keeps every turn before it.
+    func compact(focus: String, update: @escaping () -> Void) {
+        guard prompting == nil, let url = sceneURL else { return }
+        let shown = Compacting.prompt(focus: focus)
+        transcript.begin(shown)
+        promptUpdate = update
+        ask(shown, at: url, context: PromptContext(), compaction: focus, update: update)
+    }
+
     /// The prompt put to the model through the chosen connection, in the turn already begun.
-    private func ask(_ prompt: String, sent: String? = nil, at url: URL, context: PromptContext, update: @escaping () -> Void) {
+    private func ask(_ prompt: String, sent: String? = nil, at url: URL, context: PromptContext, compaction: String? = nil, update: @escaping () -> Void) {
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         imported = context.imported
         guard let connection else {
@@ -892,7 +902,7 @@ final class Document: NSDocument {
             let outcome: Outcome
             do {
                 try await connection.send(PromptRequest(prompt: UnderlingLinks.plain(sent ?? prompt), scene: url, context: context, castMember: castMember, setting: setting,
-                                                            roster: castMember ? [] : context.auditioned)) { event in
+                                                            roster: castMember ? [] : context.auditioned, compaction: compaction)) { event in
                     DispatchQueue.main.async {
                         for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()

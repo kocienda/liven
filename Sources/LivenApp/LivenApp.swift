@@ -558,6 +558,7 @@ enum MainMenu {
         m.addItem(item("Mention Selection", #selector(DocumentWindowController.mentionSelection(_:))))
         m.addItem(item("Insert File…", #selector(DocumentWindowController.insertFile(_:)), "i", [.command, .shift]))
         m.addItem(item(Importing.whatNext, #selector(DocumentWindowController.whatNext(_:)), ""))
+        m.addItem(item(Compacting.title, #selector(DocumentWindowController.compactConversation(_:)), ""))
         // The prepared prompts, each sent in the movie's own conversation.
         m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
         m.addItem(item(ShotsForScript.title, #selector(DocumentWindowController.makeShotsForScript(_:))))

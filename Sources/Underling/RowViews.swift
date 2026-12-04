@@ -127,6 +127,45 @@ final class UnderlingEndLineView: NSStackView {
     }
 }
 
+/// The divider a compaction leaves in a reply: a rule on each side of `Compacted · before → after`, in the end line's
+/// size and the muted tone.
+final class UnderlingCompactionView: NSStackView {
+    private let label = NSTextField(labelWithString: "")
+
+    init(tokens: UnderlingTokens) {
+        super.init(frame: .zero)
+        orientation = .horizontal
+        alignment = .centerY
+        spacing = tokens.endLineGap
+        translatesAutoresizingMaskIntoConstraints = false
+        label.font = .monospacedDigitSystemFont(ofSize: tokens.endLineSize, weight: .regular)
+        label.textColor = tokens.muted
+        label.isSelectable = true
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        let rules = [NSBox(), NSBox()]
+        for rule in rules {
+            rule.boxType = .custom
+            rule.borderWidth = 0
+            rule.fillColor = tokens.rule
+            rule.translatesAutoresizingMaskIntoConstraints = false
+            rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
+            rule.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        }
+        for view in [rules[0], label, rules[1]] { addArrangedSubview(view) }
+        rules[0].widthAnchor.constraint(equalTo: rules[1].widthAnchor).isActive = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// The words shown, for tests and for reading.
+    var shown: String { label.stringValue }
+
+    func show(before: Int?, after: Int?) {
+        label.stringValue = UnderlingCompactionLine.text(before: before, after: after)
+    }
+}
+
 /// A prompt's foot: the one Copy that carries its word, so the prompt is copied apart from the reply under it.
 final class UnderlingPromptFootView: NSStackView {
     private(set) var copyButton: UnderlingCopyButton!

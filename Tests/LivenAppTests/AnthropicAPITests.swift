@@ -333,6 +333,167 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(content[2]["input"] as? [String: String], ["old": "size = [40, 40]", "new": "size = [60, 60]"])
     }
 
+    func testTheReaderKeepsAnOnDemandCompactionBlockExactlyAsItCame() throws {
+        var reader = MessageReader(scene: "hello.toml")
+        let events = try stream("compact").flatMap { reader.read($0) }
+        // The block says nothing in the reply as it arrives; the zero usage is the response's own.
+        XCTAssertEqual(events, [.model("claude-opus-5-5"), .usage(Usage(input: 0, cacheWrite: 0, cacheRead: 0, output: 0))])
+        XCTAssertEqual(reader.stopReason, "compaction")
+        let block = try XCTUnwrap(reader.compaction)
+        XCTAssertEqual(block as NSDictionary, [
+            "type": "compaction",
+            "content": "Summary of the conversation: the movie is hello.liven; the user made the block 60 pixels square.",
+            "signature": "EuYBCkQYcompact",
+        ] as NSDictionary)
+        // Sent back as it came: the turn holds the block and nothing added to it.
+        let content = try XCTUnwrap(reader.turn["content"] as? [[String: Any]])
+        XCTAssertEqual(content.count, 1)
+        XCTAssertEqual(content[0] as NSDictionary, block as NSDictionary)
+        XCTAssertTrue(reader.text.isEmpty)
+    }
+
+    func testTheReaderFillsAThresholdCompactionFromItsDeltaAndPassesOverAnUnwrittenOne() throws {
+        var reader = MessageReader()
+        let events = try stream("compact-threshold").flatMap { reader.read($0) }
+        XCTAssertTrue(events.contains(.text("Carrying on.")))
+        XCTAssertEqual(reader.compaction as NSDictionary?, ["type": "compaction", "content": "Summary of the conversation so far."] as NSDictionary)
+        let content = try XCTUnwrap(reader.turn["content"] as? [[String: Any]])
+        XCTAssertEqual(content.map { $0["type"] as? String }, ["compaction", "text"])
+        // A block whose summary was never written is no compaction to take up.
+        var unwritten = MessageReader()
+        _ = try stream("compact-threshold").filter { !$0.contains("compaction_delta") }.flatMap { unwritten.read($0) }
+        XCTAssertNil(unwritten.compaction)
+    }
+
+    /// A conversation of one prompt and its answer, as the loop leaves it.
+    let conversation: [[String: Any]] = [
+        ["role": "user", "content": [["type": "text", "text": "make the block bigger"]]],
+        ["role": "assistant", "content": [["type": "text", "text": "The block is now 60 pixels square."]]],
+    ]
+
+    /// A compaction's request is the history as last sent, with the same system, tools and effort, the compaction
+    /// asked for with Liven's instructions and the user's focus after them, and the beta beside any other.
+    func testACompactionRequestCarriesTheHistoryWithLivensInstructions() async throws {
+        let system = AnthropicAPI.system(reference: nil)
+        for (model, focus) in [("claude-opus-5-5", nil), ("claude-haiku-4-5", "the dog's walk"), ("claude-sonnet-5-5", "  ")] as [(String, String?)] {
+            let recorded = Recorded([try stream("compact")])
+            var loop = ToolLoop(history: conversation, model: model, effort: "high", system: system)
+            _ = try await loop.compact(focus: focus, tools: AnthropicAPI.tools, over: recorded)
+            let body = try XCTUnwrap(recorded.bodies.first)
+            XCTAssertEqual(body["model"] as? String, model)
+            XCTAssertEqual((body["messages"] as? [[String: Any]]).map { $0 as NSArray }, conversation as NSArray)
+            XCTAssertEqual((body["system"] as? [[String: Any]]).map { $0 as NSArray }, system as NSArray)
+            XCTAssertEqual((body["tools"] as? [[String: Any]])?.map { $0["name"] as? String }, AnthropicAPI.tools.map { $0["name"] as? String })
+            XCTAssertEqual((body["output_config"] as? [String: Any])?["effort"] as? String, "high")
+            XCTAssertNil(body["context_management"])
+            let compaction = try XCTUnwrap(body["compaction"] as? [String: Any])
+            XCTAssertEqual(compaction["type"] as? String, "summarize")
+            let instructions = try XCTUnwrap(compaction["instructions"] as? String)
+            XCTAssertLessThanOrEqual(instructions.count, 16_384)
+            XCTAssertTrue(instructions.hasPrefix(AnthropicAPI.compactionInstructions()))
+            XCTAssertTrue(instructions.contains("the movie file's path") && instructions.contains("call no tool"))
+            XCTAssertEqual(instructions.hasSuffix("keep in particular: the dog's walk"), focus == "the dog's walk")
+            XCTAssertEqual(instructions == AnthropicAPI.compactionInstructions(), focus != "the dog's walk")
+            XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: body))
+            XCTAssertTrue(AnthropicAPI.carriesCompaction(body))
+        }
+        // The beta goes beside the fallbacks' where the model takes them, and alone where it does not.
+        XCTAssertEqual(AnthropicAPI.headers(key: "k", model: "claude-opus-5-5", compaction: true)["anthropic-beta"], "server-side-fallback-2026-07-01,compact-2026-09-04")
+        XCTAssertEqual(AnthropicAPI.headers(key: "k", model: "claude-haiku-4-5", compaction: true)["anthropic-beta"], "compact-2026-09-04")
+        // An ordinary request with no block asks for no beta of compaction.
+        XCTAssertFalse(AnthropicAPI.carriesCompaction(AnthropicAPI.body(model: "claude-opus-5-5", system: system, messages: conversation)))
+    }
+
+    /// The summary's block becomes the whole history, an assistant message of its own sent back exactly as it came,
+    /// and every later request carries it and so the beta.
+    func testACompactionsBlockBecomesTheWholeHistory() async throws {
+        var tools = try tools()
+        let recorded = Recorded([try stream("compact"), try stream("done")])
+        var loop = ToolLoop(history: conversation, model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil), lastUsage: Usage(input: 10, cacheWrite: 400, cacheRead: 9000, output: 50))
+        let outcome = try await loop.compact(tools: tools.offered, over: recorded)
+        XCTAssertEqual(outcome, .compacted(before: 9460, summary: 40))
+        XCTAssertNil(loop.lastUsage)
+        let block: [String: Any] = ["type": "compaction", "content": "Summary of the conversation: the movie is hello.liven; the user made the block 60 pixels square.", "signature": "EuYBCkQYcompact"]
+        XCTAssertEqual(loop.history as NSArray, [["role": "assistant", "content": [block]]] as NSArray)
+        try await loop.run("now make it red", scene: scene, tools: &tools, over: recorded) { _ in }
+        let next = try XCTUnwrap(recorded.bodies.last)
+        let messages = try XCTUnwrap(next["messages"] as? [[String: Any]])
+        XCTAssertEqual(messages.map { $0["role"] as? String }, ["assistant", "user"])
+        XCTAssertEqual(messages[0] as NSDictionary, ["role": "assistant", "content": [block]] as NSDictionary)
+        XCTAssertNil(next["compaction"])
+        XCTAssertTrue(AnthropicAPI.carriesCompaction(next))
+        XCTAssertEqual(loop.history.map { $0["role"] as? String }, ["assistant", "user", "assistant"])
+    }
+
+    /// A response with no summary leaves the history as it was and says why, from its stop reason; nothing is asked
+    /// of an empty conversation or one ending in a call with no answer.
+    func testACompactionWithNoSummaryLeavesTheHistory() async throws {
+        let unwritten = [
+            "data: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-opus-5-5\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}}}",
+            "data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"compaction\",\"content\":\"\",\"signature\":\"\"}}",
+            "data: {\"type\":\"content_block_stop\",\"index\":0}",
+            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\"},\"usage\":{\"output_tokens\":0}}",
+        ]
+        let recorded = Recorded([unwritten])
+        var loop = ToolLoop(history: conversation, model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil), lastUsage: Usage(input: 700_000))
+        let kept = try await loop.compact(tools: nil, over: recorded)
+        // An empty summary is no compaction to take up.
+        XCTAssertEqual(kept, .kept("the summary ran past its length"))
+        XCTAssertEqual(loop.history as NSArray, conversation as NSArray)
+        XCTAssertEqual(loop.lastUsage, Usage(input: 700_000))
+        XCTAssertEqual(AnthropicAPI.noSummary(stopReason: "model_context_window_exceeded"), "the conversation is too long for the model to summarize")
+        XCTAssertEqual(AnthropicAPI.noSummary(stopReason: "end_turn"), "the API sent back no summary")
+
+        var empty = ToolLoop(model: "claude-opus-5-5", system: [])
+        let none = Recorded([])
+        let nothing = try await empty.compact(tools: nil, over: none)
+        XCTAssertEqual(nothing, .kept("there is no conversation yet"))
+        var pending = ToolLoop(history: conversation + [["role": "assistant", "content": [["type": "tool_use", "id": "t1", "name": "draw_frame", "input": [:] as [String: Any]]]]], model: "claude-opus-5-5", system: [])
+        let unanswered = try await pending.compact(tools: nil, over: none)
+        XCTAssertEqual(unanswered, .kept("the last turn has a tool call with no answer yet"))
+        XCTAssertTrue(none.bodies.isEmpty)
+    }
+
+    /// The trigger is 60% of the model's window, read from the last request's tokens, input, cache and output alike;
+    /// a model whose window is unknown is never compacted by it.
+    func testTheTriggerIsSixtyPercentOfTheModelsWindow() async throws {
+        XCTAssertFalse(AnthropicAPI.wantsCompaction(Usage(input: 1, cacheWrite: 99_999, cacheRead: 400_000, output: 99_999), model: "claude-opus-5-5"))
+        XCTAssertTrue(AnthropicAPI.wantsCompaction(Usage(input: 1, cacheWrite: 99_999, cacheRead: 400_000, output: 100_000), model: "claude-opus-5-5"))
+        XCTAssertTrue(AnthropicAPI.wantsCompaction(Usage(cacheRead: 120_000), model: "claude-haiku-4-5-20251001"))
+        XCTAssertFalse(AnthropicAPI.wantsCompaction(Usage(cacheRead: 119_999), model: "claude-haiku-4-5"))
+        XCTAssertFalse(AnthropicAPI.wantsCompaction(Usage(cacheRead: 900_000), model: "claude-unknown"))
+        XCTAssertFalse(AnthropicAPI.wantsCompaction(nil, model: "claude-opus-5-5"))
+
+        // Past it, the next prompt compacts first and goes on the summary; its own tokens are the last usage after.
+        var tools = try tools()
+        let recorded = Recorded([try stream("compact"), try stream("done")])
+        var loop = ToolLoop(history: conversation, model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil), lastUsage: Usage(cacheRead: 650_000))
+        var turn = turn()
+        try await loop.run("now make it red", scene: scene, tools: &tools, over: recorded) { turn.apply($0) }
+        XCTAssertEqual(recorded.bodies.count, 2)
+        XCTAssertNotNil(recorded.bodies[0]["compaction"])
+        XCTAssertEqual((recorded.bodies[1]["messages"] as? [[String: Any]])?.first?["role"] as? String, "assistant")
+        XCTAssertEqual(loop.history.count, 3)
+        XCTAssertNotNil(loop.lastUsage)
+        XCTAssertFalse(turn.replyText.contains("not compacted"))
+
+        // Under it, the prompt goes on the history as it is.
+        let plain = Recorded([try stream("done")])
+        var under = ToolLoop(history: conversation, model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil), lastUsage: Usage(cacheRead: 10_000))
+        try await under.run("now make it red", scene: scene, tools: &tools, over: plain) { _ in }
+        XCTAssertEqual(plain.bodies.count, 1)
+        XCTAssertNil(plain.bodies[0]["compaction"])
+        XCTAssertEqual(under.history.count, 4)
+
+        // A compaction with no summary says so, and the prompt goes all the same.
+        let failing = Recorded([[], try stream("done")])
+        var refused = ToolLoop(history: conversation, model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil), lastUsage: Usage(cacheRead: 650_000))
+        var said = self.turn()
+        try await refused.run("now make it red", scene: scene, tools: &tools, over: failing) { said.apply($0) }
+        XCTAssertTrue(said.replyText.hasPrefix("The conversation was not compacted: the API sent back no summary."))
+        XCTAssertEqual(refused.history.count, 4)
+    }
+
     func testAPromptChangesTheSceneThroughAToolAndSaysWhatItDid() async throws {
         var tools = try tools()
         let recorded = Recorded([try stream("change"), try stream("done")])

@@ -163,7 +163,7 @@ public enum UnderlingState: String, Codable, CaseIterable, Sendable {
             case nil: self = .waiting
             case .thinking: self = .working
             case .text: self = .streaming
-            case .tool: self = .working
+            case .tool, .compaction: self = .working
             }
         }
     }

@@ -87,6 +87,19 @@ public struct UnderlingEndLine: Equatable, Sendable {
     public static let separator = "\u{2022}"
 }
 
+/// The row a compaction leaves where it happened, in the end line's style: `Compacted · 474.6K → 41.0K`. A count the
+/// connection did not say is shown as unknown.
+public enum UnderlingCompactionLine {
+    public static let word = "Compacted"
+    public static let separator = "\u{00B7}"
+    public static let arrow = "\u{2192}"
+
+    public static func text(before: Int?, after: Int?) -> String {
+        let count = { (n: Int?) in n.map(UnderlingFormat.tokens) ?? UnderlingFormat.unknown }
+        return "\(word) \(separator) \(count(before)) \(arrow) \(count(after))"
+    }
+}
+
 /// The words on a row's head and on the one-line rows of a reply.
 public enum UnderlingRowText {
     /// The user's row's name.

@@ -921,6 +921,7 @@ public struct ClaudeStreamReader {
         guard let data = line.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
         switch object["type"] as? String {
         case "system":
+            if object["subtype"] as? String == "compact_boundary" { return Self.boundary(object) }
             guard object["subtype"] as? String == "init", let session = object["session_id"] as? String else { return [] }
             let model = object["model"] as? String
             return [.started(session: session, model: model)] + (model.map { [.turn(.model($0))] } ?? [])
@@ -947,7 +948,8 @@ public struct ClaudeStreamReader {
             return [.initialized(ClaudeCode.json(response["response"] as? [String: Any] ?? [:]))]
         case "result":
             var events: [ClaudeStreamEvent] = []
-            if !counted, let usage = object["usage"] as? [String: Any] { events.append(.turn(.usage(Self.usage(usage)))) }
+            // A turn that made no request, as `/compact` is, ends on a result whose usage is all zero, which is no count.
+            if !counted, let usage = object["usage"] as? [String: Any], Self.usage(usage).total > 0 { events.append(.turn(.usage(Self.usage(usage)))) }
             let models = object["modelUsage"] as? [String: Any] ?? [:]
             if let window = models.values.compactMap({ ($0 as? [String: Any])?["contextWindow"] as? Int }).first {
                 events.append(.turn(.window(window)))
@@ -961,6 +963,13 @@ public struct ClaudeStreamReader {
         default:
             return []
         }
+    }
+
+    /// A compaction's boundary, the one `/compact` makes and the one Claude Code makes of itself near the window's
+    /// end alike: the context before it and after it.
+    static func boundary(_ object: [String: Any]) -> [ClaudeStreamEvent] {
+        let metadata = object["compact_metadata"] as? [String: Any] ?? [:]
+        return [.turn(.compacted(before: metadata["pre_tokens"] as? Int, after: metadata["post_tokens"] as? Int))]
     }
 
     private mutating func event(_ event: [String: Any]) -> [TurnEvent] {
@@ -1217,7 +1226,8 @@ public final class ClaudeCodeConnection: Connection {
             referred: ClaudeCode.refused(request),
             take: request.castMember || request.auditioning ? nil : settings.libraryFolder.map { ($0, request.scene) },
             questions: !request.castMember && !request.auditioning, editable: ClaudeCode.editable(request))
-        let prompt = ([ClaudeCode.moved(to: request.scene, from: formerScenes, castMember: request.castMember)].compactMap { $0 }
+        // Compact Conversation is Claude Code's own `/compact` on the resumed session, sent alone.
+        let prompt = request.compaction.map(Compacting.prompt(focus:)) ?? ([ClaudeCode.moved(to: request.scene, from: formerScenes, castMember: request.castMember)].compactMap { $0 }
             + [request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members, references: references, boards: boards)]).joined(separator: "\n\n")
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?

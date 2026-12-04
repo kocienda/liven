@@ -366,6 +366,7 @@ final class UnderlingRowView: NSView {
             let view = UnderlingToolBlockView(tokens: tokens)
             view.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
             return view
+        case .compaction: return UnderlingCompactionView(tokens: tokens)
         }
     }
 
@@ -377,6 +378,8 @@ final class UnderlingRowView: NSView {
             (view as? UnderlingThinkingBlockView)?.show(text, streaming: running, turnRunning: turnRunning)
         case .tool(let call):
             (view as? UnderlingToolBlockView)?.show(call)
+        case .compaction(let before, let after):
+            (view as? UnderlingCompactionView)?.show(before: before, after: after)
         }
     }
 

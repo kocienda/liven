@@ -8,3 +8,5 @@ A request's tokens are in two places, as documented: `message_start`'s `usage` g
 - `done.sse` — the closing sentence; it stops at the end of the turn.
 - `draw.sse` — a sentence and a `draw_frame` call at 0.5 seconds; it stops for the tool.
 - `refusal.sse` — declined before any output, with its category.
+- `compact.sse` — an on-demand compaction's answer, written from the "Compaction on demand" page: one `compaction` block, its `content` and `signature` whole in its `content_block_start` with no delta, a `ping` before it, and `stop_reason` `compaction` with zero top-level usage and the summarizing call under `usage.iterations`.
+- `compact-threshold.sse` — a threshold compaction's shape, written from the "Compaction at a token threshold" page: a `compaction` block opened with `content: null` and filled by one `compaction_delta`, then the reply's text.

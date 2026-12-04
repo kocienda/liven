@@ -575,6 +575,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         prompt.onOpenLink = { [weak self] url in self?.openLink(url) }
         prompt.onWhatNext = { [weak self] in self?.whatNext(nil) }
+        prompt.statusBar.contextHelp = Compacting.help
+        prompt.statusBar.onContextClick = { [weak self] in self?.compactConversation(nil) }
         // A sent prompt's mentions are chips by the entry's own rule, its links blanked so a `#` in a path is none;
         // a click goes to what each names as the script and the shots stand then.
         prompt.transcriptView.mentionChips = { [weak self] text in
@@ -2735,6 +2737,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         importFiles([])
     }
 
+    /// Compact Conversation, from Edit or a click on CONTEXT: the conversation summarized with no focus.
+    @objc func compactConversation(_ sender: Any?) {
+        compact(focus: "")
+    }
+
+    /// The one path every door to Compact Conversation takes, `/compact` with its focus among them. Refused, in the
+    /// bar, while a request runs or before the conversation has a turn.
+    private func compact(focus: String) {
+        commitScript()
+        if let refusal = Compacting.refusal(prompting: doc.isPrompting, transcript: doc.transcript) { return tell(.refusal(refusal)) }
+        doc.compact(focus: focus) { [weak self] in self?.showPrompt() }
+    }
+
     /// The one entry every door to Import calls: File ▸ Import…, a drop, a paste, the strip and What Next?. A folder
     /// is its files (`ImportSet.expand`); each file is sorted by what it is and the set resolved to one take and one
     /// script (`ImportSet.resolve`); a font or an SVG drawing lands in the Internal Cast at once, a file Liven writes
@@ -3178,6 +3193,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return !doc.isCastMember && doc.sceneURL != nil && !doc.isPrompting
         case #selector(clearTranscript(_:)):
             return !doc.isPrompting && !doc.transcript.turns.isEmpty
+        case #selector(compactConversation(_:)):
+            return Compacting.enabled(prompting: doc.isPrompting, transcript: doc.transcript) && Settings().connection != nil
         case #selector(showAISettings(_:)):
             return window?.attachedSheet == nil && Settings().connection != nil
         case #selector(copy(_:)), #selector(cut(_:)):
@@ -3537,6 +3554,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A prompt sent while a request runs waits its turn behind it; one with attachments is never queued.
     private func sendPrompt(_ text: String, attachments: [Attachment] = [], prepared: String? = nil) {
+        // `/compact`, with a focus after it, is Compact Conversation; typed while a request runs it waits its turn.
+        if attachments.isEmpty, prepared == nil, let focus = Compacting.focus(of: text) {
+            if doc.isPrompting {
+                queue.add(text)
+                return showPrompt()
+            }
+            prompt.sent()
+            return compact(focus: focus)
+        }
         commitScript()
         // Files on the strip sent with nothing typed are an import; with words, a script or a take and pictures go
         // with them as ever, and a document or a video is imported with the words carried as the user's.
