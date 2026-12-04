@@ -13,7 +13,8 @@
 #   the arm        from the shoulder joint, `shoulder` out from the middle and 5 down: `arm`, `fore` and `hand`
 #   girths         `neck_w`, `arm_w` (at the shoulder), `elbow_w`, `wrist_w`, `thigh_w`, `knee_w`, `ankle_w`
 #
-# The man as written stands 228: 5.4 heads, his legs 104 from the hip joint, his fingertips at mid thigh.
+# The man as written stands 228: 5.2 heads, his legs 99 from the hip joint. His arm hangs 66 to the wrist, which
+# is 6 above the line of the hip joints, and his cupped hand ends about 21 on, just under the fork of the legs.
 #
 # THE BONES. Three masses on a spine, each a part that turns on the one below:
 #
@@ -31,29 +32,95 @@
 #
 # THE FLESH. Each bone carries a `limb`, the muscle on it, whose two ends are rounds about its joints, so two that
 # meet at a joint in one width are one round whatever the angle: shoulder and upper arm, elbow, wrist and palm, the
-# pelvis and the thighs, the knee, the rib cage and the waist. Clothes are the same bones in a garment color with a
-# little ease and a flat end at a hem or a cuff. No part has a shade stripe: one light from the upper left gives the
-# trunk a shade side, the neck the chin's shade and the shirt each arm's shadow.
+# pelvis and the thighs, the knee, the rib cage and the waist. A muscle that would need a swell past 1, which
+# kinks, is a second piece over the bone: the deltoid, the forearm's belly, the elbow's point, the calf. Clothes
+# are the same bones in a garment color with a little ease and a flat end at a hem or a cuff. No part has a shade
+# stripe and the trunk has no shade side: the neck has the chin's shade and the shirt each arm's narrow shadow.
 #
 # THE HANDS. A hand is a palm, four fingers of three bones each and a thumb of two, every bone a part. What a hand
-# does is the word `right` or `left` is given: `relaxed`, `open`, `point`, `grip`, `fist` or `thumb`. The word sets
-# each knuckle's curl, the fan between the fingers, how far the hand is turned toward its edge (the knuckles close
-# up) and how much of a folded finger shows. A hand hangs with its thumb IN; a pose that raises a hand turns it over
-# with `hand-right = { scale = [-1, 1] }`. `held-right` and `held-left` are slots over the palm and under the
-# fingers: what a movie puts in one is gripped.
+# does is the word `right` or `left` is given: `relaxed`, `cupped`, `open`, `point`, `grip`, `fist` or `thumb`.
+# The word sets each knuckle's curl, the fan between the fingers, how far the hand is turned toward its edge (the
+# knuckles close up), how much of a finger shows and each bone's tone. A hand at rest is CUPPED, never a board,
+# and has two words for its two views: `relaxed`, hanging at a side and seen from the thumb's edge, a soft C; and
+# `cupped`, lying on a lap or a table and seen from its back, the fingers curled away and short. Both are the
+# jointed fingers, so they bend. A hand hangs with its thumb IN; a pose that raises a hand turns it over with
+# `hand-right = { scale = [-1, 1] }`. `held-right` and `held-left` are slots over the palm and under the fingers:
+# what a movie puts in one is gripped.
 #
-# THE FACE is the member's own, not a face set's: an eye is a white, an iris, a pupil and a highlight under a lid
-# with a lash line; brows are tapered; the mouth is one of five drawings. `mood` sets them all: `easy`, `grin`,
-# `wry`, `wow` or `hmm`. `look_x` and `look_y`, each -1 to 1, are where the eyes look.
+# THE FACE is the member's own, not a face set's, and it is the eyes and the mouth: the rest is a hint. It is a
+# rig in two halves: a MENU, which says whose face it is, and EXPRESSION CONTROLS, which say what it is doing.
 #
-# OTHER PARAMS. Colors: `skin`, `hair`, `eyes`, `lip`, `top`, `trousers`, `shoes`, `gown`, `bone`. `sleeve` is 1 for
-# a long sleeve and 0 for a short one over a bare arm. `skirt` is 1 for a skirt in `gown` over bare legs. `hairdo` is
-# `short`, `crop`, `bob`, `long` or `bald`; `beard` is 1 for a beard. `flesh` and `bones` are the two layers'
-# opacities, and `face = 0` leaves the features out, for a silhouette.
+# The rules every choice on the menu keeps, so any mix of them is a likable face of one family: a full chin, never
+# a wedge; large eyes set apart and below the head's middle, a white, a large iris, a pupil and one highlight; a
+# curved lid drawn as a thin dark crescent with no lower line; a small nose, one mark in a deeper skin; one clean
+# mouth curve, narrower than the gap between the eyes' middles; thin brows with air under them; one skin tone with
+# no shade planes, at most a blush.
+#
+# THE MENU. Each feature is a shape word with its measures:
+#
+#   head_shape   `egg`, `round`, `long`, `square`, `heart`        `head`, `head_w`, `chin`, `jaw`
+#   eye_shape    `round`, `almond`, `wide`, `narrow`             `eye` its width, `eye_gap` the share of `head_w` from
+#                                                                the middle to an eye, `eye_y` its height as a share
+#                                                                of the head above the chin, `eye_slant` in degrees,
+#                                                                `eyes` the iris's color, `lash` 1 for a heavier lid
+#                                                                line with a flick
+#   brow_shape   `soft`, `straight`, `arched`, `heavy`, `thin`   `brow` its weight, `brows` its color (`hair`: the
+#                                                                hair's own)
+#   nose_shape   `tick`, `long`, `hook`, `button`, `broad`       `nose` its size
+#   lips         `line`, `thin`, `full`, `wide`                  `mouth_w`, `mouth_y` (as `eye_y`), `lip` the color,
+#                                                                `lip_w` the line's weight, 1 plain and 2 painted
+#   ears         `small`, `large`, `none`                        `ear_y`, how far lower they sit
+#   hairdo       `short`, `side-part`, `crop`, `curly`,          `hair` its color, `shine` the strength of the light
+#                `receding`, `balding`, `bald`, `bob`, `long`,   on it, 0 for none
+#                `pony`, `bun`, `curls`
+#   glasses      `none`, `round`, `square`, `heavy`              `frames` their color
+#   beard        `none`, `stubble`, `short`, `close`, `full`,    `beard_color` (`hair`: the hair's own)
+#                `mustache`, `goatee`
+#   blush        0 to 1, a cheek's blush
+#
+# THE EXPRESSION CONTROLS are the cast's face set's idea built from this member's own parts. Each part has STATES,
+# and a state is taken from the part's rest by an AMOUNT, 0 to 1 (and past it):
+#
+#   eyes_state   `open` (rest), `wide`, `squint`, `happy` (the lower lid pushed up by a smile), `sleepy`, `closed`,
+#                `joy` (shut and arched, a laugh's), `wink` (our right eye shut), `wink-left`        eyes_amount
+#   brows_state  `rest`, `raised`, `furrowed`, `low`, `sad`, `skeptical` (ours right up, left down),
+#                `skeptical-left`                                                                      brows_amount
+#   mouth_state  `rest`, `smile`, `grin`, `laugh`, `open`, `o`, `frown`, `flat`, `smirk` (up at our right),
+#                `smirk-left`, `pursed`, and for speech `talk-a`, `talk-o`, `talk-e`, `talk-m`         mouth_amount
+#
+# A state `mood`, the default, leaves its part to `mood`, and a MOOD is a preset, a state and an amount for each
+# part: `easy`, `smile`, `grin`, `laugh`, `wry`, `knowing`, `wow`, `hmm`, `think`, `sad`, `angry`, `skeptical`,
+# `intent`, `wink`, or `none`, every part at rest. A part given a state of its own keeps the mood for the other
+# parts, so `mood = "grin"` with `brows_state = "furrowed"` is a grin under a frown; under a mood a part's amount
+# scales what the mood asks of it. `mood2` and `blend` take the whole face from `mood` toward a second mood, 0 to
+# 1. `blink`, 0 to 1, shuts both lids from wherever they are; `talk`, 0 to 1, opens the jaw from whatever the
+# mouth is doing. `look_x` and `look_y`, each -1 to 1, are where the eyes look; `tilt`, in degrees, is added to
+# the head's tilt in any pose; `turn`, -1 to 1, slides the features across the skull and tucks the far ear, the
+# hint of a head turned (the hair and the skull do not turn).
+#
+# Every one of these numbers is read in a `frame` formula, so it may change in time: a movie gives the param a
+# formula's text, with no `=`, in place of a number, and `t` in it is the movie's time. A blink at 2 seconds,
+# a mood changed at 3 and a mouth that talks from 4 to 6:
+#
+#   with = { blink = "pulse(t, 2, 0.12)", mood = "easy", mood2 = "laugh", blend = "smooth(3, 3.3, t)",
+#            talk = "pulse(t, 4, 2) * abs(sin(t * 900))" }
+#
+# The words (`mood`, the states, the menu) are fixed for a use; what moves is an amount. A mouth that says words
+# is `mouth_state = "talk-a"` and its amount moved, or `talk` under any mood. The channels each state sets, and
+# the numbers of every shape word, are tables in the bingo block below.
+#
+# OTHER PARAMS. Colors: `skin`, `hair`, `eyes`, `lip`, `top`, `trousers`, `shoes`, `sole`, `gown`, `bone`. `sleeve`
+# is 1 for a long sleeve and 0 for a short one over a bare arm. `collar` is the shirt's neck: `crew`, round;
+# `mock`, a collar standing up the neck; `shirt`, a collar's two points. `skirt` is 1 for a skirt in `gown` over
+# bare legs, one garment with one hem. `shoe` is `oxford`, `flat` or `sneaker`, and `foot`, the ankle's height, is
+# its size. `flesh` and `bones` are the two layers' opacities, and `face = 0` leaves the features out, for a
+# silhouette, which sets `shine = 0` too.
 #
 # THE POSES are tables of bone angles: `rest` as written (contrapposto, a hand on the hip), `point`, `hold`,
-# `stride`, `sit` and `greet`; `square` hangs every bone true, for measuring. A thigh that comes toward us is
-# foreshortened by its part's `scale` in the pose, the shin scaled back.
+# `stride`, `sit`, `greet`, `present` (both hands apart and open) and `think` (a hand at the chin); `square` hangs
+# every bone true, for measuring, and `show` holds our right hand out level. A foot at rest is drawn short, turned toward us; `stride` and `sit` turn the legs to the side under a
+# trunk that stays open to us, show both feet from the side, flip our left one to point with our right, and give
+# a skirt the shape it takes there. A pose cannot set a hand's word: the movie gives `left = "cupped"` beside `sit`.
 about = "a person built on a skeleton: measures as params, flesh as limbs on the bones, hands of jointed fingers, its own eyes and mouth; posable at every joint"
 category = "people"
 label = "individual"
@@ -64,56 +131,188 @@ bingo = """
 # ---- the hand. gesture is a hand's word; f is a finger, 0 the first to 3 the little; k a knuckle, 0 at the palm
 # to 3 at the tip; h the hand's length.
 
+# A HAND AT REST IS CUPPED, never a board. Two words draw it. `relaxed` is the hand hanging at a side, seen from
+# its thumb's edge: the knuckles close up into one, every finger curls toward the palm in one long arc, each more
+# than the one before so the tips step back inside the first finger's, and the thumb hangs apart on the palm's
+# side with an open notch between it and the fingers. `cupped` is the same hand seen from its back, lying on a
+# lap or a table: the fingers curl down and away, so they show short and blunt, their far joints in a deeper
+# tone, and they close a little toward their tips.
+
 # How far the hand faces us: 1 flat, less as it turns toward its thumb's edge and the knuckles close up.
-fn view(gesture) = if gesture == 'open' then 1 else if gesture == 'relaxed' then 0.56 else if gesture == 'point' then 0.8 else 0.86
+fn view(gesture) = if gesture == 'open' then 1.04 else if gesture == 'cupped' then 0.94 else if gesture == 'relaxed' then 0.16 else if gesture == 'point' then 0.8 else 0.86
 
-# The share of a finger that shows: a finger folded toward the palm is seen from its knuckle, short.
-fn shows(gesture, f) = if gesture == 'open' then 1 else if gesture == 'relaxed' then 1 else if gesture == 'point' then (if f == 0 then 1 else 0.5) else 0.5
+# How far the knuckles stand toward the back of the hand: at its edge the fingers leave from the back, the palm
+# and the thumb's root in front of them.
+fn back(gesture) = if gesture == 'relaxed' then 1.5 else 0
 
-# The curl at a finger's three knuckles, toward the thumb's side.
-fn mcp(gesture, f) = if gesture == 'open' then 0 else if gesture == 'relaxed' then 2 + 5 * f else if gesture == 'point' then (if f == 0 then -3 else 1) else 1
-fn pip(gesture, f) = if gesture == 'open' then -3 else if gesture == 'relaxed' then 10 + 9 * f else if gesture == 'point' then (if f == 0 then -4 else 5) else 5
-fn dip(gesture, f) = if gesture == 'open' then -4 else if gesture == 'relaxed' then 8 + 6 * f else if gesture == 'point' then (if f == 0 then -4 else 6) else 6
+# The share of a finger that shows: a finger folded toward the palm is seen from its knuckle, short; a cupped
+# hand's fingers curl away from us, the little one most, so they show about two thirds.
+fn shows(gesture, f) = if gesture == 'open' then 1 else if gesture == 'cupped' then 0.86 - 0.04 * f else if gesture == 'relaxed' then 1 - 0.09 * f else if gesture == 'point' then (if f == 0 then 1 else 0.5) else 0.5
 
-# The fan between the fingers, the little finger a touch apart.
-fn fan(gesture, f) = (1.5 - f) * (if gesture == 'open' then 7.5 else if gesture == 'relaxed' then 1.8 else 0.6) - (if f == 3 then (if gesture == 'open' then 5 else if gesture == 'relaxed' then 4 else 0) else 0)
+# The curl at a finger's three knuckles, toward the palm's side. Hanging, each finger curls more than the one
+# before it, the first least and the little most. An open hand's fingers lean back toward its middle at their
+# tips, so the fan is a shallow bowl.
+fn mcp(gesture, f) = if gesture == 'open' then 0 else if gesture == 'cupped' then 0 else if gesture == 'relaxed' then 5 + 2 * f else if gesture == 'point' then (if f == 0 then -3 else 1) else 1
+fn pip(gesture, f) = if gesture == 'open' then (f - 1.5) * 2.4 else if gesture == 'cupped' then 0 else if gesture == 'relaxed' then 17 + 2 * f else if gesture == 'point' then (if f == 0 then -4 else 5) else 5
+fn dip(gesture, f) = if gesture == 'open' then (f - 1.5) * 2.4 else if gesture == 'cupped' then 0 else if gesture == 'relaxed' then 14 + 2 * f else if gesture == 'point' then (if f == 0 then -4 else 6) else 6
 
-# The thumb's two knuckles: out for an open hand, along the first finger at rest, across the folded fingers, up.
-fn thumb1(gesture) = if gesture == 'open' then 46 else if gesture == 'relaxed' then 14 else if gesture == 'thumb' then 62 else if gesture == 'fist' then 4 else -8
-fn thumb2(gesture) = if gesture == 'open' then -12 else if gesture == 'relaxed' then 8 else if gesture == 'thumb' then -16 else if gesture == 'fist' then -30 else -58
+# The fan between the fingers: wide and even for an open hand; a cupped hand's close a little toward their tips.
+fn fan(gesture, f) = (1.5 - f) * (if gesture == 'open' then 11.5 else if gesture == 'cupped' then -2.4 else if gesture == 'relaxed' then 0 else 0.6)
 
+# The thumb's two knuckles: out for an open hand, apart and pointing with the fingers at rest, across the folded
+# fingers, up.
+fn thumb1(gesture) = if gesture == 'open' then 48 else if gesture == 'cupped' then 46 else if gesture == 'relaxed' then 28 else if gesture == 'thumb' then 62 else if gesture == 'fist' then 4 else -8
+fn thumb2(gesture) = if gesture == 'open' then -14 else if gesture == 'cupped' then -34 else if gesture == 'relaxed' then -18 else if gesture == 'thumb' then -16 else if gesture == 'fist' then -30 else -58
+
+# A knuckle's place across the hand, as far as `view` shows it; seen from the thumb's edge the far fingers'
+# knuckles stand a little to the palm's side of the first, so those fingers show inside its curl.
 fn kx(f) = -5 + 3.3 * f
 fn ky(f) = if f == 0 then 10.4 else if f == 1 then 11.6 else if f == 2 then 11.1 else 9.5
-fn fl(f) = if f == 0 then 11.8 else if f == 1 then 13.4 else if f == 2 then 12.4 else 9.8
+fn fl(f) = if f == 0 then 10.8 else if f == 1 then 12.2 else if f == 2 then 11.4 else 9
 fn ph(k) = if k == 0 then 0 else if k == 1 then 0.44 else if k == 2 then 0.74 else 1
 
-# A finger's knuckle k, from the wrist, the hand hanging.
+# A finger's knuckle k, from the wrist, the hand hanging: a straight finger's, a folded one's, and a cupped
+# one's, whose far joints are seen nearly end on.
 fn folded(k) = if k == 0 then 0 else if k == 1 then 0.62 else if k == 2 then 0.96 else 1
-fn fj(gesture, f, k, h) = [kx(f) * view(gesture), ky(f) + fl(f) * shows(gesture, f) * (if shows(gesture, f) < 1 then folded(k) else ph(k))] * (h / 25)
+fn cup(k) = if k == 0 then 0 else if k == 1 then 0.54 else if k == 2 then 0.85 else 1
+fn share(gesture, f, k) = if gesture == 'cupped' then cup(k) else if gesture == 'relaxed' then ph(k) else if shows(gesture, f) < 1 then folded(k) else ph(k)
+fn kv(gesture) = if gesture == 'relaxed' then -0.2 else if gesture == 'cupped' then 1.1 else view(gesture)
+fn fj(gesture, f, k, h) = [kx(f) * kv(gesture) + back(gesture),ky(f) + fl(f) * shows(gesture, f) * share(gesture, f, k)] * (h / 25)
+
+# The dark between two fingers of a cupped hand, finger f and the next: from between their knuckles to between
+# their first joints, where the fingers close.
+fn gap(gesture, f, k, h) = (fj(gesture, f, k, h) + fj(gesture, f + 1, k, h)) * 0.5 + (if k == 0 then [0, 2.6] else [0, 1.4]) * (h / 25)
+fn cupped(gesture) = if gesture == 'cupped' then 1 else 0
 
 # A finger's width at knuckle k: tapered.
-fn fw(f, k, h) = (if f == 3 then 3.5 else 4.1) * (1 - 0.16 * k) * (h / 25)
+fn fw(f, k, h) = (if f == 3 then 3.8 else 4.4) * (1 - 0.13 * k) * (h / 25)
 
-# A finger's tone: each a little deeper than the one before it, away from the light, so fingers that lie together
-# stay four.
-fn tone(f) = 0.07 * f
+# A finger's tone at the bone that starts at knuckle k: each finger a little deeper than the one before it, away
+# from the light, so fingers that lie together stay four. Hanging, the fingers behind the first are the inside of
+# the cup and step deeper; from the back, a cupped hand's far joints turn down out of the light.
+fn tn(gesture, f, k) = if gesture == 'relaxed' then 0.085 * f else if gesture == 'cupped' then 0.035 * f + (if k == 0 then 0 else 0.07) else 0.05 * f
 
 # The thumb's knuckles, from the wrist, and its width.
-fn tj(gesture, k, h) = [-3.6 * view(gesture) - 1.1, 3 + (if k == 0 then 0 else if k == 1 then 5.8 else 10.8)] * (h / 25)
-fn tw(k, h) = (4.9 - 0.9 * k) * (h / 25)
+fn tl(gesture) = if gesture == 'relaxed' then 0.74 else if gesture == 'cupped' then 0.96 else 1
+fn tj(gesture, k, h) = [-3.6 * view(gesture) - 1.1 - 0.5 * back(gesture), 3 + 0.8 * back(gesture) + tl(gesture) * (if k == 0 then 0 else if k == 1 then 5.8 else 10.8)] * (h / 25)
+fn tw(k, h) = (5.2 - 0.8 * k) * (h / 25)
 
-# The palm: its far end and its width there.
-fn pe(gesture, h) = [-0.3 * view(gesture), 7.6 - 1.9 * view(gesture)] * (h / 25)
-fn pw(gesture, h) = (9.9 * view(gesture) + 4.1) * (h / 25)
+# The palm: its far end and its width there. Seen from its edge it is the hand's thickness, the ball of the
+# thumb in front.
+fn pe(gesture, h) = [-0.3 * view(gesture) + 0.4 * back(gesture), 7.6 - 1.9 * view(gesture)] * (h / 25)
+fn pw(gesture, h) = (9.9 * view(gesture) + 4.1 + back(gesture)) * (h / 25)
 
-# ---- the face. m is a mood; s is 1 for our right side and -1 for our left.
+# ---- the face. m is a mood, st a part's state, am its amount; s is 1 for our right side and -1 for our left; sh
+# is a feature's shape word; c is a channel, one number a part's drawing is worked out from.
 fn eq(a, b) = if a == b then 1 else 0
-fn eyey(nk, hd) = 0 - nk - hd * 0.45
-fn mouthy(nk, hd) = 0 - nk - hd * 0.2
-fn lid(m) = if m == 'grin' then 0.2 else if m == 'wry' then 0.46 else if m == 'wow' then 0.02 else if m == 'hmm' then 0.4 else 0.27
-fn low(m) = if m == 'grin' then 0.24 else if m == 'wry' then 0.1 else 0
-fn browup(m, s) = if m == 'grin' then 1.3 else if m == 'wry' then (if s == 1 then 2.6 else -0.7) else if m == 'wow' then 3 else if m == 'hmm' then -0.9 else 0.2
-fn browtilt(m, s) = if m == 'grin' then 7 else if m == 'wry' then (if s == 1 then 12 else -9) else if m == 'wow' then 9 else if m == 'hmm' then -13 else 3
+fn eyey(nk, hd, ey) = 0 - nk - hd * ey
+fn mouthy(nk, hd, my) = 0 - nk - hd * my
+fn nosey(nk, hd, ey, my) = mouthy(nk, hd, my) * 0.42 + eyey(nk, hd, ey) * 0.58
+fn p3(c, v0, v1, v2) = if c == 0 then v0 else if c == 1 then v1 else v2
+fn p4(c, v0, v1, v2, v3) = if c == 0 then v0 else if c == 1 then v1 else if c == 2 then v2 else v3
+fn p5(c, v0, v1, v2, v3, v4) = if c == 0 then v0 else if c == 1 then v1 else if c == 2 then v2 else if c == 3 then v3 else v4
+fn pp(c, lo, hi) = if c < 5 then lo else hi
+
+# THE MENU: what each shape word gives its feature.
+
+# The head (`head_shape`): the cranium's and the chin's widths as shares of `head_w` and `chin`, and the cheeks, a
+# second round under the cranium's, `chf` of `head_w` across, its middle `chy` of the head's height above the chin:
+# the face keeps its width down to there and only then turns in to the chin, so no head is a wedge.
+fn crw(sh) = if sh == 'round' then 1.05 else if sh == 'long' then 0.93 else if sh == 'heart' then 1.05 else 1
+fn chw(sh) = if sh == 'round' then 1.28 else if sh == 'square' then 1.38 else if sh == 'long' then 0.96 else if sh == 'heart' then 0.8 else 1
+fn chf(sh) = if sh == 'round' then 1.04 else if sh == 'long' then 0.9 else if sh == 'square' then 1 else if sh == 'heart' then 0.6 else 0.9
+fn chs(sh) = if sh == 'round' then 0.44 else if sh == 'long' then 0.32 else if sh == 'square' then 0.34 else if sh == 'heart' then 0.5 else 0.4
+fn chy(sh, hd, hw) = max(chs(sh), chf(sh) * hw / (2 * hd) + 0.03)
+
+# An eye (`eye_shape`) w wide is `eh` tall, slanted up at its outer corner by `slant` degrees, and its lid rests
+# `lidr` of the way down.
+fn eh(w, sh) = w * (if sh == 'almond' then 0.7 else if sh == 'wide' then 0.94 else if sh == 'narrow' then 0.6 else 0.84)
+fn slant(sh) = if sh == 'almond' then 6 else if sh == 'narrow' then 2 else 0
+fn lidr(sh) = if sh == 'almond' then 0.12 else if sh == 'wide' then 0.06 else if sh == 'narrow' then 0.2 else 0.14
+
+# A brow (`brow_shape`): its weight at its inner and outer ends as shares of `brow`, its arch, how far its outer
+# end hangs, and how near the eye it sits.
+fn brwi(sh) = if sh == 'heavy' then 1.7 else if sh == 'thin' then 0.6 else if sh == 'arched' then 0.9 else 1
+fn brwo(sh) = if sh == 'heavy' then 1.1 else if sh == 'thin' then 0.3 else if sh == 'straight' then 0.7 else if sh == 'arched' then 0.3 else 0.4
+fn brarch(sh) = if sh == 'straight' then 0.15 else if sh == 'heavy' then 0.5 else if sh == 'arched' then 1 else 1.1
+fn brdrop(sh) = if sh == 'arched' then 1.3 else if sh == 'straight' then -0.3 else 0
+fn brnear(sh) = if sh == 'heavy' then 0.7 else 0
+
+# A nose (`nose_shape`) is one small mark: a wedge (`tick`, `long`, `hook`) or a short curve under its tip
+# (`button`, `broad`).
+fn nwedge(sh) = if sh == 'button' then 0 else if sh == 'broad' then 0 else 1
+fn nup(sh) = if sh == 'long' then 3.6 else if sh == 'hook' then 3.4 else 1.6
+fn nbump(sh) = if sh == 'hook' then 0.8 else 0
+fn ncurve(sh) = if sh == 'broad' then 5.4 else 3.2
+
+# Lips (`lips`): the mouth's width and its line's weight as shares, and whether a lower lip is hinted under it.
+fn lipw(sh) = if sh == 'wide' then 1.18 else 1
+fn lipk(sh) = if sh == 'thin' then 0.72 else if sh == 'full' then 1.15 else 1
+fn lipfull(sh) = if sh == 'full' then 1 else 0
+
+# Ears (`ears`): how large.
+fn earsz(sh) = if sh == 'large' then 1.35 else if sh == 'none' then 0 else 1
+
+# A beard (`beard`): whether it covers the jaw, how far it grows past it, how far under the nose its line runs,
+# how much of the hair's color it takes, and whether it is a mustache or a goatee; `1` is read as `full`.
+fn bjaw(sh) = if sh == 'full' then 1 else if sh == '1' then 1 else if sh == 'close' then 1 else if sh == 'short' then 1 else if sh == 'stubble' then 1 else 0
+fn bgrow(sh) = if sh == 'full' then 2.6 else if sh == '1' then 2.6 else if sh == 'close' then 0.5 else 0
+fn bdeep(sh) = if sh == 'full' then 0.7 else if sh == '1' then 0.7 else 1.5
+fn btone(sh) = if sh == 'stubble' then 0.3 else if sh == 'short' then 0.74 else 1
+fn bstache(sh) = if sh == 'mustache' then 1 else if sh == 'goatee' then 1 else 0
+fn bgoat(sh) = if sh == 'goatee' then 1 else 0
+
+# Glasses (`glasses`): whether worn, whether the lens is round, the corner of a square one, and the frame's weight.
+fn gon(sh) = if sh == 'none' then 0 else 1
+fn glround(sh) = if sh == 'round' then 1 else 0
+fn gwt(sh) = if sh == 'heavy' then 1.5 else if sh == 'square' then 0.8 else 0.5
+
+# THE EXPRESSION CONTROLS. A part's picture is worked out from a few channels; a STATE is what it adds to each
+# channel at its full amount, the part at rest adding nothing; a MOOD is a state and an amount for each part.
+
+# The eyes' channels: 0 how far the upper lid comes down (1 is shut), 1 how far the lower lid is pushed up, 2
+# whether a shut eye's line arches up, as a laughing eye's does, 3 how far the eye is opened past its rest.
+fn eS(st, c, s) = if st == 'wide' then p4(c, -0.2, 0, 0, 1) else if st == 'squint' then p4(c, 0.2, 0.3, 0, 0) else if st == 'happy' then p4(c, -0.02, 0.4, 0, 0) else if st == 'sleepy' then p4(c, 0.3, 0, 0, 0) else if st == 'closed' then p4(c, 1.1, 0, 0, 0) else if st == 'joy' then p4(c, 1.1, 0, 1, 0) else if st == 'wink' then (if s == 1 then p4(c, 1.1, 0, 0, 0) else p4(c, 0, 0.22, 0, 0)) else if st == 'wink-left' then (if s == -1 then p4(c, 1.1, 0, 0, 0) else p4(c, 0, 0.22, 0, 0)) else 0
+fn eM(m, c, s) = if m == 'easy' then 0.2 * eS('happy', c, s) else if m == 'smile' then 0.5 * eS('happy', c, s) else if m == 'grin' then 0.8 * eS('happy', c, s) else if m == 'laugh' then eS('joy', c, s) else if m == 'wry' then 0.6 * eS('squint', c, s) else if m == 'knowing' then 0.45 * eS('squint', c, s) else if m == 'wow' then eS('wide', c, s) else if m == 'hmm' then 0.4 * eS('squint', c, s) else if m == 'think' then 0.3 * eS('squint', c, s) else if m == 'sad' then 0.5 * eS('sleepy', c, s) else if m == 'angry' then 0.6 * eS('squint', c, s) else if m == 'skeptical' then 0.35 * eS('squint', c, s) else if m == 'intent' then 0.25 * eS('sleepy', c, s) else if m == 'wink' then eS('wink', c, s) else 0
+
+# The brows' channels: 0 the lift, 1 the tilt (positive lifts the inner end and drops the outer), 2 how far the
+# brow is drawn in toward the nose.
+fn bS(st, c, s) = if st == 'raised' then p3(c, 2.6, 4, 0) else if st == 'furrowed' then p3(c, -1.5, -13, 0.9) else if st == 'low' then p3(c, -1, -3, 0.2) else if st == 'sad' then p3(c, 0.9, 13, 0.3) else if st == 'skeptical' then (if s == 1 then p3(c, 2.7, -4, 0) else p3(c, -0.9, -7, 0.5)) else if st == 'skeptical-left' then (if s == -1 then p3(c, 2.7, -4, 0) else p3(c, -0.9, -7, 0.5)) else 0
+fn bM(m, c, s) = if m == 'smile' then 0.25 * bS('raised', c, s) else if m == 'grin' then 0.35 * bS('raised', c, s) else if m == 'laugh' then 0.6 * bS('raised', c, s) else if m == 'wry' then 0.8 * bS('skeptical', c, s) else if m == 'knowing' then 0.45 * bS('skeptical', c, s) else if m == 'wow' then bS('raised', c, s) else if m == 'hmm' then 0.7 * bS('skeptical-left', c, s) else if m == 'think' then 0.6 * bS('skeptical-left', c, s) else if m == 'sad' then bS('sad', c, s) else if m == 'angry' then bS('furrowed', c, s) else if m == 'skeptical' then bS('skeptical', c, s) else if m == 'intent' then bS('low', c, s) else if m == 'wink' then 0.3 * bS('raised', c, s) else 0
+
+# The mouth's channels: 0 its curve, as a share of its width (positive turns the ends up), 1 its width, 2 how far
+# it is open, a share of `mouth_w`, 3 how round the opening is (0 a bowl under the upper lip's curve, 1 an O), 4
+# its slant in degrees, 5 how far it is pushed to our right, 6 whether the upper teeth show, 7 the pout's mark
+# under a pursed mouth, 8 the dimple beside a smirk (-1 at our left).
+fn mS(st, c) = if st == 'smile' then p5(c, 0.17, 0.08, 0, 0, 0) else if st == 'grin' then pp(c, p5(c, 0.16, 0.16, 0.2, 0, 0), p4(c - 5, 0, 1, 0, 0)) else if st == 'laugh' then pp(c, p5(c, 0.15, 0.2, 0.46, 0, 0), p4(c - 5, 0, 1, 0, 0)) else if st == 'open' then p5(c, -0.03, -0.3, 0.42, 0.9, 0) else if st == 'o' then p5(c, -0.03, -0.55, 0.27, 1, 0) else if st == 'frown' then p5(c, -0.22, -0.06, 0, 0, 0) else if st == 'flat' then p5(c, -0.06, 0, 0, 0, 0) else if st == 'smirk' then pp(c, p5(c, 0.1, 0, 0, 0, -11), p4(c - 5, 0.05, 0, 0, 1)) else if st == 'smirk-left' then pp(c, p5(c, 0.1, 0, 0, 0, 11), p4(c - 5, -0.05, 0, 0, -1)) else if st == 'pursed' then pp(c, p5(c, -0.03, -0.5, 0, 0, 0), p4(c - 5, 0, 0, 1, 0)) else if st == 'talk-a' then pp(c, p5(c, -0.03, -0.2, 0.36, 0.5, 0), p4(c - 5, 0, 1, 0, 0)) else if st == 'talk-o' then p5(c, -0.03, -0.55, 0.27, 1, 0) else if st == 'talk-e' then pp(c, p5(c, 0.02, 0.12, 0.15, 0, 0), p4(c - 5, 0, 1, 0, 0)) else if st == 'talk-m' then p5(c, -0.05, -0.08, 0, 0, 0) else 0
+fn mM(m, c) = if m == 'easy' then 0.65 * mS('smile', c) else if m == 'smile' then mS('smile', c) else if m == 'grin' then mS('grin', c) else if m == 'laugh' then mS('laugh', c) else if m == 'wry' then mS('smirk', c) else if m == 'knowing' then pp(c, p5(c, 0.11, 0.04, 0, 0, -8), p4(c - 5, 0.03, 0, 0, 0.8)) else if m == 'wow' then mS('o', c) else if m == 'hmm' then pp(c, p5(c, -0.03, -0.45, 0, 0, -8), p4(c - 5, 0.12, 0, 1, 0)) else if m == 'think' then pp(c, p5(c, -0.03, -0.4, 0, 0, 0), p4(c - 5, -0.08, 0, 0.8, 0)) else if m == 'sad' then 0.8 * mS('frown', c) else if m == 'angry' then p5(c, -0.17, -0.12, 0, 0, 0) else if m == 'skeptical' then pp(c, p5(c, -0.05, -0.1, 0, 0, -7), p4(c - 5, 0.04, 0, 0, 0)) else if m == 'intent' then 0.8 * mS('flat', c) else if m == 'wink' then mS('smirk', c) else 0
+
+# A part's channel as it stands: its own state where one is given, else the mood's, on its way to `mood2` by
+# `blend`; `same` for `mood2` is the mood itself.
+fn eM2(m, m2, c, s) = if m2 == 'same' then eM(m, c, s) else eM(m2, c, s)
+fn bM2(m, m2, c, s) = if m2 == 'same' then bM(m, c, s) else bM(m2, c, s)
+fn mM2(m, m2, c) = if m2 == 'same' then mM(m, c) else mM(m2, c)
+fn eye(c, s, m, m2, b, st, am) = if st == 'mood' then am * (eM(m, c, s) + b * (eM2(m, m2, c, s) - eM(m, c, s))) else am * eS(st, c, s)
+fn brw(c, s, m, m2, b, st, am) = if st == 'mood' then am * (bM(m, c, s) + b * (bM2(m, m2, c, s) - bM(m, c, s))) else am * bS(st, c, s)
+fn mth(c, m, m2, b, st, am) = if st == 'mood' then am * (mM(m, c) + b * (mM2(m, m2, c) - mM(m, c))) else am * mS(st, c)
+
+# The upper lid: its rest and what the eyes' state adds, held, and a `blink` closing it the rest of the way.
+fn lidv(r, d, bl) = clamp(r + d, -0.2, 1.1) + bl * (1.1 - clamp(r + d, -0.2, 1.1))
+fn lidof(s, m, m2, b, st, am, sh, bl) = lidv(lidr(sh), eye(0, s, m, m2, b, st, am), bl)
+# How far the lids' rounds stand from the ball's middle, for a lid `l` down and a lower lid `lo` up.
+fn upy(w, sh, l) = w * 0.06 + l * (eh(w, sh) + 0.6)
+fn lowy(w, sh, lo) = w * 0.14 + eh(w, sh) * lo
+fn shut(l) = smooth(0.8, 0.97, l)
+
+# The mouth, in `mouth_w`s: its curve's depth, its width and its opening, `talk` opening it further.
+fn msag(mw, m, m2, b, st, am) = mw * (0.06 + mth(0, m, m2, b, st, am))
+fn mwid(mw, m, m2, b, st, am) = mw * (1 + mth(1, m, m2, b, st, am))
+fn mopn(mw, m, m2, b, st, am, tk) = mw * max(0, mth(2, m, m2, b, st, am) + 0.3 * tk)
+fn msp(mw, m, m2, b, st, am) = max(msag(mw, m, m2, b, st, am), 0)
+fn misopen(mw, m, m2, b, st, am, tk) = if mopn(mw, m, m2, b, st, am, tk) > 0.03 * mw then 1 else 0
+# How far the upper lip's cut is lifted clear of a round mouth, and how deep the teeth show.
+fn mlift(mw, m, m2, b, st, am, tk) = clamp(mth(3, m, m2, b, st, am), 0, 1) * (msp(mw, m, m2, b, st, am) + mopn(mw, m, m2, b, st, am, tk) + 1)
+fn mteeth(mw, m, m2, b, st, am, tk) = min(0.75 * mopn(mw, m, m2, b, st, am, tk), 0.24 * mw)
 """
 
 [params]
@@ -127,47 +326,87 @@ thigh = 45
 shin = 42
 foot = 12
 arm = 36
-fore = 31
-hand = 26
+fore = 30
+hand = 25
 # its widths: the half widths of the masses, the joints' places
 head_w = 35
-chin = 17
-shoulder = 25
-chest = 23.5
-waist_w = 19.5
-hip = 11
+chin = 24
+shoulder = 23.5
+chest = 21.5
+waist_w = 17
+hip = 10.5
 # the girths of the flesh
-jaw = 1
-neck_w = 16
-arm_w = 13
-elbow_w = 10.4
+jaw = 0.4
+neck_w = 15
+arm_w = 12
+elbow_w = 9.8
 wrist_w = 7.2
-bust = 1.2
+bust = 0.6
 bustline = 0.3
-thigh_w = 22.5
-knee_w = 14.5
-calf = 2
-ankle_w = 9.6
+thigh_w = 22
+knee_w = 15.6
+calf = 1.8
+ankle_w = 10.4
 # what the hands do, the face, and where the eyes look
 right = "relaxed"
 left = "relaxed"
 mood = "easy"
 look_x = 0
 look_y = 0
+# the expression controls: a state and an amount for each part (`mood` leaves the part to the mood), a second
+# mood and how far the face has gone to it, a blink, the jaw's talking, the head's tilt and its turn
+eyes_state = "mood"
+eyes_amount = 1
+brows_state = "mood"
+brows_amount = 1
+mouth_state = "mood"
+mouth_amount = 1
+mood2 = "same"
+blend = 0
+blink = 0
+talk = 0
+tilt = 0
+turn = 0
+# the menu: a shape word for each feature, and what is worn on a face
+head_shape = "egg"
+eye_shape = "round"
+eye_slant = 0
+brow_shape = "soft"
+brows = "hair"
+nose_shape = "tick"
+lips = "line"
+ears = "small"
+ear_y = 0
+glasses = "none"
+frames = "#2a2622"
+collar = "crew"
 # skin, hair and clothes
 skin = "skin"
 hair = "bakelite"
 eyes = "blue"
-lip = "#8c3a3a"
-lip_w = 1.3
+lip = "#a04a40"
+lip_w = 1
+# the face's own measures: where the eyes sit, as shares of the head, and how large; the brows, nose and mouth
+eye_y = 0.43
+eye_gap = 0.25
+eye = 8.8
+lash = 0
+brow = 1.7
+nose = 1
+mouth_y = 0.2
+mouth_w = 10
+blush = 0
 top = "red"
 trousers = "navy"
+shoe = "oxford"
 shoes = "black"
 gown = "cream"
 sleeve = 1
 skirt = 0
 hairdo = "short"
-beard = 0
+shine = 0.12
+beard = "none"
+beard_color = "hair"
 # the layers
 flesh = 1
 bones = 0
@@ -197,18 +436,6 @@ opacity = "$flesh"
 like = "flesh"
 color = "$skin"
 
-[template.skin-m]          # the middle, ring and little fingers' skin
-like = "skin"
-color = "= mix('$skin', '$deep', tone(1))"
-
-[template.skin-r]
-like = "skin"
-color = "= mix('$skin', '$deep', tone(2))"
-
-[template.skin-l]
-like = "skin"
-color = "= mix('$skin', '$deep', tone(3))"
-
 [template.bone]            # a bone: thin, with a knob at each end
 kind = "limb"
 shadow = false
@@ -227,32 +454,93 @@ width = [1.3, 1.3]
 swell = [-0.3, -0.3]
 belly = 0.5
 
+[template.hair]            # a hairdo's drawing, in the head's box: 200 square, the head the middle 100 each way
+kind = "path"
+shadow = false
+box = [200, 200]
+at = "= [0, 0 - $neck - $head * 0.5]"
+size = "= [2 * $head_w * crw('$head_shape'), 2 * $head]"
+color = "$hair"
+opacity = "$flesh"
+
+[template.hair-light]      # a haircut's inner plane, the light on it
+like = "hair"
+color = "= mix('$hair', '#ffffff', $shine)"
+
 [template.feature]         # a feature of the face
 shadow = false
 opacity = "= $flesh * $face"
 
 # the drawings both sides share, written for our right
 
+# A SHOE is a drawing seen from its side, its toe to +x, in a box of 240 where the ankle is at [131.5, 222] and
+# the ground at 234. It is scaled by `foot`, the ankle's height, 12 as drawn, so a smaller foot is a smaller
+# shoe; a foot as drawn is 27 long, a forearm's length. `shoe` chooses the drawing: `oxford`, a low leather shoe
+# with a heel; `flat`, a low-cut slipper that leaves the top of the foot bare; `sneaker`, a soft shoe on a thick
+# rubber sole with a toe cap. A foot at rest is turned three quarters toward us, so its part is drawn at 0.72 of
+# its length; a pose that shows a foot from the side sets its scale to 1.
+
 [template.shoe]
-like = "cut"
+kind = "path"
+shadow = false
+box = [240, 240]
+at = "= [$hip - 11.5 * $foot / 12, $ribs + $waist + $pelvis + $thigh + $shin + $foot - 114 * $foot / 12]"
+size = "= [20 * $foot, 20 * $foot]"
 color = "$shoes"
-at = "= [$hip - 11.5, $ribs + $waist + $pelvis + $thigh + $shin + $foot - 114]"
-d = "M 125.5 225 C 125.5 220.5 129 218.6 133 219 C 137 219.4 139.5 222 143 224.4 C 148 226 153.5 227.4 153.5 232 L 153.5 234 L 125.5 234 Z"
+opacity = "$flesh"
 
-[template.sole]
-like = "cut"
+[template.foot-skin]       # the bare foot a flat leaves showing
+like = "shoe"
+color = "$skin"
+opacity = "= $flesh * eq('$shoe', 'flat')"
+d = "M 127.2 233 C 126.4 230 126.6 224 127.6 220.6 L 135.6 220.6 C 136 224.5 139 227 143 228.6 C 147 230 150.5 230.6 151 232.4 L 151 233 Z"
+
+[template.flat]
+like = "shoe"
+opacity = "= $flesh * eq('$shoe', 'flat')"
+d = "M 126.6 234 C 125.8 231.4 126 228.6 126.8 226.6 C 127.6 225.8 128.8 226 129.4 227 C 130.6 229.8 133.4 231 137.2 231 C 141 231 143.8 229.4 146.4 229.2 C 149.8 229.2 152.2 231.2 152.2 234 Z"
+
+[template.oxford]
+like = "shoe"
+opacity = "= $flesh * eq('$shoe', 'oxford')"
+d = "M 126 232.6 L 126 224.2 C 126 221 128.6 219.6 131.5 219.6 C 135 219.6 136.8 221.6 139.2 224 C 142.4 226.6 147.6 226.8 150.6 228.8 C 152.4 230 153 231.2 153 232.6 Z"
+
+[template.oxford-sole]
+like = "shoe"
 color = "$sole"
-at = "= [$hip - 11.5, $ribs + $waist + $pelvis + $thigh + $shin + $foot - 114]"
-d = "M 125 232 H 153.8 V 234.6 H 139 L 138 233.4 H 134 L 133 234.6 H 125 Z"
+opacity = "= $flesh * eq('$shoe', 'oxford')"
+d = "M 125.6 232.2 H 153.4 V 234 H 138.6 L 137.8 233.2 H 133.6 L 132.8 234 H 125.6 Z"
 
-[template.shin-skin]       # the bare shin: a calf high on its outside, an ankle
+[template.sneaker]
+like = "shoe"
+opacity = "= $flesh * eq('$shoe', 'sneaker')"
+d = "M 125.8 231.6 L 126 224 C 126 221 128.6 219.4 131.5 219.4 C 135 219.4 136.6 221.6 139 224.2 C 142 226.6 146.8 226.4 150.4 228.2 C 152.8 229.4 153.4 230.4 153.4 231.6 Z"
+
+[template.sneaker-sole]    # the rubber sole, and the toe cap
+like = "shoe"
+color = "$sole"
+opacity = "= $flesh * eq('$shoe', 'sneaker')"
+d = "M 125.2 231 H 147.4 C 147.2 229.6 147.8 228.2 148.6 227.4 C 151.6 228.2 153.4 229.6 153.8 231 C 154.2 232.6 153.8 234 152.6 234 H 126.4 C 125.2 234 125 232.4 125.2 231 Z"
+
+# THE LEG's calves are pieces of their own over the shin, as the forearm's belly is, so a full calf is a curve
+# and not a corner at the knee.
+
+[template.shin-skin]       # the bare shin, to the ankle
 like = "skin"
 from = "= [$hip, $ribs + $waist + $pelvis + $thigh]"
 to = "= [$hip, $ribs + $waist + $pelvis + $thigh + $shin]"
 width = "= [$knee_w - 2, $ankle_w - 2.6]"
-swell = "= [$calf, 0.6]"
+swell = [0.5, 0.4]
 belly = 0.34
 flat = "to"
+
+[template.calf-skin]       # the calf, high on the shin's outside
+like = "skin"
+from = "= [$hip + $calf * 0.55, $ribs + $waist + $pelvis + $thigh + $shin * 0.16]"
+to = "= [$hip + $calf * 0.2, $ribs + $waist + $pelvis + $thigh + $shin * 0.66]"
+width = "= [$knee_w - 3.2, $knee_w * 0.4 + $ankle_w * 0.6 - 2.6]"
+swell = [0.9, 0]
+belly = 0.3
 
 [template.shin]            # the trouser leg below the knee, to its hem
 like = "flesh"
@@ -261,9 +549,19 @@ opacity = "= $flesh * (1 - $skirt)"
 from = "= [$hip, $ribs + $waist + $pelvis + $thigh]"
 to = "= [$hip, $ribs + $waist + $pelvis + $thigh + $shin - 1]"
 width = "= [$knee_w, $ankle_w + 4]"
-swell = "= [$calf, 0.4]"
+swell = [0.5, 0.3]
 belly = 0.36
 flat = "to"
+
+[template.calf]            # the calf in the trouser leg
+like = "flesh"
+color = "$trousers"
+opacity = "= $flesh * (1 - $skirt)"
+from = "= [$hip + $calf * 0.55, $ribs + $waist + $pelvis + $thigh + $shin * 0.16]"
+to = "= [$hip + $calf * 0.2, $ribs + $waist + $pelvis + $thigh + $shin * 0.66]"
+width = "= [$knee_w - 1.2, $knee_w * 0.4 + $ankle_w * 0.6 + 1.4]"
+swell = [0.9, 0]
+belly = 0.3
 
 [template.thigh]           # the thigh: full at the top and outside, narrowing to the knee
 like = "flesh"
@@ -271,34 +569,75 @@ color = "= if $skirt > 0 then '$skin' else '$trousers'"
 from = "= [$hip, $ribs + $waist + $pelvis]"
 to = "= [$hip, $ribs + $waist + $pelvis + $thigh]"
 width = "= [$thigh_w - 2 * $skirt, $knee_w - 2 * $skirt]"
-swell = [2.6, 0.4]
-belly = 0.32
+swell = [0.9, 0.2]
+belly = 0.35
+
+# THE ARM is five pieces of flesh on its two bones, none with a swell past 1, which would kink: the upper arm,
+# a little full at the biceps; the deltoid, a cap over the shoulder's round that stands proud of the arm and
+# tapers into its outside a third of the way down; the forearm, narrowing to the wrist; the forearm's belly,
+# fuller than the elbow just below it; and the elbow's point, which turns with the forearm, so it lies hidden in
+# a straight arm and stands out behind a bent one.
 
 [template.upper-arm-skin]
 like = "skin"
 from = "= [$shoulder, 5]"
 to = "= [$shoulder, 5 + $arm]"
 width = "= [$arm_w, $elbow_w]"
-swell = [2, 0.3]
-belly = 0.24
+swell = [0.7, 0.9]
+belly = 0.42
 
-[template.forearm-skin]    # widest just below the elbow, narrowing to the wrist
+[template.forearm-skin]    # narrowing to the wrist
 like = "skin"
 from = "= [$shoulder, 5 + $arm]"
 to = "= [$shoulder, 5 + $arm + $fore]"
 width = "= [$elbow_w, $wrist_w]"
-swell = [2.2, 1.2]
-belly = 0.26
+swell = [0.6, 0.4]
+belly = 0.3
 
-[template.upper-sleeve]    # the long sleeve above the elbow, the deltoid under it
+[template.forearm-belly]   # the forearm's muscle, fuller than the elbow just below it
+like = "skin"
+from = "= [$shoulder, 5 + $arm + $fore * 0.1]"
+to = "= [$shoulder, 5 + $arm + $fore * 0.66]"
+width = "= [$elbow_w + 1.8, $wrist_w * 0.6 + $elbow_w * 0.4]"
+
+[template.elbow-skin]      # the elbow's point
+like = "skin"
+from = "= [$shoulder, 5 + $arm]"
+to = "= [$shoulder, 5 + $arm - $elbow_w * 0.42]"
+width = "= [$elbow_w * 0.86, $elbow_w * 0.5]"
+
+[template.deltoid]         # the shoulder's cap, in the shirt: every sleeve covers it
+like = "flesh"
+color = "$top"
+from = "= [$shoulder + 0.3, 5.2]"
+to = "= [$shoulder + 1.2, 5 + $arm * 0.36]"
+width = "= [$arm_w + 2.6, $arm_w * 0.5 + 1.6]"
+
+[template.upper-sleeve]    # the long sleeve above the elbow
 like = "flesh"
 color = "$top"
 opacity = "= $flesh * $sleeve"
 from = "= [$shoulder, 5]"
 to = "= [$shoulder, 5 + $arm]"
 width = "= [$arm_w + 1.6, $elbow_w + 1.6]"
-swell = [2.2, 0.3]
-belly = 0.24
+swell = [0.7, 0.9]
+belly = 0.42
+
+[template.elbow-sleeve]    # the elbow's point in a long sleeve
+like = "flesh"
+color = "$top"
+opacity = "= $flesh * $sleeve"
+from = "= [$shoulder, 5 + $arm]"
+to = "= [$shoulder, 5 + $arm - $elbow_w * 0.42]"
+width = "= [$elbow_w * 0.86 + 1.6, $elbow_w * 0.5 + 1.2]"
+
+[template.fore-sleeve-belly]
+like = "flesh"
+color = "$top"
+opacity = "= $flesh * $sleeve"
+from = "= [$shoulder, 5 + $arm + $fore * 0.1]"
+to = "= [$shoulder, 5 + $arm + $fore * 0.66]"
+width = "= [$elbow_w + 3.2, $wrist_w * 0.6 + $elbow_w * 0.4 + 1.6]"
 
 [template.short-sleeve]    # the short sleeve, to its hem above the elbow
 like = "flesh"
@@ -317,9 +656,9 @@ color = "$top"
 opacity = "= $flesh * $sleeve"
 from = "= [$shoulder, 5 + $arm]"
 to = "= [$shoulder, 2 + $arm + $fore]"
-width = "= [$elbow_w + 1.6, $wrist_w + 3]"
-swell = [2.2, 1.2]
-belly = 0.26
+width = "= [$elbow_w + 1.6, $wrist_w + 2]"
+swell = [0.6, 0.4]
+belly = 0.3
 flat = "to"
 
 [template.trapezius]       # the slope from the neck to the shoulder's round
@@ -403,21 +742,42 @@ tilt = 4
 joint = "= [0, 0 - $neck - 5]"
 in = "neck"
 tilt = 5
+frame = { tilt = "= pose + ($tilt)" }
 
-[group.face-left]          # the mirror our left eye and brow are written in
+[group.ears-left]          # the mirror our left ear is written in
 joint = [0, 0]
 in = "head"
 scale = [-1, 1]
 
-[group.brow-right]
-joint = "= [$head_w * 0.23, eyey($neck, $head) - 6.4 - browup('$mood', 1)]"
+[group.features]           # the face on the skull: `turn` slides it across, the hint of a head turned
+joint = "= [0, eyey($neck, $head, $eye_y)]"
 in = "head"
-tilt = "= browtilt('$mood', 1)"
+frame = { at = "= pose + [($turn) * $head_w * 0.09, 0]" }
+
+[group.face-left]          # the mirror our left eye and brow are written in
+joint = [0, 0]
+in = "features"
+scale = [-1, 1]
+
+[group.eye-right]          # an eye turns about its middle: the slant of its shape
+joint = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y)]"
+in = "features"
+tilt = "= 0 - slant('$eye_shape') - $eye_slant"
+
+[group.eye-left]
+joint = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y)]"
+in = "face-left"
+tilt = "= 0 - slant('$eye_shape') - $eye_slant"
+
+[group.brow-right]         # a brow is lifted, drawn in and tilted by the brows' channels, in each frame
+joint = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) - $eye * 0.5 - 3 + brnear('$brow_shape')]"
+in = "features"
+frame = { at = "= pose - [brw(2, 1, '$mood', '$mood2', ($blend), '$brows_state', ($brows_amount)), brw(0, 1, '$mood', '$mood2', ($blend), '$brows_state', ($brows_amount))]", tilt = "= pose + brw(1, 1, '$mood', '$mood2', ($blend), '$brows_state', ($brows_amount))" }
 
 [group.brow-left]
-joint = "= [$head_w * 0.23, eyey($neck, $head) - 6.4 - browup('$mood', -1)]"
+joint = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) - $eye * 0.5 - 3 + brnear('$brow_shape')]"
 in = "face-left"
-tilt = "= browtilt('$mood', -1)"
+frame = { at = "= pose - [brw(2, -1, '$mood', '$mood2', ($blend), '$brows_state', ($brows_amount)), brw(0, -1, '$mood', '$mood2', ($blend), '$brows_state', ($brows_amount))]", tilt = "= pose + brw(1, -1, '$mood', '$mood2', ($blend), '$brows_state', ($brows_amount))" }
 
 [group.leg-right]          # the easy leg, out to the side, its knee bent
 joint = "= [$hip, $ribs + $waist + $pelvis]"
@@ -429,10 +789,11 @@ joint = "= [$hip, $ribs + $waist + $pelvis + $thigh]"
 in = "leg-right"
 tilt = 11
 
-[group.foot-right]         # the ankle
+[group.foot-right]         # the ankle; the foot turned three quarters toward us, so it shows short
 joint = "= [$hip, $ribs + $waist + $pelvis + $thigh + $shin]"
 in = "shin-right"
 tilt = -3
+scale = [0.72, 1]
 
 [group.legs-left]
 joint = [0, 0]
@@ -453,21 +814,22 @@ tilt = -1
 joint = "= [$hip, $ribs + $waist + $pelvis + $thigh + $shin]"
 in = "shin-left"
 tilt = -2
+scale = [0.72, 1]
 
-[group.arm-right]          # the shoulder: at rest our right thumb is hooked in the pocket, the elbow out
+[group.arm-right]          # the shoulder: at rest our right hand lies on the hip, the elbow easy and a little out
 joint = "= [$shoulder, 5]"
 in = "chest"
-tilt = -24
+tilt = -15
 
 [group.forearm-right]      # the elbow
 joint = "= [$shoulder, 5 + $arm]"
 in = "arm-right"
-tilt = 54
+tilt = 34
 
 [group.hand-right]         # the wrist
 joint = "= [$shoulder, 5 + $arm + $fore]"
 in = "forearm-right"
-tilt = -24
+tilt = -26
 
 [group.side-left]
 joint = [0, 0]
@@ -634,13 +996,13 @@ in = "l-t1"
 tilt = "= thumb2('$left')"
 
 [slot.held-right]          # what our right hand grips: over the palm, under the fingers. A slot's place takes no
-at = [24.5, 85]            # formula, so this is the place in the build as written: [shoulder, 5 + arm + fore] and
-size = [40, 40]            # 12.6 on down the hand; a use of other measures moves what it holds by the difference
+at = [24.5, 81.6]          # formula, so this is the place in the build as written: [shoulder, 5 + arm + fore] and
+size = [40, 40]            # 11.6 on down the hand; a use of other measures moves what it holds by the difference
 in = "hand-right"
 after = "palm-right"
 
 [slot.held-left]
-at = [24.5, 85]
+at = [24.5, 81.6]
 size = [40, 40]
 in = "hand-left"
 after = "palm-left"
@@ -665,8 +1027,9 @@ hand-left = { tilt = 0 }
 arm-right = { tilt = 0 }
 forearm-right = { tilt = 0 }
 hand-right = { tilt = 0 }
+skirt = { d = "M 55 41 L 145 41 C 151 62 162 92 170 113 C 148 122 52 122 30 113 C 38 92 49 62 55 41 Z" }
 
-[pose.show]                # our right arm straight out level from a square body, the hand turned thumb up: how a
+[pose.show]               # our right arm straight out level from a square body, the hand turned thumb up: how a
 hips = { tilt = 0 }        # model sheet shows a hand large
 waist = { tilt = 0 }
 chest = { tilt = 0 }
@@ -691,9 +1054,9 @@ foot-left = { tilt = -2 }
 arm-right = { tilt = -84 }
 forearm-right = { tilt = -7 }
 hand-right = { tilt = 4, scale = [-1, 1] }
-arm-left = { tilt = -24 }
-forearm-left = { tilt = 54 }
-hand-left = { tilt = -24 }
+arm-left = { tilt = -15 }
+forearm-left = { tilt = 34 }
+hand-left = { tilt = -26 }
 
 [pose.hold]                # our right forearm bent up and out, the hand round a staff; the weight on our left leg
 arm-right = { tilt = -26 }
@@ -720,77 +1083,164 @@ arm-left = { tilt = -12 }
 forearm-left = { tilt = 16 }
 hand-left = { tilt = -14 }
 
-[pose.stride]              # mid-step toward us: our right leg forward with the weight on it, that hip up, our left
-hips = { tilt = -5 }       # leg trailing, its shin scaled short and its heel up; the arms against the legs, our left
-waist = { tilt = 4 }       # swung forward and bent, our right swung back and out; the shoulders against the hips
-chest = { tilt = 7 }
-neck = { tilt = -3 }
-head = { tilt = -4 }
-leg-right = { tilt = -3 }
-shin-right = { tilt = 4 }
-foot-right = { tilt = 2 }
-leg-left = { tilt = -9 }
-shin-left = { tilt = -5, scale = [1, 0.7] }
-foot-left = { tilt = 26, scale = [1, 1.43] }
+[pose.present]             # both hands apart and open, the elbows easy at the sides: this, here
+hips = { tilt = 3 }
+waist = { tilt = -3 }
+chest = { tilt = -2 }
+neck = { tilt = 1 }
+head = { tilt = 3 }
+arm-right = { tilt = -24 }
+forearm-right = { tilt = -72 }
+hand-right = { tilt = -8, scale = [-1, 1] }
 arm-left = { tilt = -20 }
-forearm-left = { tilt = 68 }
-hand-left = { tilt = -14 }
-arm-right = { tilt = -17 }
-forearm-right = { tilt = -4 }
-hand-right = { tilt = -18 }
+forearm-left = { tilt = -66 }
+hand-left = { tilt = -8, scale = [-1, 1] }
 
-[pose.sit]                 # seated facing us: each thigh comes toward us, so its part is scaled short and its shin
-hips = { tilt = 0 }        # scaled back; a hand on the knee and the other open, talking
-waist = { tilt = 3 }
-chest = { tilt = -6 }
+[pose.think]               # our right hand up at the chin (give it `point`: the first finger along the cheek), the
+hips = { tilt = 4 }        # other arm across the body under its elbow
+waist = { tilt = -3 }
+chest = { tilt = -3 }
 neck = { tilt = 3 }
 head = { tilt = 6 }
-leg-right = { tilt = -7, scale = [1, 0.36] }
-shin-right = { tilt = 0, scale = [1, 2.778] }
-foot-right = { tilt = 0 }
-leg-left = { tilt = -4, scale = [1, 0.36] }
-shin-left = { tilt = 0, scale = [1, 2.778] }
-foot-left = { tilt = 0 }
-arm-left = { tilt = 5 }
-forearm-left = { tilt = 6 }
-hand-left = { tilt = 14 }
+arm-right = { tilt = 20 }
+forearm-right = { tilt = 152 }
+hand-right = { tilt = -12, scale = [-1, 1] }
+arm-left = { tilt = 4 }
+forearm-left = { tilt = 82 }
+hand-left = { tilt = 6 }
+
+# `stride` is a walk toward our right, seen three quarters: the trunk upright and open to us, the legs crossing
+# under it as a walker's do from the side. Our left leg is the near one and leads, nearly straight, its heel down
+# and its toe up; our right is behind, its knee bent, pushing off its toe, its heel up. Both feet are seen from
+# the side and point the way we go, on one ground line. The arms swing against the legs: the far one forward, its
+# thumb leading, the near one back, both elbows easy. The shoulders tip against the hips. The pelvis is turned
+# with the legs, so it shows narrow: `hips` is scaled across, and the waist, the chest and each leg scaled back.
+
+[pose.stride]
+hips = { tilt = -2, scale = [0.86, 1] }
+waist = { tilt = 2, scale = [1.08, 1] }
+chest = { tilt = 3, scale = [1.077, 1] }
+neck = { tilt = -1 }
+head = { tilt = 2 }
+leg-left = { tilt = 16, scale = [1.12, 1] }
+shin-left = { tilt = -2 }
+foot-left = { tilt = 0, scale = [-1, 1] }
+leg-right = { tilt = 14, scale = [1.12, 1] }
+shin-right = { tilt = 36 }
+foot-right = { tilt = 0, scale = [1, 1] }
+arm-right = { tilt = -20 }
+forearm-right = { tilt = -16 }
+hand-right = { tilt = 4, scale = [-1, 1] }
+arm-left = { tilt = -17 }
+forearm-left = { tilt = 12 }
+hand-left = { tilt = 4 }
+skirt = { d = "M 55 41 L 145 41 C 150 62 158 92 164 110 C 140 121 56 124 30 116 C 40 92 49 62 55 41 Z" }
+
+# `sit` is seated turned three quarters to our right, the trunk upright and open to us: both thighs go forward
+# as a lap, the far one a little higher, the shins stand side by side and the feet are planted flat, seen from
+# the side; our left hand lies on the near thigh (give it `cupped`), the other is raised, talking. A skirt lies
+# over the lap and hangs off the thighs. The seat's top is `thigh_w` / 2 below the hip joints and the ground
+# `shin` + `foot` + 8 below them.
+
+[pose.sit]
+hips = { tilt = 0 }
+waist = { tilt = 1 }
+chest = { tilt = 1 }
+neck = { tilt = 2 }
+head = { tilt = 4 }
+leg-right = { tilt = -84 }
+shin-right = { tilt = 84 }
+foot-right = { tilt = 0, scale = [1, 1] }
+leg-left = { tilt = 80 }
+shin-left = { tilt = -80 }
+foot-left = { tilt = 0, scale = [-1, 1] }
+arm-left = { tilt = 7 }
+forearm-left = { tilt = 44 }
+hand-left = { tilt = 28 }
 arm-right = { tilt = -22 }
 forearm-right = { tilt = -118 }
 hand-right = { tilt = 12, scale = [-1, 1] }
+skirt = { d = "M 55 41 L 145 41 C 165 44 190 52 204 61 C 209 72 210 90 207 101 C 170 104 120 100 84 95 C 66 90 52 80 50 70 C 50 60 52 50 55 41 Z" }
 
 # ---- hair behind the head
 
-[[shape]]                  # a bob's or long hair's back, behind the neck
-id = "hair-back"
+[[shape]]                  # a bob's back, behind the neck
 in = "head"
-like = "flesh"
-color = "$hair"
-opacity = "= $flesh * (eq('$hairdo', 'bob') + eq('$hairdo', 'long'))"
-from = "= [0, 0 - $neck - $head + $head_w * 0.5]"
-to = "= [0, if '$hairdo' == 'long' then 9 else 0 - $neck - 1]"
-width = "= [$head_w + 7, $head_w + (if '$hairdo' == 'long' then 3 else 9)]"
-swell = [1, 1]
-belly = 0.6
-flat = "to"
+like = "hair"
+color = "= mix('$hair', 'black', 0.25)"
+opacity = "= $flesh * eq('$hairdo', 'bob')"
+d = "M 36 80 C 30 110 32 136 40 152 L 160 152 C 168 136 170 110 164 80 Z"
+
+[[shape]]                  # long hair's back, behind the neck and the shoulders
+in = "head"
+like = "hair"
+color = "= mix('$hair', 'black', 0.25)"
+opacity = "= $flesh * eq('$hairdo', 'long')"
+d = "M 36 80 C 28 120 30 160 40 177 L 160 177 C 170 160 172 120 164 80 Z"
+
+[[shape]]                  # a pony tail, down behind our right shoulder
+in = "head"
+like = "hair"
+color = "= mix('$hair', 'black', 0.2)"
+opacity = "= $flesh * eq('$hairdo', 'pony')"
+d = "M 138 58 C 158 52 176 64 177 86 C 178 110 170 132 158 148 C 153 138 156 120 153 104 C 150 88 146 74 138 58 Z"
+
+[[shape]]                  # a bun, on the crown
+in = "head"
+like = "hair"
+color = "= mix('$hair', 'black', 0.2)"
+opacity = "= $flesh * eq('$hairdo', 'bun')"
+d = "M 78 38 C 78 20 122 20 122 38 C 122 56 78 56 78 38 Z"
+
+[[shape]]                  # curls: the back of a head of long curls, down to the shoulders
+in = "head"
+like = "hair"
+color = "= mix('$hair', 'black', 0.2)"
+opacity = "= $flesh * eq('$hairdo', 'curls')"
+d = "M 40 70 Q 28 80 32 96 Q 22 108 30 122 Q 24 136 36 146 Q 40 160 54 158 L 146 158 Q 160 160 164 146 Q 176 136 170 122 Q 178 108 168 96 Q 172 80 160 70 Z"
 
 # ---- the legs: a shoe, the shin over it, the thigh over the knee; our left in its mirror, then our right
 
 [[shape]]
 in = "foot-left"
-like = "shoe"
+like = "foot-skin"
 
 [[shape]]
 in = "foot-left"
-like = "sole"
+like = "flat"
+
+[[shape]]
+in = "foot-left"
+like = "oxford"
+
+[[shape]]
+in = "foot-left"
+like = "oxford-sole"
+
+[[shape]]
+in = "foot-left"
+like = "sneaker"
+
+[[shape]]
+in = "foot-left"
+like = "sneaker-sole"
 
 [[shape]]
 in = "shin-left"
 like = "shin-skin"
 
 [[shape]]
+in = "shin-left"
+like = "calf-skin"
+
+[[shape]]
 id = "shin-left-cloth"
 in = "shin-left"
 like = "shin"
+
+[[shape]]
+in = "shin-left"
+like = "calf"
 
 [[shape]]
 id = "thigh-left"
@@ -799,20 +1249,44 @@ like = "thigh"
 
 [[shape]]
 in = "foot-right"
-like = "shoe"
+like = "foot-skin"
 
 [[shape]]
 in = "foot-right"
-like = "sole"
+like = "flat"
+
+[[shape]]
+in = "foot-right"
+like = "oxford"
+
+[[shape]]
+in = "foot-right"
+like = "oxford-sole"
+
+[[shape]]
+in = "foot-right"
+like = "sneaker"
+
+[[shape]]
+in = "foot-right"
+like = "sneaker-sole"
 
 [[shape]]
 in = "shin-right"
 like = "shin-skin"
 
 [[shape]]
+in = "shin-right"
+like = "calf-skin"
+
+[[shape]]
 id = "shin-right-cloth"
 in = "shin-right"
 like = "shin"
+
+[[shape]]
+in = "shin-right"
+like = "calf"
 
 [[shape]]
 id = "thigh-right"
@@ -852,19 +1326,6 @@ swell = "= [$bust, $bust]"
 belly = "$bustline"
 flat = "from"
 
-[[shape]]                  # the trunk's shade side, away from the light
-id = "chest-shade"
-in = "chest"
-kind = "limb"
-shadow = false
-opacity = "$flesh"
-color = "$shade"
-clip = "rib-cage"
-from = "= [$chest * 0.86, 8]"
-to = "= [$waist_w * 0.86, $ribs + $waist_w]"
-width = "= [$chest * 0.5, $waist_w * 0.56]"
-flat = "both"
-
 [[shape]]                  # the pelvis: a block from the waistband down, and the round the two thighs share
 id = "pelvis"
 in = "hips"
@@ -885,30 +1346,23 @@ from = "= [0 - $hip, $ribs + $waist + $pelvis]"
 to = "= [$hip, $ribs + $waist + $pelvis]"
 width = "= [$thigh_w, $thigh_w]"
 
-[[shape]]                  # a skirt, where `skirt` is 1: from the waistband to above the knee
+# A skirt, where `skirt` is 1, is ONE garment with one hem: an A-line that hangs from the waistband on the
+# pelvis and flares, drawn as one path over the thighs. Its box is 200 square and is laid on the build: across,
+# the pelvis's width is the middle 100, x 50 to 150; down, the waistband is at y 40, the hip joints near 72 and
+# the knees at 140. As written its hem swings out over the easy leg; a pose that moves the legs far gives the
+# skirt its own `d`, the hem following the knees: `stride` swings it and `sit` lays it over the lap.
+
+[[shape]]
 id = "skirt"
 in = "hips"
-like = "flesh"
+kind = "path"
+shadow = false
+box = [200, 200]
+at = "= [0, $ribs + $waist + 0.6 * ($pelvis + $thigh)]"
+size = "= [2 * (2 * $hip + $thigh_w), 2 * ($pelvis + $thigh)]"
 color = "$gown"
 opacity = "= $flesh * $skirt"
-from = "= [0, $ribs + $waist + 2]"
-to = "= [0, $ribs + $waist + $pelvis + $thigh * 0.8]"
-width = "= [2 * $hip + $thigh_w - 5, 2 * $hip + $thigh_w + 14]"
-swell = [1.5, 1.5]
-belly = 0.3
-flat = "both"
-
-[[shape]]                  # the skirt's shade side
-in = "hips"
-kind = "limb"
-shadow = false
-opacity = "= $flesh * $skirt"
-color = "$shade"
-clip = "skirt"
-from = "= [$hip + $thigh_w * 0.5 - 2, $ribs + $waist]"
-to = "= [$hip + $thigh_w * 0.5 + 4, $ribs + $waist + $pelvis + $thigh]"
-width = [11, 13]
-flat = "both"
+d = "M 55 41 L 145 41 C 152 62 166 92 176 113 C 152 122 62 121 40 112 C 46 90 50 62 55 41 Z"
 
 [[shape]]                  # the belt
 id = "belt"
@@ -952,386 +1406,806 @@ to = "= [1, 0 - $neck + 4.5]"
 width = "= [$neck_w + 4, $neck_w + 4]"
 flat = "both"
 
+# The shirt's neck (`collar`): `crew` is the round neck as drawn; `mock` is a collar that stands up the neck, a
+# band a tone lighter than the shirt; `shirt` is a collar's two points, open at the throat.
+
+[[shape]]                  # mock: the shirt carried up the neck, over the neck's foot
+in = "neck"
+kind = "limb"
+shadow = false
+color = "$top"
+opacity = "= $flesh * eq('$collar', 'mock')"
+from = [0, -2.6]
+to = "= [0, 0 - $neck * 0.5 - 2]"
+width = "= [$neck_w + 1.4, $neck_w + 1.4]"
+flat = "to"
+
+[[shape]]                  # and its rim, turned over
+in = "neck"
+kind = "limb"
+shadow = false
+color = "= mix('$top', '#ffffff', 0.13)"
+opacity = "= $flesh * eq('$collar', 'mock')"
+from = "= [0, 0.6 - $neck * 0.5]"
+to = "= [0, 0 - $neck * 0.5 - 2]"
+width = "= [$neck_w + 2, $neck_w + 1.6]"
+flat = "both"
+
+[[shape]]                  # shirt: the point at our right, then the one at our left
+in = "neck"
+kind = "limb"
+shadow = false
+color = "= mix('$top', '#ffffff', 0.22)"
+opacity = "= $flesh * eq('$collar', 'shirt')"
+from = [1.4, 3.4]
+to = "= [$neck_w * 0.5 + 1.4, 0 - $neck * 0.4]"
+width = [1.4, 4.4]
+
+[[shape]]
+in = "neck"
+kind = "limb"
+shadow = false
+color = "= mix('$top', '#ffffff', 0.22)"
+opacity = "= $flesh * eq('$collar', 'shirt')"
+from = [-1.4, 3.4]
+to = "= [0 - $neck_w * 0.5 - 1.4, 0 - $neck * 0.4]"
+width = [1.4, 4.4]
+
 # ---- the head: ears, the skull with its jaw, the face, the hair
+
+[[shape]]                  # the ears: an ear on the side the face turns to tucks behind the skull
+in = "ears-left"
+kind = "disc"
+shadow = false
+opacity = "= $flesh * min(1, earsz('$ears'))"
+color = "$skin"
+at = "= [$head_w * crw('$head_shape') * 0.5 - 0.5, eyey($neck, $head, $eye_y) + 2.6 + $ear_y]"
+size = "= [4.4 * max(0.5, earsz('$ears')), 7.6 * max(0.5, earsz('$ears'))]"
+frame = { at = "= pose - [max(0 - ($turn), 0) * $head_w * 0.07, 0]" }
+
+[[shape]]
+in = "head"
+kind = "disc"
+shadow = false
+opacity = "= $flesh * min(1, earsz('$ears'))"
+color = "$skin"
+at = "= [$head_w * crw('$head_shape') * 0.5 - 0.5, eyey($neck, $head, $eye_y) + 2.6 + $ear_y]"
+size = "= [4.4 * max(0.5, earsz('$ears')), 7.6 * max(0.5, earsz('$ears'))]"
+frame = { at = "= pose - [max(($turn), 0) * $head_w * 0.07, 0]" }
+
+# The skull is two pieces made one outline: the egg, the cranium's round over the chin's (`chin` across, so a wide
+# one is a soft jaw), and the cheeks, a second round under the cranium's that carries the face's width down toward
+# the mouth before it turns in to the same chin. `head_shape` sets the shares of both (`crw`, `chw`, `chf`, `chy`
+# in the bingo block): `egg`, `round`, `long`, `square` or `heart`. `jaw` swells the egg's sides, and a swell
+# makes a corner, so it is kept small.
+
+[[shape]]
+id = "skull-egg"
+in = "head"
+kind = "limb"
+hide = true
+from = "= [0, 0 - $neck - $head + 1 + $head_w * crw('$head_shape') * 0.5]"
+to = "= [0, 1 - $neck - $chin * chw('$head_shape') * 0.5]"
+width = "= [$head_w * crw('$head_shape'), $chin * chw('$head_shape')]"
+swell = "= [$jaw, $jaw]"
+belly = 0.6
+
+[[shape]]
+id = "skull-cheeks"
+in = "head"
+kind = "limb"
+hide = true
+from = "= [0, 1 - $neck - $head * chy('$head_shape', $head, $head_w)]"
+to = "= [0, 1 - $neck - $chin * chw('$head_shape') * 0.5]"
+width = "= [$head_w * chf('$head_shape'), $chin * chw('$head_shape')]"
+
+[[shape]]
+id = "skull"
+in = "head"
+kind = "path"
+shadow = false
+op = "union"
+of = ["skull-egg", "skull-cheeks"]
+color = "$skin"
+opacity = "$flesh"
+
+# A BEARD (`beard`) is the jaw's own shape less the bare face: what is left of a band from the ears down when the
+# face is taken out of it cheek to cheek, so it is a sideburn down each side and one clean line under the nose,
+# which leaves the mustache. `stubble` is that shape in a soft tone of the skin, `close` in the hair's color and
+# `full` the same grown past the jaw; `mustache` is a brush over the lip alone and `goatee` the brush and the chin.
+
+[[shape]]                  # the jaw the beard grows on, and past it where it is full
+id = "beard-mass"
+in = "head"
+kind = "limb"
+hide = true
+from = "= [0, 1 - $neck - $head * chy('$head_shape', $head, $head_w) + 0.3 * bgrow('$beard')]"
+to = "= [0, 1 - $neck - $chin * chw('$head_shape') * 0.5 + 0.55 * bgrow('$beard')]"
+width = "= [$head_w * max(0.9, chf('$head_shape')) + bgrow('$beard'), $chin * chw('$head_shape') + bgrow('$beard')]"
+
+[[shape]]                  # the band, from the ears down
+id = "beard-band"
+in = "head"
+kind = "rect"
+radius = 0
+hide = true
+at = "= [0, eyey($neck, $head, $eye_y) + $eye * 0.35 + 30]"
+size = "= [$head_w + 12, 60]"
+
+[[shape]]                  # the bare face taken out of it: cheek to cheek, down to a line under the nose
+id = "beard-face"
+in = "head"
+kind = "rect"
+radius = 3.6
+hide = true
+at = "= [0, nosey($neck, $head, $eye_y, $mouth_y) + 0.9 * $nose + bdeep('$beard') - 30]"
+size = "= [$head_w * 0.84, 60]"
+
+[[shape]]
+id = "beard"
+in = "head"
+kind = "path"
+shadow = false
+op = "subtract"
+of = ["beard-band", "beard-face"]
+clip = "beard-mass"
+color = "= mix('$skin', if '$beard_color' == 'hair' then '$hair' else '$beard_color', btone('$beard'))"
+opacity = "= $flesh * bjaw('$beard')"
+
+[[shape]]                  # a goatee: the chin, round the mouth
+in = "head"
+kind = "disc"
+shadow = false
+clip = "skull"
+color = "= if '$beard_color' == 'hair' then '$hair' else '$beard_color'"
+opacity = "= $flesh * bgoat('$beard')"
+at = "= [0, (mouthy($neck, $head, $mouth_y) - 2.6 + 1 - $neck) * 0.5]"
+size = "= [$mouth_w * 1.5, 4.4 - $neck - mouthy($neck, $head, $mouth_y)]"
+
+[[shape]]                  # a mustache: a brush over the lip
+in = "features"
+kind = "limb"
+shadow = false
+color = "= if '$beard_color' == 'hair' then '$hair' else '$beard_color'"
+opacity = "= $flesh * $face * bstache('$beard')"
+from = "= [0 - $mouth_w * 0.52, mouthy($neck, $head, $mouth_y) - 2]"
+to = "= [$mouth_w * 0.52, mouthy($neck, $head, $mouth_y) - 2]"
+width = [1.9, 1.9]
+swell = [0.9, -0.5]
+belly = 0.5
+
+[[shape]]                  # the lips in a dark beard: a patch of skin, so the mouth's line is read
+in = "features"
+kind = "disc"
+shadow = false
+color = "= mix('$skin', '$lip', 0.1)"
+opacity = "= $flesh * $face * bjaw('$beard') * (if btone('$beard') > 0.9 then 1 else 0)"
+at = "= [0, mouthy($neck, $head, $mouth_y) + $mouth_w * 0.1]"
+size = "= [$mouth_w * 0.92, $mouth_w * 0.32]"
+
+[[shape]]                  # a blush on each cheek, where `blush` is above 0
+in = "features"
+kind = "disc"
+like = "feature"
+opacity = "= $flesh * $face * $blush"
+color = "= mix('$skin', '#e8506a', 0.4)"
+at = "= [$head_w * 0.33, eyey($neck, $head, $eye_y) + $eye * 0.78]"
+size = [6.4, 4]
 
 [[shape]]
 in = "face-left"
 kind = "disc"
-shadow = false
-opacity = "$flesh"
-color = "$skin"
-at = "= [$head_w * 0.5 - 0.2, eyey($neck, $head) + 2.4]"
-size = [5.6, 9.6]
+like = "feature"
+opacity = "= $flesh * $face * $blush"
+color = "= mix('$skin', '#e8506a', 0.4)"
+at = "= [$head_w * 0.33, eyey($neck, $head, $eye_y) + $eye * 0.78]"
+size = [6.4, 4]
+
+# THE NOSE is one small mark in a deeper skin, no planes. `nose_shape` chooses it: `tick`, a short wedge; `long`,
+# a longer one; `hook`, a long one with a bump on its bridge; `button`, a short curve under the tip and nothing
+# else; `broad`, a wider curve. `nose` is its size. It slides a little further than the face when the head turns.
 
 [[shape]]
-in = "head"
-kind = "disc"
-shadow = false
-opacity = "$flesh"
-color = "$skin"
-at = "= [$head_w * 0.5 - 0.2, eyey($neck, $head) + 2.4]"
-size = [5.6, 9.6]
-
-[[shape]]                  # the skull: a round cranium narrowing through the jaw to the chin's own round
-id = "skull"
-in = "head"
-like = "skin"
-from = "= [0, 0 - $neck - $head + 1 + $head_w * 0.5]"
-to = "= [0, 1 - $neck - $chin * 0.5]"
-width = "= [$head_w, $chin]"
-swell = "= [$jaw, $jaw]"
-belly = 0.8
-
-[[shape]]                  # a beard, where `beard` is 1
-in = "head"
-kind = "limb"
-shadow = false
-opacity = "= $flesh * $beard"
-color = "$hair"
-clip = "skull"
-from = "= [0 - $head_w * 0.5, mouthy($neck, $head) - 1]"
-to = "= [$head_w * 0.5, mouthy($neck, $head) - 1]"
-width = [7, 7]
-swell = [-3.5, 9]
-belly = 0.5
-
-[[shape]]                  # the nose: one shade plane, a wedge
 id = "nose"
-in = "head"
+in = "features"
 kind = "limb"
 like = "feature"
-color = "$shade"
-from = "= [0.6, eyey($neck, $head) + 0.5]"
-to = "= [1.5, eyey($neck, $head) + 7.6]"
-width = [0.7, 3.6]
+color = "= mix('$skin', '$deep', 0.3)"
+opacity = "= $flesh * $face * nwedge('$nose_shape')"
+from = "= [0.5, nosey($neck, $head, $eye_y, $mouth_y) - nup('$nose_shape') * $nose]"
+to = "= [1.3, nosey($neck, $head, $eye_y, $mouth_y) + 0.9 * $nose]"
+width = "= [0.5, 2.2 * $nose]"
+swell = "= [0, nbump('$nose_shape') * $nose]"
+belly = 0.4
+frame = { at = "= pose + [($turn) * $head_w * 0.05, 0]" }
 
-# our right eye: the white, then the iris, pupil and highlight cut by it, the lids over them, the lash line
+[[shape]]
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [115, 245]
+stroke = "= mix('$skin', '$deep', 0.3)"
+stroke_width = "= 0.8 * $nose"
+opacity = "= $flesh * $face * (1 - nwedge('$nose_shape'))"
+at = "= [0.3, nosey($neck, $head, $eye_y, $mouth_y) - 0.5 * $nose]"
+size = "= [ncurve('$nose_shape') * $nose, 2.8 * $nose]"
+frame = { at = "= pose + [($turn) * $head_w * 0.05, 0]" }
+
+# OUR RIGHT EYE, in its part `eye-right`. Its opening is what three hidden rounds share: the ball, the upper lid,
+# which comes down by the eyes' channel 0, and the lower lid, which channel 1 pushes up; each is moved in every
+# frame, so a lid closes in time. The lid's line is the same opening a little larger, up and out, in a dark, seen
+# only along the top and the outer corner. Then the white, and the iris, pupil and highlight cut by it, moved by
+# `look_x` and `look_y`. A shut eye has no opening, and its line is an arc of its own, shown as the lid arrives.
+
+[[shape]]
+id = "ball-right"
+in = "eye-right"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y)]"
+size = "= [$eye, eh($eye, '$eye_shape')]"
+frame = { scale = "= [1, 1 + 0.12 * eye(3, 1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount))]" }
+
+[[shape]]
+id = "upper-right"
+in = "eye-right"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.5, eyey($neck, $head, $eye_y)]"
+size = "= [$eye * 1.3, eh($eye, '$eye_shape') + $eye * 0.12]"
+frame = { at = "= pose + [0, upy($eye, '$eye_shape', lidof(1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink)))]" }
+
+[[shape]]
+id = "lower-right"
+in = "eye-right"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.3, eyey($neck, $head, $eye_y)]"
+size = "= [$eye * 1.5, eh($eye, '$eye_shape') + $eye * 0.28]"
+frame = { at = "= pose - [0, lowy($eye, '$eye_shape', eye(1, 1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount)))]" }
+
+[[shape]]
+id = "ball-line-right"
+in = "eye-right"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.1 + 0.2 * $lash, eyey($neck, $head, $eye_y) - 0.45]"
+size = "= [$eye + 0.4 + 0.4 * $lash, eh($eye, '$eye_shape') + 0.3]"
+frame = { scale = "= [1, 1 + 0.12 * eye(3, 1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount))]" }
+
+[[shape]]
+id = "upper-line-right"
+in = "eye-right"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.6 + 0.3 * $lash, eyey($neck, $head, $eye_y) - 0.7 - 0.3 * $lash]"
+size = "= [$eye * 1.3, eh($eye, '$eye_shape') + $eye * 0.12]"
+frame = { at = "= pose + [0, upy($eye, '$eye_shape', lidof(1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink)))]" }
+
+[[shape]]
+in = "eye-right"
+kind = "path"
+like = "feature"
+op = "intersect"
+of = ["ball-line-right", "upper-line-right", "lower-right"]
+color = "#2a1d17"
 
 [[shape]]
 id = "white-right"
-in = "head"
-kind = "disc"
+in = "eye-right"
+kind = "path"
 like = "feature"
-color = "#fbf6ea"
-at = "= [$head_w * 0.23, eyey($neck, $head)]"
-size = [8.4, 7]
+op = "intersect"
+of = ["ball-right", "upper-right", "lower-right"]
+color = "#fdfaf2"
 
 [[shape]]
-in = "head"
+in = "eye-right"
 kind = "disc"
 like = "feature"
 color = "$eyes"
 clip = "white-right"
-at = "= [$head_w * 0.23 + $look_x * 1.7, eyey($neck, $head) + 0.2 + $look_y * 1.3]"
-size = 4.9
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) - 0.3]"
+size = "= $eye * 0.62"
+frame = { at = "= pose + [($look_x) * $eye * 0.17, ($look_y) * $eye * 0.13]" }
 
 [[shape]]
-in = "head"
+in = "eye-right"
 kind = "disc"
 like = "feature"
-color = "black"
+color = "#1c1512"
 clip = "white-right"
-at = "= [$head_w * 0.23 + $look_x * 1.9, eyey($neck, $head) + 0.2 + $look_y * 1.5]"
-size = 2.5
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) - 0.3]"
+size = "= $eye * 0.34"
+frame = { at = "= pose + [($look_x) * $eye * 0.19, ($look_y) * $eye * 0.15]" }
 
 [[shape]]
-in = "head"
+in = "eye-right"
 kind = "disc"
 like = "feature"
 color = "#ffffff"
 clip = "white-right"
-at = "= [$head_w * 0.23 + $look_x * 1.7 - 1, eyey($neck, $head) - 0.9 + $look_y * 1.3]"
-size = 1.3
+at = "= [$head_w * $eye_gap - $eye * 0.12, eyey($neck, $head, $eye_y) - 0.3 - $eye * 0.12]"
+size = "= $eye * 0.18"
+frame = { at = "= pose + [($look_x) * $eye * 0.17, ($look_y) * $eye * 0.13]" }
 
-[[shape]]                  # the upper lid, and the lower where a smile lifts it
-in = "head"
-kind = "rect"
-like = "feature"
-radius = 0
-color = "$skin"
-at = "= [$head_w * 0.23, eyey($neck, $head) - 7 + 7 * lid('$mood')]"
-size = [9, 7]
-
-[[shape]]
-in = "head"
-kind = "rect"
-like = "feature"
-radius = 0
-color = "$skin"
-at = "= [$head_w * 0.23, eyey($neck, $head) + 5.3 - 7 * low('$mood')]"
-size = [9, 3.6]
-
-[[shape]]
-in = "head"
+[[shape]]                  # a lash's flick at the outer corner, where `lash` is 1; it rides the lid
+in = "eye-right"
 kind = "limb"
 like = "feature"
-color = "black"
-from = "= [$head_w * 0.23 - 4.3, eyey($neck, $head) - 3.5 + 7 * lid('$mood')]"
-to = "= [$head_w * 0.23 + 5, eyey($neck, $head) - 3.9 + 7 * lid('$mood')]"
-width = [0.9, 1.5]
+color = "#2a1d17"
+from = "= [$head_w * $eye_gap + $eye * 0.44, eyey($neck, $head, $eye_y) - $eye * 0.12]"
+to = "= [$head_w * $eye_gap + $eye * 0.5 + 1.6, eyey($neck, $head, $eye_y) - $eye * 0.3]"
+width = [0.8, 0.2]
+frame = { at = "= pose + [0, $eye * 0.5 * lidof(1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink))]", opacity = "= $flesh * $face * $lash * (1 - shut(lidof(1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink))))" }
+
+[[shape]]                  # the shut eye's line: a curve down, or arched up where the eye is shut by a laugh
+in = "eye-right"
+kind = "arc"
+like = "feature"
+angles = [108, 252]
+stroke = "#2a1d17"
+stroke_width = "= 0.75 + 0.25 * $lash"
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) + eh($eye, '$eye_shape') * 0.16]"
+size = "= [$eye * 0.98, eh($eye, '$eye_shape') * 0.5]"
+frame = { opacity = "= $flesh * $face * shut(lidof(1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink)))", tilt = "= if eye(2, 1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount)) > 0.5 then 180 else 0" }
 
 # our left eye, in the mirror: only where it looks and its highlight are written for its own side
 
 [[shape]]
-id = "white-left"
-in = "face-left"
+id = "ball-left"
+in = "eye-left"
 kind = "disc"
-like = "feature"
-color = "#fbf6ea"
-at = "= [$head_w * 0.23, eyey($neck, $head)]"
-size = [8.4, 7]
+hide = true
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y)]"
+size = "= [$eye, eh($eye, '$eye_shape')]"
+frame = { scale = "= [1, 1 + 0.12 * eye(3, -1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount))]" }
 
 [[shape]]
-in = "face-left"
+id = "upper-left"
+in = "eye-left"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.5, eyey($neck, $head, $eye_y)]"
+size = "= [$eye * 1.3, eh($eye, '$eye_shape') + $eye * 0.12]"
+frame = { at = "= pose + [0, upy($eye, '$eye_shape', lidof(-1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink)))]" }
+
+[[shape]]
+id = "lower-left"
+in = "eye-left"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.3, eyey($neck, $head, $eye_y)]"
+size = "= [$eye * 1.5, eh($eye, '$eye_shape') + $eye * 0.28]"
+frame = { at = "= pose - [0, lowy($eye, '$eye_shape', eye(1, -1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount)))]" }
+
+[[shape]]
+id = "ball-line-left"
+in = "eye-left"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.1 + 0.2 * $lash, eyey($neck, $head, $eye_y) - 0.45]"
+size = "= [$eye + 0.4 + 0.4 * $lash, eh($eye, '$eye_shape') + 0.3]"
+frame = { scale = "= [1, 1 + 0.12 * eye(3, -1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount))]" }
+
+[[shape]]
+id = "upper-line-left"
+in = "eye-left"
+kind = "disc"
+hide = true
+at = "= [$head_w * $eye_gap + 0.6 + 0.3 * $lash, eyey($neck, $head, $eye_y) - 0.7 - 0.3 * $lash]"
+size = "= [$eye * 1.3, eh($eye, '$eye_shape') + $eye * 0.12]"
+frame = { at = "= pose + [0, upy($eye, '$eye_shape', lidof(-1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink)))]" }
+
+[[shape]]
+in = "eye-left"
+kind = "path"
+like = "feature"
+op = "intersect"
+of = ["ball-line-left", "upper-line-left", "lower-left"]
+color = "#2a1d17"
+
+[[shape]]
+id = "white-left"
+in = "eye-left"
+kind = "path"
+like = "feature"
+op = "intersect"
+of = ["ball-left", "upper-left", "lower-left"]
+color = "#fdfaf2"
+
+[[shape]]
+in = "eye-left"
 kind = "disc"
 like = "feature"
 color = "$eyes"
 clip = "white-left"
-at = "= [$head_w * 0.23 - $look_x * 1.7, eyey($neck, $head) + 0.2 + $look_y * 1.3]"
-size = 4.9
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) - 0.3]"
+size = "= $eye * 0.62"
+frame = { at = "= pose + [0 - ($look_x) * $eye * 0.17, ($look_y) * $eye * 0.13]" }
 
 [[shape]]
-in = "face-left"
+in = "eye-left"
 kind = "disc"
 like = "feature"
-color = "black"
+color = "#1c1512"
 clip = "white-left"
-at = "= [$head_w * 0.23 - $look_x * 1.9, eyey($neck, $head) + 0.2 + $look_y * 1.5]"
-size = 2.5
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) - 0.3]"
+size = "= $eye * 0.34"
+frame = { at = "= pose + [0 - ($look_x) * $eye * 0.19, ($look_y) * $eye * 0.15]" }
 
 [[shape]]
-in = "face-left"
+in = "eye-left"
 kind = "disc"
 like = "feature"
 color = "#ffffff"
 clip = "white-left"
-at = "= [$head_w * 0.23 - $look_x * 1.7 + 1, eyey($neck, $head) - 0.9 + $look_y * 1.3]"
-size = 1.3
+at = "= [$head_w * $eye_gap + $eye * 0.12, eyey($neck, $head, $eye_y) - 0.3 - $eye * 0.12]"
+size = "= $eye * 0.18"
+frame = { at = "= pose + [0 - ($look_x) * $eye * 0.17, ($look_y) * $eye * 0.13]" }
 
 [[shape]]
-in = "face-left"
-kind = "rect"
-like = "feature"
-radius = 0
-color = "$skin"
-at = "= [$head_w * 0.23, eyey($neck, $head) - 7 + 7 * lid('$mood')]"
-size = [9, 7]
-
-[[shape]]
-in = "face-left"
-kind = "rect"
-like = "feature"
-radius = 0
-color = "$skin"
-at = "= [$head_w * 0.23, eyey($neck, $head) + 5.3 - 7 * low('$mood')]"
-size = [9, 3.6]
-
-[[shape]]
-in = "face-left"
+in = "eye-left"
 kind = "limb"
 like = "feature"
-color = "black"
-from = "= [$head_w * 0.23 - 4.3, eyey($neck, $head) - 3.5 + 7 * lid('$mood')]"
-to = "= [$head_w * 0.23 + 5, eyey($neck, $head) - 3.9 + 7 * lid('$mood')]"
-width = [0.9, 1.5]
+color = "#2a1d17"
+from = "= [$head_w * $eye_gap + $eye * 0.44, eyey($neck, $head, $eye_y) - $eye * 0.12]"
+to = "= [$head_w * $eye_gap + $eye * 0.5 + 1.6, eyey($neck, $head, $eye_y) - $eye * 0.3]"
+width = [0.8, 0.2]
+frame = { at = "= pose + [0, $eye * 0.5 * lidof(-1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink))]", opacity = "= $flesh * $face * $lash * (1 - shut(lidof(-1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink))))" }
 
-# the brows: tapered, heavy at the nose
+[[shape]]
+in = "eye-left"
+kind = "arc"
+like = "feature"
+angles = [108, 252]
+stroke = "#2a1d17"
+stroke_width = "= 0.75 + 0.25 * $lash"
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) + eh($eye, '$eye_shape') * 0.16]"
+size = "= [$eye * 0.98, eh($eye, '$eye_shape') * 0.5]"
+frame = { opacity = "= $flesh * $face * shut(lidof(-1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount), '$eye_shape', ($blink)))", tilt = "= if eye(2, -1, '$mood', '$mood2', ($blend), '$eyes_state', ($eyes_amount)) > 0.5 then 180 else 0" }
+
+# THE BROWS: clean tapered strokes with air between them and the eyes, each in its part, which the brows'
+# channels lift, draw in and tilt. `brow_shape` chooses the stroke: `soft`, arched and tapered; `straight`;
+# `arched`, a high thin arch whose outer end hangs; `heavy`, thick and near the eye; `thin`. `brow` is its weight
+# and `brows` its color, `hair` for the hair's own.
 
 [[shape]]
 in = "brow-right"
 kind = "limb"
 like = "feature"
-color = "= mix('$hair', 'black', 0.35)"
-from = "= [$head_w * 0.23 - 4.6, eyey($neck, $head) - 6.4 - browup('$mood', 1)]"
-to = "= [$head_w * 0.23 + 5.2, eyey($neck, $head) - 6.1 - browup('$mood', 1)]"
-width = [2.7, 1.2]
-swell = [0.7, 0]
+color = "= if '$brows' == 'hair' then mix('$hair', '#2a1d17', 0.3) else '$brows'"
+from = "= [$head_w * $eye_gap - $eye * 0.5, eyey($neck, $head, $eye_y) - $eye * 0.5 - 2.7 + brnear('$brow_shape')]"
+to = "= [$head_w * $eye_gap + $eye * 0.62, eyey($neck, $head, $eye_y) - $eye * 0.5 - 2.9 + brnear('$brow_shape') + brdrop('$brow_shape')]"
+width = "= [$brow * brwi('$brow_shape'), $brow * brwo('$brow_shape')]"
+swell = "= [brarch('$brow_shape'), 0 - brarch('$brow_shape')]"
+belly = 0.58
 
 [[shape]]
 in = "brow-left"
 kind = "limb"
 like = "feature"
-color = "= mix('$hair', 'black', 0.35)"
-from = "= [$head_w * 0.23 - 4.6, eyey($neck, $head) - 6.4 - browup('$mood', -1)]"
-to = "= [$head_w * 0.23 + 5.2, eyey($neck, $head) - 6.1 - browup('$mood', -1)]"
-width = [2.7, 1.2]
-swell = [0.7, 0]
+color = "= if '$brows' == 'hair' then mix('$hair', '#2a1d17', 0.3) else '$brows'"
+from = "= [$head_w * $eye_gap - $eye * 0.5, eyey($neck, $head, $eye_y) - $eye * 0.5 - 2.7 + brnear('$brow_shape')]"
+to = "= [$head_w * $eye_gap + $eye * 0.62, eyey($neck, $head, $eye_y) - $eye * 0.5 - 2.9 + brnear('$brow_shape') + brdrop('$brow_shape')]"
+width = "= [$brow * brwi('$brow_shape'), $brow * brwo('$brow_shape')]"
+swell = "= [brarch('$brow_shape'), 0 - brarch('$brow_shape')]"
+belly = 0.58
 
-# the mouth: five drawings, one shown by `mood`
-
-[[shape]]                  # easy: a closed smile, turned up at its ends
-in = "head"
-kind = "limb"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'easy')"
-color = "$lip"
-from = "= [-5.2, mouthy($neck, $head) - 0.9]"
-to = "= [5.6, mouthy($neck, $head) - 1.5]"
-width = "= [$lip_w * 0.8, $lip_w * 0.8]"
-swell = "= [-2.4, 2.4 + $lip_w * 0.4]"
-belly = 0.5
-
-[[shape]]                  # grin: the open mouth, its teeth and its tongue
-id = "mouth-grin"
-in = "head"
-kind = "limb"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'grin')"
-color = "#3a1420"
-from = "= [-6.4, mouthy($neck, $head) - 1.6]"
-to = "= [6.6, mouthy($neck, $head) - 2.2]"
-width = [1.6, 1.6]
-swell = [0.2, 5.6]
-belly = 0.5
+# THE GLASSES (`glasses`), over the eyes and under the hair: `round`, a thin wire and a breath of glass; `square`,
+# a lens with round corners; `heavy`, the square one in a thick frame. `frames` is their color. A lens is as large
+# as the two eyes' places allow and the eye is whole inside it.
 
 [[shape]]
-in = "head"
+in = "features"
 kind = "disc"
 like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'grin')"
-color = "#e0707c"
-clip = "mouth-grin"
-at = "= [0.6, mouthy($neck, $head) + 3.4]"
-size = [7, 3.6]
+color = "#ffffff1c"
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses') * glround('$glasses')"
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) + 0.5]"
+size = "= min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2)"
 
 [[shape]]
-in = "head"
-kind = "rect"
-like = "feature"
-radius = 0
-opacity = "= $flesh * $face * eq('$mood', 'grin')"
-color = "#fbf6ea"
-clip = "mouth-grin"
-at = "= [0, mouthy($neck, $head) - 1.5]"
-size = [14, 3.4]
-
-[[shape]]                  # wry: a smirk, up at our right, and the cheek's tick
-in = "head"
-kind = "limb"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'wry')"
-color = "$lip"
-from = "= [-4, mouthy($neck, $head) + 0.3]"
-to = "= [5.8, mouthy($neck, $head) - 2.4]"
-width = "= [$lip_w * 0.8, $lip_w]"
-swell = [-1.1, 1.3]
-belly = 0.6
-
-[[shape]]
-in = "head"
-kind = "limb"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'wry')"
-color = "$shade"
-from = "= [7.4, mouthy($neck, $head) - 4.6]"
-to = "= [7.8, mouthy($neck, $head) - 1.2]"
-width = [0.8, 0.8]
-swell = [-0.8, 0.8]
-
-[[shape]]                  # wow: the mouth open round, the upper teeth
-id = "mouth-wow"
-in = "head"
-kind = "disc"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'wow')"
-color = "#3a1420"
-at = "= [0.2, mouthy($neck, $head) + 0.2]"
-size = [6, 7.4]
-
-[[shape]]
-in = "head"
-kind = "rect"
-like = "feature"
-radius = 0
-opacity = "= $flesh * $face * eq('$mood', 'wow')"
-color = "#fbf6ea"
-clip = "mouth-wow"
-at = "= [0.2, mouthy($neck, $head) - 3.2]"
-size = [8, 2.4]
-
-[[shape]]
-in = "head"
-kind = "disc"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'wow')"
-color = "#e0707c"
-clip = "mouth-wow"
-at = "= [0.2, mouthy($neck, $head) + 3.6]"
-size = [4.6, 3]
-
-[[shape]]                  # hmm: the lips pursed, pushed to one side
-in = "head"
-kind = "disc"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'hmm')"
-color = "$lip"
-at = "= [1.8, mouthy($neck, $head) - 0.6]"
-size = [4.6, 3.2]
-
-[[shape]]
-in = "head"
-kind = "limb"
-like = "feature"
-opacity = "= $flesh * $face * eq('$mood', 'hmm')"
-color = "$shade"
-from = "= [0, mouthy($neck, $head) - 0.6]"
-to = "= [3.6, mouthy($neck, $head) - 0.7]"
-width = [0.6, 0.6]
-
-[[shape]]                  # the lower lip's shade, under any mouth
-in = "head"
-kind = "limb"
-like = "feature"
-color = "$shade"
-from = "= [-1.8, mouthy($neck, $head) + 4.4]"
-to = "= [2.4, mouthy($neck, $head) + 4.2]"
-width = [0.8, 0.8]
-swell = [-0.7, 0.7]
-
-# the hair on the head: a cap across the crown, parted at our left, and what each hairdo adds
-
-[[shape]]                  # short, bob and long: the cap, full on top
-id = "hair-cap"
-in = "head"
-like = "flesh"
-color = "$hair"
-opacity = "= $flesh * (eq('$hairdo', 'short') + eq('$hairdo', 'bob') + eq('$hairdo', 'long'))"
-from = "= [4.6 - $head_w * 0.5, 0 - $neck - $head + $head_w * 0.31]"
-to = "= [$head_w * 0.5 - 4.4, 0 - $neck - $head + $head_w * 0.24]"
-width = [9, 8]
-swell = [9, -3.6]
-belly = 0.42
-
-[[shape]]                  # crop: a close cap
-in = "head"
-like = "flesh"
-color = "$hair"
-opacity = "= $flesh * eq('$hairdo', 'crop')"
-from = "= [2.8 - $head_w * 0.5, 0 - $neck - $head + $head_w * 0.3]"
-to = "= [$head_w * 0.5 - 2.8, 0 - $neck - $head + $head_w * 0.3]"
-width = [6, 6]
-swell = [7.6, -4.6]
-belly = 0.5
-
-[[shape]]                  # the temples, for every hairdo but bald
 in = "face-left"
-like = "flesh"
-color = "$hair"
-opacity = "= $flesh * (1 - eq('$hairdo', 'bald'))"
-from = "= [$head_w * 0.5 - 1.6, 0 - $neck - $head + $head_w * 0.4]"
-to = "= [$head_w * 0.5 - 1.2, eyey($neck, $head) + (if '$hairdo' == 'bob' then 9 else if '$hairdo' == 'long' then 9 else 0)]"
-width = [4.4, 3]
-flat = "to"
+kind = "disc"
+like = "feature"
+color = "#ffffff1c"
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses') * glround('$glasses')"
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) + 0.5]"
+size = "= min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2)"
+
+[[shape]]
+in = "features"
+kind = "rect"
+like = "feature"
+radius = 2.4
+color = "#ffffff1c"
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses') * (1 - glround('$glasses'))"
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) + 0.5]"
+size = "= [min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2), min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2) * 0.78]"
+
+[[shape]]
+in = "face-left"
+kind = "rect"
+like = "feature"
+radius = 2.4
+color = "#ffffff1c"
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses') * (1 - glround('$glasses'))"
+at = "= [$head_w * $eye_gap, eyey($neck, $head, $eye_y) + 0.5]"
+size = "= [min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2), min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2) * 0.78]"
+
+[[shape]]                  # the bridge
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [-62, 62]
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses')"
+at = "= [0, eyey($neck, $head, $eye_y) + 0.9]"
+size = "= [2 * $head_w * $eye_gap - min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2) + 1.4, 3.2]"
+
+[[shape]]                  # the arms, back to the ears
+in = "features"
+kind = "line"
+like = "feature"
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses')"
+from = "= [$head_w * $eye_gap + min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2) * 0.5, eyey($neck, $head, $eye_y) - 0.2]"
+to = "= [$head_w * 0.5 - 0.2, eyey($neck, $head, $eye_y) - 1]"
+
+[[shape]]
+in = "face-left"
+kind = "line"
+like = "feature"
+stroke = "$frames"
+stroke_width = "= gwt('$glasses')"
+opacity = "= $flesh * $face * gon('$glasses')"
+from = "= [$head_w * $eye_gap + min($eye * 1.74, 2 * $head_w * $eye_gap - 2.2) * 0.5, eyey($neck, $head, $eye_y) - 0.2]"
+to = "= [$head_w * 0.5 - 0.2, eyey($neck, $head, $eye_y) - 1]"
+
+# THE MOUTH is one drawing worked out in every frame from the mouth's channels, so it goes from any state to any
+# other by amounts. Shut, it is one stroked arc of a round whose depth is the curve (turned over for a frown),
+# `lip_w` its line's weight, 1 a plain line and 2 a painted lip, and `lips` its family: `line`, `thin`, `full`
+# (heavier, with a lower lip hinted under it) or `wide`. Open, it is a bowl with the upper lip's curve cut from
+# it, in a dark, the lip's color round it, the upper teeth across its top and the tongue low in a wide one; the
+# cut is lifted clear for a round mouth, an O. The shut line is shown until the mouth opens, and the open shape
+# is nothing until then.
+
+[[shape]]                  # shut: one clean curve
+id = "mouth-line"
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [120, 240]
+stroke = "$lip"
+stroke_width = "= (0.3 + 0.8 * $lip_w) * lipk('$lips')"
+at = "= [0, mouthy($neck, $head, $mouth_y)]"
+size = "= [$mouth_w, 1]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0 - 1.5 * msag($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount))]", size = "= [1.155 * mwid($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), max(0.25, 4 * abs(msag($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount))))]", tilt = "= mth(4, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) + (if msag($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) < 0 then 180 else 0)", opacity = "= $flesh * $face * (1 - misopen($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk)))" }
+
+[[shape]]                  # open: the bowl, which stands up inside the cut while the mouth is shut
+id = "mouth-bowl"
+in = "features"
+kind = "disc"
+hide = true
+at = "= [0, mouthy($neck, $head, $mouth_y)]"
+size = "= [$mouth_w, 1]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0 - 0.5 * msag($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) - 40 * (1 - misopen($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk)))]", size = "= [mwid($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), max(0.2, 2 * (msp($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) + mopn($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk))))]" }
+
+[[shape]]                  # the upper lip's curve: the foot of a wide round
+id = "mouth-lip"
+in = "features"
+kind = "disc"
+hide = true
+at = "= [0, mouthy($neck, $head, $mouth_y)]"
+size = "= [$mouth_w, 1]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0 - 6.96 * msp($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) - mlift($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk))]", size = "= [2 * mwid($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), max(0.2, 14.92 * msp($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)))]" }
+
+[[shape]]                  # and everything above that round's middle
+id = "mouth-top"
+in = "features"
+kind = "rect"
+radius = 0
+hide = true
+at = "= [0, mouthy($neck, $head, $mouth_y) - 40]"
+size = "= [$mouth_w * 4, 80]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0 - 6.96 * msp($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) - mlift($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk))]" }
+
+[[shape]]
+id = "mouth-open"
+in = "features"
+kind = "path"
+like = "feature"
+op = "subtract"
+of = ["mouth-bowl", "mouth-lip", "mouth-top"]
+color = "#4a1a24"
+stroke = "$lip"
+stroke_width = "= $lip_w * 0.45 * lipk('$lips')"
+
+[[shape]]                  # the tongue, low in a mouth open wide
+in = "features"
+kind = "disc"
+like = "feature"
+color = "#e8808a"
+clip = "mouth-open"
+at = "= [0.3, mouthy($neck, $head, $mouth_y)]"
+size = "= [$mouth_w * 0.6, $mouth_w * 0.36]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), msp($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) - 0.5 * msag($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) + mopn($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk)) - 0.1 * $mouth_w]", opacity = "= $flesh * $face * smooth(0.26, 0.34, mopn(1, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk)))" }
+
+[[shape]]                  # the upper teeth, across the top of the opening
+in = "features"
+kind = "rect"
+like = "feature"
+radius = 0
+color = "#fdfaf2"
+clip = "mouth-open"
+at = "= [0, mouthy($neck, $head, $mouth_y) - 20]"
+size = "= [$mouth_w * 3, 40]"
+frame = { at = "= pose + [0, 0.5 * msp($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) + mteeth($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk)) - 0.8 * mlift($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk))]", opacity = "= $flesh * $face * (if mth(6, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) > 0.5 then 1 else 0)" }
+
+[[shape]]                  # a full lip: the lower lip hinted under the mouth
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [140, 220]
+stroke = "= mix('$skin', '$lip', 0.45)"
+stroke_width = "= 0.5 + 0.3 * $lip_w"
+at = "= [0, mouthy($neck, $head, $mouth_y) - $mouth_w * 0.06]"
+size = "= [$mouth_w * 0.66, $mouth_w * 0.5]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0.5 * msag($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)) + mopn($mouth_w * lipw('$lips'), '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount), ($talk))]", opacity = "= $flesh * $face * lipfull('$lips')" }
+
+[[shape]]                  # the pout under a pursed mouth
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [135, 225]
+stroke = "= mix('$skin', '$deep', 0.3)"
+stroke_width = 0.7
+at = "= [0, mouthy($neck, $head, $mouth_y) + 1.3]"
+size = "= [$mouth_w * 0.5, $mouth_w * 0.34]"
+frame = { at = "= pose + [$mouth_w * lipw('$lips') * mth(5, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0]", opacity = "= $flesh * $face * clamp(mth(7, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0, 1)" }
+
+[[shape]]                  # the dimple beside a smirk, at our right
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [50, 130]
+stroke = "= mix('$skin', '$deep', 0.3)"
+stroke_width = 0.7
+at = "= [$mouth_w * lipw('$lips') * 0.56, mouthy($neck, $head, $mouth_y) - 2.4]"
+size = [3, 4.4]
+frame = { opacity = "= $flesh * $face * clamp(mth(8, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0, 1)" }
+
+[[shape]]                  # and at our left
+in = "features"
+kind = "arc"
+like = "feature"
+angles = [230, 310]
+stroke = "= mix('$skin', '$deep', 0.3)"
+stroke_width = 0.7
+at = "= [0 - $mouth_w * lipw('$lips') * 0.56, mouthy($neck, $head, $mouth_y) - 2.4]"
+size = [3, 4.4]
+frame = { opacity = "= $flesh * $face * clamp(0 - mth(8, '$mood', '$mood2', ($blend), '$mouth_state', ($mouth_amount)), 0, 1)" }
+
+# the hair on the head, each hairdo a drawing of its own in the head's box: 200 square, the head the middle 100
+# of it each way, so the crown is at y 50, the chin at 150 and the eyes near 107. It grows from a hairline and
+# stands off the skull.
+
+# Each haircut is a silhouette with a hairline, a part or a direction, and one inner plane a little lighter, the
+# light on it. `hairdo` chooses: for a man `short`, `side-part`, `crop`, `curly`, `receding`, `balding` or `bald`;
+# for a woman `bob`, `long`, `pony`, `bun`, `curly` or `curls`; none is kept from either.
+
+[[shape]]                  # short: tight at the sides, parted at our left, the top swept across and lifted off the brow
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'short')"
+d = "M 51 108 C 48 98 47 86 49 76 C 50 68 54 61 60 57 C 62 50 74 43 90 41 C 108 38 130 40 142 50 C 150 57 153 68 152 80 C 152 90 151 100 149 108 L 145 106 C 146 98 146 92 144 86 C 141 84 139 80 139 76 C 128 70 112 67 98 68 C 86 69 74 72 66 77 C 62 81 58 86 57 92 C 56 97 56 102 55 106 Z"
 
 [[shape]]
 in = "head"
-like = "flesh"
-color = "$hair"
-opacity = "= $flesh * (1 - eq('$hairdo', 'bald'))"
-from = "= [$head_w * 0.5 - 1.6, 0 - $neck - $head + $head_w * 0.4]"
-to = "= [$head_w * 0.5 - 1.2, eyey($neck, $head) + (if '$hairdo' == 'bob' then 9 else if '$hairdo' == 'long' then 9 else 0)]"
-width = [4.4, 3]
-flat = "to"
+like = "hair-light"
+opacity = "= $flesh * eq('$hairdo', 'short')"
+d = "M 66 58 C 82 47 114 44 136 52 C 142 56 145 60 146 64 C 132 54 104 52 84 59 C 78 61 72 64 68 68 C 66 65 65 61 66 58 Z"
+
+[[shape]]                  # side-part: longer on top, parted deep at our right and swept over to a wave above our left brow
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'side-part')"
+d = "M 50 110 C 45 98 43 84 46 70 C 50 52 68 40 92 38 C 110 36 128 38 138 46 L 142 50 C 150 56 154 68 153 82 C 153 92 152 102 150 110 L 146 108 C 147 98 147 90 145 84 C 143 78 141 72 138 66 C 128 76 104 82 82 82 C 72 82 64 80 58 78 C 56 88 56 100 55 108 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq('$hairdo', 'side-part')"
+d = "M 136 50 C 116 42 84 42 62 56 C 54 62 52 70 54 76 C 62 62 92 52 120 56 C 128 58 134 62 138 66 C 139 60 138 54 136 50 Z"
+
+[[shape]]                  # crop: close to the skull, a square hairline with round corners
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'crop')"
+d = "M 49 106 C 45 84 50 60 66 48 C 84 38 116 38 134 48 C 150 60 155 84 151 106 L 147 92 C 145 80 140 74 132 72 C 112 68 88 68 68 72 C 60 74 55 80 53 92 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq('$hairdo', 'crop')"
+d = "M 62 58 C 80 44 120 44 138 58 C 120 50 80 50 62 58 Z"
+
+[[shape]]                  # curly: a round of curls, its edge and its hairline both scalloped
+in = "head"
+like = "hair"
+opacity = "= $flesh * max(eq('$hairdo', 'curly'), eq('$hairdo', 'curls'))"
+d = "M 49 110 Q 40 106 41 94 Q 36 84 43 75 Q 41 62 53 57 Q 55 45 69 44 Q 76 34 89 38 Q 100 31 111 38 Q 124 34 131 44 Q 145 45 147 57 Q 159 62 157 75 Q 164 84 159 94 Q 160 106 151 110 L 146 104 Q 149 96 145 90 Q 147 80 138 78 Q 136 70 126 72 Q 120 66 110 70 Q 100 65 92 70 Q 82 66 76 72 Q 66 70 63 78 Q 54 80 56 90 Q 52 96 55 104 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * max(eq('$hairdo', 'curly'), eq('$hairdo', 'curls'))"
+d = "M 66 54 Q 74 44 88 47 Q 100 40 112 47 Q 126 44 134 54 Q 122 50 112 55 Q 100 48 88 55 Q 78 50 66 54 Z"
+
+[[shape]]                  # receding: cropped close, gone well back at each temple, a forelock left at the middle
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'receding')"
+d = "M 51 107 C 48 96 48 84 51 74 C 56 58 74 49 100 49 C 126 49 144 58 149 74 C 152 84 152 96 149 107 L 146 105 C 147 98 147 93 146 89 C 143 86 141 82 140 77 C 139 70 135 64 127 61 C 123 59 119 60 114 61 C 106 63 94 63 86 61 C 81 60 77 59 73 61 C 65 64 61 70 60 77 C 59 82 57 86 54 89 C 53 93 53 98 54 105 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq('$hairdo', 'receding')"
+d = "M 72 55 C 88 50 112 50 128 55 C 114 53 86 53 72 55 Z"
+
+[[shape]]                  # balding: bare on top, the hair left round the sides
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'balding')"
+d = "M 52 108 C 49 101 48 93 50 86 C 53 83 57 85 58 90 C 58 96 56 102 55 106 Z M 148 108 C 151 101 152 93 150 86 C 147 83 143 85 142 90 C 142 96 144 102 145 106 Z"
+
+[[shape]]                  # bob: full at the crown, parted at our right, the fringe swept across, the tips curled in
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'bob')"
+d = "M 40 152 C 32 130 30 96 36 74 C 42 46 68 30 100 30 C 132 30 158 46 164 74 C 170 96 168 130 160 152 C 154 150 150 146 149 140 C 152 124 152 106 148 92 C 144 78 132 66 118 60 C 104 68 82 76 58 80 C 54 100 54 124 52 140 C 50 146 46 150 40 152 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq('$hairdo', 'bob')"
+d = "M 46 70 C 56 48 84 38 112 40 C 86 44 62 56 50 82 C 47 78 46 74 46 70 Z"
+
+[[shape]]                  # long: parted near the middle, a fall each side of the face down over the shoulders
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq('$hairdo', 'long')"
+d = "M 40 176 C 30 150 28 100 36 72 C 44 44 70 30 100 30 C 130 30 156 44 164 72 C 172 100 170 150 160 176 C 156 178 152 176 150 172 C 153 150 152 120 148 96 C 144 78 126 64 106 56 C 90 66 62 76 56 94 C 50 120 48 150 50 172 C 48 176 44 178 40 176 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq('$hairdo', 'long')"
+d = "M 44 72 C 52 48 78 36 104 38 C 80 44 58 58 48 86 C 45 82 44 76 44 72 Z"
+
+[[shape]]                  # pony and bun: drawn back smooth off a soft peak at the middle of the brow
+in = "head"
+like = "hair"
+opacity = "= $flesh * max(eq('$hairdo', 'pony'), eq('$hairdo', 'bun'))"
+d = "M 52 100 C 48 88 49 74 54 64 C 62 50 80 44 100 44 C 120 44 138 50 146 64 C 151 74 152 88 148 100 L 146 98 C 146 86 142 76 134 70 C 124 64 112 64 100 68 C 88 64 76 64 66 70 C 58 76 54 86 54 98 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * max(eq('$hairdo', 'pony'), eq('$hairdo', 'bun'))"
+d = "M 62 58 C 78 48 122 48 138 58 C 120 52 80 52 62 58 Z"
 
 # ---- our left arm, in the mirror: its shadow on the shirt, skin, sleeves, then the hand
 
@@ -1341,8 +2215,8 @@ like = "upper-sleeve"
 color = "$shade"
 opacity = "$flesh"
 clip = "rib-cage"
-from = "= [$shoulder - 2, 6.6]"
-to = "= [$shoulder - 2, 6.6 + $arm]"
+from = "= [$shoulder - 1.5, 6.2]"
+to = "= [$shoulder - 1.5, 6.2 + $arm]"
 
 [[shape]]
 in = "arm-left"
@@ -1350,7 +2224,15 @@ like = "upper-arm-skin"
 
 [[shape]]
 in = "forearm-left"
+like = "elbow-skin"
+
+[[shape]]
+in = "forearm-left"
 like = "forearm-skin"
+
+[[shape]]
+in = "forearm-left"
+like = "forearm-belly"
 
 [[shape]]
 in = "arm-left"
@@ -1361,8 +2243,20 @@ in = "arm-left"
 like = "short-sleeve"
 
 [[shape]]
+in = "arm-left"
+like = "deltoid"
+
+[[shape]]
+in = "forearm-left"
+like = "elbow-sleeve"
+
+[[shape]]
 in = "forearm-left"
 like = "fore-sleeve"
+
+[[shape]]
+in = "forearm-left"
+like = "fore-sleeve-belly"
 
 [[shape]]
 id = "palm-left"
@@ -1374,65 +2268,77 @@ width = "= [$wrist_w, pw('$left', $hand)]"
 swell = [0.3, 0.9]
 belly = 0.5
 
+# The fingers, the little one first and the first one last, so a hand seen from its thumb's edge has its first
+# finger in front; each bone's tone is `tn`.
+
 [[shape]]
 in = "l-l1"
-like = "skin-l"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 3, 0))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 3, 0, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 3, 1, $hand)"
 width = "= [fw(3, 0, $hand), fw(3, 1, $hand)]"
 
 [[shape]]
 in = "l-l2"
-like = "skin-l"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 3, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 3, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 3, 2, $hand)"
 width = "= [fw(3, 1, $hand), fw(3, 2, $hand)]"
 
 [[shape]]
 in = "l-l3"
-like = "skin-l"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 3, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 3, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 3, 3, $hand)"
 width = "= [fw(3, 2, $hand), fw(3, 3, $hand)]"
 
 [[shape]]
 in = "l-r1"
-like = "skin-r"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 2, 0))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 2, 0, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 2, 1, $hand)"
 width = "= [fw(2, 0, $hand), fw(2, 1, $hand)]"
 
 [[shape]]
 in = "l-r2"
-like = "skin-r"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 2, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 2, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 2, 2, $hand)"
 width = "= [fw(2, 1, $hand), fw(2, 2, $hand)]"
 
 [[shape]]
 in = "l-r3"
-like = "skin-r"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 2, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 2, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 2, 3, $hand)"
 width = "= [fw(2, 2, $hand), fw(2, 3, $hand)]"
 
 [[shape]]
 in = "l-m1"
-like = "skin-m"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 1, 0))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 1, 0, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 1, 1, $hand)"
 width = "= [fw(1, 0, $hand), fw(1, 1, $hand)]"
 
 [[shape]]
 in = "l-m2"
-like = "skin-m"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 1, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 1, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 1, 2, $hand)"
 width = "= [fw(1, 1, $hand), fw(1, 2, $hand)]"
 
 [[shape]]
 in = "l-m3"
-like = "skin-m"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 1, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 1, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 1, 3, $hand)"
 width = "= [fw(1, 2, $hand), fw(1, 3, $hand)]"
@@ -1447,6 +2353,7 @@ width = "= [fw(0, 0, $hand), fw(0, 1, $hand)]"
 [[shape]]
 in = "l-i2"
 like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 0, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 0, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 0, 2, $hand)"
 width = "= [fw(0, 1, $hand), fw(0, 2, $hand)]"
@@ -1454,9 +2361,37 @@ width = "= [fw(0, 1, $hand), fw(0, 2, $hand)]"
 [[shape]]
 in = "l-i3"
 like = "skin"
+color = "= mix('$skin', '$deep', tn('$left', 0, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 0, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$left', 0, 3, $hand)"
 width = "= [fw(0, 2, $hand), fw(0, 3, $hand)]"
+
+[[shape]]                  # the dark between a cupped hand's fingers, near the knuckles
+in = "hand-left"
+like = "skin"
+color = "= mix('$skin', '$deep', 0.32)"
+opacity = "= $flesh * cupped('$left')"
+from = "= [$shoulder, 5 + $arm + $fore] + gap('$left', 0, 0, $hand)"
+to = "= [$shoulder, 5 + $arm + $fore] + gap('$left', 0, 1, $hand)"
+width = "= [0.034 * $hand, 0.01 * $hand]"
+
+[[shape]]
+in = "hand-left"
+like = "skin"
+color = "= mix('$skin', '$deep', 0.32)"
+opacity = "= $flesh * cupped('$left')"
+from = "= [$shoulder, 5 + $arm + $fore] + gap('$left', 1, 0, $hand)"
+to = "= [$shoulder, 5 + $arm + $fore] + gap('$left', 1, 1, $hand)"
+width = "= [0.034 * $hand, 0.01 * $hand]"
+
+[[shape]]
+in = "hand-left"
+like = "skin"
+color = "= mix('$skin', '$deep', 0.32)"
+opacity = "= $flesh * cupped('$left')"
+from = "= [$shoulder, 5 + $arm + $fore] + gap('$left', 2, 0, $hand)"
+to = "= [$shoulder, 5 + $arm + $fore] + gap('$left', 2, 1, $hand)"
+width = "= [0.034 * $hand, 0.01 * $hand]"
 
 [[shape]]
 in = "l-t1"
@@ -1481,8 +2416,8 @@ like = "upper-sleeve"
 color = "$shade"
 opacity = "$flesh"
 clip = "rib-cage"
-from = "= [$shoulder + 2, 6.6]"
-to = "= [$shoulder + 2, 6.6 + $arm]"
+from = "= [$shoulder + 1.5, 6.2]"
+to = "= [$shoulder + 1.5, 6.2 + $arm]"
 
 [[shape]]
 in = "arm-right"
@@ -1490,7 +2425,15 @@ like = "upper-arm-skin"
 
 [[shape]]
 in = "forearm-right"
+like = "elbow-skin"
+
+[[shape]]
+in = "forearm-right"
 like = "forearm-skin"
+
+[[shape]]
+in = "forearm-right"
+like = "forearm-belly"
 
 [[shape]]
 in = "arm-right"
@@ -1501,8 +2444,20 @@ in = "arm-right"
 like = "short-sleeve"
 
 [[shape]]
+in = "arm-right"
+like = "deltoid"
+
+[[shape]]
+in = "forearm-right"
+like = "elbow-sleeve"
+
+[[shape]]
 in = "forearm-right"
 like = "fore-sleeve"
+
+[[shape]]
+in = "forearm-right"
+like = "fore-sleeve-belly"
 
 [[shape]]
 id = "palm-right"
@@ -1516,63 +2471,72 @@ belly = 0.5
 
 [[shape]]
 in = "r-l1"
-like = "skin-l"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 3, 0))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 3, 0, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 3, 1, $hand)"
 width = "= [fw(3, 0, $hand), fw(3, 1, $hand)]"
 
 [[shape]]
 in = "r-l2"
-like = "skin-l"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 3, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 3, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 3, 2, $hand)"
 width = "= [fw(3, 1, $hand), fw(3, 2, $hand)]"
 
 [[shape]]
 in = "r-l3"
-like = "skin-l"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 3, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 3, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 3, 3, $hand)"
 width = "= [fw(3, 2, $hand), fw(3, 3, $hand)]"
 
 [[shape]]
 in = "r-r1"
-like = "skin-r"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 2, 0))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 2, 0, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 2, 1, $hand)"
 width = "= [fw(2, 0, $hand), fw(2, 1, $hand)]"
 
 [[shape]]
 in = "r-r2"
-like = "skin-r"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 2, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 2, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 2, 2, $hand)"
 width = "= [fw(2, 1, $hand), fw(2, 2, $hand)]"
 
 [[shape]]
 in = "r-r3"
-like = "skin-r"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 2, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 2, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 2, 3, $hand)"
 width = "= [fw(2, 2, $hand), fw(2, 3, $hand)]"
 
 [[shape]]
 in = "r-m1"
-like = "skin-m"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 1, 0))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 1, 0, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 1, 1, $hand)"
 width = "= [fw(1, 0, $hand), fw(1, 1, $hand)]"
 
 [[shape]]
 in = "r-m2"
-like = "skin-m"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 1, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 1, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 1, 2, $hand)"
 width = "= [fw(1, 1, $hand), fw(1, 2, $hand)]"
 
 [[shape]]
 in = "r-m3"
-like = "skin-m"
+like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 1, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 1, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 1, 3, $hand)"
 width = "= [fw(1, 2, $hand), fw(1, 3, $hand)]"
@@ -1587,6 +2551,7 @@ width = "= [fw(0, 0, $hand), fw(0, 1, $hand)]"
 [[shape]]
 in = "r-i2"
 like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 0, 1))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 0, 1, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 0, 2, $hand)"
 width = "= [fw(0, 1, $hand), fw(0, 2, $hand)]"
@@ -1594,9 +2559,37 @@ width = "= [fw(0, 1, $hand), fw(0, 2, $hand)]"
 [[shape]]
 in = "r-i3"
 like = "skin"
+color = "= mix('$skin', '$deep', tn('$right', 0, 2))"
 from = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 0, 2, $hand)"
 to = "= [$shoulder, 5 + $arm + $fore] + fj('$right', 0, 3, $hand)"
 width = "= [fw(0, 2, $hand), fw(0, 3, $hand)]"
+
+[[shape]]                  # the dark between a cupped hand's fingers
+in = "hand-right"
+like = "skin"
+color = "= mix('$skin', '$deep', 0.32)"
+opacity = "= $flesh * cupped('$right')"
+from = "= [$shoulder, 5 + $arm + $fore] + gap('$right', 0, 0, $hand)"
+to = "= [$shoulder, 5 + $arm + $fore] + gap('$right', 0, 1, $hand)"
+width = "= [0.034 * $hand, 0.01 * $hand]"
+
+[[shape]]
+in = "hand-right"
+like = "skin"
+color = "= mix('$skin', '$deep', 0.32)"
+opacity = "= $flesh * cupped('$right')"
+from = "= [$shoulder, 5 + $arm + $fore] + gap('$right', 1, 0, $hand)"
+to = "= [$shoulder, 5 + $arm + $fore] + gap('$right', 1, 1, $hand)"
+width = "= [0.034 * $hand, 0.01 * $hand]"
+
+[[shape]]
+in = "hand-right"
+like = "skin"
+color = "= mix('$skin', '$deep', 0.32)"
+opacity = "= $flesh * cupped('$right')"
+from = "= [$shoulder, 5 + $arm + $fore] + gap('$right', 2, 0, $hand)"
+to = "= [$shoulder, 5 + $arm + $fore] + gap('$right', 2, 1, $hand)"
+width = "= [0.034 * $hand, 0.01 * $hand]"
 
 [[shape]]
 in = "r-t1"
@@ -1631,7 +2624,7 @@ kind = "disc"
 shadow = false
 opacity = "$bones"
 color = "cream"
-at = "= [$head_w * 0.23, eyey($neck, $head)]"
+at = "= [$head_w * 0.23, eyey($neck, $head, $eye_y)]"
 size = [8, 8.6]
 
 [[shape]]
@@ -1640,7 +2633,7 @@ kind = "disc"
 shadow = false
 opacity = "$bones"
 color = "cream"
-at = "= [$head_w * 0.23, eyey($neck, $head)]"
+at = "= [$head_w * 0.23, eyey($neck, $head, $eye_y)]"
 size = [8, 8.6]
 
 [[shape]]
@@ -1649,8 +2642,8 @@ kind = "limb"
 shadow = false
 opacity = "$bones"
 color = "cream"
-from = "= [0, eyey($neck, $head) + 4.6]"
-to = "= [0, eyey($neck, $head) + 8.4]"
+from = "= [0, eyey($neck, $head, $eye_y) + 4.6]"
+to = "= [0, eyey($neck, $head, $eye_y) + 8.4]"
 width = [1, 3.4]
 
 [[shape]]                  # the teeth
@@ -1659,8 +2652,8 @@ kind = "limb"
 shadow = false
 opacity = "$bones"
 color = "cream"
-from = "= [-5.4, mouthy($neck, $head) - 0.6]"
-to = "= [5.4, mouthy($neck, $head) - 0.6]"
+from = "= [-5.4, mouthy($neck, $head, $mouth_y) - 0.6]"
+to = "= [5.4, mouthy($neck, $head, $mouth_y) - 0.6]"
 width = [1, 1]
 
 [[shape]]                  # the spine: the neck's run

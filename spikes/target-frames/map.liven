@@ -16,20 +16,42 @@
 # THE CAMERA. There is none: everything of the map is in the group `map`, whose `frame` formulas set its scale `z`
 # and its place from one eased value. The zoom is geometric, 1 to 5.5.
 #
-# NAMES AND MARKS HOLD THEIR SIZE. Every marker, name, the temple and the route's head stands outside `map`, in the
-# frame, at `scr(lon, lat)`, where the camera puts that place. Nothing fades or swaps between the views: each is one
-# thing whose size is a `frame` formula of the zoom. A row's `a` says it is of the wide view and holds its size; a
-# row with `a = 0` grows in from its place as the camera closes. Delphi's temple and banner are one marker
-# throughout, 0.62 of their drawing wide and 1.45 close.
+# THE RULES. The map is drawn to `notes/liven-cartography.md`, and the comments below cite its rules by key.
+#
+# NAMES AND MARKS HOLD THEIR SIZE (Z3, Z7). Every marker, name, the temple and the route's head stands outside `map`,
+# in the frame, at `scr(lon, lat)`, where the camera puts that place. Nothing fades or swaps between the views: each
+# is one thing whose size is a `frame` formula of the zoom. A thing of the wide view (`a = 1`) holds its size, and a
+# sea's or a land's name of the wide view grows by the square root of the zoom as it slides out of the frame (Z7,
+# Z10). A thing of the close view alone (`a = 0`) has one zoom it enters at, its `z0` (Z5): it is held back until
+# then, enters at 0.55 of its size and rises from its own anchor to its full size by a quarter more zoom, so it is never a speck
+# (Z8), and each `z0` is the zoom from which the name fits its land or water (Z9). Delphi's temple and banner are
+# one marker throughout, 0.62 of their drawing wide and 1.45 close, the square root of the zoom.
+#
+# NAMES (section 5). Water is italic and land upright (N2). An area's name, a sea's or a land's, is spaced capitals
+# (N3), wholly in its own area in every frame (N16). A place's name is small spaced capitals (N4), and Delphi's the
+# same in its banner, which is part of its mark (N15). The sizes are 56 and 36
+# for the seas, 27 for the gulf, 30 and 26 for the lands of the wide and the close view and 22 for the places (N5
+# asks for steps of a quarter, which the lands' two sizes are not). A place's name stands beside its mark at one
+# gap, about half a ring's width clear, at the upper right or the next
+# position that holds it whole, never on the mark's own line (N9, N10): a place inland on its land and a place on
+# the coast in the water where that water has room and no route in it, and otherwise on its own land, none across a
+# coast (N11). Delphi's name is the banner over its temple, part of its mark.
+#
+# THE ROUTE (section 4). The subject, in the strongest color (R1): a few smooth curves (R2), clear of names and marks
+# (R4, R5), crossing each coast plainly (R3). Its head shows only once the line carries it clear of Sardis's ring, and
+# on arriving becomes the dot that ends the line, centered on its end (R7, R8), which touches the temple's foot (M4).
 #
 # THE ORNAMENTS. The serpent, the whale and a small compass rose are in the map's own water, so the closing view
-# leaves them behind; a second, small whale lies in the Aegean beyond Euboea all along, and the close view finds it.
+# leaves them behind; a second, small whale lies in the Aegean beyond Euboea, and enters as the close view finds it.
 #
-# A SEA'S NAME ON A CURVE. The engine sets no text along a path, so IONIAN SEA and AEGEAN SEA are one `text` a
-# letter, each placed and turned on an arc by `bow`.
+# A WATER'S NAME ON A CURVE (N18). The engine sets no text along a path, so IONIAN SEA, AEGEAN SEA and GULF OF
+# CORINTH are one `text` a letter, each placed and turned on an arc by `bow`.
 #
-# THE TIMES. 0 to 1 s the wide view; 1 to 6.6 s the route draws; 3.2 to 6.6 s the view closes, the head traveling
-# all the while and arriving as the camera settles; then it holds.
+# THE TIMES. 0 to 1 s the wide view; 1 to 6.6 s the route draws, its head growing out of the line's tip from about
+# 1.1 to 1.35 s; 3.2 to 6.6 s the view closes, the head traveling all the while and arriving as the camera settles;
+# about 4.8 to 5.8 s the close view's names and marks enter, each at its own zoom; 6.5 to 6.95 s the arrowhead,
+# landing, becomes a round dot at the temple's foot, which swells and settles by 7.1 s; then it holds to 7.5 s. The
+# still `close` is at 7.2 s, the dot at rest.
 
 size = [1920, 1080]
 fps = 30
@@ -46,18 +68,31 @@ let center = geo(22.7, 38.35) * ((1 - 1 / z) / (1 - 1 / 5.5))
 # Where the camera puts a place, in the frame.
 fn scr(lon, lat) = [960, 540] + (geo(lon, lat) - center) * z
 # How large each thing is drawn at a zoom. Nothing fades or swaps: every mark and name is one thing whose size
-# follows the camera. A city of the wide view (a = 1) holds its size; one of the close view alone (a = 0) grows in
-# from its place on the map as the camera closes. A name printed on the map does the same, and a wide one grows
-# with the map as it slides away.
-let grown = max(0.001, smooth(1.15, 4.2, z))
-fn mark(a) = a + (1 - a) * grown
-fn print(a) = pow(z, 0.6 * a) * (a + (1 - a) * grown)
+# follows the camera. A thing of the close view alone enters at the zoom `z0`: nothing before it, then at once
+# 0.55 of its size, which reads, and its full size by a quarter more zoom, risen from its own anchor, so no frame
+# shows it as a speck (Z5, Z8). A city of the wide view (a = 1) holds its size (Z7); an area's name of the wide
+# view grows by the square root of the zoom as it slides away.
+fn enter(z0) = if z < z0 then 0.001 else 0.55 + 0.45 * smooth(z0, z0 * 1.25, z)
+fn mark(a, z0) = a + (1 - a) * enter(z0)
+fn print(a, z0) = a * pow(z, 0.5) + (1 - a) * enter(z0)
+# The gulf's name: it enters at 3.6, from where its span fits the gulf, and grows by the square root of the zoom.
+let gulfsize = enter(3.6) * sqrt(z / 5.5)
+# A point turned by an angle about [0, 0].
+fn spun(p, a) = [x(p) * cos(a) - y(p) * sin(a), x(p) * sin(a) + y(p) * cos(a)]
 # Delphi's temple and banner: 0.62 wide to 1.45 close.
 let hero = 0.62 * pow(z, 0.5)
 # The share of the route drawn: steady, slowing into Delphi. It ends as the zoom does, so the head is traveling all
 # through the closing move and arrives as the camera settles.
 let going = clamp((t - 1) / 5.6, 0, 1)
 let sailed = 0.5 * going + 0.5 * ease('out-quad', going)
+# The head on arriving: `landed` runs 0 to 1 with its change from an arrowhead to a dot, on the same time and curve
+# as the move that morphs its outline, and `swell` is the dot's size as it settles, up a sixth and back to 1.
+let landed = ease('in-out-cubic', clamp((t - 6.5) / 0.45, 0, 1))
+let swell = 1 + 0.16 * pow(sin(180 * clamp((t - 6.6) / 0.5, 0, 1)), 2)
+# The head's size by the length of line drawn, `d` px (R7): nothing until the line is 20 px long, then the line's
+# own width, hidden in its round end, and from 24 to 84 px grown out of the tip to its full size, by when its barbs
+# are 16 px clear of Sardis's ring.
+fn headsize(d) = max(0.001, (0.27 + 0.73 * smooth(24, 84, d)) * smooth(19, 20, d))
 # Letter k of a name set on an arc bowed upward: `mid` its middle letter, `gap` px between letters, `r` the radius.
 fn bow(k, mid, gap, r) = [r * sin((k - mid) * gap / r * 57.2958), r * (1 - cos((k - mid) * gap / r * 57.2958))]
 """
@@ -68,7 +103,7 @@ name = "neomod"
 [stills]
 wide = 0.5
 route = 2.85
-close = 7
+close = 7.2
 
 # ---- the data
 
@@ -78,119 +113,156 @@ ionian = ["I", "O", "N", "I", "A", "N"]
 ionian_sea = ["S", "E", "A"]
 aegean = ["A", "E", "G", "E", "A", "N"]
 aegean_sea = ["S", "E", "A"]
+# The gulf's three words, each with the place of its first letter among the fifteen of the line.
+gulf = ["G", "U", "L", "F"]
+gulf_of = ["O", "F"]
+gulf_corinth = ["C", "O", "R", "I", "N", "T", "H"]
 
 # A city: its marker at the place, a small temple front for Athens (`temple`) or else a ringed dot, its name
-# centered [dx, dy] px from the place, and whether it shows wide (a) and close (b). Delphi has its own.
+# ranged from the point [dx, dy] px from the place, to the right of it (`al` left) or to the left (`al` right),
+# whether it is of the wide view (a = 1) or the close view alone (a = 0), and the zoom it then enters at (z0).
+# `s` is the name's size in the wide view, 1 for all but Athens (it is 1 close). Delphi has its own. The names are
+# small spaced capitals (N4). The one gap (N9): a name's near edge is 24 px to the side of a
+# ring's center and its middle 24 px above or below it, which leaves about 13 px, half a ring's width, clear
+# between the ring and the name's near corner, and keeps the name off the mark's own line (N10). Each name's place,
+# by N10's order and N11:
+#   Sardis   inland; upper right, on its land, the route leaving the other way.
+#   Thebes   inland; upper right, on its land, in Boeotia (N13).
+#   Knossos  on the coast; upper right, in the Sea of Crete.
+#   Troy     on the coast; in the water, which is to its west: lower left, since Imbros lies at the upper left.
+#   Sparta   inland; above its ring and ranged to the left, the same 14 px clear over it. In capitals no corner
+#            position holds it on Laconia: upper left reaches the sea west of Messenia, and the right crosses the
+#            Laconian coast. Above is N10's last resort.
+#   Athens   on the coast, and by N11 on its own land: above and to the left of its temple, on Attica and Boeotia,
+#            at 0.8 in the wide view and growing to 1 as the view closes. No water beside it has room and no route:
+#            the Saronic Gulf holds the
+#            route, the water east of Attica is narrower than the name and holds the route too, and the open sea
+#            south of Sounion is too far from the mark to say what it names. At full size in capitals the name is
+#            wider than the land between the Gulf of Corinth and the Euboean channel, so it is set smaller there
+#            rather than across a coast.
+#   Corinth  on the coast, and the gulf to its north and the Saronic to its east both hold the route, so by N11 it
+#            is on its own land: at the lower left, on the Peloponnese, the one position that crosses no coast. Its
+#            mark is displaced 0.02 of a degree south (B3), so the route's head passes clear of its ring (R4, R7).
 [[data.place]]
-name = "ATHENS"
+name = "Athens"
 lon = 23.73
 lat = 37.98
-dx = 86
-dy = -12
+dx = -15
+dy = -58
+al = "right"
+s = 0.8
 temple = 1
 a = 1
-b = 1
+z0 = 0
 
 [[data.place]]
-name = "SPARTA"
+name = "Sparta"
 lon = 22.43
 lat = 37.07
-dx = 0
-dy = 32
+dx = 12
+dy = -39
+al = "right"
+s = 1
 temple = 0
 a = 1
-b = 0
+z0 = 0
 
 [[data.place]]
-name = "SARDIS"
+name = "Sardis"
 lon = 28.04
 lat = 38.49
-dx = 0
-dy = -34
+dx = 24
+dy = -24
+al = "left"
+s = 1
 temple = 0
 a = 1
-b = 0
+z0 = 0
 
 [[data.place]]
-name = "TROY"
+name = "Troy"
 lon = 26.24
 lat = 39.96
-dx = 58
-dy = 0
+dx = -24
+dy = 24
+al = "right"
+s = 1
 temple = 0
 a = 1
-b = 0
+z0 = 0
 
 [[data.place]]
-name = "KNOSSOS"
+name = "Knossos"
 lon = 25.16
 lat = 35.30
-dx = 0
-dy = -32
+dx = 24
+dy = -24
+al = "left"
+s = 1
 temple = 0
 a = 1
-b = 0
+z0 = 0
 
 [[data.place]]
-name = "THEBES"
+name = "Thebes"
 lon = 23.32
 lat = 38.32
-dx = 0
-dy = -34
+dx = 24
+dy = -24
+al = "left"
+s = 1
 temple = 0
 a = 0
-b = 1
+z0 = 3.0
 
 [[data.place]]
-name = "CORINTH"
+name = "Corinth"
 lon = 22.88
-lat = 37.91
-dx = 0
-dy = 34
+lat = 37.89
+dx = -24
+dy = 24
+al = "right"
+s = 1
 temple = 0
 a = 0
-b = 1
+z0 = 3.4
 
-# A region: its name in spaced capitals centered on a place, `h` its type's height in px, faint, a tone under the land.
+# A region: its name in spaced capitals centered on a place, level (N18), faint, a tone under the land; whether it
+# is of the wide view (a) and, if not, the zoom it enters at (z0), from which it fits its land clear of every mark.
 [[data.region]]
 name = "HELLAS"
 lon = 21.75
 lat = 39.6
-h = 30
 a = 1
-b = 0
+z0 = 0
 
 [[data.region]]
 name = "ASIA MINOR"
 lon = 29.6
 lat = 39.5
-h = 30
 a = 1
-b = 0
+z0 = 0
 
 [[data.region]]
 name = "PHOCIS"
 lon = 22.1
 lat = 38.62
-h = 26
 a = 0
-b = 1
+z0 = 4.0
 
 [[data.region]]
 name = "BOEOTIA"
-lon = 23.2
-lat = 38.52
-h = 26
+lon = 23.1
+lat = 38.47
 a = 0
-b = 1
+z0 = 3.2
 
 [[data.region]]
 name = "PELOPONNESE"
 lon = 22.1
 lat = 37.93
-h = 26
 a = 0
-b = 1
+z0 = 2.0
 
 # ---- the sea: one plane in the frame, one quiet color
 
@@ -225,7 +297,7 @@ d = """
 M 350 0 L 345 70 L 345 105 L 332 135 L 348 153 L 347 167 L 330 157 L 340 175 L 375 190 L 400 213 L 402 230
 L 425 250 L 440 272 L 473 303 L 478 297 L 500 295 L 516 302 L 517 313 L 500 308 L 488 308 L 477 306 L 475 312
 L 478 320 L 488 322 L 500 333 L 508 347 L 505 358 L 512 367 L 530 370 L 545 367 L 560 370 L 577 365.5
-L 583 361 L 595 364 L 610 367 L 623 364 L 630 367 L 638 362 L 643 357 L 646 357 L 652 368 L 663 362 L 670 370
+L 583 361 L 595 364 L 610 367 L 623 364 L 630 367 L 638 364 L 645 358 L 654 358 L 658 368 L 663 362 L 670 370
 L 680 373 L 695 377 L 705 380 L 722 385 L 720 392 L 710 395 L 695 392 L 685 397 L 697 402 L 695.5 406
 L 688 407 L 675 399 L 663 392 L 642 387 L 632 384 L 608 375 L 585 369 L 578 369.5 L 573 375 L 560 384
 L 537 380 L 530 390 L 512 407 L 515 417 L 528 428 L 540 438 L 555 455 L 566 475 L 560 490 L 565 506
@@ -261,7 +333,9 @@ L 1630 560 L 1630 0 Z
 # The islands, and the heel and instep of Italy at the left edge: Italy; Corfu, Lefkada, Cephalonia, Ithaca,
 # Zakynthos, Kythira; Crete; Euboea; the Sporades and Skyros; the Cyclades; Thasos, Samothrace, Imbros, Tenedos,
 # Lemnos, Lesbos, Chios, Psara, Ikaria, Samos; Patmos, Leros, Kalymnos, Kos, Rhodes, Karpathos, Kasos; Salamis,
-# Aegina, Hydra.
+# Aegina. By B1 no island is a speck: the pebbles are dropped (B5: Skiathos, Mykonos, Kythnos, Syros, Sifnos, Ios,
+# Psara, Tenedos, Patmos, Leros, Kasos, Hydra), and Kea, Serifos, Thera and Kalymnos are drawn larger to stand for
+# their groups (B6). Salamis and Aegina are kept, small in the wide view, because the route runs between them (B8).
 [template.isles]
 like = "coast"
 radius = 60
@@ -281,45 +355,33 @@ L 814 680 L 780 675 L 768 678 L 753 673 L 757 655 Z
 M 683 316 L 700 311 L 710 304 L 730 297 L 745 302 L 755 315 L 772 325 L 790 332 L 812 337 L 820 348 L 815 360
 L 825 373 L 845 380 L 858 384 L 855 395 L 842 399 L 833 403 L 830 395 L 822 383 L 815 375 L 803 362 L 790 362
 L 780 361 L 768 360 L 761 353.5 L 757 348 L 745 338 L 732 323 L 723 319 L 705 314 L 695 317 Z
-M 742 280 L 750 283 L 752 288 L 744 286 Z
 M 762 278 L 770 280 L 780 292 L 772 293 L 765 285 Z
 M 785 286 L 790 272 L 798 270 L 795 280 L 790 288 Z
 M 845 302 L 858 305 L 868 320 L 858 325 L 850 315 Z
 M 868 402 L 878 402 L 898 428 L 893 430 L 880 422 Z
 M 903 433 L 925 440 L 922 447 L 905 443 Z
-M 932 452 L 942 452 L 942 458 L 933 458 Z
-M 828 432 L 837 434 L 836 443 L 829 442 Z
-M 839 455 L 845 457 L 844 467 L 839 464 Z
-M 889 452 L 895 455 L 894 463 L 889 460 Z
-M 846 481 L 854 482 L 853 489 L 846 488 Z
-M 867 498 L 873 500 L 872 510 L 867 506 Z
+M 836 431 L 847 434 L 846 446 L 837 444 Z
+M 846 476 L 858 478 L 857 490 L 846 488 Z
 M 910 488 L 920 486 L 926 494 L 920 502 L 911 498 Z
 M 945 480 L 960 485 L 960 505 L 948 508 L 937 495 Z
 M 834 525 L 846 526 L 850 533 L 842 535 L 840 530 L 835 533 Z
-M 926 524 L 934 526 L 932 532 L 926 530 Z
-M 940 553 L 947 555 L 948 565 L 941 563 L 944 559 Z
+M 937 550 L 949 552 L 950 566 L 939 564 Z
 M 975 522 L 1000 510 L 998 507 L 978 517 Z
 M 860 127 L 870 124 L 878 130 L 875 140 L 865 141 L 858 134 Z
 M 945 150 L 960 148 L 965 154 L 955 158 L 946 156 Z
 M 968 180 L 980 177 L 1000 180 L 998 186 L 978 188 Z
-M 1002 216 L 1008 216 L 1008 220 L 1002 220 Z
 M 905 202 L 925 198 L 943 200 L 942 215 L 930 220 L 925 212 L 915 220 L 905 215 Z
 M 985 280 L 1000 270 L 1017 263 L 1040 265 L 1056 290 L 1060 298 L 1045 303 L 1037 303 L 1020 297 L 1025 280
 L 1012 285 L 1010 295 L 993 287 Z
 M 985 345 L 1002 340 L 1015 348 L 1015 370 L 1010 382 L 1000 385 L 993 372 L 998 360 Z
-M 956 343 L 962 343 L 962 348 L 956 348 Z
 M 998 447 L 1010 438 L 1035 430 L 1037 437 L 1015 448 Z
 M 1057 428 L 1070 420 L 1095 422 L 1104 428 L 1098 433 L 1080 435 L 1063 434 Z
-M 1053 466 L 1058 466 L 1058 472 L 1053 472 Z
-M 1083 482 L 1088 482 L 1088 490 L 1083 490 Z
-M 1094 498 L 1102 496 L 1104 504 L 1096 506 Z
+M 1088 490 L 1100 487 L 1103 499 L 1091 502 Z
 M 1092 527 L 1100 518 L 1120 510 L 1135 512 L 1125 520 L 1105 527 Z
 M 1223 555 L 1210 590 L 1175 612 L 1172 605 L 1185 575 L 1210 558 Z
 M 1120 615 L 1125 640 L 1115 660 L 1108 655 L 1113 635 Z
-M 1088 658 L 1096 656 L 1096 662 L 1088 663 Z
-M 742 405 L 749 402 L 754 405 L 751 412 L 744 411 Z
-M 745 421 L 754 422 L 753 430 L 746 429 Z
-M 740 466 L 752 468 L 751 471 L 740 469 Z
+M 742 404 L 749 401 L 754 404 L 751 410 L 744 409 Z
+M 745 423 L 754 424 L 753 432 L 746 431 Z
 """
 
 # The land: one quiet color, with a thin coast line a tone under the sea so the two close values part cleanly.
@@ -361,22 +423,41 @@ cast-member = "map-whale"
 in = "map"
 at = "= geo(23.84, 38.8)"
 size = 30
-# It grows in from its place as the camera closes. A use's `frame.scale` replaces the scale its `size` gave, so the
-# formula carries it: 30 / 240.
-frame = { scale = "= 0.125 * grown" }
+# It enters at a zoom of 2.6 and rises from its place (Z8). A use's `frame.scale` replaces the scale its `size`
+# gave, so the formula carries it: 30 / 240.
+frame = { scale = "= 0.125 * enter(2.6)" }
 
-# ---- the route: Sardis to Smyrna overland, out of the gulf, north of Chios, across the Aegean, between Euboea and
-# Andros, round Sounion, up the Saronic Gulf, over the Isthmus, down the Gulf of Corinth to Kirrha and up to Delphi.
-# One bold red line that draws itself, the frame's strongest thing.
+# ---- the route: Sardis to Smyrna overland, down the middle of its gulf and out of its mouth, north of Chios, across
+# the Aegean, through the strait between Euboea and Andros, round Sounion, up the Saronic Gulf between Salamis and
+# Aegina, over the Isthmus, down the Gulf of Corinth, up the bay of Kirrha and straight to Delphi. One bold red line
+# that draws itself, the frame's strongest thing (R1). By R2 it is one smooth curve through sixteen places, each
+# join's two control points in line, with no corner and no `radius`; its last stretch is a straight line up the
+# middle of the bay, across its head at a right angle (R3) and into the dot. It ends 1.6 hundredths of a degree
+# south of Delphi, the dot's radius below the temple's foot, so the dot and the foot meet (R8, M4).
 [template.route]
 like = "coast"
 fill = false
-radius = 40
+radius = 0
 cap = "round"
 join = "round"
 d = """
-M 1204 351 L 1114 358 L 1085 349 L 1050 324 L 1000 331 L 930 370 L 863 398 L 816 431 L 802 443 L 766 426
-L 748 416.5 L 702 410 L 694 405 L 684 401 L 671 388 L 655 374 L 646 359 L 650 352
+M 1204 351
+C 1190.83 351.83 1144 355.42 1125 356
+C 1106 356.58 1100.67 358.17 1090 354.5
+C 1079.33 350.83 1074 338.08 1061 334
+C 1048 329.92 1033 325.33 1012 330
+C 991 334.67 960 350.58 935 362
+C 910 373.42 880.17 387.17 862 398.5
+C 843.83 409.83 835.33 420.75 826 430
+C 816.67 439.25 814.33 452.67 806 454
+C 797.67 455.33 785.67 444.25 776 438
+C 766.33 431.75 759.67 420.17 748 416.5
+C 736.33 412.83 705.5 409.2 699.5 407
+C 693.5 404.8 687 402.9 682 399.5
+C 677 396.1 669.4 387.9 666 385
+C 662.6 382.1 658.5 380.1 656 377
+C 653.5 373.9 650.63 369.3 650.5 366
+L 650 353.6
 """
 frame = { draw = "= sailed" }
 
@@ -388,7 +469,7 @@ stroke_width = 11
 
 # ---- the names that lie under the marks
 
-# The regions: spaced capitals, few and faint, a tone under the land.
+# The regions: spaced capitals, few and faint, a tone under the land, 30 px in the wide view and 26 in the close.
 [[shape]]
 kind = "text"
 each = "region"
@@ -398,22 +479,40 @@ font = "IBMPlexSans-Medm"
 case = "upper"
 tracking = 420
 color = "#cbc1a8"
-size = [900, "= $h"]
+size = [900, "= 26 + 4 * $a"]
 at = [0, 0]
-frame = { at = "= scr($lon, $lat)", scale = "= print($a)" }
+frame = { at = "= scr($lon, $lat)", scale = "= print($a, $z0)" }
 
-# The Gulf of Corinth, the close view's one sea, in the seas' italic on a slant.
-[[shape]]
+# The Gulf of Corinth, the close view's one sea: an area's name, so spaced capitals in the seas' italic (N2, N3),
+# fifteen places 25 px apart on a gentle arc bowed upward as the seas' are, the arc turned 15 degrees to lie along
+# the gulf's long axis (N18), in the wide water west of the bay of Kirrha, clear of both shores and of the route
+# (N16, R5). Each word's letters are a list, placed from `off`, the place of its first letter.
+[template.gulf-letter]
 kind = "text"
 shadow = false
-text = "Gulf of Corinth"
+text = "$item"
 font = "IBMPlexSerif-BoldItalic"
-tracking = 60
 color = "#7d9ca4"
-tilt = 11
-size = [700, 32]
 at = [0, 0]
-frame = { at = "= scr(22.26, 38.2)", scale = "= print(0)" }
+size = [34, 27]
+
+[[shape]]
+like = "gulf-letter"
+each = "gulf"
+tilt = "= 15 + (i - 7) * 25 / 1200 * 57.2958"
+frame = { at = "= scr(22.1825, 38.2784) + spun(bow(i, 7, 25, 1200), 15) * gulfsize", scale = "= gulfsize" }
+
+[[shape]]
+like = "gulf-letter"
+each = "gulf_of"
+tilt = "= 15 + (i + 5 - 7) * 25 / 1200 * 57.2958"
+frame = { at = "= scr(22.1825, 38.2784) + spun(bow(i + 5, 7, 25, 1200), 15) * gulfsize", scale = "= gulfsize" }
+
+[[shape]]
+like = "gulf-letter"
+each = "gulf_corinth"
+tilt = "= 15 + (i + 8 - 7) * 25 / 1200 * 57.2958"
+frame = { at = "= scr(22.1825, 38.2784) + spun(bow(i + 8, 7, 25, 1200), 15) * gulfsize", scale = "= gulfsize" }
 
 # ---- the cities, in the frame, each where the camera puts its place
 
@@ -426,7 +525,7 @@ color = "hood"
 size = 28
 at = [0, 0]
 opacity = "= 1 - $temple"
-frame = { at = "= scr($lon, $lat)", scale = "= mark($a)" }
+frame = { at = "= scr($lon, $lat)", scale = "= mark($a, $z0)" }
 
 [[shape]]
 kind = "disc"
@@ -436,7 +535,7 @@ color = "cream"
 size = 13
 at = [0, 0]
 opacity = "= 1 - $temple"
-frame = { at = "= scr($lon, $lat)", scale = "= mark($a)" }
+frame = { at = "= scr($lon, $lat)", scale = "= mark($a, $z0)" }
 
 # Athens's marker: a small temple front, a pediment on four columns on a step, navy over a cream back. Its foot
 # stands on the place.
@@ -466,15 +565,15 @@ M 0 36 L 48 36 L 48 42 L 0 42 Z
 like = "shrine-back"
 each = "place"
 opacity = "= $temple"
-frame = { at = "= scr($lon, $lat) + [0, -17] * mark($a)", scale = "= mark($a)" }
+frame = { at = "= scr($lon, $lat) + [0, -17] * mark($a, $z0)", scale = "= mark($a, $z0)" }
 
 [[shape]]
 like = "shrine-front"
 each = "place"
 opacity = "= $temple"
-frame = { at = "= scr($lon, $lat) + [0, -17] * mark($a)", scale = "= mark($a)" }
+frame = { at = "= scr($lon, $lat) + [0, -17] * mark($a, $z0)", scale = "= mark($a, $z0)" }
 
-# Its name, in navy capitals on the map itself.
+# Its name, in navy spaced capitals on the map itself, ranged to the edge nearer its mark.
 [[shape]]
 kind = "text"
 each = "place"
@@ -483,10 +582,11 @@ text = "$name"
 font = "IBMPlexSansCond-Bold"
 case = "upper"
 tracking = 180
+align = "$al"
 color = "hood"
 size = [300, 22]
 at = [0, 0]
-frame = { at = "= scr($lon, $lat) + [$dx, $dy] * mark($a)", scale = "= mark($a)" }
+frame = { at = "= scr($lon, $lat) + [$dx, $dy] * mark($a, $z0)", scale = "= mark($a, $z0) * ($s + (1 - $s) * closing)" }
 
 # ---- the two great seas, each a letter a shape on an arc bowed upward: IONIAN over SEA, and AEGEAN over SEA.
 [template.sea-letter]
@@ -502,32 +602,40 @@ like = "sea-letter"
 each = "ionian"
 size = [70, 56]
 tilt = "= (i - 2.5) * 62 / 700 * 57.2958"
-frame = { at = "= scr(18.45, 38.0) + bow(i, 2.5, 62, 700) * print(1)", scale = "= print(1)" }
+frame = { at = "= scr(18.45, 38.0) + bow(i, 2.5, 62, 700) * print(1, 0)", scale = "= print(1, 0)" }
 
 [[shape]]
 like = "sea-letter"
 each = "ionian_sea"
 size = [70, 56]
 tilt = "= (i - 1) * 62 / 700 * 57.2958"
-frame = { at = "= scr(18.45, 37.52) + bow(i, 1, 62, 700) * print(1)", scale = "= print(1)" }
+frame = { at = "= scr(18.45, 37.52) + bow(i, 1, 62, 700) * print(1, 0)", scale = "= print(1, 0)" }
 
 [[shape]]
 like = "sea-letter"
 each = "aegean"
 size = [48, 36]
 tilt = "= (i - 2.5) * 36 / 300 * 57.2958"
-frame = { at = "= scr(25.02, 39.5) + bow(i, 2.5, 36, 300) * print(1)", scale = "= print(1)" }
+frame = { at = "= scr(25.02, 39.5) + bow(i, 2.5, 36, 300) * print(1, 0)", scale = "= print(1, 0)" }
 
 [[shape]]
 like = "sea-letter"
 each = "aegean_sea"
 size = [48, 36]
 tilt = "= (i - 1) * 36 / 300 * 57.2958"
-frame = { at = "= scr(25.08, 39.2) + bow(i, 1, 36, 300) * print(1)", scale = "= print(1)" }
+frame = { at = "= scr(25.08, 39.2) + bow(i, 1, 36, 300) * print(1, 0)", scale = "= print(1, 0)" }
 
 # ---- the head of the route: a red arrowhead that rides the line's drawn end and turns with it, its point 14 px past
-# the line's end so it covers the line's cap. It grows out of Sardis's dot, and it is drawn under the temple, so on
-# arriving its point goes in under the temple's step.
+# the line's end so it covers the line's cap. By R7 it never lies across Sardis's ring: `headsize` keeps it away
+# until the line is 20 px long, then holds it at the line's own width, inside the line's round end, and grows it out
+# of the tip as the line runs from 24 to 84 px, by when its barbs are clear of the ring with line showing behind
+# them. It is drawn under the temple. On arriving, from 6.5 to 6.95 s, the one shape becomes a round dot 34 px
+# across: its outline morphs by the move's `d`, four lines to four arcs. The point goes to the dot's front, the
+# notch to its back and the two barbs to the points an eighth of a turn either side of the back, so each long edge
+# becomes three eighths of the circle and each notch edge one eighth: the barbs draw in while the edges swell and
+# the point rounds, a teardrop pointing along the line in every frame. Over the same time `landed` carries the head
+# from 8 px behind the line's end onto it, so the dot is centered on the line's end (R8), the line's last stretch
+# running straight into its middle. `swell` lets it swell by a sixth and settle, once (Z16), at rest by 7.1 s.
 
 [[shape]]
 kind = "path"
@@ -538,7 +646,8 @@ box = [44, 40]
 d = "M 0 0 L 44 20 L 0 40 L 10 20 Z"
 at = [0, 0]
 size = [44, 40]
-frame = { at = "= along('route', sailed) - polar(8, heading('route', sailed))", tilt = "= heading('route', sailed)", scale = "= max(0.001, smooth(0, 0.03, sailed))" }
+move = { at = 6.5, dur = 0.45, ease = "in-out-cubic", d = "M 9.98 7.98 C 20.69 -2.73 39 4.85 39 20 C 39 35.15 20.69 42.73 9.98 32.02 C 6.79 28.83 5 24.51 5 20 C 5 15.49 6.79 11.17 9.98 7.98 Z" }
+frame = { at = "= along('route', sailed) - polar(8 * headsize(sailed * length('route') / z) * (1 - landed), heading('route', sailed))", tilt = "= heading('route', sailed)", scale = "= headsize(sailed * length('route') / z) * swell" }
 
 # ---- Delphi, the hero
 

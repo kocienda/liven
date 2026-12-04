@@ -35,6 +35,8 @@ Both are in `reference/`, which git ignores.
 
 - `jobs-demo.png`: a gray-toned comic illustration, the user's reference for the first-person view. A man in a black mock turtleneck, round rimless glasses and a close gray beard sits facing us on an office chair in front of a desk, a flat display behind him on the desk at the left and a large poster with a big letter X on the wall at the right. The back of a bald head, cropped by the bottom edge, fills the lower middle of the frame, with a seated neighbor's shoes at the far left. Taken from it: the staging alone, a back wall, a desk as a band, the subject at the middle depth, and the viewer's own head large at the front. None of its drawing, its poster's art or its marks.
 - `last-supper.png`: a photograph of Leonardo's Last Supper in its refectory. Taken from it: how a room is built of a flat back wall with three openings of light, two side walls and a ceiling each one canted plane to one vanishing point, dark hangings repeated smaller down each wall to measure the depth, a table as one flat band across the front and every figure in one plane behind it.
+- `hands/`: four photographs the user took of his own left hand against a dark board, sent with the review of round 5 to show what a hand at rest is. `flat-edge.jpg` and `flat-back.jpg` are the hand held flat, seen from the thumb's edge and from the back: a straight board, the fingers side by side in one plane. He calls these "flat/unnatural". `cupped-back.jpg` and `cupped-edge.jpg` are the same hand at rest: seen from the back the knuckles rise in an arch, the fingers curl down and away at their middle joints, shortening in view, with small gaps between them and the thumb apart and lower; seen from the edge the fingers make a long shallow curve over the thumb, which sits apart under them, with a clear opening between thumb and fingers, the whole hand a soft C. He calls these "cupped/natural". Taken from them: the cup, and nothing of the photographs.
+- `sardis-arrowhead.png`: the user's crop of round 5's map at the moment the route starts, the red arrowhead lying across Sardis's ring.
 
 ## Round 1
 
@@ -398,7 +400,7 @@ What the sheet shows:
 
 ## Round 5
 
-Not yet drawn. `spike.toml` still says round 4: start round 5 with `liven spike target-frames --round`. Rounds 3 and 4 and the `limb` kind are committed (`468ed710`).
+Started and drawn 2026-12-04: the map's last change and one more complete pass on the individual. `spike.toml` says round 5 and the sheets are in `out/r5/`. The scenes were not redrawn. No engine change was made this round.
 
 ### The user's answers to round 4 (2026-12-04)
 
@@ -409,9 +411,12 @@ Not yet drawn. `spike.toml` still says round 4: start round 5 with `liven spike 
 5. The order: the map's change first, since it is simpler, then one more complete pass over the individual. The scenes still wait.
 6. Not answered: whether the engine tools the drawing asked for are added as they come up or briefed as an arc. Until the user says, a tool is added only where a drawing is blocked without it and it is small and general, as `limb` was.
 
+7. Added while round 5 was being drawn, on the close view's "Gulf of Corinth", whose letters ran over the southern shore: "The name for the body of water can't intersect the land that needs to be completely in the water." "Please fix! And make this rule for our cartography."
+
 ### The direction for round 5
 
-1. **The map:** when the route's head reaches Delphi, the arrowhead becomes a round dot, as a move and not a swap or a fade: the head's shape changes in place as it lands. Nothing else on the map changes.
+1. **The map:** when the route's head reaches Delphi, the arrowhead becomes a round dot, as a move and not a swap or a fade: the head's shape changes in place as it lands. Nothing else on the map changes, but for the rule below.
+   - **A cartography rule: a water's name lies wholly in its water.** No letter touches or crosses land or an island, with a margin of water round it, in every frame in which the name can be read, through a zoom as well as at rest. A name is turned, shrunk, spaced or set along a curve to fit its water. The same holds for a land's name on its land.
 2. **The individual, one more complete pass,** on the round 4 skeleton, which stays:
    - **Attractive faces.** This comes first. The eyes and the mouth carry the face and are drawn with care; everything else is sketched lightly or left out. Less modeling: no hard shade planes on the nose, no heavy lash and lid lines, no lined lips. Likely causes of the homeliness to test: eyes too close and too high, lids too heavy, a long hard nose, a mouth too low and too wide, a narrow jaw under a wide skull, brows too thick and too near the eyes. A face reads as appealing with larger eyes set a little apart and low on the head, a small light nose, a soft jaw and a simple mouth. Draw several faces and pick by looking.
    - **Hands that hang alive.** A relaxed hand is a soft mitten shape with the fingers together, gently curled, the first finger a little apart, the thumb lying along the palm. The open hand is a fan with clear gaps. Fingers shorter and fuller, never hooked.
@@ -426,6 +431,186 @@ Not yet drawn. `spike.toml` still says round 4: start round 5 with `liven spike 
 1. `map.liven`: the arrowhead turning into a dot at Delphi.
 2. `props/individual.toml` and `individual.liven`: the complete pass above, faces first.
 3. Draw the round, look, write the findings, stop for review.
+
+### What the round 5 sheet shows
+
+**`map.liven`.** Three changes, the second and third on the user's words while the round was being drawn.
+
+- **The arrowhead becomes a dot.** The `head` path has one move with a `d`, from 6.5 s for 0.45 s: its four lines blend into four quarter arcs of a 34 px disc. It is one shape throughout, with no swap and no fade. The arrowhead's 8 px lead along the line blends to zero over the same time, and a small swell settles by 7.1 s. The `close` still moved from 7 s to 7.2 s to show the dot at rest.
+- **The dot is centered on the line.** A first try stood the dot 12.5 px below the line's end, to keep it from under the temple, and the user refused it: "the dot has to be centered on the line, it can't be skewed off like this." The dot's center is now the route's end exactly, and the route's last point was moved 17 px down the close view so the dot stands whole under the temple's foot. No other route point moved.
+- **Names keep to their own.** "Gulf of Corinth" was moved north into the gulf's wide water, turned from 11 to 15 degrees and set at 28 from 32. Its cause was its scale: it grew with the zoom to about 1.37 times too large for its water. It now grows in and is then printed on the map. AEGEAN SEA and IONIAN SEA were clear. The land half of the rule moved ATHENS (up and left of its marker, on Attica, at 0.8 size in the wide view, growing to full as the view closes), KNOSSOS (under its marker, on Crete), CORINTH and SPARTA (nudged off their coasts).
+- Weak: the line makes a short hook into the dot, from the route's last rounded corner. The dot stops 2 to 3 px short of the temple's foot. ATHENS and KNOSSOS have only a few px of land to spare in the wide view. For two or three frames mid-morph the head is a blunt spade.
+
+**`individual.liven`.** One complete pass on the round 4 skeleton, faces first.
+
+- **The faces are no longer homely.** They are clean, open cartoon faces that look at something. The woman is appealing; the blonde woman is the best face on the sheet; the man is pleasant and boyish. This is the gain of the round.
+- **What had made them homely,** as the agent found by drawing variants side by side:
+  1. A V-shaped head with a pinched chin was the main cause. The chin's round is now at least 55% of the cranium's width, about 70% on a man, with no jaw swell.
+  2. Straight black lid bars. The lid edge is now a curve that arches up, drawn as a thin dark brown crescent that tapers to nothing at both corners, with no lower line.
+  3. Small, close, high eyes. They are now about a quarter of the head's width, their centers at ±0.25 of it, 0.43 of the head's height above the chin, with an iris that fills most of the opening and touches the upper lid at rest.
+  4. Hooded lids. A smile now lifts the lower lid; the upper lid never drops far.
+  5. A modeled nose and lips and grey shade planes on the face. The nose is one small wedge in a deeper skin tone, the mouth one clean curve with round caps, narrower than the gap between the eyes, a painted lip the same curve drawn heavier. One skin tone and a blush disc.
+  6. Thick brows near the eyes. They are thin tapered strokes with clear skin under them.
+- New face params: `eye_y`, `eye_gap`, `eye`, `lash`, `brow`, `nose`, `mouth_y`, `mouth_w` and `blush`. The moods and the gaze are as they were. Each eye's opening is the intersection of three hidden discs.
+- **Hands.** `relaxed` is a drawing of its own, a soft mitten with the first finger a little apart, shown in place of the jointed fingers. Fingers are shorter and fuller and the open hand fans wider.
+- **Arms, trunk, legs.** The swells on the arms were cut, which removed the lumps. The rest arm hangs with an easy elbow, the hand on the hip. The man is narrower at the shoulder and waist, with thicker thighs.
+- **Stride and sit.** The stride now goes across the frame, legs scissored as from the side. The sit is three quarters, with both thighs out at full length and a hand in the lap.
+- **Hair and skirt.** Each hairdo is a path in the head's box (`short`, `crop`, `bob`, `long`), with a hairline and a part. The skirt is three pieces, one on the pelvis and a panel on each thigh.
+- **The sheet.** `hands_faces` is three rows: six hands, the man in five moods and another man, the woman in the same five and another woman.
+
+What is still weak, looking at the sheet:
+
+- **Faces:** all share one look, and variety comes only from measures. The man's `grin` is a broad "ha", and `hmm` is only a dash for a mouth. The man's head still narrows hard from wide cheekbones to the chin. The stocky man's beard is a heavy black bib.
+- **Hair:** the man's is a smooth helmet over a tall forehead. The bob is good. None has an inner shape.
+- **Hands:** the hanging hand is calm and no longer a claw, but it is blunt, large and reads as a flipper on the large figures and on the hand sheet. The open hand's last two fingers still crowd. Hands are still the weakest part.
+- **Arms:** clean tubes with no deltoid or elbow, and long: the man's hands hang to mid-thigh. The shade stripes on trunk and arm are hard-edged flaps.
+- **Stride:** it reads as hurrying, but the trunk is front-on over side-on legs, the near arm is tucked, and it is a crouch more than a walk.
+- **Sit:** the lap reads. The far shin crosses the near one clumsily and the feet hang.
+- **Skirt:** the hem has a step where the panels meet, at rest and in `hold` and `greet`.
+- **Shoes:** one clunky shoe for everyone.
+
+Faked in round 5: an eye's lids (five hidden discs and two `op` paths an eye); the relaxed hand (a drawing swapped in, which does not bend); the stride and sit (side-on legs under a front-on trunk, the far foot flipped by a negative scale); the skirt (three limbs, no cloth); hair (scaled by the head's box, so another head ratio stretches it); the route's end (17 px south of Delphi, so the dot stands whole).
+
+What fought in round 5:
+
+- A `limb`'s `swell` makes a corner, not a curve, above about 1: a lens-shaped eye, a curved smile and a soft jaw could not be one limb each.
+- `radius` on an `op = "union"` of such a limb and a disc did not round the corner.
+- Still, as in round 4: a member's `bingo` block cannot read its params; a pose cannot change draw order (the stride's back arm draws in front of the trunk); a pose cannot set a hand or a face word.
+
+### The answer so far, after round 5
+
+1. **An attractive face is a few proportions, and they can be stated:** a full chin, large eyes set apart and low, a curved lid drawn as a thin crescent, a small nose mark, one clean mouth curve, thin brows with air under them, no shade on the skin.
+2. **A map's names keep to their own:** a water's name wholly in its water and a land's wholly on its land, in every frame. A name sized by the zoom must stop growing when it fits.
+3. **A mark that ends a line is centered on the line's end.**
+4. **A hanging hand is still unsolved,** and so are a walk and a sit seen from the front. Each wants either a turned figure (a three-quarter or side build) or foreshortening, which the engine lacks.
+
+### Questions for the user
+
+1. The faces: are they attractive enough now, and is this the right pitch of simple and expressive? Which of the faces on the sheet is closest to what you want?
+2. The map: is it done?
+3. The body: are the build, arms and legs good enough to carry into the scenes, with the hanging hand, the stride and the sit worked on as the scenes need them? Or one more pass alone?
+4. Still open from round 4: engine tools as they come up, or briefed as an arc? This round asked for a pose that sets a hand and a face, a pose that changes draw order, and a figure that turns.
+
+## Round 6
+
+Started 2026-12-04. One more pass on the map and on the individual. The scenes still wait; after this pass the user expects a brief and the work taken back into the scenes.
+
+### The user's answers to round 5 (2026-12-04)
+
+The map:
+
+1. "There's been great progress on the map, and I'm really beginning to like how things are looking, and yet I still think there's room for improvement, so I would like to have at least one more round on it."
+2. The four weak points are all agreed: the hook in the line before the dot, the dot short of the temple's foot, ATHENS and KNOSSOS with little land to spare, and the blunt spade mid-morph.
+3. New: "when the arrowhead leaves Sardis, I shouldn't see the arrowhead, until there's enough of the red line that the arrowhead doesn't smash into the Sardis dot."
+4. Cartography as rules: look on the web for "open source or liberally-licensed cartography guidelines for making excellent maps and placing points of interest and place names, and geographic features on a map. If you can find such a resource, we should incorporate it, giving the proper notices and credit, if necessary, and build that into our rules for all of our mapmaking, particularly as we animate maps and want to show maps at different levels of detail and zoom."
+
+The individual:
+
+1. The faces: "The overall look of the faces on the individuals has been improved hugely... They are no longer ugly. I think this particular problem has been solved."
+2. Hands are still weak, and the cause is named: "you are drawing them really flat, where the natural pose for hand has a slight cup to it. You're missing that in the rendition of hands for people at rest." Four photographs are in `reference/hands/`.
+3. Every other weak point is agreed, and each gets its own revision: the stride, the sit, the man's hair, the arms (no deltoid or elbow, and long), the skirt's hem, the one shared look and the man's broad grin, and the one clunky shoe.
+4. Faces get a rig: "we need to start adding some rigging to the faces and some controls to vary expressions in the way that we did for the simpler person models... We can't just have one look. We need to have a menu of options that we can tweak and tune that all sort of give the same general family, but allow us to move faces and create expressions and ultimately build up a framework whereby we can actually render individuals."
+5. "Steve Jobs is early on the list. We need to be able to show this general individual customized to create the impression of a recognizable individual who everybody knows what he looks like. Still... the individual representing Steve still needs to conform to the rules that we're laying down now for general individuals."
+
+### The direction for round 6
+
+1. **Cartography rules, written down with their sources.** The findings go in `notes/liven-cartography.md`: rules in our own words for placing names and marks, for what a map shows at each scale, and for a map that moves, each with the source it came from, its license and the credit it asks. The map is then drawn to them.
+2. **The map:**
+   - The head does not show until the line is long enough to carry it clear of Sardis's ring.
+   - The line arrives at the dot straight, with no hook; the dot touches the temple's foot; the morph has no ugly frame.
+   - ATHENS and KNOSSOS are given room, by the rules found.
+3. **The individual's body:**
+   - **A hand at rest is cupped.** Knuckles arched, fingers curled at the middle joints and shortened in view, small gaps, the thumb apart and lower. From the side a soft C. Never a flat board.
+   - A walk that is a walk, and a sit with planted feet.
+   - An arm with a deltoid, an elbow and the right length (the fingertips at mid-thigh, the wrist at the hip joint).
+   - A skirt with one hem. A second shoe.
+4. **The individual's face is a rig with a menu.**
+   - Features are chosen by word from a family (head shapes, eyes, brows, noses, mouths, hairdos, and what a person wears on a face: glasses, a beard, stubble), and tuned by measures.
+   - Expression is set as the cast's face set is: a state and an amount for the eyes, the lids, the brows and the mouth, a gaze and a head tilt, with the named moods as presets of them.
+   - Hair as designed shapes, the man's first.
+   - **Steve Jobs as a `with` of the individual:** the general figure and its rules, with the few known things that make him (round rimless glasses, a close gray beard, short receding gray hair, a black mock turtleneck, jeans, gray sneakers), on a head large enough to show them.
+
+### What round 6 draws, in order
+
+1. The cartography research, then `map.liven` to it.
+2. `props/individual.toml` and `individual.liven`: the body first, then the face rig and Jobs.
+3. Draw the round, look, write the findings, stop for review.
+
+### Licensing, settled while the round was drawn (2026-12-04)
+
+The first cartography file was built on sources under noncommercial and share-alike Creative Commons licenses. The user: "Liven is an open source project, we cannot take on commercial encumbrances of any sort... Liven is an MIT licensed project. It is not a creative commons licensed project. It must remain that way." And: "Remove the noncommercial sources as the basis of any rule. Don't actually want to create a creative commons file."
+
+- `notes/liven-cartography.md` is our own text under Liven's MIT license. A rule's ground is one of four: ours, a long-standing convention of the craft in our words, the National Park Service's map standards (taken as public domain), or an idea cited to a paper and restated from our own maps.
+- It was checked three times by separate readers against the works that had been read. The first draft had about a quarter of its rules too close and was set aside. The rewrite still echoed the sources in a handful of rules, each of which was rewritten or re-grounded. The third reading found no shared wording, no tracked order and every public domain tag supported.
+- The maps themselves are our own work whatever the file says.
+- Direction 1 above, "each with the source it came from, its license and the credit it asks", is superseded by this.
+
+### What the round 6 sheet shows
+
+**`map.liven`,** drawn to `notes/liven-cartography.md`, whose keys its comments cite.
+
+- **The start at Sardis (R7).** No head until the line is 20 px long; it then grows out of the line's tip as the line runs from 24 to 84 px, about 1.1 to 1.35 s. It never lies on Sardis's ring.
+- **The route (R2, R3).** Rewritten as one smooth curve through sixteen points, with no corners: out of the gulf of Smyrna, north of Chios, through the strait between Euboea and Andros, round Sounion, between Salamis and Aegina, across the Isthmus and up the bay to Delphi.
+- **The arrival (R8, B4).** The bay under Delphi was reshaped (three mainland points) so its head lies under the temple; the line's last stretch runs straight up its middle into the dot's center, and the dot's top meets the temple's foot. The morph has a new pairing of points, and passes through an arrow, a lancet and a bud to a disc, with no spade.
+- **Marks moved and islands (B3, B5, B6, B8).** Corinth's ring is 0.02 of a degree south of its place so the head clears it. Twelve of the smallest islands were dropped (Skiathos, Mykonos, Kythnos, Syros, Sifnos, Ios, Psara, Tenedos, Patmos, Leros, Kasos, Hydra) and Kea, Serifos, Thera and Kalymnos enlarged to stand for their groups. Salamis and Aegina are kept, trimmed, because the route runs between them.
+- **Names.** The agent first reset the place names as capitals and small letters on a rule from the first cartography draft. That restyled an approved look and was reversed: place names are small spaced capitals again (N4), DELPHI in its banner (N15). Their positions are new, by N10 and N11: SARDIS and THEBES upper right on land; KNOSSOS upper right and TROY lower left, in water; SPARTA above its ring; ATHENS upper left of its temple on Attica, at 0.8 size in the wide view; CORINTH lower left on the Peloponnese. One gap everywhere, about 13 px clear (N9).
+- **GULF OF CORINTH** is an area's name: spaced italic capitals at 27, set letter by letter on an arc along the gulf (N18). Set small and wide, it reads lightly, each letter nearly alone (N17).
+- **The zoom (Z4, Z5, Z8).** Seven things join the near view, each at one zoom from which it fits, appearing at 0.55 size and reaching full size soon after: PELOPONNESE (2.0), the small whale (2.6), THEBES (3.0), BOEOTIA (3.2), CORINTH (3.4), the gulf's name (3.6) and PHOCIS (4.0). Nothing shown in the wide view is withdrawn. Wide area names grow by the square root of the zoom (Z7).
+- Weak: ATHENS is smaller than the other names in the wide view. SPARTA sits over its ring. The entry at 0.55 is a small pop, and five things enter within about a second. The turn round Sounion is the route's tightest. The route crosses a sliver of land at the Isthmus. The lands' two sizes, 30 and 26, are not a quarter apart (N5). DELPHI's banner is the smallest name in the wide view.
+
+**Rules decided in writing the cartography file, not earlier in the spike:** A1, A2, A6; B1, B2, B7 to B9; M1, M3 to M6; R4 to R6; N1, N5 to N9, N12 to N15, N19 to N27; Z1, Z5, Z6, Z10, Z11, Z14 to Z16. The rest were settled by a drawing in rounds 1 to 6.
+
+**`individual.liven`,** in two passes on one file: the body, then the face rig and Jobs. Four stills: `sheet`, `hands_faces`, `faces` and `jobs`.
+
+*The body.*
+
+- **A hand at rest is cupped,** and it is the jointed fingers again, so it bends. Two words for its two views: `relaxed`, hanging, seen from the thumb's edge, and `cupped`, lying on a lap, seen from its back. The round 5 mitten is gone.
+- What makes it read, as rules: every finger curls at all three joints, the first least and the little finger most; from the edge the knuckles close into one, the back of the hand runs straight and the fingers make one shallow arc, the far fingers a step deeper in tone; the thumb is shorter and fatter, leaves the palm about 28 degrees off the fingers and turns to point with them, with open ground between; from the back the fingers show three quarters long and blunt, their far bones a tone deeper, a short dark wedge between each pair. A hand is about three quarters of the face.
+- **Arms:** a deltoid cap, a forearm fuller below the elbow, an elbow point that shows when bent, a narrower cuff; no swell above 1. `fore` 30, `hand` 25. The wrist is 6 units above the hip joint; the cupped hand is what shortened the look.
+- **Stride** is a three-quarter walk to our right: the front leg nearly straight with its heel down, the back leg off its toe, arms opposite, shoulders against hips, the pelvis narrowed by a scale. **Sit** has thighs forward, shins near vertical, feet planted, a cupped hand in the lap.
+- **Skirt:** one path with one hem, its `d` written for each pose. **Shoes:** `shoe` takes `oxford`, `flat` and `sneaker`; `foot` scales the shoe.
+- Weak: the thumb is a plain sausage; `cupped` is stubby; `open` is still a starfish of tubes; there is no three-quarter hanging hand. The arms are near tubes in a long sleeve. The stride's trunk and head are front-on. In the sit the thighs merge in trousers. The skirt is stiff. The resting oxford reads as a wedge.
+
+*The face rig.*
+
+- **A menu of features,** each a word param: `head_shape` (`egg round long square heart`), `eye_shape` (`round almond wide narrow`) and `eye_slant`, `brow_shape` (`soft straight arched heavy thin`), `nose_shape` (`tick button long broad hook`), `lips` (`line full thin wide`), `ears`, `hairdo` (`short side-part crop curly receding balding bob long pony bun bald`) with a `shine` plane, `glasses` (`none round square`), `beard` (`none stubble short full goatee mustache`) and `collar` (`crew mock shirt`). The round 5 measures still apply on top. Every default draws the round 5 face.
+- **Expression is a state and an amount for each part,** as the cast's face set has it: `eyes_state`, `brows_state` and `mouth_state`, each with an `_amount` from 0 to 1, the mouth with four speech shapes (`talk-a talk-o talk-e talk-m`). A mood is a preset of them, and a state said on a part overrides the mood for that part. Moods: `easy smile grin laugh wry knowing wow hmm think sad angry skeptical intent wink none`. `mood2` and `blend` go from one mood to another. Also `blink`, `talk`, `tilt`, `turn` and the gaze.
+- **It can be driven in time.** A param given as formula text is put into the member's `frame` formulas, where `t` is legal: `blink = "pulse(t, 2, 0.12)"`, or `mood = "easy", mood2 = "laugh", blend = "smooth(3, 3.3, t)"`. A state word and `mood` cannot change in time; only amounts and the one blend can.
+- The man's grin is a shallow open smile, and `hmm` a small pursed mouth with a chin mark. New poses `present` and `think`.
+- **The sheet shows six plainly different people from the menu,** and they are one family and likable. This is the gain of the round beside the hands.
+- **Jobs** is `[template.jobs]` in `individual.liven`, a `with` of the individual and nothing else: round wire glasses, `hairdo = "receding"` in gray, `beard = "short"` in a lighter gray, heavy dark brows, a long nose, thin lips, large ears, a long head with a narrow chin, a black top with `collar = "mock"`, blue jeans, gray sneakers, a lean build, `mood = "knowing"`. Every option added for him is a general one.
+- **Looked at cold: the whole figure reads as Jobs at once, and the outfit does much of that.** The head alone is an older man in round glasses with a gray beard: plausible as him, not unmistakable. The laugh loses him. He is one of the family and is not mocked.
+- Weak: head shapes differ only subtly at sheet size. `turn` only slides the features and is barely visible. The goatee is a dark oval and the full beard shows a pale lip patch. The balding man's tufts and mustache are crude. `sad` and `angry` are mild. The hand at the chin in `think` is lumpy. Hair stretches with the head's box.
+- **The sheet runs at 2 frames a second,** down from 30: the face's `frame` formulas are swept at every frame when the movie loads, and the load took about 7.5 s even so. This is a cost of building a rig from formulas, and the largest thing the engine lacks for it.
+
+Faked in round 6: the two views of a hand at rest are two words, not one hand turned; fingers, the resting foot and the stride's pelvis are shortened by scales; the skirt's `d` is written by hand for each pose; `turn` is a slide; the open mouth and shut eye are hidden by geometry; teeth are one band; stubble is a flat tone; the mock collar is a neck limb with a rim; the route's curve was worked out by hand; the gulf's name is fifteen single letters on an arc; a name's entry is a jump to 0.55.
+
+What fought in round 6, as the tools wanted:
+
+- A pose or a `[[go]]` that sets a param or a word, so a mood, a hand and a face can be part of a pose and change in time.
+- A member's `bingo` block reading its params; more than 8 parameters on a `fn`, or tables in Bingo.
+- A path's `d` by formula, or a blend of two outlines by an amount; `frame` on an `op` path.
+- A cheaper sweep of `frame` formulas that do not read `t`.
+- A pose that changes draw order; a slot placed by a formula; a real turn of a head and of a figure.
+- Text set along a path, and a text's measure. `align = "left"` starts the text at `at`, which the docs do not say.
+- `liven still --help`, and a ground line or a crop for a member drawn alone.
+
+### The answer so far, after round 6
+
+1. **A hand at rest is cupped,** drawn from finger bones that each curl, in the view the figure shows it from.
+2. **A face is a rig:** a menu of features chosen by word, and for each part a state and an amount, with moods as presets. One file gives many people of one family.
+3. **A known person is a `with`:** the family's rules plus the few things everyone knows him by. The figure carries a likeness; the head alone does not yet.
+4. **A map is drawn to written rules,** and the rules are ours.
+5. **The rig has outgrown what a cast member's file can say cheaply.** The engine tools above are the next briefs.
+
+### Questions for the user
+
+1. The hands: is the cupped hand right now, at the figure's side and on the hand sheet?
+2. The face rig: is this the menu and the set of controls you had in mind? What is missing?
+3. Jobs: does the figure say him? What would make the head alone say him: the hairline, the jaw, the eyes behind the glasses?
+4. The map: is it done, or is there more to do?
+5. The cartography rules: is `notes/liven-cartography.md` right to commit as it stands?
+6. Next: you said a brief and then the scenes. I would brief the engine tools the rig asked for, the first being a pose or a go that sets params and a cheaper sweep of formulas, and take the individual into the scenes after. Is that the order?
 
 ## Faked
 
