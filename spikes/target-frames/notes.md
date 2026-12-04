@@ -612,6 +612,15 @@ What fought in round 6, as the tools wanted:
 5. The cartography rules: is `notes/liven-cartography.md` right to commit as it stands?
 6. Next: you said a brief and then the scenes. I would brief the engine tools the rig asked for, the first being a pose or a go that sets params and a cheaper sweep of formulas, and take the individual into the scenes after. Is that the order?
 
+## After round 6
+
+The user's review of round 6 (2026-12-04):
+
+1. The map: "let's set aside the map project for now. I think it's in a sufficiently good state. And while there still might be some details to resolve later, I think we can move on and turn our focus to the individual and rigging it and improving it."
+2. The individual: "I want to deal with the open questions and points that you've raised, particularly about performance as well as the open questions."
+
+Round 7 is not started. Performance comes first: the individual's sheet runs at 2 frames a second (`fps = 2`, `end = 4`), and `liven check` on `individual.liven` takes about 8 s, all of it in the load. Then the round 6 questions above, which wait on the user one by one.
+
 ## Faked
 
 Each was done by hand in round 1.
