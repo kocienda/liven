@@ -124,6 +124,16 @@ final class AuditionTakesTests: XCTestCase {
         XCTAssertEqual(back, FaceWear())
     }
 
+    func testAPartsAmountSetToLookAtIsDrawn() throws {
+        let file = Cast.builtInFile(named: "adult", scene: scene)
+        let text = try XCTUnwrap(Cast.builtInText(of: file))
+        let rest = try XCTUnwrap(AuditionTakes.face(text: text, file: file, on: .movie, scene: scene, styles: nil, wear: FaceWear()))
+        let wear = FaceWear().applying(Facing.set("mouth", to: Facing.Value("smirk", amount: 0.3), of: FaceWear.use, face: rest))
+        XCTAssertFalse(wear.isRest, wear.text)
+        let worn = try XCTUnwrap(AuditionTakes.face(text: text, file: file, on: .movie, scene: scene, styles: nil, wear: wear))
+        XCTAssertEqual(worn.setting.parts["mouth"]?.amount, 0.3)
+    }
+
     func testACastMembersWindowDrawsTheFaceItsLookWears() throws {
         let file = Cast.builtInFile(named: "adult", scene: scene)
         let text = try XCTUnwrap(Cast.builtInText(of: file))

@@ -62,6 +62,7 @@ import LivenKit
         let expression = Choices(titles, width: ShapePane.control, get: { read().flatMap { names.firstIndex(of: $0.listing.expression) } ?? 0 },
                                  set: { i in edit { Facing.choose(names[i], of: $1, face: $0) } })
         rows.append(LabelRow("Expression", expression))
+        rows.append(FaceColumnsRow())
 
         for family in built.families {
             let key = family.key
@@ -69,7 +70,7 @@ import LivenKit
             let paired = family.sides.count == 2
             let first = FacePartRow(states: family.sides[0].states, title: {
                 paired && now()?.linked == false ? Self.side(family.sides[0].key) : family.title
-            }, get: { now()?.sides.first?.value }, set: { value in
+            }, get: { now()?.sides.first }, set: { value in
                 let to = paired && now()?.linked == false ? family.sides[0].key : key
                 edit { Facing.set(to, to: value, of: $1, face: $0) }
             }, link: paired ? (get: { now()?.linked ?? true }, set: { linked in
@@ -78,9 +79,9 @@ import LivenKit
             rows.append(first)
             if paired {
                 let right = family.sides[1]
-                let second = FacePartRow(states: right.states, title: { Self.side(right.key) }, get: { now()?.sides.last?.value },
-                                         set: { value in edit { Facing.set(right.key, to: value, of: $1, face: $0) } }, link: nil)
-                second.shown = { now()?.linked == false }
+                let second = FacePartRow(states: right.states, title: { Self.side(right.key) }, get: { now()?.sides.last },
+                                         set: { value in edit { Facing.set(right.key, to: value, of: $1, face: $0) } }, link: nil,
+                                         shown: { now()?.linked == false })
                 rows.append(second)
             }
         }
@@ -110,26 +111,53 @@ extension LabelRow {
     }
 }
 
-/// One part of a face: its name, the state it is in, how far toward it, and for the first row of a pair the button
-/// that links the two sides.
+/// The heads over the part rows' two controls: the state each part is in, and how far toward it from its neutral.
+final class FaceColumnsRow: NSView {
+    init() {
+        super.init(frame: .zero)
+        let state = paneLabel("State", font: Pane.caption, color: .secondaryLabelColor)
+        let amount = paneLabel("Amount", font: Pane.caption, color: .secondaryLabelColor)
+        amount.toolTip = "How far each part is from its neutral toward the state chosen: at the left the neutral, at the right the state in full"
+        for v in [state, amount] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+            v.bottomAnchor.constraint(equalTo: bottomAnchor).isActive = true
+        }
+        NSLayoutConstraint.activate([
+            state.leadingAnchor.constraint(equalTo: leadingAnchor, constant: FacePartRow.popLeading + 4),
+            amount.leadingAnchor.constraint(equalTo: leadingAnchor, constant: FacePartRow.popLeading + FacePartRow.popWidth + 6),
+        ])
+        sized(self, Pane.content, 16)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}
+
+/// One part of a face: its name, the state it is in, how far toward it from its neutral, and for the first row of a
+/// pair the button that links the two sides. The amount is offered only for a state other than the neutral, since an
+/// amount blends from the neutral and the neutral is the same at every amount.
 final class FacePartRow: NSView, Refreshing, Enabling {
+    /// Where the state's pop-up stands in the row, and its width, which the column heads line up with.
+    static let popLeading: CGFloat = 52, popWidth: CGFloat = 92
+
     private let name = paneLabel("")
     private let pop = NSPopUpButton(frame: .zero, pullsDown: false)
     private let slider = NSSlider()
     private var linker: FlipButton?
     private let states: [String]
     private let title: () -> String
-    private let get: () -> Facing.Value?
+    private let get: () -> Facing.Side?
     private let set: (Facing.Value) -> Void
     /// Whether the row shows at all; a pair's second row shows only while its sides are apart.
-    var shown: () -> Bool = { true }
+    private let shown: () -> Bool
 
-    init(states: [String], title: @escaping () -> String, get: @escaping () -> Facing.Value?, set: @escaping (Facing.Value) -> Void,
-         link: (get: () -> Bool, set: (Bool) -> Void)?) {
+    init(states: [String], title: @escaping () -> String, get: @escaping () -> Facing.Side?, set: @escaping (Facing.Value) -> Void,
+         link: (get: () -> Bool, set: (Bool) -> Void)?, shown: @escaping () -> Bool = { true }) {
         self.states = states
         self.title = title
         self.get = get
         self.set = set
+        self.shown = shown
         super.init(frame: .zero)
         pop.font = Pane.label
         pop.addItems(withTitles: states)
@@ -141,7 +169,6 @@ final class FacePartRow: NSView, Refreshing, Enabling {
         slider.isContinuous = false
         slider.target = self
         slider.action = #selector(slid(_:))
-        slider.toolTip = "How far toward the state, from its neutral"
         var views: [NSView] = [name, pop, slider]
         if let link {
             let b = FlipButton(symbol: "link", help: "Set both sides as one", get: link.get, set: link.set)
@@ -156,8 +183,8 @@ final class FacePartRow: NSView, Refreshing, Enabling {
         NSLayoutConstraint.activate([
             name.leadingAnchor.constraint(equalTo: leadingAnchor),
             name.widthAnchor.constraint(equalToConstant: 48),
-            pop.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 4),
-            pop.widthAnchor.constraint(equalToConstant: 92),
+            pop.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.popLeading),
+            pop.widthAnchor.constraint(equalToConstant: Self.popWidth),
             slider.leadingAnchor.constraint(equalTo: pop.trailingAnchor, constant: 6),
             // Every row's slider ends where a linked row's does, so the sliders line up down the section.
             slider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -43),
@@ -169,13 +196,20 @@ final class FacePartRow: NSView, Refreshing, Enabling {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    // A section's body is taken out of the window while it is hidden or closed, and the inspector's refresh does not
+    // reach it there: the row reads what it shows again as it comes back.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { refresh() }
+    }
+
     @objc private func chose(_ sender: Any?) {
-        guard let state = pop.titleOfSelectedItem, state != get()?.state else { return }
+        guard let state = pop.titleOfSelectedItem, state != get()?.value.state else { return }
         set(Facing.Value(state))
     }
 
     @objc private func slid(_ sender: Any?) {
-        guard let now = get() else { return }
+        guard let now = get()?.value else { return }
         set(Facing.Value(now.state, amount: slider.doubleValue))
     }
 
@@ -185,16 +219,20 @@ final class FacePartRow: NSView, Refreshing, Enabling {
         name.stringValue = text
         pop.setAccessibilityLabel(text)
         slider.setAccessibilityLabel("\(text) amount")
-        guard let value = get() else { return }
-        pop.selectItem(withTitle: value.state)
-        slider.doubleValue = value.amount
+        guard let side = get() else { return }
+        pop.selectItem(withTitle: side.value.state)
+        slider.doubleValue = side.value.amount
+        slider.isEnabled = isEnabled && side.blends
+        slider.toolTip = side.blends
+            ? "How far toward \(side.value.state) from the neutral \(side.neutral): at the left \(side.neutral), at the right \(side.value.state) in full"
+            : "\(side.neutral) is the neutral, which every amount blends from, so the amount changes nothing here. Choose another state to use it."
     }
 
     var isEnabled = true {
         didSet {
             name.textColor = isEnabled ? .labelColor : .tertiaryLabelColor
             pop.isEnabled = isEnabled
-            slider.isEnabled = isEnabled
+            slider.isEnabled = isEnabled && get()?.blends != false
             linker?.isEnabled = isEnabled
         }
     }

@@ -103,6 +103,7 @@ public struct FaceSet {
     static let file = "face-set.toml"
     /// The eyes' neutral.
     static let open = "open"
+
     /// The expression every set gives: its resting face.
     public static let rest = "rest"
 

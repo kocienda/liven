@@ -67,6 +67,9 @@ public struct FaceListing {
     /// Each part the member wears, `eyes`, `lid-left`, `lid-right`, `brow-left`, `brow-right` and `mouth`, with its
     /// states sorted, `own` among them where the member draws one.
     public let states: [(part: String, states: [String])]
+    /// Each part's neutral, by the part's name: the state it takes at amount 0, from which an amount blends toward
+    /// another, so the neutral itself looks the same at every amount.
+    public let neutrals: [String: String]
     /// The expressions it may take: the movie's and the set's, sorted.
     public let expressions: [String]
     /// What the sprite writes: its `expression`, its `face` table and its `head`.
@@ -103,6 +106,7 @@ public struct FaceListing {
         set = face.set.name
         form = use.form
         states = FaceSet.Part.allCases.filter(face.wears).map { ($0.rawValue, face.states(of: $0)) }
+        neutrals = Dictionary(uniqueKeysWithValues: FaceSet.Part.allCases.filter(face.wears).map { ($0.rawValue, face.set.neutral(of: $0.family)) })
         expressions = Array(Set(face.set.expressions + use.movie.keys)).sorted()
         expression = use.expression
         self.face = use.written

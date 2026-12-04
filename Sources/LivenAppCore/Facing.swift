@@ -39,11 +39,16 @@ public enum Facing {
     }
 
     /// One side of a family, or the whole of one that has no sides: the `face` key that sets it, the states it may
-    /// take and what it is set to.
+    /// take, what it is set to, and its neutral, the state it takes at amount 0.
     public struct Side: Equatable, Sendable {
         public let key: String
         public let states: [String]
         public let value: Value
+        public let neutral: String
+
+        /// Whether its amount changes what is drawn: an amount blends from the neutral toward the state, so the
+        /// neutral itself is the same at every amount.
+        public var blends: Bool { value.state != neutral }
     }
 
     /// The eyes, the lids, the brows or the mouth.
@@ -98,7 +103,7 @@ public enum Facing {
         for family in families {
             let sides = family.parts.compactMap { part -> Side? in
                 guard let names = states[part], let value = face.setting.parts[part] else { return nil }
-                return Side(key: part, states: names, value: Value(value.state, amount: value.amount))
+                return Side(key: part, states: names, value: Value(value.state, amount: value.amount), neutral: face.neutrals[part] ?? "")
             }
             guard !sides.isEmpty else { continue }
             let apart = sides.count == 2 && (family.parts.contains { table[$0] != nil } || sides[0].value != sides[1].value)

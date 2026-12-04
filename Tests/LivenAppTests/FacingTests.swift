@@ -55,6 +55,19 @@ final class FacingTests: XCTestCase {
         XCTAssertEqual(listing.tilt, 0)
     }
 
+    func testEachSideKnowsItsNeutralAndWhetherAnAmountShowsAnything() throws {
+        let (_, _, listing) = try read(movie())
+        // Neomod's neutrals: eyes open, lids open, brows level, mouth flat.
+        XCTAssertEqual(try family("eyes", listing).sides.map(\.neutral), ["open"])
+        XCTAssertEqual(try family("lids", listing).sides.map(\.neutral), ["open", "open"])
+        XCTAssertEqual(try family("brows", listing).sides.map(\.neutral), ["level", "level"])
+        XCTAssertEqual(try family("mouth", listing).sides.map(\.neutral), ["flat"])
+        // An amount blends from the neutral, so it shows nothing on the neutral itself and something on any other.
+        XCTAssertEqual(try family("eyes", listing).sides.map(\.blends), [false])
+        XCTAssertEqual(try family("brows", listing).sides.map(\.blends), [false, true])
+        XCTAssertEqual(try family("mouth", listing).sides.map(\.blends), [true])
+    }
+
     func testWhatAMovieWritesReadsBack() throws {
         let written = "expression = \"smug\"\nface = { brow-left = \"raised\", mouth = { to = \"smile\", amount = 0.4 }, gaze = [1, 0] }\nhead = { tilt = -6 }\n"
         let (_, _, listing) = try read(movie(written))
