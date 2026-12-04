@@ -67,6 +67,25 @@ public enum UnderlingEntryStyler {
     }
 }
 
+extension UnderlingEntryStyler {
+    /// Gives `storage` the attributes `styled` holds, a copy of the same characters, changing only the runs whose
+    /// attributes differ: a run set to what it already has would be laid out again for nothing.
+    public static func give(_ styled: NSAttributedString, to storage: NSTextStorage) {
+        guard styled.length == storage.length else { return }
+        var changes: [(range: NSRange, attributes: [NSAttributedString.Key: Any])] = []
+        styled.enumerateAttributes(in: NSRange(location: 0, length: styled.length)) { wanted, run, _ in
+            let want = wanted as NSDictionary
+            storage.enumerateAttributes(in: run) { held, part, _ in
+                if !(held as NSDictionary).isEqual(want) { changes.append((part, wanted)) }
+            }
+        }
+        guard !changes.isEmpty else { return }
+        storage.beginEditing()
+        for change in changes { storage.setAttributes(change.attributes, range: change.range) }
+        storage.endEditing()
+    }
+}
+
 /// A text view that styles what is typed as markdown and shows a placeholder while it is empty.
 open class UnderlingEntryTextView: NSTextView {
     public var tokens = UnderlingTokens.standard
@@ -77,8 +96,16 @@ open class UnderlingEntryTextView: NSTextView {
     /// its names. None for no completion.
     public var completions: [UnderlingCompletionProvider] = [] {
         didSet {
-            // A provider whose items change on their own, as a walk of files lands, brings the list up to date.
-            for provider in completions { provider.onChange = { [weak self] in self?.updateCompletion() } }
+            // A provider whose items change on their own, as a walk of files lands or a cast is read again, brings
+            // the list and the chips up to date.
+            asked = nil
+            for provider in completions {
+                provider.onChange = { [weak self] in
+                    self?.asked = nil
+                    self?.restyle()
+                    self?.updateCompletion()
+                }
+            }
             restyle()
         }
     }
@@ -110,7 +137,10 @@ open class UnderlingEntryTextView: NSTextView {
         guard let storage = textStorage, !hasMarkedText() else { return }
         let base = font ?? tokens.entry
         let selection = selectedRanges
-        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
+        // The styles are worked out on a copy and given to the text only where they differ, so a keystroke lays out
+        // again only the lines whose look it changed.
+        let styled = NSTextStorage(string: storage.string)
+        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: styled, font: base, tokens: tokens)
         // Chips after the grammar, so its colors do not cover them: every provider's known names.
         chipRanges = []
         titledChips = []
@@ -120,11 +150,11 @@ open class UnderlingEntryTextView: NSTextView {
         links = UnderlingLinks.ranges(in: storage.string)
         for chip in UnderlingMentions.chips(in: storage.string, providers: completions) {
             chipRanges.append(chip.range)
-            storage.addAttributes([.foregroundColor: chip.gone ? tokens.caution : tokens.atom, .underlingChip: true], range: chip.range)
+            styled.addAttributes([.foregroundColor: chip.gone ? tokens.caution : tokens.atom, .underlingChip: true], range: chip.range)
             if let tip = chip.tip { tippedChips.append((chip.range, tip)) }
             guard chip.titled else { continue }
             titledChips.append((chip.range, chip.title))
-            storage.addAttribute(.underlingChipTitle, value: chip.title, range: chip.range)
+            styled.addAttribute(.underlingChipTitle, value: chip.title, range: chip.range)
         }
         // A link shows its file's name after its icon; one whose file is not there now is in the caution tone.
         for link in links {
@@ -132,9 +162,10 @@ open class UnderlingEntryTextView: NSTextView {
             let name = link.url.lastPathComponent
             titledChips.append((link.range, name))
             let there = FileManager.default.fileExists(atPath: link.url.path)
-            storage.addAttributes([.foregroundColor: there ? tokens.atom : tokens.caution, .underlingChip: true,
-                                   .underlingChipTitle: name, .underlingLink: link.url], range: link.range)
+            styled.addAttributes([.foregroundColor: there ? tokens.atom : tokens.caution, .underlingChip: true,
+                                  .underlingChipTitle: name, .underlingLink: link.url], range: link.range)
         }
+        UnderlingEntryStyler.give(styled, to: storage)
         chipRanges.sort { $0.location < $1.location }
         restyling = true
         selectedRanges = selection
@@ -523,12 +554,30 @@ open class UnderlingEntryTextView: NSTextView {
     /// Opens, updates or closes the list for the token at the caret.
     private func updateCompletion() {
         guard !completions.isEmpty, window != nil, !hasMarkedText(), let found = tokenAtCaret() else {
+            asked = nil
             completion.update(nil)
             return
         }
-        let items = found.provider.ranked(for: found.query) ?? UnderlingCompletion.rank(found.provider.items(), query: found.query)
+        // A keystroke both changes the text and moves the caret; the provider is asked once for the token it leaves.
+        let ask = Asked(provider: ObjectIdentifier(found.provider), range: found.range, query: found.query)
+        let items: [UnderlingCompletionItem]
+        if let asked, asked.ask == ask {
+            items = asked.items
+        } else {
+            items = found.provider.ranked(for: found.query) ?? UnderlingCompletion.rank(found.provider.items(), query: found.query)
+            asked = (ask, items)
+        }
         completion.update((found.range, items, found.provider))
     }
+
+    /// What a provider was last asked for and what it gave, kept until the token, the query or the provider's items
+    /// change.
+    private struct Asked: Equatable {
+        let provider: ObjectIdentifier
+        let range: NSRange
+        let query: String
+    }
+    private var asked: (ask: Asked, items: [UnderlingCompletionItem])?
 
     /// Takes the list down.
     func closeCompletion() { completion.close() }

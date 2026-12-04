@@ -250,11 +250,18 @@ final class UnderlingRowView: NSView {
     var stampText: String { stamp.stringValue }
 
     func update(_ turn: Turn, connection: String) {
+        // A reply streaming calls on every row at each update; a settled row whose turn has not changed has nothing
+        // to do. A running turn is always drawn, for what it shows may move with the clock alone.
+        if !turn.isRunning, let shown, shown.turn == turn, shown.connection == connection { return }
+        shown = (turn, connection)
         switch role {
         case .user: updateUser(turn)
         case .reply: updateReply(turn, connection: connection)
         }
     }
+
+    /// The turn and the connection's name the row last drew.
+    private var shown: (turn: Turn, connection: String)?
 
     /// The prompt's words drawn again where the chips the host gives now differ from those drawn.
     func redrawChips() {

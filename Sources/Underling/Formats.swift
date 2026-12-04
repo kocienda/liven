@@ -56,17 +56,28 @@ public enum UnderlingFormat {
     /// A figure that may be unknown, as a dash when it is.
     public static let unknown = "\u{2013}"
 
+    /// One formatter for each template, calendar and locale, made once: a formatter is slow to make, and every
+    /// row's stamp is set each time the transcript is shown.
+    private static let stampFormatters = NSCache<NSString, DateFormatter>()
+
+    private static func stampFormatter(_ template: String, calendar: Calendar, locale: Locale) -> DateFormatter {
+        let key = "\(template)|\(calendar.identifier)|\(calendar.timeZone.identifier)|\(locale.identifier)" as NSString
+        if let found = stampFormatters.object(forKey: key) { return found }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        stampFormatters.setObject(formatter, forKey: key)
+        return formatter
+    }
+
     /// A row's time, read at `now`: the clock alone today; `Yesterday, 7:16 PM`; a weekday within the week;
     /// `Aug 4, 7:16 PM` earlier in the year; `Aug 4, 2025, 7:16 PM` in another. A time in the future gets its date.
     public static func stamp(_ date: Date, now: Date = Date(), calendar: Calendar = .current,
                              locale: Locale = .current) -> String {
         func format(_ template: String) -> String {
-            let formatter = DateFormatter()
-            formatter.calendar = calendar
-            formatter.timeZone = calendar.timeZone
-            formatter.locale = locale
-            formatter.setLocalizedDateFormatFromTemplate(template)
-            return formatter.string(from: date)
+            stampFormatter(template, calendar: calendar, locale: locale).string(from: date)
         }
         let clock = format("jmm")
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date),

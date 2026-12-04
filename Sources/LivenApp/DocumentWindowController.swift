@@ -3691,7 +3691,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         motionCompletion = completion
         prompt.completion = completion
         let cast = CastCompletion(scene: scene, library: Settings().library, style: scene == nil ? nil : doc.scene?.file.map { Styling.current(in: $0, drawing: drawing) },
-                                  styles: Settings().stylesFolder)
+                                  styles: Settings().stylesFolder, carrying: castCompletion)
         castCompletion = cast
         scriptPane.castCompletion = doc.isCastMember ? nil : cast
         let fonts = FontCompletion(scene: scene, library: Settings().library)
@@ -4697,6 +4697,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     func windowWillClose(_ notification: Notification) {
+        prompt.keepDraft()
         keepWindowSize()
         if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
         if let spaceMonitor { NSEvent.removeMonitor(spaceMonitor) }

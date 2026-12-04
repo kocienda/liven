@@ -18,6 +18,11 @@ public final class MentionCompletion: UnderlingCompletionProvider {
         self.script = script
     }
 
+    /// Set by the entry; the cast says through it when a fresh read of its folders changed it.
+    public var onChange: (() -> Void)? {
+        didSet { cast.onChange = onChange }
+    }
+
     /// What a member's mention starts with where its name is also a shot's.
     public static let castPrefix = "cast:"
     public static let castSection = "Cast"

@@ -47,6 +47,40 @@ final class MentionCompletionTests: XCTestCase {
         XCTAssertFalse(cast.knows("no-such-member"))
     }
 
+    /// The cast is read once and held: asking for its names, its list and its chips again and again reads no member's
+    /// file; a completion made again as the scene reloads carries the reading over; a member added later is found by
+    /// a read off the main thread, and the cast says it changed.
+    func testTheCastIsReadOnceAndAMemberAddedLaterIsFound() throws {
+        let cast = CastCompletion(scene: scene, library: nil)
+        let mention = MentionCompletion(cast: cast, script: nil)
+        for _ in 0..<20 {
+            XCTAssertTrue(cast.knows("hello"))
+            _ = mention.items()
+            _ = mention.chipRanges(in: "fix #hello and #flamingo")
+        }
+        XCTAssertEqual(cast.reads, 1)
+
+        let again = CastCompletion(scene: scene, library: nil, carrying: cast)
+        XCTAssertTrue(again.knows("hello"))
+        let settled = Date().addingTimeInterval(2)
+        while Date() < settled, again.reads == 0, again.names().isEmpty { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        XCTAssertEqual(again.reads, 0, "the folders did not change, so the carried reading stands")
+
+        var changed = false
+        mention.onChange = { changed = true }
+        try "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n"
+            .write(to: folder.appendingPathComponent("props/queenie.toml"), atomically: true, encoding: .utf8)
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, !(changed && cast.knows("queenie")) {
+            _ = cast.knows("queenie")
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertTrue(cast.knows("queenie"))
+        XCTAssertTrue(changed)
+        XCTAssertEqual(cast.reads, 2)
+    }
+
     func testTheSectionsAreCastScriptScenesAndShots() throws {
         let completion = try completion()
         XCTAssertEqual(completion.trigger, "#")

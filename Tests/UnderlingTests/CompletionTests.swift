@@ -167,6 +167,76 @@ final class CompletionTests: XCTestCase {
         window.close()
     }
 
+    /// A provider that counts what it is asked.
+    private final class Counted: UnderlingCompletionProvider {
+        let trigger: Character = "#"
+        let sections = ["Cast"]
+        var listed = 0, chipped = 0
+        var onChange: (() -> Void)?
+        var names = ["queen", "question", "king"]
+        func items() -> [UnderlingCompletionItem] {
+            listed += 1
+            return names.map { UnderlingCompletionItem(name: $0, detail: "", section: "Cast") }
+        }
+        func knows(_ name: String) -> Bool { names.contains(name) }
+        func chipRanges(in text: String) -> [NSRange]? {
+            chipped += 1
+            return UnderlingCompletion.chips(in: text, trigger: trigger, knows: knows)
+        }
+        func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
+    }
+
+    /// A keystroke changes the text and moves the caret, and the entry asks the provider for its list once for the
+    /// token it leaves, and for its chips once; a name the provider learns later is drawn as a chip when it says so.
+    func testTheEntryAsksAProviderOncePerKeystroke() {
+        let counted = Counted()
+        let entry = UnderlingEntryView()
+        let window = NSWindow(contentRect: NSRect(x: 200, y: 400, width: 300, height: 300), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = entry
+        let text = entry.textView
+        text.completions = [counted]
+        window.makeFirstResponder(text)
+        text.insertText("fix #king and #", replacementRange: text.selectedRange())
+        counted.listed = 0
+        counted.chipped = 0
+        for key in "que" { text.insertText(String(key), replacementRange: text.selectedRange()) }
+        XCTAssertTrue(text.isCompleting)
+        XCTAssertEqual(counted.listed, 3, "one list a keystroke")
+        XCTAssertEqual(counted.chipped, 3, "one look for chips a keystroke")
+        text.setSelectedRange(text.selectedRange())
+        XCTAssertEqual(counted.listed, 3, "the caret standing where it stood asks nothing")
+
+        text.insertText(" #queenie", replacementRange: text.selectedRange())
+        XCTAssertNil(text.textStorage?.attribute(.underlingChip, at: (text.string as NSString).length - 1, effectiveRange: nil))
+        counted.names.append("queenie")
+        counted.onChange?()
+        XCTAssertEqual(text.textStorage?.attribute(.underlingChip, at: (text.string as NSString).length - 1, effectiveRange: nil) as? Bool, true)
+        window.close()
+    }
+
+    /// Styles given where they already stand edit nothing, so the text is not laid out again for them; a run that
+    /// differs is the one changed.
+    func testGivingStylesChangesOnlyTheRunsThatDiffer() {
+        let storage = NSTextStorage(string: "plain and **bold**")
+        let font = NSFont.systemFont(ofSize: 13)
+        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: font)
+        var edits: [NSRange] = []
+        let observer = NotificationCenter.default.addObserver(forName: NSTextStorage.didProcessEditingNotification, object: storage, queue: nil) { _ in
+            edits.append(storage.editedRange)
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        let same = NSTextStorage(string: storage.string)
+        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: same, font: font)
+        UnderlingEntryStyler.give(same, to: storage)
+        XCTAssertEqual(edits, [], "nothing differs, nothing is edited")
+        same.addAttribute(.foregroundColor, value: NSColor.red, range: NSRange(location: 0, length: 5))
+        UnderlingEntryStyler.give(same, to: storage)
+        XCTAssertEqual(edits, [NSRange(location: 0, length: 5)])
+        XCTAssertEqual(storage.attribute(.foregroundColor, at: 2, effectiveRange: nil) as? NSColor, .red)
+    }
+
     /// A provider whose names are written one way and read another, as a font's are.
     private final class Faces: UnderlingCompletionProvider {
         let trigger: Character = "&"

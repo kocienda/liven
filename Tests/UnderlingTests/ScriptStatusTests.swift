@@ -46,6 +46,22 @@ final class ScriptStatusTests: XCTestCase {
         XCTAssertEqual(selected.placeText, "Line 12, Column 3 (1 selected)")
     }
 
+    /// Counting a paragraph at a time, with the paragraphs kept between counts, gives exactly what counting the whole
+    /// text gives, through a run of edits, blank lines, a `\r\n` and a text ending in a newline.
+    func testCountingByParagraphsEqualsCountingTheWhole() {
+        let counter = UnderlingScriptStatus.Counter()
+        var text = "Hello, world.\n\nIt's me — again.\r\nOne more line.\n"
+        for edit in ["", " a", "b\n", "c d e", "\n\n", "cafe\u{301} done"] {
+            text += edit
+            let whole = UnderlingScriptStatus.counts(of: text)
+            let parts = counter.counts(of: text)
+            XCTAssertTrue(parts == whole, "\(parts) is not \(whole) for \(text.debugDescription)")
+        }
+        XCTAssertTrue(counter.counts(of: "") == UnderlingScriptStatus.counts(of: ""))
+        XCTAssertEqual(UnderlingScriptStatus.place(of: NSRange(location: 16, length: 0), in: "Hello, world.\n\nIt's").line, 3)
+        XCTAssertEqual(UnderlingScriptStatus.place(of: NSRange(location: 16, length: 0), in: "Hello, world.\n\nIt's").column, 2)
+    }
+
     func testTheStatusLineFollowsTheTextAndTheCaret() {
         let view = UnderlingScriptView()
         view.text = "one two\nthree"

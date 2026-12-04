@@ -38,6 +38,10 @@ public final class FontCompletion: UnderlingCompletionProvider {
     private let lock = NSLock()
     private var stamp = ""
     private var carried: [FontCatalog.Face] = []
+    /// What the faces give the list and the chips, worked out once for each reading of the folders: every face, its
+    /// item and its ranking key, and each face by name.
+    private var listed: (all: [FontCatalog.Face], items: [UnderlingCompletionItem], keys: [UnderlingCompletion.RankKey],
+                         byName: [String: FontCatalog.Face])?
 
     /// The font files of the two folders with when each was last written, which says whether to read them again.
     private func folders() -> String {
@@ -53,24 +57,38 @@ public final class FontCompletion: UnderlingCompletionProvider {
 
     /// Every face `&` may name, each PostScript name once: the scene's, Shared's, the built-in, then the Mac's, a
     /// nearer place's face standing for a later one's of the same name, as the engine finds it.
-    public func faces() -> [FontCatalog.Face] {
+    public func faces() -> [FontCatalog.Face] { listing().all }
+
+    private func listing() -> (all: [FontCatalog.Face], items: [UnderlingCompletionItem], keys: [UnderlingCompletion.RankKey],
+                               byName: [String: FontCatalog.Face]) {
         lock.lock()
         defer { lock.unlock() }
         let now = folders()
         if now != stamp || (carried.isEmpty && !now.isEmpty) {
             carried = FontCatalog(beside: beside, library: library).carried.filter { Self.named($0.name) }
             stamp = now
+            listed = nil
         }
+        if let listed { return listed }
         let have = Set(carried.map { $0.name.lowercased() })
-        return carried + Self.mac.filter { !have.contains($0.name.lowercased()) }
+        let all = carried + Self.mac.filter { !have.contains($0.name.lowercased()) }
+        let items = all.map { UnderlingCompletionItem(name: $0.name, detail: $0.family, section: Self.section($0.place), title: $0.display) }
+        let made = (all, items, items.map(UnderlingCompletion.RankKey.init),
+                    Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first }))
+        listed = made
+        return made
     }
 
     /// The face a typed name is, by its PostScript name exactly.
-    public func face(named name: String) -> FontCatalog.Face? { faces().first { $0.name == name } }
+    public func face(named name: String) -> FontCatalog.Face? { listing().byName[name] }
 
     /// One item a face: its PostScript name written, the name a person reads shown, its family beside it.
-    public func items() -> [UnderlingCompletionItem] {
-        faces().map { UnderlingCompletionItem(name: $0.name, detail: $0.family, section: Self.section($0.place), title: $0.display) }
+    public func items() -> [UnderlingCompletionItem] { listing().items }
+
+    /// The faces ranked for a query with keys worked out once, since there are a great many.
+    public func ranked(for query: String) -> [UnderlingCompletionItem]? {
+        let listed = listing()
+        return UnderlingCompletion.rank(listed.items, keys: listed.keys, query: query)
     }
 
     public func knows(_ name: String) -> Bool { face(named: name) != nil }

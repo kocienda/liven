@@ -243,7 +243,7 @@ final class ScriptPane: NSView {
     /// A comment's opener for the word typed at the caret just inside `<!--`, or the cast's names for the name typed
     /// inside a `cast:` or `not cast:` comment.
     private func complete(_ text: String, _ caret: Int) -> (range: NSRange, items: [UnderlingCompletionItem])? {
-        let comments = Narration.scriptPlaces(script: text).comments
+        let comments = places(of: text).comments
         if let opener = ScriptShotComments.openerToken(in: text, caret: caret, comments: comments) {
             let items = UnderlingCompletion.rank(ScriptShotComments.openers, query: opener.query)
             return items.isEmpty ? nil : (opener.range, items)
@@ -478,6 +478,17 @@ final class ScriptPane: NSView {
     }
 
     private func quiet() -> [UnderlingScriptDecoration] {
-        Narration.scriptPlaces(script: script.text).leftOut.map { UnderlingScriptDecoration(kind: .quiet, range: $0) }
+        places(of: script.text).leftOut.map { UnderlingScriptDecoration(kind: .quiet, range: $0) }
+    }
+
+    /// The script's places, read once for each text: a keystroke's restyle and its completion, asked twice as the
+    /// text changes and the caret moves, share one reading.
+    private var read: (text: String, places: Narration.ScriptPlaces)?
+
+    private func places(of text: String) -> Narration.ScriptPlaces {
+        if let read, read.text == text { return read.places }
+        let places = Narration.scriptPlaces(script: text)
+        read = (text, places)
+        return places
     }
 }

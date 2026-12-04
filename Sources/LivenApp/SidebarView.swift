@@ -256,6 +256,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
         input.delegate = self
         input.placeholder = "Say what to liven."
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillQuit), name: NSApplication.willTerminateNotification, object: nil)
         input.onSubmit = { [weak self] in self?.send() }
         input.onWalk = { [weak self] back in self?.walk(back: back) ?? false }
         // Typing undoes in the prompt's own manager, which `undoManager(for:)` gives the text view; the window's is
@@ -618,8 +619,30 @@ final class AssistantView: NSView, NSTextViewDelegate {
     private func edited() {
         entry.fit()
         showQueueButton()
+        keepDraftSoon()
+    }
+
+    /// The draft is kept a moment after typing pauses, and at once as the window closes or the app quits, so a
+    /// keystroke never writes the defaults.
+    private var draftTimer: Timer?
+    static let draftPause: TimeInterval = 0.5
+
+    private func keepDraftSoon() {
+        draftTimer?.invalidate()
+        draftTimer = Timer.scheduledTimer(withTimeInterval: Self.draftPause, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keepDraft() }
+        }
+    }
+
+    /// Keeps the draft now, where one is waiting to be kept.
+    func keepDraft() {
+        guard let timer = draftTimer else { return }
+        timer.invalidate()
+        draftTimer = nil
         onDraft?(input.string)
     }
+
+    @objc private func appWillQuit() { keepDraft() }
 
     /// The plus shows while a request runs and something is typed to send after it.
     private func showQueueButton() {

@@ -152,13 +152,69 @@ public enum UnderlingCompletion {
     /// each group keeps section order; an empty query gives everything. An item with a title is found by either, the
     /// title read without its spaces, since a typed name holds none.
     public static func rank(_ items: [UnderlingCompletionItem], query: String) -> [UnderlingCompletionItem] {
-        let query = query.lowercased()
         guard !query.isEmpty else { return items }
+        return rank(items, keys: items.map(RankKey.init), query: query)
+    }
+
+    /// What an item is ranked by: its name and its title, lowercased, the title with no spaces. A provider with many
+    /// items works them out once and ranks with them at every keystroke.
+    public struct RankKey: Sendable {
+        let name: String
+        let title: String?
+        /// The two as bytes, which the common case, a query of plain ASCII, is matched on.
+        let nameBytes: [UInt8]
+        let titleBytes: [UInt8]?
+
+        public init(_ item: UnderlingCompletionItem) {
+            name = item.name.lowercased()
+            title = item.title.map { $0.lowercased().filter { $0 != " " } }
+            nameBytes = Array(name.utf8)
+            titleBytes = title.map { Array($0.utf8) }
+        }
+    }
+
+    /// `rank` with each item's key worked out already, `keys[i]` the key of `items[i]`.
+    public static func rank(_ items: [UnderlingCompletionItem], keys: [RankKey], query: String) -> [UnderlingCompletionItem] {
+        let query = query.lowercased()
+        guard !query.isEmpty, keys.count == items.count else { return items }
+        // An ASCII query is matched on bytes: a byte of it can only ever match the same character.
+        let ascii = query.utf8.allSatisfy { $0 < 0x80 }
+        let bytes = Array(query.utf8)
+        func starts(_ text: [UInt8]) -> Bool { text.count >= bytes.count && text[0..<bytes.count].elementsEqual(bytes) }
+        func holds(_ text: [UInt8]) -> Bool {
+            guard text.count >= bytes.count else { return false }
+            let first = bytes[0]
+            var i = 0
+            while i <= text.count - bytes.count {
+                if text[i] == first, text[i..<i + bytes.count].elementsEqual(bytes) { return true }
+                i += 1
+            }
+            return false
+        }
+        func holdsInOrder(_ text: [UInt8]) -> Bool {
+            var at = 0
+            for b in bytes {
+                while at < text.count, text[at] != b { at += 1 }
+                guard at < text.count else { return false }
+                at += 1
+            }
+            return true
+        }
         var prefixed: [UnderlingCompletionItem] = [], containing: [UnderlingCompletionItem] = []
         var ordered: [UnderlingCompletionItem] = []
-        for item in items {
-            let name = item.name.lowercased()
-            let title = item.title.map { $0.lowercased().filter { $0 != " " } }
+        for (item, key) in zip(items, keys) {
+            if ascii {
+                if starts(key.nameBytes) || key.titleBytes.map(starts) == true {
+                    prefixed.append(item)
+                } else if holds(key.nameBytes) || key.titleBytes.map(holds) == true {
+                    containing.append(item)
+                } else if holdsInOrder(key.nameBytes) {
+                    ordered.append(item)
+                }
+                continue
+            }
+            let name = key.name
+            let title = key.title
             if name.hasPrefix(query) || title?.hasPrefix(query) == true {
                 prefixed.append(item)
             } else if name.contains(query) || title?.contains(query) == true {

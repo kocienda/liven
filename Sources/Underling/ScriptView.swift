@@ -293,25 +293,29 @@ public final class UnderlingScriptTextView: NSTextView {
         // The view's own face: `font` answers the first character's, which a heading makes bold.
         let base = base
         let selection = selectedRanges
-        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
-        let whole = NSRange(location: 0, length: storage.length)
-        storage.beginEditing()
+        // The styles are worked out on a copy and given to the text only where they differ, so a keystroke lays out
+        // again only the lines whose look it changed, not the whole script.
+        let styled = NSTextStorage(string: storage.string)
+        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: styled, font: base, tokens: tokens)
+        let whole = NSRange(location: 0, length: styled.length)
+        styled.beginEditing()
         for decoration in decorations {
             let range = NSIntersectionRange(decoration.range, whole)
             guard range.length > 0 else { continue }
             switch decoration.kind {
-            case .quiet: storage.addAttribute(.foregroundColor, value: tokens.muted, range: range)
-            case .current: storage.addAttribute(.backgroundColor, value: tokens.codeBackground, range: range)
+            case .quiet: styled.addAttribute(.foregroundColor, value: tokens.muted, range: range)
+            case .current: styled.addAttribute(.backgroundColor, value: tokens.codeBackground, range: range)
             case .caution:
-                storage.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: tokens.caution],
-                                      range: range)
-            case .selectedShot: storage.addAttribute(.backgroundColor, value: tokens.atomBackground, range: range)
-            case .gained: storage.addAttribute(.backgroundColor, value: tokens.good.withAlphaComponent(0.2), range: range)
-            case .lost: storage.addAttribute(.backgroundColor, value: tokens.caution.withAlphaComponent(0.2), range: range)
+                styled.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: tokens.caution],
+                                     range: range)
+            case .selectedShot: styled.addAttribute(.backgroundColor, value: tokens.atomBackground, range: range)
+            case .gained: styled.addAttribute(.backgroundColor, value: tokens.good.withAlphaComponent(0.2), range: range)
+            case .lost: styled.addAttribute(.backgroundColor, value: tokens.caution.withAlphaComponent(0.2), range: range)
             }
-            if let tip = decoration.tip { storage.addAttribute(.toolTip, value: tip, range: range) }
+            if let tip = decoration.tip { styled.addAttribute(.toolTip, value: tip, range: range) }
         }
-        storage.endEditing()
+        styled.endEditing()
+        UnderlingEntryStyler.give(styled, to: storage)
         quiet = true
         selectedRanges = selection
         quiet = false
@@ -1045,6 +1049,8 @@ public final class UnderlingScriptView: NSScrollView {
     public let statusBar = UnderlingScriptStatusBar()
     /// The counts of the text last counted, kept so a caret move counts nothing.
     private var counts = (lines: 1, words: 0, characters: 0)
+    /// Counts the text a paragraph at a time, so a keystroke counts again only the paragraph it changed.
+    private let counter = UnderlingScriptStatus.Counter()
 
     public init(tokens: UnderlingTokens = .standard) {
         textView = UnderlingScriptTextView()
@@ -1094,7 +1100,7 @@ public final class UnderlingScriptView: NSScrollView {
     /// The status line told the caret's place, and the counts too where the text changed.
     func updateStatus(counting: Bool) {
         let text = textView.string
-        if counting { counts = UnderlingScriptStatus.counts(of: text) }
+        if counting { counts = counter.counts(of: text) }
         let place = UnderlingScriptStatus.place(of: textView.selectedRange(), in: text)
         statusBar.status = UnderlingScriptStatus(line: place.line, column: place.column, selected: place.selected,
                                                  lines: counts.lines, words: counts.words, characters: counts.characters)

@@ -42,12 +42,58 @@ public struct UnderlingScriptStatus: Equatable, Sendable {
     public static func place(of selection: NSRange, in text: String) -> (line: Int, column: Int, selected: Int) {
         let ns = text as NSString
         let caret = min(NSMaxRange(selection), ns.length)
-        let before = ns.substring(to: caret)
-        let line = before.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-        let start = (before as NSString).range(of: "\n", options: .backwards)
-        let column = (start.location == NSNotFound ? before : (before as NSString).substring(from: NSMaxRange(start))).count + 1
+        // The line by its newlines, read as one copy of the characters before the caret; the column by the
+        // characters a reader sees on the caret's line alone.
+        var units = [unichar](repeating: 0, count: caret)
+        ns.getCharacters(&units, range: NSRange(location: 0, length: caret))
+        var line = 1, lineStart = 0
+        for (i, unit) in units.enumerated() where unit == 0x0A {
+            line += 1
+            lineStart = i + 1
+        }
+        let column = ns.substring(with: NSRange(location: lineStart, length: caret - lineStart)).count + 1
         let clipped = NSIntersectionRange(selection, NSRange(location: 0, length: ns.length))
         return (line, column, clipped.length == 0 ? 0 : ns.substring(with: clipped).count)
+    }
+
+    /// Counts a text as `counts(of:)` does, paragraph by paragraph, keeping each paragraph's counts so that a
+    /// keystroke, which changes one paragraph, has only that one counted again. A word never runs across a newline,
+    /// so the paragraphs' words add up to the text's.
+    public final class Counter {
+        private var kept: [String: (words: Int, characters: Int)] = [:]
+
+        public init() {}
+
+        public func counts(of text: String) -> (lines: Int, words: Int, characters: Int) {
+            let ns = text as NSString
+            var units = [unichar](repeating: 0, count: ns.length)
+            ns.getCharacters(&units, range: NSRange(location: 0, length: ns.length))
+            var next: [String: (words: Int, characters: Int)] = [:]
+            var lines = 1, words = 0, characters = 0
+            var start = 0
+            func paragraph(_ end: Int) {
+                let piece = ns.substring(with: NSRange(location: start, length: end - start))
+                let counted = next[piece] ?? kept[piece] ?? {
+                    let whole = UnderlingScriptStatus.counts(of: piece)
+                    return (whole.words, whole.characters)
+                }()
+                next[piece] = counted
+                words += counted.words
+                characters += counted.characters
+            }
+            for (i, unit) in units.enumerated() where unit == 0x0A {
+                paragraph(i)
+                // The newline is a character and a line of its own, but for one that ends a `\r\n`, which a reader
+                // counts as one character, and `counts(of:)` as no line break.
+                let crlf = i > start && units[i - 1] == 0x0D
+                characters += crlf ? 0 : 1
+                lines += crlf ? 0 : 1
+                start = i + 1
+            }
+            paragraph(units.count)
+            kept = next
+            return (lines, words, characters)
+        }
     }
 
     /// The caret's half: "Line 3, Column 12", with the selection's characters after it.
