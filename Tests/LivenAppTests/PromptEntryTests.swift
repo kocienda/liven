@@ -93,4 +93,24 @@ final class PromptEntryTests: XCTestCase {
         settings.setPromptDraft("", for: scene)
         XCTAssertEqual(Settings(defaults).promptDraft(for: scene), "")
     }
+
+    /// Keeping the draft at a keystroke, or the history at a send, is no change of a setting, so what the settings
+    /// show is not rebuilt at every keystroke; a setting changed is one.
+    func testKeepingThePromptsTextIsNoSettingsChange() {
+        let suite = "liven-prompt-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let scene = URL(fileURLWithPath: "/tmp/scenes/a.toml")
+        let settings = Settings(defaults)
+        let watch = SettingsWatch(defaults)
+        settings.setPromptDraft("Make the title", for: scene)
+        XCTAssertFalse(watch.changed())
+        settings.setPromptDraft("Make the title land", for: scene)
+        XCTAssertFalse(watch.changed())
+        settings.setPromptHistory(PromptHistory(["Make the title land"]), for: scene)
+        XCTAssertFalse(watch.changed())
+        settings.inspectorShown = !settings.inspectorShown
+        XCTAssertTrue(watch.changed())
+        XCTAssertFalse(watch.changed())
+    }
 }

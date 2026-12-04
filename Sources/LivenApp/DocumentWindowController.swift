@@ -123,6 +123,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The prompts sent while a request ran, which go one by one as each request ends.
     private var queue = PromptQueue()
     private var defaultsObserver: NSObjectProtocol?
+    /// Whether a change of the defaults touched a setting, and not only the prompt's draft kept at each keystroke.
+    private let settingsWatch = SettingsWatch()
     /// The toolbar's delegate, which the toolbar does not keep.
     private var toolbarItems: DocumentToolbar?
 
@@ -588,6 +590,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         prompt.transcriptView.onOpenMention = { [weak self] written in self?.openMention(written) }
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
+                guard self?.settingsWatch.changed() == true else { return }
                 self?.connectionSettingsChanged()
                 self?.showInspector(Settings().inspectorShown)
                 self?.showSidebar(Settings())

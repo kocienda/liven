@@ -116,6 +116,35 @@ public struct PromptQueue: Equatable {
     }
 }
 
+/// Tells a change of the defaults that touched a setting from one that only kept the prompt's text. The draft is
+/// kept at every keystroke, and `UserDefaults.didChangeNotification` says nothing of which key changed, so an observer
+/// that rebuilds what the settings show would rebuild it at every keystroke; it asks `changed()` first.
+public final class SettingsWatch {
+    /// The keys that hold no setting: the prompt's draft and its history, kept per scene.
+    static let unwatched = [Settings.promptDraftsKey, Settings.promptHistoriesKey]
+
+    private let defaults: UserDefaults
+    private var last: NSDictionary
+
+    public init(_ defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        last = Self.snapshot(of: defaults)
+    }
+
+    private static func snapshot(of defaults: UserDefaults) -> NSDictionary {
+        var all = defaults.dictionaryRepresentation()
+        for key in unwatched { all[key] = nil }
+        return all as NSDictionary
+    }
+
+    /// Whether anything but the prompt's kept text changed since it was last asked, or since it was made.
+    public func changed() -> Bool {
+        let now = Self.snapshot(of: defaults)
+        defer { last = now }
+        return !now.isEqual(last)
+    }
+}
+
 extension Settings {
     static let promptDraftsKey = "PromptDrafts"
     static let promptHistoriesKey = "PromptHistories"

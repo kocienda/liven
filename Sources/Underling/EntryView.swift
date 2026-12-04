@@ -722,7 +722,10 @@ extension UnderlingEntryTextView {
 extension UnderlingEntryTextView: NSLayoutManagerDelegate {
     /// The title a character's chip shows, and whether the character is the chip's first.
     private func chipTitle(at index: Int) -> (title: String, first: Bool)? {
-        guard let storage = textStorage, index < storage.length else { return nil }
+        // A plain character answers at once: the longest run is looked for only inside a chip, or every glyph of the
+        // text would walk the text's runs, and a keystroke in a long prompt would cost its length squared.
+        guard let storage = textStorage, index < storage.length,
+              storage.attribute(.underlingChipTitle, at: index, effectiveRange: nil) != nil else { return nil }
         var run = NSRange()
         guard let title = storage.attribute(.underlingChipTitle, at: index, longestEffectiveRange: &run,
                                             in: NSRange(location: 0, length: storage.length)) as? String else { return nil }

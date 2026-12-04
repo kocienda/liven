@@ -138,6 +138,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
 @MainActor
 class SettingsPane: NSViewController {
     private var observer: NSObjectProtocol?
+    private let settingsWatch = SettingsWatch()
     var fit: () -> Void = {}
     let grid = NSGridView(numberOfColumns: 2, rows: 0)
 
@@ -168,7 +169,7 @@ class SettingsPane: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated { if self?.settingsWatch.changed() == true { self?.refresh() } }
         }
         refresh()
     }

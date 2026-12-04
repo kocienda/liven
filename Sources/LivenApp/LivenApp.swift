@@ -197,12 +197,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showAppearance()
         appearanceObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
                                                                     queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.showAppearance() }
+            MainActor.assumeIsolated { if self?.settingsWatch.changed() == true { self?.showAppearance() } }
         }
         watchDictation()
     }
 
     private var appearanceObserver: NSObjectProtocol?
+    private let settingsWatch = SettingsWatch()
 
     /// The appearance Settings ▸ General chose: the system's, or light or dark whatever the system is set to.
     private func showAppearance() {
