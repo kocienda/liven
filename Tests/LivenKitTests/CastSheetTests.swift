@@ -132,4 +132,78 @@ final class CastSheetTests: XCTestCase {
         XCTAssertThrowsError(try CastSheet(looks: ["neomod"], members: .all, columns: 0))
         XCTAssertThrowsError(try CastSheet(looks: ["no-such-style"], members: .all))
     }
+
+    // MARK: The faces sheet
+
+    func testAFacesSheetsRowsAreTheSetsStatesAndThenItsExpressions() throws {
+        for look in ["neomod", "tooled"] {
+            let sheet = try CastSheet.Faces(look: look)
+            let set = sheet.set
+            var expected: [CastSheet.Faces.Row] = []
+            for (family, key) in [(FaceSet.Family.eyes, "eyes"), (.lid, "lids"), (.brow, "brows"), (.mouth, "mouth")] {
+                XCTAssertFalse(set.states(of: family).isEmpty, "\(look) draws its \(key)")
+                expected += set.states(of: family).map { CastSheet.Faces.Row(part: key, name: $0) }
+            }
+            let states = expected.count
+            expected.append(CastSheet.Faces.Row(part: nil, name: "rest"))
+            expected += set.expressions.filter { $0 != "rest" }.map { CastSheet.Faces.Row(part: nil, name: $0) }
+            XCTAssertEqual(sheet.rows, expected, look)
+            XCTAssertEqual(sheet.layout.states, states)
+            XCTAssertEqual(sheet.rows.first?.label, "eyes \(set.states(of: .eyes)[0])")
+            XCTAssertEqual(sheet.rows[states].label, "rest", "an expression's row is named by its name alone")
+        }
+    }
+
+    func testAFacesSheetDrawsThePeopleUnlessMembersAreNamed() throws {
+        XCTAssertEqual(try CastSheet.Faces(look: "neomod").names, ["adult", "kid", "elder", "lady", "face"])
+        XCTAssertEqual(try CastSheet.Faces(look: "tooled").names, ["adult", "kid", "elder", "lady", "face", "gent", "grandpa"])
+        XCTAssertEqual(try CastSheet.Faces(look: "neomod", members: ["lady", "kid"]).names, ["lady", "kid"])
+        XCTAssertThrowsError(try CastSheet.Faces(look: "neomod", members: ["my-unicorn"])) { error in
+            XCTAssertTrue("\(error)".contains("`my-unicorn`"), "\(error)")
+        }
+        XCTAssertThrowsError(try CastSheet.Faces(look: "no-such-style"))
+    }
+
+    func testAFacesSheetsRowsStandUnderTheMembersNamesWithTheExpressionsSetApart() {
+        let layout = CastSheet.Faces.Layout(members: 3, rows: 5, states: 3)
+        let first = layout.cell(row: 0, member: 0)
+        XCTAssertEqual(first.minY, layout.band(member: 0).maxY + CGFloat(layout.gutter))
+        XCTAssertEqual(first.minX, layout.label(row: 0).maxX, "a row's name stands at the left of its cells")
+        XCTAssertEqual(layout.cell(row: 0, member: 1).minX, first.maxX + CGFloat(layout.gutter))
+        XCTAssertEqual(layout.cell(row: 2, member: 0).minY - layout.cell(row: 1, member: 0).minY, CGFloat(layout.cell + layout.gutter))
+        XCTAssertEqual(layout.cell(row: 3, member: 0).minY - layout.cell(row: 2, member: 0).minY, CGFloat(layout.cell + 3 * layout.gutter), "the expressions start after a wider gap")
+        XCTAssertLessThanOrEqual(layout.cell(row: 4, member: 2).maxY, CGFloat(layout.height))
+        XCTAssertLessThanOrEqual(layout.cell(row: 4, member: 2).maxX, CGFloat(layout.width))
+        XCTAssertEqual(CastSheet.Faces.Layout(members: 1, rows: 2, states: 2).height, layout.top + 2 * (layout.cell + layout.gutter), "no gap where there is no expression")
+    }
+
+    func testAFacesSheetDrawsAHeadInEachCellAndAStateChangesItsPartAlone() throws {
+        let sheet = try CastSheet.Faces(look: "neomod", members: ["adult", "kid"])
+        let drawn = try sheet.image()
+        XCTAssertEqual(drawn.failures, [])
+        XCTAssertEqual(drawn.image.width, sheet.layout.width)
+        XCTAssertEqual(drawn.image.height, sheet.layout.height)
+        let data = try XCTUnwrap(drawn.image.dataProvider?.data) as Data
+        let rowBytes = drawn.image.bytesPerRow
+        func pixels(_ box: CGRect) -> [UInt8] {
+            (Int(box.minY)..<Int(box.maxY)).flatMap { y in Array(data[(y * rowBytes + Int(box.minX) * 4)..<(y * rowBytes + Int(box.maxX) * 4)]) }
+        }
+        let row: (String) throws -> Int = { label in try XCTUnwrap(sheet.rows.firstIndex { $0.label == label }, label) }
+        for m in sheet.names.indices {
+            let open = pixels(sheet.layout.cell(row: try row("lids open"), member: m))
+            let half = pixels(sheet.layout.cell(row: try row("lids half"), member: m))
+            XCTAssertGreaterThan(Set(stride(from: 0, to: open.count, by: 4).map { [open[$0], open[$0 + 1], open[$0 + 2]] }).count, 2, "a head is drawn in the cell")
+            XCTAssertNotEqual(open, half, "a lid's state is seen on `\(sheet.names[m])`")
+            // The lids change, and nothing else of the head: the cell's lower half, the mouth's, is the same picture.
+            XCTAssertEqual(open.suffix(open.count / 3), half.suffix(half.count / 3))
+        }
+    }
+
+    func testAMemberWithNoFaceIsAFailureTheFacesSheetReportsOnce() throws {
+        let sheet = try CastSheet.Faces(look: "neomod", members: ["adult", "horse"])
+        let drawn = try sheet.image()
+        XCTAssertEqual(drawn.failures.map(\.member), ["horse"], "said once, not once a row")
+        XCTAssertEqual(drawn.failures.first?.look, "neomod")
+        XCTAssertTrue(drawn.failures.first?.reason.contains("the cast member `horse` has no `[face]`") == true, "\(drawn.failures)")
+    }
 }

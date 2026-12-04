@@ -164,6 +164,34 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue((AnthropicAPI.userTurn(prompt: "p", scene: scene, text: "") ["content"] as? [[String: Any]])?.last?["text"] as? String == "The movie file is `\(scene.path)`. It holds:\n\n(The file is empty.)\n\nNothing is selected on the Stage.\n\np")
     }
 
+    /// draw_cast_member draws a person in an expression of its face set, and says what the engine refuses: an
+    /// expression the set lacks, and one asked of a member with no face.
+    func testDrawCastMemberDrawsAPersonInAnExpression() throws {
+        let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" })
+        var tools = SceneTools(file: try SceneFile(contentsOf: try XCTUnwrap(neomod.member("adult"))), options: OpenOptions(), castMember: true)
+        let rest = tools.run("draw_cast_member", [:])
+        XCTAssertFalse(rest.isError, rest.answer)
+        let worried = tools.run("draw_cast_member", ["expression": "worried"])
+        XCTAssertFalse(worried.isError, worried.answer)
+        XCTAssertTrue(worried.answer.hasSuffix("at its own height, in the expression `worried`:"), worried.answer)
+        XCTAssertNotNil(worried.picture)
+        XCTAssertNotEqual(worried.picture, rest.picture)
+        let unknown = tools.run("draw_cast_member", ["expression": "wrried"])
+        XCTAssertTrue(unknown.isError)
+        XCTAssertTrue(unknown.answer.hasPrefix("Not drawn: the engine refuses the cast member:"), unknown.answer)
+        XCTAssertTrue(unknown.answer.contains("is no expression"), unknown.answer)
+        XCTAssertEqual(tools.run("draw_cast_member", ["expression": 3]).answer, "draw_cast_member takes `expression`, an expression's name.")
+        var lamp = SceneTools(file: try SceneFile(contentsOf: try castMemberFile()), options: OpenOptions(), castMember: true)
+        let faceless = lamp.run("draw_cast_member", ["expression": "worried"])
+        XCTAssertTrue(faceless.isError)
+        XCTAssertTrue(faceless.answer.contains("has no `[face]`"), faceless.answer)
+        for tools in [AnthropicAPI.tools, AnthropicAPI.castMemberTools] {
+            let draw = try XCTUnwrap(tools.first { $0["name"] as? String == "draw_cast_member" })
+            let properties = try XCTUnwrap((draw["input_schema"] as? [String: Any])?["properties"] as? [String: Any])
+            XCTAssertNotNil(properties["expression"])
+        }
+    }
+
     /// The cast member's tools draw it alone on its manner's ground and in each form, write it and check it, and refuse the
     /// scene's. Tooled has one look, so a night asked for is its one ground.
     func testTheCastMembersToolsDrawWriteAndRefuseTheScenes() throws {

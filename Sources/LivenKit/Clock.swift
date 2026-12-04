@@ -218,6 +218,25 @@ struct Clock {
         return out
     }
 
+    /// The movie's time `t` as the time a thing whose parent is `parent` runs on, with how fast that time runs: `t`
+    /// through each clock above, outermost first. Nil where one of them is no forward `once`, the one clock whose
+    /// first pass is the whole of its time, so a moment of the movie's is one moment of the thing's.
+    static func local(_ t: Double, above parent: Int?, groups: [Scene.Actor]) -> (time: Double, rate: Double)? {
+        var clocks: [Clock] = [], up = parent, steps = 0
+        while let i = up, steps <= groups.count {
+            if let c = groups[i].clock { clocks.append(c) }
+            up = groups[i].parent
+            steps += 1
+        }
+        var time = t, rate = 1.0
+        for c in clocks.reversed() {
+            guard c.unsimulable == nil else { return nil }
+            time = (time - c.start) * c.speed
+            rate *= c.speed
+        }
+        return (time, rate)
+    }
+
     /// Sets each thing's `underClock` and `pace`, fills each keyed clock's default span, innermost first, and refuses
     /// a clock whose mode needs a span that nothing inside gives. Static over the arrays, because `Scene.init` calls it
     /// before the scene is whole.
@@ -280,10 +299,18 @@ struct Clock {
             }
         }
         // A go's times are the scene's, on the ruler: under a loop its move would repeat each pass, which a state
-        // never means.
+        // never means. Under a forward `once`, a shot's clock among them, the moment is one moment of the thing's
+        // own time, and the go's move was made there (`Clock.local`).
         for (things, labels) in [(groups, groupLabels), (actors, shapeLabels)] {
             for (n, a) in things.enumerated() where a.underClock {
-                guard let use = a.moves.lazy.compactMap(\.state).first, let g = nearest(a.parent) else { continue }
+                guard let use = a.moves.lazy.compactMap(\.state).first else { continue }
+                var up = a.parent, steps = 0, found: Int?
+                while let i = up, steps <= groups.count, found == nil {
+                    if groups[i].clock?.unsimulable != nil { found = i }
+                    up = groups[i].parent
+                    steps += 1
+                }
+                guard let g = found else { continue }
                 let label = n < labels.count ? labels[n] : a.name
                 throw LivenError("the `go` to `\(use.state)` changes `\(label)`, which runs on `\(groups[g].clock!.path)`'s clock: a state's change is on the movie's time; give the thing its own acts")
             }

@@ -248,7 +248,7 @@ extension CastMembers {
 
     /// A cast member file's `[pose.<name>]` tables as written: each entry names a part or a full-form shape id, and
     /// `order` lists entries. The entries' values are checked as a state's are, when the scene reads its gos.
-    static func poses(of file: Table, name: String, parts: [String], ids: Set<String>) throws -> [(name: String, table: Table)] {
+    static func poses(of file: Table, name: String, parts: [String], ids: Set<String>, face: Bool = false) throws -> [(name: String, table: Table)] {
         guard let table = try file.table("pose") else { return [] }
         var out: [(name: String, table: Table)] = []
         let there = (parts + ids).sorted()
@@ -259,6 +259,9 @@ extension CastMembers {
                 throw LivenError("`\(t.path)`: a pose's name is lowercase letters, digits and hyphens, starting with a letter")
             }
             for key in t.values.keys.sorted() where key != "order" {
+                if face, faceNames.contains(key) {
+                    throw LivenError("\(t.here(key)): a pose leaves the face as it is; set it with `expression` or `face`")
+                }
                 guard parts.contains(key) || ids.contains(key) else {
                     throw LivenError("\(t.here(key)) names `\(key)`, which is no part and no shape's `id` of the cast member `\(name)`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
@@ -284,9 +287,10 @@ extension CastMembers {
     /// A cast member file's `[gesture.<name>]` tables, in name order, each entry naming one of its parts or its full form's
     /// shape ids and holding one accent table or a list of them, beside an optional `span` and `stride`. Their numbers are checked
     /// once each use has filled and worked them out (`gestureAccents`).
-    static func gestures(of file: Table, name: String, parts: [String], ids: Set<String>) throws -> [(name: String, table: Table)] {
+    static func gestures(of file: Table, name: String, parts: [String], ids: Set<String>, face: Bool = false) throws -> [(name: String, table: Table)] {
         guard let table = try file.table("gesture") else { return [] }
         var out: [(name: String, table: Table)] = []
+        let ids = face ? ids.union(faceNames) : ids
         let there = (parts + ids).sorted()
         for gesture in table.values.keys.sorted() {
             let t = try table.require(gesture, try table.table(gesture))

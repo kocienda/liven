@@ -164,7 +164,11 @@ public enum Upgrade {
 
     /// What `values(_:)` would rename, and nothing changed. Throws on a table that mixes an old key and its new name.
     public static func report(_ values: [String: Any]) throws -> Report {
-        report(try find(in: values))
+        let found = try find(in: values)
+        var out: Any = values
+        for f in found { out = renamed(out, f.table[...], f.change) }
+        let faces = (out as? [String: Any]).flatMap(Faces.plan).map(Faces.rows) ?? []
+        return Report(renamed: report(found).renamed + faces)
     }
 
     /// Parsed values upgraded, TOML's or JSON's. Values with no old key are returned as they were given. Throws on
@@ -173,7 +177,10 @@ public enum Upgrade {
         let found = try find(in: values)
         var out: Any = values
         for f in found { out = renamed(out, f.table[...], f.change) }
-        return out as? [String: Any] ?? values
+        guard let named = out as? [String: Any] else { return values }
+        // The face rule reads today's names, so it follows the renames.
+        if let plan = Faces.plan(named) { return Faces.applied(plan, to: named) }
+        return named
     }
 
     /// `value` with the old name in the table at `address` changed to its new one.
@@ -208,8 +215,8 @@ public enum Upgrade {
     /// where the file writes an old key in a way a rename cannot reach; `file` is then left as it was.
     public static func apply(_ file: inout SceneFile) throws -> Report {
         let found = try find(in: file.values)
-        if found.isEmpty { return Report() }
         let before = file
+        var faces: [Report.Renamed] = []
         do {
             for f in found {
                 let rename: Rename
@@ -229,11 +236,15 @@ public enum Upgrade {
                     try file.rename(at: address, to: rename.new)
                 }
             }
+            if let plan = Faces.plan(file.values) {
+                try Faces.apply(plan, to: &file)
+                faces = Faces.rows(plan)
+            }
         } catch {
             file = before
             throw error
         }
-        return report(found)
+        return Report(renamed: report(found).renamed + faces)
     }
 }
 

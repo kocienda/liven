@@ -100,9 +100,12 @@ scale = [0.62, 0.62]
 [group.head]               # the adult's neck
 joint = [0, 40.9]
 
-[group.eyes]
-joint = [0, 40.9]
+[face]
+set = "tooled"
+at = [0.74, 3.14]
+scale = 0.74
 in = "head"
+before = { brows = "nose" }
 
 # ---- gestures
 
@@ -362,37 +365,11 @@ at = ["= 0.74 * (-20 + i * 13)", "= 0.74 * (-102 + (i - 1) * (i - 1) * 2) + 32"]
 tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
 size = [2.2, 11.1]
 
-[[shape]]                  # the eyes, which `blink` closes
-kind = "disc"
-each = 2
-in = "eyes"
-color = "line"
-at = ["= 0.74 * (-19 + i * 40)", 3.1]
-size = 5.2
-
-[[shape]]
-like = "front-fine"
-id = "lids"
-in = "head"
-d = "M 51 100 H 72 M 92 100 H 113"
-
-[[shape]]
-like = "front-fine"
-id = "brows"
-in = "head"
-d = "M 49 90 L 71 88 M 91 84 L 115 80"
-
 [[shape]]
 like = "front-fine"
 id = "nose"
 in = "head"
 d = "M 81 102 L 75 124 H 86"
-
-[[shape]]
-like = "front-fine"
-id = "mouth"
-in = "head"
-d = "M 65 139 H 87 Q 96 139 100 130"
 
 # ---- the smaller forms: three busts, the front one over the two behind, each the hair or the cap over the face over
 # the clothes, the front one keeping its eyes; the mark three heads over one line of shoulders

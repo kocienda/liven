@@ -7,7 +7,7 @@ final class InspectorSectionsTests: XCTestCase {
 
     func testTheDefaultOrderIsTheSelectionsSectionsThenTheScenes() {
         XCTAssertEqual(S.order.map(\.title), [
-            "Shared", "Font", "Arrange", "Position", "Size", "Rotate", "Clock", "In Each Frame", "Params", "Acts", "Note",
+            "Shared", "Font", "Arrange", "Position", "Size", "Rotate", "Clock", "In Each Frame", "Params", "Face", "Acts", "Note",
             "States", "Document", "Markers", "Stills", "Data", "References", "Cells", "Style",
             "View", "Params",
         ])
@@ -80,6 +80,18 @@ final class InspectorSectionsTests: XCTestCase {
         XCTAssertEqual(S.listed(.init(window: .scene, selected: .castMemberUse(params: true))).prefix(8),
                        [.position, .size, .rotate, .clock, .inEachFrame, .params, .acts, .note])
         XCTAssertFalse(S.listed(.init(window: .scene, selected: .castMemberUse(params: false))).contains(.params))
+    }
+
+    func testAPersonHasAFaceSectionAfterItsParams() {
+        XCTAssertEqual(S.listed(.init(window: .scene, selected: .castMemberUse(params: true, face: true))).prefix(9),
+                       [.position, .size, .rotate, .clock, .inEachFrame, .params, .face, .acts, .note])
+        XCTAssertEqual(InspectorSection.face.title, "Face")
+        XCTAssertEqual(InspectorSection.face.rawValue, "face")
+        // A violin has params and no face; a shape and a group never have one.
+        XCTAssertFalse(S.listed(.init(window: .scene, selected: .castMemberUse(params: true))).contains(.face))
+        XCTAssertFalse(S.listed(.init(window: .scene, selected: .shape(kind: "rect"))).contains(.face))
+        XCTAssertFalse(S.listed(.init(window: .scene, selected: .group)).contains(.face))
+        XCTAssertFalse(StateFields.allows(.face), "a state holds no face, so the section is held while one is shown")
     }
 
     func testSeveralThingsShowWhatTheyShareAndAreArrangedTogether() {

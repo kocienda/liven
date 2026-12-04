@@ -21,14 +21,14 @@ public enum StateFields {
 
     /// The parts of the inspector that are not one kind's own fields.
     public enum Section: CaseIterable {
-        case name, position, size, rotate, skew, pivot, opacity, shadow, clip, trace, font, clock, frame, params, acts, note
+        case name, position, size, rotate, skew, pivot, opacity, shadow, clip, trace, font, clock, frame, params, face, acts, note
     }
 
     /// Whether a section can be changed in a state: those that write `at`, `size`, `scale`, `tilt`, `skew` or `opacity`.
     public static func allows(_ section: Section) -> Bool {
         switch section {
         case .position, .size, .rotate, .skew, .opacity: return true
-        case .name, .pivot, .shadow, .clip, .trace, .font, .clock, .frame, .params, .acts, .note: return false
+        case .name, .pivot, .shadow, .clip, .trace, .font, .clock, .frame, .params, .face, .acts, .note: return false
         }
     }
 

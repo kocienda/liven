@@ -244,6 +244,7 @@ public enum AnthropicAPI {
                     "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
+                    "expression": ["type": "string", "description": "An expression to draw its face in, one of its face set's, such as `worried`; for a member whose file holds `[face]`. Its resting face when not given."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
                 ],
                 "required": ["name"],
@@ -324,6 +325,7 @@ public enum AnthropicAPI {
                     "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
+                    "expression": ["type": "string", "description": "An expression to draw its face in, one of its face set's, such as `worried`; for a member whose file holds `[face]`. Its resting face when not given."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
                 ],
                 "additionalProperties": false,
@@ -381,6 +383,8 @@ public enum AnthropicAPI {
             To take a member of the External Cast, call take_member with its name.
             To make a member, call write_member with its name and the cast member's whole file, which writes `props/<name>.toml` beside the movie; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_cast_member with its name and `ground` `day`, then `night`, and look at both" : "call draw_cast_member with its name, which draws it on its manner's one ground, and look at it").
 
+            \(ClaudeCode.facing(manner, listing: "To see a member beside the movie in an expression, call draw_cast_member with its name and `expression`."))
+
             \(ClaudeCode.referring)
 
             \(ClaudeCode.breakingDown)
@@ -432,6 +436,8 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.castMemberDrawing(manner))
 
+            \(ClaudeCode.memberFaces(check: "draw it in one by calling draw_cast_member with `expression` `worried`"))
+
             \(ClaudeCode.stillLettering)
 
             To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one.
@@ -476,6 +482,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.castMemberNaming)
 
             \(ClaudeCode.castMemberDrawing(manner, members: true))
+
+            \(ClaudeCode.memberFaces(check: "draw it in one by calling draw_cast_member with its `name` and `expression` `worried`"))
 
             \(ClaudeCode.stillLettering)
 
@@ -1117,11 +1125,17 @@ public struct SceneTools {
             size = n.doubleValue
             said = "\(PromptContext.seconds(n.doubleValue)) px tall"
         }
+        var expression: String?
+        if let given = input["expression"] {
+            guard let name = given as? String, !name.isEmpty else { return ("draw_cast_member takes `expression`, an expression's name.", true, nil) }
+            expression = name
+            said += ", in the expression `\(name)`"
+        }
         let style = groundName == "night" ? night : day
         let drawing: Scene
         do {
             drawing = try loadDrawing(castMember: url, text: text, style: style, styles: options.styles, moves: options.moves, fonts: options.fonts,
-                                      behaviors: options.behaviors, bingo: options.bingo, size: size)
+                                      behaviors: options.behaviors, bingo: options.bingo, size: size, expression: expression)
         } catch {
             return ("Not drawn: the engine refuses the cast member: \(error)", true, nil)
         }

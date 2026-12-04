@@ -105,7 +105,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
         /// The sections a pane titled so goes into, its title then said by the section's header.
         static let titled: [String: InspectorSection] = [
             "Font": .font, "Position": .position, "Size": .size, "Rotate": .rotate, "Clock": .clock,
-            "In Each Frame": .inEachFrame, "Params": .params, "Acts": .acts, "Note": .note,
+            "In Each Frame": .inEachFrame, "Params": .params, "Face": .face, "Acts": .acts, "Note": .note,
             "Document": .document, "Stills": .stills, "Data": .data, "References": .references, "Cells": .cells,
             "Style": .style, "View": .view,
         ]
@@ -328,7 +328,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
                 case .group?:
                     a.head = name
                     a.put(ArrangePane.panes(context, shape: false), untitled: .rotate)
-                case .castMember(_, let castMember)?:
+                case .castMember(let sprite, let castMember)?:
                     // One cast member's use: Edit Cast Member above where the cast member is a file (a built-in has
                     // none to edit), its params and where it stands below.
                     let open = LiveButton("Edit Cast Member", enabled: { true }) {
@@ -338,6 +338,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
                     a.head = name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
                     a.put([ParamsPane.make(castMember: castMember, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) },
                           untitled: .params)
+                    a.put([FacePane.make(sprite: sprite, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.face)) },
+                          untitled: .face)
                     a.put(ArrangePane.panes(context, shape: false), untitled: .rotate)
                 case nil:
                     break
@@ -369,7 +371,7 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
             switch one {
             case .shape(let kind)?: selected = .shape(kind: kind)
             case .group?: selected = .group
-            case .castMember?: selected = .castMemberUse(params: a.bodies[.params] != nil)
+            case .castMember?: selected = .castMemberUse(params: a.bodies[.params] != nil, face: a.bodies[.face] != nil)
             case nil: selected = .nothing
             }
         }

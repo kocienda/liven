@@ -16,6 +16,9 @@ import Foundation
 ///
 /// With one look a member's cells stand together as a slot; with several, its slot holds each look's cells side by
 /// side in the order the looks are given, so one idea is seen drawn in each. The slots run in a grid.
+///
+/// `CastSheet.Faces` is a third sheet, of a style's faces: its face set's states and expressions down the rows, on
+/// several people's heads across.
 public struct CastSheet {
     /// Which members a sheet draws.
     public enum Members: Equatable {
@@ -233,33 +236,15 @@ public struct CastSheet {
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
             throw LivenError("could not make a \(w) × \(h) cast sheet")
         }
-        // Core Graphics counts up from the bottom; the layout counts down from the top.
-        func flipped(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: CGFloat(h) - r.maxY, width: r.width, height: r.height) }
+        let pen = SheetPen(ctx: ctx, height: h)
+        func flipped(_ r: CGRect) -> CGRect { pen.flipped(r) }
         ctx.setFillColor(CGColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
 
-        let dark = CGColor(srgbRed: 0.08, green: 0.08, blue: 0.08, alpha: 1)
-        let light = CGColor(srgbRed: 0.96, green: 0.96, blue: 0.96, alpha: 1)
-        func font(_ size: CGFloat, bold: Bool = false) -> CTFont {
-            FontCatalog.builtIn(postScript: bold ? "IBMPlexSans-Bold" : "IBMPlexSans")?.font(size) as CTFont? ?? FontCatalog.fallback(size) as CTFont
-        }
-        /// Writes `text` centered in `box` (from the top left), cut with an ellipsis where it is wider.
+        let dark = SheetPen.dark, light = SheetPen.light
+        func font(_ size: CGFloat, bold: Bool = false) -> CTFont { SheetPen.font(size, bold: bold) }
         func write(_ text: String, in box: CGRect, font: CTFont, ink: CGColor, centered: Bool = true) {
-            let attributes: [NSAttributedString.Key: Any] = [
-                NSAttributedString.Key(kCTFontAttributeName as String): font,
-                NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
-            ]
-            var line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-            if CTLineGetTypographicBounds(line, nil, nil, nil) > Double(box.width) - 8,
-               let cut = CTLineCreateTruncatedLine(line, Double(box.width) - 8, .end, CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: attributes))) {
-                line = cut
-            }
-            var ascent: CGFloat = 0, descent: CGFloat = 0
-            let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
-            let r = flipped(box)
-            let x = centered ? r.minX + (r.width - CGFloat(width)) / 2 : r.minX
-            ctx.textPosition = CGPoint(x: x, y: r.minY + (r.height - ascent - descent) / 2 + descent)
-            CTLineDraw(line, ctx)
+            pen.write(text, in: box, font: font, ink: ink, centered: centered)
         }
 
         let lookNames = looks.map(\.name)
@@ -333,5 +318,210 @@ public struct CastSheet {
             throw LivenError("could not make a blank cell")
         }
         return image
+    }
+}
+
+/// What a sheet writes its words with, on a context whose layout counts down from the top.
+struct SheetPen {
+    let ctx: CGContext
+    /// The sheet's height in pixels.
+    let height: Int
+
+    static let dark = CGColor(srgbRed: 0.08, green: 0.08, blue: 0.08, alpha: 1)
+    static let light = CGColor(srgbRed: 0.96, green: 0.96, blue: 0.96, alpha: 1)
+
+    static func font(_ size: CGFloat, bold: Bool = false) -> CTFont {
+        FontCatalog.builtIn(postScript: bold ? "IBMPlexSans-Bold" : "IBMPlexSans")?.font(size) as CTFont? ?? FontCatalog.fallback(size) as CTFont
+    }
+
+    /// Core Graphics counts up from the bottom; the layout counts down from the top.
+    func flipped(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: CGFloat(height) - r.maxY, width: r.width, height: r.height) }
+
+    /// Writes `text` centered in `box` (from the top left), cut with an ellipsis where it is wider.
+    func write(_ text: String, in box: CGRect, font: CTFont, ink: CGColor, centered: Bool = true) {
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
+        ]
+        var line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+        if CTLineGetTypographicBounds(line, nil, nil, nil) > Double(box.width) - 8,
+           let cut = CTLineCreateTruncatedLine(line, Double(box.width) - 8, .end, CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: attributes))) {
+            line = cut
+        }
+        var ascent: CGFloat = 0, descent: CGFloat = 0
+        let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
+        let r = flipped(box)
+        let x = centered ? r.minX + (r.width - CGFloat(width)) / 2 : r.minX
+        ctx.textPosition = CGPoint(x: x, y: r.minY + (r.height - ascent - descent) / 2 + descent)
+        CTLineDraw(line, ctx)
+    }
+}
+
+extension CastSheet {
+    /// A faces sheet: a style's face set drawn on several people at once, so a state or an expression is judged on
+    /// each head it will be worn by and beside the others. A column is a member; a row is one state of one part,
+    /// at its full amount over the neutral face, every other part at its neutral, and after the states a row is an
+    /// expression. Each row is named at its left. A cell is the member's head drawn large: the member as a sprite
+    /// `height` px tall, cropped to the square about the shapes of its part `head`, on the style's ground.
+    public struct Faces {
+        /// One row: a state of a part, or an expression.
+        public struct Row: Equatable {
+            /// The face key the row sets, `eyes`, `lids`, `brows` or `mouth`; nil for an expression.
+            public let part: String?
+            /// The state's name, or the expression's.
+            public let name: String
+            /// What the row is named at its left.
+            public var label: String { part.map { "\($0) \(name)" } ?? name }
+        }
+
+        /// The people a faces sheet draws where none is named, and those Tooled adds, whose faces are their own.
+        public static let people = ["adult", "kid", "elder", "lady", "face"]
+        public static let tooledPeople = ["gent", "grandpa"]
+
+        /// The members a sheet in `look` draws where none is named.
+        public static func standard(look: String) -> [String] { people + (look == "tooled" ? tooledPeople : []) }
+
+        /// The height each member is drawn at before its head is cut out.
+        public static let height = 480.0
+        /// The name the sheet gives a state's row as an expression of its own.
+        static let stateExpression = "sheet-state"
+        /// A family and the face key that sets both its sides.
+        static let keys: [(family: FaceSet.Family, key: String)] = [(.eyes, "eyes"), (.lid, "lids"), (.brow, "brows"), (.mouth, "mouth")]
+
+        public let look: Style
+        public let cast: StyleCast
+        public let set: FaceSet
+        /// The members drawn, in order.
+        public let names: [String]
+        public let rows: [Row]
+        public let styles: URL?
+        public let layout: Layout
+
+        /// The rows of `set`: each family's states by name, the eyes', the lids', the brows' and the mouth's, then
+        /// the expressions, `rest` first and the others by name.
+        public static func rows(of set: FaceSet) -> [Row] {
+            let states = keys.flatMap { pair in set.states(of: pair.family).map { Row(part: pair.key, name: $0) } }
+            let expressions = set.expressions.sorted { ($0 != FaceSet.rest ? 1 : 0, $0) < ($1 != FaceSet.rest ? 1 : 0, $1) }
+            return states + expressions.map { Row(part: nil, name: $0) }
+        }
+
+        /// A faces sheet of `members` in `look`, read with `styles` the styles folder; with no members, the people of
+        /// `standard(look:)`. Refused for a look that does not load, one with no face set and a name its cast lacks.
+        public init(look name: String, members: [String] = [], styles: URL? = nil) throws {
+            let look = try Style.load(name: name, dir: styles, overrides: [:])
+            let cast = StyleCast(style: look)
+            self.look = look
+            self.cast = cast
+            self.set = try FaceSet.find(named: nil, style: look, styles: styles)
+            self.names = try CastSheet.select(.names(members.isEmpty ? Self.standard(look: look.name) : members), casts: [(name, cast)])
+            self.rows = Self.rows(of: set)
+            self.styles = styles
+            self.layout = Layout(members: names.count, rows: rows.count, states: rows.filter { $0.part != nil }.count)
+        }
+
+        /// Where everything on a faces sheet stands, in pixels from its top left: the head, a band of the members'
+        /// names, then the rows, each a label and a cell a member, the expressions after a wider gap.
+        public struct Layout: Equatable {
+            public let members: Int, rows: Int
+            /// How many of the rows are states; the rest, after them, are expressions.
+            public let states: Int
+            public let cell = 200, label = 168, gutter = 12, head = 44, band = 28
+
+            public init(members: Int, rows: Int, states: Int) {
+                self.members = members
+                self.rows = rows
+                self.states = states
+            }
+
+            public var top: Int { head + band + gutter }
+            public var width: Int { gutter + label + members * (cell + gutter) }
+            public var height: Int { top + rows * (cell + gutter) + (states > 0 && states < rows ? 2 * gutter : 0) }
+
+            private func y(row: Int) -> Int { top + row * (cell + gutter) + (states > 0 && row >= states ? 2 * gutter : 0) }
+
+            /// The box of row `row`'s cell of member `member`.
+            public func cell(row: Int, member: Int) -> CGRect {
+                CGRect(x: gutter + label + member * (cell + gutter), y: y(row: row), width: cell, height: cell)
+            }
+
+            /// The box row `row` is named in, at its left.
+            public func label(row: Int) -> CGRect { CGRect(x: gutter, y: y(row: row), width: label, height: cell) }
+
+            /// The box member `member` is named in, over its column.
+            public func band(member: Int) -> CGRect {
+                CGRect(x: gutter + label + member * (cell + gutter), y: head, width: cell, height: band)
+            }
+        }
+
+        /// Member `name`'s head in `row`: the picture, and the point of it, in its pixels from the top left, that
+        /// stands at the cell's center.
+        func draw(_ name: String, _ row: Row) throws -> (picture: CGImage, center: CGPoint) {
+            guard let file = cast.file(named: name) else { throw LivenError("the cast of `\(look.name)` has no `\(name)`") }
+            let state: [String: Any] = row.part.map { [Self.stateExpression: [$0: row.name]] } ?? [:]
+            let drawing = try loadDrawing(castMember: file, style: look.name, styles: styles, size: Self.height,
+                                          expression: row.part == nil ? row.name : Self.stateExpression, expressions: state)
+            guard let head = drawing.box(ofPart: "head") else { throw LivenError("the cast member `\(name)` has no part `head` to draw its face on") }
+            let scale = Double(layout.cell) / (1.12 * Double(max(head.width, head.height)))
+            return (try drawing.image(at: 0, scale: scale, ground: false), CGPoint(x: head.midX * scale, y: head.midY * scale))
+        }
+
+        /// The sheet as one picture, and the members that could not be drawn, each once.
+        public func image() throws -> (image: CGImage, failures: [Failure]) {
+            let w = layout.width, h = layout.height
+            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                throw LivenError("could not make a \(w) × \(h) faces sheet")
+            }
+            let pen = SheetPen(ctx: ctx, height: h)
+            ctx.setFillColor(CGColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+            let expressions = rows.count - layout.states
+            let title = "\(look.name) — the face set `\(set.name)` on \(names.count == 1 ? "1 member" : "\(names.count) members"): "
+                + "\(layout.states) \(layout.states == 1 ? "state" : "states") over the neutral face, then \(expressions) \(expressions == 1 ? "expression" : "expressions")"
+            pen.write(title, in: CGRect(x: layout.gutter, y: 0, width: w - 2 * layout.gutter, height: layout.head), font: SheetPen.font(18, bold: true), ink: SheetPen.dark, centered: false)
+            for (m, name) in names.enumerated() {
+                pen.write(name, in: layout.band(member: m), font: SheetPen.font(13, bold: true), ink: SheetPen.dark)
+            }
+            let ink = Style.lightness(look.ground.color) > 0.5 ? SheetPen.dark : SheetPen.light
+            var failures: [Failure] = []
+            for (r, row) in rows.enumerated() {
+                pen.write(row.label, in: layout.label(row: r), font: SheetPen.font(15, bold: row.part == nil), ink: SheetPen.dark, centered: false)
+                for (m, name) in names.enumerated() {
+                    let box = layout.cell(row: r, member: m)
+                    ctx.setFillColor(rgb(look.ground.color))
+                    ctx.fill(pen.flipped(box))
+                    // A member that failed once fails in every row for the same reason, and is said once.
+                    guard !failures.contains(where: { $0.member == name }) else { continue }
+                    do {
+                        let cell = try draw(name, row)
+                        let at = CGRect(x: box.midX - cell.center.x, y: box.midY - cell.center.y, width: CGFloat(cell.picture.width), height: CGFloat(cell.picture.height))
+                        ctx.saveGState()
+                        ctx.clip(to: pen.flipped(box))
+                        ctx.draw(cell.picture, in: pen.flipped(at))
+                        ctx.restoreGState()
+                    } catch {
+                        failures.append(Failure(member: name, look: look.name, reason: "\(error)"))
+                        pen.write("not drawn", in: box, font: SheetPen.font(13, bold: true), ink: ink)
+                    }
+                }
+            }
+            guard let sheet = ctx.makeImage() else { throw LivenError("could not make the faces sheet") }
+            return (sheet, failures)
+        }
+    }
+}
+
+extension Scene {
+    /// The box about the shapes of the part `part` of a cast member drawn alone, in the frame's pixels from its top
+    /// left at the drawing's start; nil for a member with no such part, or none of whose shapes there has an outline.
+    func box(ofPart part: String) -> CGRect? {
+        guard let use = groups.firstIndex(where: { $0.castMember != nil }),
+              let g = groups.firstIndex(where: { $0.name == CastMembers.scoped(part, in: groups[use].name) }) else { return nil }
+        var box = CGRect.null
+        for (n, a) in actors.enumerated() where within(a, g) {
+            guard let outline = frameOutline(n, 0)?.path.boundingBoxOfPath, !outline.isNull, !outline.isInfinite else { continue }
+            box = box.union(outline)
+        }
+        return box.isNull ? nil : box
     }
 }

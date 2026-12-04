@@ -23,14 +23,29 @@ public enum Goes {
         address(k, in: file).flatMap { file.value(at: $0 + "to") as? String }
     }
 
-    /// What a marker says: `→ focus`, or for a go to a use's pose, `→ folder-b: open`.
-    public static func label(_ go: SceneSchedule.Go) -> String { "\u{2192} \(go.use.map { "\($0): " } ?? "")\(go.state)" }
+    /// What a marker says: `→ focus`, or for a go to a use's pose, `→ folder-b: open`. A go that sets its use's face
+    /// says the expression, `→ ann: worried`, after the pose where it goes to one too, `→ ann: wave, worried`; one
+    /// that writes `face` or `head` alone says `face`. `posed` is whether the go writes `to`.
+    public static func label(_ go: SceneSchedule.Go, posed: Bool = true) -> String {
+        let said = [posed || go.face == nil ? go.state : nil, go.face].compactMap { $0 }.joined(separator: ", ")
+        return "\u{2192} \(go.use.map { "\($0): " } ?? "")\(said)"
+    }
+
+    /// The marker's words for a go as `file` writes it.
+    public static func label(_ go: SceneSchedule.Go, in file: SceneFile?) -> String {
+        label(go, posed: file.map { state(of: go.index, in: $0) != nil } ?? true)
+    }
 
     /// Why a move a go made does not drag: the go and its state put it where it is, so the go is moved on the ruler
     /// and the place in the state, by choosing it and moving the thing on the canvas.
     public static func refusal(_ k: Int, in file: SceneFile) -> Placing.Refusal {
         let at = address(k, in: file)?.description ?? "go[\(k)]"
-        let state = state(of: k, in: file) ?? "…"
+        guard let state = state(of: k, in: file) else {
+            // A go with no `to` sets a face: its moves are the face's, and there is no state to choose.
+            let expression = address(k, in: file).flatMap { file.value(at: $0 + "expression") as? String }
+            let what = expression.map { "the expression \u{201C}\($0)\u{201D}" } ?? "the face it sets"
+            return Placing.Refusal(message: "A move made by `\(at)` to \(what): move the go on the ruler")
+        }
         return Placing.Refusal(message: "A move made by `\(at)`: move the go on the ruler, or choose “\(state)” in the States section and move the thing there")
     }
 

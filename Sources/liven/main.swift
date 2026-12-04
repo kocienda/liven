@@ -16,9 +16,11 @@
 //                                             picture, each over its time; from and to are seconds or stills' names
 //     liven check  <scene>                    read it, say what is in it and what it needs
 //     liven check|still|render <member.toml>|<built-in cast member> [--size <px>] [--with <name>=<value>]…
+//                          [--expression <name>]
 //                                             a cast member file drawn standing alone, one use of it on a frame fitted to
 //                                             it, in the built-in look or `--style`; `--size` is the use's height
 //                                             and `--with` gives a param, read as a number, true or false, or a word;
+//                                             `--expression` names one of its face set's expressions, drawn on its face;
 //                                             a built-in cast member's name with no file of that name draws the member
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
 //                          --height …] [--no-ground])
@@ -76,6 +78,7 @@
 //                                             and the words heard in `words.json` where it has speech. A movie is
 //                                             read up to 3 minutes. It writes no treatment
 //     liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>]
+//     liven sheet --faces --style <s> --out <png> [<member>…]
 //                                             members of the built-in cast drawn together as one labeled picture, on
 //                                             each style's ground: every member, a category's, or those named. With
 //                                             several styles, a member's cells stand side by side, a style each. Each
@@ -84,6 +87,11 @@
 //                                             each member's full form at 48 px beside its small form at 48, and its
 //                                             small form at 24 beside its mark at 24, each form forced and its 2×
 //                                             pixels enlarged; a form the member does not have is left empty
+//                                             `--faces` draws one style's face set instead: a column a member (the
+//                                             people `adult`, `kid`, `elder`, `lady` and `face` unless named, and in
+//                                             `tooled` `gent` and `grandpa` too), a row each state of each part over
+//                                             the neutral face and then a row each expression, each cell the
+//                                             member's head drawn large
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
@@ -149,7 +157,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven still <movie> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <movie> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <movie> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
+       liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>] [--expression <name>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven export-shots <movie> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven storyboard <movie> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
@@ -172,6 +180,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven import <transcript.md> [--out <diagrams.toml>]
        liven upgrade <file | folder>… [--dry-run]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
+       liven sheet --faces --style <s> --out <png> [<member>…] [--styles <dir>]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -211,9 +220,9 @@ var positional: [String] = []
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
-    + (["check", "still", "render"].contains(command) ? ["--size", "--with"] : [])
+    + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : [])
-let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
+let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : [])
 var i = 0
 while i < args.count {
@@ -287,7 +296,7 @@ if command == "import" {
 // `liven` was built from, not the bundle beside it, which a build may have left behind the tree; a `liven` whose tree
 // is gone reads the bundle's, and says which it read.
 if command == "sheet" {
-    if let one = options.keys.sorted().first(where: { !["--style", "--styles", "--library", "--out", "--size", "--sizes", "--category", "--columns"].contains($0) }) {
+    if let one = options.keys.sorted().first(where: { !["--style", "--styles", "--library", "--out", "--size", "--sizes", "--category", "--columns", "--faces"].contains($0) }) {
         fail("\(one) is not for sheet: it draws members of the cast together and nothing else", code: 2)
     }
     guard let out = options["--out"]?.last else { fail("sheet needs --out <png>", code: 2) }
@@ -315,6 +324,24 @@ if command == "sheet" {
     }
     let folder = options["--styles"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("styles") }
     guard let root = StyleFolder.carriedRoot else { fail("no carried styles: neither \(tree.path) nor the engine's bundle, \(EngineBundle.name), was found") }
+    if options["--faces"] != nil {
+        if let one = ["--sizes", "--category", "--size", "--columns"].first(where: { options[$0] != nil }) {
+            fail("\(one) is not for --faces: a faces sheet draws one style's states and expressions on the members named", code: 2)
+        }
+        guard looks.count == 1 else { fail("a faces sheet is of one style: --style <s>", code: 2) }
+        do {
+            let sheet = try CastSheet.Faces(look: looks[0], members: positional, styles: folder)
+            let drawn = try sheet.image()
+            try writePNG(drawn.image, to: URL(fileURLWithPath: out))
+            print("read the styles of \(root.path)")
+            let states = sheet.layout.states, expressions = sheet.rows.count - states
+            print("\(out): the face set `\(sheet.set.name)` on \(sheet.names.joined(separator: ", ")), \(states) state\(states == 1 ? "" : "s") and \(expressions) expression\(expressions == 1 ? "" : "s") (\(sheet.rows.filter { $0.part == nil }.map(\.name).joined(separator: ", "))), \(drawn.image.width) × \(drawn.image.height) px")
+            for failure in drawn.failures { complain("liven: `\(failure.member)` in `\(failure.look)` was not drawn: \(failure.reason)") }
+            exit(drawn.failures.isEmpty ? 0 : 1)
+        } catch {
+            fail("\(error)")
+        }
+    }
     do {
         let sheet = try CastSheet(looks: looks, members: members, styles: folder, view: sizes ? .sizes : .members, size: size, columns: columns)
         let drawn = try sheet.image()
@@ -712,8 +739,8 @@ if isCastMember {
     }
     // A cast member's `--state` is one of its poses, which it is drawn standing in; it keeps no stills.
     if options["--still"] != nil { fail("a cast member has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
-} else if options["--size"] != nil || options["--with"] != nil {
-    fail("--size and --with are for a cast member's file", code: 2)
+} else if options["--size"] != nil || options["--with"] != nil || options["--expression"] != nil {
+    fail("--size, --with and --expression are for a cast member's file", code: 2)
 }
 /// The use's height `--size` gives.
 func castMemberSize() -> Double? {
@@ -748,12 +775,13 @@ do {
     // `--cards` draws a movie's camera shots as placeholder cards; a member drawn alone has no shots.
     if isCastMember, options["--cards"] != nil { fail("--cards is for a movie with shots: a cast member has none", code: 2) }
     let drawing: Drawing = isCastMember
-        ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, bake: command == "still" ? .later : .whole)
+        ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
         if isCastMember, let rig = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).rigLine { complain(rig) }
+        if isCastMember, let face = drawing.faces.first { complain(face.line) }
         print(drawing.report)
     case "render":
         if let dir = options["--frames"]?.last {

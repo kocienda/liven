@@ -83,7 +83,7 @@ enum Refer {
 
     /// The keys a referred file gives, and the ones of them that are tables of settings, merged table into table.
     static let settings = ["style", "physics"]
-    static let named = ["template", "data", "cells"]
+    static let named = ["template", "data", "cells", "expression"]
     /// What a pile reads of what a referred file gives: its frame and its look.
     static let pileReads: Set<String> = ["size", "fps", "style", "cells"]
 

@@ -1,0 +1,90 @@
+size = [1280, 720]
+fps = 30
+end = 9
+
+[style]
+name = "neomod"
+
+# Two people of the built-in cast, each wearing its style's face. A sprite sets its face with `expression`, a whole
+# named face; `face`, the parts it changes over that; and `head`, a tilt. A `[[go]]` changes them in time, and a pose
+# and a face are set apart: `to` moves the body and never the face, `expression` the face and never the body.
+
+# An expression of the movie's own, by the keys `face` takes; a sprite or a go names it as it names one of the set's.
+[expression.doubtful]
+brow-left = "raised"
+brow-right = "knit"
+lids = { to = "half", amount = 0.6 }
+mouth = "wry"
+gaze = [-0.6, 0.2]
+
+# ---- the lady: rest, surprised with her brows leading, then smug, and a look of the movie's own
+
+[[shape]]
+cast-member = "lady"
+id = "lady"
+at = [400, 400]
+size = 460
+
+[[go]]
+use = "lady"
+expression = "surprised"      # the whole face; the set's `order` moves the brows first, `stagger` apart
+at = 1.2
+dur = 0.3
+stagger = 0.08
+
+[[go]]
+use = "lady"
+expression = "smug"
+head = { tilt = -6 }          # the head's own tilt, added to whatever pose she is in
+at = 3.2
+dur = 0.5
+
+[[go]]
+use = "lady"
+expression = "doubtful"       # the movie's own
+head = { tilt = 4 }
+at = 5.6
+dur = 0.5
+
+[[go]]
+use = "lady"
+expression = "rest"           # her own resting face; a go with no `head` leaves the head as it was
+at = 7.6
+dur = 0.5
+
+# ---- the gent: he starts with a look to his right, waves with a smile, and winks
+
+[[shape]]
+cast-member = "gent"
+id = "gent"
+at = [880, 400]
+size = 460
+face = { gaze = [-1, 0], brow-left = { to = "raised", amount = 0.5 } }
+play = { gesture = "wave", at = 2.6, count = 2 }
+
+[[go]]
+use = "gent"
+to = "wave"                   # a pose and an expression in one go
+expression = "smile"
+at = 2.0
+dur = 0.5
+ease = "back"
+
+[[go]]
+use = "gent"
+face = { lid-right = "shut" } # a wink: one part changes, the rest of the smile stays
+at = 4.4
+dur = 0.12
+
+[[go]]
+use = "gent"
+face = { lid-right = "open" }
+at = 4.8
+dur = 0.12
+
+[[go]]
+use = "gent"
+to = "rest"
+expression = "rest"
+at = 6.4
+dur = 0.6

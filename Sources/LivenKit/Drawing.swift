@@ -49,6 +49,8 @@ public protocol Drawing {
     var shots: Shots? { get }
     /// A movie with shots seen as boards, one a shot (`Storyboard.swift`); nil for any other drawing.
     var storyboard: Storyboard? { get }
+    /// Each sprite's face, for a sprite whose cast member has one (`Faces.swift`); none for any other drawing.
+    var faces: [FaceListing] { get }
 }
 
 public extension Drawing {
@@ -63,6 +65,7 @@ public extension Drawing {
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
     var shots: Shots? { nil }
     var storyboard: Storyboard? { nil }
+    var faces: [FaceListing] { [] }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The frame numbers a writer draws: `frames` clamped to the drawing's, or every frame where nil.
     func stretch(_ frames: Range<Int>?) -> Range<Int> {
@@ -134,6 +137,7 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
         }
     }
     let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
+    env.styles = styles
     env.sources = [url] + (referred.referral?.files ?? []) + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
     env.referral = referred.referral
     env.referredFolders = referred.referral?.folders ?? []

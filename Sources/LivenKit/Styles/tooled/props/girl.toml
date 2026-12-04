@@ -120,9 +120,15 @@ in = "forearm-right"
 [group.head]                   # the neck
 joint = [0, -88]
 
-[group.eyes]
-joint = [0, -88]
+[face]
+set = "tooled"
+at = [1, -139]
 in = "head"
+before = { brows = "nose" }
+
+[face.own]
+brow-left = "M 87 103 L 109 101"
+brow-right = "M 129 99 L 153 96"
 
 # ---- poses
 
@@ -130,9 +136,6 @@ in = "head"
 arm-right = { tilt = -135 }
 forearm-right = { tilt = -45 }
 head = { tilt = -4 }
-brows = { d = "M 118 80 L 140 77 M 160 76 L 184 73" }
-lids = { d = "M 120 98 H 141 M 161 98 H 182" }
-mouth = { d = "M 130 128 Q 150 146 170 128" }
 
 [pose.hips]
 arm-left = { tilt = 55 }
@@ -140,9 +143,6 @@ forearm-left = { tilt = -95 }
 arm-right = { tilt = -55 }
 forearm-right = { tilt = 95 }
 head = { tilt = 8 }
-brows = { d = "M 118 88 L 140 88 M 160 70 L 184 64" }
-lids = { d = "M 120 92 H 141 M 161 92 H 182" }
-mouth = { d = "M 136 136 H 150 Q 158 136 166 136" }
 
 # ---- gestures
 
@@ -415,39 +415,13 @@ stroke_width = "detail"
 at = ["= -50 + i * 100", -180]
 size = 16
 
-[[shape]]                      # the eyes, which `blink` closes
-kind = "disc"
-each = 2
-in = "eyes"
-color = "line"
-at = ["= -19 + i * 40", -139]
-size = 7
-
-# ---- the face's lines, one path each so a pose morphs them
-
-[[shape]]
-like = "fine"
-id = "lids"
-in = "head"
-d = "M 120 96 H 141 M 161 96 H 182"
-
-[[shape]]
-like = "fine"
-id = "brows"
-in = "head"
-d = "M 118 84 L 140 82 M 160 80 L 184 77"
+# ---- the nose; the eyes, the lids, the brows and the mouth are the face set's, placed by `[face]`
 
 [[shape]]
 like = "fine"
 id = "nose"
 in = "head"
 d = "M 150 100 L 146 116 H 154"
-
-[[shape]]
-like = "fine"
-id = "mouth"
-in = "head"
-d = "M 134 135 H 156 Q 165 135 169 126"
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"

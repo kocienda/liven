@@ -102,8 +102,9 @@ in = "forearm-right"
 joint = [0, -46]
 tilt = 5
 
-[group.eyes]
-joint = [0, -76]
+[face]
+set = "neomod"
+at = [0, -76]
 in = "head"
 
 # ---- poses
@@ -114,7 +115,6 @@ forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
 head = { tilt = 3 }
-mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
 arm-left = { tilt = 45 }
@@ -122,7 +122,6 @@ forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
 head = { tilt = 5 }
-mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
 
@@ -352,37 +351,6 @@ d = "M 0 30 Q 0 0 36 0 Q 72 0 72 30 Q 66 18 54 20 Q 46 12 36 18 Q 26 12 18 20 Q 
 color = "brass"
 at = [0, -104]
 size = [70, 30]
-
-[[shape]]
-id = "eye"
-in = "eyes"
-kind = "disc"
-shadow = false
-each = 2
-color = "black"
-at = ["= -12 + i * 24", -76]
-size = 9
-
-[[shape]]
-id = "lids"
-like = "cut"
-in = "head"
-d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
-color = "$skin"
-
-[[shape]]
-id = "brows"
-like = "cut"
-in = "head"
-d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
-color = "black"
-
-[[shape]]
-id = "mouth"
-like = "cut"
-in = "head"
-d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
-color = "black"
 
 # ---- the smaller forms: a bust, the hair over the face over the blouse cut on its tilt, its turn kept as it is in the
 # full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.

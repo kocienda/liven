@@ -159,7 +159,8 @@ final class NeomodStyleTests: XCTestCase {
 
     /// Every member loads in `neomod` at 240, 96, 48 and 24 px and takes the form its size calls for: the full form,
     /// less what `shed_below` leaves out, at 240 and 96, the small form at 48 and the mark at 24, counted by the
-    /// shapes each form writes. Each shape drawn says what box holds it.
+    /// shapes each form writes, and for a member with a `[face]` the seven its face gives the full form. Each shape
+    /// drawn says what box holds it.
     func testEveryMemberTakesItsFormAtEachSize() throws {
         for name in Self.cast {
             let text = try text(try XCTUnwrap(try folder().member(name)))
@@ -180,9 +181,11 @@ final class NeomodStyleTests: XCTestCase {
                 if line.hasPrefix("[") { inFull = line.hasPrefix("[[shape]]") }
                 if inFull, line.hasPrefix("shed_below = "), let v = Double(line.dropFirst(13).prefix { $0.isNumber || $0 == "." }) { shed.append(v) }
             }
+            // A member that wears the face set has its two eyes, two lids, two brows and mouth in the full form alone.
+            let face = lines.contains { $0.hasPrefix("[face]") } ? CastMembers.faceThings.count - 1 : 0
             let expected: [(Double, Int)] = [
-                (240, count("[[shape]]") - shed.filter { $0 > 240 }.count),
-                (96, count("[[shape]]") - shed.filter { $0 > 96 }.count),
+                (240, count("[[shape]]") + face - shed.filter { $0 > 240 }.count),
+                (96, count("[[shape]]") + face - shed.filter { $0 > 96 }.count),
                 (48, count("[[form.small.shape]]")),
                 (24, count("[[form.mark.shape]]")),
             ]

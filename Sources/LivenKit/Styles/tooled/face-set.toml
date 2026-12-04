@@ -1,0 +1,330 @@
+# Tooled's face: the one face its people wear, in the face's fine lines. A box of 240 × 240 with the point between the
+# eyes at its center, `[120, 120]`. The head is turned three-quarters, so the two sides are not mirrors and each lid
+# and brow state draws both: `d` the left, `d-right` the right. Every state of a family is one open line of its
+# neutral's count of segments, its points in the same order, so any two blend with no fold:
+#
+#   a lid    one segment, from its outer end on the left and its inner end on the right: `M H` where it lies
+#            straight, `M Q` where it arcs
+#   a brow   one segment, `M L`, the left from its outer end and the right from its inner end
+#   a mouth  two segments from its left end to its right, the first a line or a curve to its middle and the second
+#            a curve on to its end
+#
+# A mouth that opens is still that one open line: it runs out along its upper lip and its second segment folds back
+# along the lower lip to where it began, so `open`, `pucker`, `grin`, `wail` and `grit` are loops the line draws and
+# never closes. A closed loop would be another kind of subpath, which no blend from `flat` could reach. Part way
+# from `flat` such a loop is a line with a hook under it, which is no mouth, so where the vocabulary opens a mouth
+# part way this set writes a whole state: the smaller `pucker` for a mouth a little open, the state itself otherwise.
+#
+# The eye is a dot 7 px across at `[100, 120]` and `[140, 120]`. A lid that shuts takes the dot away (`eye = 0`): the
+# lid's line is then the eye.
+
+about = "Tooled's face: dot eyes under lid lines, line brows, a line mouth"
+reach = 3
+order = ["brows", "lids", "eyes", "mouth"]
+
+[eye]                       # the left eye; the right is its mirror
+kind = "disc"
+color = "line"
+at = [-20, 0]
+size = 7
+
+[eyes.wide]
+scale = 1.3
+
+[eyes.narrow]               # squeezed, not shrunk: as wide as it was
+scale = [1, 0.6]
+
+[lid]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+neutral = "open"
+
+[brow]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+neutral = "level"
+
+[mouth]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+neutral = "flat"
+
+# ---- the lids: a line over each eye
+
+[lid.open]                  # the resting lid
+d = "M 89 115 H 110"
+d-right = "M 130 115 H 151"
+
+[lid.half]                  # down onto the eye, which shows under it
+d = "M 89 118.5 H 110"
+d-right = "M 130 118.5 H 151"
+
+[lid.shut]                  # the lashes of a closed eye: an arc hung from its ends
+d = "M 89 119 Q 99.5 125 110 119"
+d-right = "M 130 119 Q 140.5 125 151 119"
+eye = 0
+
+[lid.happy]                 # the eye squeezed shut by the cheek: an arch
+d = "M 89 122 Q 99.5 113 110 122"
+d-right = "M 130 122 Q 140.5 113 151 122"
+eye = 0
+
+# ---- the brows
+
+[brow.level]
+d = "M 87 105 L 109 103"
+d-right = "M 129 103 L 153 105"
+
+[brow.raised]
+d = "M 87 98 L 109 96"
+d-right = "M 129 96 L 153 98"
+
+[brow.knit]                 # down at the nose, up at the temple
+d = "M 87 99 L 109 107"
+d-right = "M 129 107 L 153 99"
+
+[brow.sad]                  # up at the nose, down at the temple
+d = "M 87 107 L 109 99"
+d-right = "M 129 99 L 153 107"
+
+[brow.cocked]               # the raised brow of the resting face
+d = "M 87 96 L 109 99"
+d-right = "M 129 99 L 153 95"
+
+# ---- the mouth
+
+[mouth.flat]
+d = "M 103 154 H 125 Q 132 154 138 154"
+
+[mouth.smirk]               # turned up at one end
+d = "M 103 154 H 125 Q 134 154 138 145"
+
+[mouth.wry]                 # set on a slant
+d = "M 103 158 L 121 154 Q 130 152 138 150"
+
+[mouth.smile]               # its ends up
+d = "M 103 150 Q 111 158 121 158 Q 131 158 138 150"
+
+[mouth.frown]               # its ends down
+d = "M 103 158 Q 111 150 121 150 Q 131 150 138 158"
+
+[mouth.wavy]                # one wave from end to end
+d = "M 103 157 Q 112 146 121 154 Q 130 162 138 151"
+
+[mouth.grin]                # open under a straight upper lip
+d = "M 102 149 H 139 C 137 169 104 169 102 149"
+
+[mouth.wail]                # open over a straight lower lip: the grin upside down
+d = "M 102 161 H 139 C 137 141 104 141 102 161"
+
+[mouth.open]                # an O
+d = "M 111 155 C 111 142 130 142 130 155 C 130 168 111 168 111 155"
+
+[mouth.pucker]              # a small round
+d = "M 116 154 C 116 148 125 148 125 154 C 125 160 116 160 116 154"
+
+[mouth.grit]                # the teeth set: a wide, shallow box
+d = "M 103 150 H 138 C 141 161 100 161 103 150"
+
+# ---- the expressions. `rest` is the face a person wears with none; the others are the vocabulary of
+# `notes/ccm/face-expressions.md`, each the states its row names.
+
+[expression.rest]           # one brow up, the mouth turned up at one end
+brow-right = "cocked"
+mouth = "smirk"
+
+[expression.neutral]
+
+[expression.blank]
+lids = "shut"
+
+[expression.smile]
+mouth = { to = "smile", amount = 0.6 }
+
+[expression.happy]
+lids = "happy"
+brows = { to = "raised", amount = 0.3 }
+mouth = "smile"
+
+[expression.grin]
+brows = { to = "raised", amount = 0.3 }
+mouth = "grin"
+
+[expression.beam]
+lids = "happy"
+brows = { to = "raised", amount = 0.3 }
+mouth = "grin"
+
+[expression.laugh]
+lids = "shut"
+brows = { to = "raised", amount = 0.6 }
+mouth = "grin"
+
+[expression.wink]
+lid-right = "shut"
+brow-left = { to = "raised", amount = 0.4 }
+mouth = "smile"
+
+[expression.kiss]
+mouth = "pucker"
+
+[expression.smooch]
+lids = "happy"
+mouth = "pucker"
+
+[expression.adore]
+eyes = "wide"
+brows = "raised"
+mouth = "grin"
+
+[expression.smug]
+lids = "half"
+brow-right = "cocked"
+mouth = "smirk"
+
+[expression.wicked]
+lids = { to = "half", amount = 0.5 }
+brows = "knit"
+mouth = "grin"
+
+[expression.skeptical]
+lids = { to = "half", amount = 0.5 }
+brow-right = "raised"
+
+[expression.unamused]
+lids = "half"
+mouth = { to = "frown", amount = 0.4 }
+gaze = [1, 0]
+
+[expression.eyeroll]
+brows = { to = "raised", amount = 0.5 }
+mouth = { to = "frown", amount = 0.3 }
+gaze = [0, -1]
+
+[expression.grimace]
+brows = { to = "sad", amount = 0.3 }
+mouth = "grit"
+
+[expression.sigh]
+lids = "shut"
+brows = { to = "sad", amount = 0.5 }
+mouth = "pucker"
+
+[expression.relieved]
+lids = "shut"
+brows = { to = "raised", amount = 0.4 }
+mouth = { to = "smile", amount = 0.4 }
+
+[expression.pensive]
+lids = "shut"
+brows = { to = "sad", amount = 0.5 }
+mouth = { to = "frown", amount = 0.3 }
+
+[expression.asleep]
+lids = "shut"
+mouth = "pucker"
+
+[expression.tired]
+eyes = "narrow"
+lids = "half"
+brows = { to = "sad", amount = 0.3 }
+mouth = { to = "frown", amount = 0.3 }
+
+[expression.confused]
+brow-left = { to = "sad", amount = 0.6 }
+brow-right = { to = "raised", amount = 0.5 }
+mouth = "wry"
+
+[expression.worried]
+brows = "sad"
+mouth = { to = "frown", amount = 0.6 }
+
+[expression.sad]
+lids = { to = "half", amount = 0.5 }
+brows = { to = "sad", amount = 0.6 }
+mouth = "frown"
+
+[expression.surprised]
+eyes = { to = "wide", amount = 0.6 }
+brows = "raised"
+mouth = "open"
+
+[expression.shocked]
+eyes = "wide"
+brows = "raised"
+mouth = "open"
+
+[expression.stunned]
+eyes = "wide"
+brows = "raised"
+
+[expression.pleading]
+eyes = "wide"
+brows = "sad"
+mouth = { to = "frown", amount = 0.3 }
+
+[expression.anguish]
+brows = "sad"
+mouth = "wail"
+
+[expression.fear]
+eyes = "wide"
+brows = "sad"
+mouth = "wail"
+
+[expression.weary]
+lids = "shut"
+brows = "sad"
+mouth = "wail"
+
+[expression.confounded]
+lids = "shut"
+brows = { to = "knit", amount = 0.6 }
+mouth = "wavy"
+
+[expression.yawn]
+lids = "shut"
+brows = { to = "raised", amount = 0.5 }
+mouth = "open"
+
+[expression.angry]
+lids = { to = "half", amount = 0.5 }
+brows = "knit"
+mouth = "frown"
+
+[expression.furious]
+eyes = { to = "wide", amount = 0.4 }
+brows = "knit"
+mouth = "grit"
+
+[expression.huff]
+lids = "shut"
+brows = "knit"
+mouth = "frown"
+
+[expression.yum]
+lids = "happy"
+mouth = "smile"
+
+[expression.zany]
+eyes = "wide"
+brow-left = "raised"
+brow-right = "knit"
+mouth = "grin"
+
+[expression.queasy]
+lids = "half"
+brows = { to = "sad", amount = 0.6 }
+mouth = "wavy"
+
+[expression.woozy]
+lid-left = "half"
+brow-left = { to = "sad", amount = 0.5 }
+brow-right = { to = "raised", amount = 0.5 }
+mouth = "wavy"

@@ -126,9 +126,18 @@ in = "forearm-right"
 [group.head]               # the neck
 joint = [0, -88]
 
-[group.eyes]
-joint = [0, -88]
+[face]
+set = "tooled"
+at = [1, -138]
 in = "head"
+after = { eyes = "spectacles", lids = "nose" }
+
+[face.own]
+lid-left = "M 90 114 L 110 114"
+lid-right = "M 130 114 L 150 114"
+brow-left = "M 85 94 L 109 92"
+brow-right = "M 129 90 L 153 86"
+mouth = "M 135 153 L 113 153 Q 104 153 100 144"
 
 # ---- poses
 
@@ -136,7 +145,6 @@ in = "head"
 arm-right = { tilt = -135 }
 forearm-right = { tilt = -45 }
 head = { tilt = -4 }
-mouth = { d = "M 166 130 Q 148 146 131 128" }
 
 [pose.hips]                # her hands on her hips, the handbag swung out with the left
 arm-left = { tilt = 40 }
@@ -144,7 +152,6 @@ forearm-left = { tilt = -68 }
 arm-right = { tilt = -40 }
 forearm-right = { tilt = 68 }
 head = { tilt = 5 }
-mouth = { d = "M 166 135 H 144 Q 135 135 131 126" }
 
 # ---- gestures
 
@@ -466,37 +473,11 @@ stroke_width = "detail"
 at = ["= -20 + i * 40", -140]
 size = 30
 
-[[shape]]                  # the eyes, which `blink` closes
-kind = "disc"
-each = 2
-in = "eyes"
-color = "line"
-at = ["= -19 + i * 40", -138]
-size = 7
-
 [[shape]]                  # the spectacles' bridge and the nose
 like = "fine"
 id = "nose"
 in = "head"
 d = "M 145 100 H 155 M 150 106 L 145 120 H 155"
-
-[[shape]]
-like = "fine"
-id = "lids"
-in = "head"
-d = "M 121 96 H 141 M 161 96 H 181"
-
-[[shape]]
-like = "fine"
-id = "brows"
-in = "head"
-d = "M 116 76 L 140 74 M 160 72 L 184 68"
-
-[[shape]]
-like = "fine"
-id = "mouth"
-in = "head"
-d = "M 166 135 H 144 Q 135 135 131 126"
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"

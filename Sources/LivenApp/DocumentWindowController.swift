@@ -716,6 +716,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             timelineView.scenes = TimelineShots.scenes(of: shots)
             timelineView.stills = scene.schedule.stills
             timelineView.goes = scene.schedule.goes
+            timelineView.faceGoes = Set(scene.schedule.goes.map(\.index).filter { k in file.map { Goes.state(of: k, in: $0) == nil } ?? false })
             timelineView.takeMap = map
             timelineView.narration = doc.sceneURL.flatMap { NarrationLane.read(scene: $0, file: file, map: map) }
         } else if let pile = drawing?.pileSchedule {

@@ -148,6 +148,23 @@ final class GoesTimelineTests: XCTestCase {
         XCTAssertThrowsError(try TimelineParts.remove(.go(5), in: file).get())
     }
 
+    // MARK: a go that sets a face
+
+    func testAGoIsLabeledByThePoseAndTheFaceItSets() throws {
+        let posed = SceneSchedule.Go(index: 0, state: "wave", time: 1, use: "ann")
+        let faced = SceneSchedule.Go(index: 1, state: "rest", time: 2, use: "ann", face: "worried")
+        let both = SceneSchedule.Go(index: 2, state: "wave", time: 3, use: "ann", face: "worried")
+        XCTAssertEqual(Goes.label(posed), "\u{2192} ann: wave")
+        XCTAssertEqual(Goes.label(faced, posed: false), "\u{2192} ann: worried")
+        XCTAssertEqual(Goes.label(both), "\u{2192} ann: wave, worried")
+        XCTAssertEqual(Goes.label(SceneSchedule.Go(index: 3, state: "rest", time: 4, use: "ann", face: "face"), posed: false), "\u{2192} ann: face")
+        // Whether a go goes to a pose is read from the file: its `to`.
+        let file = try SceneFile(text: "[[go]]\nuse = \"ann\"\nto = \"wave\"\nat = 1\n\n[[go]]\nuse = \"ann\"\nexpression = \"worried\"\nat = 2\n\n[[go]]\nuse = \"ann\"\nto = \"wave\"\nexpression = \"worried\"\nat = 3\n\n[[go]]\nuse = \"ann\"\nhead = { tilt = 4 }\nat = 4\n")
+        XCTAssertEqual([posed, faced, both].map { Goes.label($0, in: file) }, ["\u{2192} ann: wave", "\u{2192} ann: worried", "\u{2192} ann: wave, worried"])
+        XCTAssertEqual(Goes.refusal(1, in: file).message, "A move made by `go[1]` to the expression \u{201C}worried\u{201D}: move the go on the ruler")
+        XCTAssertEqual(Goes.refusal(3, in: file).message, "A move made by `go[3]` to the face it sets: move the go on the ruler")
+    }
+
     // MARK: dragging
 
     func testAMadeBarDoesNotDragAndSaysWhatToChange() throws {

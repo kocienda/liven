@@ -32,8 +32,10 @@ import Foundation
 /// `pose`, when given, is one of the cast member's `[pose.<name>]` or `rest`: the member is drawn standing in it, one
 /// frame with no acts, as a scene is drawn in a state. A name the cast member has no pose of is refused, its poses listed.
 /// `play`, when given, is one of its `[gesture.<name>]`, played once by the use from the drawing's start, so a gesture
-/// is seen on a member drawn alone.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, bake: BakeExtent = .whole) throws -> Scene {
+/// is seen on a member drawn alone. `expression`, when given, is the use's `expression`: one of the host movie's or of the
+/// member's face set, the member's face drawn in it; `expressions` are expressions laid over the host movie's own,
+/// each a face table by its name, which a member drawn with no movie may then be drawn in.
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -54,6 +56,8 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     var data = SceneData()
     // What the host refers to, so the cast member stands in the frame, look and names the scene has.
     var referral: Referral?
+    // The host's own expressions, which the use may name.
+    var expressions: Any?
     if let scene {
         let hostText = try String(contentsOf: scene, encoding: .utf8)
         // A beat of the host that quotes its narration is worked out to its word's time, as the scene does.
@@ -69,6 +73,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         fps = try host.number("fps", or: 30)
         beats = try host.table("beats")?.values ?? [:]
         physics = host.values["physics"]
+        expressions = host.values["expression"]
         end = Table.double(host.values["end"])
         if BingoValues.uses(host.values) {
             block = host.values["bingo"]
@@ -127,12 +132,19 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if !with.isEmpty { placed["with"] = with }
         if let clock { placed["clock"] = clock }
         if let gesture { placed["play"] = ["gesture": gesture, "at": 0.0] }
+        if let expression { placed["expression"] = expression }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
         if let block { values["bingo"] = block }
         if let physics { values["physics"] = physics }
+        if !extra.isEmpty {
+            values["expression"] = ((expressions as? [String: Any]) ?? [:]).merging(extra) { $1 }
+        } else if let expressions {
+            values["expression"] = expressions
+        }
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
+        env.styles = styles
         env.data = data
         env.referral = referral
         env.referredFolders = referral?.folders ?? []
@@ -156,14 +168,16 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     // A shape in a part of the rig is written from its part's joint, so each corner is carried out through every
     // group the shape is in, by that group's place, scale and turn in the pose. A shape that has an outline is
     // measured by it, as it stands in the frame, and not by its box: a part written in the cast member's whole box and
-    // turned at its joint would otherwise claim that whole box turned, and the member be drawn small in its frame.
+    // turned at its joint would otherwise claim that whole box turned, and the member be drawn small in its frame. A
+    // face's shape is always measured by its outline, a flat line among them, whose bounds have no area: its box is
+    // the face set's, which says nothing of how large the member is.
     func stand(_ a: Scene.Actor) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
         if pose != nil, let (p, _) = probe.pose(a, 0) { return (p.x, p.y, p.w, p.h, p.tilt) }
         return (a.x, a.y, a.w, a.h, a.tilt)
     }
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
     for (n, a) in probe.actors.enumerated() {
-        if let box = probe.frameOutline(n, 0)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty {
+        if let box = probe.frameOutline(n, 0)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty || probe.isFaceShape(n) {
             lo = (min(lo.x, box.minX), min(lo.y, box.minY))
             hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))
             continue

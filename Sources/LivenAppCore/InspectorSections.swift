@@ -21,6 +21,8 @@ public enum InspectorSection: String, CaseIterable, Sendable {
     case inEachFrame = "in-each-frame"
     /// The params a cast member's use hands in.
     case params
+    /// A sprite's face: its expression, each part's state, its gaze and its head's tilt.
+    case face
     case acts
     case note
     /// Rest and the scene's states, the one the Stage shows chosen.
@@ -53,6 +55,7 @@ public enum InspectorSection: String, CaseIterable, Sendable {
         case .clock: return "Clock"
         case .inEachFrame: return "In Each Frame"
         case .params, .castMemberParams: return "Params"
+        case .face: return "Face"
         case .acts: return "Acts"
         case .note: return "Note"
         case .states: return "States"
@@ -91,8 +94,8 @@ public enum InspectorSections {
         /// One shape, by its kind.
         case shape(kind: String)
         case group
-        /// One cast member's use; `params` whether it hands any in.
-        case castMemberUse(params: Bool)
+        /// One cast member's use; `params` whether it hands any in, `face` whether its member wears a face.
+        case castMemberUse(params: Bool, face: Bool = false)
         /// More than one thing; `shared` whether they share any fields.
         case several(shared: Bool)
     }
@@ -133,7 +136,7 @@ public enum InspectorSections {
 
     /// Every section in the order the list starts in: the selection's, then the scene's, then a cast member's window's.
     public static let order: [InspectorSection] = [
-        .fields, .font, .arrange, .position, .size, .rotate, .clock, .inEachFrame, .params, .acts, .note,
+        .fields, .font, .arrange, .position, .size, .rotate, .clock, .inEachFrame, .params, .face, .acts, .note,
         .states, .document, .markers, .stills, .data, .references, .cells, .style,
         .view, .castMemberParams,
     ]
@@ -184,8 +187,8 @@ public enum InspectorSections {
             return fields + font + placed + [.inEachFrame, .acts, .note]
         case .group:
             return placed + [.clock, .inEachFrame, .acts, .note]
-        case .castMemberUse(let params):
-            return placed + [.clock, .inEachFrame] + (params ? [.params] : []) + [.acts, .note]
+        case .castMemberUse(let params, let face):
+            return placed + [.clock, .inEachFrame] + (params ? [.params] : []) + (face ? [.face] : []) + [.acts, .note]
         case .several(let shared):
             // Several things have no one list of acts and no one note.
             return (shared ? [.fields] : []) + [.arrange]

@@ -328,6 +328,104 @@ final class CastRigTests: XCTestCase {
         }
     }
 
+    // MARK: Faces
+
+    /// The expressions every style's face set writes: the rows of `notes/ccm/face-expressions.md`, and `rest`.
+    static let expressions = [
+        "adore", "angry", "anguish", "asleep", "beam", "blank", "confounded", "confused", "eyeroll", "fear", "furious",
+        "grimace", "grin", "happy", "huff", "kiss", "laugh", "neutral", "pensive", "pleading", "queasy", "relieved",
+        "rest", "sad", "shocked", "sigh", "skeptical", "smile", "smooch", "smug", "stunned", "surprised", "tired",
+        "unamused", "weary", "wicked", "wink", "woozy", "worried", "yawn", "yum", "zany",
+    ]
+
+    /// The states every style's face set draws, its neutrals among them.
+    static let states: [(family: FaceSet.Family, names: [String])] = [
+        (.eyes, ["narrow", "open", "wide"]),
+        (.lid, ["half", "happy", "open", "shut"]),
+        (.brow, ["cocked", "knit", "level", "raised", "sad"]),
+        (.mouth, ["flat", "frown", "grin", "grit", "open", "pucker", "smile", "smirk", "wail", "wavy", "wry"]),
+    ]
+
+    /// The styles whose face set is complete.
+    static let faced = ["neomod", "tooled"]
+
+    func testAFaceSetWritesTheWholeVocabulary() throws {
+        XCTAssertEqual(Self.expressions.count, 42)
+        for style in Self.faced {
+            let set = try FaceSet.find(named: style, style: nil, styles: nil)
+            XCTAssertEqual(set.expressions, Self.expressions, style)
+            for (family, names) in Self.states {
+                // A style may add states its own rest needs; it lacks none of the vocabulary's.
+                XCTAssertEqual(names.filter { !set.states(of: family).contains($0) }, [], "\(style)'s \(family.rawValue)")
+            }
+        }
+    }
+
+    func testTheFaceSetsNameTheSameStatesAndExpressions() throws {
+        let sets = try Self.faced.map { try FaceSet.find(named: $0, style: nil, styles: nil) }
+        let first = try XCTUnwrap(sets.first)
+        for set in sets.dropFirst() {
+            XCTAssertEqual(set.expressions, first.expressions, set.name)
+            for family in [FaceSet.Family.eyes, .lid, .brow, .mouth] {
+                XCTAssertEqual(set.states(of: family), first.states(of: family), "\(set.name)'s \(family.rawValue)")
+            }
+        }
+    }
+
+    /// A person wearing an expression bends as the person at rest does: the face's shapes keep the seeds the
+    /// member's own features had, whatever state each is in.
+    func testAMovingTooledPersonsFaceKeepsItsSeeds() throws {
+        func seeds(_ more: String) throws -> [Double] {
+            let s = try load("size = [600, 600]\nfps = 30\nend = 2\n[style]\nname = \"tooled\"\n\n[[shape]]\ncast-member = \"adult\"\nid = \"ann\"\nat = [300, 560]\nsize = 480\n\(more)fly = { from = [-200, 0], land = 1 }\n")
+            return s.actors.indices.map { s.wobbleSeed[$0] ?? -1 }
+        }
+        let rest = try seeds("")
+        XCTAssertFalse(rest.contains(-1))
+        XCTAssertEqual(try seeds("expression = \"worried\"\n"), rest)
+        XCTAssertEqual(try seeds("expression = \"laugh\"\nface = { gaze = [1, 0] }\n"), rest)
+    }
+
+    func testEveryStateOfAFaceSetPairsWithItsNeutralWithNoSplit() throws {
+        for style in Self.faced {
+            let set = try FaceSet.find(named: style, style: nil, styles: nil)
+            XCTAssertEqual(set.notes, [], style)
+            for family in [FaceSet.Family.lid, .brow, .mouth] {
+                for side in family == .mouth ? [FaceSet.Side.left] : [.left, .right] {
+                    let neutral = try XCTUnwrap(set.picture(part: family, side: side, state: set.neutral(of: family)))
+                    let counts = neutral.cubics().subpaths.map(\.segments.count)
+                    for state in set.states(of: family) {
+                        let d = try XCTUnwrap(set.picture(part: family, side: side, state: state))
+                        XCTAssertEqual(d.cubics().subpaths.map(\.segments.count), counts, "\(style)'s \(family.rawValue) `\(state)`")
+                        XCTAssertEqual(d.subpaths.map(\.closed), neutral.subpaths.map(\.closed), "\(style)'s \(family.rawValue) `\(state)`")
+                        // Half way there is an outline too, with the same count: the blend splits nothing.
+                        let half = try XCTUnwrap(set.picture(part: family, side: side, state: state, amount: 0.5))
+                        XCTAssertEqual(half.cubics().subpaths.map(\.segments.count), counts, "\(style)'s \(family.rawValue) `\(state)` half way")
+                    }
+                }
+            }
+        }
+    }
+
+    func testEveryPersonTakesEveryExpression() throws {
+        for style in Self.faced {
+            let cast = StyleCast(style: try Style.load(name: style, dir: nil, overrides: [:]))
+            var people: [String] = []
+            for name in cast.names.sorted() {
+                let url = try XCTUnwrap(cast.file(named: name))
+                let text = try String(contentsOf: url, encoding: .utf8)
+                guard text.contains("\n[face]") else { continue }
+                people.append(name)
+                var movie = "size = [1920, 1080]\nfps = 30\nend = 1\n[style]\nname = \"\(style)\"\n"
+                for (i, expression) in Self.expressions.enumerated() {
+                    movie += "\n[[shape]]\ncast-member = \"\(name)\"\nid = \"p\(i)\"\nat = [\(100 + (i % 9) * 200), \(120 + (i / 9) * 200)]\nsize = 160\nexpression = \"\(expression)\"\n"
+                }
+                XCTAssertNoThrow(try XCTAssertNotNil(try load(movie).image(at: 0, panels: [])), "\(name) in \(style)")
+            }
+            XCTAssertGreaterThanOrEqual(people.count, 16, "the people and the emoji face of \(style): \(people)")
+            XCTAssertTrue(people.contains("face") && people.contains("adult") && people.contains("crowd"), "\(people)")
+        }
+    }
+
     func testEveryPoseDrawsAlone() throws {
         for style in Self.styles {
             for row in Self.drawn {

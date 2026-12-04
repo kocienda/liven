@@ -1201,7 +1201,7 @@ A movie may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the movie as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The movie as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"), which may set the sprite's face with `expression`, `face` or `head` beside `to` or in its place ("A person's face"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go, `→ <use>: <expression>` for one that sets its face alone and `→ <use>: <pose>, <expression>` for both: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -1332,7 +1332,7 @@ from 0, the moment it starts, and placed in the movie with its sprite's
 below); with no clock its times are the movie's. A cast member's shape cannot carry `on`, `cast-member` or
 `tuck`, which belong to the movie that uses it, and its `in` names one of the
 cast member's own parts (below). A cast member's file holds only `about`, `category`, `params`,
-`template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `bingo`, and the `height`, `lines`
+`template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `face`, `bingo`, and the `height`, `lines`
 and `form` of its sizes (below). `about` is the cast member's note, which
 the app's Cast shows and the assistant reads; it draws nothing. `category`
 is one word the app's Cast groups it under, as `category = "people"`; the
@@ -1576,6 +1576,160 @@ or its clock's. A play naming no gesture of the cast member, a `count` outside 1
 more than 10,000 accents made by one sprite's plays are refused. A sprite drawn in a
 smaller form rests: its plays move nothing, and `liven check` notes each.
 
+**A person's face.** A person of the cast draws no eyes, lids, brows or mouth
+of its own. It wears a face: its style's face set draws each part in a few
+named states, and a movie says which, by name. Three keys on a sprite set it,
+each optional:
+
+```toml
+[[shape]]
+cast-member = "king"
+id = "croesus"
+expression = "smug"                       # every part at once, from the style's set
+face = { brow-left = "raised", mouth = { to = "smile", amount = 0.4 }, gaze = [1, 0] }
+head = { tilt = -6 }
+
+[[go]]
+use = "croesus"
+expression = "worried"                    # the face changes; the pose does not
+at = 4.2
+dur = 0.5
+
+[[go]]
+use = "croesus"
+face = { lid-right = "shut" }             # one part changes; the rest of the face stays
+at = 6
+```
+
+- `expression = "<name>"` is a whole named face: an expression of the movie's
+  own (below), else of the sprite's set. It sets every part, a part it does not
+  name at its neutral and the eyes straight ahead. `rest` is the person's own
+  resting face, which a sprite with no `expression` wears.
+- `face = { … }` then changes the parts it names, over the expression. Its
+  keys are `eyes`, `gaze`, `lids`, `lid-left`, `lid-right`, `brows`,
+  `brow-left`, `brow-right` and `mouth`. `gaze` is `[x, y]`, the way the eyes
+  look: `[0, 0]` is straight ahead, and its length, held to 1, is how far they
+  go. Every other value is a state's name, or `{ to = "<state>", amount = <0
+  to 1> }` for part of the way from the part's neutral to it. `lids` and
+  `brows` set both sides, and a side's own key in the same table wins over
+  them, whatever the order.
+- `head = { tilt = <degrees>, by = [dx, dy] }` turns and shifts the head,
+  added to whatever its pose gives it; either key may be left out. `by` is in
+  the member's own px, so it scales with the sprite.
+
+The built-in sets, `neomod`'s and `tooled`'s, name the same states and the
+same expressions, so a movie that changes its style keeps its faces:
+
+| Part | States, the neutral first |
+|---|---|
+| eyes | `open`, `narrow`, `wide` |
+| lids | `open`, `half`, `shut`, `happy` (the eye closed in a smile) |
+| brows | `level`, `raised`, `knit`, `sad`, `cocked` |
+| mouth | `flat`, `smile`, `smirk`, `wry`, `frown`, `wavy`, `grin`, `open`, `wail`, `pucker`, `grit` |
+
+The expressions are `adore`, `angry`, `anguish`, `asleep`, `beam`, `blank`,
+`confounded`, `confused`, `eyeroll`, `fear`, `furious`, `grimace`, `grin`,
+`happy`, `huff`, `kiss`, `laugh`, `neutral`, `pensive`, `pleading`, `queasy`,
+`relieved`, `sad`, `shocked`, `sigh`, `skeptical`, `smile`, `smooch`, `smug`,
+`stunned`, `surprised`, `tired`, `unamused`, `weary`, `wicked`, `wink`,
+`woozy`, `worried`, `yawn`, `yum` and `zany`, and `rest`. `liven check
+<member>` prints what a member wears on a line after its rig: `face: eyes
+narrow, open, wide; lids half, happy, open, shut; brows …; mouth …;
+expressions adore, angry, …`.
+
+A face changes in time by a `[[go]]` with `use` ("States"), which takes
+`expression`, `face` and `head` beside `at`, `dur`, `ease` and `stagger`, and
+needs `to` only when it gives none of the three. `expression` on a go replaces
+the whole face, and `face` beside it changes what it names; `face` alone
+changes only the parts it names and leaves the rest as the last go left them.
+`head` on a go replaces the head's setting, and a go without it leaves the
+head as it was. Each part whose picture changes moves from where it stood, in
+the set's order, the brows first in the built-in sets, then the lids, the eyes
+and the mouth, `stagger` apart, so the brows can lift before the mouth opens.
+A go may carry a pose's `to` and an expression together. A pose never changes
+a face and an expression never moves a body: say both where both are meant. A
+gesture plays over any face, so `blink` shuts the lids from whatever they are
+set to and gives them back.
+
+A movie names expressions of its own at its top, each a table of the keys
+`face` holds, which a sprite or a go names as it names one of the set's. A
+movie's own wins over the set's of the same name, a referred file's is read
+as its templates are, and none may be named `rest`:
+
+```toml
+[expression.doubtful]
+brow-left = "raised"
+brow-right = "knit"
+lids = { to = "half", amount = 0.6 }
+mouth = "wry"
+gaze = [-0.6, 0.2]
+```
+
+A member says where its face sits with `[face]`, and the set draws the parts
+there, in the member's own line and scale:
+
+```toml
+[face]
+set = "neomod"      # optional: the style folder whose set it wears; the movie's style's when not given
+at = [0, -76]       # the point between the eyes, in the member's own space
+scale = 1           # optional: the set's px to the member's
+in = "head"         # optional: the part it is in; `head` where the member has one
+after = "hair"      # optional: the shape `id` it is drawn just after, or `before`; after the last shape with neither
+skin = "$skin"      # optional: the paint the set's `$skin` takes
+flip = false        # optional: the whole face mirrored left to right
+lacks = ["mouth"]   # optional: parts of `eyes`, `lids`, `brows`, `mouth` the member does not wear
+
+[face.own]          # optional: this person's own resting features, where they are not the set's
+brow-left = "M 101 108 L 115 107 L 115 104 L 101 105 Z"
+
+[face.paint]        # optional: a paint laid over the set's, by part
+brows = "cream"
+```
+
+`after` and `before` take one shape's `id` for the whole face, or a table by
+part, as `after = { eyes = "hair", brows = "spectacles" }`, where the member
+draws a shape between two features. `[face.own]` gives any of `lid-left`,
+`lid-right`, `brow-left`, `brow-right` and `mouth` as an outline in the set's
+space, which is the person's resting state of that part, listed among its
+states as `own`; a part the member `lacks` is refused in a `face` and passed
+over in an expression. A member with `[face]` may not name a part, a slot or a
+shape `eyes`, `eye-left`, `eye-right`, `lid-left`, `lid-right`, `brow-left`,
+`brow-right`, `mouth`, `lids` or `brows`, which are the face's things; a
+gesture may name any of them, `lids` and `brows` reaching both sides, and a
+pose may not. On a member whose face is flipped, `lid-left` and `brow-left`
+are the ones drawn on the screen's right, since the sides flip with the face.
+
+A face set is the file `face-set.toml` in a style folder ("Style folders"),
+written in a box of 240 × 240 with the point between the eyes at its center:
+`[eye]`, `[lid]`, `[brow]` and `[mouth]` hold each part's paint and the name
+of its `neutral` state; `[eyes.<state>]` holds a `scale`, and `[lid.<state>]`,
+`[brow.<state>]` and `[mouth.<state>]` a `d`, the left side's, the right its
+mirror unless the state gives `d-right`, with a lid's `eye` the opacity of
+the eye under it; `[expression.<name>]` holds the keys `face` holds, and
+`rest` is required; `reach` is how far a gaze of length 1 carries the eyes, and
+`order` the order a go moves the parts in. A state is blended from its
+neutral, so every state of a part is written in its neutral's commands with
+its points in the same order; one with another count of segments is noted by
+`liven check` and still loads. A style folder with no set of its own takes
+the first of the fallback chain's.
+
+A name that is no expression or no state is refused with the names there are;
+so are an amount outside 0 to 1, a `gaze` that is not two numbers, a key that
+is not one of the nine and a `head` key other than `tilt` and `by`.
+`expression`, `face` or `head` on a sprite whose member has no `[face]` is
+refused, naming the member. A face thing under a clock that repeats, holds, runs
+backward or is a formula, which a go would move, is refused as a pose's thing
+is; in a shot, whose clock runs once, a go changes a face as anywhere. A sprite drawn in a smaller form rests: a
+small form draws its resting face itself, and `liven check` notes each
+expression, face and head asked of it, which is not shown.
+
+`liven still <member> --expression <name>` draws a member alone in an
+expression, and `liven sheet --faces` a whole set ("The cast seen together").
+`Examples/expressions.liven` is two people in `neomod`: one goes from rest to
+`surprised` with her brows leading, to `smug` with her head tilted and to an
+expression of the movie's own, and one waves with a smile in one go and winks
+by one lid.
+
 Cast members are looked for in `props/` beside the movie file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`), then among the
 style's cast and then the built-in cast members ("Style folders"); the first of the
@@ -1668,15 +1822,17 @@ with `[params]`) draw one sprite of it alone, in the built-in look unless
 `--style` names another. `--size <px>` is the sprite's `size`, and `--with
 <name>=<value>`, given once a param, sets its `with`: a value that reads as
 a number is one, `true` and `false` are a flag, and anything else is a
-word. A cast member takes its values only by `--with` and its members' folder is its
+word. `--expression <name>` is the sprite's `expression`, for a member with a
+face. A cast member takes its values only by `--with` and its members' folder is its
 own, so `--bind`, `--data`, `--words` and `--props` are refused for one, as
-are `--state` and `--still`, which a cast member has none of; `--size` and
-`--with` are refused for a movie.
+are `--state` and `--still`, which a cast member has none of; `--size`,
+`--with` and `--expression` are refused for a movie.
 
 ```bash
 swift run liven check Examples/props/phone.toml
 swift run liven still Examples/props/phone.toml --out /tmp/phone.png --at 1.1 --with water=orange
 swift run liven check props/lock.toml --size 96 --style styles/tooled.toml   # a style with an `edge` role
+swift run liven still adult --style neomod --expression worried --out /tmp/worried.png
 ```
 
 #### A cast member's sizes
@@ -1843,12 +1999,17 @@ the same member drawn in another manner:
 
 | Kind | Parts | Slots and sockets | Poses | Gestures |
 |---|---|---|---|---|
-| Person | `head`, `eyes`, `brows`, `lids`, `mouth`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | sockets `hand-left`, `hand-right` | `rest`, `wave`, `hips` | `blink`, `nod`, `wave`, `walk` |
+| Person | `head`, `eyes`, and by its face ("A person's face") `eye-left`, `eye-right`, `lid-left`, `lid-right`, `brow-left`, `brow-right` and `mouth`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | sockets `hand-left`, `hand-right` | `rest`, `wave`, `hips` | `blink`, `nod`, `wave`, `walk` |
 | Device | `base`, `keys`, `lid`, `case`, `back` | slot `screen` | `rest` (open), `closed` | `type` |
 | Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
 | Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
 | Animal | `body` (holding every other part), `head`, `eyes`, `lids`, `mouth` (a bird's lower beak), `ears`, `tail`, `wing` (the near wing), `wing-far`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up); a bird's `perch` (its `rest`) and `flight`; a butterfly's `closed` | `blink`, `nod`, `wag` (the tail), `flap` (the wing), and its gait: `walk`, `gallop`, `hop`, `leap`, `swim` or `slither`; a bird's `fly`, `take-off`, `land` and `sing` |
 | Plant | `stem` (a tree's trunk is its stem), `crown`, `branch`, `leaf`, `bloom`, `fruit`, `root`, each numbered where a member has several (`leaf-1`, `branch-2`) | socket `perch`, on a branch a bird stands on | `rest`; a tree's `bare`, `autumn` and `blossom`; a flower's `bud` and `wilt`; a leaf's `autumn` | `sway` (wind, a seamless cycle running up the plant), `grow` (it sinks into its foot and comes up from it: the stem, then the branches, then the leaves and the head; a sprite that appears at the gesture's low point, half its stem's `dur` in, comes up from nothing, as the tree of `Examples/flora.liven` does); a tree's `shed` |
+
+A person's eyes, lids, brows and mouth are its face's, drawn by its style's
+face set where the member's `[face]` puts them ("A person's face"): a gesture
+names them, as `blink` names `lids`, a pose does not, and a movie sets them
+with `expression` and `face`.
 
 A limb bends wherever a real one does, each part inside the one above it. A
 person's arm is `arm-left` at the shoulder, `forearm-left` at the elbow and
@@ -2073,8 +2234,10 @@ clock: a simulation runs one way. Under one, its `physics.from` is in the
 clock's time and its forces are scaled to it, and a `step` formula, which
 works in the movie's seconds, is refused at a speed other than 1. Anything
 else is refused when the movie is read, naming the thing and the clock. A
-`go` may not change a thing under a clock, since a state's change is on the
-movie's time.
+`go` changes a thing under a `once` with a positive `speed`, a shot's clock
+among them, at the go's own time on the movie's line, and may not change a
+thing under any other clock, where its change would come round again with
+each pass: a state's change is on the movie's time.
 
 ### Bingo
 
@@ -2805,7 +2968,7 @@ A shot is written as a small movie of its own. Its things run on its time: `0` i
 
 A shot's names are its own, so two shots may each have a `title`. Inside the shot a name is written bare, and its `in`, `clip`, `trace`, `of`, a move's `along` and a formula all read it so; from outside, the movie knows it as `<shot>/<name>`, as it knows a cast member's parts. A thing in a shot may not stand `on` an anchor, since it is already in the shot's group.
 
-A shot is cut hard: an act still running when the next shot starts is not drawn from then on. A clock on a group inside a shot runs as any clock does, and what a clock refuses, such as a `[[go]]` that changes a thing under it, is refused inside a shot too.
+A shot is cut hard: an act still running when the next shot starts is not drawn from then on. A clock on a group inside a shot runs as any clock does, and what a clock refuses, such as a `[[go]]` that changes a thing under one that loops, is refused inside a shot too. The shot's own clock runs once, so a `[[go]]` written at the file's top level changes a thing in a shot, a pose or a face, named `<shot>/<id>` in `use` and timed on the movie's line, by seconds or a marker.
 
 #### When a shot starts
 
@@ -4444,7 +4607,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   holds still while the movie plays. It is one list of sections, each under
   a header that opens and closes it: what is selected first (its kind's
   fields, Font for a text, Arrange for several things, Position, Size,
-  Rotate, Clock, In Each Frame, Params, Acts and Note), then the movie's
+  Rotate, Clock, In Each Frame, Params, Face, Acts and Note), then the movie's
   (States, Document, Markers, Stills, Data, References, Cells and Style), and a cast
   member's window's View and Params. Only the sections that apply to the
   window and the selection show; the rest keep their places, hidden. Above
@@ -4635,6 +4798,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and writes any color as hex, and Default, shown while the use gives its
     own, takes it out of `with`. A cast member's window chooses a color param's
     default from the same pop-up. Then Position and note, as for a group.
+  - *Face:* for a sprite whose cast member wears a face ("A person's face"),
+    after Params. Expression is a pop-up of `rest`, the movie's own
+    expressions and the set's. Eyes, Lids, Brows and Mouth each have a pop-up
+    of the part's states and a slider for how far toward the state; Lids and
+    Brows have a link button, and a row for each side while the two are
+    apart. Gaze is a square pad with a knob, dragged to where the eyes look
+    and double-clicked for straight ahead, and Head tilt a field in degrees.
+    Each control writes the fewest keys of `expression`, `face` and `head`
+    that say the face: a part the expression already gives is not written,
+    `rest` is no `expression` at all, and a table left empty is taken out.
+    The section is dimmed while a state other than Rest is shown.
   - *Several things:* how many, the fields they all have, and the Position,
     Size and Rotate numbers they all hold; Acts asks for one thing. A field whose values differ says
     "Multiple", and a value set is set on every one, as one edit. While any
@@ -6420,9 +6594,12 @@ swift run liven sheet --style tooled --out /tmp/tooled.png                      
 swift run liven sheet --style default --category animals --out /tmp/animals.png         # one category
 swift run liven sheet --style default,tooled,neomod horse tree crowd --out /tmp/three.png  # each in each style
 swift run liven sheet --style neomod --category tech --sizes --out /tmp/tech-sizes.png  # the sizes view
+swift run liven sheet --faces --style neomod --out /tmp/neomod-faces.png                # a style's face set
 ```
 
 `--style` names a style, or several joined by commas, each drawn in the order given: a member's cells stand side by side, one a style, so one idea is seen in each. Members are named after the options, or `--category <word>` draws every member whose `category` is that word, or, with neither, every member the styles' casts hold, by category in the Cast panel's order and by name within one. A name a style's cast lacks, or a category no member has, is refused. Each member is drawn as one sprite `--size` px tall (160 unless given), at that size wherever it fits its cell, so the members keep their sizes beside one another. `--columns <n>` sets how many members stand across. A member that cannot be drawn is named on the sheet and in what the command prints, and the command exits 1.
+
+`--faces` draws one style's face set ("A person's face") in the place of the cast: a column a member, the people `adult`, `kid`, `elder`, `lady` and the emoji `face` unless members are named, and in `tooled` `gent` and `grandpa` too; a row for each state of each part, set over the neutral face; then a row for each expression. Each cell is the member's head drawn large, so a state is judged on every head that wears it. It takes one `--style` and none of `--category`, `--size`, `--sizes` and `--columns`.
 
 `--sizes` asks what each member's smaller forms ("A cast member's sizes", above) are for. Each member is drawn four times: its full form as a sprite 48 px tall beside its small form at 48, and its small form at 24 beside its mark at 24. Each cell draws the form it is headed with, whatever the height would choose, with the lines and the shed shapes of a sprite of that height; it is drawn at 2×, the pixels of a Retina screen, and each pixel enlarged whole with no smoothing, so the sheet shows what a screen would. A form the member does not have is left plainly empty.
 
@@ -6491,6 +6668,16 @@ A value can change too, and is read the same way:
 | `choreography = "scene"` | `choreography = "movie"` | the top of a movie file |
 
 The same words under the same key anywhere else, a param or a data row's field, are the file's own and stay.
+
+A cast member's face is read the same way. A member that draws its face as Liven's people once did, a part `eyes` holding one eye shape made twice and shapes with the ids `lids`, `brows` and perhaps `mouth`, is read as the same member wearing its style's face set:
+
+| Old shape | Today's | Where |
+|---|---|---|
+| the eye in `eyes`, `id = "lids"`, `id = "brows"`, `id = "mouth"`, `[group.eyes]` | `[face]` | a cast member's file |
+
+`[face]` says where the set sits, the point between the two eyes at the scale their distance gives, read from each shape as it is placed through its template. What differs from the set's resting face is kept: an outline as the member's own in `[face.own]`, a paint in `[face.paint]`, a face mirrored whole as `flip`, a member with no mouth as `lacks`. Each run of features keeps its place among the member's other shapes, in `after` or `before`, by part where a shape is drawn between two features. A pose's entries for `lids`, `brows` and `mouth` are taken out, since a pose leaves the face as it is.
+
+A member the rule cannot carry exactly is left as written, with nothing said, and draws as it did: one whose feature is not a plain path, whose eye is placed by a param, whose pose or gesture names its eye by its `id`, or whose face has no named shape beside it. It takes no expression until it is given a `[face]`.
 
 In the app, a `.liven` or `.toml` file opened in old names shows a sheet, "<file> uses names Liven no longer writes", listing what was renamed and where. Save writes the new names over the file, Save As… writes a copy in the new names with the cast members, pictures and bindings it uses beside it and leaves the old file as it is, and Close leaves the file untouched. Until one is chosen the app edits nothing in it. A cast member opened as a document is offered Save and Close.
 

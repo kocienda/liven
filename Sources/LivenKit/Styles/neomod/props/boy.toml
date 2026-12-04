@@ -98,9 +98,11 @@ in = "forearm-right"
 joint = [0, -6]
 tilt = 5
 
-[group.eyes]
-joint = [0, -36]
+[face]
+set = "neomod"
+at = [0, -36]
 in = "head"
+after = { eyes = "cowlick", lids = "freckles" }
 
 # ---- poses
 
@@ -110,7 +112,6 @@ forearm-left = { tilt = -4 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
 head = { tilt = 3 }
-mouth = { d = "M 110 99 Q 120 106 132 95 L 134 96 Q 122 110 110 102 Z" }
 
 [pose.hips]
 arm-left = { tilt = 55 }
@@ -118,7 +119,6 @@ forearm-left = { tilt = -95 }
 arm-right = { tilt = -55 }
 forearm-right = { tilt = 95 }
 head = { tilt = 5 }
-mouth = { d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z" }
 
 # ---- gestures
 
@@ -339,16 +339,6 @@ like = "cut"
 d = "M 112 42 Q 110 30 122 28 Q 118 34 120 42 Z"
 color = "brass"
 
-[[shape]]
-id = "eye"
-in = "eyes"
-kind = "disc"
-shadow = false
-each = 2
-color = "black"
-at = ["= -12 + i * 24", -36]
-size = 9
-
 [[shape]]                  # the freckles, three on each cheek
 id = "freckles"
 like = "cut"
@@ -356,27 +346,6 @@ in = "head"
 shed_below = 160
 d = "M 98 93 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z M 104 91 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z M 102 97 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z M 134.4 93 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z M 128.4 91 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z M 130.4 97 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z"
 color = "bakelite"
-
-[[shape]]
-id = "lids"
-like = "cut"
-in = "head"
-d = "M 102.5 84 H 113.5 V 79 H 102.5 Z M 126.5 84 H 137.5 V 79 H 126.5 Z"
-color = "$skin"
-
-[[shape]]
-id = "brows"
-like = "cut"
-in = "head"
-d = "M 101 77 L 115 76 L 115 73 L 101 74 Z M 125 73 L 139 70 L 139 67 L 125 70 Z"
-color = "black"
-
-[[shape]]
-id = "mouth"
-like = "cut"
-in = "head"
-d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z"
-color = "black"
 
 # ---- the smaller forms: a bust, the hair over the face over the shirt cut on its tilt, its turn kept as it is in the
 # full form; the mark keeps the hair, the face and the turn and sheds the features. No shadow.

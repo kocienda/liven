@@ -100,9 +100,18 @@ in = "forearm-right"
 joint = [0, -46]
 tilt = -5
 
-[group.eyes]
-joint = [0, -76]
+[face]
+set = "neomod"
+at = [0, -76]
 in = "head"
+after = { eyes = "hair", brows = "spectacles" }
+
+[face.own]
+brow-left = "M 101 108 L 115 107 L 115 104 L 101 105 Z"
+brow-right = "M 125 104 L 139 101 L 139 98 L 125 101 Z"
+
+[face.paint]
+brows = "cream"
 
 # ---- poses
 
@@ -112,7 +121,6 @@ forearm-left = { tilt = -30 }
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
 head = { tilt = -7 }
-mouth = { d = "M 110 59 Q 120 66 132 55 L 134 56 Q 122 70 110 62 Z" }
 
 [pose.hips]
 arm-left = { tilt = 45 }
@@ -120,7 +128,6 @@ forearm-left = { tilt = -78 }
 arm-right = { tilt = -45 }
 forearm-right = { tilt = 78 }
 head = { tilt = -5 }
-mouth = { d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z" }
 
 # ---- gestures
 
@@ -352,42 +359,11 @@ radius = 2
 color = "cream"
 
 [[shape]]
-id = "eye"
-in = "eyes"
-kind = "disc"
-shadow = false
-each = 2
-color = "black"
-at = ["= -12 + i * 24", -76]
-size = 9
-
-[[shape]]
-id = "lids"
-like = "cut"
-in = "head"
-d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
-color = "$skin"
-
-[[shape]]
 id = "spectacles"
 like = "cut"
 in = "head"
 rule = "evenodd"
 d = "M 97 35 H 118 V 53 H 97 Z M 99.5 37.5 H 115.5 V 50.5 H 99.5 Z M 122 35 H 143 V 53 H 122 Z M 124.5 37.5 H 140.5 V 50.5 H 124.5 Z M 118 41 H 122 V 43.5 H 118 Z"
-color = "black"
-
-[[shape]]
-id = "brows"
-like = "cut"
-in = "head"
-d = "M 101 32 L 115 31 L 115 28 L 101 29 Z M 125 28 L 139 25 L 139 22 L 125 25 Z"
-color = "cream"
-
-[[shape]]
-id = "mouth"
-like = "cut"
-in = "head"
-d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
 # ---- the smaller forms: a bust, the hair over the face over the sweater cut on its tilt, its turn kept as it is in the

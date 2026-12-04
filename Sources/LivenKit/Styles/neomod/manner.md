@@ -283,6 +283,18 @@ Every member shares a name with the built-in cast and carries its rigs, the same
 - No screws, rivets or rows of bulbs added as texture, and no halo that reaches far from its lamp.
 - No crown of discs: a crown is one large mass, or lobes that are shallow.
 
+## A person's face
+
+A person draws no eyes, lids, brows or mouth of its own in its full form. Its face is Neomod's face set, `face-set.toml` in the style folder: the parts' states and the expressions a movie names (`docs/liven.md`, "A person's face"). The set is the manner's, so every person takes the same expressions and a new one is drawn once, in the set, for all of them.
+
+- **The set's parts.** Two round eyes; a lid over each, a block of the skin's paint that comes down over the eye; a brow over each, a short slab; and a mouth, one enamel shape that holds the smirk at rest and opens for a grin or a wail. The set is drawn in a box of 240 with the point between the eyes at its center.
+- **Where it sits.** A person says where with `[face]`: `set = "neomod"`, `at` the point between the eyes in the person's own space, and `in = "head"`. The adults put it at `at = [0, -76]` and the children at `at = [0, -36]`; a member built from a person at another scale gives `scale` too (the bust `1.45`, the desk worker `1.2`, the round `face` `3`).
+- **Among the head's shapes.** The face is drawn after the last shape of the full form unless `after` or `before` names a shape's `id`, or names one by part where hair, a beard or spectacles lie between the features: the gent's `after = { eyes = "beard", mouth = "moustache" }` puts his mouth over the moustache, and the elders' brows go over their spectacles.
+- **A person's own features.** Where a person's resting brows, lids or mouth are not the set's, it gives them in `[face.own]` as outlines in the set's box, in the set's own commands for that part (a brow `M L L L Z`), as the elder's raised brows are; `[face.paint]` paints a part, as the elders' cream brows are. The eyes are never a person's own.
+- **Small.** A small form draws the resting face itself, as its own shapes, and takes no expression.
+
+Draw a person in `worried`, `laugh` and `asleep` before calling it done: the lids must cover the eyes whole, and nothing of the hair or a hat may cross a brow that rises.
+
 ## Known gaps in the engine
 
 Each is something the manner wants and the engine does not give. Each is listed here, not worked round.

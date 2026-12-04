@@ -28,6 +28,7 @@
 		B1000001000000000000A04F /* TimelineNarrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F04F /* TimelineNarrationView.swift */; };
 		B1000001000000000000A051 /* EditorHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F051 /* EditorHeader.swift */; };
 		B1000001000000000000A052 /* StatesPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F052 /* StatesPane.swift */; };
+		B1000001000000000000A070 /* FacePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F070 /* FacePane.swift */; };
 		B1000001000000000000A030 /* NotePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F030 /* NotePane.swift */; };
 		B1000001000000000000A031 /* ActsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F031 /* ActsPane.swift */; };
 		B1000001000000000000A032 /* SharedPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F032 /* SharedPanes.swift */; };
@@ -79,6 +80,7 @@
 		B1000001000000000000F04F /* TimelineNarrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineNarrationView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F051 /* EditorHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorHeader.swift; sourceTree = "<group>"; };
 		B1000001000000000000F052 /* StatesPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatesPane.swift; sourceTree = "<group>"; };
+		B1000001000000000000F070 /* FacePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F030 /* NotePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F031 /* ActsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActsPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F032 /* SharedPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPanes.swift; sourceTree = "<group>"; };
@@ -190,6 +192,7 @@
 				B1000001000000000000F04F /* TimelineNarrationView.swift */,
 				B1000001000000000000F051 /* EditorHeader.swift */,
 				B1000001000000000000F052 /* StatesPane.swift */,
+				B1000001000000000000F070 /* FacePane.swift */,
 				B1000001000000000000F030 /* NotePane.swift */,
 				B1000001000000000000F031 /* ActsPane.swift */,
 				B1000001000000000000F032 /* SharedPanes.swift */,
@@ -343,6 +346,7 @@
 				B1000001000000000000A04F /* TimelineNarrationView.swift in Sources */,
 				B1000001000000000000A051 /* EditorHeader.swift in Sources */,
 				B1000001000000000000A052 /* StatesPane.swift in Sources */,
+				B1000001000000000000A070 /* FacePane.swift in Sources */,
 				B1000001000000000000A030 /* NotePane.swift in Sources */,
 				B1000001000000000000A031 /* ActsPane.swift in Sources */,
 				B1000001000000000000A032 /* SharedPanes.swift in Sources */,

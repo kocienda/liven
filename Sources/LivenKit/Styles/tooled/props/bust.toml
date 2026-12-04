@@ -45,9 +45,11 @@ shed_below = 120
 [group.head]               # the neck
 joint = [0, 12]
 
-[group.eyes]
-joint = [0, 12]
+[face]
+set = "tooled"
+at = [1, -39]
 in = "head"
+before = { brows = "nose" }
 
 # ---- gestures
 
@@ -119,39 +121,13 @@ at = ["= -20 + i * 13", "= -102 + (i - 1) * (i - 1) * 2"]
 tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
 size = [3, 15]
 
-[[shape]]                  # the eyes, which `blink` closes
-kind = "disc"
-each = 2
-in = "eyes"
-color = "line"
-at = ["= -19 + i * 40", -39]
-size = 7
-
-# ---- the face's lines: lidded eyes, one brow up, a mouth turned at one end
-
-[[shape]]
-like = "fine"
-id = "lids"
-in = "head"
-d = "M 51 100 H 72 M 92 100 H 113"
-
-[[shape]]
-like = "fine"
-id = "brows"
-in = "head"
-d = "M 49 90 L 71 88 M 91 84 L 115 80"
+# ---- the nose; the eyes, the lids, the brows and the mouth are the face set's, placed by `[face]`
 
 [[shape]]
 like = "fine"
 id = "nose"
 in = "head"
 d = "M 81 102 L 75 124 H 86"
-
-[[shape]]
-like = "fine"
-id = "mouth"
-in = "head"
-d = "M 65 139 H 87 Q 96 139 100 130"
 
 # ---- the smaller forms: the adult's, the hair over the face over the pullover, cut flat at the chest
 

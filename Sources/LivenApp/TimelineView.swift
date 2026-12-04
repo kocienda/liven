@@ -435,6 +435,11 @@ final class TimelineView: NSView {
         get { ruler.goes }
         set { ruler.goes = newValue }
     }
+    /// The gos that write no `to`, by their place among the gos: each sets a face and is labeled by it alone.
+    var faceGoes: Set<Int> {
+        get { ruler.faceGoes }
+        set { ruler.faceGoes = newValue }
+    }
     /// The movie's poster frame, drawn on the ruler as the Storyboard draws a board frame: a flag.
     var poster: Double? {
         get { ruler.poster }
@@ -884,6 +889,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
     var selectedStill: String? { didSet { if selectedStill != oldValue { needsDisplay = true } } }
     /// The scene's gos, earliest first: each a marker drawn as a still's, labeled with the state it goes to.
     var goes: [SceneSchedule.Go] = [] { didSet { if goes != oldValue { markersMoved() } } }
+    var faceGoes: Set<Int> = [] { didSet { if faceGoes != oldValue { markersMoved() } } }
     /// The go selected, whose marker is filled.
     var selectedGo: Int? { didSet { if selectedGo != oldValue { needsDisplay = true } } }
     /// Whether the end is a marker, which it is where the file says `end`; else the edge is drawn plain.
@@ -926,7 +932,7 @@ final class TimelineRulerView: NSView, NSViewToolTipOwner {
             return (m, name, t, Self.width(ofName: name).rounded(.up) + (still ? 16 : 8))
         }
         return beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
-            + goes.map { marker(.go($0.index), Goes.label($0), $0.time) } + (endMarker ? [marker(.end, "end", length)] : [])
+            + goes.map { marker(.go($0.index), Goes.label($0, posed: !faceGoes.contains($0.index)), $0.time) } + (endMarker ? [marker(.end, "end", length)] : [])
     }
 
     /// Where the laned markers' tags stand at a scale, in the order `lanedMarkers` gives them, and the lanes in use.

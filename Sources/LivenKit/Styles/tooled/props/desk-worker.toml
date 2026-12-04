@@ -87,9 +87,12 @@ joint = [0, 54]
 [group.head]               # the neck
 joint = [0, -8.3]
 
-[group.eyes]
-joint = [0, -8.3]
+[face]
+set = "tooled"
+at = [0.85, -51.65]
+scale = 0.85
 in = "head"
+before = { brows = "nose" }
 
 # ---- gestures
 
@@ -264,39 +267,13 @@ at = ["= 0.85 * (-20 + i * 13)", "= 0.85 * (-102 + (i - 1) * (i - 1) * 2) - 18.5
 tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
 size = [2.6, 12.8]
 
-[[shape]]                  # the eyes, which `blink` closes
-kind = "disc"
-each = 2
-in = "eyes"
-color = "line"
-at = ["= 0.85 * (-19 + i * 40)", -51.65]
-size = 6
-
-# ---- the face's lines: lidded eyes, one brow up, a mouth turned at one end
-
-[[shape]]
-like = "head-fine"
-id = "lids"
-in = "head"
-d = "M 50 100 H 71 M 91 100 H 112"
-
-[[shape]]
-like = "head-fine"
-id = "brows"
-in = "head"
-d = "M 48 90 L 70 88 M 90 84 L 114 80"
+# ---- the nose; the eyes, the lids, the brows and the mouth are the face set's, placed by `[face]`
 
 [[shape]]
 like = "head-fine"
 id = "nose"
 in = "head"
 d = "M 80 102 L 74 124 H 85"
-
-[[shape]]
-like = "head-fine"
-id = "mouth"
-in = "head"
-d = "M 64 139 H 86 Q 95 139 99 130"
 
 # ---- the smaller forms: the bust's, the hair over the face over the pullover, behind the lid on the desk's line
 

@@ -294,6 +294,13 @@ public final class Scene: Drawing {
     /// `id` where it has one, else the name of the group or cast member use it is in and its place among that group's
     /// shapes, else its place in the file.
     private(set) var wobbleSeed: [Int: Double] = [:]
+    /// Per shape of a face, what the expansion says it bends by in the place of its own `id`: the name its member's
+    /// feature had, or its rank among its group's shapes with no `id`.
+    private var wobbleGiven: [Int: (name: String?, rank: Double?)] = [:]
+    /// Whether the shape `n` is one a cast member's face made.
+    func isFaceShape(_ n: Int) -> Bool { wobbleGiven[n] != nil }
+    /// Each sprite's face, for a sprite whose cast member has one: its set, its place and the setting it rests in.
+    private(set) var expandedFaces: [CastMembers.UseFace] = []
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
     var published: SimulationStore?
     let storeLock = NSLock()
@@ -431,7 +438,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -784,11 +791,23 @@ public final class Scene: Drawing {
             return On(id: String(v[..<dot]), part: String(v[v.index(after: dot)...]), key: s.here("on"))
         }
 
+        // The movie's own expressions, each a face table its sprites name as they name their set's.
+        var movieExpressions: [String: Table] = [:]
+        if let named = try t.table("expression") {
+            for name in named.values.keys.sorted() {
+                if name == FaceSet.rest { throw LivenError("\(named.here(name)): a movie may not define `rest`, each person's own resting face") }
+                try FaceSet.checkName(name, at: named.here(name), what: "expression")
+                movieExpressions[name] = try named.require(name, try named.table(name))
+            }
+        }
+        env.expressions = movieExpressions
+
         // A cast member's use becomes a group and the cast member's shapes, where the use stood.
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
         let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.shots?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
         let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 })
+        expandedFaces = expanded.faces
 
         // The groups, in name order (those written under `[group]` and those the cast members' uses made), and then
         // which is in which.
@@ -869,7 +888,7 @@ public final class Scene: Drawing {
         /// Whether the shape `n` is the cast member file's: one of a use's shapes, or its label. A scene's own shape is the
         /// scene's wherever it is held, in a part or in a slot of a use.
         func ofCastMember(_ n: Int, parent: Int?) -> Bool {
-            expanded.indices[n] != nil || parent.flatMap({ groupCastMembers[$0] }) != nil
+            expanded.indices[n] != nil || CastMembers.isFaceShape(expanded.shapes[n]) || parent.flatMap({ groupCastMembers[$0] }) != nil
                 || parent.map { expanded.takes[groupNames[$0]] != nil || expanded.taken.contains(groupNames[$0]) } == true
         }
         func group(_ table: Table) throws -> Int? {
@@ -902,7 +921,8 @@ public final class Scene: Drawing {
             let kind = try ShapeKinds.kind(try s.require("kind", try s.string("kind")))
             if s.has("fit") { throw LivenError("\(s.here("fit")): only a group can `fit`; a shape has its `size`") }
             if s.has("clock") { throw LivenError("\(s.here("clock")): a shape takes no `clock`; put it in a group of one, which runs everything inside on the clock") }
-            try s.only(Scene.shapeKeys + kind.keys)
+            try s.only(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys)
+            if s.has("wobble-seed") || s.has("wobble-rank") { wobbleGiven[n] = (try s.string("wobble-seed"), try s.number("wobble-rank")) }
             let shape = try kind.make(s, env)
             let on = try readOn(s)
             let parent = try group(s)
@@ -1233,7 +1253,7 @@ public final class Scene: Drawing {
         timeShot = nil
         let reading = StateReading(time: time, ease: ease, paint: { try readPaint($0, shape: $1, kind: $2, accent: false) }, dur: motion.move)
         let states = try Scene.readStates(t, groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
-                                          groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, reading)
+                                          groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions, reading)
         try Scene.pairOutlines(&actors)
         try Scene.checkPaint(actors, tables: shapeRest.map(\.table.path))
         self.goNotes = states.notes
@@ -1315,7 +1335,7 @@ public final class Scene: Drawing {
             if let alone { go["use"] = alone.use }
             values["go"] = [go]
             _ = try Scene.readStates(Table(values, path: ""), groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
-                                     groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, reading)
+                                     groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions, reading)
             try Scene.pairOutlines(&actors)
             self.goes = []
         } else {
@@ -1432,7 +1452,11 @@ public final class Scene: Drawing {
             let idOf = Dictionary(ids.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
             var ranks: [Int: Int] = [:]
             for n in actors.indices {
-                if let id = idOf[n] {
+                if let name = wobbleGiven[n]?.name {
+                    wobbleSeed[n] = named(name)
+                } else if let rank = wobbleGiven[n]?.rank, let g = actors[n].parent {
+                    wobbleSeed[n] = named(groups[g].name) * 4096 + rank
+                } else if let id = idOf[n] {
                     wobbleSeed[n] = named(id)
                 } else if let g = actors[n].parent {
                     ranks[g, default: 0] += 1
@@ -2659,6 +2683,9 @@ public final class Scene: Drawing {
     /// The shot list, where the scene is written as a movie with shots.
     public var shots: Shots? { env.shots }
 
+    /// Each sprite's face, for a sprite whose cast member has one, in the order the sprites are written.
+    public var faces: [FaceListing] { expandedFaces.map(FaceListing.init) }
+
     public var summary: [String] {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
@@ -2671,12 +2698,19 @@ public final class Scene: Drawing {
         for e in env.data.entries { out.append("data \(e.name): \(e.list.described), \(e.source.described)") }
         func acts(_ a: Actor) -> String {
             var acts: [String] = []
+            // A go is said by what it does to the thing: to a thing of a face, the expression it sets.
+            var facial = a.rig?.name == "eyes"
+            if case .shape(let n) = a.target, isFaceShape(n) { facial = true }
+            func went(_ go: SceneSchedule.GoUse) -> String {
+                guard facial, let face = go.face else { return "goes to \(go.state) " }
+                return face == "face" ? "changes face " : "goes to \(face) "
+            }
             switch a.enter {
             case .still: acts.append("there from 0")
             case .fly(let e): acts.append("lands \(s(e.land))")
             case .appear(let e): acts.append("appears \(s(e.at))")
             }
-            for m in a.moves { acts.append((m.state.map { "goes to \($0.state) " } ?? "moves ") + s(m.at + a.index * m.stagger) + (m.gone ? " and goes" : "")) }
+            for m in a.moves { acts.append((m.state.map(went) ?? "moves ") + s(m.at + a.index * m.stagger) + (m.gone ? " and goes" : "")) }
             for c in a.accents { acts.append("accents \(s(c.at + a.index * c.stagger))") }
             for d in a.draws { acts.append("\(d.to < d.from ? "erases" : "draws") \(s(d.at + a.index * d.stagger))") }
             if let k = a.tuck { acts.append("tucks \(s(k.at + a.index * k.stagger))") }

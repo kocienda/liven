@@ -14,28 +14,35 @@ extension SceneSchedule {
         public let address: SceneFile.Address
         /// The use whose pose it goes to, for a go that names one.
         public let use: String?
+        /// What the go sets of its use's face: the expression's name, or `face` for a go that writes `face` or
+        /// `head` alone; nil for a go that sets neither.
+        public let face: String?
 
-        public init(go: Int, state: String, address: SceneFile.Address, use: String? = nil) {
+        public init(go: Int, state: String, address: SceneFile.Address, use: String? = nil, face: String? = nil) {
             self.go = go
             self.state = state
             self.address = address
             self.use = use
+            self.face = face
         }
     }
 
-    /// A `go` on the ruler: its place among the gos, the state it goes to (a use's pose, for a go that names a use),
-    /// and when.
+    /// A `go` on the ruler: its place among the gos, the state it goes to (for a go that names a use, the pose the
+    /// use is in once it has run), what it sets of the use's face, and when.
     public struct Go: Equatable {
         public let index: Int
         public let state: String
         public let time: Double
         public let use: String?
+        /// The expression's name, or `face` for a go that writes `face` or `head` alone; nil for one that sets neither.
+        public let face: String?
 
-        public init(index: Int, state: String, time: Double, use: String? = nil) {
+        public init(index: Int, state: String, time: Double, use: String? = nil, face: String? = nil) {
             self.index = index
             self.state = state
             self.time = time
             self.use = use
+            self.face = face
         }
     }
 }
@@ -104,12 +111,16 @@ extension Scene {
 
     /// Reads `[state.*]`, each use's poses and `[[go]]`, makes each go's moves and merges them into the things'
     /// moves by start time. A go that names a `use` takes that use's things to one of its poses or `rest`; a go that
-    /// names none, the scene's things to one of its states. Returns the gos for the ruler, the notes of made moves
-    /// that start while another move of the thing runs, and the notes of gos asked of a use drawn in a smaller form,
-    /// which are dropped.
+    /// names none, the scene's things to one of its states. A go that names a use may set its face, by `expression`
+    /// and `face`, and its head, by `head`, beside its pose or with none: the face's things move and nothing else
+    /// does, and the head's setting is added to whatever its pose gives the part `head`. Returns the gos for the
+    /// ruler, the notes of made moves that start while another move of the thing runs, and the notes of gos asked of
+    /// a use drawn in a smaller form, which are dropped.
     static func readStates(_ t: Table, groups: inout [Actor], actors: inout [Actor], groupNames: [String], ids: [String: Int],
                            groupOrigins: [(x: Double, y: Double)], shapeOrigins: [(x: Double, y: Double)],
-                           poses uses: [CastMembers.UsePoses] = [], _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String]) {
+                           poses uses: [CastMembers.UsePoses] = [], faces: [CastMembers.UseFace] = [], heads: [CastMembers.UseHead] = [],
+                           sprites: [String: String] = [:], expressions: [String: Table] = [:],
+                           _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String]) {
         // The things, by name, in the order a go moves them: groups as `groups` keeps them, then shapes in the file's order.
         var things: [Thing] = []
         var byName: [String: Int] = [:]
@@ -155,13 +166,23 @@ extension Scene {
         }
 
         // Each use's poses, a domain of its own: a thing one names is its use's, and a thing a scene state names
-        // as well keeps one picture it was left at, so each go starts where the last left it.
+        // as well keeps one picture it was left at, so each go starts where the last left it. A pose's picture of
+        // the part `head` is the pose's own, with nothing of the use's head setting in it.
+        let headOf = Dictionary(heads.filter { $0.form == nil }.map { ($0.use, $0) }) { a, _ in a }
+        func headName(_ use: String) -> String { CastMembers.scoped("head", in: use) }
+        func turned(_ p: Picture, by h: HeadSetting, _ sign: Double = 1) -> Picture {
+            var out = p
+            out.tilt += sign * h.tilt
+            out.at = [p.at[0] + sign * h.by[0], p.at[1] + sign * h.by[1]]
+            return out
+        }
         for u in uses where u.form == nil {
             for pose in u.poses.keys.sorted() {
                 for (key, entry) in u.poses[pose]!.entries.sorted(by: { $0.key < $1.key }) {
                     let k = try thing(key, at: "`\(entry.path)`")
                     things[k].use = u.use
                     var shown = things[k].rest
+                    if key == headName(u.use), let h = headOf[u.use]?.head, h != HeadSetting() { shown.picture = turned(shown.picture, by: h, -1) }
                     try read(entry, into: &shown, thing: &things[k], groups: groups, actors: actors, r)
                     things[k].poses[pose] = (shown, entry.path)
                 }
@@ -169,42 +190,122 @@ extension Scene {
         }
 
         // The gos, earliest first, ties in the file's order.
-        struct GoRead { var index: Int, state: String, at: Double, dur: Double, ease: Curve?, stagger: Double, address: SceneFile.Address, path: String, use: String? }
+        struct GoRead {
+            var index: Int, state: String, at: Double, dur: Double, ease: Curve?, stagger: Double, address: SceneFile.Address, path: String, use: String?
+            /// The state or pose it names; nil for a go that sets a face or a head alone.
+            var to: String?
+            var expression: (name: String, here: String)? = nil, face: Table? = nil, head: HeadSetting? = nil
+            /// What it sets of the face, as the ruler says it.
+            var label: String? { expression?.name ?? (face != nil || head != nil ? "face" : nil) }
+            /// What it does to a face's thing or, with no pose, to the head, as a note says it.
+            var said: String { expression.map { "to `\($0.name)`" } ?? (face != nil ? "of its face" : "of its head") }
+        }
         var gos: [GoRead] = []
         var rigNotes: [String] = []
         let posed = uses.filter { !$0.poses.isEmpty }
         for (k, g) in try t.tables("go").enumerated() {
-            try g.only(["to", "at", "dur", "ease", "stagger", "use"])
+            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head"])
             let use = try g.string("use")
-            var owner: CastMembers.UsePoses?
+            let to = try g.string("to")
+            let expression = try g.string("expression").map { (name: $0, here: g.here("expression")) }
+            let faceTable = try g.table("face"), headTable = try g.table("head")
+            let facial = expression != nil || faceTable != nil
+            if use == nil, let key = ["expression", "face", "head"].first(where: g.has) {
+                throw LivenError("\(g.here(key)): a go sets a face and a head with `use`, the sprite whose they are")
+            }
+            var owner: CastMembers.UsePoses?, faced: CastMembers.UseFace?, headed: CastMembers.UseHead?
             if let use {
-                guard let u = posed.first(where: { $0.use == use }) else {
+                owner = posed.first { $0.use == use }
+                faced = faces.first { $0.use == use }
+                headed = heads.first { $0.use == use }
+                // A go to a pose names a use with poses; one that sets a face or a head alone, any sprite that has one.
+                if owner == nil, to != nil || !(facial || headTable != nil) && faced == nil && headed == nil {
                     let there = posed.map(\.use).sorted()
                     throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a cast member with poses" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
-                owner = u
+                if facial, faced == nil {
+                    let key = expression != nil ? "expression" : "face"
+                    if let member = sprites[use] { throw LivenError("\(g.here(key)): the cast member `\(member)` has no `[face]`") }
+                    let there = faces.map(\.use).sorted()
+                    throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a cast member with a face" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                }
+                if headTable != nil, headed == nil {
+                    if let member = sprites[use] { throw LivenError("\(g.here("head")): the cast member `\(member)` has no part `head`") }
+                    let there = heads.map(\.use).sorted()
+                    throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a cast member with a part `head`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                }
             }
             let known = owner?.known ?? (stateNames + ["rest"]).joined(separator: ", ")
-            guard let to = try g.string("to") else { throw LivenError("`\(g.path)` needs `to`, the \(owner == nil ? "state" : "pose") it goes to (there are: \(known))") }
-            if let owner {
-                guard to == "rest" || owner.poses[to] != nil else { throw LivenError("\(g.here("to")) names `\(to)`, which is no pose of `\(owner.use)`, a use of the cast member `\(owner.castMember)` (there are: \(known))") }
-            } else {
-                guard to == "rest" || stateNames.contains(to) else { throw LivenError("\(g.here("to")) names `\(to)`, which is no state (there are: \(known))") }
+            if to == nil, !facial, headTable == nil {
+                if use != nil, owner == nil { throw LivenError("`\(g.path)` needs `expression`, `face` or `head`: what it sets of `\(use!)`") }
+                throw LivenError("`\(g.path)` needs `to`, the \(owner == nil ? "state" : "pose") it goes to (there are: \(known))")
             }
+            if let to {
+                if let owner {
+                    guard to == "rest" || owner.poses[to] != nil else { throw LivenError("\(g.here("to")) names `\(to)`, which is no pose of `\(owner.use)`, a use of the cast member `\(owner.castMember)` (there are: \(known))") }
+                } else {
+                    guard to == "rest" || stateNames.contains(to) else { throw LivenError("\(g.here("to")) names `\(to)`, which is no state (there are: \(known))") }
+                }
+            }
+            // What it asks of the face is checked here, over the face at rest, so a slip is refused wherever the go falls.
+            if facial, let faced {
+                _ = try faced.rest.applying(expression: expression, face: faceTable, of: faced.face, movie: expressions, castMember: faced.castMember)
+            }
+            let head = try headTable.map(HeadSetting.init)
             let dur = try g.number("dur", or: r.dur)
             guard dur > 0 else { throw LivenError("\(g.here("dur")) is more than 0: its seconds") }
             let stagger = try g.number("stagger", or: 0)
             guard stagger >= 0 else { throw LivenError("\(g.here("stagger")) is 0 or more: the seconds between one thing it moves and the next") }
             let at = try g.require("at", try r.time(g, "at"))
+            var read = GoRead(index: k, state: to ?? "rest", at: at, dur: dur, ease: try r.ease(g), stagger: stagger,
+                              address: try SceneFile.Address(parsing: g.path), path: g.path, use: use, to: to)
+            read.expression = expression
+            read.face = faceTable
+            read.head = head
             // A smaller form rests: the go moves nothing, and says so.
-            if let owner, let form = owner.form {
-                rigNotes.append("`\(g.path)`: `\(owner.use)` is drawn in its `\(form)` form, so its go to `\(to)` moves nothing")
+            if let use, let form = owner?.form ?? faced?.form ?? headed?.form {
+                var what = to.map { ["to `\($0)`"] } ?? []
+                if facial { what.append(expression.map { "to `\($0.name)`" } ?? "of its face") }
+                if head != nil { what.append("of its head") }
+                rigNotes.append("`\(g.path)`: `\(use)` is drawn in its `\(form)` form, so its go \(what.joined(separator: " and ")) moves nothing")
                 continue
             }
-            gos.append(GoRead(index: k, state: to, at: at, dur: dur, ease: try r.ease(g), stagger: stagger,
-                              address: try SceneFile.Address(parsing: g.path), path: g.path, use: use))
+            gos.append(read)
         }
         gos.sort { ($0.at, $0.index) < ($1.at, $1.index) }
+
+        // The face's things of each use a go sets the face of, in the order its set moves them, and each use's
+        // part `head`: things as a pose's are, named by no pose.
+        enum FacePart { case group, eye(FaceSet.Side), outline(FaceSet.Part) }
+        let faceOf = Dictionary(faces.filter { $0.form == nil }.map { ($0.use, $0) }) { a, _ in a }
+        var faceThings: [String: [(thing: Int, part: FacePart)]] = [:]
+        var faceThing: Set<Int> = []
+        for go in gos {
+            guard let use = go.use else { continue }
+            if go.expression != nil || go.face != nil, faceThings[use] == nil, let f = faceOf[use] {
+                var found: [(thing: Int, part: FacePart)] = []
+                for family in f.face.set.order {
+                    let parts: [(String, FacePart)]
+                    switch family {
+                    case "brows": parts = [("brow-left", .outline(.browLeft)), ("brow-right", .outline(.browRight))]
+                    case "lids": parts = [("lid-left", .outline(.lidLeft)), ("lid-right", .outline(.lidRight))]
+                    case "eyes": parts = [("eyes", .group), ("eye-left", .eye(.left)), ("eye-right", .eye(.right))]
+                    default: parts = [("mouth", .outline(.mouth))]
+                    }
+                    for (name, part) in parts {
+                        let key = CastMembers.scoped(name, in: use)
+                        guard groupNames.contains(key) || ids[key] != nil else { continue }
+                        let k = try thing(key, at: "`\(go.path)`")
+                        if case .outline = part { things[k].morphs = true }
+                        found.append((k, part))
+                        faceThing.insert(k)
+                    }
+                }
+                faceThings[use] = found
+            }
+            if go.head != nil, headOf[use] != nil { _ = try thing(headName(use), at: "`\(go.path)`") }
+        }
+        let headThing = headOf.keys.reduce(into: [String: Int]()) { out, use in out[use] = byName[headName(use)] }
 
         // Each thing's made moves, go by go, and then into its moves by start.
         func start(_ m: Move, _ a: Actor) -> Double { m.at + a.index * m.stagger }
@@ -217,17 +318,102 @@ extension Scene {
         }
         // The pose each use's last go went to, whose `order` a go back to `rest` takes reversed.
         var lastPose: [String: String] = [:]
-        for go in gos {
+        // Each use's face and head as the last go left them, from what the sprite is written in, and the outline
+        // each of a face's lids, brows and mouth was left in.
+        var setting = faceOf.mapValues(\.rest)
+        var headNow = headOf.mapValues(\.head)
+        var outlineLeft: [Int: String] = [:]
+        // One thing's made move to `shown` by `go`, the `k`th of the things the go moves; none where the thing
+        // already stands there, unless `changed` says its outline differs or a written move has run since.
+        func make(_ i: Int, _ shown: Shown, _ go: GoRead, k: Int, path: String, changed: Bool = false) -> Bool {
+            let th = things[i]
+            let actor = th.group ? groups[th.index] : actors[th.index]
+            // The go's moment in the thing's own time: the movie's, or under a forward `once`, a shot's clock among
+            // them, that clock's. Under any other clock the movie's refusal follows (`Clock.resolve`).
+            let (at, rate) = Clock.local(go.at, above: actor.parent, groups: groups) ?? (go.at, 1)
+            let written = actor.moves.contains { start($0, actor) > lastMade[i] && start($0, actor) <= at }
+            guard changed || shown.picture != left[i] || written else { return false }
+            var m = Move(at: at + Double(k) * go.stagger * rate, stagger: 0, dur: go.dur * rate,
+                         to: [shown.picture.at[0] + th.origin.x, shown.picture.at[1] + th.origin.y], size: shown.picture.size, scale: nil,
+                         tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: go.ease)
+            m.scaleTo = shown.picture.scale
+            m.state = SceneSchedule.GoUse(go: go.index, state: go.state, address: go.address, use: go.use, face: go.label)
+            m.path = path
+            if !th.paint.isEmpty {
+                // A paint the target lacks (a stroke a state adds to a shape written without one) is that
+                // paint with nothing of it showing.
+                func any(_ key: KeyPath<Tint, Ink?>) -> Ink? { (Array(th.states.values) + Array(th.poses.values)).lazy.compactMap { $0.shown.tint[keyPath: key] }.first }
+                var tint = Tint()
+                if th.paint.contains("color") {
+                    tint.color = shown.tint.color ?? any(\.color)?.clear
+                    tint.dark = shown.tint.dark
+                }
+                if th.paint.contains("stroke") { tint.stroke = shown.tint.stroke ?? any(\.stroke)?.clear }
+                if th.paint.contains("stroke_width") { tint.strokeWidth = shown.tint.strokeWidth ?? Paint.width }
+                m.tint = tint
+            }
+            if th.morphs { m.dTarget = shown.outline }
+            made[i].append(m)
+            left[i] = shown.picture
+            lastMade[i] = at
+            return true
+        }
+        for n in gos.indices {
+            // A go that names no pose leaves its use in the pose it is in.
+            if let use = gos[n].use, gos[n].to == nil { gos[n].state = lastPose[use] ?? "rest" }
+            let go = gos[n]
+            // The face: each of its things whose picture the go changes, in the set's order. A lid, a brow and the
+            // mouth morph to their part's outline; an eye takes its scale and what its lid shows of it; and the
+            // group of the eyes goes where they look. Each stays where the last go left it otherwise.
+            if let use = go.use, go.expression != nil || go.face != nil, let f = faceOf[use], let now = setting[use] {
+                let face = f.face
+                let next = try now.applying(expression: go.expression, face: go.face, of: face, movie: expressions, castMember: f.castMember)
+                setting[use] = next
+                var k = 0
+                for (i, part) in faceThings[use] ?? [] {
+                    let rest = things[i].rest
+                    var shown = Shown(picture: left[i], tint: rest.tint, outline: rest.outline)
+                    var changed = false
+                    switch part {
+                    case .group:
+                        let reach = face.set.reach * face.scale
+                        let by = [Double(next.gaze.x - f.rest.gaze.x) * reach, Double(next.gaze.y - f.rest.gaze.y) * reach]
+                        shown.picture.at = by == [0, 0] ? rest.picture.at : [rest.picture.at[0] + by[0], rest.picture.at[1] + by[1]]
+                    case .eye(let side):
+                        let from = face.eyeScale(f.rest), to = face.eyeScale(next)
+                        if let size = rest.picture.size {
+                            shown.picture.size = to == from ? size : [size[0] * Double(to.width / from.width), size[1] * Double(to.height / from.height)]
+                        }
+                        let showing = face.eyeShowing(next, side: side)
+                        shown.picture.opacity = showing == face.eyeShowing(f.rest, side: side) ? rest.picture.opacity : face.eyeOpacity * showing
+                    case .outline(let p):
+                        let at = next.parts[p] ?? (face.set.neutral(of: p.family), 1)
+                        guard let d = face.outline(p, state: at.state, amount: at.amount) else { continue }
+                        let was = now.parts[p] ?? (face.set.neutral(of: p.family), 1)
+                        let before = outlineLeft[i] ?? face.outline(p, state: was.state, amount: was.amount)?.text
+                        shown.outline = d
+                        changed = d.text != before
+                        outlineLeft[i] = d.text
+                    }
+                    if make(i, shown, go, k: k, path: go.path, changed: changed) { k += 1 }
+                }
+            }
+            if let use = go.use, let head = go.head { headNow[use] = head }
+            let headed = go.use.flatMap { headThing[$0] }
             // A use's go moves the things its poses name, the pose's `order` first; a go to `rest`, the order of the
-            // pose it leaves, reversed. A scene's go moves the things its states name.
+            // pose it leaves, reversed; a go that sets its head, the part `head`, and one that names no pose, that
+            // alone. A scene's go moves the things its states name. No go to a pose moves a thing of a face.
             var moving: [Int]
-            if let use = go.use {
+            if go.use != nil, go.to == nil {
+                moving = go.head != nil ? [headed].compactMap { $0 } : []
+            } else if let use = go.use {
                 let pose = uses.first { $0.use == use }!
                 let first: [String] = go.state == "rest"
                     ? lastPose[use].flatMap { pose.poses[$0]?.order.reversed() } ?? []
                     : pose.poses[go.state]?.order ?? []
                 let led = first.compactMap { byName[$0] }
-                moving = led + order.filter { things[$0].use == use && !things[$0].poses.isEmpty && !led.contains($0) }
+                moving = led + order.filter { things[$0].use == use && !things[$0].poses.isEmpty && !led.contains($0) && !faceThing.contains($0) }
+                if go.head != nil, let headed, !moving.contains(headed) { moving.append(headed) }
                 lastPose[use] = go.state
             } else {
                 moving = order.filter { !things[$0].states.isEmpty }
@@ -236,34 +422,14 @@ extension Scene {
             for i in moving {
                 let th = things[i]
                 let target = go.use == nil ? th.states[go.state] : th.poses[go.state]
-                let shown = go.state == "rest" ? th.rest : target?.shown ?? th.rest
-                let actor = th.group ? groups[th.index] : actors[th.index]
-                let written = actor.moves.contains { start($0, actor) > lastMade[i] && start($0, actor) <= go.at }
-                guard shown.picture != left[i] || written else { continue }
-                var m = Move(at: go.at + Double(k) * go.stagger, stagger: 0, dur: go.dur,
-                             to: [shown.picture.at[0] + th.origin.x, shown.picture.at[1] + th.origin.y], size: shown.picture.size, scale: nil,
-                             tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: go.ease)
-                m.scaleTo = shown.picture.scale
-                m.state = SceneSchedule.GoUse(go: go.index, state: go.state, address: go.address, use: go.use)
-                m.path = go.state == "rest" ? go.path : target?.path ?? go.path
-                if !th.paint.isEmpty {
-                    // A paint the target lacks (a stroke a state adds to a shape written without one) is that
-                    // paint with nothing of it showing.
-                    func any(_ key: KeyPath<Tint, Ink?>) -> Ink? { (Array(th.states.values) + Array(th.poses.values)).lazy.compactMap { $0.shown.tint[keyPath: key] }.first }
-                    var tint = Tint()
-                    if th.paint.contains("color") {
-                        tint.color = shown.tint.color ?? any(\.color)?.clear
-                        tint.dark = shown.tint.dark
-                    }
-                    if th.paint.contains("stroke") { tint.stroke = shown.tint.stroke ?? any(\.stroke)?.clear }
-                    if th.paint.contains("stroke_width") { tint.strokeWidth = shown.tint.strokeWidth ?? Paint.width }
-                    m.tint = tint
+                let posed = go.state == "rest" ? nil : target
+                var shown = posed?.shown ?? th.rest
+                // The head stands where its pose puts it, turned and moved by the use's head setting.
+                if i == headed, let use = go.use, let written = headOf[use]?.head, let head = headNow[use] {
+                    if posed != nil { shown.picture = turned(shown.picture, by: head) }
+                    else if head != written { shown.picture = turned(turned(shown.picture, by: written, -1), by: head) }
                 }
-                if th.morphs { m.dTarget = shown.outline }
-                made[i].append(m)
-                left[i] = shown.picture
-                lastMade[i] = go.at
-                k += 1
+                if make(i, shown, go, k: k, path: posed?.path ?? go.path) { k += 1 }
             }
         }
         for (i, th) in things.enumerated() {
@@ -274,7 +440,8 @@ extension Scene {
 
         // The overlaps, noted.
         var notes: [String] = []
-        for th in things {
+        let goRead = Dictionary(gos.map { ($0.index, $0) }) { a, _ in a }
+        for (i, th) in things.enumerated() {
             let a = th.group ? groups[th.index] : actors[th.index]
             for (j, m) in a.moves.enumerated() {
                 guard let use = m.state else { continue }
@@ -285,7 +452,13 @@ extension Scene {
                     return os < s + m.dur && s < os + o.dur
                 }.map(\.element)
                 func at(_ x: Double) -> String { String(format: "%.2f", x) }
-                func named(_ u: SceneSchedule.GoUse) -> String { u.use.map { "`\($0)`'s go to `\(u.state)`" } ?? "`\(u.address)` (to `\(u.state)`)" }
+                // A go is named by what it does to this thing: a face's thing, or a head with no pose named, by
+                // what the go sets of the face.
+                func named(_ u: SceneSchedule.GoUse) -> String {
+                    guard let use = u.use else { return "`\(u.address)` (to `\(u.state)`)" }
+                    if let go = goRead[u.go], faceThing.contains(i) || go.to == nil { return "`\(use)`'s go \(go.said)" }
+                    return "`\(use)`'s go to `\(u.state)`"
+                }
                 let made = named(use)
                 // The one of the two that starts while the other runs is the one that jumps: the made move, where the
                 // other started at or before it; a written move that starts later, from the made move's side, since a
@@ -301,7 +474,7 @@ extension Scene {
                 }
             }
         }
-        return (gos.map { SceneSchedule.Go(index: $0.index, state: $0.state, time: $0.at, use: $0.use) }, notes, rigNotes)
+        return (gos.map { SceneSchedule.Go(index: $0.index, state: $0.state, time: $0.at, use: $0.use, face: $0.label) }, notes, rigNotes)
     }
 
     /// A state's entry for one thing, laid over its picture at rest.

@@ -3,8 +3,9 @@
 # it: two black eyes half under their lids, one brow raised, and a mouth turned up at one end. Nothing lit, and
 # nothing more: the deadpan and the shine are its way.
 #
-# The eyes are a part of their own, which `blink` puts out; the lids are drawn over them in the round's paint, so a
-# blink leaves the round plain under them.
+# The face is Neomod's face set, three times the size the people wear it, so it takes every expression they do. Its
+# eyes are a part of their own, which `blink` puts out; the lids are drawn over them in the round's paint, so a blink
+# leaves the round plain under them.
 about = "a face in the Neomod manner: the emoji, a true round in its paint with a shine and the people's deadpan, half-lidded eyes, a raised brow and a mouth turned up at one end; `paint` paints the round"
 category = "signs"
 label = "face"
@@ -33,9 +34,12 @@ cap = "round"
 [group.head]               # the whole face, which `nod` dips
 joint = [0, 0]
 
-[group.eyes]               # the two eyes, which `blink` puts out
-joint = [0, -20]
+[face]                     # the people's face, the point between its eyes; its lids take the round's paint
+set = "neomod"
+at = [0, -20]
+scale = 3
 in = "head"
+skin = "$paint"
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -67,41 +71,6 @@ color = "cream"
 opacity = 0.55
 at = [-27, -86]
 size = 10
-
-[[shape]]                  # the eyes
-in = "eyes"
-kind = "disc"
-shadow = false
-each = 2
-color = "black"
-at = ["= -36 + i * 72", -20]
-size = 32
-
-[[shape]]                  # the lids, half down, in the round's paint
-in = "head"
-kind = "rect"
-shadow = false
-each = 2
-color = "$paint"
-at = ["= -36 + i * 72", -31]
-size = [38, 16]
-
-[[shape]]                  # the brows, the right one raised
-in = "head"
-like = "piece"
-fill = false
-stroke = "black"
-stroke_width = 8
-d = "M 62 76 L 106 74 M 134 68 L 178 56"
-
-[[shape]]                  # the mouth, turned up at one end
-in = "head"
-like = "piece"
-fill = false
-stroke = "black"
-stroke_width = 11
-cap = "round"
-d = "M 84 168 H 138 Q 154 168 160 152"
 
 [form.small]               # the round, its shine, the eyes larger under their lids, the brow and the mouth heavier
 height = 240

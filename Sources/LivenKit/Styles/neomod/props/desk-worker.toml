@@ -75,9 +75,18 @@ joint = [0, 48]
 joint = [0, -17.6]
 tilt = -4
 
-[group.eyes]
-joint = [0, -53.1]
+[face]
+set = "neomod"
+at = [0, -53.1]
+scale = 1.2
 in = "head"
+
+[face.own]
+lid-left = "M 102.5 119.58333333333333 L 113.5 119.58333333333333 L 113.5 114.58333333333333 L 102.5 114.58333333333333 Z"
+lid-right = "M 126.5 119.58333333333333 L 137.5 119.58333333333333 L 137.5 114.58333333333333 L 126.5 114.58333333333333 Z"
+brow-left = "M 101 112.58333333333333 L 115 111.58333333333333 L 115 108.58333333333334 L 101 109.58333333333334 Z"
+brow-right = "M 125 108.58333333333334 L 139 105.58333333333333 L 139 102.58333333333333 L 125 105.58333333333333 Z"
+mouth = "M 110 134.58333333333334 L 126 134.58333333333334 Q 130 134.58333333333334 132 130.58333333333334 L 134 131.58333333333334 Q 132 137.58333333333334 126 137.58333333333334 L 110 137.58333333333334 Z"
 
 # ---- gestures
 
@@ -250,37 +259,6 @@ shadow = true
 d = "M 8 57 Q 4 4 41 4 Q 78 4 74 57 Q 70 60 66 57 L 66 33 Q 47 33 31 21 Q 25 29 16 32 L 16 57 Q 12 60 8 57 Z"
 radius = 3.6
 color = "bakelite"
-
-[[shape]]
-id = "eye"
-in = "eyes"
-kind = "disc"
-shadow = false
-each = 2
-color = "black"
-at = ["= 1.2 * (-12 + i * 24)", -53.1]
-size = 10.8
-
-[[shape]]
-id = "lids"
-like = "head-cut"
-in = "head"
-d = "M 23.5 51 H 34.5 V 46 H 23.5 Z M 47.5 51 H 58.5 V 46 H 47.5 Z"
-color = "$skin"
-
-[[shape]]
-id = "brows"
-like = "head-cut"
-in = "head"
-d = "M 22 44 L 36 43 L 36 40 L 22 41 Z M 46 40 L 60 37 L 60 34 L 46 37 Z"
-color = "black"
-
-[[shape]]
-id = "mouth"
-like = "head-cut"
-in = "head"
-d = "M 31 66 H 47 Q 51 66 53 62 L 55 63 Q 53 69 47 69 H 31 Z"
-color = "black"
 
 # ---- the smaller forms: the bust behind the lid on the desk's line, the lit part no larger than an eye; the mark
 # keeps the hair, the face, the lid with its lamp and the desk's line and sheds the features. No shadow and no halo.

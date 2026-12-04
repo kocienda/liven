@@ -241,6 +241,12 @@ public enum ClaudeCode {
             naming,
         ]
         lines.append(casting(manner))
+        // A member's face is listed by the checker, and drawn in an expression only where a picture can be written.
+        let faces = facing(manner, listing: checker.map {
+            "`\($0.path) check <member>`, given a member's file or a built-in member's name, lists the face it wears in its `face:` line"
+                + (pictures == nil ? "." : ", and `\($0.path) still <member> --expression <name>` draws it in one.")
+        })
+        if !faces.isEmpty { lines.append(faces) }
         lines.append(referring)
         lines.append(arrangingStates)
         lines.append(lettering)
@@ -326,6 +332,7 @@ public enum ClaudeCode {
             olderMemberWords,
             castMemberNaming,
             castMemberDrawing(manner),
+            memberFaces(check: stillFaced(checker: checker, member: castMember.path)),
             stillLettering,
             stillScripting,
         ]
@@ -387,6 +394,7 @@ public enum ClaudeCode {
             olderMemberWords,
             castMemberNaming,
             castMemberDrawing(manner, members: true),
+            memberFaces(check: stillFaced(checker: checker, member: "<the member's file>")),
             stillLettering,
             stillScripting,
         ]
@@ -628,13 +636,47 @@ public enum ClaudeCode {
     /// The older words a cast member's window can be spoken of in: its own, with nothing of a scene's.
     public static let olderMemberWords = "The user may still say the app's older words: the canvas for the Stage and the inspector for the Property Inspector. Each means the same thing; read either, and answer in the words the app says now."
 
+    /// How a movie's assistant is told to set a person's face, the same through either connection: the three keys a
+    /// sprite and a go take, each part's states and the expressions of the face set the movie's people wear (the
+    /// manner's style folder's, else the fallback's), that a pose and a face are set apart, and a movie's own
+    /// expressions. `listing` says how a member's face is listed, where the connection can list one.
+    public static func facing(_ manner: Manner?, listing: String? = nil) -> String {
+        guard let set = FaceSet.worn(in: manner?.folder) else { return "" }
+        let said: [FaceSet.Family: String] = [.eyes: "the eyes", .lid: "the lids", .brow: "the brows", .mouth: "the mouth"]
+        let states = FaceSet.Family.allCases.map { family -> String in
+            let names = set.states(of: family).map { "`\($0)`" }.joined(separator: ", ")
+            return "\(said[family] ?? family.rawValue) \(names)"
+        }.joined(separator: "; ")
+        let expressions = set.expressions.map { "`\($0)`" }.joined(separator: ", ")
+        let keys = FaceSet.faceKeys.map { "`\($0)`" }.joined(separator: ", ")
+        var text = "A person of the cast wears a face, and the movie sets it on the person's sprite with three keys, each optional. `expression = \"<name>\"` puts on a whole named face. `face = { … }` then changes the parts it names over that expression, by the keys \(keys): `gaze` is `[x, y]`, the way the eyes look, `[0, 0]` straight ahead and a length of 1 as far as they go, and every other key takes a state's name, or `{ to = \"<state>\", amount = <0 to 1> }` for part of the way to it; `lids` and `brows` set both sides, and a side's own key wins over them. `head = { tilt = <degrees>, by = [dx, dy] }` tilts and shifts the head. A sprite with none of them wears `rest`, the person's own resting face. The face set `\(set.name)` gives the states of \(states); and the expressions \(expressions). To change a face in time, write a `[[go]]` with `use` naming the sprite and `expression`, `face` or `head` beside its `at` and `dur`: `expression` replaces the whole face, `face` alone changes only the parts it names and leaves the rest as the last go left them, and a go may carry `to`, a pose, and an expression together. A pose never changes a face and an expression never moves a body, so write both where both are meant. A movie may name expressions of its own as `[expression.<name>]` tables at its top, each holding the keys `face` holds, and none named `rest`. Only a member whose file holds `[face]` takes these keys, and a person drawn in a small form rests, its expression not shown."
+        if let listing { text += " " + listing }
+        return text
+    }
+
+    /// How a person's face is written in a cast member's file, the same through either connection but for `check`,
+    /// how the member is drawn in an expression.
+    public static func memberFaces(check: String) -> String {
+        "A person's full form draws no eyes, lids, brows or mouth of its own. It says where its face sits with a `[face]` table: `set`, the manner's face set by its style folder's name; `at`, the point between the eyes in the member's own space; `in`, the part the face is in, its `head`; and `after` or `before`, the `id` of the shape the face is drawn just after or before, or a table of them by part (`eyes`, `lids`, `brows`, `mouth`) where the member draws shapes between its features. The set draws the features there, so the person takes every expression a movie names: \(check), and look at it. A person's small form draws its resting face itself, as shapes. A person whose brows, lids or mouth are its own gives them in `[face.own]`, as `brow-left`, `brow-right`, `lid-left`, `lid-right` or `mouth`, each an outline in the set's space, a box of 240 by 240 with the point between the eyes at its center, written in the same commands as the set's own state of that part; and `lacks` lists the parts a person does not wear."
+    }
+
+    /// How a Claude Code run draws a member in an expression; with no checker it has no way to, and is told what
+    /// `liven still` takes.
+    static func stillFaced(checker: URL?, member: String) -> String {
+        guard let checker else { return "`liven still` given the member with `--expression worried` draws it in one" }
+        return "draw it in one with `\(checker.path) still \(member) --expression worried`, beside the options you draw it alone with"
+    }
+
+    /// What a movie's assistant is told of the face of a person it makes, within `makingMembers`.
+    public static let makingFaces = "A person you make draws no eyes, lids, brows or mouth in its full form: it places the manner's face with a `[face]` table as the built-in people do, so it takes an `expression`, and draws its resting face itself only in a small form."
+
     /// How a scene's assistant makes a member no part of the cast has: as a cast member first, drawn alone, then used.
     static func makingMembers(_ manner: Manner?) -> String {
         let drawn = twoGrounds(manner)
             ? "draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass"
             : "draw it standing alone on its manner's ground, look at it, and fix what fails until it passes"
         let named = manner.map { "the \($0.name) manner" } ?? "the movie's manner"
-        return "When what the user asks for needs a member that the Internal, External and Built-In Cast do not have, make it first, as `props/<name>.toml` beside the movie, and never as shapes drawn in the movie: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the movie by name and animate it there. Keep the two apart: the member's file holds the member at rest, and the movie holds where it stands and how it moves."
+        return "When what the user asks for needs a member that the Internal, External and Built-In Cast do not have, make it first, as `props/<name>.toml` beside the movie, and never as shapes drawn in the movie: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the movie by name and animate it there. Keep the two apart: the member's file holds the member at rest, and the movie holds where it stands and how it moves. " + makingFaces
     }
 
     /// How the AI is told to set type, the same through either connection: what `font`, `case` and a draw's `pen`

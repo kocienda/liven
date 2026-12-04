@@ -805,8 +805,11 @@ final class ShotsTests: XCTestCase {
         XCTAssertEqual(e.at, 4)
     }
 
-    func testGoIntoShotRefused() {
-        let refused = refusal("""
+    /// A shot's clock runs once, forward, so a go changes a thing in a shot at the movie's time, which the thing
+    /// keeps in its shot's own; under a clock inside the shot that repeats, it is refused as anywhere.
+    func testGoIntoShotLandsAtTheMoviesTime() throws {
+        func text(_ more: String = "", in group: String = "") -> String {
+            """
         size = [400, 400]
 
         [state.dim]
@@ -814,13 +817,22 @@ final class ShotsTests: XCTestCase {
 
         [[go]]
         to = "dim"
-        at = 1
+        at = 3
+
+        [shot.open]
+        kind = "camera"
+        length = 2
 
         [shot.a]
         kind = "graphic"
         length = 2
-        \(disc(under: "shot.a"))
-        """)
+        \(more)
+        \(disc(under: "shot.a", group))
+        """
+        }
+        let scene = try load(text())
+        XCTAssertEqual(shape(scene, "a/dot")?.moves.map(\.at), [1])
+        let refused = refusal(text("[shot.a.group.spin]\nat = [0, 0]\nclock = { mode = \"loop\", span = 1 }\n", in: "in = \"spin\""))
         XCTAssertTrue(refused.contains("a state's change is on the movie's time"), refused)
     }
 

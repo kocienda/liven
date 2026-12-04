@@ -32,13 +32,16 @@ public struct CastMemberFile {
     /// tall. A gesture with no `stride`, or one still to be filled from a param, has none here.
     public let strides: [String: Double]
     public let slots: [Slot]
+    /// The face set its `[face]` names; empty for a `[face]` that names none, which wears its style's; nil for a member
+    /// with no `[face]`.
+    public let face: String?
     /// One of a cast member's slots: its name and the box, `[w, h]`, a scene's content is drawn for.
     public struct Slot: Equatable {
         public let name: String
         public let size: [Double]
     }
     /// The keys a cast member file holds at its top level.
-    static let keys = ["about", "bingo", "category", "drawn", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
+    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
 
     /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no cast member.
@@ -95,12 +98,14 @@ public struct CastMemberFile {
         self.drawn = Table.double(values["drawn"])
         self.forms = forms
         func names(_ key: String) -> [String] { (values[key] as? [String: Any])?.keys.sorted() ?? [] }
-        self.parts = names("group")
+        // A member with a face has the part `eyes`, the group its face's eyes are in, as one that writes the group has.
+        self.parts = values["face"] != nil ? Array(Set(names("group") + ["eyes"])).sorted() : names("group")
         self.poses = names("pose")
         self.gestures = names("gesture")
         self.strides = ((values["gesture"] as? [String: Any]) ?? [:]).reduce(into: [:]) { out, g in
             if let stride = Table.double((g.value as? [String: Any])?["stride"]) { out[g.key] = stride }
         }
+        self.face = (values["face"] as? [String: Any]).map { $0["set"] as? String ?? "" }
         self.slots = names("slot").map { name in
             let size = ((values["slot"] as? [String: Any])?[name] as? [String: Any])?["size"] as? [Any] ?? []
             return Slot(name: name, size: size.compactMap { Table.double($0) })
@@ -108,7 +113,8 @@ public struct CastMemberFile {
     }
 
     /// The line `liven check` prints of a cast member's rig, each kind it has named in turn, a gesture with its stride where
-    /// it states one: `rig: parts head, arm-left; poses wave; gestures nod, walk (stride 60); slots screen (164 × 98)`.
+    /// it states one, and the face set it wears: `rig: parts head, arm-left; poses wave; gestures nod, walk (stride 60);
+    /// slots screen (164 × 98); face neomod`.
     /// Nil for a cast member with no rig.
     public var rigLine: String? {
         func n(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(x) }
@@ -121,6 +127,7 @@ public struct CastMemberFile {
         if !slots.isEmpty {
             kinds.append("slots " + slots.map { s in s.size.count == 2 ? "\(s.name) (\(n(s.size[0])) × \(n(s.size[1])))" : s.name }.joined(separator: ", "))
         }
+        if let face { kinds.append(face.isEmpty ? "face" : "face \(face)") }
         return kinds.isEmpty ? nil : "rig: " + kinds.joined(separator: "; ")
     }
 
@@ -229,8 +236,8 @@ public struct CastMemberFile {
 /// copied together and draw the same in every scene.
 enum CastMembers {
     /// What a use may say: the cast member, a name for its group, its params, the height it is drawn at, whether its label
-    /// is drawn under it, and a group's keys.
-    static let useKeys = ["cast-member", "id", "with", "size", "label", "play"] + Scene.groupKeys
+    /// is drawn under it, its face's expression and setting, its head's setting, and a group's keys.
+    static let useKeys = ["cast-member", "id", "with", "size", "label", "play", "expression", "face", "head"] + Scene.groupKeys
     /// What a cast member's shape may not say: places belong to the scene that uses it. Its `in` names one of its parts.
     static let refused = ["on", "cast-member", "tuck"]
 
@@ -315,6 +322,10 @@ enum CastMembers {
         var lines: [String: CastMemberFile.Lines] = [:]
         /// Beside each of `shapes`, the cast member's form it is a shape of; nil for the full form and the scene's own.
         var forms: [String?] = []
+        /// Each use's face, for a use whose cast member has one.
+        var faces: [UseFace] = []
+        /// Each use's head, for a use whose cast member has the part `head`.
+        var heads: [UseHead] = []
         /// For each group a use's rig made, a part's, by the group's name: whose use it is and what it is.
         var rigs: [String: Rig] = [:]
         /// Each use's poses, for a use whose cast member has any.
@@ -352,6 +363,7 @@ enum CastMembers {
         var out = Expanded()
         var shapes = shapes
         var copies = copies.isEmpty ? shapes.map { _ in nil } : copies
+        for s in shapes { for k in internalShapeKeys where s.has(k) { throw LivenError("\(s.here(k)) is not a key here") } }
         // A take is its group and the things it takes, in its place, before the uses among them are expanded.
         var takenFrom: [Int?] = shapes.map { _ in nil }
         if shapes.contains(where: { $0.has("take") }) {
@@ -382,6 +394,8 @@ enum CastMembers {
         var files: [String: [String: Any]] = [:]
         // For each cast member file that uses Bingo, its own `bingo` block, read once: a cast member's names are its own.
         var programs: [String: Bingo.Program] = [:]
+        // Each face set a member's `[face]` names, or the one a member that names none wears, read once.
+        var faceSets: [String: FaceSet] = [:]
         var uses: [String: Int] = [:]
         // Each scene entry is a block of the output: a scene's shape its one entry, a use its cast member's shapes, label
         // and the places of its slots. A block whose `in` reaches a slot is drawn at that slot's place (`reorder`).
@@ -593,9 +607,41 @@ enum CastMembers {
             let fullIds = Set(try file.tables("shape").compactMap { try $0.string("id") })
             let parts = try CastMembers.parts(of: file, name: name, taken: fullIds)
             let partNames = parts.map(\.name)
-            let posesWritten = try CastMembers.poses(of: file, name: name, parts: partNames, ids: fullIds)
+            let posesWritten = try CastMembers.poses(of: file, name: name, parts: partNames, ids: fullIds, face: file.has("face"))
             let slots = try CastMembers.slots(of: file, name: name, parts: partNames, ids: fullIds)
-            let gesturesWritten = try CastMembers.gestures(of: file, name: name, parts: partNames, ids: fullIds)
+            let gesturesWritten = try CastMembers.gestures(of: file, name: name, parts: partNames, ids: fullIds, face: file.has("face"))
+            // The member's face: where its style's face set sits on it, and the setting it rests in.
+            let face = try CastMembers.face(of: file, name: name, parts: partNames, slots: slots.map(\.name), ids: fullIds, params: params.keys.sorted()) { named in
+                if let set = faceSets[named ?? ""] { return set }
+                let set = try FaceSet.find(named: named, style: env.style, styles: env.styles)
+                faceSets[named ?? ""] = set
+                return set
+            }
+            // What the sprite asks of its face and its head: its resting face is the member's, with its `expression`
+            // and then its `face` laid over, and its head stands where the pose puts it, moved by its `head`.
+            let expressionWritten = try use.string("expression")
+            let faceWritten = try use.table("face")
+            let headWritten = try use.table("head").map(HeadSetting.init)
+            if face == nil, let key = ["expression", "face"].first(where: use.has) {
+                throw LivenError("\(use.here(key)): the cast member `\(name)` has no `[face]`")
+            }
+            if headWritten != nil, !partNames.contains("head") {
+                throw LivenError("\(use.here("head")): the cast member `\(name)` has no part `head`")
+            }
+            let faceRest = try face.map { f in
+                try f.rest.applying(expression: expressionWritten.map { ($0, use.here("expression")) }, face: faceWritten, of: f,
+                                    movie: env.expressions, castMember: name)
+            }
+            // A sprite drawn in a smaller form rests: what it asks of its face and head is noted and not shown.
+            if let form {
+                let asked = [expressionWritten.map { "its expression `\($0)`" }, faceWritten.map { _ in "its `face`" }, headWritten.map { _ in "its `head`" }]
+                for what in asked.compactMap({ $0 }) {
+                    out.notes.append("`\(use.path)`: `\(group)` is drawn in its `\(form.name)` form, so \(what) is not shown")
+                }
+            }
+            if partNames.contains("head") {
+                out.heads.append(UseHead(use: group, castMember: name, form: form?.name, head: headWritten ?? HeadSetting()))
+            }
             // The part each full-form shape with an `id` is in, which its pose entries' numbers are moved by.
             var shapeParts: [String: String] = [:]
             for raw in try file.tables("shape") {
@@ -623,8 +669,10 @@ enum CastMembers {
                 joints[p.name] = try CastMembers.joint(d, at: place)
                 partTables.append((p, d, w))
             }
+            // The eyes of a face are a part: its shapes are written about the point between the eyes.
+            if let face { joints["eyes"] = face.at }
             // The cast member's shapes, each `each` copied out where it stands.
-            var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
+            var made: [(index: Int?, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
             let entries = try form.map { try file.table("form")?.table($0.name)?.tables("shape") ?? [] } ?? file.tables("shape")
             for (i, raw) in entries.enumerated() {
                 let place = "cast member \(name): \(form.map { "form.\($0.name)." } ?? "")shape[\(i)]"
@@ -639,6 +687,7 @@ enum CastMembers {
                 for k in refused where values[k] != nil {
                     throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the movie that uses it")
                 }
+                for k in internalShapeKeys where values[k] != nil { throw LivenError("`\(place).\(k)` is not a key here") }
                 if let part = values["in"] {
                     if form != nil { throw LivenError("`\(place).in`: a form has no parts; its shapes stand in the use") }
                     guard let part = part as? String, partNames.contains(part) else {
@@ -685,19 +734,56 @@ enum CastMembers {
             }
             // The cast member's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.
             // A shape whose `shed_below` is above the height the use is drawn at is left out of it.
-            var kept: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
+            var kept: [(index: Int?, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
             var shed: [String: String] = [:]
+            // Where each shape left out would have stood among those kept, which a face placed by it still stands at.
+            var shedAt: [String: Int] = [:]
             for var m in made {
                 if let below = m.values.removeValue(forKey: "shed_below") {
                     guard let below = Table.double(below), below > 0 else {
                         throw LivenError("`\(m.place).shed_below` is the height in pixels a use is under when the shape is left out of it, a number above 0")
                     }
                     if let h = drawnHeight, h < below {
-                        if let id = m.values["id"] as? String { shed[id] = m.place }
+                        if let id = m.values["id"] as? String {
+                            shed[id] = m.place
+                            shedAt[id] = kept.count
+                        }
                         continue
                     }
                 }
                 kept.append(m)
+            }
+            // The face's shapes, among the full form's at the face's places: each run of its parts just after the
+            // shape it names, or just before, else after the last. No file addresses them. A smaller form has none.
+            if let face, let faceRest, form == nil {
+                let shapes = try CastMembers.faceShapes(face, setting: faceRest, use: group).map { thing, family, values in
+                    let place = CastMembers.facePlace(name, thing)
+                    return (family: family, shape: (index: Int?.none, place: place, values: try filled(values, at: place) as? [String: Any] ?? [:], written: [String: Any](), copy: SceneLayout.Copy?.none))
+                }
+                var runs: [(index: Int, order: Int, families: [String])] = []
+                for (order, run) in face.runs.enumerated() {
+                    guard let id = run.id else {
+                        runs.append((kept.count, order, run.families))
+                        continue
+                    }
+                    let named = kept.indices.filter { n in
+                        guard let own = kept[n].values["id"] as? String else { return false }
+                        return own == id || kept[n].copy.map { own == "\(id)-\($0.index + 1)" } ?? false
+                    }
+                    guard let first = named.first, let last = named.last else {
+                        // A shape too fine for this size is left out, and the face keeps the place it gave.
+                        guard let at = shedAt[id] else {
+                            throw LivenError("\(face.table.here(run.after ? "after" : "before")) names `\(id)`, which no shape of the full form has as its `id`")
+                        }
+                        runs.append((at, order, run.families))
+                        continue
+                    }
+                    runs.append((run.after ? last + 1 : first, order, run.families))
+                }
+                // The later place first, so an earlier one stays where it was counted.
+                for run in runs.sorted(by: { ($0.index, $0.order) > ($1.index, $1.order) }) {
+                    kept.insert(contentsOf: shapes.filter { run.families.contains($0.family) }.map(\.shape), at: run.index)
+                }
             }
             for m in kept {
                 var named: [String] = [m.values["clip"], m.values["trace"]].compactMap { $0 as? String }
@@ -711,7 +797,7 @@ enum CastMembers {
             let ids = Set(kept.compactMap { $0.values["id"] as? String })
             // A part's own keys are its group's; its joint is where it stands in the part it is in, and its moves'
             // `to` are written in the cast member's space, as its joint is.
-            let names = ids.union(partNames)
+            let names = ids.union(partNames).union(face == nil ? [] : ["eyes"])
             // The use's plays: each copies its gesture's accents onto the things they move, at the play's time and
             // `count` times a span apart, after the accents the cast member wrote there. A smaller form rests, so its plays
             // are noted and dropped.
@@ -747,7 +833,7 @@ enum CastMembers {
                     try BingoValues.literal(written.table.values, at: place)
                     var v = try filled(written.table.values, at: place) as? [String: Any] ?? [:]
                     if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
-                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames))
+                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames + (face == nil ? [] : ["eyes"])))
                     for k in 0..<Int(count) {
                         for thing in accents.keys.sorted() {
                             for a in accents[thing]! {
@@ -761,12 +847,32 @@ enum CastMembers {
                     if made > 10_000 { throw LivenError("\(use.here("play")) makes more than 10,000 accents: a use's plays make at most 10,000") }
                 }
             }
+            // A gesture that names `lids` or `brows` plays on both sides of the face.
+            if face != nil {
+                for (both, sides) in CastMembers.faceSides {
+                    guard let more = played.removeValue(forKey: both) else { continue }
+                    for side in sides { played[side, default: []] += more }
+                }
+            }
             for (p, values, written) in partTables {
                 let up = p.parent.flatMap { joints[$0] } ?? [0, 0]
                 let j = joints[p.name]!
                 var g = CastMembers.shifted(values, by: up, shape: false)
                 g["joint"] = nil
                 g["at"] = [j[0] - up[0], j[1] - up[1]]
+                // The sprite's `head` is added to the part's own tilt and place.
+                if p.name == "head", form == nil, let head = headWritten {
+                    if head.tilt != 0 {
+                        if let written = g["tilt"], Table.double(written) == nil {
+                            throw LivenError("\(use.here("head")): the cast member `\(name)`'s part `head` turns by a formula, so a `head` tilt cannot be added to it")
+                        }
+                        if (g["frame"] as? [String: Any])?["tilt"] != nil {
+                            throw LivenError("\(use.here("head")): the cast member `\(name)`'s part `head` turns by a `frame` formula, so a `head` tilt cannot be added to it")
+                        }
+                        g["tilt"] = (Table.double(g["tilt"]) ?? 0) + head.tilt
+                    }
+                    g["at"] = [j[0] - up[0] + head.by[0], j[1] - up[1] + head.by[1]]
+                }
                 g["in"] = p.parent.map { CastMembers.scoped($0, in: group) } ?? group
                 if let more = played[p.name] { g["accent"] = CastMembers.appended(g["accent"], more) }
                 CastMembers.scoping(&g, ids: names, group: group)
@@ -775,6 +881,21 @@ enum CastMembers {
                 out.groups[partGroup] = Table(g, path: p.table.path, written: written)
                 out.rigs[partGroup] = Rig(use: group, castMember: name, role: .part(p.name))
                 if let lines { out.lines[partGroup] = lines }
+            }
+            // The face's eyes: a group at the point between them, in the face's part, made in every form as a part's
+            // is, so `blink` and a gaze have one thing to move.
+            if let face, let faceRest {
+                var g = CastMembers.eyesGroup(face, setting: form == nil ? faceRest : FaceSetting(), joint: face.part.flatMap { joints[$0] } ?? [0, 0])
+                g["in"] = face.part.map { CastMembers.scoped($0, in: group) } ?? group
+                if let more = played["eyes"] { g["accent"] = more }
+                let eyes = CastMembers.scoped("eyes", in: group)
+                if out.groups[eyes] != nil { throw LivenError("`\(face.table.path)`: `\(eyes)` is already a group's name or another shape's `id`") }
+                out.groups[eyes] = Table(g, path: face.table.path)
+                out.rigs[eyes] = Rig(use: group, castMember: name, role: .part("eyes"))
+                if let lines { out.lines[eyes] = lines }
+                out.faces.append(UseFace(use: group, castMember: name, form: form?.name, face: face, rest: faceRest, head: headWritten ?? HeadSetting(),
+                                         expression: expressionWritten, written: faceWritten?.values, headWritten: headWritten,
+                                         movie: env.expressions))
             }
             // The use's poses: each entry filled and worked out as the thing it names is, and moved into the space
             // that thing's `at` is written in. A smaller form rests, so its poses keep their names and nothing else;

@@ -345,8 +345,25 @@ final class ClockTests: XCTestCase {
     }
 
     func testGoUnderClockRefused() {
-        let text = "\n[group.g]\nat = [540, 540]\nclock = { start = 1 }\n\n[state.wide]\ncard = { at = [200, 0] }\n\n[[go]]\nto = \"wide\"\nat = 1\n" + disc("id = \"card\"")
+        let text = "\n[group.g]\nat = [540, 540]\nclock = { mode = \"loop\", span = 1 }\n\n[state.wide]\ncard = { at = [200, 0] }\n\n[[go]]\nto = \"wide\"\nat = 1\n" + disc("id = \"card\"")
         XCTAssertTrue(refusal(text).contains("the `go` to `wide` changes `shape[0]`, which runs on `group.g`'s clock: a state's change is on the movie's time; give the thing its own acts"))
+    }
+
+    /// Under a forward `once` a moment of the movie's is one moment of the thing's, so a go's change is made there,
+    /// in the clock's own time and at its speed.
+    func testGoUnderAForwardOnceLandsAtTheMoviesTime() throws {
+        func text(_ clock: String) -> String {
+            "\n[group.g]\nat = [540, 540]\nclock = \(clock)\n\n[state.wide]\ncard = { at = [200, 0] }\n\n[[go]]\nto = \"wide\"\nat = 1.5\ndur = 0.4\n" + disc("id = \"card\"")
+        }
+        let once = try scene(text("{ start = 1 }"))
+        XCTAssertEqual(once.actors[0].moves.map(\.at), [0.5])
+        XCTAssertEqual(once.actors[0].moves.map(\.dur), [0.4])
+        let fast = try scene(text("{ start = 1, speed = 2 }"))
+        XCTAssertEqual(fast.actors[0].moves.map(\.at), [1])
+        XCTAssertEqual(fast.actors[0].moves.map(\.dur), [0.8])
+        for clock in ["{ mode = \"ping-pong\", span = 1 }", "{ mode = \"hold\", span = 1 }", "{ speed = -1, span = 1 }"] {
+            XCTAssertTrue(refusal(text(clock)).contains("a state's change is on the movie's time"), clock)
+        }
     }
 
     func testUnclockedIsUnchanged() throws {

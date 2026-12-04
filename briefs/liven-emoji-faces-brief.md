@@ -1,6 +1,8 @@
 <!-- tug-brief: 48b9adfc -->
 # Emoji cast: faces
 
+**Superseded in part.** The brief `liven-face-expressions` supersedes this brief's order and its first open question: the people of the cast come first, each wearing a face set its style draws once, and the 110 names are reduced in `notes/ccm/face-expressions.md` before anything is drawn. This brief's arcs for the extras and for the other faces, the cat, the sun and the moon, stand, and follow that one.
+
 **Purpose:** The emoji set's best-known part is its 110 faces. The user decided they are expressions of the cast's one `face` and not 110 members. Today `face` has no mouth and no brows, and an expression would not show at the size a face is used. This brief says what has to be true before the faces are drawn, and how the 110 reduce.
 
 ---

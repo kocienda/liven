@@ -162,6 +162,20 @@ final class MannerInstructionsTests: XCTestCase {
         ("  shot_length('name')      the length in seconds of the movie's shot `name`; inside a shot, `cut` is its own\n", ""),
     ]
 
+    /// The paragraphs on a person's face, which both connections were given after the goldens were taken: the movie's
+    /// keys with the face set's states and expressions, how a member's file places its face, and the sentence on the
+    /// face of a person a movie's assistant makes.
+    var faced: [(String, String)] {
+        let tooled = Manner.of(style: "tooled", styles: nil)
+        return [
+            ("\n\n" + ClaudeCode.facing(tooled, listing: "`/fixed/liven check <member>`, given a member's file or a built-in member's name, lists the face it wears in its `face:` line, and `/fixed/liven still <member> --expression <name>` draws it in one."), ""),
+            ("\n\n" + ClaudeCode.facing(tooled, listing: "To see a member beside the movie in an expression, call draw_cast_member with its name and `expression`."), ""),
+            ("\n\n" + ClaudeCode.memberFaces(check: "draw it in one with `/fixed/liven still /fixed/project/props/lamp.toml --expression worried`, beside the options you draw it alone with"), ""),
+            ("\n\n" + ClaudeCode.memberFaces(check: "draw it in one by calling draw_cast_member with `expression` `worried`"), ""),
+            (" " + ClaudeCode.makingFaces, ""),
+        ]
+    }
+
     /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions
     /// carry whole as it was before the cast was rigged (`tooled-<name>.toml` beside the goldens, where the member
     /// has been rigged since), then each rewritten sentence.
@@ -183,7 +197,7 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return rewritten.reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return (faced + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
 
     func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }
@@ -206,6 +220,51 @@ final class MannerInstructionsTests: XCTestCase {
         for name in ["system-prompt.txt", "cast-member-prompt.txt"] {
             XCTAssertTrue(now[name]!.contains(ClaudeCode.sheeting(checker: checker, pictures: pictures, styles: "")), "\(name) tells of `liven sheet`")
         }
+    }
+
+    /// A movie's instructions carry the face's vocabulary whole, through both connections: the nine keys, every state
+    /// of every part and every expression of the set its people wear, its manner's or, with no manner, the fallback's.
+    func testAMoviesInstructionsListEveryStateAndExpressionOfItsFaceSet() throws {
+        for style in ["neomod", "tooled"] {
+            let manner = try XCTUnwrap(Manner.of(style: style, styles: nil))
+            let set = try FaceSet(contentsOf: try XCTUnwrap(manner.folder.faceSet))
+            XCTAssertEqual(set.name, style)
+            let told = ClaudeCode.facing(manner)
+            XCTAssertTrue(told.contains("The face set `\(style)` gives"), style)
+            for key in FaceSet.faceKeys { XCTAssertTrue(told.contains("`\(key)`"), "\(style): the key \(key)") }
+            for family in FaceSet.Family.allCases {
+                XCTAssertFalse(set.states(of: family).isEmpty, "\(style): \(family)")
+                for state in set.states(of: family) { XCTAssertTrue(told.contains("`\(state)`"), "\(style): the state \(state) of \(family)") }
+            }
+            XCTAssertTrue(set.expressions.count > 40, style)
+            for name in set.expressions { XCTAssertTrue(told.contains("`\(name)`"), "\(style): the expression \(name)") }
+            XCTAssertTrue(told.contains("a go may carry `to`, a pose, and an expression together"))
+            XCTAssertTrue(told.contains("A pose never changes a face"))
+            XCTAssertTrue(told.contains("`[expression.<name>]`"))
+            let scene = ClaudeCode.systemPrompt(scene: self.scene, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner, own: true)
+            XCTAssertTrue(scene.contains(told), "\(style): Claude Code's instructions")
+            XCTAssertTrue(scene.contains("`/fixed/liven check <member>`, given a member's file or a built-in member's name, lists the face it wears in its `face:` line"))
+            XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: manner, own: true)).contains(told), "\(style): the API's instructions")
+        }
+        // With no manner the people wear the fallback's set.
+        XCTAssertEqual(ClaudeCode.facing(nil), ClaudeCode.facing(try XCTUnwrap(Manner.of(style: "neomod", styles: nil))))
+    }
+
+    /// A cast member's instructions say how a person's file places its face and how it is drawn in an expression,
+    /// through both connections, and an audition's the same of its members.
+    func testACastMembersInstructionsSayHowAPersonPlacesItsFace() throws {
+        let manner = try XCTUnwrap(Manner.of(style: "neomod", styles: nil))
+        let member = ClaudeCode.castMemberPrompt(castMember: castMember, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner)
+        XCTAssertTrue(member.contains("A person's full form draws no eyes, lids, brows or mouth of its own. It says where its face sits with a `[face]` table"))
+        XCTAssertTrue(member.contains("`/fixed/liven still /fixed/project/props/lamp.toml --expression worried`"))
+        XCTAssertTrue(member.contains("gives them in `[face.own]`"))
+        XCTAssertTrue(member.contains("A person's small form draws its resting face itself"))
+        let api = blocks(AnthropicAPI.castMemberSystem(reference: reference, manner: manner))
+        XCTAssertTrue(api.contains(ClaudeCode.memberFaces(check: "draw it in one by calling draw_cast_member with `expression` `worried`")))
+        // The manner's text, sent after the reference, says where the built-in people put theirs.
+        XCTAssertTrue(Reference.manner(manner.text).contains("## A person's face"))
+        XCTAssertTrue(Reference.manner(try XCTUnwrap(Manner.of(style: "tooled", styles: nil)).text).contains("## A person's face"))
+        XCTAssertTrue(ClaudeCode.casting(manner).hasSuffix(ClaudeCode.makingFaces))
     }
 
     /// What the assistant is told names a cast member's key `cast-member` and its tools for a cast member: no

@@ -43,6 +43,8 @@ public final class Env {
     public let folder: URL
     /// Where cast members are, when the caller says; else `props/` beside the scene file.
     public let props: URL?
+    /// The styles folder the movie's style was looked for in, where a face set a cast member names is looked for too.
+    var styles: URL?
     /// The library's moves folder, when the caller says: moves are looked for in `moves/` beside the scene first,
     /// then here, then among the built-ins.
     public let moves: URL?
@@ -105,6 +107,9 @@ public final class Env {
     public internal(set) var cuedBeats: [String] = []
     /// The scene's shot list, where it is written as a movie with shots (`[shot.<name>]` tables); nil for any other scene.
     public internal(set) var shots: Shots?
+    /// The movie's own expressions, `[expression.<name>]`, by name: each a face table, checked against a sprite's
+    /// face set where the sprite names it.
+    var expressions: [String: Table] = [:]
     /// Whether a movie's camera shots are drawn as placeholder cards, its number, name, first words and length,
     /// where the camera's picture will go: on where the video is watched, off where a shot's movie is written.
     public internal(set) var cards = false

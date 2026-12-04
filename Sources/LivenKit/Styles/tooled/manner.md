@@ -172,6 +172,18 @@ A member that moves is rigged in its file: its parts, `[group.<name>]` each with
 - No bent or tilted outlines in a still.
 - No faces that try to be a likeness by their features.
 
+## A person's face
+
+A person draws no eyes, lids, brows or mouth of its own in its full form. Its face is Tooled's face set, `face-set.toml` in the style folder: the parts' states and the expressions a movie names (`docs/liven.md`, "A person's face"). The set is the manner's, so every person takes the same expressions and a new one is drawn once, in the set, for all of them. "Building a face" above still says where each feature belongs on the head.
+
+- **The set's parts.** Two eyes; a lid over each, one stroked line; a brow over each, a short stroke; and a mouth, one open line that holds a smile, a frown or a wavy line, and for an open mouth is the same line folded back on itself. The set is drawn in a box of 240 with the point between the eyes at its center.
+- **Where it sits.** A person says where with `[face]`: `set = "tooled"`, `at` the point between the eyes in the person's own space, and `in = "head"`. The built-in people put it at about `at = [1, -139]` in their 450 px height; a member built from a person at another scale gives `scale` too (the crowd `0.74`, the desk worker `0.85`, the round `face` `1.6`).
+- **Among the head's shapes.** The nose is the person's own and is drawn over the brows' inner ends, so the people write `before = { brows = "nose" }`; where a moustache, a fringe, a brim or spectacles lie between the features, `after` names a shape by part, as the gent's `after = { eyes = "moustache", mouth = "nose" }` does.
+- **A person's own features.** Most of Tooled's people keep brows of their own, and some a mouth or lids: each is given in `[face.own]` as an outline in the set's box, in the set's own commands for that part (a brow `M L`, a lid one segment, a mouth two segments), and a person with no mouth to draw, as the grandpa under his moustache, says `lacks = ["mouth"]`. A person whose head is drawn facing the other way says `flip = true` and writes its own features as they are before the flip.
+- **Small.** A small form draws the resting face itself, as its own shapes, and takes no expression.
+
+Draw a person in `worried`, `laugh` and `asleep` before calling it done, at the size it is used: a brow that rises must stay clear of the hair or the hat, and a mouth that opens must stay clear of the nose and the chin.
+
 ## Known gaps in the engine
 
 None is known. A gap found later is listed here. Tooled, like any style folder, asks only for what a style file, a cast member and the engine's drawing keys can say; a way of drawing the engine lacks needs adding to the engine before a manner can use it.

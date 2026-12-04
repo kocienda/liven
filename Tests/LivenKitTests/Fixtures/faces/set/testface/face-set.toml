@@ -1,0 +1,65 @@
+# The face tests' set: Neomod's neutral outlines with a state or two in each family, written so a blend lands on
+# round numbers. A raised brow is the level one 10 px higher; a shut lid comes 10 px further down than an open one.
+
+about = "the face tests' set"
+reach = 3
+
+[eye]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-12, 0]
+size = 9
+
+[eyes.wide]
+scale = 1.5
+
+[lid]
+color = "$skin"
+shadow = false
+neutral = "open"
+
+[brow]
+color = "black"
+shadow = false
+neutral = "level"
+
+[mouth]
+color = "black"
+shadow = false
+neutral = "flat"
+
+[lid.open]
+d = "M 102.5 115.5 H 113.5 V 115 H 102.5 Z"
+
+[lid.half]
+d = "M 102.5 120 H 113.5 V 115 H 102.5 Z"
+
+[lid.shut]
+d = "M 102.5 125.5 H 113.5 V 115 H 102.5 Z"
+eye = 0
+
+[brow.level]
+d = "M 101 113 L 115 112 L 115 109 L 101 110 Z"
+
+[brow.raised]
+d = "M 101 103 L 115 102 L 115 99 L 101 100 Z"
+
+[mouth.flat]
+d = "M 110 135 H 126 Q 130 135 132 135 L 132 138 Q 130 138 126 138 H 110 Z"
+
+[mouth.smile]
+d = "M 110 135 H 126 Q 130 135 132 131 L 134 132 Q 132 138 126 138 H 110 Z"
+
+[expression.rest]
+lids = "half"
+brow-right = "raised"
+mouth = "smile"
+
+[expression.grin]
+brows = { to = "raised", amount = 0.5 }
+mouth = "smile"
+
+[expression.look]
+eyes = "wide"
+gaze = [1, 0]
