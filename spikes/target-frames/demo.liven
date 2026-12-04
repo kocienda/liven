@@ -1,0 +1,502 @@
+# Target frame: the demo. The narrator shows his software to a formidable man in a plain conference room,
+# around 2002, seen through the narrator's own eyes from just behind his head.
+#
+# Front to back: the back of the narrator's bald head and the tops of his shoulders, cropped by the bottom edge;
+# the man seated on an office chair, facing us, one hand on his thigh; and a box set behind him, a flat back
+# wall, two side walls and a floor each one canted plane to the vanishing point at his eyes, a desk as a band
+# across the room with a flat-panel computer at the left, and a plain poster with one letter at the right.
+#
+# Every path is written in the frame's own pixels through the template `cut`, so a point in `d` is a point of
+# the frame; the man's head is a group of its own, `head`, written at the size it was first drawn and scaled
+# about his collar. Depth is told by tone: the back wall is the nearest to the ground's teal, the side walls and
+# the floor darker, and the narrator's head and shoulders the darkest and strongest thing.
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+frame = 0
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [1920, 1080]
+at = [960, 540]
+size = [1920, 1080]
+
+[template.flat]
+kind = "rect"
+shadow = false
+radius = 0
+
+[template.limb]
+kind = "line"
+cap = "round"
+
+[template.face]            # a path of the head, in the head's own space: the frame's pixels about [960, 320]
+kind = "path"
+in = "head"
+shadow = false
+box = [1920, 1080]
+at = [0, 220]
+size = [1920, 1080]
+
+[group.head]               # the man's head, drawn large: the point of the frame
+at = [960, 326]
+scale = 1.42
+
+# ---- the room: a box. The vanishing point is at [960, 232], the man's eyes.
+
+[[shape]]                  # the back wall
+like = "flat"
+color = "#3a6070"
+corner = [0, 0]
+size = [1920, 700]
+
+[[shape]]                  # the floor, one canted plane
+like = "cut"
+color = "#1f353e"
+d = "M 250 650 L 1670 650 L 1920 797 L 1920 1080 L 0 1080 L 0 797 Z"
+
+[[shape]]                  # the left wall, narrowing to the back
+like = "cut"
+color = "#2a4852"
+d = "M 0 0 L 250 0 L 250 650 L 0 797 Z"
+
+[[shape]]                  # the right wall
+like = "cut"
+color = "#2a4852"
+d = "M 1920 0 L 1670 0 L 1670 650 L 1920 797 Z"
+
+# ---- the poster on the back wall, at the right: a plain sheet and one letter
+
+[[shape]]
+like = "flat"
+color = "#a9b3ac"
+at = [1420, 215]
+size = [330, 350]
+
+[[shape]]
+kind = "text"
+text = "X"
+shadow = false
+color = "#2f4a57"
+at = [1420, 210]
+size = 280
+
+# ---- the desk: a band across the room at the back wall
+
+[[shape]]                  # its far legs, a panel at either end
+like = "flat"
+color = "#33535e"
+at = [330, 565]
+size = [26, 190]
+
+[[shape]]
+like = "flat"
+color = "#33535e"
+at = [1590, 565]
+size = [26, 190]
+
+[[shape]]                  # its top, seen a little from above
+like = "cut"
+color = "#7d9aa1"
+d = "M 250 428 L 1670 428 L 1694 454 L 226 454 Z"
+
+[[shape]]                  # its front edge
+like = "cut"
+color = "#4d6d77"
+d = "M 226 454 L 1694 454 L 1694 476 L 226 476 Z"
+
+# ---- the computer: a flat panel on its stand, and a keyboard
+
+[[shape]]                  # the stand's neck
+like = "flat"
+color = "#7f8f8f"
+at = [560, 405]
+size = [36, 60]
+
+[[shape]]                  # its foot
+like = "flat"
+color = "#93a2a0"
+radius = 6
+at = [560, 433]
+size = [130, 12]
+
+[[shape]]                  # the case
+like = "flat"
+color = "#b4bcb2"
+radius = 10
+at = [560, 300]
+size = [280, 200]
+
+[[shape]]                  # the glass
+like = "flat"
+color = "#27414f"
+radius = 3
+at = [560, 294]
+size = [248, 160]
+
+[[shape]]                  # the keyboard
+like = "cut"
+color = "#b4bcb2"
+d = "M 470 440 L 650 440 L 656 450 L 464 450 Z"
+
+# ---- the floor shadow under the chair, a shape of its own
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#0f1a1fb0"
+at = [960, 872]
+size = [700, 100]
+
+# ---- the chair
+
+[[shape]]                  # the five-star foot, seen from in front: one bar
+like = "flat"
+color = "hood-shade"
+radius = 10
+at = [960, 852]
+size = [460, 20]
+
+[[shape]]                  # the casters
+kind = "disc"
+shadow = false
+color = "black-shade"
+at = [740, 866]
+size = 30
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "black-shade"
+at = [1180, 866]
+size = 30
+
+[[shape]]                  # the column
+like = "flat"
+color = "steel-shade"
+at = [960, 770]
+size = [34, 160]
+
+[[shape]]                  # the back rest, behind him
+like = "flat"
+color = "hood"
+radius = 40
+at = [960, 470]
+size = [350, 250]
+
+[[shape]]                  # the arm rests' posts
+like = "flat"
+color = "hood-shade"
+at = [768, 590]
+size = [18, 110]
+
+[[shape]]
+like = "flat"
+color = "hood-shade"
+at = [1152, 590]
+size = [18, 110]
+
+[[shape]]                  # the arm rests
+like = "flat"
+color = "hood"
+radius = 10
+at = [764, 535]
+size = [44, 22]
+
+[[shape]]
+like = "flat"
+color = "hood"
+radius = 10
+at = [1156, 535]
+size = [44, 22]
+
+[[shape]]                  # the seat
+like = "flat"
+color = "hood-shade"
+radius = 22
+at = [960, 668]
+size = [380, 56]
+
+# ---- the man. Black mock turtleneck, its sleeves pushed up; blue jeans; gray skin.
+
+[[shape]]                  # the shins, hanging from the knees, a tone darker than the thighs
+like = "limb"
+stroke = "blue-shade"
+stroke_width = 88
+from = [826, 690]
+to = [846, 900]
+
+[[shape]]
+like = "limb"
+stroke = "blue-shade"
+stroke_width = 88
+from = [1094, 690]
+to = [1074, 900]
+
+[[shape]]                  # the hips
+like = "flat"
+color = "blue-shade"
+radius = 20
+at = [960, 600]
+size = [200, 110]
+
+[[shape]]                  # the thighs, coming toward us and apart
+like = "cut"
+shadow = true
+color = "blue"
+radius = 30
+d = "M 868 548 L 958 548 L 958 606 L 880 716 L 776 708 L 772 640 Z"
+
+[[shape]]
+like = "cut"
+shadow = true
+color = "blue"
+radius = 30
+d = "M 1052 548 L 962 548 L 962 606 L 1040 716 L 1144 708 L 1148 640 Z"
+
+[[shape]]                  # the torso, leaning back: wide at the shoulder, narrower at the waist
+like = "cut"
+shadow = true
+color = "black"
+radius = 34
+d = "M 828 330 L 1092 330 L 1066 590 L 854 590 Z"
+
+# the arm at our left: the upper arm down to the elbow, the forearm lying along the thigh, the hand hanging
+# inside the knee. The arms are the shirt's shade tone, the body its lit one.
+
+[[shape]]
+like = "limb"
+stroke = "black-shade"
+stroke_width = 68
+from = [842, 366]
+to = [806, 490]
+
+[[shape]]                  # the forearm, bare
+like = "limb"
+stroke = "skin"
+stroke_width = 48
+from = [812, 512]
+to = [880, 604]
+
+[[shape]]                  # the pushed-up sleeve, a roll at the elbow: the third tone
+like = "limb"
+cap = "butt"
+stroke = "#3a3631"
+stroke_width = 72
+from = [797, 482]
+to = [813, 504]
+
+[[shape]]                  # the hand
+like = "flat"
+color = "skin"
+radius = 20
+tilt = 30
+at = [896, 632]
+size = [50, 66]
+
+# the arm at our right: the elbow out, the hand on the thigh
+
+[[shape]]
+like = "limb"
+stroke = "black-shade"
+stroke_width = 68
+from = [1078, 366]
+to = [1138, 476]
+
+[[shape]]
+like = "limb"
+stroke = "skin"
+stroke_width = 48
+from = [1134, 502]
+to = [1066, 588]
+
+[[shape]]
+like = "limb"
+cap = "butt"
+stroke = "#3a3631"
+stroke_width = 72
+from = [1147, 474]
+to = [1131, 496]
+
+[[shape]]                  # the hand on the thigh, its fingers toward the knee
+like = "flat"
+color = "skin"
+radius = 20
+tilt = -62
+at = [1050, 606]
+size = [52, 76]
+
+[[shape]]                  # the collar of the mock turtleneck: the third tone
+like = "flat"
+color = "#3a3631"
+radius = 12
+at = [960, 322]
+size = [128, 52]
+
+# ---- his head, in the group `head`
+
+[[shape]]                  # the ears
+like = "flat"
+in = "head"
+color = "skin"
+radius = 7
+at = [-61, -84]
+size = [16, 36]
+
+[[shape]]
+like = "flat"
+in = "head"
+color = "skin"
+radius = 7
+at = [61, -84]
+size = [16, 36]
+
+[[shape]]                  # the face: one flat tone, long, with a square chin
+like = "face"
+color = "skin"
+d = "M 902 216 C 902 168 930 148 960 148 C 990 148 1018 168 1018 216 L 1015 256 C 1011 284 992 308 960 308 C 928 308 909 284 905 256 Z"
+
+[[shape]]                  # the hair, short and gone back from the brow at either side of its middle
+like = "face"
+color = "steel-shade"
+d = "M 899 232 C 896 172 924 143 960 143 C 996 143 1024 172 1021 232 L 1009 228 C 1010 204 1007 184 996 169 C 988 161 978 167 969 161 C 963 158 957 158 951 161 C 942 167 932 161 924 169 C 913 184 910 204 911 228 Z"
+
+[[shape]]                  # the beard as one mass: the sideburns, the cheeks, the jaw and the moustache
+like = "face"
+color = "steel"
+d = "M 903 238 L 912 240 C 918 260 930 268 943 263 L 960 259 L 977 263 C 990 268 1002 260 1008 240 L 1017 238 L 1015 256 C 1011 284 992 308 960 308 C 928 308 909 284 905 256 Z"
+
+[[shape]]                  # the lower lip, a window of skin in the beard
+like = "face"
+color = "skin"
+d = "M 947 281 L 973 279 Q 968 286 960 286 Q 952 286 947 281 Z"
+
+[[shape]]                  # the mouth: flat, set a little on a slant
+like = "face"
+color = "black"
+d = "M 943 278 L 977 275 L 977 279 L 943 282 Z"
+
+[[shape]]                  # the eyes
+kind = "disc"
+in = "head"
+shadow = false
+color = "black"
+at = [-26, -94]
+size = 14
+
+[[shape]]
+kind = "disc"
+in = "head"
+shadow = false
+color = "black"
+at = [26, -94]
+size = 14
+
+[[shape]]                  # the lids, half down
+like = "flat"
+in = "head"
+color = "skin"
+at = [-26, -101]
+size = [19, 9]
+
+[[shape]]
+like = "flat"
+in = "head"
+color = "skin"
+at = [26, -101]
+size = [19, 9]
+
+[[shape]]                  # the brows: one level and low, one cocked
+like = "face"
+color = "black"
+d = "M 920 206 L 948 210 L 948 204 L 920 200 Z"
+
+[[shape]]
+like = "face"
+color = "black"
+d = "M 972 206 L 1000 198 L 1000 192 L 972 200 Z"
+
+[[shape]]                  # the nose: a sparing line
+like = "face"
+fill = false
+stroke = "#5f6875"
+stroke_width = 4
+d = "M 956 228 L 951 251 Q 950 258 960 258 L 968 257"
+
+[[shape]]                  # the glasses: round and rimless, a thin line and a breath of glass
+kind = "disc"
+in = "head"
+shadow = false
+color = "#f7ecd72e"
+stroke = "black"
+stroke_width = 2.5
+at = [-26, -94]
+size = 42
+
+[[shape]]
+kind = "disc"
+in = "head"
+shadow = false
+color = "#f7ecd72e"
+stroke = "black"
+stroke_width = 2.5
+at = [26, -94]
+size = 42
+
+[[shape]]                  # the bridge
+like = "face"
+fill = false
+stroke = "black"
+stroke_width = 2.5
+d = "M 955 223 Q 960 219 965 223"
+
+[[shape]]                  # the arms of the glasses, back to the ears
+like = "face"
+fill = false
+stroke = "black"
+stroke_width = 2.5
+d = "M 913 224 L 902 227 M 1007 224 L 1018 227"
+
+# ---- the narrator, at the front: the tops of his shoulders and the back of his bald head
+
+[[shape]]                  # the shoulders
+like = "cut"
+color = "#0e151b"
+d = "M 300 1080 C 440 1046 600 1030 720 1026 L 1200 1026 C 1320 1030 1480 1046 1620 1080 Z"
+
+[[shape]]                  # the ears, standing out either side
+kind = "disc"
+shadow = false
+color = "#3b4350"
+at = [722, 1010]
+size = [64, 130]
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#3b4350"
+at = [1198, 1010]
+size = [64, 130]
+
+[[shape]]                  # the head: an egg, cropped by the frame below its ears; this is its shade tone
+kind = "disc"
+id = "dome"
+shadow = false
+color = "#3b4350"
+at = [960, 1010]
+size = [480, 580]
+
+[[shape]]                  # its lit tone, which leaves the shade as a crescent down the right
+kind = "disc"
+shadow = false
+color = "#4d5665"
+clip = "dome"
+at = [932, 990]
+size = [480, 580]

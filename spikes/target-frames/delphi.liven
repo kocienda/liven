@@ -1,0 +1,609 @@
+# delphi — the temple of Apollo at Delphi from outside, an establishing shot for a voice-over about the oracle.
+# A Doric temple on its terrace on the steep side of Parnassus: the twin cliffs behind it, the valley falling away
+# to the right with the ridges across it and a sliver of the gulf, cypresses, and the sacred way's steps coming up.
+#
+# Drawn to "The direction for round 1" in notes.md: flat enamel planes fill the frame, and depth is told by tone
+# (far planes near the ground's teal, near ones darker and warmer), by repetition shrinking (the flank's columns,
+# the steps, the cypresses) and by overlap. No line. Every body is two tones, lit from the upper left.
+#
+# Two stills. `wide` is the whole place. `close` is the pediment and the entablature, where the inscription reads.
+# There is no camera: everything is in the group `world`, which one move scales by 3 and carries so the pediment
+# stands in the middle of the frame. The detail that would be noise wide (the inscription, the triglyphs, the
+# shields on the metopes, the columns' flutes) is in the group `detail`, at opacity 0 until the move brings it up.
+
+size = [1920, 1080]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[stills]
+wide = 0
+close = 2
+
+# ---- the camera, faked: the world's origin is the frame's at rest. At 3×, the temple's point [690, 318] stands at
+# the frame's center: to = [960, 540] - 3 × [690, 318].
+
+[group.world]
+at = [0, 0]
+move = { at = 0, dur = 2, to = [-1110, -414], scale = 3 }
+
+[group.temple]             # the temple's own space: its front's center at x = 500, its stylobate at y = 550
+in = "world"
+at = [140, 60]
+
+[group.detail]             # what is seen only close
+in = "temple"
+at = [0, 0]
+opacity = 0
+move = { at = 0.7, dur = 1.0, opacity = 1 }
+
+# ---- templates
+
+[template.plane]           # a plane of the place, written in the frame's own coordinates
+kind = "path"
+in = "world"
+shadow = false
+box = [1920, 1080]
+at = [960, 540]
+size = [1920, 1080]
+
+[template.stone]           # a part of the temple written in the temple's coordinates, in a 1400 × 700 box
+kind = "path"
+in = "temple"
+shadow = false
+box = [1400, 700]
+at = [700, 350]
+size = [1400, 700]
+
+[template.cypress]         # a cypress: a tall lens, its point up
+kind = "path"
+in = "world"
+shadow = false
+box = [100, 400]
+d = "M 50 0 C 92 140 104 300 50 400 C -4 300 8 140 50 0 Z"
+
+[template.cypress-shade]   # its shaded half, split down the middle
+kind = "path"
+in = "world"
+shadow = false
+box = [100, 400]
+d = "M 50 0 C 92 140 104 300 50 400 Z"
+
+# ---- the sky is the ground's own teal; a paler band of haze lies along the horizon
+
+[[shape]]
+like = "plane"
+color = "#375863"
+d = "M 0 330 L 1920 330 L 1920 900 L 0 900 Z"
+
+# ---- the far ridges across the valley, nearest the teal, and the gulf beyond them
+
+[[shape]]
+like = "plane"
+color = "#4b6d78"
+d = "M 1560 520 L 1920 510 L 1920 620 L 1560 620 Z"
+
+[[shape]]
+like = "plane"
+color = "#43636d"
+d = "M 1000 700 L 1120 500 L 1230 540 L 1350 440 L 1470 520 L 1580 470 L 1680 545 L 1790 560 L 1920 580 L 1920 900 L 1000 900 Z"
+
+[[shape]]
+like = "plane"
+color = "#3a5861"
+d = "M 1350 440 L 1470 520 L 1450 900 L 1390 900 Z"
+
+[[shape]]
+like = "plane"
+color = "#3a5861"
+d = "M 1580 470 L 1680 545 L 1790 560 L 1760 900 L 1620 900 Z"
+
+# ---- the second cliff, across the cleft: between the far ridges and the near cliff in tone
+
+[[shape]]
+like = "plane"
+color = "#565a5b"
+d = "M 880 900 L 1000 210 L 1090 130 L 1220 180 L 1320 300 L 1420 340 L 1500 470 L 1610 540 L 1680 660 L 1760 900 Z"
+
+[[shape]]
+like = "plane"
+color = "#45494c"
+d = "M 1090 130 L 1220 180 L 1320 300 L 1420 340 L 1500 470 L 1610 540 L 1680 660 L 1760 900 L 1540 900 L 1470 640 L 1330 450 L 1200 320 Z"
+
+# ---- the ridge across the gorge, lower and nearer than the far ones
+
+[[shape]]
+like = "plane"
+color = "#2e4b47"
+d = "M 1280 900 L 1400 730 L 1500 760 L 1640 670 L 1760 730 L 1850 700 L 1920 740 L 1920 960 L 1280 960 Z"
+
+[[shape]]
+like = "plane"
+color = "#253d3b"
+d = "M 1640 670 L 1760 730 L 1850 700 L 1920 740 L 1920 960 L 1700 960 Z"
+
+# ---- the near cliff of Parnassus, behind the temple and out of the frame's top
+
+[[shape]]
+like = "plane"
+color = "#6b5a4e"
+d = "M 0 0 L 430 0 L 520 60 L 600 40 L 720 130 L 800 90 L 930 60 L 1040 170 L 1120 300 L 1230 360 L 1300 480 L 1400 560 L 1480 680 L 1560 760 L 1600 900 L 0 900 Z"
+
+[[shape]]                  # its right-facing flank, in shade
+like = "plane"
+color = "#4c403a"
+d = "M 930 60 L 1040 170 L 1120 300 L 1230 360 L 1300 480 L 1400 560 L 1480 680 L 1560 760 L 1600 900 L 1250 900 L 1200 640 L 1070 430 L 990 260 Z"
+
+[[shape]]                  # a buttress's shaded face
+like = "plane"
+color = "#4c403a"
+d = "M 600 40 L 720 130 L 700 330 L 640 420 L 610 250 Z"
+
+[[shape]]                  # a ledge's shaded face at the left
+like = "plane"
+color = "#4c403a"
+d = "M 0 250 L 130 190 L 250 260 L 215 470 L 120 660 L 0 640 Z"
+
+# ---- a cypress behind the temple's left end
+
+[[shape]]
+like = "cypress"
+color = "#24503f"
+at = [345, 520]
+size = [60, 240]
+
+[[shape]]
+like = "cypress-shade"
+color = "#1a3d30"
+at = [345, 520]
+size = [60, 240]
+
+# ---- the hillside the terrace stands on, falling to the right
+
+[[shape]]
+like = "plane"
+color = "#523422"
+d = "M 0 600 L 240 640 L 1000 700 L 1330 690 L 1500 770 L 1700 850 L 1920 910 L 1920 1080 L 0 1080 Z"
+
+[[shape]]
+like = "plane"
+color = "#3a2418"
+d = "M 1330 690 L 1500 770 L 1700 850 L 1920 910 L 1920 1080 L 1620 1080 L 1420 880 Z"
+
+# ---- small cypresses down the slope, each smaller and nearer the teal
+
+[[shape]]
+like = "cypress"
+color = "#2f5d50"
+at = [1600, 812]
+size = [30, 96]
+
+[[shape]]
+like = "cypress-shade"
+color = "#244a41"
+at = [1600, 812]
+size = [30, 96]
+
+[[shape]]
+like = "cypress"
+color = "#2f5d50"
+at = [1668, 846]
+size = [24, 76]
+
+[[shape]]
+like = "cypress-shade"
+color = "#244a41"
+at = [1668, 846]
+size = [24, 76]
+
+[[shape]]
+like = "cypress"
+color = "#2f5d50"
+at = [1745, 876]
+size = [20, 60]
+
+[[shape]]
+like = "cypress-shade"
+color = "#244a41"
+at = [1745, 876]
+size = [20, 60]
+
+# ---- the terrace: its retaining wall, the front lit and the end in shade, under a coping
+
+[[shape]]
+like = "plane"
+color = "steel"
+d = "M 0 652 L 1000 652 L 1000 760 L 0 740 Z"
+
+[[shape]]
+like = "plane"
+color = "steel-shade"
+d = "M 1000 652 L 1330 660 L 1330 738 L 1000 760 Z"
+
+[[shape]]
+like = "plane"
+color = "plate-shade"
+d = "M 0 652 L 1000 652 L 1330 660 L 1330 668 L 1000 663 L 0 663 Z"
+
+[[shape]]                  # the hillside comes up over the wall's left end
+like = "plane"
+color = "#523422"
+d = "M 0 570 L 150 610 L 240 640 L 300 690 L 400 762 L 0 762 Z"
+
+# ---- two cypresses at the terrace's far end
+
+[[shape]]
+like = "cypress"
+color = "#24503f"
+at = [1385, 610]
+size = [56, 200]
+
+[[shape]]
+like = "cypress-shade"
+color = "#1a3d30"
+at = [1385, 610]
+size = [56, 200]
+
+[[shape]]
+like = "cypress"
+color = "#24503f"
+at = [1440, 650]
+size = [44, 150]
+
+[[shape]]
+like = "cypress-shade"
+color = "#1a3d30"
+at = [1440, 650]
+size = [44, 150]
+
+# ---- the temple. Its flank first, in shade and narrowing to a vanishing point at [2000, 620] in its own space:
+# eight columns beyond the corner, each smaller by s = 1 / (1 + (i + 1) × 0.0438).
+
+[[shape]]                  # the roof's right slope, tile
+like = "stone"
+color = "bakelite"
+d = "M 500 140 L 893 266 L 1100 337 L 780 236 Z"
+
+[[shape]]                  # the cella's wall behind the flank's columns
+like = "stone"
+color = "steel-shade"
+d = "M 747 330 L 1085 408 L 1085 569 L 747 550 Z"
+
+[[shape]]                  # the flank's steps, three
+like = "stone"
+color = "plate-shade"
+d = "M 776 550 L 1100 568.5 L 1100 578.8 L 776 564 Z"
+
+[[shape]]
+like = "stone"
+color = "steel"
+d = "M 792 564 L 1113 578.9 L 1113 589.2 L 792 578 Z"
+
+[[shape]]
+like = "stone"
+color = "plate-shade"
+d = "M 808 578 L 1126 589.2 L 1126 599.5 L 808 592 Z"
+
+[[shape]]                  # the flank's shafts
+id = "flank-shaft"
+in = "temple"
+kind = "path"
+shadow = false
+each = 8
+box = [44, 196]
+d = "M 0 196 L 4 0 L 40 0 L 44 196 Z"
+color = "cream-shade"
+at = "= [2000 - 1275 / (1 + (i + 1) * 0.0438), 620 - 168 / (1 + (i + 1) * 0.0438)]"
+size = "= [44, 196] / (1 + (i + 1) * 0.0438)"
+
+[[shape]]                  # and their capitals
+id = "flank-capital"
+in = "temple"
+kind = "path"
+shadow = false
+each = 8
+box = [60, 24]
+d = "M 0 0 L 60 0 L 60 12 L 58 12 L 48 24 L 12 24 L 2 12 L 0 12 Z"
+color = "plate-shade"
+at = "= [2000 - 1275 / (1 + (i + 1) * 0.0438), 620 - 278 / (1 + (i + 1) * 0.0438)]"
+size = "= [60, 24] / (1 + (i + 1) * 0.0438)"
+
+[[shape]]                  # the flank's architrave
+like = "stone"
+color = "plate-shade"
+d = "M 762 288 L 1085 374.6 L 1085 405.7 L 762 330 Z"
+
+[[shape]]                  # its frieze
+like = "stone"
+color = "steel"
+d = "M 762 250 L 1085 346.6 L 1085 374.6 L 762 288 Z"
+
+[[shape]]                  # its cornice
+like = "stone"
+color = "plate-shade"
+d = "M 780 236 L 1100 336.7 L 1100 347.1 L 780 250 Z"
+
+# ---- the front, lit
+
+[[shape]]                  # the porch's dark
+in = "temple"
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood"
+at = [500, 440]
+size = [494, 220]
+
+[[shape]]                  # the door, darker in it
+in = "temple"
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood-shade"
+at = [500, 465]
+size = [40, 170]
+
+[[shape]]                  # the three steps
+in = "temple"
+kind = "rect"
+radius = 0
+color = "plate"
+at = [500, 585]
+size = [616, 14]
+
+[[shape]]
+in = "temple"
+kind = "rect"
+radius = 0
+color = "cream"
+at = [500, 571]
+size = [584, 14]
+
+[[shape]]
+in = "temple"
+kind = "rect"
+radius = 0
+color = "plate"
+at = [500, 557]
+size = [552, 14]
+
+[[shape]]                  # six shafts, each narrowing upward
+id = "shaft"
+in = "temple"
+kind = "path"
+shadow = false
+each = 6
+box = [44, 196]
+d = "M 0 196 L 4 0 L 40 0 L 44 196 Z"
+color = "cream"
+at = "= [275 + 90 * i, 452]"
+size = [44, 196]
+
+[[shape]]                  # each shaft's shaded side
+id = "shaft-shade"
+in = "temple"
+kind = "path"
+shadow = false
+each = 6
+box = [44, 196]
+d = "M 30 196 L 29 0 L 40 0 L 44 196 Z"
+color = "cream-shade"
+at = "= [275 + 90 * i, 452]"
+size = [44, 196]
+
+[[shape]]                  # the flutes, seen close: three narrow shaded strips down each shaft's lit side
+id = "flute"
+in = "detail"
+kind = "rect"
+shadow = false
+radius = 0
+each = 18
+color = "plate"
+at = "= [275 + 90 * floor(i / 3) - 11 + 8 * mod(i, 3), 452]"
+size = [2.4, 196]
+
+[[shape]]                  # the echinus under each abacus
+id = "echinus"
+in = "temple"
+kind = "path"
+shadow = false
+each = 6
+box = [56, 12]
+d = "M 0 0 L 56 0 L 46 12 L 10 12 Z"
+color = "plate"
+at = "= [275 + 90 * i, 348]"
+size = [56, 12]
+
+[[shape]]                  # the abacus
+id = "abacus"
+in = "temple"
+kind = "rect"
+shadow = false
+radius = 0
+each = 6
+color = "cream"
+at = "= [275 + 90 * i, 336]"
+size = [60, 12]
+
+[[shape]]                  # the architrave, where the inscription is cut
+id = "architrave"
+in = "temple"
+kind = "rect"
+radius = 0
+color = "plate"
+at = [500, 309]
+size = [524, 42]
+
+[[shape]]                  # the frieze, a plain band from far off
+id = "frieze"
+in = "temple"
+kind = "rect"
+shadow = false
+radius = 0
+color = "plate-shade"
+at = [500, 269]
+size = [524, 38]
+
+[[shape]]                  # the triglyphs, eleven: a block over each column and between
+id = "triglyph"
+in = "detail"
+kind = "rect"
+shadow = false
+radius = 0
+each = 11
+color = "plate"
+at = "= [247.5 + 50.5 * i, 269]"
+size = [19, 38]
+
+[[shape]]                  # each one's two grooves
+id = "groove"
+in = "detail"
+kind = "rect"
+shadow = false
+radius = 0
+each = 22
+color = "steel-shade"
+at = "= [247.5 + 50.5 * floor(i / 2) - 3.2 + 6.4 * mod(i, 2), 270.5]"
+size = [2.6, 31]
+
+[[shape]]                  # the gilded shields on the metopes, ten, each a rim in shade and a face
+id = "shield-rim"
+in = "detail"
+kind = "disc"
+shadow = false
+each = 10
+color = "brass-shade"
+at = "= [272.75 + 50.5 * i, 269]"
+size = 21
+
+[[shape]]
+id = "shield"
+in = "detail"
+kind = "disc"
+shadow = false
+each = 10
+color = "brass"
+at = "= [271.75 + 50.5 * i, 268]"
+size = 16
+
+[[shape]]                  # the inscription: know thyself
+id = "inscription"
+in = "detail"
+kind = "text"
+shadow = false
+text = "ΓΝΩΘΙ ΣΕΑΥΤΟΝ"
+case = "upper"
+tracking = 260
+color = "hood"
+at = [500, 309]
+size = [500, 22]
+
+[[shape]]                  # the cornice
+id = "cornice"
+in = "temple"
+kind = "rect"
+radius = 0
+color = "cream"
+at = [500, 243]
+size = [560, 14]
+
+[[shape]]                  # the pediment
+id = "pediment"
+like = "stone"
+color = "cream"
+d = "M 220 236 L 500 140 L 780 236 Z"
+
+[[shape]]                  # its tympanum, set in and dark
+id = "tympanum"
+like = "stone"
+color = "hood"
+d = "M 290 228 L 500 156 L 710 228 Z"
+
+[[shape]]                  # the god's sun, the one light
+in = "temple"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [500, 203]
+size = 60
+
+[[shape]]
+id = "lamp"
+in = "temple"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [500, 203]
+size = 24
+
+# ---- the sacred way: twenty steps up to the terrace's end, each 0.9 of the one below, the far ones paler
+
+[[shape]]                  # the risers, in shade
+id = "riser"
+in = "world"
+kind = "rect"
+shadow = false
+radius = 0
+each = 20
+color = "= mix('steel-shade', '#5f7078', 1 - pow(0.9, i))"
+at = "= [1060 + 380 * pow(0.9, i), 595 + 460.75 * pow(0.9, i)]"
+size = "= [340, 48.5] * pow(0.9, i)"
+
+[[shape]]                  # the treads, lit
+id = "tread"
+in = "world"
+kind = "rect"
+shadow = false
+radius = 0
+each = 20
+color = "= mix('plate', '#8fa0a3', 1 - pow(0.9, i))"
+at = "= [1060 + 380 * pow(0.9, i), 595 + 448.6 * pow(0.9, i)]"
+size = "= [340, 24.2] * pow(0.9, i)"
+
+# ---- the foreground: two cypresses and the near rock, darkest and warmest
+
+[[shape]]
+like = "cypress"
+color = "#1f4a38"
+at = [290, 770]
+size = [104, 430]
+
+[[shape]]
+like = "cypress-shade"
+color = "#153527"
+at = [290, 770]
+size = [104, 430]
+
+[[shape]]
+like = "cypress"
+color = "#1f4a38"
+at = [130, 650]
+size = [156, 660]
+
+[[shape]]
+like = "cypress-shade"
+color = "#153527"
+at = [130, 650]
+size = [156, 660]
+
+[[shape]]
+like = "plane"
+color = "#2a1b14"
+d = "M 0 880 L 180 850 L 420 930 L 640 1080 L 0 1080 Z"
+
+[[shape]]
+like = "plane"
+color = "#1e130e"
+d = "M 180 850 L 420 930 L 640 1080 L 330 1080 Z"
+
+[[shape]]
+like = "plane"
+color = "#2a1b14"
+d = "M 1920 950 L 1770 930 L 1650 1080 L 1920 1080 Z"
+
+[[shape]]
+like = "plane"
+color = "#1e130e"
+d = "M 1770 930 L 1650 1080 L 1740 1080 Z"

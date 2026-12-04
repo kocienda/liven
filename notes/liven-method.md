@@ -50,7 +50,7 @@ Settled with Ken on 2026-12-04.
 
 ## The box set
 
-The reference is Leonardo's Last Supper (`notes/assets/method-last-supper-box-set.png`). Its room is wholly convincing and is made of very little:
+The reference is Leonardo's Last Supper (`spikes/target-frames/reference/last-supper.png`). Its room is wholly convincing and is made of very little:
 
 - one flat back wall, facing the viewer, with three openings of light;
 - two side walls, each a single canted plane narrowing toward one vanishing point;
@@ -58,7 +58,7 @@ The reference is Leonardo's Last Supper (`notes/assets/method-last-supper-box-se
 - dark hangings along each side wall, the same shape repeated smaller, which is what measures the depth;
 - one long table across the front as a flat band, and every figure in a single plane behind it.
 
-That is five planes, one vanishing point and a row of figures at one depth. Liven needs less detail than this, not more. The first-person reference (`notes/assets/method-first-person-jobs-demo.png`, Ken demoing to Steve Jobs) is the same construction: a back wall with a poster and a display, a desk as a band, a floor, the subject at the middle depth and the back of a head cropped large at the front.
+That is five planes, one vanishing point and a row of figures at one depth. Liven needs less detail than this, not more. The first-person reference (`spikes/target-frames/reference/jobs-demo.png`, Ken demoing to Steve Jobs) is the same construction: a back wall with a poster and a display, a desk as a band, a floor, the subject at the middle depth and the back of a head cropped large at the front.
 
 What this changes in the plan: depth is not only stacked planes that slide past one another. A set also has a vanishing point and canted planes, and what is drawn on a canted plane (a hanging, a poster, a coffered ceiling) must narrow with it. Core Graphics transforms cannot do that narrowing, so the engine would work it out on each outline's points. That is to be confirmed when the camera's brief is written.
 
@@ -185,5 +185,5 @@ A world chapter for `docs/neomod.md`, which turns the five points of the Liven w
 - `~/Desktop/livens/vhome-telnet-1.liven`: what Liven does well today.
 - `~/Desktop/vid-knowing/knowing.liven`: the video whose scenes set the bar, with its `props/`.
 - `spikes/drawing-manner/carved/portraits.liven`: the first likeness study.
-- `notes/assets/method-first-person-jobs-demo.png`: the first-person reference.
-- `notes/assets/method-last-supper-box-set.png`: the box set reference.
+- `spikes/target-frames/reference/jobs-demo.png`: the first-person reference.
+- `spikes/target-frames/reference/last-supper.png`: the box set reference.
