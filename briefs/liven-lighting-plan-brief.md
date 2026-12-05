@@ -91,6 +91,28 @@ The decisions below are a proposal for the user to approve, change or strike. No
 
 ---
 
+## Outcome {#outcome}
+
+The sheet of [B13] was drawn and judged in three rounds on 2026-12-05 (`spikes/lighting/`, closed; its `notes.md` has each round and the user's words). The plan reads as one light. What each decision became:
+
+**[O01] Stand as written:** [B01], [B03], [B04], [B05], [B06], [B10], [B11], [B12]. A prop on a panel and in a scene is the same drawing; only its shadow changes. On a body, every solid is lit with its shade on the side away from the light: a strip on a limb, the edge at the corner on a block, a crescent on a head. A chest goes into shade when the figure faces away from the light, and that is accepted: "We're not going for super realism".
+
+**[O02] [B02] changes: a figure in depth has three tones.** A far limb, behind the body, has its lit side a little under the body's shade and its own shade side one tone deeper. "gimme the third tone". Distance still pulls every tone toward the sky, the third among them.
+
+**[O03] [B07] is replaced: the light's shade on skin is a swoop, not a wash.** A wash at an amount, hard or soft, was refused: "It doesn't look like lighting. It looks like a bug." What was approved is **one bold cut-paper shape with an angle to it**, in the skin's one deeper tone, hard-edged and never two deep: a wedge under whatever stands over the forehead, a brim or a hairline, thin on the light's side and deep on the other, carried round and down the side of the face away from the light to a point at the jaw. That is **the swoop, and it is the default**: "plain `swoop` is the right amount of lighting quirkiness I want for this style". Nothing soft. No shade in the sockets, under the cheekbone or under the lip. The nose's shade, a clean triangle, and the split, the face's whole far side in shade, are more than the default: on the second face they were "too much". They are not drawn unless a person or a shot asks for the stronger setting.
+
+**[O04] New: the shine answers the light, and its strength is one knob.** The manner's two diagonal bands on a hat's upper left, as hair already wears them, tie a head to the light. "Just a little quieter. Make this a knob we can tune."
+
+**[O05] [B08] settled:** the contact shadow is one ellipse in the floor's own deeper tone, leaning away from the light. "It is good enough … kinda quirky, and in a good way." The cast shade stands: an arm's on a trunk, a nose's on a mannequin's face, a brim's as the head of the swoop.
+
+**[O06] [B09] settled: a lamp tones planes only,** in flat steps with hard edges, and never a figure. "I kinda like how quirky and semi-real this turned out. Let's go with only the planes."
+
+**[O07] The open questions below are answered** as: a third tone, yes ([O02]); the wash's edge, neither ([O03]); how far a contact shadow leans, as drawn ([O05]); what a lamp does to a face, nothing ([O06]). Two stay open: how a scene is told from a panel beyond stating a light, and whether a figure's light may differ from its scene's.
+
+**[O08] What follows:** a "Light" chapter of `docs/neomod.md` from this section; and the engine briefs of [B14], from the Faked list of `spikes/lighting/notes.md`. The swoop and the shine are to be worked out from the skull's landmarks, the hat's fit line and the hairline, which the individual's rig has, and not typed for each head as the spike typed them.
+
+---
+
 ## Open Questions {#open-questions}
 
 - **A third tone.** The mannequin's far limb in `steel` read well, and the method notes list "a third tone" among things to try. [B02] says a far limb is in shade; whether a body gets a deeper shade for what is both turned away and behind is for the sheet.

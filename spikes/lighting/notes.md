@@ -174,6 +174,23 @@ Yes. The plan reads as one light across a panel, a scene, a figure in depth, a r
 1. Is the woman's face under the swoop and the triangle right, and is the spike ready to graduate?
 2. On graduating: the "Light" chapter of `docs/neomod.md`, the mannequin's tones handed to `spikes/depth-mannequin/`, and the engine briefs from the Faked list. One brief for the scene's light and a second for a face's shade from the skull's landmarks, or one for both?
 
+## After round 3
+
+The user's review of round 3 (2026-12-05): "For the woman, the `swoop` by itself is best. `swoop_nose` and `split` are too much. I think *plain* `swoop` is the right amount of lighting quirkiness I want for this style. Let's go with this. Spike closed."
+
+So the last word on a face: **the default is the plain swoop**, and with it the shine where a hat or hair has one. The nose's triangle and the split are more than the style wants by default. (My reading, not the user's words: they stay available as stronger settings a person or a shot asks for, since the triangle was liked on Lincoln in round 2 and the split was accepted then "as the strong setting"; neither is drawn unless asked.)
+
+## Closed
+
+Closed 2026-12-05 after three rounds. Where the findings went:
+
+- **The plan as settled:** `briefs/liven-lighting-plan-brief.md`, its section "Outcome", which says what each decision became.
+- **The manner's rules:** to be written as a "Light" chapter of `docs/neomod.md` (and its copy, the style folder's `manner.md`) from that section. Not written yet.
+- **The mannequin's tones:** `props/mannequin.toml` here is the depth mannequin lit; `spikes/depth-mannequin/` takes its tone functions and shapes in its own round 2.
+- **The engine's needs:** the Faked list below, the material of the engine briefs. Not written yet.
+
+The drawings stay here as reference: `face.liven`'s `swoop` and `shine`, `woman.liven`'s `swoop`, the turnaround, the room.
+
 ## Faked
 
 Each thing done by hand because the engine cannot do it, and what the engine would have to do instead. This list is the material of the engine briefs of [B14].
