@@ -160,8 +160,11 @@ public enum Bingo {
         }
     }
 
-    /// `chars` from `start` read into tokens; spaces, tabs and line ends separate them.
-    static func tokens(_ chars: [Character], from start: Int) throws -> [Token] {
+    /// `chars` from `start` read into tokens; spaces, tabs and line ends separate them. With `template`, a cast member's
+    /// block is read as a template (`Bingo.Template`): `$name` is a name token `$name`, a hole a use's param fills, and
+    /// is refused where it touches a name or a number before it, which the filled text would read as one token; any
+    /// other `$`, and a `"…"` literal holding one, is refused.
+    static func tokens(_ chars: [Character], from start: Int, template: Bool = false) throws -> [Token] {
         var out: [Token] = []
         var i = start
         func isDigit(_ c: Character) -> Bool { c.isASCII && c.isNumber }
@@ -198,11 +201,21 @@ public enum Bingo {
                 var j = i + 1
                 while j < chars.count, chars[j] != c, chars[j] != "\n", chars[j] != "\r" { j += 1 }
                 guard j < chars.count, chars[j] == c else { throw Failure(offset: at, expected: "a closing `\(c)`") }
+                if template, c == "\"", chars[(i + 1)..<j].contains("$") {
+                    throw Failure(offset: at, expected: "no `$` in a `\"…\"` literal of a template")
+                }
                 out.append(Token(kind: .quoted(String(chars[(i + 1)..<j])), offset: at))
                 i = j + 1
                 continue
             }
             if c == "$" {
+                if template, i + 1 < chars.count, isLetter(chars[i + 1]),
+                   at == start || !(isLetter(chars[at - 1]) || isDigit(chars[at - 1]) || chars[at - 1] == ".") {
+                    i += 1
+                    while i < chars.count, isLetter(chars[i]) || isDigit(chars[i]) { i += 1 }
+                    out.append(Token(kind: .name(String(chars[at..<i])), offset: at))
+                    continue
+                }
                 throw Failure(offset: at, expected: "a `$name` is a cast member's param; in a movie write the name bare")
             }
             let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
@@ -506,6 +519,11 @@ public enum Bingo {
         /// The lines `text` read as `init(parsing:reserved:)` does, each definition stamped with the shared file it
         /// came from (`bingo/geometry.bingo`), which a failure inside it then names in place of the block's line.
         public init(parsing text: String?, reserved: Set<String> = [], source: String?) throws {
+            try self.init(parsing: text, reserved: reserved, source: source, template: false)
+        }
+
+        /// The lines `text` read, with `template` a cast member's block whose `$name`s are holes (`Bingo.Template`).
+        init(parsing text: String?, reserved: Set<String>, source: String?, template: Bool) throws {
             guard let text else { return }
             let taken = reserved.union(Bingo.reserved)
             var definitions: [(line: Int, text: String)] = []
@@ -526,12 +544,12 @@ public enum Bingo {
             }
             // A file that defines its own `fn sum` keeps it: then `sum(…)` is a call in every definition, above or below.
             let ownSum = definitions.contains { d in
-                guard let t = try? Bingo.tokens(Array(d.text), from: 0), t.count > 1 else { return false }
+                guard let t = try? Bingo.tokens(Array(d.text), from: 0, template: template), t.count > 1 else { return false }
                 return t[0].name == "fn" && t[1].name == "sum"
             }
             for d in definitions {
                 do {
-                    try define(d.text, line: d.line, taken: taken, ownSum: ownSum, source: source)
+                    try define(d.text, line: d.line, taken: taken, ownSum: ownSum, source: source, template: template)
                 } catch let f as Failure {
                     let shown = d.text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
                     throw LivenError("\(Program.place(source)), line \(d.line): `\(shown)`: \(f)")
@@ -569,9 +587,9 @@ public enum Bingo {
         /// Every name this program defines, its `let`s and `fn`s.
         var names: Set<String> { Set(lets.keys).union(functions.keys) }
 
-        private mutating func define(_ text: String, line: Int, taken: Set<String>, ownSum: Bool, source: String?) throws {
+        private mutating func define(_ text: String, line: Int, taken: Set<String>, ownSum: Bool, source: String?, template: Bool) throws {
             let chars = Array(text)
-            let tokens = try Bingo.tokens(chars, from: 0)
+            let tokens = try Bingo.tokens(chars, from: 0, template: template)
             var parser = Parser(tokens, end: chars.count)
             parser.ownSum = ownSum
             let isFunction = parser.peekName("fn")
@@ -658,10 +676,10 @@ public enum Bingo {
     /// What a name may mean where a value is worked out [P06]: the file's block, `i` and `n` under an `each`, the
     /// scene's beats, the frame's size, and for a cast member drawn alone a beat its host did not supply (`missing`).
     public struct Scope {
-        public var program: Program
+        public var program: Program { didSet { kept = [:] } }
         public var each: (i: Int, n: Int)?
-        public var beats: [String: Double]
-        public var frame: (w: Double, h: Double)?
+        public var beats: [String: Double] { didSet { kept = [:] } }
+        public var frame: (w: Double, h: Double)? { didSet { kept = [:] } }
         /// A name nothing else gives, asked last; nil where it means nothing here.
         public var missing: ((String) -> Double?)?
         /// The frame a formula under `frame` is worked out in: its time, the acts' value for its key, and how the
@@ -672,9 +690,13 @@ public enum Bingo {
         public var lists: [String: DataList] = [:]
         /// The style a color word is read in, as a paint key reads it: a role of its palette, with Tooled's under it.
         /// Nil where no scene is read, where `mix` takes hex colors alone.
-        public var style: Style? = nil
+        public var style: Style? = nil { didSet { kept = [:] } }
         /// A movie's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
-        public var shots: [String: Double]? = nil
+        public var shots: [String: Double]? = nil { didSet { kept = [:] } }
+        /// The values of the file's `let`s that cannot differ between two reads in this scope, each worked out once
+        /// (`keepingLets()`); a `let` read outside a step formula takes its kept value. Emptied whenever an input it
+        /// was worked out from is set, so it never outlives them.
+        public internal(set) var kept: [String: Value] = [:]
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
@@ -1099,15 +1121,17 @@ public enum Bingo {
             }
         }
 
-        /// An `if`'s two branches give one kind. The branch taken was worked out; when it gave a word, the other is
-        /// worked out too, to learn its kind, and a refusal inside it is not this formula's to report; when it gave a
-        /// number or a point, the other is read for the shape of a word, so no formula that was numbers alone before
-        /// words existed is worked out further than it was.
+        /// An `if`'s two branches give one kind. Only the branch taken is worked out; the other is judged by how it is
+        /// written, never by working it out: beside a word it is refused where it is written in the shape of a number
+        /// or a point (`Bingo.givesNumber`), and beside a number or a point where it is written in the shape of a word
+        /// (`Bingo.givesWord`).
         mutating func sameKind(_ taken: Value, other: Expression, at offset: Int) throws {
             if case .word = taken {
-                guard let v = try? value(other) else { return }
-                if case .word = v { return }
-                throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives a word, the other \(v.kind)")
+                if Bingo.givesNumber(other, scope.program) {
+                    let kind = if case .point = other.kind { "a point" } else { "a number" }
+                    throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives a word, the other \(kind)")
+                }
+                return
             }
             if Bingo.givesWord(other, scope.program) {
                 throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives \(taken.kind), the other a word")
@@ -1132,6 +1156,9 @@ public enum Bingo {
                 }
             }
             if let l = scope.program.lets[s] {
+                // A `let` that cannot change in this scope was worked out once; a step formula, whose own names may
+                // stand in for a `let` the kept value read, works every `let` out at its read.
+                if scope.now?.names.isEmpty ?? true, let v = scope.kept[s] { return v }
                 let key = "let " + s
                 guard !active.contains(key) else {
                     throw Failure(offset: offset, expected: "`let \(s)` reads itself: Bingo has no recursion")
@@ -1492,6 +1519,25 @@ public enum Bingo {
             return f == "mix" && args.count == 3 && (givesWord(args[0], program) || givesWord(args[1], program))
         case .choose(_, let a, let b): return givesWord(a, program) || givesWord(b, program)
         default: return false
+        }
+    }
+
+    /// Whether `e` is written in the shape of a number or a point, so it cannot give a word: a number, a point,
+    /// arithmetic, a negation, a comparison, a `sum`, a reader or a built-in that gives a number, or an `if` with such
+    /// a branch. Read without working anything out, for the `if` whose taken branch is a word. It errs one way only:
+    /// `mix`, `item`, `column`, a name and a file's own `fn` may give either kind, and are never judged a number.
+    static func givesNumber(_ e: Expression, _ program: Program) -> Bool {
+        switch e.kind {
+        case .number, .negate, .point, .binary, .compare, .total: return true
+        case .moment(_, _, let body): return givesNumber(body, program)
+        case .call(let f, _):
+            if program.functions[f] != nil { return false }
+            if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
+            if ["vel", "count", "total", "most", "least", "ease", "shot_length"].contains(f) { return true }
+            if ["join", "format", "mix", "item", "column"].contains(f) { return false }
+            return functions[f] != nil
+        case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)
+        case .name, .quoted: return false
         }
     }
 

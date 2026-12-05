@@ -642,6 +642,16 @@ while its thing moves, in a style whose `[drawing] wobble` would bend it
 sprite that says it. Each is `true` or `false`, and a
 template may say either for the shapes that take it.
 
+A `hide` that is a formula is worked out first, when the movie is read,
+before anything else of its thing. One that gives anything but 0 leaves the
+thing out of the movie with everything in it: nothing else of it is filled
+or worked out, so it has no Score channel and counts for no `clip`, `trace`,
+`of`, `on` or reader, and a name that reaches it is refused saying which
+`hide` formula left it out. 0 shows it, as `hide = false`. It is how a cast
+member turns a part or a shape off by a param (`hide = "= '$hat' == 'none'"`)
+at no cost. A plain `true` is the eye's, as above, and the eye pressed on a
+movie's thing whose formula shows it writes `true` in the formula's place.
+
 ### The acts, in order
 
 | Act | Keys | What it does |
@@ -663,6 +673,16 @@ style's shadow under one shape. `opacity`, from 0 (not there) to 1 (as
 painted, the default), is how much of a shape or a group shows at rest; a
 group's multiplies its shapes', so a shape at 0.5 in a group at 0.5 shows at
 a quarter, and every fade an act gives multiplies with it.
+
+`z` puts a shape in its place among its own group's shapes: a number, or a
+formula worked out when the movie is read, as `index` is. The shapes of one
+group (those in no group are one group) are drawn in order of `z`, larger in
+front, a shape with none counting as 0 and equal ones in the file's order,
+and they keep the places their group's shapes hold among the others, so no
+other shape moves. It moves nothing else: a shape it moves keeps the
+`index` its place in the file gave, so its `stagger` is what it was. It is
+not a `frame` key, so the order does not change in time; a cast member's
+shape may take it from a param, `z = "= $thumb_front * 2 - 1"`.
 
 `echo` on a shape, a group or a sprite draws the thing's earlier selves
 behind it, a trail: `echo = { count = 6, gap = 0.04, fade = true }`, each key
@@ -1140,8 +1160,8 @@ group's own, so its children grow about its origin; its `move` takes no
 group's space: a screen that lights up after its phone has landed is a child
 with an `appear`.
 
-Shapes stay one `[[shape]]` list and are drawn in file order, whichever
-group each is in; a group is named by its children and does not hold them.
+Shapes stay one `[[shape]]` list and are drawn in file order, unless a
+shape's `z` says otherwise, whichever group each is in; a group is named by its children and does not hold them.
 A group may be `in` another, and then scales multiply and tilts add down
 the chain.
 
@@ -1356,6 +1376,10 @@ that part, and every number of it is still written where it is drawn in the
 cast member's space: the engine stands the part at its joint and moves the shape's
 place into the part's space, so a member's numbers read as one drawing,
 whichever part each shape is in.
+A part may say `hide = "= …"`: a formula that gives anything but 0 leaves
+the part out of the sprite with every part, shape and slot in it, worked
+out first, so a part a param turns off costs nothing (as the paragraph on
+`hide` before "The acts, in order" says).
 
 ```toml
 [group.arm-right]             # turns at the shoulder
@@ -2278,7 +2302,13 @@ A word is text a formula gives: `= 'disc'`, `= join('Score: ', score)`,
 `= if i == 0 then 'blue' else 'ink'`. Two words compare by `==` and `!=`
 alone, and a word adds, multiplies and orders with nothing, so `'a' + 1` is
 refused with its kinds, as is an `if` whose branches give a word and a
-number. `''` is a word with no letters, a label left blank. A word lands on
+number. An `if` works out only the branch it takes, and holds its branches
+to one kind by how the branch not taken is written, never by working it
+out: a quoted word, or a `join`, `format` or `mix` of words, on one side; a
+number, a point, arithmetic, a comparison, a `sum` or a reader on the
+other. A name, an `item`, a `column` or a file's own `fn` may give either
+kind, so beside one the `if` is held to one kind only when that branch is
+taken. `''` is a word with no letters, a label left blank. A word lands on
 a key that takes one, worked out when the file is read like any other value,
 so each copy of an `each` may have its own: `color`, `stroke`, `text`,
 `font`, `case`, `kind`, a draw's `pen`, an act's `ease`, and a cast member's
@@ -2374,9 +2404,13 @@ it continue it until the next, so a long one can wrap; `#` starts a comment,
 but not inside a quoted word, so a hex color is written as it is in a
 formula (`let warm = '#e8a33d'`).
 `let <name> = <formula>` names a value and `fn <name>(<a>, <b>) = <formula>`
-a function of up to 32 parameters. A `let` is worked out where it is
-used, so one that reads `i` gives each copy its own (`outer` above is each
-spark's place). A function sees its parameters, then the place it is called
+a function of up to 32 parameters. A `let` that reads only what cannot
+change between two reads (other such `let`s, the markers, `pi`, the frame's
+size, a sprite's params, and functions of those) is worked out once for a
+sprite, or once for the movie's own block, and kept; one that reads `i`,
+`n`, `t`, `pose`, `place`, a reader, a list or a moment is worked out where
+it is used, so `outer` above still gives each spark its own place. A step
+formula works every `let` out where it is used. A function sees its parameters, then the place it is called
 from. A name is used once in a block, and none may be `i`, `n`, `t`,
 `pose`, `pi`, `frame_w`, `frame_h`, a reader, a marker or a keyword (`if`,
 `then`, `else`, `let`, `fn`). A `let` or `fn` may take the name of a
@@ -2407,6 +2441,15 @@ cut = "jeans"
 A `$name` that is no param is refused with the block's line
 (`` `cast member hand: bingo, line 2` asks for `$curl` ``), and a `$name` in
 a comment is left alone. A movie's block has no params to read.
+
+The block is read once for the member, and each `$name` filled for each
+sprite in what was read, so a hundred sprites of one member with a hundred
+different params read its block once, and sprites that give the params the
+block reads the same values share one reading. A block that could be read
+otherwise filled than as written (a `$name` touching a name or a number
+before it, one in `"…"`, one that names a `let` or is called, or a param
+whose value is no number at a bare `$name`) is filled and read again for
+each sprite, as it always was, and draws the same.
 
 Functions and values a library shares are kept in its `bingo/` folder,
 each a `<name>.bingo` file of the same `let` and `fn` lines. Every file in

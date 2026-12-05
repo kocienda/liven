@@ -225,6 +225,61 @@ extension CastMembers {
         out.diagramShapes = Set(order.indices.filter { diagram.contains(order[$0]) })
     }
 
+    /// The output with the shapes of each group, by their `in` (those in none one group), put in order of their
+    /// `z` among the places that group's shapes hold, larger in front, none counting as 0 and equal ones in the
+    /// file's order; a group none of whose shapes gives `z` is left as it stands. A shape the sort moves that has no
+    /// `index` is given its place before the sort, so a `stagger` reads what it read.
+    static func sortByZ(_ out: inout Expanded) throws {
+        var places: [String: [Int]] = [:], groupOrder: [String] = []
+        var z: [Double?] = []
+        for (n, s) in out.shapes.enumerated() {
+            var value: Double?
+            if let v = s.values["z"] {
+                guard let d = Table.double(v), d.isFinite else {
+                    throw LivenError("\(s.here("z")) is a shape's place among its group's shapes, a number: larger is drawn in front" + s.note("z"))
+                }
+                value = d
+            }
+            z.append(value)
+            let key = s.values["in"] as? String ?? ""
+            if places[key] == nil { groupOrder.append(key) }
+            places[key, default: []].append(n)
+        }
+        var order = Array(out.shapes.indices)
+        var moved = false
+        for key in groupOrder {
+            let held = places[key]!
+            guard held.contains(where: { z[$0] != nil }) else { continue }
+            let sorted = held.enumerated().sorted { a, b in
+                let za = z[a.element] ?? 0, zb = z[b.element] ?? 0
+                return za != zb ? za < zb : a.offset < b.offset
+            }.map(\.element)
+            for (place, n) in zip(held, sorted) where place != n {
+                order[place] = n
+                moved = true
+            }
+        }
+        guard moved else { return }
+        var shapes: [Table] = []
+        for (place, n) in order.enumerated() {
+            let s = out.shapes[n]
+            if place != n, s.values["index"] == nil {
+                var values = s.values
+                values["index"] = Double(n)
+                shapes.append(Table(values, path: s.path, written: s.written))
+            } else {
+                shapes.append(s)
+            }
+        }
+        let taken = out.takenShapes, diagram = out.diagramShapes
+        out.shapes = shapes
+        out.indices = order.map { out.indices[$0] }
+        out.copies = order.map { out.copies[$0] }
+        out.forms = order.map { out.forms[$0] }
+        out.takenShapes = Set(order.indices.filter { taken.contains(order[$0]) })
+        out.diagramShapes = Set(order.indices.filter { diagram.contains(order[$0]) })
+    }
+
     /// One use's poses: pictures of its member by name, which a scene's `[[go]] use` takes the use to.
     struct UsePoses {
         /// The use's group.

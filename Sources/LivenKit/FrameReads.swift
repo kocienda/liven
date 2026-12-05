@@ -54,7 +54,9 @@ extension Scene {
             there = there.filter { $0.hasPrefix(ns + "/") }.map { String($0.dropFirst(ns.count + 1)) }
         }
         let shown = there.prefix(30).joined(separator: ", ") + (there.count > 30 ? ", …" : "")
-        return "`\(name)` is no thing's `id` or group's name (there are: \(shown.isEmpty ? "none" : shown))"
+        let full = kept.namespace.map { "\($0)/\(name)" } ?? name
+        let why = (leftOut[full] ?? leftOut[name]).map { " (`\(name)` is left out by its `hide` formula, `\($0)`)" } ?? ""
+        return "`\(name)` is no thing's `id` or group's name (there are: \(shown.isEmpty ? "none" : shown))" + why
     }
 
     /// When a thing's arrival ends: a `fly`'s `land`, an `appear`'s `at + 1.2·dur`, else 0.

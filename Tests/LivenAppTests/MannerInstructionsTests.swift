@@ -31,6 +31,9 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // A shape's `z`, its place among its group's shapes, joined the keys every shape takes after the goldens were
+        // taken.
+        ("opacity, index, z, shadow,", "opacity, index, shadow,"),
         // The app took Director's words: a prop is a cast member and its use a sprite, the canvas the Stage, a beat a
         // marker, Shared the External Cast, and the assistant is told the older words it may still be given.
         (" " + ClaudeCode.olderWords, ""),

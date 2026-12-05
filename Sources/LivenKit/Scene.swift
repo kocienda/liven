@@ -303,6 +303,9 @@ public final class Scene: Drawing {
     func isFaceShape(_ n: Int) -> Bool { wobbleGiven[n] != nil }
     /// Each sprite's face, for a sprite whose cast member has one: its set, its place and the setting it rests in.
     private(set) var expandedFaces: [CastMembers.UseFace] = []
+    /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
+    /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
+    public private(set) var leftOut: [String: String] = [:]
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
     var published: SimulationStore?
     let storeLock = NSLock()
@@ -384,7 +387,7 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock"]
 
@@ -868,8 +871,59 @@ public final class Scene: Drawing {
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
         let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.shots?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
-        let expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 })
+        var expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 })
+        // What a `hide` formula left out goes with everything in it: a movie's thing in a part or a slot of a use
+        // that is left out, and every group and shape whose `in` reaches one.
+        var out = (read?.leftOut ?? [:]).merging(expanded.leftOut) { first, _ in first }
+        if !out.isEmpty {
+            // A movie read without the Bingo pass has its groups as written: they may stand in a left-out part too.
+            let movieGroups: [String: [String: Any]] = read.map { $0.groups.mapValues(\.values) } ?? ownGroups
+            var within: [String: String] = [:]
+            for (name, g) in expanded.groups { if let up = g.values["in"] as? String { within[name] = up } }
+            for (name, g) in movieGroups { if let up = g["in"] as? String { within[name] = up } }
+            var reached: [String: String?] = [:]
+            func why(_ name: String) -> String? {
+                if let known = reached[name] { return known }
+                reached[name] = .some(nil)
+                let found = out[name] ?? within[name].flatMap(why)
+                reached[name] = .some(found)
+                return found
+            }
+            for name in Array(expanded.groups.keys) + Array(movieGroups.keys) where out[name] == nil {
+                if let w = within[name].flatMap(why) { out[name] = w }
+            }
+            for name in out.keys { expanded.groups[name] = nil }
+            // A use swept with what it stood in has no face, head or poses.
+            expanded.faces.removeAll { out[$0.use] != nil }
+            expanded.heads.removeAll { out[$0.use] != nil }
+            expanded.poses.removeAll { out[$0.use] != nil }
+            var keep: [Int] = []
+            for (n, s) in expanded.shapes.enumerated() {
+                if let up = s.values["in"] as? String, let w = why(up) {
+                    if let id = s.values["id"] as? String { out[id] = w }
+                    continue
+                }
+                keep.append(n)
+            }
+            if keep.count < expanded.shapes.count {
+                let to = Dictionary(uniqueKeysWithValues: keep.enumerated().map { ($1, $0) })
+                expanded.shapes = keep.map { expanded.shapes[$0] }
+                expanded.indices = keep.map { expanded.indices[$0] }
+                expanded.copies = keep.map { expanded.copies[$0] }
+                expanded.forms = keep.map { expanded.forms[$0] }
+                expanded.takenShapes = Set(expanded.takenShapes.compactMap { to[$0] })
+                expanded.diagramShapes = Set(expanded.diagramShapes.compactMap { to[$0] })
+            }
+        }
+        // A shape's `z` puts it in its place among its own group's shapes.
+        try CastMembers.sortByZ(&expanded)
+        leftOut = out
         expandedFaces = expanded.faces
+        let leftOutGroups = Set(out.keys)
+        /// What a refusal of an unknown name adds where a `hide` formula left the thing out.
+        func leftOutNote(_ name: String) -> String {
+            out[name].map { " (`\(name)` is left out by its `hide` formula, `\($0)`)" } ?? ""
+        }
 
         // The groups, in name order (those written under `[group]` and those the cast members' uses made), and then
         // which is in which.
@@ -882,6 +936,7 @@ public final class Scene: Drawing {
             var tables = expanded.groups
             if let read {
                 for name in read.groups.keys {
+                    if leftOutGroups.contains(name) { continue }
                     let g = read.groups[name]!
                     let writtenName = read.groupWritten[name] ?? name
                     if writtenName.contains(".") { throw LivenError("`group.\"\(writtenName)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
@@ -892,6 +947,7 @@ public final class Scene: Drawing {
                 }
             } else if let table = try t.table("group") {
                 for name in table.values.keys {
+                    if leftOutGroups.contains(name) { continue }
                     let written = try table.require(name, try table.table(name))
                     // A group a movie's shot lifted is read, and refused, at its place in the file.
                     let g = env.shots?.path(ofGroup: name).map { Table(written.values, path: $0, written: written.written) } ?? written
@@ -1076,7 +1132,7 @@ public final class Scene: Drawing {
         /// The center of a part of a shape as the shape stands at rest, in the frame, and the part's width there.
         func anchor(_ on: On) throws -> (x: Double, y: Double, width: Double) {
             guard let n = ids[on.id] else {
-                throw LivenError("\(on.key) names `\(on.id)`, which no shape's `id` is (there are: \(ids.keys.sorted().joined(separator: ", ")))")
+                throw LivenError("\(on.key) names `\(on.id)`, which no shape's `id` is (there are: \(ids.keys.sorted().joined(separator: ", ")))" + leftOutNote(on.id))
             }
             try settleShape(n)
             let target = shapeRest[n]
@@ -1162,7 +1218,10 @@ public final class Scene: Drawing {
         /// The `path` or `text` shape an `along` names by its `id`, its outline measured about its center at its
         /// resting size; nil for a value that is no shape's `id`, which is then read as path data.
         func track(_ value: String, _ key: String) throws -> Along? {
-            guard let n = ids[value] else { return nil }
+            guard let n = ids[value] else {
+                if out[value] != nil { throw LivenError("\(key) names `\(value)`, which no shape's `id` is" + leftOutNote(value)) }
+                return nil
+            }
             let r = shapeRest[n]
             if let word = r.shape as? Word {
                 let measure = PathMeasure(word.outline(w: r.w, h: r.h))
@@ -1182,7 +1241,7 @@ public final class Scene: Drawing {
         func clipShape(_ t: Table, own: Int?) throws -> Int? {
             guard let name = try t.string("clip") else { return nil }
             guard let n = ids[name] else {
-                throw LivenError("\(t.here("clip")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))"))
+                throw LivenError("\(t.here("clip")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
             }
             if n == own { throw LivenError("\(t.here("clip")) names this shape itself: a clip is another shape's outline") }
             guard shapeRest[n].shape is Outlined else {
@@ -1199,7 +1258,7 @@ public final class Scene: Drawing {
                 return nil
             }
             guard let n = ids[name] else {
-                throw LivenError("\(t.here("trace")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))"))
+                throw LivenError("\(t.here("trace")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
             }
             if n == own { throw LivenError("\(t.here("trace")) names this shape itself: a trace is another shape's line") }
             guard let outlined = shapeRest[n].shape as? Outlined else {
@@ -1221,7 +1280,7 @@ public final class Scene: Drawing {
             guard let path = shape as? PathShape, path.op != nil else { return [] }
             return try path.of.enumerated().map { i, name in
                 guard let n = ids[name] else {
-                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))"))
+                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
                 }
                 if n == own { throw LivenError("`\(s.path).of[\(i)]` names this path itself: a path is built from other shapes") }
                 guard shapeRest[n].shape is Outlined else {

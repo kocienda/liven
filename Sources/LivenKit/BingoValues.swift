@@ -93,6 +93,18 @@ enum BingoValues {
         return CastMembers.written(any)
     }
 
+    /// Whether a `hide` that is a formula leaves its thing out: nil where `value` is no formula (a plain `true` or
+    /// `false` is the eye's, read as it always was), true where it gives a number other than 0 and false for 0.
+    /// Worked out before anything else of the thing, in the scope its other values would be worked out in.
+    static func hidden(_ value: Any?, at path: String, in scope: Bingo.Scope) throws -> Bool? {
+        guard let s = value as? String, isExpression(s) else { return nil }
+        let (worked, _) = try evaluate(s, at: path, in: scope)
+        guard !(worked is String), !(worked is [Any]), let d = Table.double(worked) else {
+            throw LivenError("`\(path)` is `\(s)`: a formula's `hide` gives a number, 0 to show the thing and any other to leave it out, not \(worked is [Any] ? "a point" : "a word")")
+        }
+        return d != 0
+    }
+
     /// `value` with every expression in it worked out in `scope`, and what was written where it held one: for a
     /// string or a list of values, the value as written; for a table or a list of tables, the same tree of what
     /// was written inside it. Nil where it held no expression. `path` is where it is written, for a refusal.
@@ -339,6 +351,9 @@ enum BingoValues {
         var groupWritten: [String: String] = [:]
         /// The scope the top level is worked out in: the scene's block, its beats and the frame.
         var scope: Bingo.Scope? = nil
+        /// The things a `hide` formula left out, each by the name the scene would know it by, with the place of the
+        /// formula that left it out: nothing else of them was filled, worked out or read.
+        var leftOut: [String: String] = [:]
     }
 
     /// One `each` makes at most this many copies.
@@ -506,6 +521,8 @@ enum BingoValues {
         }
         var scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
         scope.shots = env.shots?.lengths
+        // The block's `let`s that cannot change are worked out once for the whole movie.
+        scope = scope.keepingLets()
         for key in ["end", "clear", "stills", "poster", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
@@ -581,19 +598,27 @@ enum BingoValues {
         /// `fields` are what the copies over lists around it know, the innermost winning, and `from` the lists'
         /// names, outermost first.
         /// `namespace` is the movie's shot the thing is in, whose names its formulas read bare.
-        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Filler.Value] = [:]; var from: [String] = []; var namespace: String? }
+        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Filler.Value] = [:]; var from: [String] = []; var namespace: String?; var leftOut = false }
         /// A list named as a refusal names it: `` `team` (from team.csv) ``.
         func named(_ list: String?, or path: String) -> String {
             guard let list else { return "`\(path)`" }
             return "`\(list)`" + (env.data.entries.first { $0.name == list }.map { " (\($0.source.described))" } ?? "")
         }
         let root = Context(group: nil, scope: scope)
+        // A shot's root reads its markers in the shot's own time, so its `let`s are kept again, once a shot.
+        var shotScopes: [Int: Bingo.Scope] = [:]
         /// A movie's shot's own group stands at the root on its own time: its markers read in the shot's time,
         /// and its things' formulas read the shot's names.
         func rootOf(_ group: String) -> Context {
             guard let shots = env.shots, let k = shots.shotIndex(ofGroup: group) else { return root }
             var c = root
-            c.scope.beats = shots.beats(at: "shot.\(shots.shots[k].name)", scene: scope.beats)
+            if let kept = shotScopes[k] {
+                c.scope = kept
+            } else {
+                c.scope.beats = shots.beats(at: "shot.\(shots.shots[k].name)", scene: scope.beats)
+                c.scope = c.scope.keepingLets()
+                shotScopes[k] = c.scope
+            }
             c.namespace = shots.shots[k].name
             return c
         }
@@ -610,7 +635,7 @@ enum BingoValues {
             defer { busy.remove(name) }
             let above = try up.map { try copies(of: $0) } ?? [rootOf(name)]
             var out: [Context] = []
-            for c in above {
+            for c in above where !c.leftOut {
                 var each: Repeat?
                 let path = env.shots?.path(ofGroup: name) ?? "group.\(name)"
                 try literal(g, at: path)
@@ -637,6 +662,16 @@ enum BingoValues {
                     d["each"] = nil
                     if !inner.fields.isEmpty { d = try fill(d, fields: inner.fields, from: inner.from, at: path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
+                    // A `hide` formula is worked out first: a copy it leaves out is read no further, and nothing in it is read.
+                    if let hide = try hidden(d["hide"], at: "\(path).hide", in: inner.scope) {
+                        if hide {
+                            read.leftOut[known] = "\(path).hide"
+                            inner.leftOut = true
+                            out.append(inner)
+                            continue
+                        }
+                        d["hide"] = false
+                    }
                     try keepBehaviors(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 }, env: env, beats: inner.scope.beats, group: true)
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
                     try make()
@@ -659,7 +694,7 @@ enum BingoValues {
             let up = parent(e.values)
             try literal(e.values, at: e.path)
             let above = try up.map { try copies(of: $0) } ?? [root]
-            for c in above {
+            for c in above where !c.leftOut {
                 var each: Repeat?
                 if let v = e.values["each"] {
                     let filled = c.fields.isEmpty ? v : try fill(v, fields: c.fields, from: c.from, at: "\(e.path).each")
@@ -682,6 +717,14 @@ enum BingoValues {
                     // A copy over a list has its row filled in before anything else reads it.
                     if !fields.isEmpty { d = try fill(d, fields: fields, from: from, at: e.path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
+                    if let hide = try hidden(d["hide"], at: "\(e.path).hide", in: scope) {
+                        if hide {
+                            let id = (d["id"] as? String).map { $0 + c.suffix + (each == nil ? "" : "-\(k + 1)") }
+                            read.leftOut[id ?? (e.path + (each == nil ? "" : "[\(k)]"))] = "\(e.path).hide"
+                            continue
+                        }
+                        d["hide"] = false
+                    }
                     try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: scope.beats, group: d["cast-member"] != nil || d["take"] != nil)
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }

@@ -109,6 +109,44 @@ final class LoadSplitTests: XCTestCase {
         XCTAssertEqual(one.actors.count, 80)
     }
 
+    func testPartsLeftOutByTheirParamsAreTheSame() throws {
+        // Each use's hat is on or off by its own param, and the brim in it names no param, so the uses on eight
+        // workers share its work through the memos while each keeps its own hat.
+        try write("""
+        [params]
+        hat = "cap"
+
+        [group.hat]
+        joint = [0, -20]
+        hide = "= '$hat' == 'none'"
+
+        [[shape]]
+        kind = "disc"
+        id = "body"
+        color = "blue"
+        size = 20
+        at = [0, 0]
+
+        [[shape]]
+        kind = "disc"
+        id = "brim"
+        color = "red"
+        size = 10
+        in = "hat"
+        at = [0, 0]
+        """, "props/person.toml")
+        var movie = "size = [800, 800]\nfps = 10\nend = 1\n"
+        for k in 0..<24 {
+            movie += "\n[[shape]]\ncast-member = \"person\"\nid = \"p\(k)\"\nat = [\(40 + (k % 6) * 120), \(60 + (k / 6) * 160)]\n"
+            movie += "with = { hat = \"\(k % 3 == 0 ? "none" : "cap")\" }\n"
+        }
+        try write(movie, "people.liven")
+        let (one, many) = try both(scratch.appendingPathComponent("people.liven"))
+        try assertSame(one, many, "people")
+        XCTAssertEqual(one.leftOut, many.leftOut)
+        XCTAssertEqual(Set(one.leftOut.keys), Set((0..<24).filter { $0 % 3 == 0 }.flatMap { ["p\($0)/hat", "p\($0)/brim"] }))
+    }
+
     func testSourcesKeepTheirOrder() throws {
         try write("summary = \"Moves five to the right.\"\n[frame]\nat = \"= pose + [5, 0]\"\n", "behaviors/nudge.toml")
         try write("summary = \"Moves five down.\"\n[frame]\nat = \"= pose + [0, 5]\"\n", "behaviors/drop.toml")

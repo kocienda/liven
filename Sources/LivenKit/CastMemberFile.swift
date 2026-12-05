@@ -346,6 +346,9 @@ enum CastMembers {
         var diagramShapes: Set<Int> = []
         /// What each diagram left out, cut or drew past its budget: one line each for `liven check`'s note.
         var diagramNotes: [String] = []
+        /// The things of a use a `hide` formula left out, each by its scoped name (`<use>/<part>` or `<use>/<id>`),
+        /// with the place of the formula that left it out: nothing else of them was filled or worked out.
+        var leftOut: [String: String] = [:]
     }
 
     /// `beats` are the scene's, which a cast member's formulas may name whether or not the scene itself uses Bingo.
@@ -569,25 +572,48 @@ enum CastMembers {
             // A block that reads the use's params is the use's own: each `$name` filled as a formula's is, a number
             // or a point as written and a word in quotes, so its `let`s and `fn`s are worked out for this use. Two
             // uses with the same params read one program.
+            var programKey = name
             if let block = ownBlocks[name] {
                 let bare = Bingo.uncommented(block)
-                let lines = try bare.components(separatedBy: "\n").enumerated().map { n, line -> String in
-                    guard line.contains("$") else { return line }
-                    let place = "cast member \(name): bingo, line \(n + 1)"
-                    return CastMembers.written(try Filler.fill(line, alone, formula: true, missing: { missing in
-                        LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
-                    }, bare: { k, v in Filler.refusedWord(place, line.trimmingCharacters(in: .whitespaces), k, v) }))
-                }
-                let text = lines.joined(separator: "\n")
-                let key = "\(name)\n\(beats.keys.sorted().joined(separator: ","))\n\(text)"
-                let program: Bingo.Program
-                if let known = memos.ownProgram(key) {
-                    // Another use made it, reading the shared names, which this use reads too.
+                // Read once for the member as a template, kept in `memos`, each use's values filled into the parsed
+                // tree; where the template cannot give what the filled text gives, the text is filled and read for
+                // the use, as it always was, so every refusal of a slip in it is the text's.
+                let beatNames = beats.keys.sorted().joined(separator: ",")
+                let templateKey = "\(name)\n\(beatNames)"
+                let template: Bingo.Template?
+                if let known = memos.template(templateKey) {
                     out.sources.append(.shared)
-                    program = known
+                    template = known
                 } else {
-                    let own = try BingoValues.program(["bingo": text], reserved: Set(beats.keys), file: "cast member `\(name)`")
-                    program = memos.keep(ownProgram: try own.over(try shared(), leaving: Set(beats.keys)), for: key)
+                    template = memos.keep(template: Bingo.Template(block: block, params: Set(params.keys), reserved: Set(beats.keys),
+                                                                   file: "cast member `\(name)`", shared: try shared(), leaving: Set(beats.keys)),
+                                          for: templateKey)
+                }
+                let valuesKey = (ownBlockParams[name] ?? []).map { "\($0)=\(alone[$0]!.text)|\(alone[$0]!.word)" }.joined(separator: "\n")
+                let program: Bingo.Program
+                if let template, case let key = "template\n\(templateKey)\n\(valuesKey)",
+                   let made = memos.ownProgram(key) ?? template.program(for: alone) {
+                    program = memos.keep(ownProgram: made, for: key)
+                    programKey = key
+                } else {
+                    let lines = try bare.components(separatedBy: "\n").enumerated().map { n, line -> String in
+                        guard line.contains("$") else { return line }
+                        let place = "cast member \(name): bingo, line \(n + 1)"
+                        return CastMembers.written(try Filler.fill(line, alone, formula: true, missing: { missing in
+                            LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                        }, bare: { k, v in Filler.refusedWord(place, line.trimmingCharacters(in: .whitespaces), k, v) }))
+                    }
+                    let text = lines.joined(separator: "\n")
+                    let key = "text\n\(name)\n\(beatNames)\n\(text)"
+                    if let known = memos.ownProgram(key) {
+                        // Another use made it, reading the shared names, which this use reads too.
+                        out.sources.append(.shared)
+                        program = known
+                    } else {
+                        let own = try BingoValues.program(["bingo": text], reserved: Set(beats.keys), file: "cast member `\(name)`")
+                        program = memos.keep(ownProgram: try own.over(try shared(), leaving: Set(beats.keys)), for: key)
+                    }
+                    programKey = key
                 }
                 useProgram = program
                 for k in lists.keys.sorted() where program.lets[k] != nil || program.functions[k] != nil {
@@ -699,6 +725,12 @@ enum CastMembers {
                 }, lists: lists, style: env.style)
                 // A cast member used in a movie's shot reads the shots' lengths as the scene does.
                 scope.shots = env.shots?.lengths
+                // Its `let`s that cannot change are worked out once for the uses that read this program with these
+                // beats, after every input they read is set.
+                let keptKey = programKey + "\n" + beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",")
+                if let table = memos.kept(keptKey) { return scope.keeping(table) }
+                scope = scope.keepingLets()
+                memos.keep(kept: scope.kept, for: keptKey)
                 return scope
             }
             // The cast member's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
@@ -737,7 +769,32 @@ enum CastMembers {
                     out.notes.append("`\(use.path)`: `\(group)` is drawn in its `\(form.name)` form, so \(what) is not shown")
                 }
             }
-            if partNames.contains("head") {
+            // The parts a `hide` formula leaves out, worked out before anything else of them, and every part in one.
+            var partsOut: [String: String] = [:]
+            var partsShown: Set<String> = []
+            if let scope {
+                for p in parts {
+                    let place = "\(p.table.path).hide"
+                    guard let raw = p.table.values["hide"],
+                          let hide = try BingoValues.hidden(try filled(raw, at: place), at: place, in: scope) else { continue }
+                    if hide { partsOut[p.name] = place } else { partsShown.insert(p.name) }
+                }
+                var grew = !partsOut.isEmpty
+                while grew {
+                    grew = false
+                    for p in parts where partsOut[p.name] == nil {
+                        if let up = p.parent, let why = partsOut[up] {
+                            partsOut[p.name] = why
+                            grew = true
+                        }
+                    }
+                }
+                for (part, why) in partsOut { out.leftOut[CastMembers.scoped(part, in: group)] = why }
+            }
+            // The face goes with the part it is in.
+            let faceOut = face?.part.flatMap { partsOut[$0] }
+            if let faceOut { out.leftOut[CastMembers.scoped("eyes", in: group)] = faceOut }
+            if partNames.contains("head"), partsOut["head"] == nil {
                 out.heads.append(UseHead(use: group, castMember: name, form: form?.name, head: headWritten ?? HeadSetting()))
             }
             // The part each full-form shape with an `id` is in, which its pose entries' numbers are moved by.
@@ -750,7 +807,7 @@ enum CastMembers {
             }
             var joints: [String: [Double]] = [:]
             var partTables: [(part: Part, values: [String: Any], written: [String: Any])] = []
-            for p in parts {
+            for p in parts where partsOut[p.name] == nil {
                 let place = p.table.path
                 let memoKey = memoKey("part|\(p.name)", p.table.values)
                 if let memoKey, let known = memos.part(memoKey) {
@@ -762,6 +819,7 @@ enum CastMembers {
                 let sourcesBefore = out.sources.count
                 try BingoValues.literal(p.table.values, at: place)
                 var d = try filled(p.table.values, at: place) as? [String: Any] ?? [:]
+                if partsShown.contains(p.name) { d["hide"] = false }
                 var w: [String: Any] = [:]
                 if let scope {
                     var heard: [SourceEvent] = []
@@ -798,6 +856,12 @@ enum CastMembers {
                     throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the movie that uses it")
                 }
                 for k in internalShapeKeys where values[k] != nil { throw LivenError("`\(place).\(k)` is not a key here") }
+                // A shape in a part left out is left out with it, read no further. Asked before the memo, and never
+                // kept there: whether its part is out hangs on the part's `hide`, whose params the entry need not name.
+                if let part = values["in"] as? String, let why = partsOut[part] {
+                    made.append((i, place, [CastMembers.leftOutKey: why, "id": try filled(values["id"] ?? "", at: "\(place).id")], [:], nil))
+                    continue
+                }
                 let memoKey = memoKey("shape|\(form?.name ?? "")|\(i)", values)
                 if let memoKey, let known = memos.made(memoKey) {
                     made += known.made
@@ -828,16 +892,37 @@ enum CastMembers {
                     }
                     return try BingoValues.repeats(try filled($0, at: "\(place).each"), at: "\(place).each", in: scope)
                 }
-                let whole = repeats?.list == nil ? try filled(rest, at: place) as? [String: Any] ?? [:] : [:]
+                // Filled once for every copy that is not over a list, on the first copy a `hide` formula shows.
+                var whole: [String: Any]?
                 for k in 0..<(repeats?.n ?? 1) {
-                    var d = whole
-                    if let repeats, repeats.list != nil {
-                        d = try filled(rest, at: place, fields: repeats.values(k, source: "handed to the cast member `\(name)`")) as? [String: Any] ?? [:]
-                    }
                     var inner = scope
+                    if let repeats { inner.each = (k, repeats.n) }
+                    let row = repeats.flatMap { $0.list == nil ? nil : $0.values(k, source: "handed to the cast member `\(name)`") }
+                    // A `hide` formula is worked out first, in the copy's scope: a copy it leaves out is filled no further.
+                    var shown = false
+                    if let raw = rest["hide"] {
+                        let hidePlace = "\(place).hide"
+                        let hideFilled = try row.map { try filled(raw, at: hidePlace, fields: $0) } ?? filled(raw, at: hidePlace)
+                        if let hide = try BingoValues.hidden(hideFilled, at: hidePlace, in: inner) {
+                            if hide {
+                                var id = try rest["id"].map { try row.map { r in try filled(rest["id"]!, at: "\(place).id", fields: r) } ?? filled($0, at: "\(place).id") } as? String
+                                if repeats != nil, let written = id { id = "\(written)-\(k + 1)" }
+                                made.append((i, place, [CastMembers.leftOutKey: hidePlace, "id": id ?? ""], [:], nil))
+                                continue
+                            }
+                            shown = true
+                        }
+                    }
+                    var d: [String: Any]
+                    if let row {
+                        d = try filled(rest, at: place, fields: row) as? [String: Any] ?? [:]
+                    } else {
+                        if whole == nil { whole = try filled(rest, at: place) as? [String: Any] ?? [:] }
+                        d = whole!
+                    }
+                    if shown { d["hide"] = false }
                     var copy: SceneLayout.Copy?
                     if let repeats {
-                        inner.each = (k, repeats.n)
                         copy = SceneLayout.Copy(index: k, count: repeats.n, label: repeats.label(k))
                         if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
                     }
@@ -860,7 +945,17 @@ enum CastMembers {
             var shed: [String: String] = [:]
             // Where each shape left out would have stood among those kept, which a face placed by it still stands at.
             var shedAt: [String: Int] = [:]
+            // The ids a `hide` formula left out, each with the place of its formula, refused where a name reaches one.
+            var hiddenIds: [String: String] = [:]
             for var m in made {
+                if let why = m.values[CastMembers.leftOutKey] as? String {
+                    if let id = m.values["id"] as? String, !id.isEmpty {
+                        hiddenIds[id] = why
+                        shedAt[id] = kept.count
+                        out.leftOut[CastMembers.scoped(id, in: group)] = why
+                    }
+                    continue
+                }
                 if let below = m.values.removeValue(forKey: "shed_below") {
                     guard let below = Table.double(below), below > 0 else {
                         throw LivenError("`\(m.place).shed_below` is the height in pixels a use is under when the shape is left out of it, a number above 0")
@@ -877,7 +972,7 @@ enum CastMembers {
             }
             // The face's shapes, among the full form's at the face's places: each run of its parts just after the
             // shape it names, or just before, else after the last. No file addresses them. A smaller form has none.
-            if let face, let faceRest, form == nil {
+            if let face, let faceRest, form == nil, faceOut == nil {
                 let shapes = try CastMembers.faceShapes(face, setting: faceRest, use: group).map { thing, family, values in
                     let place = CastMembers.facePlace(name, thing)
                     return (family: family, shape: (index: Int?.none, place: place, values: try filled(values, at: place) as? [String: Any] ?? [:], written: [String: Any](), copy: SceneLayout.Copy?.none))
@@ -915,11 +1010,14 @@ enum CastMembers {
                 if let id = named.first(where: { shed[$0] != nil }) {
                     throw LivenError("`\(m.place)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(CastMembers.written(drawnHeight!)) px tall")
                 }
+                if let id = named.first(where: { hiddenIds[$0] != nil }) {
+                    throw LivenError("`\(m.place)` names `\(id)`, which is left out by its `hide` formula, `\(hiddenIds[id]!)`")
+                }
             }
             let ids = Set(kept.compactMap { $0.values["id"] as? String })
             // A part's own keys are its group's; its joint is where it stands in the part it is in, and its moves'
             // `to` are written in the cast member's space, as its joint is.
-            let names = ids.union(partNames).union(face == nil ? [] : ["eyes"])
+            let names = ids.union(partNames.filter { partsOut[$0] == nil }).union(face == nil || faceOut != nil ? [] : ["eyes"])
             // The use's plays: each copies its gesture's accents onto the things they move, at the play's time and
             // `count` times a span apart, after the accents the cast member wrote there. A smaller form rests, so its plays
             // are noted and dropped.
@@ -1006,7 +1104,7 @@ enum CastMembers {
             }
             // The face's eyes: a group at the point between them, in the face's part, made in every form as a part's
             // is, so `blink` and a gaze have one thing to move.
-            if let face, let faceRest {
+            if let face, let faceRest, faceOut == nil {
                 var g = CastMembers.eyesGroup(face, setting: form == nil ? faceRest : FaceSetting(), joint: face.part.flatMap { joints[$0] } ?? [0, 0])
                 g["in"] = face.part.map { CastMembers.scoped($0, in: group) } ?? group
                 if let more = played["eyes"] { g["accent"] = more }
@@ -1031,6 +1129,7 @@ enum CastMembers {
                     copiesOf[String(id.dropLast("-\(c.index + 1)".count)), default: []].append(id)
                 }
                 func posed(_ key: String) -> [String] {
+                    if partsOut[key] != nil { return [] }
                     if partNames.contains(key) || ids.contains(key) { return [key] }
                     return copiesOf[key] ?? []
                 }
@@ -1065,8 +1164,16 @@ enum CastMembers {
             // The cast member's slots: each a group of the use's at its place, in its part or the use, clipped by one of the
             // cast member's shapes where it says so. In a smaller form it is there and shows nothing.
             for s in slots {
+                // A slot in a part left out is left out with it.
+                if let part = s.part, let why = partsOut[part] {
+                    out.leftOut[CastMembers.scoped(s.name, in: group)] = why
+                    continue
+                }
                 for id in [s.clip, s.after, s.before].compactMap({ $0 }) where form == nil && shed[id] != nil {
                     throw LivenError("`\(s.table.path)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(CastMembers.written(drawnHeight!)) px tall")
+                }
+                for id in [s.clip, s.after, s.before].compactMap({ $0 }) where form == nil && hiddenIds[id] != nil {
+                    throw LivenError("`\(s.table.path)` names `\(id)`, which is left out by its `hide` formula, `\(hiddenIds[id]!)`")
                 }
                 let j = s.part.flatMap { joints[$0] } ?? [0, 0]
                 var g: [String: Any] = ["at": [s.at[0] - j[0], s.at[1] - j[1]], "in": s.part.map { CastMembers.scoped($0, in: group) } ?? group]
@@ -1079,6 +1186,7 @@ enum CastMembers {
             // Where each slot stands among the use's shapes: just after or before the shape it names, else after
             // the last; a smaller form's, after its last.
             var placed: Set<String> = []
+            for s in slots where s.part.map({ partsOut[$0] != nil }) ?? false { placed.insert(s.name) }
             func place(_ s: Slot) {
                 block.items.append(.slot(CastMembers.scoped(s.name, in: group)))
                 placed.insert(s.name)
@@ -1207,6 +1315,7 @@ enum CastMembers {
                 out.lines.merge(x.lines) { $1 }
                 out.groupCopies.merge(x.groupCopies) { $1 }
                 out.taken.formUnion(x.taken)
+                out.leftOut.merge(x.leftOut) { $1 }
                 out.notes += x.notes
                 out.heads += x.heads
                 out.faces += x.faces
@@ -1286,6 +1395,8 @@ enum CastMembers {
         var lines: [String: CastMemberFile.Lines] = [:]
         var groupCopies: [String: SceneLayout.Copy] = [:]
         var taken: Set<String> = []
+        /// The parts, shapes, slots and eyes of the use a `hide` formula left out, each with the formula's place.
+        var leftOut: [String: String] = [:]
         var notes: [String] = []
         var heads: [UseHead] = []
         var faces: [UseFace] = []
@@ -1318,6 +1429,8 @@ enum CastMembers {
         private var named: [String: [String]] = [:]
         private var programs: [String: Bingo.Program] = [:]
         private var faceSets: [String: FaceSet] = [:]
+        private var templates: [String: Bingo.Template?] = [:]
+        private var kept: [String: [String: Bingo.Value]] = [:]
 
         private func get<K, V>(_ memo: ReferenceWritableKeyPath<ExpandMemos, [K: V]>, _ key: K) -> V? {
             lock.lock()
@@ -1349,7 +1462,18 @@ enum CastMembers {
         func keep(ownProgram: Bingo.Program, for key: String) -> Bingo.Program { keep(\.programs, key, ownProgram) }
         func faceSet(_ name: String) -> FaceSet? { get(\.faceSets, name) }
         func keep(faceSet: FaceSet, for name: String) -> FaceSet { keep(\.faceSets, name, faceSet) }
+        /// A member's block read as a template, by the member and its beats' names: nil kept where it cannot be one.
+        func template(_ key: String) -> Bingo.Template?? { get(\.templates, key) }
+        func keep(template: Bingo.Template?, for key: String) -> Bingo.Template? { keep(\.templates, key, template) }
+        /// The `let`s kept for a use (`Bingo.Scope.keepingLets()`), by the program's key (its key among the own
+        /// programs, or the member's name for a block that reads no param) and the beats' values, since two uses in
+        /// two shots read one program with their own markers' times.
+        func kept(_ key: String) -> [String: Bingo.Value]? { get(\.kept, key) }
+        func keep(kept: [String: Bingo.Value], for key: String) { keep(\.kept, key, kept) }
     }
+    /// The key a made shape carries in place of its values where a `hide` formula left it out, holding the formula's
+    /// place; no file can write it, since it begins with a space.
+    static let leftOutKey = " left out"
 
     /// What one shape entry of a cast member makes in a use: itself, or each copy of its `each`.
     typealias Made = (index: Int?, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)
