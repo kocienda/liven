@@ -39,9 +39,20 @@ for a in "$@"; do
     prev=$a
 done
 
+# A run is planned before its first item starts, so the build is a cell of the run the looks fill. With no --only,
+# the liven a previous check built lists the looks (it reads the set as it runs), and the list is checked again
+# once this tree's liven is built.
+planned=
 if [ -n "$only" ]; then
     # shellcheck disable=SC2086
     report plan "$label" --unit picture --of build $only
+elif [ -x "$root/.build/release/liven" ]; then
+    # shellcheck disable=SC2086
+    planned=$("$root/.build/release/liven" looks --list $set_args 2>/dev/null | tr '\n' ' ') || planned=
+    if [ -n "$planned" ]; then
+        # shellcheck disable=SC2086
+        report plan "$label" --unit picture --of build $planned
+    fi
 fi
 report start "$label" build
 log=$(mktemp -t check-looks-build)
@@ -58,9 +69,11 @@ liven="$root/.build/release/liven"
 if [ -z "$only" ]; then
     # shellcheck disable=SC2086
     names=$("$liven" looks --list $set_args | tr '\n' ' ')
-    # shellcheck disable=SC2086
-    report plan "$label" --unit picture --of build $names
-    report start "$label" build
+    if [ "$names" != "$planned" ]; then
+        # shellcheck disable=SC2086
+        report plan "$label" --unit picture --of build $names
+        report start "$label" build
+    fi
 fi
 report done "$label" build pass
 
