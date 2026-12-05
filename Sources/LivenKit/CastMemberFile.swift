@@ -301,6 +301,49 @@ enum CastMembers {
         if let frame = shape["frame"] as? [String: Any] {
             shape["frame"] = namespaced(frame)
         }
+        // A use's param that moves in time reads its formula's names where the use stands: a shot's, in a shot.
+        if let with = shape["with"] as? [String: Any], with.values.contains(where: { $0 is Bingo.Kept }) {
+            shape["with"] = namespaced(with)
+        }
+    }
+
+    /// How a use's param that moves in time gets its value: a `with` formula worked out in each frame, or a rest
+    /// value the use's gos ease it from.
+    enum LiveParam {
+        /// `point` says the member's default is a point, so the formula gives one; else a number.
+        case formula(Bingo.Kept, point: Bool)
+        case rest(Bingo.Value)
+    }
+
+    /// What a param's default is, said in a refusal, where it is not a number or a point and so cannot move in time;
+    /// nil for one that can.
+    static func unmovingKind(_ value: Any) -> String? {
+        if value is Bool { return "true or false" }
+        if Table.double(value) != nil { return nil }
+        if let a = value as? [Any] {
+            if a.count == 2, a.allSatisfy({ Table.double($0) != nil && !($0 is Bool) }) { return nil }
+            return "a list"
+        }
+        if value is String { return "a word" }
+        return "a table"
+    }
+
+    /// A value a param rests at, as a frame reads it: a number or a two-number point; nil for any other.
+    static func liveValue(_ value: Any) -> Bingo.Value? {
+        if value is Bool { return nil }
+        if let d = Table.double(value) { return .number(d) }
+        if let a = value as? [Any], a.count == 2, !a.contains(where: { $0 is Bool }), let x = Table.double(a[0]), let y = Table.double(a[1]) {
+            return .point(x, y)
+        }
+        return nil
+    }
+
+    /// A `[[go]]` that names a use, as `expand` reads it before the gos are read: where the file writes it, the
+    /// params it eases, and the pose it goes to.
+    struct GoParams {
+        var path: String
+        var params: [String]
+        var to: String?
     }
 
     struct Expanded {
@@ -352,6 +395,8 @@ enum CastMembers {
         /// The things of a use a `hide` formula left out, each by its scoped name (`<use>/<part>` or `<use>/<id>`),
         /// with the place of the formula that left it out: nothing else of them was filled or worked out.
         var leftOut: [String: String] = [:]
+        /// For each use with params that move in time, by its group's name: each such param and how it gets its value.
+        var liveParams: [String: [String: LiveParam]] = [:]
     }
 
     /// `beats` are the scene's, which a cast member's formulas may name whether or not the scene itself uses Bingo.
@@ -364,7 +409,7 @@ enum CastMembers {
     /// `diagrams` are the scene's `[[diagram]]` entries, whose parts are put at the head of the shapes, beneath
     /// everything the scene writes.
     static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:],
-                       diagrams: [Table] = []) throws -> Expanded {
+                       diagrams: [Table] = [], goParams: [String: [GoParams]] = [:]) throws -> Expanded {
         let sceneBeats = beats
         var out = Expanded()
         var shapes = shapes
@@ -512,12 +557,61 @@ enum CastMembers {
             var params = try file.table("params")?.values ?? [:]
             let have = params.keys.sorted().joined(separator: ", ")
             let with = try use.table("with")
+            // The params this use moves in time, each with why: a `with` formula that reads the time. Only a number
+            // or a point param moves; the member reads one as its hole `$name` in each frame.
+            var moving: [String: String] = [:]
+            var live: [String: LiveParam] = [:]
             if let with {
                 for (k, v) in with.values {
-                    guard params[k] != nil else {
+                    guard let defaultValue = params[k] else {
                         throw LivenError("\(with.here(k)) is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                     }
+                    if let kept = v as? Bingo.Kept {
+                        if let kind = CastMembers.unmovingKind(defaultValue) {
+                            throw LivenError("\(with.here(k)): the cast member's `\(k)` is \(kind), and only a number or a point param moves in time")
+                        }
+                        moving[k] = "`with.\(k)` is a formula of `t`"
+                        live[k] = .formula(kept, point: defaultValue is [Any])
+                        continue
+                    }
                     params[k] = v
+                }
+            }
+            // A go that names this use eases the params it names, and the params the pose it goes to sets (every
+            // param a pose sets, for a go to `rest`), from where the use rests them. A param a go eases is a number or
+            // a point the member has, and no `with` formula gives it.
+            let useName = (try use.string("id")) ?? p.numbered ?? name
+            let poseTables = (try file.table("pose"))?.values ?? [:]
+            func poseParams(_ pose: String) -> [String] {
+                ((poseTables[pose] as? [String: Any])?["params"] as? [String: Any])?.keys.sorted() ?? []
+            }
+            for go in goParams[useName] ?? [] {
+                let fromPose: [String: String] = go.to.map { to in
+                    let poses = to == "rest" ? poseTables.keys.sorted() : [to]
+                    var out: [String: String] = [:]
+                    for pose in poses { for k in poseParams(pose) where out[k] == nil { out[k] = pose } }
+                    return out
+                } ?? [:]
+                for k in Set(go.params).union(fromPose.keys).sorted() {
+                    let own = go.params.contains(k)
+                    let pose = fromPose[k] ?? ""
+                    let place = own ? "`\(go.path).params.\(k)`" : "`cast member \(name): pose.\(pose).params.\(k)`"
+                    guard let defaultValue = try file.table("params")?.values[k] else {
+                        throw LivenError("\(place) is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                    }
+                    if let kind = CastMembers.unmovingKind(defaultValue) {
+                        throw LivenError("\(place): the cast member's `\(k)` is \(kind), and only a number or a point param moves in time")
+                    }
+                    if case .formula? = live[k] {
+                        if own { throw LivenError("\(place): `\(useName)`'s `\(k)` is given a formula by `with.\(k)`, so no go eases it") }
+                        throw LivenError("`\(go.path)`: `\(useName)`'s `\(k)` is given a formula by `with.\(k)`, so no go to the pose `\(pose)`, which sets it, eases it")
+                    }
+                    guard live[k] == nil else { continue }
+                    guard let rest = CastMembers.liveValue(params[k] as Any) else {
+                        throw LivenError("\(place): the cast member's `\(k)` is \(defaultValue is [Any] ? "a point" : "a number"), and `\(useName)` gives it a value that is not")
+                    }
+                    moving[k] = own ? "`\(go.path)` eases it" : "the go to the pose `\(pose)` eases it"
+                    live[k] = .rest(rest)
                 }
             }
             // A list param, its default a sample list of rows, words or points, takes the scene's data by name or a
@@ -572,6 +666,19 @@ enum CastMembers {
                     withRows[k] = word
                 }
             }
+            // A param that moves is filled as its hole under `frame` and in the block, and refused anywhere else.
+            for (k, why) in moving {
+                alone[k] = .moving(k, because: why)
+                withRows[k] = alone[k]
+            }
+            /// The refusal of a param that moves read where the member reads it once, at `place`.
+            func readOnce(_ place: String) -> (String, Filler.Value) -> Error {
+                { k, v in
+                    let key = place.split(separator: ".").last.map(String.init) ?? place
+                    let who = (try? use.string("id")) ?? nil ?? p.numbered ?? name
+                    return LivenError("`\(place)` reads `$\(k)`, which `\(who)` moves in time (\(v.live ?? "")): the cast member reads `\(key)` once, when the movie is read, so it cannot follow; read `$\(k)` under `frame` to make it follow")
+                }
+            }
             // A block that reads the use's params is the use's own: each `$name` filled as a formula's is, a number
             // or a point as written and a word in quotes, so its `let`s and `fn`s are worked out for this use. Two
             // uses with the same params read one program.
@@ -592,17 +699,17 @@ enum CastMembers {
                                                                    file: "cast member `\(name)`", shared: try shared(), leaving: Set(beats.keys)),
                                           for: templateKey)
                 }
-                let valuesKey = (ownBlockParams[name] ?? []).map { "\($0)=\(alone[$0]!.text)|\(alone[$0]!.word)" }.joined(separator: "\n")
+                let valuesKey = (ownBlockParams[name] ?? []).map { moving[$0] != nil ? "\($0)=~" : "\($0)=\(alone[$0]!.text)|\(alone[$0]!.word)" }.joined(separator: "\n")
                 let program: Bingo.Program
                 if let template, case let key = "template\n\(templateKey)\n\(valuesKey)",
-                   let made = memos.ownProgram(key) ?? template.program(for: alone) {
+                   let made = memos.ownProgram(key) ?? template.program(for: alone, live: Set(moving.keys)) {
                     program = memos.keep(ownProgram: made, for: key)
                     programKey = key
                 } else {
                     let lines = try bare.components(separatedBy: "\n").enumerated().map { n, line -> String in
                         guard line.contains("$") else { return line }
                         let place = "cast member \(name): bingo, line \(n + 1)"
-                        return CastMembers.written(try Filler.fill(line, alone, formula: true, missing: { missing in
+                        return CastMembers.written(try Filler.fill(line, alone, formula: true, framed: true, live: readOnce(place), missing: { missing in
                             LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                         }, bare: { k, v in Filler.refusedWord(place, line.trimmingCharacters(in: .whitespaces), k, v) }))
                     }
@@ -613,7 +720,7 @@ enum CastMembers {
                         out.sources.append(.shared)
                         program = known
                     } else {
-                        let own = try BingoValues.program(["bingo": text], reserved: Set(beats.keys), file: "cast member `\(name)`")
+                        let own = try BingoValues.program(["bingo": text], reserved: Set(beats.keys), file: "cast member `\(name)`", template: !moving.isEmpty)
                         program = memos.keep(ownProgram: try own.over(try shared(), leaving: Set(beats.keys)), for: key)
                     }
                     programKey = key
@@ -624,28 +731,32 @@ enum CastMembers {
                 }
             }
             /// `any` with each `$name` filled from the params, and from `fields` over them, a row's winning.
-            func filled(_ any: Any, at place: String, fields: [String: Filler.Value] = [:]) throws -> Any {
+            /// `thing` says `any` is a shape's or a part's table, whose `frame` is read in each frame: a param that moves
+            /// is left as its hole there (`framed`), and refused everywhere else. Decided by where the walk is, never
+            /// by the place's text, which a part named `frame` would fool.
+            func filled(_ any: Any, at place: String, fields: [String: Filler.Value] = [:], thing: Bool = false, framed: Bool = false) throws -> Any {
                 if let d = any as? [String: Any] {
                     var o: [String: Any] = [:]
-                    for (k, v) in d { o[k] = try filled(v, at: "\(place).\(k)", fields: fields) }
+                    for (k, v) in d { o[k] = try filled(v, at: "\(place).\(k)", fields: fields, framed: framed || (thing && k == "frame")) }
                     return o
                 }
-                if let a = any as? [Any] { return try a.enumerated().map { try filled($1, at: "\(place)[\($0)]", fields: fields) } }
+                if let a = any as? [Any] { return try a.enumerated().map { try filled($1, at: "\(place)[\($0)]", fields: fields, framed: framed) } }
                 guard let s = any as? String, s.contains("$") else { return any }
                 if fields.isEmpty {
-                    return try Filler.fill(s, alone, missing: { missing in
+                    return try Filler.fill(s, alone, framed: framed, live: readOnce(place), missing: { missing in
                         LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                     }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
                 }
                 let both = withRows.merging(fields) { _, row in row }
-                return try Filler.fill(s, both, drawn: Filler.drawn(place), missing: { missing in
+                return try Filler.fill(s, both, drawn: Filler.drawn(place), framed: framed, live: readOnce(place), missing: { missing in
                     LivenError("`\(place)` asks for `$\(missing)`, which is no field of the row and no param of the cast member `\(name)` (it has: \(both.keys.sorted().joined(separator: ", ")))")
                 }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
             }
             // What of this use an entry's work hangs on beside the params it names: the beats it reads. A use that
             // hands the member a list is worked out whole, since a formula reads a list by its name alone.
             let memoBeats = lists.isEmpty ? beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") : nil
-            let paramMarks = memoBeats == nil ? [:] : alone.mapValues { "\(MadeKey.mark($0.plain))\($0.word ? "w" : "")" }
+            // A param that moves is marked as moving, not by a value: uses that move the same params share the work.
+            let paramMarks = memoBeats == nil ? [:] : alone.mapValues { $0.live != nil ? "~" : "\(MadeKey.mark($0.plain))\($0.word ? "w" : "")" }
             /// The key the work on `values`, the entry `entry` of this member, is kept under; nil where it is not kept.
             func memoKey(_ entry: String, _ values: [String: Any]) -> MadeKey? {
                 guard let memoBeats else { return nil }
@@ -731,11 +842,18 @@ enum CastMembers {
                 // Its `let`s that cannot change are worked out once for the uses that read this program with these
                 // beats, after every input they read is set.
                 let keptKey = programKey + "\n" + beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",")
-                if let table = memos.kept(keptKey) { return scope.keeping(table) }
-                scope = scope.keepingLets()
-                memos.keep(kept: scope, for: keptKey)
+                if let table = memos.kept(keptKey) {
+                    scope = scope.keeping(table)
+                } else {
+                    scope = scope.keepingLets()
+                    memos.keep(kept: scope, for: keptKey)
+                }
+                // The params this use moves, laid on after what uses share: two uses that share kept lets may move
+                // different params their block does not read.
+                scope.liveParams = Set(moving.keys)
                 return scope
             }
+            if !live.isEmpty { out.liveParams[group] = live }
             // The cast member's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
             // in, or in the use. Made in every form, so every address a scene writes resolves; in a smaller form
             // nothing is in them.
@@ -821,7 +939,7 @@ enum CastMembers {
                 }
                 let sourcesBefore = out.sources.count
                 try BingoValues.literal(p.table.values, at: place)
-                var d = try filled(p.table.values, at: place) as? [String: Any] ?? [:]
+                var d = try filled(p.table.values, at: place, thing: true) as? [String: Any] ?? [:]
                 if partsShown.contains(p.name) { d["hide"] = false }
                 var w: [String: Any] = [:]
                 if let scope {
@@ -881,7 +999,7 @@ enum CastMembers {
                 }
                 try BingoValues.literal(values, at: place)
                 guard let scope else {
-                    made.append((i, place, try filled(values, at: place) as? [String: Any] ?? [:], [:], nil))
+                    made.append((i, place, try filled(values, at: place, thing: true) as? [String: Any] ?? [:], [:], nil))
                     continue
                 }
                 // The `each` alone first: over a list, each copy is filled with its row's fields as well as the
@@ -918,9 +1036,9 @@ enum CastMembers {
                     }
                     var d: [String: Any]
                     if let row {
-                        d = try filled(rest, at: place, fields: row) as? [String: Any] ?? [:]
+                        d = try filled(rest, at: place, fields: row, thing: true) as? [String: Any] ?? [:]
                     } else {
-                        if whole == nil { whole = try filled(rest, at: place) as? [String: Any] ?? [:] }
+                        if whole == nil { whole = try filled(rest, at: place, thing: true) as? [String: Any] ?? [:] }
                         d = whole!
                     }
                     if shown { d["hide"] = false }
@@ -1140,7 +1258,7 @@ enum CastMembers {
                 for (pose, t) in posesWritten {
                     var entries: [String: Table] = [:]
                     let order = (t.values["order"] as? [String] ?? []).flatMap(posed)
-                    for key in t.values.keys.sorted() where key != "order" && form == nil && !posed(key).isEmpty {
+                    for key in t.values.keys.sorted() where key != "order" && key != "params" && form == nil && !posed(key).isEmpty {
                         let place = "\(t.path).\(key)"
                         let raw = t.values[key] as? [String: Any] ?? [:]
                         let memoKey = memoKey("pose|\(pose)|\(key)", raw)
@@ -1160,7 +1278,33 @@ enum CastMembers {
                         }
                         for thing in posed(key) { entries[CastMembers.scoped(thing, in: group)] = Table(v, path: place) }
                     }
-                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { CastMembers.scoped($0, in: group) } : [])
+                    // The params it sets, filled and worked out as its entries are: each a number or a point param of
+                    // the member's, of the param's kind, and never one this use moves.
+                    var posedParams: [String: Bingo.Value] = [:]
+                    if let raw = t.values["params"] as? [String: Any] {
+                        let place = "\(t.path).params"
+                        try BingoValues.literal(raw, at: place)
+                        var v = try filled(raw, at: place) as? [String: Any] ?? [:]
+                        if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
+                        let defaults = try file.table("params")?.values ?? [:]
+                        for k in v.keys.sorted() {
+                            let here = "`\(place).\(k)`"
+                            guard let defaultValue = defaults[k] else {
+                                throw LivenError("\(here) is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                            }
+                            if let kind = CastMembers.unmovingKind(defaultValue) {
+                                throw LivenError("\(here): the cast member's `\(k)` is \(kind), and only a number or a point param moves in time")
+                            }
+                            let point = defaultValue is [Any]
+                            guard let value = CastMembers.liveValue(v[k]!), (value.kind == "a point") == point else {
+                                let gives = CastMembers.liveValue(v[k]!)?.kind ?? "neither a number nor a point"
+                                throw LivenError("\(here): the cast member's `\(k)` is \(point ? "a point" : "a number"), and this gives \(gives)")
+                            }
+                            posedParams[k] = value
+                        }
+                    }
+                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { CastMembers.scoped($0, in: group) } : [],
+                                                params: form == nil ? posedParams : [:])
                 }
                 out.poses.append(UsePoses(use: group, castMember: name, form: form?.name, poses: poses))
             }
@@ -1323,6 +1467,7 @@ enum CastMembers {
                 out.heads += x.heads
                 out.faces += x.faces
                 out.poses += x.poses
+                out.liveParams.merge(x.liveParams) { $1 }
                 let base = out.shapes.count
                 out.takenShapes.formUnion(x.takenShapes.map { $0 + base })
                 out.shapes += x.shapes
@@ -1404,6 +1549,7 @@ enum CastMembers {
         var heads: [UseHead] = []
         var faces: [UseFace] = []
         var poses: [UsePoses] = []
+        var liveParams: [String: [String: LiveParam]] = [:]
         var shapes: [Table] = []
         var indices: [Int?] = []
         var forms: [String?] = []

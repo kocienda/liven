@@ -273,13 +273,56 @@ enum BingoValues {
         if values["echo"] == nil, let echo { values["echo"] = echo }
     }
 
+    /// `kept`, refused where it reads a param its use moves in time: a `step` or `clock` formula does not read one,
+    /// and is refused when the movie is read rather than when it is first worked out.
+    static func unmoving(_ kept: Bingo.Kept) throws -> Bingo.Kept {
+        if let p = kept.params.sorted().first {
+            throw LivenError("`\(kept.path)` is `\(kept.text)`: `$\(p)` is a param this use moves in time, and a `step` or `clock` formula does not read one")
+        }
+        return kept
+    }
+
+    /// A cast member use's `with` values written as formulas that read the time, each kept as a `Bingo.Kept` in the
+    /// movie's scope to be worked out in each frame: the param moves in time. A formula that reads no time is left
+    /// to be worked out once, as any value is. A param's formula reads what a `frame` formula reads but `pose`,
+    /// `place`, a moment and the body readers.
+    static func keepWith(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
+        guard values["cast-member"] != nil, var with = values["with"] as? [String: Any] else { return }
+        var changed = false
+        for (k, v) in with {
+            guard let s = v as? String, isExpression(s) else { continue }
+            let place = "\(path).with.\(k)"
+            let kept: Bingo.Kept
+            do {
+                kept = try Bingo.Kept(text: s, scope: scope, path: place, renames: renames)
+            } catch let failure as Bingo.Failure {
+                throw LivenError("`\(place)` is `\(s)`: \(failure)")
+            }
+            if kept.still { continue }
+            var names = Set<String>(), calls = Set<String>()
+            kept.expression.references(names: &names, calls: &calls)
+            let banned = (kept.readsPose ? ["pose"] : []) + (kept.readsPlace ? ["place"] : [])
+                + (kept.readsMoment ? ["ago", "at_time"].filter(calls.contains) : [])
+                + ["vel", "hit", "overlaps"].filter { calls.contains($0) && scope.program.functions[$0] == nil }
+            if let name = banned.first {
+                throw LivenError("`\(place)` is `\(s)`: a param's formula reads `t`, the movie's names and the readers, not `\(name)`")
+            }
+            if kept.readsMoment {
+                throw LivenError("`\(place)` is `\(s)`: a param's formula reads `t`, the movie's names and the readers, not `ago` or `at_time`")
+            }
+            with[k] = kept
+            changed = true
+        }
+        if changed { values["with"] = with }
+    }
+
     /// A group's or cast member use's `clock` written as a formula, kept as a `Bingo.Kept` as `keepFrame` keeps `frame`:
     /// worked out in each frame, not here. A table `clock` is left for the ordinary pass, so its `start` may be a
     /// formula worked out once per copy.
     static func keepClock(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
         guard let s = values["clock"] as? String, isExpression(s) else { return }
         do {
-            values["clock"] = try Bingo.Kept(text: s, scope: scope, path: "\(path).clock", renames: renames)
+            values["clock"] = try unmoving(Bingo.Kept(text: s, scope: scope, path: "\(path).clock", renames: renames))
         } catch let failure as Bingo.Failure {
             throw LivenError("`\(path).clock` is `\(s)`: \(failure)")
         }
@@ -306,7 +349,7 @@ enum BingoValues {
                 throw LivenError("`\(path).physics.step.\(k)` is \(shown(v)): a value under `step` is a formula, written `= …`, worked out at each step")
             }
             do {
-                kept[k] = try Bingo.Kept(text: s, scope: scope, path: "\(path).physics.step.\(k)", renames: renames)
+                kept[k] = try unmoving(Bingo.Kept(text: s, scope: scope, path: "\(path).physics.step.\(k)", renames: renames))
             } catch let failure as Bingo.Failure {
                 throw LivenError("`\(path).physics.step.\(k)` is `\(s)`: \(failure)")
             }
@@ -322,13 +365,13 @@ enum BingoValues {
     }
 
     /// The `bingo` block of a file's top level, read: none where it has none, and a refusal where it is not text.
-    static func program(_ values: [String: Any], reserved: Set<String>, file: String? = nil) throws -> Bingo.Program {
+    static func program(_ values: [String: Any], reserved: Set<String>, file: String? = nil, template: Bool = false) throws -> Bingo.Program {
         guard let block = values["bingo"] else { return Bingo.Program() }
         guard let text = block as? String else {
             throw LivenError("\(file.map { "\($0): " } ?? "")`bingo` is text: a string of `let` and `fn` lines, written `\"\"\"…\"\"\"`")
         }
         do {
-            return try Bingo.Program(parsing: text, reserved: reserved)
+            return try Bingo.Program(parsing: text, reserved: reserved, source: nil, template: template)
         } catch let e as LivenError {
             throw LivenError("\(file.map { "\($0): " } ?? "")\(e.description)")
         }
@@ -729,6 +772,7 @@ enum BingoValues {
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()
+                    try keepWith(&d, at: e.path, in: scope, renames: c.renames)
                     try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
                     try keepClock(&d, at: e.path, in: scope, renames: c.renames)
                     try keepStep(&d, at: e.path, in: scope, renames: c.renames)

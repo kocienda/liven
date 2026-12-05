@@ -71,9 +71,11 @@ extension Bingo {
         /// The program for a use whose params are `values`: the template with each hole filled, or nil where a value
         /// cannot fill it exactly as the filled text would read it. A bare hole takes a number, as the text writes it;
         /// a quoted one the filler's text for the literal it stands in.
-        func program(for values: [String: Filler.Value]) -> Program? {
+        /// A bare hole of a param the use moves in time (`live`) is left a hole, read in each frame; a quoted one
+        /// gives nil, for the filled text to refuse.
+        func program(for values: [String: Filler.Value], live: Set<String> = []) -> Program? {
             var numbers: [String: Expression.Kind] = [:]
-            for name in bareHoles {
+            for name in bareHoles where !live.contains(name) {
                 guard let formula = values[name]?.formula, let e = try? Bingo.expression("= " + formula) else { return nil }
                 switch e.kind {
                 case .number: numbers[name] = e.kind
@@ -88,6 +90,7 @@ extension Bingo {
                 guard !failed, Template.holed(e) else { return e }
                 switch e.kind {
                 case .name(let s) where s.text.hasPrefix("$"):
+                    if live.contains(String(s.text.dropFirst())) { return e }
                     switch numbers[String(s.text.dropFirst())]! {
                     case .negate(let inner):
                         guard case .number(let v) = inner.kind else { failed = true; return e }

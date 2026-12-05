@@ -367,7 +367,13 @@ extension Scene {
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         for x in things {
             let a = actor(x)
-            for kept in Scene.frameKeys.flatMap({ a.frame[$0] ?? [] }) {
+            var formulas = Scene.frameKeys.flatMap { a.frame[$0] ?? [] }
+            // A formula that reads a param its use moves reads, as its own, what the param's formula reads.
+            if let use = a.paramUse {
+                let read = Set(formulas.flatMap(\.params))
+                formulas += read.sorted().compactMap { paramTracks[use]?[$0]?.formula }
+            }
+            for kept in formulas {
                 let calls = kept.reads()
                 try checkPairs(calls, for: kept)
                 for r in calls {

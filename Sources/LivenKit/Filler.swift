@@ -25,6 +25,14 @@ enum Filler {
         var word = false
         /// Where it came from, for a refusal: `the field `score` of row 3 of `team` (from team.csv)`.
         var origin: String? = nil
+        /// For a param a use moves in time, why it moves (`` `with.yaw` is a formula of `t` ``): it fills a formula
+        /// under `frame` as its hole `$name`, read in each frame, and is refused anywhere else.
+        var live: String? = nil
+
+        /// A param a use moves in time, `name`, moved because `why`.
+        static func moving(_ name: String, because why: String) -> Value {
+            Value(plain: "$" + name, text: "$" + name, formula: "$" + name, live: why)
+        }
 
         /// A value read as it is written, in a text and a formula alike: a cast member's param, a move's, a picture path's.
         static func given(_ v: Any, write: (Any) -> String = CastMembers.written) -> Value {
@@ -47,7 +55,11 @@ enum Filler {
     /// when it starts with `=`.
     /// `drawn` says `s` is a text's `text`, which a whole `$name` fills with the value as written, so a number a CSV
     /// cell wrote `007` is drawn `007`.
-    static func fill(_ s: String, _ values: [String: Value], formula: Bool? = nil, drawn: Bool = false, missing: (String) -> Error, bare: (String, Value) -> Error) throws -> Any {
+    /// A param a use moves in time (`Value.live`) is left as its hole `$name` where `framed` says `s` is read in
+    /// each frame, a formula under `frame` or the member's block, outside quotes; anywhere else it is refused by
+    /// `live`, given its name and value.
+    static func fill(_ s: String, _ values: [String: Value], formula: Bool? = nil, drawn: Bool = false, framed: Bool = false,
+                     live: ((String, Value) -> Error)? = nil, missing: (String) -> Error, bare: (String, Value) -> Error) throws -> Any {
         guard s.contains("$") else { return s }
         func quote(_ name: String, _ value: Value) -> Error {
             let from = value.origin.map { ", \($0)," } ?? ""
@@ -84,6 +96,14 @@ enum Filler {
             let run = String(s[next..<end])
             guard let name = values.keys.filter({ run.hasPrefix($0) }).max(by: { $0.count < $1.count }) else { throw missing(run) }
             let value = values[name]!
+            if value.live != nil {
+                let refused = live?(name, value) ?? LivenError("`\(s)` reads `$\(name)`, which moves in time: read it under `frame`")
+                // A hole runs to the end of its name, so one with more name after it would read as another name.
+                guard formula, framed, !quoted, name == run || comment else { throw refused }
+                out += comment ? value.text : "$" + name
+                i = s.index(next, offsetBy: name.count)
+                continue
+            }
             if i == s.startIndex, end == s.endIndex, name == run {
                 if formula { return value.formula ?? value.text }
                 if value.word, let w = value.plain as? String { return escaped(w) }

@@ -27,6 +27,31 @@ final class SharingTests: XCTestCase {
 
     // MARK: a cast member's use
 
+    func testAMovingParamReadsItsValue() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-reading-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try Data("[params]\nyaw = 0\nreach = [0, 0]\nsteady = 3\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [20, 10]\nframe = { tilt = \"= $yaw\", at = \"= $reach\" }\n".utf8)
+            .write(to: folder.appendingPathComponent("props/arm.toml"))
+        let text = "size = [400, 300]\nend = 4\n\n[[shape]]\ncast-member = \"arm\"\nat = [200, 150]\nwith = { yaw = \"= t * 10\", reach = \"= [t, 2 * t]\" }\n"
+        let url = folder.appendingPathComponent("arm-movie.toml")
+        let drawing = try loadDrawing(text: text, at: url)
+        let file = try SceneFile(text: text)
+        let use = try XCTUnwrap(Params.useName(of: "shape[0]", in: file))
+        XCTAssertEqual(use, "arm#1")
+        XCTAssertEqual(Params.reading("yaw", of: use, drawing: drawing, at: 1), Framing.text(.number(10)))
+        XCTAssertEqual(Params.reading("yaw", of: use, drawing: drawing, at: 2.5), Framing.text(.number(25)))
+        XCTAssertEqual(Params.reading("reach", of: use, drawing: drawing, at: 2), Framing.text(.point(2, 4)))
+        // A param written as a constant, or left at its default, does not move, so shows nothing.
+        XCTAssertNil(Params.reading("steady", of: use, drawing: drawing, at: 1))
+        XCTAssertNil(Params.reading("yaw", of: "nobody", drawing: drawing, at: 1))
+        // A use copied by `each`, and a use numbered after one, are groups the file alone cannot name: no reading.
+        let copied = try SceneFile(text: "[[shape]]\ncast-member = \"arm\"\neach = 2\n\n[[shape]]\ncast-member = \"arm\"\n\n[[shape]]\ncast-member = \"arm\"\nid = \"named\"\n")
+        XCTAssertNil(Params.useName(of: "shape[0]", in: copied))
+        XCTAssertNil(Params.useName(of: "shape[1]", in: copied))
+        XCTAssertEqual(Params.useName(of: "shape[2]", in: copied), "named")
+    }
+
     func testACastMembersParamsAreTheNamesItsFileDeclares() throws {
         let file = try SceneFile(text: original)
         XCTAssertEqual(Params.castMember(of: "shape[13]", in: file), "phone")

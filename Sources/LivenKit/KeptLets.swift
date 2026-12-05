@@ -63,6 +63,8 @@ extension Bingo.Program {
             case .name(let symbol):
                 let s = symbol.text
                 if bound.contains(s) { return true }
+                // A param a use moves in time is the frame's: never kept for the movie, kept for a moment as `t` is.
+                if s.hasPrefix("$") { return time }
                 if self.lets[s] != nil { return keeps(letNamed: s) }
                 return beats.contains(s)
             case .call(let callee, let args):

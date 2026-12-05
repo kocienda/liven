@@ -36,7 +36,7 @@ extension CastMembers {
     static let partKeys = ["joint"] + Scene.groupKeys.filter { !["at", "on", "fit", "each"].contains($0) }
 
     /// Names a cast member keeps for itself among its rig's: a pose's `order` and a gesture's `span` and `stride`.
-    static let rigReserved: Set<String> = ["order", "span", "stride"]
+    static let rigReserved: Set<String> = ["order", "span", "stride", "params"]
 
     /// A gesture's keys that are its own rather than an entry naming a thing it moves.
     static let gestureOwnKeys: Set<String> = ["span", "stride"]
@@ -322,6 +322,8 @@ extension CastMembers {
             var entries: [String: Table]
             /// The entries a go to the pose moves first, in this order, as the scene knows them.
             var order: [String]
+            /// The params it sets, each a number or a point, which a go to it eases.
+            var params: [String: Bingo.Value] = [:]
         }
 
         /// The pose names, sorted, with `rest`, as a refusal lists them.
@@ -340,7 +342,7 @@ extension CastMembers {
             guard isRigName(pose) else {
                 throw LivenError("`\(t.path)`: a pose's name is lowercase letters, digits and hyphens, starting with a letter")
             }
-            for key in t.values.keys.sorted() where key != "order" {
+            for key in t.values.keys.sorted() where key != "order" && key != "params" {
                 if face, faceNames.contains(key) {
                     throw LivenError("\(t.here(key)): a pose leaves the face as it is; set it with `expression` or `face`")
                 }
@@ -353,10 +355,14 @@ extension CastMembers {
                 guard let order = t.values["order"] as? [Any], let names = order as? [String] else {
                     throw LivenError("\(t.here("order")) is a list of the names the pose gives, in the order a go to it moves them")
                 }
-                for n in names where t.values[n] == nil || n == "order" {
+                for n in names where t.values[n] == nil || n == "order" || n == "params" {
                     throw LivenError("\(t.here("order")) lists `\(n)`, which the pose gives nothing")
                 }
                 if Set(names).count != names.count { throw LivenError("\(t.here("order")) lists a name twice") }
+            }
+            // The params the pose sets, which a go to it eases as it moves the pose's things.
+            if t.has("params"), try t.table("params") == nil {
+                throw LivenError("\(t.here("params")) is a table of the params the pose sets, each to a number or a point")
             }
             out.append((pose, t))
         }

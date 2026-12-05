@@ -99,7 +99,20 @@ extension Scene {
 
     /// A thing's stirs from its own acts alone, or nil where it stirs the whole movie.
     private func actStirs(of a: Actor) -> [ClosedRange<Double>]? {
-        if a.frame.values.contains(where: { $0.contains(where: { !$0.still }) }) { return nil }
+        // A formula that reads the time stirs the whole movie; one that reads only params its use's gos ease, only
+        // while each of those gos runs.
+        let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
+        var eased: [ClosedRange<Double>] = []
+        for chain in a.frame.values {
+            for kept in chain where !kept.still {
+                if kept.readsTime { return nil }
+                guard let use = a.paramUse, let tracks = paramTracks[use] else { return nil }
+                for p in kept.params {
+                    guard let track = tracks[p], track.formula == nil else { return nil }
+                    eased += track.segments.map { $0.scene.lowerBound...($0.scene.upperBound + push) }
+                }
+            }
+        }
         if a.simulation != nil { return nil }
         if a.shape?.moves == true { return nil }
         if a.echo != nil { return nil }
@@ -114,7 +127,7 @@ extension Scene {
             steps += 1
         }
         var acts = Scene.actList(a)
-        guard !acts.isEmpty else { return [] }
+        guard !acts.isEmpty else { return eased }
         // An appearance draws nothing until `dur · 0.3` past its `at`, as nothing is drawn before it: its picture first
         // changes there. It is always the first act `actList` gives.
         if case .appear(let e) = a.enter, acts[0].name == "appear" {
@@ -123,8 +136,7 @@ extension Scene {
         }
         let map = timeMap(above: a.parent)
         if map.formula { return nil }
-        let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
-        return acts.map { act in
+        return eased + acts.map { act in
             let m = map.map.map { Scene.mapped(act, $0) } ?? act
             let lo = min(m.start, m.end), hi = max(m.start, m.end)
             return lo...(hi + push)

@@ -165,6 +165,13 @@ final class GoesTimelineTests: XCTestCase {
         XCTAssertEqual(Goes.refusal(3, in: file).message, "A move made by `go[3]` to the face it sets: move the go on the ruler")
     }
 
+    func testAGoThatEasesParamsSaysThem() {
+        let eased = SceneSchedule.Go(index: 0, state: "rest", time: 1, use: "m", params: ["walk"])
+        XCTAssertEqual(Goes.label(eased, posed: false), "\u{2192} m: walk")
+        let posedAndEased = SceneSchedule.Go(index: 1, state: "point", time: 2, use: "hand", params: ["curl"])
+        XCTAssertEqual(Goes.label(posedAndEased), "\u{2192} hand: point, curl")
+    }
+
     // MARK: dragging
 
     func testAMadeBarDoesNotDragAndSaysWhatToChange() throws {

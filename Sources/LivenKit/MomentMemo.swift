@@ -23,6 +23,8 @@ final class MomentMemo {
     }
 
     var values: [Key: Bingo.Value] = [:]
+    /// Each moving param's value in the pass (`Scene.paramValue`).
+    var params: [ParamKey: Bingo.Value] = [:]
 
     private static let slot = "liven.moment-memo"
 
@@ -62,6 +64,9 @@ final class FrameLetMemo {
         let t: UInt64
         /// A strict pass and a draw read a beat a host did not give through different `missing`s.
         let strict: Bool
+        /// The use group whose moving params the `let` may read (`Bingo.Now.use`), -1 for none: uses that share one
+        /// scope's token share no value of a param that moves.
+        var use: Int = -1
     }
 
     var values: [Key: Bingo.Value] = [:]

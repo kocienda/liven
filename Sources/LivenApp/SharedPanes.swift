@@ -57,14 +57,21 @@ import LivenKit
                 return Params.cast(param.name, of: one, in: file, drawing: ctx.drawing) ?? param.fallback
             }
             let row = control(param, fallback: fallback)
+            // A param a formula, a go or a pose moves in time shows its value at the playhead under its field, as
+            // In Each Frame shows a formula's; hidden for one that does not move.
+            let now = ValueLine { [weak ctx] in
+                guard let ctx, ctx.failure == nil, let one = ctx.one, let file = ctx.file,
+                      let use = Params.useName(of: one, in: file, drawing: ctx.drawing) else { return nil }
+                return Params.reading(param.name, of: use, drawing: ctx.drawing, at: ctx.time).map { .value($0) }
+            }
             guard let one = ctx.one, let file = ctx.file,
-                  Params.taken(param.name, of: one, in: file, drawing: ctx.drawing, scene: scene) != nil else { return row }
+                  Params.taken(param.name, of: one, in: file, drawing: ctx.drawing, scene: scene) != nil else { return PaneStack(nil, gap: 2, [row, now]) }
             let caption = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak ctx] in
                 guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
                 return Params.taken(param.name, of: one, in: file, drawing: ctx.drawing, scene: scene) ?? ""
             }
             sized(caption, Pane.content, 14)
-            return PaneStack(nil, gap: 2, [row, caption])
+            return PaneStack(nil, gap: 2, [row, now, caption])
         }
         return rows.isEmpty ? nil : PaneStack("Params", rows)
     }

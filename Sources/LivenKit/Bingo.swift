@@ -565,12 +565,13 @@ public enum Bingo {
 
     /// The expression a value writes, read from the string as written: leading spaces, then `=`, then the
     /// expression. Offsets count from the start of `text`. `ownSum` is whether the file defines its own `fn sum`.
-    static func expression(_ text: String, ownSum: Bool = false) throws -> Expression {
+    /// With `template`, `$name` reads as the hole of a param a use moves in time (`Scope.liveParams`).
+    static func expression(_ text: String, ownSum: Bool = false, template: Bool = false) throws -> Expression {
         let chars = Array(text)
         var start = 0
         while start < chars.count, chars[start] == " " || chars[start] == "\t" { start += 1 }
         guard start < chars.count, chars[start] == "=" else { throw Failure(offset: start, expected: "`=` to begin") }
-        var parser = Parser(try tokens(chars, from: start + 1), end: chars.count)
+        var parser = Parser(try tokens(chars, from: start + 1, template: template), end: chars.count)
         parser.ownSum = ownSum
         let e = try parser.expression()
         guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
@@ -885,6 +886,10 @@ public enum Bingo {
         /// otherwise only what a kept `let` may (`Program.frameKeepable`); their values are kept for a pass under this
         /// token (`FrameLetMemo`). Dropped with `kept`, so a scope with no token keeps nothing for a moment.
         var frameLets: FrameLets? = nil
+        /// The params of a cast member's use that move in time, by name: a formula of the use reads each as the hole
+        /// `$name`, a name whose value the frame gives (`Now.param`). Never an input of `kept`, which reads no such
+        /// name; empty everywhere else.
+        public var liveParams: Set<String> = []
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
@@ -908,6 +913,7 @@ public enum Bingo {
             if frame != nil { all.formUnion(["frame_w", "frame_h"]) }
             if now != nil { all.formUnion(["t", "pose"]) }
             if now?.place != nil { all.insert("place") }
+            if now?.param != nil { all.formUnion(liveParams.map { "$" + $0 }) }
             if let now { all.formUnion(now.names.keys) }
             return all.sorted()
         }
@@ -934,6 +940,11 @@ public enum Bingo {
         /// Whether the formula is worked out strictly, as the load's sweep does: a `let` kept for a moment is kept
         /// apart for each, since the two read a beat a host did not give through different `missing`s.
         var strict = false
+        /// The value of a param the use moves in time, `$name`, in this frame: given by the scene, which knows the
+        /// thing being drawn and so its use. Nil where no scene gives one, as a `step` or `clock` formula's frame.
+        var param: ((Symbol) throws -> Value)? = nil
+        /// The use group whose params `param` gives, -1 for none: what a `let` kept for a moment is kept apart by.
+        var use: Int = -1
     }
 
     /// A reader call as the scene is read, for the check that nothing reads itself: which reader, the name, the copy's
@@ -1012,6 +1023,11 @@ public enum Bingo {
         "\(what) is read in each frame, so a formula that reads it is written under `frame`"
     }
 
+    /// Why a param a use moves in time is refused where the file is read, `name` its hole `$name`.
+    static func movingReadOnce(_ name: String) -> String {
+        "`\(name)` is a param this use moves in time, and it is read here once, when the movie is read: read it in a `frame` formula, or in a `let` only `frame` formulas read"
+    }
+
     /// A formula under `frame`, kept from when its file was read to be worked out in each frame: its text, parsed,
     /// with the scope it was read in (no `now`), the value's address, and where its names point when a group's
     /// `each` copied it (`renames`) or a cast member's use holds it (`namespace`).
@@ -1028,6 +1044,11 @@ public enum Bingo {
         /// no other thing and no other moment, itself or through a `let` or `fn` it reads. Such a formula gives one
         /// value for one `pose` and `place` at every time, so a frame may keep it (`Scene.stillValues`).
         private(set) var still = false
+        /// Whether the formula reads `t`, another thing or another moment, itself or through a `let` or `fn` it reads.
+        private(set) var readsTime = false
+        /// The params of its use that move in time which it reads, as `$name`, itself or through a `let` or `fn` it
+        /// reads; by name, the `$` dropped. A formula that reads one is not `still`, but changes only as they do.
+        private(set) var params: Set<String> = []
         /// A number of its own, given once when the formula is kept and carried by every copy of it: two things that
         /// hold one formula kept once, as two uses of a cast member with the same params do, hold the same number,
         /// and a still formula's value is kept under it (`Scene.stillValues`).
@@ -1037,7 +1058,7 @@ public enum Bingo {
 
         init(text: String, scope: Scope, path: String, renames: [String: String] = [:], namespace: String? = nil) throws {
             self.text = text
-            self.expression = try Bingo.expression(text, ownSum: scope.program.functions["sum"] != nil)
+            self.expression = try Bingo.expression(text, ownSum: scope.program.functions["sum"] != nil, template: !scope.liveParams.isEmpty)
             self.scope = scope
             self.path = path
             self.renames = renames
@@ -1046,7 +1067,14 @@ public enum Bingo {
             Kept.lastID += 1
             self.id = Kept.lastID
             Kept.ids.unlock()
-            self.still = !readsAny { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.timed) }
+            self.readsTime = readsAny { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.timed) }
+            var params = Set<String>()
+            _ = readsAny { names, _ in
+                for s in names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
+                return false
+            }
+            self.params = params
+            self.still = !readsTime && params.isEmpty
             self.readsPose = readsAny { names, _ in names.contains("pose") }
             self.readsPlace = scope.program.lets["place"] == nil && readsAny { names, _ in names.contains("place") }
         }
@@ -1191,23 +1219,30 @@ public enum Bingo {
         /// `at_time`; with none, a moment is refused.
         /// `momentTime` is the `t` a moment's formula sees at moment `u`, for a thing on a clock whose moments wrap;
         /// with none, it is `u`.
+        /// `param` gives a moving param's value in this frame and `use` the use group it is of (`Now.param`, `Now.use`);
+        /// `momentParam` gives a moment's, at the moment's time, nil where it has none.
         func evaluate(t: Double, pose: Value?, place: Value? = nil, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
+                      param: ((Symbol) throws -> Value)? = nil, use: Int = -1,
                       moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value], place: Value?))? = nil,
+                      momentParam: ((Double) -> ((Symbol) throws -> Value)?)? = nil,
                       momentTime: ((Double) -> Double)? = nil) throws -> Value {
             /// The frame at `t`, which can be made again at any other time, and that one again.
-            func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value], _ place: Value?) -> Now {
+            func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value], _ place: Value?,
+                       _ param: ((Symbol) throws -> Value)?) -> Now {
                 var now = Now(t: t, pose: pose, read: read, names: names, place: place)
                 now.strict = strict
+                now.param = param
+                now.use = use
                 if let moment {
                     now.moment = { u in
                         let m = try moment(u)
-                        return frame(momentTime?(u) ?? u, m.pose, m.read, m.names, m.place)
+                        return frame(momentTime?(u) ?? u, m.pose, m.read, m.names, m.place, momentParam?(u))
                     }
                 }
                 return now
             }
             var s = scope
-            s.now = frame(t, pose, read, names, place)
+            s.now = frame(t, pose, read, names, place, param)
             if !strict, s.missing != nil { s.missing = { _ in 0 } }
             return try Bingo.evaluate(expression, in: s)
         }
@@ -1467,6 +1502,16 @@ public enum Bingo {
                     return pose
                 }
             }
+            // A param the use moves in time, left as its hole `$name`: its value is the frame's, which the scene gives.
+            if s.hasPrefix("$") {
+                guard let now = scope.now else {
+                    throw Failure(offset: offset, expected: Bingo.movingReadOnce(s))
+                }
+                guard let param = now.param else {
+                    throw Failure(offset: offset, expected: "`\(s)` is a param this use moves in time, and a `step` or `clock` formula does not read one")
+                }
+                return try param(symbol)
+            }
             if let l = scope.program.letIndex[symbol] {
                 // A `let` that cannot change in this scope was worked out once; a step formula, whose own names may
                 // stand in for a `let` the kept value read, works every `let` out at its read.
@@ -1476,7 +1521,7 @@ public enum Bingo {
                     if let v = scope.kept[symbol] { return v }
                     // One that reads the time besides was worked out once for this moment in the pass, if it was.
                     if let lets = scope.frameLets, lets.names.contains(symbol), let now = scope.now, let current = FrameLetMemo.current {
-                        let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: now.t.bitPattern, strict: now.strict)
+                        let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: now.t.bitPattern, strict: now.strict, use: now.use)
                         if let v = current.values[key] { return v }
                         current.hold(lets)
                         frameKey = key

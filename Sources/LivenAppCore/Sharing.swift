@@ -27,6 +27,39 @@ public enum Params {
         file.value(at: use + "cast-member") as? String ?? Referring.casting(of: use, in: file, drawing: drawing)?.castMember
     }
 
+    /// The name of the group a cast member's use makes, as the engine names it: its `id`, a shot's known as
+    /// `<shot>/<id>`, else `<member>#<n>`, numbered among the uses of its member that write no `id` in entry order,
+    /// the movie's own and then each shot's; nil for a thing that is no cast member's use, and for one whose name the
+    /// file alone cannot say: a use with `each`, whose copies are groups of their own, or one numbered after such a use.
+    public static func useName(of use: SceneFile.Address, in file: SceneFile, drawing: Drawing? = nil) -> String? {
+        // The file is read in today's names, so a use written in an older name for `cast-member` is found too.
+        func member(_ shape: [String: Any], _ entry: SceneFile.Address) -> String? {
+            shape["cast-member"] as? String ?? castMember(of: entry, in: file, drawing: drawing)
+        }
+        let lists = ShapeList.all(in: Upgrading.values(of: file))
+        guard let mine = lists.lazy.flatMap({ l in l.shapes.indices.map { (l.list.entry($0), l.shapes[$0]) } }).first(where: { $0.0 == use }),
+              let name = member(mine.1, use) else { return nil }
+        var n = 0
+        for (list, shapes) in lists {
+            for (i, shape) in shapes.enumerated() {
+                let entry = list.entry(i)
+                let id = shape["id"] as? String
+                // A use with `each` makes a group per copy, each numbered or suffixed by a count the file may not say.
+                if shape["each"] != nil, entry == use || (mine.1["id"] == nil && id == nil && member(shape, entry) == name) { return nil }
+                if entry == use { return id.map { id in list.shot.map { "\($0)/\(id)" } ?? id } ?? "\(name)#\(n + 1)" }
+                if id == nil, member(shape, entry) == name { n += 1 }
+            }
+        }
+        return nil
+    }
+
+    /// A param's value at `t` where the sprite `use` moves it in time, by a formula, a go or a pose, as In Each Frame
+    /// shows a value (`Framing.text`); nil for a param that does not move.
+    public static func reading(_ name: String, of use: String, drawing: Drawing?, at t: Double) -> String? {
+        guard let v = drawing?.paramReading(name, of: use, at: t), !v.isEmpty else { return nil }
+        return Framing.text(v.count == 2 ? .point(v[0], v[1]) : .number(v[0]))
+    }
+
     /// What a use's casting gives a param the use does not write, as its field's placeholder shows it; nil where
     /// the use writes it or no casting gives it.
     public static func cast(_ name: String, of use: SceneFile.Address, in file: SceneFile, drawing: Drawing?) -> String? {

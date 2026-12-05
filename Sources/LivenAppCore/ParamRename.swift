@@ -87,10 +87,10 @@ public extension CastMemberDocument {
         let before = file.text
         let now = declared.filter { $0 != old } + [new]
 
-        // The cast member: its `[params]` key, then every string of its templates and shapes that uses `$old`, and its
-        // `bingo` block, which reads the use's params as they do.
+        // The cast member: its `[params]` key, then every string of its templates, shapes and poses that uses `$old`,
+        // and its `bingo` block, which reads the use's params as they do, then each pose's `params.old`.
         try file.rename(at: SceneFile.Address([.key("params"), .key(old)]), to: new)
-        for root in ["template", "shape", "bingo"] {
+        for root in ["template", "shape", "pose", "bingo"] {
             for (address, s) in strings(in: file.value(at: SceneFile.Address([.key(root)])), at: [.key(root)]) {
                 let named = params(in: s, declared: declared)
                 guard named.contains(old) else { continue }
@@ -100,6 +100,11 @@ public extension CastMemberDocument {
                 }
                 try file.set(written, at: address)
             }
+        }
+        for pose in file.keys(at: "pose") ?? [] {
+            let place = SceneFile.Address([.key("pose"), .key(pose), .key("params"), .key(old)])
+            guard file.value(at: place) != nil else { continue }
+            try file.rename(at: place, to: new)
         }
         try reads(file.text, castMember)
         var changes = [FileChange(file: castMember, before: before, after: file.text)]
@@ -115,7 +120,8 @@ public extension CastMemberDocument {
         return ParamRename(old: old, new: new, castMember: castMember, changes: changes, scenes: scenes)
     }
 
-    /// A scene's change for the rename: `with.old` renamed in each use of the cast member `name`; nil where no use sets it.
+    /// A scene's change for the rename: `with.old` renamed in each use of the cast member `name`, and `params.old` in
+    /// each go whose `use` names one of them; nil where nothing sets it.
     internal static func renamedUses(of name: String, _ old: String, _ new: String, in url: URL) throws -> FileChange? {
         if url.pathExtension.lowercased() == "json" {
             let values = Upgrading.values((try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any] ?? [:])
@@ -130,11 +136,22 @@ public extension CastMemberDocument {
         var places: [SceneFile.Address] = []
         // The uses are found in today's names; the file is edited as it is written, so a scene in old names keeps
         // them. A rename in place moves no address but the renamed key's own.
-        for (list, shapes) in ShapeList.all(in: Upgrading.values(of: file)) {
+        let values = Upgrading.values(of: file)
+        var useNames: Set<String> = []
+        for (list, shapes) in ShapeList.all(in: values) {
             for (i, shape) in shapes.enumerated() {
+                if (shape["cast-member"] as? String ?? Params.castMember(of: list.entry(i), in: file)) == name,
+                   let use = Params.useName(of: list.entry(i), in: file) { useNames.insert(use) }
                 guard shape["cast-member"] as? String == name, (shape["with"] as? [String: Any])?[old] != nil else { continue }
                 places.append(SceneFile.Address(list.entry(i).steps + [.key("with"), .key(old)]))
             }
+        }
+        // A go eases the param by name under its `params`.
+        let goes: [Any] = (values["go"] as? [Any]) ?? (values["go"].map { [$0] } ?? [])
+        for (k, go) in goes.enumerated() {
+            guard let go = go as? [String: Any], let use = go["use"] as? String, useNames.contains(use),
+                  (go["params"] as? [String: Any])?[old] != nil else { continue }
+            places.append(SceneFile.Address([.key("go"), .index(k), .key("params"), .key(old)]))
         }
         for place in places {
             do { try file.rename(at: place, to: new) }

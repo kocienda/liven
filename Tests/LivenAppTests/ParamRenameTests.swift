@@ -97,6 +97,21 @@ final class ParamRenameTests: XCTestCase {
         XCTAssertNoThrow(try loadDrawing(scene: host, lenient: false))
     }
 
+    func testARenameReachesGosAndPoses() throws {
+        let hand = "[params]\ncurl = 0\nspread = 0\n\n[group.finger]\njoint = [0, 0]\n\n[[shape]]\nkind = \"line\"\nin = \"finger\"\nfrom = [0, 0]\nto = [0, -20]\nframe = { to = \"= [$curl * 60 + $spread, -20]\" }\n\n[pose.fist]\nfinger = { tilt = 10 }\nparams = { curl = 1 }\n\n[pose.open]\nparams = { spread = 5 }\n"
+        try write(hand, to: castMember)
+        let host = project.appendingPathComponent("a.toml")
+        let movie = "size = [400, 300]\nend = 3\n\n[[shape]]\ncast-member = \"card\"\nat = [100, 150]\n\n[[shape]]\ncast-member = \"card\"\nid = \"b\"\nat = [300, 150]\n\n[[go]]\nuse = \"card#1\"\nto = \"fist\"\nat = 0.5\ndur = 0.5\n\n[[go]]\nuse = \"b\"\nparams = { curl = 0.5, spread = 2 }\nat = 1\ndur = 0.5\n"
+        try write(movie, to: host)
+        try FileChange.apply(try CastMemberDocument.rename("curl", to: "bend", in: castMember).changes)
+        XCTAssertEqual(try read(castMember), hand
+            .replacingOccurrences(of: "curl = 0\n", with: "bend = 0\n")
+            .replacingOccurrences(of: "$curl", with: "$bend")
+            .replacingOccurrences(of: "params = { curl = 1 }", with: "params = { bend = 1 }"))
+        XCTAssertEqual(try read(host), movie.replacingOccurrences(of: "params = { curl = 0.5", with: "params = { bend = 0.5"))
+        XCTAssertNoThrow(try loadDrawing(scene: host, lenient: false))
+    }
+
     func testARefusedRenameLeavesEveryFilesBytesAlone() throws {
         let a = project.appendingPathComponent("a.toml")
         try write(scene(#"{ color = "amber" }"#), to: a)

@@ -50,6 +50,9 @@ public protocol Drawing {
     func runKeys(of thing: RunThing) -> RunKeys?
     /// A thing's value at every frame (`Runs.swift`); nil for a drawing with no such thing or key.
     func run(of thing: RunThing, key: String) -> ValueRun?
+    /// The value of the param `name` that the sprite whose group is named `use` moves in time, at `t`: one number, or
+    /// two for a point; nil for a param that does not move, a sprite there is none of, and any other drawing.
+    func paramReading(_ name: String, of use: String, at t: Double) -> [Double]?
     /// The shot list of a scene written as a movie with shots; nil for any other drawing.
     var shots: Shots? { get }
     /// A movie with shots seen as boards, one a shot (`Storyboard.swift`); nil for any other drawing.
@@ -73,6 +76,7 @@ public extension Drawing {
     var bakeSize: Int { 0 }
     func runKeys(of thing: RunThing) -> RunKeys? { nil }
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
+    func paramReading(_ name: String, of use: String, at t: Double) -> [Double]? { nil }
     var shots: Shots? { nil }
     var storyboard: Storyboard? { nil }
     var faces: [FaceListing] { [] }

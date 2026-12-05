@@ -25,9 +25,10 @@ public enum Goes {
 
     /// What a marker says: `→ focus`, or for a go to a use's pose, `→ folder-b: open`. A go that sets its use's face
     /// says the expression, `→ ann: worried`, after the pose where it goes to one too, `→ ann: wave, worried`; one
-    /// that writes `face` or `head` alone says `face`. `posed` is whether the go writes `to`.
+    /// that writes `face` or `head` alone says `face`. The params a go eases come last, `→ hand: point, curl`, and a
+    /// go that eases params alone says them alone, `→ m: walk`. `posed` is whether the go writes `to`.
     public static func label(_ go: SceneSchedule.Go, posed: Bool = true) -> String {
-        let said = [posed || go.face == nil ? go.state : nil, go.face].compactMap { $0 }.joined(separator: ", ")
+        let said = ([posed || (go.face == nil && go.params.isEmpty) ? go.state : nil, go.face].compactMap { $0 } + go.params).joined(separator: ", ")
         return "\u{2192} \(go.use.map { "\($0): " } ?? "")\(said)"
     }
 

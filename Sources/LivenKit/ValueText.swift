@@ -55,12 +55,15 @@ public enum ValueText {
                     place = SweptPose(p.0).value("at")
                 }
             }
-            return try kept.evaluate(t: t, pose: pose, place: place, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true, moment: { u in
+            // A formula in a use that moves its params reads them as that use gives them.
+            let resolver = a.flatMap { scene.paramResolver(for: $0, at: t, strict: true) }
+            return try kept.evaluate(t: t, pose: pose, place: place, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true,
+                                     param: resolver, use: a?.paramUse ?? -1, moment: { u in
                 (pose: a.map { scene.actsValue($0, key: key, at: u) },
                  read: { try scene.read($0, for: kept, parent: a?.parent, at: u, moment: true) },
                  names: [:],
                  place: a.map { scene.chainValue($0, key: "at", through: key == "at" ? -1 : Int.max, at: u) })
-            }).description
+            }, momentParam: { u in a.flatMap { scene.paramResolver(for: $0, at: u, strict: true) } }).description
         } catch let failure as Bingo.Failure {
             throw refused(failure)
         }

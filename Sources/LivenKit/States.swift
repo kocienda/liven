@@ -36,13 +36,16 @@ extension SceneSchedule {
         public let use: String?
         /// The expression's name, or `face` for a go that writes `face` or `head` alone; nil for one that sets neither.
         public let face: String?
+        /// The params of its use it eases, by name, sorted.
+        public let params: [String]
 
-        public init(index: Int, state: String, time: Double, use: String? = nil, face: String? = nil) {
+        public init(index: Int, state: String, time: Double, use: String? = nil, face: String? = nil, params: [String] = []) {
             self.index = index
             self.state = state
             self.time = time
             self.use = use
             self.face = face
+            self.params = params
         }
     }
 }
@@ -120,7 +123,8 @@ extension Scene {
                            groupOrigins: [(x: Double, y: Double)], shapeOrigins: [(x: Double, y: Double)],
                            poses uses: [CastMembers.UsePoses] = [], faces: [CastMembers.UseFace] = [], heads: [CastMembers.UseHead] = [],
                            sprites: [String: String] = [:], expressions: [String: Table] = [:],
-                           _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String]) {
+                           liveParams: [String: [String: CastMembers.LiveParam]] = [:],
+                           _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String], paramGos: [String: [String: [ParamTrack.Go]]]) {
         // The things, by name, in the order a go moves them: groups as `groups` keeps them, then shapes in the file's order.
         var things: [Thing] = []
         var byName: [String: Int] = [:]
@@ -196,6 +200,10 @@ extension Scene {
             /// The state or pose it names; nil for a go that sets a face or a head alone.
             var to: String?
             var expression: (name: String, here: String)? = nil, face: Table? = nil, head: HeadSetting? = nil
+            /// The params of its use it eases, each to its value, by name.
+            var params: [(name: String, value: Bingo.Value)] = []
+            /// The params it names itself, as the ruler says them.
+            var named: [String] = []
             /// What it sets of the face, as the ruler says it.
             var label: String? { expression?.name ?? (face != nil || head != nil ? "face" : nil) }
             /// What it does to a face's thing or, with no pose, to the head, as a note says it.
@@ -205,12 +213,16 @@ extension Scene {
         var rigNotes: [String] = []
         let posed = uses.filter { !$0.poses.isEmpty }
         for (k, g) in try t.tables("go").enumerated() {
-            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head"])
+            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head", "params"])
             let use = try g.string("use")
             let to = try g.string("to")
             let expression = try g.string("expression").map { (name: $0, here: g.here("expression")) }
             let faceTable = try g.table("face"), headTable = try g.table("head")
             let facial = expression != nil || faceTable != nil
+            let paramTable = try g.table("params")
+            if use == nil, paramTable != nil {
+                throw LivenError("\(g.here("params")): a go eases a sprite's params with `use`, the sprite whose they are")
+            }
             if use == nil, let key = ["expression", "face", "head"].first(where: g.has) {
                 throw LivenError("\(g.here(key)): a go sets a face and a head with `use`, the sprite whose they are")
             }
@@ -219,8 +231,13 @@ extension Scene {
                 owner = posed.first { $0.use == use }
                 faced = faces.first { $0.use == use }
                 headed = heads.first { $0.use == use }
-                // A go to a pose names a use with poses; one that sets a face or a head alone, any sprite that has one.
-                if owner == nil, to != nil || !(facial || headTable != nil) && faced == nil && headed == nil {
+                // A go to a pose names a use with poses; one that sets a face or a head alone, any sprite that has
+                // one; one that eases params alone, any sprite.
+                if paramTable != nil, to == nil, sprites[use] == nil {
+                    let there = sprites.keys.sorted()
+                    throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a cast member" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                }
+                if owner == nil, to != nil || !(facial || headTable != nil || paramTable != nil) && faced == nil && headed == nil {
                     let there = posed.map(\.use).sorted()
                     throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a cast member with poses" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
@@ -237,7 +254,7 @@ extension Scene {
                 }
             }
             let known = owner?.known ?? (stateNames + ["rest"]).joined(separator: ", ")
-            if to == nil, !facial, headTable == nil {
+            if to == nil, !facial, headTable == nil, paramTable == nil {
                 if use != nil, owner == nil { throw LivenError("`\(g.path)` needs `expression`, `face` or `head`: what it sets of `\(use!)`") }
                 throw LivenError("`\(g.path)` needs `to`, the \(owner == nil ? "state" : "pose") it goes to (there are: \(known))")
             }
@@ -263,17 +280,78 @@ extension Scene {
             read.expression = expression
             read.face = faceTable
             read.head = head
+            // What it eases of its use's params: each a number or a point, as the member's param is.
+            if let paramTable, let use {
+                for k in paramTable.values.keys.sorted() {
+                    let place = paramTable.here(k)
+                    guard let live = liveParams[use]?[k] else {
+                        throw LivenError("\(place) is not a param `\(use)` can move in time")
+                    }
+                    let point: Bool
+                    switch live {
+                    case .formula(_, let p): point = p
+                    case .rest(let v): if case .point = v { point = true } else { point = false }
+                    }
+                    let raw = paramTable.values[k]!
+                    guard let value = CastMembers.liveValue(raw), (value.kind == "a point") == point else {
+                        let gives = CastMembers.liveValue(raw).map(\.kind) ?? (raw is String ? "a word" : raw is [Any] ? "a list" : raw is Bool ? "true or false" : "a table")
+                        throw LivenError("\(place): the cast member's `\(k)` is \(point ? "a point" : "a number"), and this gives \(gives)")
+                    }
+                    read.params.append((k, value))
+                }
+                read.named = read.params.map(\.name)
+            }
+            // A go to a pose eases the params the pose sets, its own laid over them; a go to `rest`, every param any
+            // pose of the use sets, back to where the use rests it.
+            if let use, let owner, let to {
+                var eased: [String: Bingo.Value] = [:]
+                if to == "rest" {
+                    for pose in owner.poses.values {
+                        for k in pose.params.keys {
+                            if case .rest(let v)? = liveParams[use]?[k] { eased[k] = v }
+                        }
+                    }
+                } else {
+                    eased = owner.poses[to]?.params ?? [:]
+                }
+                if !eased.isEmpty {
+                    for (k, v) in read.params { eased[k] = v }
+                    read.params = eased.keys.sorted().map { ($0, eased[$0]!) }
+                }
+            }
             // A smaller form rests: the go moves nothing, and says so.
             if let use, let form = owner?.form ?? faced?.form ?? headed?.form {
                 var what = to.map { ["to `\($0)`"] } ?? []
                 if facial { what.append(expression.map { "to `\($0.name)`" } ?? "of its face") }
                 if head != nil { what.append("of its head") }
+                if !read.params.isEmpty { what.append("of its params") }
                 rigNotes.append("`\(g.path)`: `\(use)` is drawn in its `\(form)` form, so its go \(what.joined(separator: " and ")) moves nothing")
                 continue
             }
             gos.append(read)
         }
         gos.sort { ($0.at, $0.index) < ($1.at, $1.index) }
+
+        // The params each go eases, by use and name, in the order the gos run: each in the use's own time. A go is on
+        // the movie's time, so a use under a clock that repeats or runs backward has no go ease its params.
+        var paramGos: [String: [String: [ParamTrack.Go]]] = [:]
+        for go in gos where !go.params.isEmpty {
+            guard let use = go.use, let i = groupIndex[use] else { continue }
+            guard let (at, rate) = Clock.local(go.at, above: i, groups: groups) else {
+                var up: Int? = i, clock = groups[i].name, steps = 0
+                while let j = up, steps <= groups.count {
+                    if let c = groups[j].clock, c.unsimulable != nil { clock = c.path; break }
+                    up = groups[j].parent
+                    steps += 1
+                }
+                let names = go.params.map { "`\($0.name)`" }.joined(separator: ", ")
+                throw LivenError("`\(go.path)` eases `\(use)`'s \(names), which runs on `\(clock)`'s clock: a go is on the movie's time; give \(go.params.count == 1 ? "it" : "each") a formula of `t` instead")
+            }
+            for (name, value) in go.params {
+                paramGos[use, default: [:]][name, default: []].append(
+                    ParamTrack.Go(start: at, dur: go.dur * rate, to: value, ease: go.ease, scene: go.at...(go.at + go.dur)))
+            }
+        }
 
         // The face's things of each use a go sets the face of, in the order its set moves them, and each use's
         // part `head`: things as a pose's are, named by no pose.
@@ -475,7 +553,7 @@ extension Scene {
                 }
             }
         }
-        return (gos.map { SceneSchedule.Go(index: $0.index, state: $0.state, time: $0.at, use: $0.use, face: $0.label) }, notes, rigNotes)
+        return (gos.map { SceneSchedule.Go(index: $0.index, state: $0.state, time: $0.at, use: $0.use, face: $0.label, params: $0.named) }, notes, rigNotes, paramGos)
     }
 
     /// A state's entry for one thing, laid over its picture at rest.

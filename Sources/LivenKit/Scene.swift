@@ -171,6 +171,9 @@ public final class Scene: Drawing {
         var echo: Echo? = nil
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
+        /// The nearest cast member use at or above it with params that move in time, by group index: whose params
+        /// its formulas read as `$name`. Nil for a thing in no such use.
+        var paramUse: Int? = nil
         /// Which thing it is, as a `frame` formula's reader finds it: set for every shape and group once the scene
         /// has built them, and the key a `MomentMemo` keeps its values under.
         var target: Target? = nil
@@ -238,6 +241,8 @@ public final class Scene: Drawing {
     public let poster: Double?
     /// The `[[go]]`s, earliest first, each worked into made moves of the things its state changes.
     let goes: [SceneSchedule.Go]
+    /// Each use's params that move in time, by the use's group index (`ParamTracks.swift`).
+    let paramTracks: [Int: [String: ParamTrack]]
     /// Each made move that starts while another move of the same thing runs: a note, never a refusal.
     let goNotes: [String]
     /// Each go asked of a use drawn in a smaller form, which rests and moves for none: a note, never a refusal.
@@ -903,7 +908,20 @@ public final class Scene: Drawing {
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
         let written = try read.map { $0.shapes } ?? Templates.castings(t.tables("shape").enumerated().map { env.shots?.trued(shape: $1, at: $0) ?? $1 }, templates: templates)
         let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
-        var expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 })
+        // The params each use's gos ease, read raw before the uses are expanded, so a param a go eases moves.
+        var goParams: [String: [CastMembers.GoParams]] = [:]
+        for g in try t.tables("go") {
+            guard let use = g.values["use"] as? String else { continue }
+            let eased = (g.values["params"] as? [String: Any])?.keys.sorted() ?? []
+            goParams[use, default: []].append(CastMembers.GoParams(path: g.path, params: eased, to: g.values["to"] as? String))
+        }
+        // A cast member drawn alone in a pose is gone to it by its one use, `<member>#1`, so the params the pose sets move.
+        if let picture, env.alone != nil, picture != "rest",
+           let member = written.lazy.compactMap({ $0.values["cast-member"] as? String }).first {
+            goParams["\(member)#1", default: []].append(CastMembers.GoParams(path: "go", params: [], to: picture))
+        }
+        var expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 },
+                                              goParams: goParams)
         // What a `hide` formula left out goes with everything in it: a movie's thing in a part or a slot of a use
         // that is left out, and every group and shape whose `in` reaches one.
         var out = (read?.leftOut ?? [:]).merging(expanded.leftOut) { first, _ in first }
@@ -924,7 +942,7 @@ public final class Scene: Drawing {
             for name in Array(expanded.groups.keys) + Array(movieGroups.keys) where out[name] == nil {
                 if let w = within[name].flatMap(why) { out[name] = w }
             }
-            for name in out.keys { expanded.groups[name] = nil }
+            for name in out.keys { expanded.groups[name] = nil; expanded.liveParams[name] = nil }
             // A use swept with what it stood in has no face, head or poses.
             expanded.faces.removeAll { out[$0.use] != nil }
             expanded.heads.removeAll { out[$0.use] != nil }
@@ -1419,7 +1437,8 @@ public final class Scene: Drawing {
         timeShot = nil
         let reading = StateReading(time: time, ease: ease, paint: { try readPaint($0, shape: $1, kind: $2, accent: false) }, dur: motion.move)
         let states = try Scene.readStates(t, groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
-                                          groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions, reading)
+                                          groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions,
+                                          liveParams: expanded.liveParams, reading)
         try Scene.checkThroughMoves(actors)
         try Scene.pairOutlines(&actors)
         try Scene.checkPaint(actors, tables: shapeRest.map(\.table.path))
@@ -1472,6 +1491,8 @@ public final class Scene: Drawing {
         // Each clock's default span, and which things run on a clock and how fast.
         try Clock.resolve(groups: &groups, actors: &actors, groupLabels: groupRest.map(\.label), shapeLabels: shapeRest.map(\.table.path))
 
+        // The params a picture's one go eases, which stand in for the movie's gos'.
+        var pictureParams: [String: [String: [ParamTrack.Go]]] = [:]
         // A picture: the scene as it stands in one state, drawn by a go to it that has finished by 0, every act
         // the file writes cleared, so the made moves reach their targets exactly.
         if let picture {
@@ -1501,8 +1522,9 @@ public final class Scene: Drawing {
             var go: [String: Any] = ["to": picture, "at": -1.0, "dur": 1.0]
             if let alone { go["use"] = alone.use }
             values["go"] = [go]
-            _ = try Scene.readStates(Table(values, path: ""), groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
-                                     groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions, reading)
+            pictureParams = try Scene.readStates(Table(values, path: ""), groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
+                                                 groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions,
+                                                 liveParams: expanded.liveParams, reading).paramGos
             try Scene.pairOutlines(&actors)
             self.goes = []
         } else {
@@ -1512,6 +1534,31 @@ public final class Scene: Drawing {
         self.simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
         for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
         for i in groups.indices { groups[i].target = .group(i); groups[i].rests = Scene.restsThroughout(groups[i]) }
+        // Each use's params that move in time, by its group's index, and for every thing in a use the nearest
+        // such use above it, whose params its formulas read.
+        var tracks: [Int: [String: ParamTrack]] = [:]
+        if !expanded.liveParams.isEmpty {
+            var index: [String: Int] = [:]
+            for (i, name) in groupNames.enumerated() where index[name] == nil { index[name] = i }
+            for (name, live) in expanded.liveParams {
+                guard let i = index[name] else { continue }
+                // A picture is one frame at rest in a state, eased there by its one go and by none of the movie's.
+                let gos = (picture == nil ? states.paramGos : pictureParams)[name] ?? [:]
+                tracks[i] = live.reduce(into: [:]) { out, p in out[p.key] = ParamTrack(p.value, gos: gos[p.key] ?? []) }
+            }
+            func nearest(_ start: Int?) -> Int? {
+                var up = start, seen = 0
+                while let i = up, seen <= groups.count {
+                    if tracks[i] != nil { return i }
+                    up = groups[i].parent
+                    seen += 1
+                }
+                return nil
+            }
+            for i in groups.indices { groups[i].paramUse = nearest(i) }
+            for n in actors.indices { actors[n].paramUse = nearest(actors[n].parent) }
+        }
+        self.paramTracks = tracks
         self.actors = actors
         self.groups = groups
         func momentary(_ a: Actor) -> Bool {
@@ -2228,13 +2275,17 @@ public final class Scene: Drawing {
                 let read: (Bingo.Read) throws -> Bingo.Value = now
                     ? { try self.read($0, for: kept, reader: a, at: t) }
                     : { try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
-                got = try kept.evaluate(t: lt, pose: given, place: key == "at" ? given : place, read: read, strict: strict, moment: { w in
+                // A formula that reads a param its use moves is given the param's value in this frame, and in a moment.
+                let moves = !kept.params.isEmpty
+                got = try kept.evaluate(t: lt, pose: given, place: key == "at" ? given : place, read: read, strict: strict,
+                                        param: moves ? paramResolver(for: a, at: t, strict: strict) : nil, use: moves ? a.paramUse ?? -1 : -1, moment: { w in
                     let u = clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w
                     let readsPlace = kept.readsPlace
                     let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
                     let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
                     return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
-                }, momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
+                }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
+                momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
                 if let memo, let slot { memo.0.values[slot] = got }
                 if let stillKey {
                     stillLock.lock()

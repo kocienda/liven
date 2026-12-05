@@ -101,6 +101,19 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
             entry = try entries.first { try $0.string("cast-member") == name }
         }
         with = try entry?.table("with")?.values ?? [:]
+        // Drawn alone, the member is drawn and not the movie's time: a param the host moves by a formula of the time
+        // is left at the member's own default.
+        if let entry, with.values.contains(where: { ($0 as? String).map(BingoValues.isExpression) ?? false }) {
+            let frame = (w: size![0], h: size![1])
+            let shared = try SharedBingo(blocks: referral?.blocks ?? [], folders: ([scene.deletingLastPathComponent()] + (referral?.folders ?? [])).map { $0.appendingPathComponent("bingo", isDirectory: true) } + (bingo.map { [$0] } ?? [])).program()
+            let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame, shared: shared)
+            let scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame, style: style)
+            for (k, v) in with {
+                guard let s = v as? String, BingoValues.isExpression(s),
+                      let kept = try? Bingo.Kept(text: s, scope: scope, path: "\(entry.path).with.\(k)"), !kept.still else { continue }
+                with[k] = nil
+            }
+        }
         clock = entry?.values["clock"]
         data = try SceneData.read(host.values["data"], order: dataOrder(host.values, text: hostText, at: scene).merging(referred.dataOrder) { own, _ in own }, folder: scene.deletingLastPathComponent(), beside: FolderExport.dataFile(for: scene), sources: &sources)
         // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`, and

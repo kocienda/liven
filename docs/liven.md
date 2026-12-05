@@ -1237,7 +1237,7 @@ A movie may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the movie as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The movie as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"), which may set the sprite's face with `expression`, `face` or `head` beside `to` or in its place ("A person's face"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go, `→ <use>: <expression>` for one that sets its face alone and `→ <use>: <pose>, <expression>` for both: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"), which may set the sprite's face with `expression`, `face` or `head` beside `to` or in its place ("A person's face") and ease its number and point params with `params`, a table of each param's value, beside `to` or in its place ("A param that moves", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go, `→ <use>: <expression>` for one that sets its face alone and `→ <use>: <pose>, <expression>` for both, the params a go eases named after them, `→ <use>: walk` for a go that eases params alone: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -1342,6 +1342,57 @@ a `$`, so a terminal line `"$ ls"` is itself. The cast member's `bingo`
 block reads the params too, so a `let` or a `fn` there is the sprite's own
 ("The bingo block" below).
 
+**A param that moves.** A number or a point param may move in time, and three
+things move one: `with` giving it a formula of `t`, a `[[go]]` with `use` that
+eases it with `params`, and a go to a pose that sets it ("A cast member's
+poses" below). A param that moves is read in each frame, so the cast member reads
+it under `frame` (or in a `let` only `frame` formulas read), where it follows; a
+plain value, a text, a quoted name or a formula worked out once that reads it is
+refused, saying which use moves it and how, since it is read once when the movie
+is read and could not follow. A `with` formula reads `t`, in the time the
+sprite's own things run on, the movie's names and the readers (`at`, `size`,
+`tilt`, `land`, `leave`, `along`, `heading`, `length`), and not `pose`, `place`,
+`ago`, `at_time`, `vel`, `hit` or `overlaps`. A word, a list, or true or false
+never moves, so a formula of `t`, a go or a pose that gives one is refused:
+
+```toml
+# The movie.
+[[shape]]
+cast-member = "mannequin"
+id = "m"
+with = { yaw = "= ease('in-out-cubic', clamp(t / 2, 0, 1)) * 90", walk = 0 }
+
+[[go]]
+use = "m"
+at = 3
+dur = 0.6
+ease = "out-cubic"
+params = { walk = 2.5 }      # eased from where it stands to 2.5
+
+# The member.
+[params]
+yaw = 0
+walk = 0
+
+[[shape]]
+kind = "limb"
+from = [0, 0]
+to = [0, -40]
+width = [10, 6]
+frame = { to = "= polar(40 + $walk * 10, $yaw - 90)" }
+```
+
+A go eases a param from where it stands to its value over the go's `dur` and
+`ease`, a point coordinate by coordinate; each go starts from where the one
+before it left the param, and before the first the param is its `with` value
+or default. A param a `with` formula moves may not also be eased by a go, nor
+by a go to a pose that sets it, and a go may not ease a param of a sprite under
+a clock that repeats or runs backward, since a go is on the movie's time:
+each is refused. A sprite whose params move stirs only while they do, so a
+param a go eases leaves the frames before and after it quiet. The Property
+Inspector shows a moving param's value at the playhead under its field, and a
+param's rename reaches the poses and gos that name it.
+
 **A casting.** A template that holds `cast-member` is a casting: a cast member with its
 params set, under a name a movie places it by. A `[[shape]]` entry whose `like`
 names one is a sprite of that member, the template's keys merged under the
@@ -1442,6 +1493,12 @@ part's kind of name, lowercase letters, digits and hyphens, and an entry that
 names no part and no shape's `id` is refused, as is a key a state would refuse. An
 entry that names a shape repeated by `each` is given to every copy, as a
 gesture's is.
+A pose may set the member's number and point params too, with `params = {
+… }`: a go to the pose eases each with its parts, a go's own `params` laid
+over the pose's, and a go to `rest` takes every param any pose sets back to
+the sprite's own value. A member drawn alone in a pose shows its params. A
+pose's param the member lacks, or one that is a word, a list or true or false,
+is refused, and a part named `params` is refused because the key is the pose's.
 
 A movie takes one sprite to a pose with a `[[go]]` that names the sprite, `use =
 "<use>"`, and the pose as its `to`, with `at`, `dur`, `ease` and `stagger` as a
