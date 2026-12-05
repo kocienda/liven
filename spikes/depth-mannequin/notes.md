@@ -173,6 +173,88 @@ The user's answers, in their words where it matters:
 3. **The most natural turn.** "I want the more natural option... If there's something even more natural, that's what I want." Neither marching on the spot nor one planted pivot is how a person turns. A person turns from the top down and steps round under it: the eyes and head lead, the shoulders follow, then the hips, and the feet come last in two or three steps; the planted foot pivots on its ball and is held still in the world while the other steps out toward the new direction and the first closes to it. A turn out of a walk is not a stop and then a turn: the path curves into it. Round 3 draws that: the head, chest and hips each with their own yaw, lagging one another, and footsteps planned in the world, each foot set down at a place and a heading and held there until it lifts.
 4. **One more round, then graduate into a cast.** "I do want this to graduate into a cast, but I think we need one more round before we do that." Round 3 is that round.
 
+## Round 3
+
+Drawn 2026-12-05, to the review of round 2: the target-frames individual on the skeleton in depth, cast as Jobs, with a front and a back to every part and the natural turn.
+
+### What was built
+
+`props/individual.toml`, a new member: 89 shapes, each with one `frame` table, under a `bingo` block of about 170 lines. The mannequin's file stays beside it as the reference for the skeleton and camera, and no movie uses it now.
+
+- **The measures and the look are the individual's.** Every length, width and girth is a param with Jobs's value from `[template.jobs]`: he stands 234 units, 5.1 of his own heads, with the long legs, narrow shoulders and large head of the flat drawing. His colors are the template's: the black top with its mock collar, the jeans, the pale sneakers, the gray hair, the round wire glasses.
+- **The camera, the light and the flesh are round 2's**, in the individual's units (camera 750 away, eye 156 up, pitch 12): limbs with `lit`, the far tone for a limb behind the body, order by `frame.z`, `floor` for the contact shadow.
+- **The trunk is two limbs, not blocks.** The chest and the hips are each a limb on the middle line whose width is worked out from the mass's width and depth by its heading, so it is wide from the front and narrow from the side. A slope from the neck to each shoulder and a short limb from front to back round the shoulders in both views.
+- **The head is a skull in depth.** The skull is an ellipsoid drawn as a disc in the hair's color. The face is a patch of skin on its front whose edge is the hairline: a ring of twelve points on the skull, each drawn through the camera. A ring point the camera cannot see is moved out past the skull's edge on the side the face is turned to, and the patch is clipped to the skull, so what shows is the face as far as the hairline and the skull's edge. A jaw limb under it carries the chin forward. Each feature stands at a point of the skull's surface (the eyes' whites from corner to corner, the irises, lids, brows, the mouth on the jaw) and is shown while that point faces the camera; a line between two surface points foreshortens by itself. The nose, the ears and the glasses' arms stand proud of the skull and go under it when their side turns away.
+- **Fronts and backs.** Head: the face against the hair, the ears and the glasses' arms from the side and behind. Top: the collar's foot dipping to the pit of the neck in front; a seam from shoulder to shoulder behind. Jeans: a fly, a button and two pocket edges in front; two stitched pockets and the maker's patch behind. Knees: a worn pale patch in front, two creases behind. Shoes: a toe cap and two laces in front, a tab at the heel. Hands: the knuckles' line and nails on the back, a crease on the palm, and the hand drawn narrow seen on edge. Each mark is a shape of its own, shown by which way its part faces.
+- **The route, and the natural turn.** Where he goes is a route on the floor, written once on the sprite: up to eight stretches, each a length in half strides and a turn in degrees, traveling or standing. A movie moves ONE param in time, `u`, how far along the route he is. From `u` the member works out:
+  - the root's place and the hips' heading, the route's at `u`;
+  - the chest's heading, the route's about 0.65 of a half stride ahead, and the head's, about 1.45 ahead, each held within a limit of the hips, so in a curve or a turn the head goes first, then the shoulders, then the hips;
+  - the feet. A foot is set down once a stride, the right at each even half stride of `u` and the left at each odd one, at the route's place and heading there, and it stays at that spot until it lifts; in the air it goes from its last plant to its next. So a planted foot is fixed on the floor, a turn on the spot is steps round (three for a half turn here, the right foot leading a turn to the right), and wherever the route stands for a half stride the feet come together with no rule for stopping.
+  - how much he is walking (the bob, the arm swing, the lean), from how far the route travels a half stride either side of `u`.
+  A turn out of a walk is a stretch that both travels and turns, so the path curves.
+
+### The three movies
+
+- `turnaround.liven`: as before, eight yaws, a still each, at 700 px.
+- `walk.liven`: eight phases from the side, three quarters and the front, the member's `tread` holding the root still while the route passes under it, `u` a formula of the time.
+- `scene.liven`: one route and two gos. He comes out from behind the wing in profile, six half strides; rounds a curve of three toward the viewer; comes two more toward the camera; stands; turns round on his feet to face the wall, the head first; and walks three half strides away. 13 s, twelve stills.
+
+### What the sheets show
+
+Reads well:
+
+- **It is the individual, and it is him.** From the front the figure is recognizably the flat Jobs: the build, the top and jeans, the glasses and the gray hair over a high brow.
+- **Every yaw reads, and the back reads as a back** without the face: pockets and patch, the seam, the hair, the ears, the heel tabs, the knee creases. Three quarters is the best view: the far lens stands off the cheek, the far arm goes to the third tone, the pocket wraps round the seat.
+- **The turn is a person's turn.** In the scene's strip the head is turned at 8.6 s while the chest has begun and the feet have not moved; then the right foot steps out, the left follows, and he walks off. No foot slides: a heel traced through the turn holds to 0.3 px while planted (round 2: 15 px), and that 0.3 is the heel rising.
+- **The curve reads** as a walk that bends, the head looking into it.
+- **The walk reads** from all three views, the feet landing a stride apart and the body over the planted foot.
+
+Weak:
+
+- **The head in profile is the weakest view.** The nose is a limb hung from the brow, the jaw a round under it, and there is no line of forehead, nose, lips and chin as the flat individual's profile will need.
+- **The hands are paddles.** The individual's hand rig did not come across: no fingers, a thumb that is one limb. The marks are there but the hand is not a hand yet.
+- **Not carried from the flat individual:** the moods and expressions, the stubble and the lines of age, the menus (other hair, collars, cuts, shoes), the poses `present` and `sit`, the calf. The face is one fixed expression, and sterner than his: the lids and heavy brows read as a frown.
+- **The trunk shows its seams.** The chest and the hips are limbs lit in two tones, and where they meet the thighs and the sleeves the bands do not line up. The flat individual had no shade side on the trunk at all.
+- **Arms hang stiff** and nearly straight when he stands, and from the front a foot pointed at the viewer is a blob with laces.
+- The contact shadow sits to one side of the feet.
+
+### What it costs
+
+Measured as round 2 was, with the release build. The scene is 391 frames now (13 s).
+
+| | Round 2 | Round 3 |
+|---|---|---|
+| `check` of the scene | 0.31 s wall, 2.8 s CPU, 346 frames | 1.16 s wall, 11.4 s CPU, 391 frames |
+| `check` of the set alone | 0.04 s | 0.04 s |
+| Render, Core Graphics | 1.71 s (set alone 1.19) | 2.85 s (set alone 1.29) |
+| Render, GPU painter | 3.1 s | 4.02 s (set alone 1.84) |
+| A whole picture, `timing` | about 2 ms | about 2.4 ms |
+| `check` of the turnaround, the walk | 0.20 s, 0.17 s | 0.16 s, 0.62 s |
+
+So this figure adds, in the scene, **2.9 ms of wall and 29 ms of CPU a frame to reading** (round 2: 0.9 and 8) **and about 1.0 ms a frame to drawing** (round 2: 0.6). It is three times the mannequin to read, for 89 shapes against 41 and a route worked out some twenty times a frame, and still a seventh of round 1's bare mannequin. A scene can hold several.
+
+One cliff, found on the way: the route was first a list param, read with `column` and `item`. A `let` that reads a list is never kept, and everything downstream of it lost its keeping with it, so each of some 330 formulas worked the whole skeleton out again: the walk sheet's `check` took 15.9 s and 175 s of CPU, and the scene's over two minutes. Written as eight point params the same route costs the figures above.
+
+### The answer so far
+
+Yes. The individual, built on the skeleton in depth, reads as himself at every angle, walking, curving, turning from the head down on feet that stay where they are put, at a cost a scene can pay several times over. What is left is drawing, not plumbing: the profile, the hands, and bringing the flat individual's face and menus across.
+
+### Questions for the user
+
+1. **Is this him, and is it good enough to graduate?** Which of the weak points must be fixed in the cast rather than here: the profile head, the hands, the fixed face?
+2. **The turn.** Is this the natural turn you asked for: the head, then the shoulders, then the hips, on steps that hold the floor? Is its pace right?
+3. **Decision 3.** A body in depth draws every angle from one rig, so the rule that bodies are front, side and back only has lost its reason. Confirm that a body may stand at any angle.
+4. **The light on the clothes.** The flat individual had no shade side on the trunk. Keep the two-tone bands on the chest and hips, or light the limbs and leave the trunk in one tone?
+5. **What graduates.** The whole individual (measures, menus, moods, the hand rig, the poses) rebuilt in depth as the cast's person, or this one man first and the rest after?
+
+### The review of round 3 (2026-12-05)
+
+The user, on the sheets: "The head and nose for these figures is *terrible*. Hands are awful too. What are we striving for here? I don't understand. It seems like we were way better with these earlier renderings... and by *a lot*." Asked: what is going on, and how do we get back to the character fidelity we had.
+
+What went wrong: round 3 did not put the individual on the skeleton. It drew a new, crude figure in his measures and colors. The flat individual's fidelity is in its drawing (a head outline built from the skull's measures, shaped eyes, lids, nose, lips and ears, hair as a drawn shape, a hand of bones, flesh and one skin, flesh with swells), about 4,400 lines of it, and none of that was carried: the head became a disc and a limb, the nose a limb, the hand a limb. So the round proved the motion (the route, the footsteps, the turn from the head down, the cost) and lost the character. The notes above undersold this as "weak points".
+
+The rule for what comes next: the drawing is the flat individual's own shapes, and depth only poses them. The spike does not graduate on round 3.
+
 ## Faked
 
 Each thing done by hand because the engine cannot do it, and what the engine would have to do instead.
@@ -189,13 +271,13 @@ Round 1 faked eight things. Five are gone from the member, each answered by an a
 
 And the contact shadow, an ellipse drawn by hand in round 1 and not counted among its fakes, is the engine's `floor`, from `liven-scene-light`.
 
-The other three, the plate on a block, the floor's depth and the set's flats, are below in their round 2 shape.
+The other three, the plate on a block, the floor's depth and the set's flats, are below. The list is as it stands after round 3: item 1 is what took the block's place, items 4 and 5 are in their round 3 shape, and items 7 to 9 are new with the individual.
 
-### 1. A solid block is eleven shapes
+### 1. A mass that is wide and deep is a limb whose width is worked out
 
-A chest or a pelvis is five hidden paths `through` its faces' corners, a path built by `op = "union"` of them for its outline in shade, rounded by its `radius`, and five more paths, one a face, painted over it, clipped to it, each shown by `frame.opacity` where the face is the lit one. Which face is lit is worked out in the member (`fsc`, `fmax`, `faceshow`): the camera's view of each face's normal, then the light. Neomod's second rule for a block, that while both faces still face the light the shade is a narrow strip at the far side, is not drawn. Where two lit faces meet, a hairline seam shows.
+Round 2's solid block of eleven shapes is gone with the mannequin's blocks. In its place the chest and the hips are each one limb on the middle line, whose width at a heading is `sqrt(wx² cos² + wz² sin²)` of the mass's width and depth (`ew`). It ignores the camera's pitch, it has one shade band where a turned mass would show a narrowing one, and its top is flat, so the shoulder's round from the side is a second short limb from front to back. A point on the mass's surface, where a pocket or a seam stands, is worked out by hand from the same ellipse (`csf`, `psf`).
 
-*The engine would need:* a solid, eight corners given by formula, painted by its faces as the light and the camera see them: its outline rounded, a face toward the camera lit or in shade by the manner's rule for a block, with no seam between two faces of one tone. That is one shape and one formula where this is eleven shapes and twenty-two formulas, and the narrow strip would be the engine's to draw once.
+*The engine would need:* a limb with a depth as well as a width, seen through a camera: its outline from both, and a point on its surface by name.
 
 ### 2. The camera is the member's own, and the set is not in it
 
@@ -207,17 +289,35 @@ The perspective is written in the member (`cam1`, `cam2`): `project` draws a nea
 
 A joint carries its place, its depth and its scale together, which is no point Bingo has, so it is a list of four read by `v[0]` to `v[3]`, through readers of the member's own (`pt`, `dz`, `kd`). It works; it is listed because the camera of item 2 would give the scale with the place.
 
-### 4. A head's crescent is a hidden disc subtracted
+### 4. A head's crescent is a veil
 
-The crescent of shade on the side of the head away from the light is the head less a hidden copy of it moved toward the light, by `op = "subtract"`. *The engine would need:* `lit` on a `disc`, as a limb has it: the side away from the light in shade, with a hard edge. Neomod's head rule ("A head has a crescent of shade at its side away from the light") would then be one key.
+The crescent of shade away from the light is still the skull less a hidden copy of it moved toward the light, but the head is now two colors, hair and skin, and a path built by `op` takes one color and none by formula. So the crescent is black at 18% over both, which is not the manner's rule (a deeper tone of each color with its hue kept). *The engine would need:* `lit` on a `disc`, and a shade that falls across everything clipped to it, each in its own deeper tone.
 
-### 5. A planted foot swivels in a turn
+### 5. A foot fixed on the floor, by a route in eight params
 
-Planted feet are placed in the body's space, so while the yaw goes round a planted foot goes round the root with it, sliding 15 px in the first turn. *The member would need* the yaw at the moment the foot was set down, to hold the foot there in the world while the body turns over it. That moment is when the foot's phase crossed 0, which follows `dist` and `steps`, both eased by gos, so it cannot be found from the phase now; it is a value of an earlier moment, which `at_time` reads only at a time already known.
+Round 2's planted foot swiveled in a turn, because the member could not know where a foot had been set down. Round 3 answers it in the member: the figure follows a route, a foot's plant is the route's place at a whole half stride, and both the plant behind and the plant ahead are worked out from `u` alone. Nothing is faked in the foot. What is faked is the route: it is eight point params, `r0` to `r7`, a negative length meaning a stretch that stands, because a `let` that reads a list is never kept for the frame (see the cost).
+
+*The engine would need:* a `let` that reads a list param kept as any other is, since a list a sprite hands in is fixed for the movie; or a route as a thing of its own, a path on the floor that a sprite is `along`, read for a place and a heading at a distance, as `along` and `heading` read an outline today.
 
 ### 6. The set's flats
 
 As in round 1: the doorway is a dark rect on the wall, and the figure comes out from behind a wing flat drawn after it in the file. This is the set being flat on purpose.
+
+### 7. A face is a ring of points pushed past the skull's edge
+
+The face is a path `through` twelve points of the hairline on the skull. A point on the far side of the skull is moved 60 units out toward the side the face is turned to, by an amount that grows as it passes the edge, and the path is clipped to the skull, so the clip stands in for the skull's edge. It is hidden within 23 degrees of straight behind, where the push has no side to go to. Whether a point faces the camera is worked out from the heading alone, not the pitch.
+
+*The engine would need:* a patch on a solid: an outline given as points on a surface, drawn as far as the surface faces the camera.
+
+### 8. A mark is shown by a test written on each mark
+
+Each mark and feature (a pocket, a lace, a brow) carries its own `frame.opacity`, a comparison of its part's facing with a threshold, and a `frame.z` a hair above its part's. About a third of the member's 89 shapes exist only to be one of a front and back pair.
+
+*The engine would need:* `faces` on a mark as a plane has it, front or back of the part it is on, and `on` to place it in the part's order.
+
+### 9. The hand is a paddle
+
+A hand is one limb, narrow on edge and wide flat, with a thumb and lines on it. The flat individual's hand, bones under flesh under one skin, was not rebuilt in depth; it is the hand pass's work (`notes/liven-method.md`, Next, item 1), and that prototype was already a hand in depth.
 
 ### What fought the drawing in round 1, apart from the fakes
 
@@ -236,3 +336,12 @@ As in round 1: the doorway is a dark rect on the wall, and the figure comes out 
 - `liven check` still prints a line a shape: 41 a figure, 330 for the turnaround.
 - `liven trace` prints every 0.25 s unless `--every` says otherwise, so a plant is read with `--every 0.0333`.
 - Gos on one sprite that start together and ease different params run side by side, as they should.
+
+### What fought the drawing in round 3
+
+- A `let` that reads a list is not kept, and nothing says so: the movie loads and draws, a hundred times slower. `liven check` could note a `let` that reads a moving param and is not kept.
+- A path built by `op` takes one written color, so a shade over two colors is a veil.
+- With the chest's flat hem two units over the hips' flat top, a pale line showed at the waist in the first sheets; it went when the overlap was made six units. The cause was not looked into.
+- A part in one tone has a template of its own beside the lit one; whether `lit = 0` on a shape undoes a template's `lit` was not tried.
+- A stretch of the route is two numbers and the sign of its length; a param of three numbers was not tried.
+- A go eases one param along one curve, which is all a route needs: the walk in is one go, and the turn and the walk away another.

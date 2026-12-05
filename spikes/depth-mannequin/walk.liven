@@ -69,9 +69,9 @@ size = [6, 30]
 
 # Row k shows from second 8 k to 8 k + 8, and is moved off the frame otherwise.
 [[shape]]
-cast-member = "mannequin"
+cast-member = "individual"
 each = 3
 floor = "floor"
 at = [320, 860]
-with = { tall = 680, walk = 1, pace = 0.125, yaw = "= 90 - i * 45" }
+with = { tall = 680, tread = 1, yaw = "= 90 - i * 45", r0 = [200, 0], u = "= 4 + t / 4" }
 frame = { at = "= [320 + (if floor(t / 8) == i then 0 else 4000), 860]" }

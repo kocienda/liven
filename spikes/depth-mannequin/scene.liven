@@ -1,18 +1,18 @@
-# The mannequin on a flat set, lit. The set is flats, as a stage's: a back wall (the ground), a floor, a window and
+
+# The individual on a flat set, lit. The set is flats, as a stage's: a back wall (the ground), a floor, a window and
 # a sideboard painted flat on the wall, a doorway, and at the left a wing flat that stands in front of everything.
-# The figure is seen through the member's camera, so the floor has depth for it alone: at z -3 it stands well back,
-# at z 2.7 near.
+# The figure is seen through the member's camera, so the floor has depth for it alone.
 #
-# It comes out from behind the wing in profile, walks seven half strides to the middle and stops with its feet
-# together; steps round to face the viewer; walks three half strides toward the camera, growing as it comes; and
-# steps round the other way to face the wall. Each is a `[[go]]` easing its params: x and z where it stands, dist
-# how far it has walked (moved in the same go as the root, so a planted foot stays put), walk how much it walks,
-# yaw which way it faces, and for a turn on its feet march (the stride taken out) and steps (whole steps taken).
-# A stride is 3.8 heads, a half stride 1.9.
+# He walks one route, written once on his sprite, in half strides of 52: out from behind the wing in profile, six
+# half strides; round a curve of three toward the viewer, the path bending out of the walk; two more toward the
+# camera, growing as he comes; he stands; turns round on his feet in three steps to face the wall; and walks three
+# half strides away. The movie moves one param, `u`, how far along the route he is: a go for the walk in and a go
+# for the turn and the walk away. His feet are set down on the route and stay where they are put, and his head
+# looks ahead along it, so it turns first, then his shoulders, then his hips.
 
 size = [1920, 1080]
 fps = 30
-end = 11.5
+end = 13
 
 [style]
 name = "neomod"
@@ -24,18 +24,19 @@ use = "second"
 sky = "#9fb3b8"
 
 [stills]
-entering = 0.8
-mid_walk = 1.7
-stopping = 3.2
-turn_a = 3.9
-turn_b = 4.2
-turn_c = 4.5
-coming_a = 5.8
-coming_b = 6.6
-near = 7.9
-away_a = 8.7
-away_b = 9.2
-back = 10.8
+entering = 1.3
+mid_walk = 2.2
+curve_a = 3.4
+curve_b = 4.0
+coming = 4.9
+near = 6.4
+head_leads = 8.6
+turn_a = 9.0
+turn_b = 9.4
+turn_c = 10.0
+away = 11.4
+back = 12.8
+
 
 # ---- the floor, and the skirting where it meets the wall, 6 heads behind the middle.
 [[shape]]
@@ -188,13 +189,13 @@ radius = 8
 at = [1740, 396]
 size = [140, 90]
 
-# ---- the mannequin. Its place is the world's origin: the floor under a root at x 0, z 0.
+# ---- the individual. The sprite's place is the world's origin; his route starts at the left, well back.
 [[shape]]
-cast-member = "mannequin"
+cast-member = "individual"
 id = "man"
 floor = "floor"
 at = [960, 900]
-with = { tall = 560, x = -13.3, z = -3, yaw = 90 }
+with = { tall = 560, x = -411, z = -120, yaw = 90, u = 0.5, r0 = [-1, 0], r1 = [6, 0], r2 = [3, -90], r3 = [2, 0], r4 = [-3, 0], r5 = [-3, -180], r6 = [3, 0], r7 = [-1, 0] }
 
 # ---- the wing flat, in front of everything: what the mannequin comes out from behind.
 [[shape]]
@@ -213,97 +214,18 @@ color = "hood-shade"
 at = [222, 540]
 size = [16, 1080]
 
-# ---- in: seven half strides in profile, to the middle.
+# ---- in: eleven half strides, the last three round the curve and two toward the camera, to a stand.
 [[go]]
 use = "man"
-at = 0
-dur = 0.4
-ease = "in-out-quad"
-params = { walk = 1 }
+at = 0.2
+dur = 5.6
+ease = [0.25, 0.1, 0.7, 0.9]
+params = { u = 13 }
 
+# ---- round to face the wall and away: the head first, then three steps round, then three half strides off.
 [[go]]
 use = "man"
-at = 0
-dur = 3.4
-ease = [0.3, 0.1, 0.7, 0.9]
-params = { x = 0, dist = 13.3 }
-
-[[go]]
-use = "man"
-at = 3.0
-dur = 0.4
-ease = "in-out-quad"
-params = { walk = 0 }
-
-# ---- round to face the viewer, one step taken on the spot.
-[[go]]
-use = "man"
-at = 3.6
-dur = 0.2
-ease = "in-out-quad"
-params = { walk = 1, march = 1 }
-
-[[go]]
-use = "man"
-at = 3.6
-dur = 1.2
-ease = "in-out-cubic"
-params = { yaw = 0, steps = 1 }
-
-[[go]]
-use = "man"
-at = 4.6
-dur = 0.25
-ease = "in-out-quad"
-params = { walk = 0 }
-
-# ---- toward the camera: three half strides.
-[[go]]
-use = "man"
-at = 5.0
-dur = 0.2
-ease = "linear"
-params = { march = 0 }
-
-[[go]]
-use = "man"
-at = 5.2
-dur = 0.4
-ease = "in-out-quad"
-params = { walk = 1 }
-
-[[go]]
-use = "man"
-at = 5.2
-dur = 2.4
-ease = [0.3, 0.1, 0.7, 0.9]
-params = { z = 2.7, dist = 19.0 }
-
-[[go]]
-use = "man"
-at = 7.2
-dur = 0.4
-ease = "in-out-quad"
-params = { walk = 0 }
-
-# ---- round the other way to face the wall, two steps on the spot.
-[[go]]
-use = "man"
-at = 8.2
-dur = 0.2
-ease = "in-out-quad"
-params = { walk = 1, march = 1 }
-
-[[go]]
-use = "man"
-at = 8.2
-dur = 1.6
-ease = "in-out-cubic"
-params = { yaw = -180, steps = 2 }
-
-[[go]]
-use = "man"
-at = 9.6
-dur = 0.25
-ease = "in-out-quad"
-params = { walk = 0 }
+at = 6.8
+dur = 5.8
+ease = [0.5, 0.15, 0.7, 0.9]
+params = { u = 21.5 }
