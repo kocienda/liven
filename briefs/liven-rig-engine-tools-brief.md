@@ -45,9 +45,11 @@ This brief is the engine half. The drawing half is `briefs/liven-individual-up-c
 
 **[B05] `hide` takes a formula, and a hidden shape is not worked out.** `hide = "= …"` is read first, and a shape or a group hidden when the movie is read has none of its other values filled or worked out, so a part of a rig that is off costs what it costs to ask. A `hide` that is plain true stays what it is today in the app, where the eye writes it: a thing hidden on the Stage and counted by the export.
 
-**[B06] The gates are the tests, the frames and the spike's twelve stills.** `just test` green, `./check-frames` printing `1149 frames, 0 differ`, and each of the twelve stills byte for byte what it was, drawn before and after. A tool that moves a still is wrong or is changing a rule, and says which.
+**[B06] The checks are the tests, the frames and the spike's twelve stills.** `just test` green, and the twelve stills and the posted Shorts looking as they did. None of the four tools touches the painter, so while Core Graphics paints, `./check-frames` printing `1149 frames, 0 differ` and the stills coming out byte for byte are the quick way to see that; a tool that moves one is wrong or is changing a rule, and says which. Bytes are a signal here and not a gate, by the rule of 2026-12-04 (`CLAUDE.md`, and [B07] of `briefs/instant-frames-brief.md`): if the painter has changed under this arc by the time it runs, the stills are judged by eye.
 
 **[B07] The cost is measured before and after, on two things.** `liven check spikes/target-frames/individual.liven` in the release build (12.1 s with 310 uses), and the prototype's hundred distinct hands (2.53 s), which is the case these tools are for. The aim is about 3 ms a hand ([F03]); what is reached is reported, not assumed.
+
+**[B08] This arc runs beside `briefs/instant-frames-brief.md`, and yields to it where they meet.** They meet in two places. That brief's [B11] parses a `bingo` block once per distinct text and keeps a use's expansion across loads, which is the parse half of [B02] here by another key; whichever lands second builds on the first and does not add a second cache, and the kept `let` is this brief's alone. Its [B10] expands uses in parallel, so what [B02] keeps for a use is kept with that use and shared through no mutable state. Its first piece, change spans and rest poses, reads shapes after the load, so a shape hidden or reordered when the movie is read ([B03], [B05]) reaches it already so.
 
 ---
 

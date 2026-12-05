@@ -900,6 +900,17 @@ A prototype of a hand built in three dimensions was made outside the rig. It is 
 
 The proposal made from this is in the session's answer to the review of round 8 and is summed up in `notes/liven-method.md`, point 29: four small engine tools first (a member's block parsed once and a `let` kept for a use; a draw order by a formula; a word `if` that works out one branch; a shape hidden by a formula), then the hand rebuilt on them with shaped segments, webs and a real thumb, then the rig's hand replaced, its detail shed by size so a full figure's hand stays as clean as today's.
 
+## After round 9
+
+The user's review of round 9 (2026-12-04):
+
+1. The hand's proposal (what the prototype proved, what we need that we do not have, the plan of engine tools, a rebuild and a migration): "I want all this."
+2. Lincoln's hat: "My wife also commented that Lincoln looks like he's wearing a headband. Heh. We need better lighting effects".
+3. The likenesses: "Napoleon doesn't really look enough like he does in real images", with a painted portrait of him bare-headed, kept as `reference/napoleon/portrait-bare-head.png` (the portrait by David of 1812, in the public domain): a broad full face on a short neck, a wide forehead under thin dark hair with short locks falling on it, eyes set deep in shaded sockets with a heavy lid, a strong straight nose with a shaded side, a small firm mouth, a full round chin and a soft jaw. "Now that I mention it, we could probably capture Abe Lincoln's facial structure better too", with a photograph of him, kept as `reference/lincoln/photograph-1863.png` (Gardner's portrait of November 1863, in the public domain): deep sockets in shade under a heavy ridge, high cheekbones over sunken cheeks, deep folds from nose to mouth, a long nose with broad wings, a wide straight mouth with a heavy lower lip, a beard on the chin and under the jaw that leaves the cheeks bare, large ears standing out, hair swept across a high forehead. What is taken from both: a face's form is told by where shade falls, which the rig does not draw.
+4. Next: "I think we can move to a sketch and a brief here. Let's start with a sketch."
+
+A note on round 5's rule "no shade on the skin": it was made when shade was patches painted on a face. What is asked now is a light, one direction and one amount for a figure, with shade worked out from the structure. The rule becomes: no shade that is not the light's.
+
 ## Faked
 
 Each was done by hand in round 1.
