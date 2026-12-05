@@ -66,6 +66,66 @@ Yes for bodies, props, floors and rooms: [B03], [B04], [B05], [B06], [B08]'s con
 5. Should a lamp tone a figure near it, or only the planes?
 6. Does the contact shadow lean far enough, and is one ellipse enough, or should a figure in a beam throw a longer shadow across the floor?
 
+## After round 1
+
+The user's review of round 1 (2026-12-05):
+
+- The sheet as a whole: "All are pretty good... except face. That needs work. Those shadow bands are entirely unconvincing."
+- 1, the turnaround and a chest in shade facing away from the light: "We're not going for super realism, so at this stage, when lighting a mannequin, I think we can move ahead."
+- 2, the third tone: "draw again deeper".
+- 3 and 4, the face, hard or soft: "the bans are not convincing. Is doesn't look like lighting. It looks like a bug. Need another round. Neither is good. Needs to be quirky/jaunty in some way and not look like a bug or glitch."
+- 5, a lamp and a figure: "I kinda like how quirky and semi-real this turned out. Let's go with only the planes."
+- 6, the contact shadow: "It is good enough. As above, kinda quirky, and in a good way. Let's go with it."
+
+Settled by these: the mannequin's rule of shade as drawn; a lamp tones planes only, never a figure ([B09], and the brief's last open question); one ellipse leaning away from the light is the contact shadow ([B08], and the open question of how far it leans). Soft shade on skin is out, with the hard bands: the brief's open question of the wash's edge is answered "neither as drawn".
+
+## Round 2
+
+Drawn 2026-12-05. Two things changed: the face, and the third tone. `prop.liven`, `distance.liven` and `room.liven` are as they were.
+
+### Why round 1's face read as a bug
+
+Looked at again with the user's words: the brim's shade was a stripe level with the brim, so it read as a second hat band; the washes were see-through and darkened twice where two crossed, which made a square patch at the temple; over hair and beard a wash of a skin tone turned them paler; and the small marks (the cheek hollow, the nostril) had the shapes of blemishes, not of anything a light does. Nothing in it had an angle, and the manner's jauntiness is "an angle, a light, a shine … or a swoop" (`docs/neomod.md`).
+
+### What round 2 draws
+
+`face.liven`, six stills. The shade is now **one bold shape with an angle to it, in one flat deeper tone of the skin, hard-edged, and never more than one shape deep**.
+
+- `none`: the approved face.
+- `wedge`: the brim's shade as a wedge, a few pixels at the left temple and down to the brow at the right, its edge one slanting sweep. It says a brim and it says the light is at the left.
+- `swoop`: the wedge carried round and down the face's right side to the beard, tapering to a point along the beard's edge: one sickle, the manner's swoop.
+- `swoop_nose`: with the nose's shade, a clean triangle from the bridge out to the right, and the beard's shade on the neck, a wedge deeper at the right.
+- `split`: the bold version. The face's whole right side, from the nose's ridge, in the shade, joined to the brim's wedge.
+- `shine`: `swoop_nose` with the manner's shine, two diagonal bands, on the hat's upper left, so the hat reads the same light.
+
+The tone is a veil of a deep sienna (`#5a2e14` at 0.26), which gives `#b98763` on this skin, the skin's own deeper tone, and can only darken: a brow, a lid or hair under it is not turned pale.
+
+`turnaround.liven`: the third tone drawn deeper. A far limb is now `#b3ab93` on its lit side and `#7c7561` on its shade side, where round 1 had `cream-shade` and `#948c76`.
+
+### What the round 2 sheet shows
+
+Looked at: the index, the face's and the turnaround's sheets, and three of the face's stills at 900 px.
+
+- **The wedge reads as a shadow, not a stripe.** The slant does it: nothing in a hat is slanted that way, so the eye takes it for light. It is the least that makes the hat a hat.
+- **The swoop is the one that looks drawn on purpose.** One sickle from the left temple round to the beard gives the forehead its curve and the face its right side in a single shape, and it has the manner's swoop in it.
+- **The nose's triangle is the best single mark on the face.** It gives the nose a ridge and a side, which the approved face's flat nose did not have, and a triangle is plainly a choice. `swoop_nose` is the still I would pick.
+- **The split is bold and reads as a poster.** It is unmistakably light, and it puts an eye and half the mouth in shade, which changes his expression: graver, and less gentle. It may suit a dramatic shot and not a default.
+- **The shine on the hat** ties the hat to the light. On black it is strong at 0.7; it would want to be quieter.
+- **The third tone now reads.** In `third_045` to `third_315` a far leg and a far arm are plainly behind, and the figure has more depth than in two tones. The far limb's shade edge in `#7c7561` is nearly an outline at this size, which is a little heavy.
+- Still weak on the face: the beard's shade on the neck sits under a shade band the approved neck already has, so the neck has three tones; and all of it is still drawn over the features, by hand, for this head at this size.
+
+### The answer so far
+
+Bodies, props, floors and rooms: settled by the user's review of round 1. On skin, [B07] changes: the light's shade on a face is not a wash at an amount but a few bold cut-paper shapes, each with an angle, in the skin's one deeper tone. "Amount" becomes how many of the shapes are drawn (the brim's wedge; the swoop; the nose's triangle; the split), not how dark they are.
+
+### Questions for the user
+
+1. Does the face now read as light and not as a bug? Which still is the default: `wedge`, `swoop` or `swoop_nose`?
+2. Is `split` wanted at all, as the strong setting a dramatic shot asks for?
+3. The shine on the hat: keep, quieter, or drop?
+4. The third tone as drawn in `third_*`: adopt it for a figure in depth, or stay with two tones?
+5. Is the sheet ready to graduate (a "Light" chapter in `docs/neomod.md`, the mannequin's tones, and the engine briefs from the Faked list), or does the face want a round on a second person, a woman with no hat and no beard, first?
+
 ## Faked
 
 Each thing done by hand because the engine cannot do it, and what the engine would have to do instead. This list is the material of the engine briefs of [B14].
@@ -87,6 +147,14 @@ Each thing done by hand because the engine cannot do it, and what the engine wou
 | Shade on skin | Washes drawn over the finished face in the frame's pixels, clipped to `abe/skull` and `abe/neck-skin`; they lie over brows, lids and eyes, turn paler over hair, and would not follow the head (`face.liven`) | A face's planes in the rig, under the features, toned by the light and an amount (the individual's brief, [B06]) |
 | A soft edge | A gradient to clear on each wash, on a rect or a disc of its own since a path's gradient spans its `box` | A soft edge on a shade, if soft is chosen |
 | A wash at an amount | A group's `frame.opacity`; overlapping washes in it darken twice, since a group's opacity is applied to each shape | A group's opacity applied to the group as one picture, or the light's amount |
+
+Added in round 2:
+
+| Fake | How it was done | What the engine would have to do |
+|---|---|---|
+| The skin's deeper tone | A veil of `#5a2e14` at 0.26 over whatever is there, so it darkens hair and brows a little too (`face.liven`) | A shade drawn under the features in the skin's own `-shade`, worked out from the skin's color |
+| The shade's shapes | The wedge, the swoop, the triangle and the split are each a path typed for this head at this size and tilt | Shapes worked out from the skull's landmarks and the hat's fit line, which the rig already has, and the light's direction |
+| A still's choice of shapes | A group a still, shown by `frame.opacity` from the time | Nothing; a param of the use would choose |
 
 What fought the drawing, apart from the fakes:
 

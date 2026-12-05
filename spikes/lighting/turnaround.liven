@@ -63,5 +63,5 @@ frame = { at = "= [320 + (i - floor(t)) * 640, 850]" }
 cast-member = "mannequin"
 each = 4
 at = "= [320 + (i + 8) * 640, 850]"
-with = { tall = 740, yaw0 = [0, "= 45 + i * 90"], far_shade = "#948c76" }
+with = { tall = 740, yaw0 = [0, "= 45 + i * 90"], far_lit = "#b3ab93", far_shade = "#7c7561" }
 frame = { at = "= [320 + (i + 8 - floor(t)) * 640, 850]" }
