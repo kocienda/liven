@@ -84,10 +84,30 @@ protocol TwoEnded {
 }
 
 extension TwoEnded {
-    var length: Double { hypot(to[0] - from[0], to[1] - from[1]) }
-    var middle: (x: Double, y: Double) { ((from[0] + to[0]) / 2, (from[1] + to[1]) / 2) }
+    var length: Double { TwoEnds.placed(from: (from[0], from[1]), to: (to[0], to[1])).w }
+    var middle: (x: Double, y: Double) {
+        let p = TwoEnds.placed(from: (from[0], from[1]), to: (to[0], to[1]))
+        return (p.x, p.y)
+    }
     /// Its direction, in degrees clockwise from pointing right.
-    var angle: Double { atan2(to[1] - from[1], to[0] - from[0]) * 180 / .pi }
+    var angle: Double { TwoEnds.placed(from: (from[0], from[1]), to: (to[0], to[1])).tilt }
+}
+
+/// The one derivation between a two-ended shape's ends and its place: it stands at their middle, as long as they
+/// are apart and turned their way. Its written ends are placed by it when the movie is read, and a `frame.from`
+/// or `frame.to` by it in each frame, so the two agree to the bit.
+enum TwoEnds {
+    /// The middle, the length and the direction in degrees clockwise from pointing right of the ends `a` and `b`.
+    static func placed(from a: (Double, Double), to b: (Double, Double)) -> (x: Double, y: Double, w: Double, tilt: Double) {
+        ((a.0 + b.0) / 2, (a.1 + b.1) / 2, hypot(b.0 - a.0, b.1 - a.1), atan2(b.1 - a.1, b.0 - a.0) * 180 / .pi)
+    }
+
+    /// The two ends of a shape standing at `(x, y)`, `w` long and turned `tilt` degrees.
+    static func ends(x: Double, y: Double, w: Double, tilt: Double) -> (from: (Double, Double), to: (Double, Double)) {
+        let r = tilt * .pi / 180
+        let dx = cos(r) * w / 2, dy = sin(r) * w / 2
+        return ((x - dx, y - dy), (x + dx, y + dy))
+    }
 }
 
 /// The kinds written by two ends (`TwoEnded`), which place themselves and so are moved with their ends.
@@ -104,8 +124,10 @@ struct LimbShape: Figure, TwoEnded {
     enum End: String, CaseIterable { case round, flat }
     let from: [Double]
     let to: [Double]
-    let width: [Double]
-    let swell: [Double]
+    /// Its widths at `from` and `to`, and the swell of each side: written, or a `frame.width` and `frame.swell`'s in
+    /// a frame (`Scene.framedShape`).
+    var width: [Double]
+    var swell: [Double]
     let belly: Double
     let ends: [End]
     let paint: Paint

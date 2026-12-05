@@ -370,15 +370,25 @@ public final class Scene: Drawing {
         /// A value by its bits, so it can be looked up: two values with the same bits are the same value.
         struct Bits: Hashable {
             let kind: UInt8
-            let a: UInt64, b: UInt64
+            let a: UInt64, b: UInt64, c: UInt64
             let word: String?
 
             init(_ value: Bingo.Value) {
                 switch value {
-                case .number(let d): kind = 0; a = d.bitPattern; b = 0; word = nil
-                case .point(let x, let y): kind = 1; a = x.bitPattern; b = y.bitPattern; word = nil
-                case .word(let s): kind = 2; a = 0; b = 0; word = s
+                case .number(let d): kind = 0; a = d.bitPattern; b = 0; c = 0; word = nil
+                case .point(let x, let y): kind = 1; a = x.bitPattern; b = y.bitPattern; c = 0; word = nil
+                case .word(let s): kind = 2; a = 0; b = 0; c = 0; word = s
+                case .point3(let x, let y, let z): kind = 3; a = x.bitPattern; b = y.bitPattern; c = z.bitPattern; word = nil
+                case .list(let parts): kind = 4; a = UInt64(parts.count); b = 0; c = 0; word = Bits.canonical(parts)
                 }
+            }
+
+            /// A list's parts by their bits, as one text: two lists with the same text are the same list.
+            static func canonical(_ parts: [Bingo.Value]) -> String {
+                "[" + parts.map { v in
+                    let bits = Bits(v)
+                    return "\(bits.kind):\(bits.a):\(bits.b):\(bits.c):\(bits.word.map { "\($0.count):\($0)" } ?? "-")"
+                }.joined(separator: ",") + "]"
             }
         }
     }
@@ -1381,6 +1391,8 @@ public final class Scene: Drawing {
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
                 hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
             try Scene.checkFramedText(actors[actors.count - 1], s)
+            try Scene.checkFramedEnds(actors[actors.count - 1], s)
+            try Scene.checkFramedThrough(actors[actors.count - 1], s)
             actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
             actors[actors.count - 1].z = try s.number("z")
             actors[actors.count - 1].rank = expanded.ranks.isEmpty ? n : expanded.ranks[n]
@@ -1408,6 +1420,7 @@ public final class Scene: Drawing {
         let reading = StateReading(time: time, ease: ease, paint: { try readPaint($0, shape: $1, kind: $2, accent: false) }, dur: motion.move)
         let states = try Scene.readStates(t, groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
                                           groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions, reading)
+        try Scene.checkThroughMoves(actors)
         try Scene.pairOutlines(&actors)
         try Scene.checkPaint(actors, tables: shapeRest.map(\.table.path))
         self.goNotes = states.notes
@@ -2069,6 +2082,7 @@ public final class Scene: Drawing {
         let acts = p
         let group = a.shape == nil
         var place = Bingo.Value.point(acts.x, acts.y)
+        var ends: (from: (Double, Double)?, to: (Double, Double)?) = (nil, nil)
         for key in Scene.frameKeys {
             guard let chain = a.frame[key], !chain.isEmpty else { continue }
             let value = try runChain(a, key: key, through: chain.count - 1, at: t, from: given(a, key: key, in: acts, at: t), place: place, strict: strict, now: true)
@@ -2121,8 +2135,42 @@ public final class Scene: Drawing {
             // A place in the draw order: one that is not finite keeps the written `z`, so the order is always a sort.
             case ("z", .number(let d)):
                 if d.isFinite { p.framed[key] = value }
+            // A two-ended shape's ends, which place it once both are known, after every key.
+            case ("from", .point(let x, let y)):
+                ends.from = (x, y)
+                p.framed[key] = value
+            case ("to", .point(let x, let y)):
+                ends.to = (x, y)
+                p.framed[key] = value
+            // A limb's widths, neither below 0, and its swell, one number for both sides or one each.
+            case ("width", .point(let w0, let w1)):
+                p.framed[key] = .point(max(0, w0), max(0, w1))
+            case ("swell", .number(let d)):
+                p.framed[key] = .point(d, d)
+            // A path's points, exactly as many as it is written through, which build its outline.
+            case ("through", .list(let parts)):
+                guard let through = (a.shape as? PathShape)?.through else { continue }
+                guard parts.count == through.points.count else {
+                    guard strict else { continue }
+                    throw LivenError("`\(chain.last!.path)` is `\(chain.last!.text)`: `frame.through` gives \(parts.count) point\(parts.count == 1 ? "" : "s"); the path is written through \(through.points.count)")
+                }
+                let points = parts.compactMap { v -> CGPoint? in if case .point(let x, let y) = v { return CGPoint(x: x, y: y) } else { return nil } }
+                p.outline = through.data(points)
+                p.framed[key] = value
             default: p.framed[key] = value
             }
+        }
+        // An end no formula sets is where the acts have it; the shape then stands at their middle, as long as they
+        // are apart and turned their way, as its written ends place it. Its thickness is its own.
+        if ends.from != nil || ends.to != nil {
+            let given = TwoEnds.ends(x: acts.x, y: acts.y, w: acts.w, tilt: acts.tilt)
+            let placed = TwoEnds.placed(from: ends.from ?? given.from, to: ends.to ?? given.to)
+            p.x = placed.x; p.y = placed.y; p.w = placed.w; p.tilt = placed.tilt
+        }
+        // A limb drawn wider or thinner stands in a box as tall as it now is, so its outline's scale, its box's height
+        // over its thickness, stays the scale it was drawn at.
+        if let limb = a.shape as? LimbShape, limb.thickness > 0, let framed = Scene.framedLimb(limb, p.framed) {
+            p.h *= framed.thickness / limb.thickness
         }
     }
 

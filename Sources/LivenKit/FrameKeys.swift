@@ -5,10 +5,12 @@ import Foundation
 struct FrameKey {
     /// The kinds of value a key's formula may give.
     enum Value {
-        case number, point, numberOrPoint, word, wordOrNumber
+        case number, point, numberOrPoint, word, wordOrNumber, points
 
         func accepts(_ v: Bingo.Value) -> Bool {
             switch (self, v) {
+            case (.points, .list(let parts)):
+                return parts.allSatisfy { if case .point = $0 { return true } else { return false } }
             case (.number, .number), (.point, .point), (.numberOrPoint, .number), (.numberOrPoint, .point),
                  (.word, .word), (.wordOrNumber, .word), (.wordOrNumber, .number): return true
             default: return false
@@ -23,6 +25,7 @@ struct FrameKey {
             case .numberOrPoint: return "a number or a point"
             case .word: return "a color word"
             case .wordOrNumber: return "a word or a number"
+            case .points: return "a list of points"
             }
         }
     }
@@ -36,8 +39,8 @@ struct FrameKey {
 }
 
 extension Scene {
-    /// Every `frame` key, in the order they are worked out: the four a formula first set, then the nine beside
-    /// them, appended so the index a `MomentMemo` keeps a key's values under stays put.
+    /// Every `frame` key, in the order they are worked out: the four a formula first set, then the others beside
+    /// them, each appended so the index a `MomentMemo` keeps a key's values under stays put.
     static let frameKeyTable: [FrameKey] = [
         FrameKey(name: "at", value: .point, group: true) { _, _ in true },
         FrameKey(name: "size", value: .point, group: false) { _, _ in true },
@@ -55,6 +58,14 @@ extension Scene {
         FrameKey(name: "text", value: .wordOrNumber, group: false) { kind, _ in kind == "text" },
         // A thing's place among the things beside it in this frame, larger in front (`DrawOrder`).
         FrameKey(name: "z", value: .number, group: true) { _, _ in true },
+        // A two-ended shape's ends, which place it as its written ends do (`TwoEnds`).
+        FrameKey(name: "from", value: .point, group: false) { kind, _ in TwoEndedKinds.names.contains(kind) },
+        FrameKey(name: "to", value: .point, group: false) { kind, _ in TwoEndedKinds.names.contains(kind) },
+        // A limb's widths at its two ends, and the swell of each side, in the units they are written in.
+        FrameKey(name: "width", value: .point, group: false) { kind, _ in kind == "limb" },
+        FrameKey(name: "swell", value: .numberOrPoint, group: false) { kind, _ in kind == "limb" },
+        // A path's points, for a path written through points: its outline, built again from them in each frame.
+        FrameKey(name: "through", value: .points, group: false) { kind, _ in kind == "path" },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -100,6 +111,20 @@ extension Scene {
         case "draw": return .number(drawn(a, t))
         case "text": return .word((a.shape as? Word)?.text ?? "")
         case "z": return .number(a.z ?? 0)
+        // Where the acts have its ends: the pose's middle, length and tilt taken back to two points.
+        case "from", "to":
+            let ends = TwoEnds.ends(x: p.x, y: p.y, w: p.w, tilt: p.tilt)
+            let end = key == "from" ? ends.from : ends.to
+            return .point(end.0, end.1)
+        case "width":
+            let w = (a.shape as? LimbShape)?.width ?? [0, 0]
+            return .point(w[0], w[1])
+        case "swell":
+            let s = (a.shape as? LimbShape)?.swell ?? [0, 0]
+            return .point(s[0], s[1])
+        case "through":
+            let points = (a.shape as? PathShape)?.through?.points ?? []
+            return .list(points.map { .point(Double($0.x), Double($0.y)) })
         default: return .number(0)
         }
     }
@@ -118,10 +143,20 @@ extension Scene {
 
     /// The shape `a` draws standing at `p`: its own, with what its `frame` formulas give it that the pose cannot carry.
     func framedShape(_ a: Actor, _ p: Pose) -> Shape? {
-        guard let shape = a.shape else { return nil }
-        if let r = p.radius { return Scene.withRadius(shape, r) }
-        if let line = p.text, let word = shape as? Word { return word.setting(line) }
+        guard var shape = a.shape else { return nil }
+        if let r = p.radius { shape = Scene.withRadius(shape, r) }
+        if let line = p.text, let word = shape as? Word { shape = word.setting(line) }
+        if let limb = shape as? LimbShape, let framed = Scene.framedLimb(limb, p.framed) { shape = framed }
         return shape
+    }
+
+    /// `limb` with the widths and swell a frame's `frame.width` and `frame.swell` give it; nil where it has neither.
+    static func framedLimb(_ limb: LimbShape, _ framed: [String: Bingo.Value]) -> LimbShape? {
+        var out = limb
+        var changed = false
+        if case .point(let w0, let w1)? = framed["width"] { out.width = [w0, w1]; changed = true }
+        if case .point(let s0, let s1)? = framed["swell"] { out.swell = [s0, s1]; changed = true }
+        return changed ? out : nil
     }
 
     /// A text whose `frame.text` sets its line again in each frame takes nothing that reveals the letters of one
@@ -132,6 +167,36 @@ extension Scene {
         if a.type != nil { throw LivenError("\(t.here("type")): a text with a `frame.text` takes no `type`, \(why)") }
         if !a.draws.isEmpty { throw LivenError("\(t.here("draw")): a text with a `frame.text` takes no `draw`, its own or a move's, \(why)") }
         if a.frame["draw"] != nil { throw LivenError("\(t.here("frame.draw")): a text with a `frame.text` takes no `frame.draw`, \(why)") }
+    }
+
+    /// A line or a limb whose `frame.from` or `frame.to` places it is placed by its ends alone: no `frame.at`,
+    /// `frame.size` or `frame.tilt` beside them, which would give its place a second time, and no `pivot`, which
+    /// would stand it off its ends' middle. Read from the built `frame`, so a behavior's links are refused alike.
+    static func checkFramedEnds(_ a: Actor, _ t: Table) throws {
+        guard a.shape is any TwoEnded, a.frame["from"] != nil || a.frame["to"] != nil else { return }
+        let why = "is placed by its ends, which its `frame.from` and `frame.to` give in each frame"
+        for key in ["at", "size", "tilt"] where a.frame[key] != nil {
+            throw LivenError("\(t.here("frame.\(key)")): a \(a.kind) whose `frame` sets its ends takes no `frame.\(key)`: it \(why)")
+        }
+        if a.pivot != nil {
+            throw LivenError("\(t.here("pivot")): a \(a.kind) whose `frame` sets its ends takes no `pivot`: it \(why), and stands at their middle")
+        }
+    }
+
+    /// A `frame.through` sets the points of a path written `through`, whose outline is built from them: a path
+    /// written with `d` or built by `op` has none. Read from the built `frame`, so a behavior's links are refused alike.
+    static func checkFramedThrough(_ a: Actor, _ t: Table) throws {
+        guard a.frame["through"] != nil, (a.shape as? PathShape)?.through == nil else { return }
+        throw LivenError("\(t.here("frame.through")): a `frame.through` sets the points of a path written `through`, and this path has no `through`")
+    }
+
+    /// A path whose `frame.through` builds its outline in each frame takes no move with `d`, which would morph an
+    /// outline the formula builds again. Made over the moves once the `[[go]]`s are worked into them.
+    static func checkThroughMoves(_ actors: [Actor]) throws {
+        for a in actors where a.frame["through"] != nil {
+            guard let m = a.moves.first(where: { $0.dTarget != nil }) else { continue }
+            throw LivenError("\(m.here("d")): a path whose `frame.through` builds its outline in each frame takes no move with `d`, its own or a go's: the formula sets its points")
+        }
     }
 
     /// Why a text whose `frame.text` sets its line in each frame is not converted, by Convert to Paths or Convert to

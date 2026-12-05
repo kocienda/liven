@@ -59,7 +59,7 @@ final class BehaviorCatalogTests: XCTestCase {
         XCTAssertTrue(refusal("summary = \"s\"\n[params]\nside = \"left\"\n[frame]\nat = \"= pose\"\n").contains("`behavior b.params.side` is `left`"))
         XCTAssertTrue(refusal("summary = \"s\"\n[params]\nuse = 1\n[frame]\nat = \"= pose\"\n").contains("`use` names the behavior"))
         XCTAssertTrue(refusal("summary = \"s\"\n[params]\nk = { kind = \"color\" }\n[frame]\nat = \"= pose\"\n").contains("not `color`"))
-        XCTAssertTrue(refusal("summary = \"s\"\n[frame]\nat = \"= pose\"\nwidth = \"= 1\"\n").contains("width"))
+        XCTAssertTrue(refusal("summary = \"s\"\n[frame]\nat = \"= pose\"\ndepth = \"= 1\"\n").contains("depth"))
         XCTAssertTrue(refusal("summary = \"s\"\nbingo = \"fn f(x) = x +\"\n[frame]\nat = \"= pose\"\n").contains("behavior b"))
     }
 

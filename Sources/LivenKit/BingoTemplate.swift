@@ -48,9 +48,10 @@ extension Bingo {
                     walk(count)
                     walk(body)
                 case .number, .name, .local, .reserved, .quoted: break
-                case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .moment(_, let a, let b):
+                case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .moment(_, let a, let b):
                     walk(a)
                     walk(b)
+                case .list(let parts): parts.forEach(walk)
                 case .negate(let a): walk(a)
                 case .choose(let c, let a, let b):
                     walk(c)
@@ -104,6 +105,8 @@ extension Bingo {
                 case .number, .name, .local, .reserved: return e
                 case .call(let f, let args): return Expression(.call(f, args.map(filled)), at: e.offset)
                 case .point(let a, let b): return Expression(.point(filled(a), filled(b)), at: e.offset)
+                case .list(let parts): return Expression(.list(parts.map(filled)), at: e.offset)
+                case .index(let v, let k): return Expression(.index(filled(v), filled(k)), at: e.offset)
                 case .negate(let a): return Expression(.negate(filled(a)), at: e.offset)
                 case .binary(let op, let a, let b): return Expression(.binary(op, filled(a), filled(b)), at: e.offset)
                 case .compare(let op, let a, let b): return Expression(.compare(op, filled(a), filled(b)), at: e.offset)

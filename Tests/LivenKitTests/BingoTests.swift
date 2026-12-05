@@ -410,7 +410,9 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(failure("= sum(k, 2, 'a')")?.expected, "numbers alone or points alone for `sum` to add: with `k` at 0 it gives a word")
         XCTAssertEqual(failure("= if 'a' then 1 else 2")?.expected, "a number for `if`, not a word ('a')")
         XCTAssertEqual(failure("= round('a')")?.expected, "`round(x)` takes one number, not a word")
-        XCTAssertEqual(failure("= ['a', 1]")?.expected, "a number for a point's x, not a word ('a')")
+        // Two parts that are not both numbers are a list, not a refused point.
+        XCTAssertEqual(try value("= ['a', 1]"), .list([.word("a"), .number(1)]))
+        XCTAssertEqual(try value("= [[1, 2], [3, 4]]"), .list([.point(1, 2), .point(3, 4)]))
     }
 
     func testAMomentTakesNoWord() throws {

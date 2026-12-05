@@ -124,21 +124,31 @@ public enum TimelineGraphs {
     static func thing(_ row: TimelineRow) -> RunThing { .address(row.address, copy: row.copy) }
 
     /// The keys a row graphs: its `frame` formulas' keys, then a simulated thing's place, velocity and states. Empty
-    /// for a thing moved only by its acts, whose row opens no lane. A color and a text are words, not a line on a
+    /// for a thing moved only by its acts, whose row opens no lane. A color and a text are words, and a path's points a list, not a line on a
     /// scale, so they open none: In Each Frame shows their value at the playhead.
     public static func keys(of row: TimelineRow, in drawing: Drawing?) -> [String] {
         guard let keys = drawing?.runKeys(of: thing(row)), !keys.isEmpty else { return [] }
         return keys.keys.filter { !unlined.contains($0) }
     }
 
-    /// The `frame` keys whose values are words, which no lane draws.
-    public static let unlined: Set<String> = ["color", "stroke", "text"]
+    /// The `frame` keys whose values are words, or a path's points, which no lane draws.
+    public static let unlined: Set<String> = ["color", "stroke", "text", "through"]
 
-    /// A row's lanes, one a key, from the drawing's runs: nothing is worked out a second time.
+    /// A row's lanes, one a key, from the drawing's runs: nothing is worked out a second time. A key whose values are
+    /// lists or points in three dimensions is no line on a scale, so it opens none.
     public static func graphs(of row: TimelineRow, in drawing: Drawing?) -> [TimelineGraph] {
         guard let drawing else { return [] }
         return keys(of: row, in: drawing).compactMap { key in
-            drawing.run(of: thing(row), key: key).map { TimelineGraph(key: key, run: $0) }
+            guard let run = drawing.run(of: thing(row), key: key), !run.values.contains(where: unlinedValue) else { return nil }
+            return TimelineGraph(key: key, run: run)
+        }
+    }
+
+    /// Whether a value is one no lane draws: a list or a point in three dimensions.
+    static func unlinedValue(_ v: Bingo.Value?) -> Bool {
+        switch v {
+        case .list?, .point3?: return true
+        default: return false
         }
     }
 

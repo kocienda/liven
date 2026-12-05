@@ -36,6 +36,11 @@ public enum Framing {
         case "draw": return "Drawn"
         case "text": return "Text"
         case "z": return "Depth"
+        case "from": return "From"
+        case "to": return "To"
+        case "width": return "Width"
+        case "swell": return "Swell"
+        case "through": return "Points"
         default: return key
         }
     }

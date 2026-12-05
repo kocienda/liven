@@ -34,6 +34,10 @@ public struct ShapeField {
         case flag
         /// A list of lengths, as a dash is.
         case lengths
+        /// A list of points, as a path's `through` is, typed `x y, x y, …`.
+        case points
+        /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
+        case joins
         /// A list of things' names, as a boolean path's `of` is.
         case names
         /// A paint (`Painting`): a color, a gradient the style names, or a gradient written in place. With no
@@ -114,7 +118,11 @@ public enum ShapeFields {
         "rect": [paint(color: "blue")[0], ShapeField("radius", "Radius", radius, fallback: "24")] + paint(color: "blue").dropFirst(),
         "disc": paint(color: "blue"),
         "path": [
-            ShapeField("d", "Path Data", .word, required: true),
+            // A path is written with `d`, built with `op`, or written through points, so no one of them is required.
+            ShapeField("d", "Path Data", .word),
+            ShapeField("through", "Through", .points),
+            ShapeField("joins", "Joins", .joins, fallback: "corner"),
+            ShapeField("closed", "Closed", .flag, fallback: "true"),
             ShapeField("box", "Box", .box),
             ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
             ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
@@ -340,6 +348,62 @@ public enum FieldValue {
         let parts = s.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
         guard let lengths = parts as? [Double], !lengths.isEmpty, lengths.allSatisfy({ $0 >= 0 }), lengths.contains(where: { $0 > 0 }) else { return nil }
         return .some(lengths)
+    }
+
+    /// Points as the field shows them, "10 0, 70 0, 80 50"; empty where the file says none.
+    public static func pointsText(_ value: Any?) -> String {
+        guard let a = value as? [Any] else { return "" }
+        let pairs = a.compactMap { ($0 as? [Any]).flatMap { p -> [Double]? in
+            let n = p.compactMap { number($0) }
+            return n.count == 2 && p.count == 2 ? n : nil
+        } }
+        return pairs.count == a.count ? pairs.map { "\(number($0[0], places: 2)) \(number($0[1], places: 2))" }.joined(separator: ", ") : ""
+    }
+
+    /// Typed points: pairs apart by commas, each two numbers apart by a space, 2 to 256 of them, or nothing, which
+    /// removes the key; nil where it reads as neither.
+    public static func points(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        var out: [[Any]] = []
+        for part in s.split(separator: ",") {
+            let n = part.split(separator: " ").map { Double($0) }
+            guard n.count == 2, let pair = n as? [Double], pair.allSatisfy(\.isFinite) else { return nil }
+            out.append(written(pair))
+        }
+        guard (2...256).contains(out.count) else { return nil }
+        return .some(out)
+    }
+
+    /// Joins as the field shows them: one word or number, or each apart by commas; empty where the file says none.
+    public static func joinsText(_ value: Any?) -> String {
+        func one(_ v: Any) -> String? {
+            if let s = v as? String { return s }
+            return number(v).map { number($0, places: 2) }
+        }
+        if let a = value as? [Any] {
+            let parts = a.compactMap(one)
+            return parts.count == a.count ? parts.joined(separator: ", ") : ""
+        }
+        return value.flatMap(one) ?? ""
+    }
+
+    /// Typed joins: `corner`, `smooth` or a radius from 0 up, one for every point or apart by commas one for each,
+    /// or nothing, which removes the key; nil where it reads as neither.
+    public static func joins(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        var out: [Any] = []
+        for part in s.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            if part == "corner" || part == "smooth" {
+                out.append(part)
+            } else if let r = Double(part), r.isFinite, r >= 0 {
+                out.append(written([r])[0])
+            } else {
+                return nil
+            }
+        }
+        return .some(out.count == 1 ? out[0] : out)
     }
 
     /// A list of names as a field shows it: joined by commas; empty for anything else.

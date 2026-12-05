@@ -340,6 +340,9 @@ public enum PointEditing {
         if Placing.current(address + "op", file) != nil {
             return Placing.Refusal(message: "`\(address)` is built by `op` from the shapes in its `of`: its outline is theirs, so edit them")
         }
+        if Placing.current(address + "through", file) != nil {
+            return Placing.Refusal(message: "`\(address)` is written through its points in `through`: edit them in the file")
+        }
         let d = address + "d"
         guard let own = file.value(at: d) else {
             if Placing.current(d, file) != nil {

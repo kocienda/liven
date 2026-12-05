@@ -28,14 +28,16 @@ final class FrameKeysTests: XCTestCase {
 
     func testTheOldKeysKeepTheirPlaceInTheOrder() {
         XCTAssertEqual(Array(Scene.frameKeys.prefix(4)), ["at", "size", "tilt", "opacity"])
-        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z"])
+        XCTAssertEqual(Array(Scene.frameKeys.prefix(13)), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z"])
+        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through"])
     }
 
     func testEachKindTakesTheKeysItHas() {
         XCTAssertEqual(Scene.frameKeys(group: true, kind: nil), ["at", "tilt", "opacity", "scale", "skew", "z"])
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z"])
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "disc"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "z"])
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z", "from", "to"])
+        XCTAssertEqual(Array(Scene.frameKeys(group: false, kind: "limb").suffix(4)), ["from", "to", "width", "swell"])
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "text"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "text", "z"])
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "symbol"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "z"])
         for kind in ["polygon", "star", "path"] {

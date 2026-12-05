@@ -114,7 +114,9 @@ public enum ValueText {
         switch v {
         case .number(let d): return n(d)
         case .point(let x, let y): return "[\(n(x)), \(n(y))]"
+        case .point3(let x, let y, let z): return "[\(n(x)), \(n(y)), \(n(z))]"
         case .word: return v.description
+        case .list(let parts): return "[" + parts.map(short).joined(separator: ", ") + "]"
         }
     }
 }

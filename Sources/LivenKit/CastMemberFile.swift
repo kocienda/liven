@@ -1570,7 +1570,11 @@ enum CastMembers {
         /// A point of the shape's box, about its center, in the cast member's space: how far down it stands.
         func down(_ x: Double, _ y: Double) -> Double { origin.1 + (x - px) * sin(r) + (y - py) * cos(r) }
         // A path's own points, mapped from its box to its size: the lowest a control or an end reaches.
-        if s["kind"] as? String == "path", let d = s["d"] as? String, let path = try? PathData(parsing: d) {
+        // A path written through points reads them as it reads another path's anchors.
+        let through = (s["through"] as? [Any])?.compactMap(pair).map { CGPoint(x: $0.0, y: $0.1) }
+        let anchors: PathData? = (s["d"] as? String).flatMap { try? PathData(parsing: $0) }
+            ?? through.map { PathData(subpaths: [PathData.Subpath(start: $0.first ?? .zero, segments: $0.dropFirst().map { .line($0) })]) }
+        if s["kind"] as? String == "path", let path = anchors {
             let (bw, bh) = pair(s["box"]) ?? (w, h)
             guard bw > 0, bh > 0 else { return nil }
             var low = -Double.infinity

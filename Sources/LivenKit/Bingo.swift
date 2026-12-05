@@ -12,14 +12,21 @@ public enum Bingo {
     public enum Value: Equatable, CustomStringConvertible {
         case number(Double)
         case point(Double, Double)
+        /// A point in three dimensions, `[x, y, z]`: x right, y down and z toward the viewer, a value of formulas alone.
+        case point3(Double, Double, Double)
         case word(String)
+        /// A list of any values, `[a, b, c]`, taken apart by place, `v[0]`: what a `fn` gives that gives several.
+        case list([Value])
 
-        /// The value as a table holds a value read from a file: a `Double`, `[Double, Double]`, or a `String`.
+        /// The value as a table holds a value read from a file: a `Double`, `[Double, Double]`, `[Double, Double, Double]`
+        /// or a `String`.
         public var tomlValue: Any {
             switch self {
             case .number(let d): return d
             case .point(let x, let y): return [x, y]
+            case .point3(let x, let y, let z): return [x, y, z]
             case .word(let s): return s
+            case .list(let parts): return parts.map(\.tomlValue)
             }
         }
 
@@ -28,11 +35,13 @@ public enum Bingo {
             switch self {
             case .number: return "a number"
             case .point: return "a point"
+            case .point3: return "a point in three dimensions"
             case .word: return "a word"
+            case .list: return "a list"
             }
         }
 
-        /// The value as `join` writes it into a word: a number or a point as Bingo writes it, a word as it is.
+        /// The value as `join` writes it into a word: a number, a point or a list as Bingo writes it, a word as it is.
         public var text: String {
             switch self {
             case .word(let s): return s
@@ -44,7 +53,9 @@ public enum Bingo {
             switch self {
             case .number(let d): return CastMembers.written(d)
             case .point(let x, let y): return "[\(CastMembers.written(x)), \(CastMembers.written(y))]"
+            case .point3(let x, let y, let z): return "[\(CastMembers.written(x)), \(CastMembers.written(y)), \(CastMembers.written(z))]"
             case .word(let s): return "'\(s)'"
+            case .list(let parts): return "[" + parts.map(\.description).joined(separator: ", ") + "]"
             }
         }
     }
@@ -79,6 +90,10 @@ public enum Bingo {
             case quoted(String)
             case call(Callee, [Expression])
             case point(Expression, Expression)
+            /// `[a, b, c, …]` of one part or three and more: three numbers are a point in three dimensions.
+            case list([Expression])
+            /// `v[k]`: part `k` of a list, a point or a point in three dimensions.
+            case index(Expression, Expression)
             case negate(Expression)
             case binary(Character, Expression, Expression)
             case compare(String, Expression, Expression)
@@ -105,8 +120,9 @@ public enum Bingo {
             switch kind {
             case .number, .quoted, .name, .local, .reserved: return false
             case .call(_, let args): return args.contains { $0.contains(where: test) }
-            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .moment(_, let a, let b):
+            case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .moment(_, let a, let b):
                 return a.contains(where: test) || b.contains(where: test)
+            case .list(let parts): return parts.contains { $0.contains(where: test) }
             case .negate(let a): return a.contains(where: test)
             case .choose(let c, let a, let b): return c.contains(where: test) || a.contains(where: test) || b.contains(where: test)
             }
@@ -123,9 +139,10 @@ public enum Bingo {
             case .call(let f, let args):
                 calls.insert(f.name)
                 for a in args { a.references(names: &names, calls: &calls) }
-            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+            case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
                 a.references(names: &names, calls: &calls)
                 b.references(names: &names, calls: &calls)
+            case .list(let parts): for a in parts { a.references(names: &names, calls: &calls) }
             case .negate(let a): a.references(names: &names, calls: &calls)
             case .choose(let c, let a, let b):
                 c.references(names: &names, calls: &calls)
@@ -156,6 +173,8 @@ public enum Bingo {
                 return self
             case .call(let f, let args): return Expression(.call(f, args.map { $0.resolved(locals) }), at: offset)
             case .point(let a, let b): return Expression(.point(a.resolved(locals), b.resolved(locals)), at: offset)
+            case .list(let parts): return Expression(.list(parts.map { $0.resolved(locals) }), at: offset)
+            case .index(let v, let k): return Expression(.index(v.resolved(locals), k.resolved(locals)), at: offset)
             case .negate(let a): return Expression(.negate(a.resolved(locals)), at: offset)
             case .binary(let op, let a, let b): return Expression(.binary(op, a.resolved(locals), b.resolved(locals)), at: offset)
             case .compare(let op, let a, let b): return Expression(.compare(op, a.resolved(locals), b.resolved(locals)), at: offset)
@@ -466,7 +485,20 @@ public enum Bingo {
                 p += 1
                 return try unary()
             }
-            return try primary()
+            return try postfix()
+        }
+
+        /// A primary and any `[k]` after it, each taking a part by place; tighter than anything else.
+        mutating func postfix() throws -> Expression {
+            var e = try primary()
+            while peek("[") {
+                let at = here
+                p += 1
+                let k = try expression()
+                try expect("]")
+                e = Expression(.index(e, k), at: at)
+            }
+            return e
         }
 
         mutating func primary() throws -> Expression {
@@ -518,11 +550,13 @@ public enum Bingo {
                 return v
             case .symbol("["):
                 p += 1
-                let x = try expression()
-                try expect(",")
-                let y = try expression()
+                var parts = [try expression()]
+                while peek(",") {
+                    p += 1
+                    parts.append(try expression())
+                }
                 try expect("]")
-                return Expression(.point(x, y), at: t.offset)
+                return Expression(parts.count == 2 ? .point(parts[0], parts[1]) : .list(parts), at: t.offset)
             case .symbol(let s):
                 throw Failure(offset: t.offset, expected: "a number, a name or `(`, not `\(s)`")
             }
@@ -1063,9 +1097,10 @@ public enum Bingo {
                         walk(fn.body, [], moment)
                     }
                     for a in args { walk(a, totals, moment) }
-                case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+                case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
                     walk(a, totals, moment)
                     walk(b, totals, moment)
+                case .list(let parts): for a in parts { walk(a, totals, moment) }
                 case .negate(let a): walk(a, totals, moment)
                 case .choose(let c, let a, let b):
                     walk(c, totals, moment)
@@ -1271,6 +1306,8 @@ public enum Bingo {
             switch v {
             case .number(let d) where !d.isFinite, .point(let d, _) where !d.isFinite, .point(_, let d) where !d.isFinite:
                 throw Failure(offset: offset, expected: "a finite value: this gives \(v)")
+            case .point3(let x, let y, let z) where !(x.isFinite && y.isFinite && z.isFinite):
+                throw Failure(offset: offset, expected: "a finite value: this gives \(v)")
             default: return v
             }
         }
@@ -1296,17 +1333,44 @@ public enum Bingo {
             case .quoted(let s):
                 return .word(s)
             case .point(let x, let y):
-                return try finite(.point(try number(x, "a point's x"), try number(y, "a point's y")), at: e.offset)
+                let a = try value(x), b = try value(y)
+                guard case .number(let u) = a, case .number(let v) = b else { return .list([a, b]) }
+                return try finite(.point(u, v), at: e.offset)
+            case .list(let parts):
+                let values = try parts.map { try value($0) }
+                if values.count == 3, case .number(let x) = values[0], case .number(let y) = values[1], case .number(let z) = values[2] {
+                    return try finite(.point3(x, y, z), at: e.offset)
+                }
+                return .list(values)
+            case .index(let v, let k):
+                let whole = try value(v)
+                let parts: [Value]
+                switch whole {
+                case .list(let p): parts = p
+                case .point(let x, let y): parts = [.number(x), .number(y)]
+                case .point3(let x, let y, let z): parts = [.number(x), .number(y), .number(z)]
+                case .number, .word:
+                    throw Failure(offset: e.offset, expected: "a list, a point or a point in three dimensions to take a part of, not \(whole.kind) (\(whole))")
+                }
+                let at = try number(k, "the part to take")
+                guard at >= 0, at == at.rounded(), at < Double(parts.count) else {
+                    throw Failure(offset: k.offset, expected: "a whole number from 0 to \(parts.count - 1) to take a part of \(whole.kind) (\(whole)), not \(CastMembers.written(at))")
+                }
+                return parts[Int(at)]
             case .negate(let a):
                 switch try value(a) {
                 case .number(let d): return .number(-d)
                 case .point(let x, let y): return .point(-x, -y)
+                case .point3(let x, let y, let z): return .point3(-x, -y, -z)
                 case .word(let s): throw Failure(offset: e.offset, expected: "a number or a point to negate, not a word ('\(s)')")
+                case .list: throw Failure(offset: e.offset, expected: Bingo.listTaken)
                 }
             case .binary(let op, let a, let b):
                 return try finite(try Bingo.arithmetic(op, try value(a), try value(b), at: e.offset), at: e.offset)
             case .compare(let op, let a, let b):
                 let lv = try value(a), rv = try value(b)
+                if case .list = lv { throw Failure(offset: e.offset, expected: Bingo.listTaken) }
+                if case .list = rv { throw Failure(offset: e.offset, expected: Bingo.listTaken) }
                 if case .word(let l) = lv, case .word(let r) = rv {
                     guard op == "==" || op == "!=" else {
                         throw Failure(offset: e.offset, expected: "numbers for `\(op)`: words are compared by == and != alone")
@@ -1526,6 +1590,7 @@ public enum Bingo {
                 case (nil, _): out = v
                 case (.number(let a)?, .number(let b)): out = .number(a + b)
                 case (.point(let ax, let ay)?, .point(let bx, let by)): out = .point(ax + bx, ay + by)
+                case (.point3(let ax, let ay, let az)?, .point3(let bx, let by, let bz)): out = .point3(ax + bx, ay + by, az + bz)
                 default:
                     throw Failure(offset: offset, expected: "numbers alone or points alone for `sum` to add: with `\(k)` at \(j) it gives \(v.kind), not \(out!.kind)")
                 }
@@ -1809,7 +1874,8 @@ public enum Bingo {
     /// `mix`, `item`, `column`, a name and a file's own `fn` may give either kind, and are never judged a number.
     static func givesNumber(_ e: Expression, _ program: Program) -> Bool {
         switch e.kind {
-        case .number, .negate, .point, .binary, .compare, .total: return true
+        case .number, .negate, .point, .list, .binary, .compare, .total: return true
+        case .index: return false
         case .moment(_, _, let body): return givesNumber(body, program)
         case .call(let callee, _):
             let f = callee.name
@@ -1825,6 +1891,7 @@ public enum Bingo {
 
     static func arithmetic(_ op: Character, _ a: Value, _ b: Value, at offset: Int) throws -> Value {
         switch (op, a, b) {
+        case (_, .list, _), (_, _, .list): throw Failure(offset: offset, expected: listTaken)
         case ("+", .number(let x), .number(let y)): return .number(x + y)
         case ("-", .number(let x), .number(let y)): return .number(x - y)
         case ("*", .number(let x), .number(let y)): return .number(x * y)
@@ -1833,6 +1900,10 @@ public enum Bingo {
         case ("-", .point(let x, let y), .point(let u, let v)): return .point(x - u, y - v)
         case ("*", .point(let x, let y), .number(let k)), ("*", .number(let k), .point(let x, let y)): return .point(x * k, y * k)
         case ("/", .point(let x, let y), .number(let k)): return .point(x / k, y / k)
+        case ("+", .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x + u, y + v, z + w)
+        case ("-", .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x - u, y - v, z - w)
+        case ("*", .point3(let x, let y, let z), .number(let k)), ("*", .number(let k), .point3(let x, let y, let z)): return .point3(x * k, y * k, z * k)
+        case ("/", .point3(let x, let y, let z), .number(let k)): return .point3(x / k, y / k, z / k)
         default:
             let verb = ["+": "added to", "-": "taken from", "*": "multiplied by", "/": "divided by"][String(op)]!
             if op == "-" { throw Failure(offset: offset, expected: "values of one kind: \(b.kind) cannot be \(verb) \(a.kind)") }
@@ -1841,6 +1912,9 @@ public enum Bingo {
     }
 
     // MARK: - The functions
+
+    /// The refusal of arithmetic or a comparison with a list.
+    static let listTaken = "a number or a point, not a list: a list is taken apart by place, as `v[0]`"
 
     /// Why a built-in refused its values, said after its signature.
     struct Refusal: Error {
@@ -1885,6 +1959,45 @@ public enum Bingo {
         }
     }
 
+    /// The parts of a point or a point in three dimensions, two or three of them.
+    private static func parts(_ v: Value) -> [Double]? {
+        switch v {
+        case .point(let x, let y): return [x, y]
+        case .point3(let x, let y, let z): return [x, y, z]
+        default: return nil
+        }
+    }
+
+    /// The parts of a call's one point, of either kind.
+    private static func anyPoint(_ values: [Value]) throws -> [Double] {
+        guard values.count == 1, let p = parts(values[0]) else {
+            throw Refusal(text: "takes one point, not \(described(values))")
+        }
+        return p
+    }
+
+    /// The parts of a call's two points, both of one kind.
+    private static func twoPoints(_ values: [Value]) throws -> ([Double], [Double]) {
+        guard values.count == 2, let a = parts(values[0]), let b = parts(values[1]) else {
+            throw Refusal(text: "takes two points, not \(described(values))")
+        }
+        guard a.count == b.count else { throw Refusal(text: "takes two values that go together: \(values[0].kind) cannot go with \(values[1].kind)") }
+        return (a, b)
+    }
+
+    /// A point of two or three parts, as the parts say.
+    private static func point(_ p: [Double]) -> Value {
+        p.count == 2 ? .point(p[0], p[1]) : .point3(p[0], p[1], p[2])
+    }
+
+    /// The point in three dimensions and the angle of a turn's call.
+    private static func turning(_ values: [Value]) throws -> (x: Double, y: Double, z: Double, a: Double) {
+        guard values.count == 2, case .point3(let x, let y, let z) = values[0], case .number(let a) = values[1] else {
+            throw Refusal(text: "takes a point in three dimensions and an angle in degrees, not \(described(values))")
+        }
+        return (x, y, z, a)
+    }
+
     /// A point's direction in degrees, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; exact at
     /// the quarter turns, and 0 for `[0, 0]`.
     static func direction(_ x: Double, _ y: Double) -> Double {
@@ -1913,11 +2026,12 @@ public enum Bingo {
     static func cosine(_ degrees: Double) -> Double { __cospi(degrees / 180) }
     static func sine(_ degrees: Double) -> Double { __sinpi(degrees / 180) }
 
-    /// `a + (b − a)·f`, for two numbers or two points.
+    /// `a + (b − a)·f`, for two numbers, two points or two points in three dimensions.
     static func mix(_ a: Value, _ b: Value, _ f: Double) -> Value? {
         switch (a, b) {
         case (.number(let x), .number(let y)): return .number(x + (y - x) * f)
         case (.point(let x, let y), .point(let u, let v)): return .point(x + (u - x) * f, y + (v - y) * f)
+        case (.point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x + (u - x) * f, y + (v - y) * f, z + (w - z) * f)
         default: return nil
         }
     }
@@ -2037,7 +2151,8 @@ public enum Bingo {
                 switch v[0] {
                 case .number(let g): return .number(Double(i) * g)
                 case .point(let x, let y): return .point(Double(i) * x, Double(i) * y)
-                case .word: throw Refusal(text: "takes one number or one point, not \(described(v))")
+                case .point3(let x, let y, let z): return .point3(Double(i) * x, Double(i) * y, Double(i) * z)
+                case .word, .list: throw Refusal(text: "takes one number or one point, not \(described(v))")
                 }
             }),
             ("grid", Function(signature: "grid(cols, gap)", gives: "the `i`th cell's point, `cols` to a row, `gap` a number or a point") { v, scope in
@@ -2048,7 +2163,7 @@ public enum Bingo {
                 switch v[1] {
                 case .number(let g): (gx, gy) = (g, g)
                 case .point(let x, let y): (gx, gy) = (x, y)
-                case .word: throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))")
+                case .word, .point3, .list: throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))")
                 }
                 let c = Int(cols)
                 return .point(Double(i % c) * gx, Double(i / c) * gy)
@@ -2106,24 +2221,51 @@ public enum Bingo {
             },
             one("exp", "e to the power of a number") { Foundation.exp($0) },
             one("sign", "-1, 0 or 1, as the number is below, at or above 0") { $0 > 0 ? 1 : $0 < 0 ? -1 : 0 },
-            ("x", Function(signature: "x(p)", gives: "a point's x") { v, _ in .number(try points(v, 1, "one point")[0].x) }),
-            ("y", Function(signature: "y(p)", gives: "a point's y") { v, _ in .number(try points(v, 1, "one point")[0].y) }),
+            ("x", Function(signature: "x(p)", gives: "a point's x, in two dimensions or three") { v, _ in .number(try anyPoint(v)[0]) }),
+            ("y", Function(signature: "y(p)", gives: "a point's y, in two dimensions or three") { v, _ in .number(try anyPoint(v)[1]) }),
+            ("z", Function(signature: "z(p)", gives: "a point in three dimensions' z, larger nearer the viewer") { v, _ in
+                guard v.count == 1, case .point3(_, _, let z) = v[0] else { throw Refusal(text: "takes one point in three dimensions, not \(described(v))") }
+                return .number(z)
+            }),
+            ("rotx", Function(signature: "rotx(p, a)", gives: "a point in three dimensions turned `a` degrees about x, its top tipped toward the viewer") { v, _ in
+                let p = try turning(v)
+                let c = cosine(p.a), s = sine(p.a)
+                return .point3(p.x, p.y * c + p.z * s, -p.y * s + p.z * c)
+            }),
+            ("roty", Function(signature: "roty(p, a)", gives: "a point in three dimensions turned `a` degrees about y, a point in front going to the frame's right") { v, _ in
+                let p = try turning(v)
+                let c = cosine(p.a), s = sine(p.a)
+                return .point3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c)
+            }),
+            ("rotz", Function(signature: "rotz(p, a)", gives: "a point in three dimensions turned `a` degrees about z, clockwise in the frame as `tilt` turns") { v, _ in
+                let p = try turning(v)
+                let c = cosine(p.a), s = sine(p.a)
+                return .point3(p.x * c - p.y * s, p.x * s + p.y * c, p.z)
+            }),
+            ("project", Function(signature: "project(p, lift)", gives: "a point in three dimensions laid on the frame as `[x, y]`; a `lift` draws a nearer point farther from y = 0, `[x, y·(1 + lift·z)]`") { v, _ in
+                guard (v.count == 1 || v.count == 2), case .point3(let x, let y, let z) = v[0] else {
+                    throw Refusal(text: "takes a point in three dimensions and perhaps a lift, not \(described(v))")
+                }
+                guard v.count == 2 else { return .point(x, y) }
+                guard case .number(let lift) = v[1] else { throw Refusal(text: "takes a number for its lift, not \(v[1].kind)") }
+                return .point(x, y * (1 + lift * z))
+            }),
             ("angle", Function(signature: "angle(p)", gives: "a point's direction in degrees, 0 to the right and 90 down; `polar(len(p), angle(p))` is `p`") { v, _ in
                 let p = try points(v, 1, "one point")[0]
                 return .number(direction(p.x, p.y))
             }),
             ("unit", Function(signature: "unit(p)", gives: "the point of length 1 in a point's direction, `[0, 0]` for `[0, 0]`") { v, _ in
-                let p = try points(v, 1, "one point")[0]
-                let l = hypot(p.x, p.y)
-                return l == 0 ? .point(0, 0) : .point(p.x / l, p.y / l)
+                let p = try anyPoint(v)
+                let l = p.reduce(0) { $0 + $1 * $1 }.squareRoot()
+                return point(l == 0 ? p.map { _ in 0 } : p.map { $0 / l })
             }),
-            ("dot", Function(signature: "dot(a, b)", gives: "two points' dot product, `ax·bx + ay·by`") { v, _ in
-                let p = try points(v, 2, "two points")
-                return .number(p[0].x * p[1].x + p[0].y * p[1].y)
+            ("dot", Function(signature: "dot(a, b)", gives: "two points' dot product, `ax·bx + ay·by` (`+ az·bz` in three dimensions)") { v, _ in
+                let (a, b) = try twoPoints(v)
+                return .number(zip(a, b).reduce(0) { $0 + $1.0 * $1.1 })
             }),
             ("dist", Function(signature: "dist(a, b)", gives: "the distance between two points, `len(a - b)`") { v, _ in
-                let p = try points(v, 2, "two points")
-                return .number(hypot(p[0].x - p[1].x, p[0].y - p[1].y))
+                let (a, b) = try twoPoints(v)
+                return .number(a.count == 2 ? hypot(a[0] - b[0], a[1] - b[1]) : zip(a, b).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot())
             }),
             ("smooth", Function(signature: "smooth(lo, hi, x)", gives: "0 below `lo`, 1 above `hi`, eased between") { v, _ in
                 let n = try numbers(v, 3, "three numbers")
@@ -2141,8 +2283,8 @@ public enum Bingo {
                 return .number(Foundation.pow(n[0], n[1]))
             }),
             ("len", Function(signature: "len(p)", gives: "a point's length, its distance from [0, 0]") { v, _ in
-                guard v.count == 1, case .point(let x, let y) = v[0] else { throw Refusal(text: "takes one point, not \(described(v))") }
-                return .number(hypot(x, y))
+                let p = try anyPoint(v)
+                return .number(p.count == 2 ? hypot(p[0], p[1]) : (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).squareRoot())
             }),
             ("min", Function(signature: "min(a, b, …)", gives: "the least of two or more numbers") { v, _ in
                 guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
@@ -2165,6 +2307,9 @@ public enum Bingo {
                     }
                 }
                 guard v.count == 3, case .number(let f) = v[2], let m = mix(v[0], v[1], f) else {
+                    if v.count == 3, case .number = v[2], parts(v[0]) != nil, parts(v[1]) != nil {
+                        throw Refusal(text: "takes two values that go together and a number: \(v[0].kind) cannot be mixed with \(v[1].kind)")
+                    }
                     throw Refusal(text: "takes two numbers or two points and a number, not \(described(v))")
                 }
                 return m
@@ -2183,7 +2328,7 @@ public enum Bingo {
 
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
-                                "x", "y", "angle", "unit", "dot", "dist", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
+                                "x", "y", "angle", "unit", "dot", "dist", "z", "rotx", "roty", "rotz", "project", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
                                 "join", "format", "shot_length", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
@@ -2197,6 +2342,8 @@ public enum Bingo {
             "Grammar:",
             "  numbers      12, 0.5, .5, 1e-05",
             "  points       [x, y], which add, subtract, and scale by a number",
+            "  points in depth  [x, y, z], which add, subtract and scale by a number; x right, y down, z toward the viewer",
+            "  lists        [a, b, c], any values, taken apart by place: v[0]; a point is a list of two numbers, so p[0] is its x",
             "  words        'text' in quotes, compared by == and != alone; a word is no number, so it adds to nothing",
             "  operators    + - * /, unary -, parentheses",
             "  comparisons  < <= > >= == !=, giving 1 or 0",
@@ -2247,6 +2394,7 @@ public enum Bingo {
             "  fn odd(k) = k - 2 * floor(k / 2)",
             "  \"\"\"",
             "  A `let` or `fn` may take a function's name; in that file the name is its own.",
+            "  A `fn` may give a list its caller takes apart by place: `fn leg(a) = [hip(a), knee(a), ankle(a)]`, then `leg(t)[1]`.",
             "",
             "A text that begins with = is written ==: `text = \"== 4\"` draws `= 4`.",
             "",

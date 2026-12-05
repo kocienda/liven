@@ -19,6 +19,8 @@ struct PathShape: Shape, Outlined {
     /// For a path built from other shapes in place of `d`: how their outlines combine, and their `id`s in order.
     let op: Op?
     let of: [String]
+    /// For a path written through points in place of `d`: its points, how it passes each, and whether it closes.
+    let through: Through?
 
     /// How a boolean path combines its operands' outlines, each with the next in turn.
     enum Op: String, CaseIterable {
@@ -26,7 +28,21 @@ struct PathShape: Shape, Outlined {
     }
 
     init(_ t: Table, _ env: Env) throws {
-        if let name = try t.string("op") {
+        if !t.has("through") {
+            for key in ["joins", "closed"] where t.has(key) {
+                throw LivenError("\(t.here(key)) needs `through`: it says how a path written through points passes them")
+            }
+        }
+        if t.has("through") {
+            for key in ["d", "op"] where t.has(key) {
+                throw LivenError("\(t.here("through")) beside `\(key)`: a path is written with `d`, built with `op` and `of`, or written through points in `through`")
+            }
+            let written = try Through(t)
+            through = written
+            op = nil
+            of = []
+            data = written.data(written.points)
+        } else if let name = try t.string("op") {
             guard let op = Op(rawValue: name) else {
                 throw LivenError("\(t.here("op")) is one of \(Op.allCases.map(\.rawValue).joined(separator: ", ")), not `\(name)`")
             }
@@ -37,10 +53,12 @@ struct PathShape: Shape, Outlined {
             self.op = op
             of = names.map { $0 as! String }
             data = PathData(subpaths: [])
+            through = nil
         } else {
             if t.has("of") { throw LivenError("\(t.here("of")) needs `op`: union, subtract, intersect or exclude") }
             op = nil
             of = []
+            through = nil
             let d = try t.require("d", try t.string("d"))
             do {
                 data = try PathData(parsing: d)

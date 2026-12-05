@@ -42,12 +42,15 @@ final class ShapeFieldsTests: XCTestCase {
         var drawn = 0
         for kind in ShapeKinds.all where kind.name != "crop" && kind.name != "picture" {
             let size = kind.name == "wave" ? "200" : "[240, 200]"
-            func scene(_ extra: String) -> String {
+            func scene(_ extra: String, needs need: String? = nil) -> String {
                 // A line is placed by its two ends, and takes no `at` or `size`.
                 let placed = TwoEndedKinds.names.contains(kind.name) ? "" : "at = [200, 200]\nsize = \(size)\n"
-                return "size = [400, 400]\nend = 1\n\n[[shape]]\nkind = \"\(kind.name)\"\n\(needs[kind.name] ?? "")\(extra)\(placed)"
+                return "size = [400, 400]\nend = 1\n\n[[shape]]\nkind = \"\(kind.name)\"\n\(need ?? needs[kind.name] ?? "")\(extra)\(placed)"
             }
             let plain = try frame(scene(""))
+            // A path's `joins` and `closed` say how a path written through points passes them, so they are drawn on one.
+            let through = "through = [[0, 0], [20, 0], [20, 20]]\n"
+            let plainThrough = kind.name == "path" ? try frame(scene("", needs: through)) : plain
             for field in ShapeFields.of(kind.name) {
                 guard let fallback = field.fallback else {
                     // A path's box is its size where none is given, a path with no color is a line in `ink`, and a
@@ -55,7 +58,7 @@ final class ShapeFieldsTests: XCTestCase {
                     // writes, and a text with no `case` reads as typed, and a core and its width are nothing until
                     // given, and a limb with no `swell` is straight-sided and with no `flat` round at both ends: none
                     // has a value to show as its default.
-                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat"].contains(field.key))
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat"].contains(field.key))
                     XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }
@@ -64,11 +67,15 @@ final class ShapeFieldsTests: XCTestCase {
                 case .number, .slider, .flag: value = fallback
                 default: value = "\"\(fallback)\""
                 }
-                XCTAssertEqual(try frame(scene("\(field.key) = \(value)\n")), plain, "\(kind.name).\(field.key) = \(value)")
+                if kind.name == "path", ["joins", "closed"].contains(field.key) {
+                    XCTAssertEqual(try frame(scene("\(field.key) = \(value)\n", needs: through)), plainThrough, "\(kind.name).\(field.key) = \(value)")
+                } else {
+                    XCTAssertEqual(try frame(scene("\(field.key) = \(value)\n")), plain, "\(kind.name).\(field.key) = \(value)")
+                }
                 drawn += 1
             }
         }
-        XCTAssertEqual(drawn, 71)
+        XCTAssertEqual(drawn, 73)
         // And the crop's two, which are not drawn, are the ones its `init` gives.
         XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
     }

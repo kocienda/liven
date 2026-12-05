@@ -2304,8 +2304,8 @@ its `[params]` defaults do not. A whole value can be one (`at = "= …"`), or
 one element of a list (`at = ["= i * 40", 300]`). A named move's `[acts]`
 are worked out the same way, after their `$` names are filled.
 
-There are three kinds of value: a number, a point, `[x, y]`, and a word,
-`'text'` in quotes. Numbers are
+There are five kinds of value: a number, a point, `[x, y]`, a point in
+depth, `[x, y, z]`, a list, and a word, `'text'` in quotes. Numbers are
 written `12`, `0.5`, `.5` or `1e-5`. Points add and subtract, and a point
 times or over a number is scaled; any other pairing is refused with its
 kinds (`a point cannot be multiplied by a point`). The operators are
@@ -2332,6 +2332,47 @@ so each copy of an `each` may have its own: `color`, `stroke`, `text`,
 formula gave (`must be a word: it is written = 2, which gives a number (2)`).
 A word a formula gives is drawn as written and never read again as a
 formula, so `text = "= '=1+1'"` draws `=1+1`.
+
+A point in depth is three numbers, `[x, y, z]`: x to the right and y down,
+as in the frame, and z toward the viewer. It adds, subtracts and scales by a
+number as a point does, and a point and a point in depth go together in
+nothing (`[1, 2] + [1, 2, 3]` is refused). It is how a thing turned in depth
+is drawn by formula: write its corners about its own middle, turn them with
+`roty` (about the vertical, a point in front going to the frame's right),
+`rotx` (its top tipped toward the viewer) and `rotz` (in the frame, clockwise
+as `tilt` turns), and lay them on the frame with `project`, which gives the
+point `[x, y]`. `project(p, lift)` draws a nearer point farther from the line
+`y = 0`, `[x, y·(1 + lift·z)]`, so put the eye's height there first. Its
+depth is `z(q)` of the turned point, so `frame.z = "= z(q)"` draws the nearer
+part in front. Angles are degrees, and a quarter turn is exact:
+`roty([0, 0, 1], 90)` is `[1, 0, 0]`. No key takes a point in depth; lay it
+on the frame first.
+
+A list is any other run of values in brackets: `[p, q]` of two points,
+`[1, 'knee', [2, 3]]`, `[7]`, four numbers or more. (Two numbers are a point
+and three a point in depth.) A list takes no arithmetic and no comparison,
+refused as `a list is taken apart by place, as v[0]`; `v[k]` takes its part
+`k`, a whole number from 0, and binds tighter than anything else, so
+`-v[0]` is the negation of the part. A point is a list of two numbers, so
+`p[0]` is its x and `q[2]` a point in depth's z. `join` writes a list, and
+`if` chooses one. A `fn` gives several values as a list its caller takes
+apart, and a `let` that holds it is worked out once, so a leg's three joints
+are worked out once a frame however many shapes read them:
+
+```toml
+bingo = """
+fn leg(a) = [[0, 0], polar(80, 90 + a), polar(80, 90 + a) + polar(70, 90 + 2 * a)]
+let L = leg(20 * sin(t * 360))
+"""
+
+[[shape]]
+kind = "limb"
+id = "thigh"
+from = [0, 0]
+to = [0, 80]
+width = [30, 22]
+frame = { from = "= L[0]", to = "= L[1]" }
+```
 
 A key that names a thing is written as it stands and never worked out by a
 formula: `id`, `in`, `on`, `clip`, `trace`, `cast-member`, an `of` entry, a move's
@@ -2495,16 +2536,21 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `rand(seed, …)` | one or more numbers | a number from 0 up to 1, the same for the same seeds on every machine and every run |
 | `sin(a)`, `cos(a)` | an angle | a number |
 | `abs`, `round`, `floor`, `ceil`, `fract`, `sqrt`, `exp` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero, `ceil` is the whole number at or above, `fract(x)` is `x − floor(x)`, from 0 up to 1, and `exp(x)` is e to the `x` |
-| `len(p)` | a point | its length, `√(x² + y²)` |
+| `len(p)` | a point, in two dimensions or three | its length, `√(x² + y²)` (`+ z²` in depth) |
 | `min`, `max` | two or more numbers | a number |
-| `mix(a, b, f)` | two numbers, two points or two colors, and a number | `a + (b − a)·f`; for two colors, each a role of the style's palette or a hex color, the color `f` of the way from `a` to `b`, mixed as a move's color change mixes, as a hex word (`#rrggbb`, or `#rrggbbaa` when not opaque) |
+| `mix(a, b, f)` | two numbers, two points, two points in depth or two colors, and a number | `a + (b − a)·f`; for two colors, each a role of the style's palette or a hex color, the color `f` of the way from `a` to `b`, mixed as a move's color change mixes, as a hex word (`#rrggbb`, or `#rrggbbaa` when not opaque) |
 | `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
 | `remap(x, a, b, c, d)` | numbers, `a` not `b` | `x` carried from the range `a…b` to `c…d`, not held to it: `remap(5, 0, 10, 100, 200)` is 150 |
-| `x(p)`, `y(p)` | a point | one of its numbers |
+| `x(p)`, `y(p)` | a point, in two dimensions or three | one of its numbers |
+| `z(p)` | a point in depth | its z, larger nearer the viewer |
+| `rotx(p, a)` | a point in depth and an angle | `[x, y·cos a + z·sin a, −y·sin a + z·cos a]`: its top tipped toward the viewer for `a` above 0 |
+| `roty(p, a)` | a point in depth and an angle | `[x·cos a + z·sin a, y, −x·sin a + z·cos a]`: turned about the vertical, a point in front going to the frame's right |
+| `rotz(p, a)` | a point in depth and an angle | `[x·cos a − y·sin a, x·sin a + y·cos a, z]`: turned in the frame, clockwise as `tilt` turns |
+| `project(p)`, `project(p, lift)` | a point in depth, and a number | the point `[x, y]` of the frame; with `lift`, `[x, y·(1 + lift·z)]`, a nearer point drawn farther from `y = 0` |
 | `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
-| `unit(p)` | a point | the point of length 1 in its direction, and `[0, 0]` for `[0, 0]` |
-| `dot(a, b)` | two points | `ax·bx + ay·by` |
-| `dist(a, b)` | two points | `len(a - b)`, how far apart they are |
+| `unit(p)` | a point, in two dimensions or three | the point of length 1 in its direction, and the zero point for the zero point |
+| `dot(a, b)` | two points, or two points in depth | `ax·bx + ay·by` (`+ az·bz` in depth) |
+| `dist(a, b)` | two points, or two points in depth | `len(a - b)`, how far apart they are |
 | `smooth(lo, hi, x)` | numbers | 0 at or below `lo`, 1 at or above `hi`, eased between by `3f² − 2f³` |
 | `pulse(x, start, length)` | numbers, `length` from 0 up | 1 from `start` up to but not at `start + length`, 0 elsewhere |
 | `mod(a, b)` | numbers, `b` not 0 | the remainder of `a / b`, with the sign of `b`: `mod(-1, 3)` is 2 |
@@ -2555,7 +2601,9 @@ out anew in every frame is written under `frame`, below.
 A `[[shape]]`, a sprite or a group may carry `frame`, a table of
 formulas worked out in every frame: `at`, `size`, `tilt` and `opacity`,
 and beside them `scale`, `skew`, `color`, `stroke`, `stroke_width`,
-`radius`, `draw` and `text` where the thing's kind has them, and `z` (the
+`radius`, `draw` and `text` where the thing's kind has them, `z`, and the
+outline's own numbers, `from` and `to` of a `line` or a `limb`, `width` and
+`swell` of a `limb` and `through` of a path written through points (the
 table below). A group is sized by `scale`, so its `frame` takes no `size`. Each
 formula gives the key's value in that frame, after every act, so it
 decides the thing's place, size, angle, opacity or paint outright; a
@@ -2587,6 +2635,10 @@ frame a move that reached the same value draws:
 | `draw` | a kind with an outline | the share of its outline drawn, held from 0 to 1, in place of what its `draw` acts reveal | the share its `draw` acts have revealed; 1 with none | `draw = "= t / 2"` |
 | `text` | `text` | a word, or a number written as Bingo writes it, set as the line in this frame | the `text` as written | `text = "= format(t * 1000, 'count')"` |
 | `z` | every shape and group | a number: its place in front of or behind the things beside it in this frame, larger in front, ordered as the written `z` is | its `z` as written, else 0 | `z = "= if t < 1 then 1 else -1"` |
+| `from`, `to` | `line`, `limb` | a point, the end in this frame, in the space the written end is in; an end no formula sets stays where the acts have it | the end as the acts have it | `to = "= pose + [0, 20 * sin(t * 360)]"` |
+| `width` | `limb` | a point, the widths at `from` and `to`, each held to 0 and up | its `width` as written, a point | `width = "= [30 - 10 * t, 22]"` |
+| `swell` | `limb` | a number for both sides, or a point for each | its `swell` as written, a point | `swell = "= 8 * t"` |
+| `through` | a `path` written `through` points | a list of exactly as many points as it is written through, in its box | its points as written, a list | `through = "= chest(yaw)"` |
 
 A word for `color` or `stroke` that names no color is refused when the
 movie is read; so is a key the thing's kind does not have, naming the kind
@@ -2599,6 +2651,19 @@ behavior's `frame` may set any of these keys, chained through `pose` as
 the old four are, and an `echo` draws each earlier self with what its
 formulas gave then. `Examples/frame-keys.liven` counts up, grows a line and
 turns a color by them.
+
+A `line` or a `limb` whose `frame` sets `from` or `to` is placed by its ends
+alone, standing at their middle, as long as they are apart and turned their
+way, as its written ends place it: its `frame` takes no `at`, `size` or
+`tilt` beside them and the shape no `pivot`, each refused naming the key. A
+limb drawn wider by `width` or `swell` grows in place, its outline at the
+scale it was drawn at. A path's `through` builds its outline from the
+points in each frame, with the same segments in every frame, so its
+`clip`s, its `op`s, its light edge, its hand's wobble, `along`, and a move
+`along` it all follow the outline as drawn; a `through` of another count is
+refused, and so is one on a path written with `d` or built by `op`, and a
+move with `d` on a path whose points a formula sets. Every one of these
+outlines is drawn as the same shape written at those numbers would be.
 
 `place` is the thing's own place this frame. In an `at` formula it is the
 `pose`; in a `size`, `tilt` or `opacity` formula it is where the thing
@@ -3596,6 +3661,10 @@ Look at every path you write with its points over it: `liven still <movie>
 --at <t> --guides --out <png>` draws each anchor and control point (see
 "Stills and posters").
 
+In place of `d`, a path may be written through points, which a formula can
+move ("A path through points", below), or built from other shapes ("A path
+built from other shapes").
+
 #### Writing a path
 
 Write a path's points the way a drawing tool would draw them, and the four
@@ -3633,6 +3702,69 @@ point in the wrong place or a curve bent the wrong way shows at once. A
 drawing made elsewhere is better imported than retyped ("Importing an SVG
 drawing", below), and one drawn in the app with the pen is already written
 this way.
+
+#### A path through points
+
+In place of `d`, `through` lists the points a path passes, 2 to 256 points
+`[x, y]` in its box (or its `size`, with no `box`, as `d` is). `joins` says
+how the outline passes each: `"corner"` (the default), a sharp turn at the
+point; `"smooth"`, a curve through it; or a number, a round of that radius
+in the box's units. One value is every point's, or a list gives one for
+each point, exactly as many. `closed` joins the last point to the first,
+true unless it is written `false`, and an open path's first and last
+points take no round.
+
+```toml
+[[shape]]
+kind = "path"
+id = "chest"
+box = [100, 120]
+size = [100, 120]
+through = [[16, 0], [84, 0], [98, 46], [80, 120], [20, 120], [2, 46]]
+joins = [14, 14, "smooth", "corner", "corner", "smooth"]
+color = "cream"
+```
+
+A chest that narrows at the waist, its shoulders rounded. A hat's brim, an
+ellipse in depth through four smooth points, and a palm of five rounded
+corners:
+
+```toml
+through = [[0, 20], [60, 0], [120, 20], [60, 40]]
+joins = "smooth"
+
+through = [[10, 0], [70, 0], [80, 50], [50, 90], [0, 60]]
+joins = 8
+```
+
+The outline is one run of curves, and its segments are fixed by the joins
+alone, never by where the points stand: each edge from a point to the next
+is one curve, and each round one curve more. A smooth point's curves leave
+it along the line from the point before to the point after; a round's ends
+stand `r / tan(θ/2)` along each edge from its corner, held to half of each
+edge; a round of 0, or across a straight line, is a curve of no length,
+kept. So a closed path of six points with two rounds has eight segments in
+every frame, whatever a formula does to its points.
+
+That is what `frame.through` is for: a list of exactly as many points,
+worked out in each frame, builds the outline again from them, and a clip,
+an `op`, a light edge and a hand's wobble all see the same segments.
+Turned in depth with the functions of "Bingo", the chest above becomes a
+trunk that yaws:
+
+```toml
+bingo = """
+# The chest's corners about its middle, the eye at that height, laid in its box.
+fn corner(p, yaw) = project(rotx(roty(p, yaw), 12), 0.004) + [50, 60]
+fn chest(yaw) = [corner([-34, -60, 10], yaw), corner([34, -60, 10], yaw), corner([48, -14, 0], yaw), corner([30, 60, -4], yaw), corner([-30, 60, -4], yaw), corner([-48, -14, 0], yaw)]
+"""
+```
+
+with `frame = { through = "= chest(30 * sin(t * 180))" }` on the path. A
+`through` of another count is refused when the movie is read, naming both.
+`through` beside `d` or `op`, and `joins` or `closed` without `through`, are
+refused, each naming the key. The Stage does not drag a `through` path's
+points; they are edited in the file.
 
 #### A path built from other shapes
 
@@ -3839,6 +3971,23 @@ swell = [0, 22]             # a calf, on the right going down
 belly = 0.3
 flat = "to"                 # the trouser's hem
 color = "navy"
+```
+
+Its ends, widths and swell may also be set in each frame by `frame.from`,
+`frame.to`, `frame.width` and `frame.swell` ("In each frame: frame"), so a
+bone moves by formula and the flesh follows it. That is how a limb is drawn
+turning in depth: a forearm pointed at the viewer is short and thick, its
+`to` near its `from` and its width up, and seen from the side long and
+tapered. A formula over the time does both:
+
+```toml
+[[shape]]
+kind = "limb"
+from = [540, 700]           # the elbow
+to = [700, 700]             # the wrist, seen from the side
+width = [56, 40]
+frame = { to = "= [570 + 130 * abs(cos(t * 90)), 700]", width = "= [56 + 20 * abs(sin(t * 90)), 40 + 24 * abs(sin(t * 90))]" }
+color = "skin"
 ```
 
 An `arc` is part of the ellipse inscribed in its box, from `angles[0]` to

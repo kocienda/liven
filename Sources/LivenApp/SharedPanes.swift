@@ -162,6 +162,12 @@ import LivenKit
         case .lengths:
             return [entry({ FieldValue.lengthsText($0) }) { FieldValue.lengths($0) }]
 
+        case .points:
+            return [entry({ FieldValue.pointsText($0) }) { FieldValue.points($0) }]
+
+        case .joins:
+            return [entry({ FieldValue.joinsText($0) }) { FieldValue.joins($0) }]
+
         case .names:
             return [entry({ FieldValue.namesText($0) }) { FieldValue.names($0) }]
 

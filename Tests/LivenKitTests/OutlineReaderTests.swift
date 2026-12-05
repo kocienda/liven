@@ -409,7 +409,8 @@ final class OutlineReaderTests: XCTestCase {
         switch v {
         case .number(let n)?: return [n]
         case .point(let x, let y)?: return [x, y]
-        case .word?: return []
+        case .point3(let x, let y, let z)?: return [x, y, z]
+        case .word?, .list?: return []
         case nil: return []
         }
     }

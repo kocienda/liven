@@ -85,6 +85,10 @@ extension Bingo.Program {
                 return keeps(count, bound: bound) && keeps(body, bound: bound.union([k]))
             case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
                 return keeps(a, bound: bound) && keeps(b, bound: bound)
+            case .list(let parts):
+                return parts.allSatisfy { keeps($0, bound: bound) }
+            case .index(let v, let k):
+                return keeps(v, bound: bound) && keeps(k, bound: bound)
             case .negate(let a):
                 return keeps(a, bound: bound)
             case .choose(let c, let a, let b):
