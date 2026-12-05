@@ -1,14 +1,43 @@
-# One approved face, the individual cast as Lincoln in his hat, at four amounts of light.
+# One approved face, the individual cast as Lincoln in his hat, at four amounts of light ([B07], [B08] of the
+# lighting brief), the light from the upper left. `none` is the face as it was approved, the hat reading as a
+# headband. `hard_low`, `hard_mid` and `hard_full`: the light's shade as a wash of the skin's own deeper tone with
+# a hard edge, at three amounts: the brim's cast shade across the forehead, the sockets under the brow ridge, the
+# nose's shade on the cheek, the plane down the face's right side with the hollow under the cheekbone, and the
+# beard's shade on the neck. `soft_low`, `soft_mid` and `soft_full`: the same places with a soft edge.
+#
+# FAKED: every wash is a shape drawn by hand over the finished face, in the frame's own pixels, clipped to the
+# skull or the neck; so it lies over the eyes and brows too, and it would not follow the head if it moved. The
+# soft edge is a gradient to clear, since nothing blurs.
 
 size = [900, 900]
 fps = 2
-end = 1
+end = 7
+
+bingo = """
+fn hard(tt) = if tt < 1 then 0 else if tt < 2 then 0.22 else if tt < 3 then 0.45 else if tt < 4 then 0.75 else 0
+fn soft(tt) = if tt < 4 then 0 else if tt < 5 then 0.3 else if tt < 6 then 0.6 else 1
+"""
 
 [style]
 name = "neomod"
 
 [stills]
-none = 0.25
+none = 0.5
+hard_low = 1.5
+hard_mid = 2.5
+hard_full = 3.5
+soft_low = 4.5
+soft_mid = 5.5
+soft_full = 6.5
+
+[template.wash]            # a shade on skin: the skin's own deeper tone, in the frame's pixels
+kind = "path"
+shadow = false
+box = [900, 900]
+at = [450, 450]
+size = [900, 900]
+color = "#a86f4c"
+clip = "abe/skull"
 
 [template.lincoln]
 cast-member = "individual"
@@ -25,6 +54,108 @@ size = [900, 900]
 [[shape]]
 like = "lincoln"
 id = "abe"
-with = { hat = "stovepipe" }
-at = [450, 1000]
-size = 2000
+with = { hat = "stovepipe", tilt = -4 }
+at = [456, 800]
+size = 2600
+
+# ---- the light's shade, hard-edged
+[group.hard]
+at = [0, 0]
+frame = { opacity = "= hard(t)" }
+
+[[shape]]                  # the brim's cast shade: the brim's edge moved down and to the right, on the forehead
+in = "hard"
+like = "wash"
+d = "M 220 330 H 680 V 366 C 600 388 520 386 440 382 C 380 380 320 376 262 366 L 220 360 Z"
+
+[[shape]]                  # the sockets, under the brow ridge
+in = "hard"
+like = "wash"
+d = "M 292 446 C 300 420 386 416 398 440 C 372 428 322 430 292 446 Z M 470 440 C 482 416 566 420 574 446 C 546 430 496 428 470 440 Z"
+
+[[shape]]                  # the nose's shade on the cheek and the lip
+in = "hard"
+like = "wash"
+d = "M 464 512 C 478 520 483 536 475 546 C 468 551 458 549 452 544 C 464 538 466 524 464 512 Z"
+
+[[shape]]                  # the plane down the face's right side, and the hollow under the cheekbone
+in = "hard"
+like = "wash"
+d = "M 566 386 L 597 386 L 599 492 C 580 500 548 540 526 582 C 530 548 550 514 572 490 C 565 450 563 420 566 386 Z"
+
+[[shape]]                  # the beard's shade on the neck
+in = "hard"
+like = "wash"
+clip = "abe/neck-skin"
+d = "M 374 728 H 492 V 748 C 462 762 410 764 374 750 Z"
+
+# ---- the same, soft-edged
+[group.soft]
+at = [0, 0]
+frame = { opacity = "= soft(t)" }
+
+[[shape]]
+in = "soft"
+kind = "rect"
+shadow = false
+radius = 0
+clip = "abe/skull"
+color = { stops = [[0, "#a86f4cff"], [0.45, "#a86f4ccc"], [1, "#a86f4c00"]], angle = 90 }
+at = [450, 367]
+size = [460, 54]
+
+[[shape]]
+in = "soft"
+kind = "disc"
+shadow = false
+clip = "abe/skull"
+color = { stops = [[0, "#a86f4ccc"], [1, "#a86f4c00"]], radial = true }
+at = [345, 432]
+size = [112, 30]
+
+[[shape]]
+in = "soft"
+kind = "disc"
+shadow = false
+clip = "abe/skull"
+color = { stops = [[0, "#a86f4ccc"], [1, "#a86f4c00"]], radial = true }
+at = [522, 432]
+size = [112, 30]
+
+[[shape]]
+in = "soft"
+kind = "disc"
+shadow = false
+clip = "abe/skull"
+color = { stops = [[0, "#a86f4ccc"], [1, "#a86f4c00"]], radial = true }
+at = [476, 530]
+size = [44, 60]
+
+[[shape]]
+in = "soft"
+kind = "rect"
+shadow = false
+radius = 0
+clip = "abe/skull"
+color = { stops = [[0, "#a86f4c00"], [1, "#a86f4cee"]], angle = 0 }
+at = [582, 440]
+size = [36, 110]
+
+[[shape]]                  # the hollow under the cheekbone
+in = "soft"
+kind = "disc"
+shadow = false
+clip = "abe/skull"
+color = { stops = [[0, "#a86f4ccc"], [1, "#a86f4c00"]], radial = true }
+at = [550, 518]
+size = [64, 46]
+
+[[shape]]
+in = "soft"
+kind = "rect"
+shadow = false
+radius = 0
+clip = "abe/neck-skin"
+color = { stops = [[0, "#a86f4cee"], [1, "#a86f4c00"]], angle = 90 }
+at = [433, 746]
+size = [118, 36]
