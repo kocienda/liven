@@ -85,8 +85,8 @@ just build                       # builds, signs and reopens Liven.app; --full, 
 just app                         # builds and opens it, running or not
 ```
 
-`just` lists every recipe; each names a script (`./build`, `./check-frames`,
-`Scripts/make-icon.sh`) that says in its head what it does.
+`just` lists every recipe; each names a script (`./build`, `./check-looks`,
+`./check-frames`, `Scripts/make-icon.sh`) that says in its head what it does.
 `Liven.xcodeproj` builds the same app from the same sources.
 
 ## Layout
@@ -99,6 +99,7 @@ just app                         # builds and opens it, running or not
 | `Sources/Underling/` | A foundational framework for AppKit apps (transcript, markdown, prompt entry). It knows nothing of Liven. |
 | `App/` | The app's `Info.plist`, its icon, and the presets it carries. |
 | `Examples/` | Example scenes and props. |
+| `Looks/` | The looks check's set: the pictures `./check-looks` draws and compares. |
 | `Tests/` | XCTest over the engine, Underling and the app's core. |
 | `docs/liven.md` | The reference. |
 
@@ -106,10 +107,17 @@ just app                         # builds and opens it, running or not
 
 ```bash
 just test                        # swift test; test-kit, test-app, test-underling for one target
-just ci                          # the tests, then the frame gate
+just ci                          # the tests, then the looks
 ```
 
-`just frames` (`./check-frames`) is the frame gate for engine changes. It draws a reference set
+`just looks` (`./check-looks`) is the check for engine changes. It draws a
+still of every example, both built-in casts and a frame of each posted Short
+with this checkout's `liven`, and compares each with its reference by how it
+looks, in seconds; `./check-looks --accept` draws the references again when a
+look is meant to change. `docs/liven.md`, "Checking a change to the engine",
+says the rest.
+
+`just frames` (`./check-frames`) is no longer a gate. It draws a reference set
 of scenes with this checkout's `liven` and compares every frame byte for byte
 against a cache. It needs a checkout of the `vids` repo, which holds those
 scenes.

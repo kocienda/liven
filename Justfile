@@ -1,7 +1,8 @@
 # Liven development commands
 #
-# The front door, not the machinery: `./build`, `./check-frames` and `Scripts/make-icon.sh` stay the scripts that do
-# the work, each saying in its own head what it does, and a recipe here only names one. `just` lists them.
+# The front door, not the machinery: `./build`, `./check-looks`, `./check-frames` and `Scripts/make-icon.sh` stay the
+# scripts that do the work, each saying in its own head what it does, and a recipe here only names one. `just` lists
+# them.
 
 [private]
 default:
@@ -135,19 +136,24 @@ _swift-test RECIPE *ARGS:
     fi
     exec "$bin" test run --suite {{RECIPE}} --kind swift --label {{RECIPE}} --needle "just {{RECIPE}}" -- swift test {{ARGS}}
 
-# The posted Shorts' frames do not move: draw them with this checkout's liven and compare (needs a vids checkout).
+# The looks do not move: draw the reference pictures again and compare them by eye-level difference.
+[group('test')]
+looks *ARGS:
+    ./check-looks {{ARGS}}
+
+# No longer a gate: the posted Shorts' frames, drawn with this checkout's liven and compared byte for byte (needs a vids checkout).
 [group('test')]
 frames:
     ./check-frames
 
 # Every lane runs even after one goes red, and the reds are named together at the end, so one red lane never hides
 # the verdict of the next. Each lane is a unit on the call's block (declared in .tugtool/config.toml).
-# The tests, then the frame gate.
+# The tests, then the looks.
 [group('test')]
 ci:
     #!/usr/bin/env bash
     report() { command -v tugtool >/dev/null 2>&1 && tugtool report unit "$@" >/dev/null 2>&1 || true; }
-    lanes=(test frames)
+    lanes=(test looks)
     red=()
     report plan ci --unit lane --of "${lanes[@]}"
     for lane in "${lanes[@]}"; do

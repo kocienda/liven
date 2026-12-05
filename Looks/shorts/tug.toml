@@ -1,0 +1,46 @@
+# tug — the look of the Shorts' overtures: flat saturated shapes on the deck's own dark canvas and grid.
+# A scene names a style (`[style] name = "tug"`) and may override any key here under `[style]`.
+# `overture render <scene> --style <other>` draws the same scene in another file from this folder.
+
+[ground]
+# The deck's canvas and grid lines, read off a frame of its empty canvas: on a Short the ground clears onto the
+# real deck, so matching it is what makes the match cut seamless.
+color = "#16181c"
+line = "#32353a"
+pattern = "grid"      # grid, dots, plain, or none (transparent frames)
+pitch = 48
+line_alpha = 0.6
+line_width = 1
+
+[palette]
+# A scene asks for a colour by role. `<role>-dark` is the tone a page's folded corner takes.
+blue = "#3b82f6"
+blue-dark = "#1d4fb8"
+amber = "#f59e0b"
+amber-dark = "#b56a06"
+green = "#22b45a"
+red = "#ff5f57"
+gray = "#c9cdd3"
+white = "#f4f5f7"
+ink = "#0e0f12"
+orange = "#ff6b2c"
+yellow = "#ffc93c"
+teal = "#19d3a2"
+violet = "#a66bff"
+pink = "#ff4f8b"
+
+[shadow]
+# Under every shape, so one flat reads apart from the flat under it. It goes as the ground clears.
+dy = -10
+blur = 30
+alpha = 0.55
+
+[motion]
+flight = 0.4    # a shape's flight in, ending at its `land`
+tuck = 0.5      # a shape's trip onto its cell of the real picture
+clear = 0.4     # the ground's fade, from the snap
+move = 0.3      # a move between two poses, when the scene gives no `dur`
+spin = 3        # a shape takes off at this many times its resting tilt
+
+[type]
+font = "IBMPlexSans-Bold"

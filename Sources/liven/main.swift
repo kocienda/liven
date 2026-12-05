@@ -102,6 +102,15 @@
 //                                             given) or a path to a spike's folder. It reads the carried styles from
 //                                             the tree this `liven` was built from, as `sheet` does, and names them
 //     liven spike --list [--spikes <dir>]     every spike, one line each: its name, state, round and question
+//     liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--only <name>]… [--accept | --list]
+//                                             the looks check: each look of the set (`Looks/looks.toml` of the tree
+//                                             this `liven` was built from) drawn again and compared, by how it looks,
+//                                             with its reference in `--references` (`$LIVEN_LOOKS`, else
+//                                             `~/Library/Caches/liven/looks`), a line a look, `pass` or `FAIL` and why,
+//                                             a failing look's reference, now and diff pictures written into `--out`
+//                                             (a temporary folder, kept and named on a failure). `--accept` draws them
+//                                             as the references instead, stamped with the tree's commit; `--only`
+//                                             names the looks to draw; `--list` prints their names
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
@@ -193,6 +202,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven sheet --faces --style <s> --out <png> [<member>…] [--styles <dir>]
        liven spike <name> [--round] [--spikes <dir>]
        liven spike --list [--spikes <dir>]
+       liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--only <name>]… [--accept | --list]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -234,8 +244,10 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
     + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
+    + (command == "looks" ? ["--set", "--references", "--only"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
+    + (command == "looks" ? ["--accept", "--list"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -356,6 +368,47 @@ if command == "spike" {
         let report = try round.run()
         for line in report.lines { print(line) }
         exit(report.broken.isEmpty ? 0 : 1)
+    } catch {
+        fail("\(error)")
+    }
+}
+
+// `looks` checks the looks against their references, or accepts them; the run is the engine's (`LookSet`, `LookRun`),
+// and this prints what it says as each look finishes.
+if command == "looks" {
+    if let one = options.keys.sorted().first(where: { !["--set", "--references", "--out", "--only", "--accept", "--list"].contains($0) }) {
+        fail("\(one) is not for looks: each look says how it is drawn in the set", code: 2)
+    }
+    guard positional.isEmpty else { fail(usage, code: 2) }
+    guard options["--accept"] == nil || options["--list"] == nil else { fail("--list draws nothing and --accept draws every look: give one", code: 2) }
+    for key in ["--set", "--references", "--out"] where (options[key]?.count ?? 0) > 1 { fail("\(key) is given once", code: 2) }
+    let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let setFile = options["--set"].map { URL(fileURLWithPath: $0[0]) } ?? tree.appendingPathComponent("Looks/looks.toml")
+    guard FileManager.default.fileExists(atPath: setFile.path) else { fail("no looks set at \(setFile.path)") }
+    let set: LookSet
+    do { set = try LookSet(contentsOf: setFile) } catch { fail("\(error)") }
+    if options["--list"] != nil {
+        for look in set.looks { print(look.name) }
+        exit(0)
+    }
+    let references = options["--references"].map { URL(fileURLWithPath: $0[0], isDirectory: true) }
+        ?? ProcessInfo.processInfo.environment["LIVEN_LOOKS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/liven/looks", isDirectory: true)
+    let run = LookRun(set: set, references: references)
+    let only = options["--only"] ?? []
+    func emit(_ line: String) {
+        print(line)
+        fflush(stdout)
+    }
+    do {
+        _ = try run.selected(only)
+        _ = readTreeStyles()
+        if options["--accept"] != nil { exit(try run.accept(only: only, emit: emit)) }
+        let given = options["--out"].map { URL(fileURLWithPath: $0[0], isDirectory: true) }
+        let out = given ?? FileManager.default.temporaryDirectory.appendingPathComponent("liven-looks-\(UUID().uuidString)", isDirectory: true)
+        let status = try run.check(only: only, out: out, emit: emit)
+        if status == 0, given == nil { try? FileManager.default.removeItem(at: out) }
+        exit(status)
     } catch {
         fail("\(error)")
     }

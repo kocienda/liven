@@ -1,0 +1,308 @@
+# Liven's looks: the pictures ./check-looks draws again and compares, by how they look, with the references drawn
+# from a tree whose looks were right. Each [[look]] is one picture: a still of a movie, drawn as `liven still` draws
+# it at scale 1 with its ground, or a whole-cast sheet of one look, drawn as `liven sheet` draws it.
+#
+# A new example gets an entry here, or `swift test` fails naming it: draw its strip with
+# `liven still <movie> --strip 0,<end>,8 --out /tmp/strip.png`, choose the frame where the most of its things stand at
+# once, entrances landed and exits not begun, and write that time, to a tenth of a second, as `at`, with a line above
+# saying what the moment shows. Paths are relative to this folder. The keys are `name`, `movie` or `sheet`, `at` or
+# `state`, `style`, `styles`, `bind` and `cards`.
+
+# The examples whose head comments name their still.
+
+# The three blocks stacked, the numeral and the check, on the Shorts' paper, whose style is in shorts/.
+[[look]]
+name = "hello"
+movie = "../Examples/hello.toml"
+at = 2.6
+style = "paper"
+styles = "shorts"
+
+# The worked example as its head comment draws it.
+[[look]]
+name = "chirp"
+movie = "../Examples/chirp.toml"
+at = 2.5
+
+# The movie in its state `focus`.
+[[look]]
+name = "states"
+movie = "../Examples/states.toml"
+state = "focus"
+
+# The split shot, its numbers landed, with the camera's cards.
+[[look]]
+name = "shots"
+movie = "../Examples/shots.liven"
+at = 20
+cards = true
+
+[[look]]
+name = "shot-kinds"
+movie = "../Examples/shot-kinds.liven"
+at = 6
+cards = true
+
+[[look]]
+name = "silent"
+movie = "../Examples/silent.liven"
+at = 8
+cards = true
+
+# The two diagrams, laid out whole from the first frame.
+[[look]]
+name = "layers"
+movie = "../Examples/layers.liven"
+at = 0
+
+[[look]]
+name = "states-diagram"
+movie = "../Examples/states-diagram.liven"
+at = 0
+
+# The rest, each at the moment its strip showed the most of it.
+
+# The crow landed on the far post and the horse walked in under it.
+[[look]]
+name = "animals"
+movie = "../Examples/animals.liven"
+at = 5.7
+
+# The leader mid-curve with the beads strung out behind it and its echo.
+[[look]]
+name = "beads"
+movie = "../Examples/beads.liven"
+at = 2.6
+
+# Every thing still on screen, the grid scattering.
+[[look]]
+name = "behaviors-physics"
+movie = "../Examples/behaviors-physics.liven"
+at = 0.9
+
+# Every behavior at work, each thing in its own place.
+[[look]]
+name = "behaviors"
+movie = "../Examples/behaviors.liven"
+at = 1.7
+
+# The balls falling toward the paddle and the floor.
+[[look]]
+name = "bounce"
+movie = "../Examples/bounce.liven"
+at = 0.9
+
+# Every bar grown, with its value and name.
+[[look]]
+name = "chart"
+movie = "../Examples/chart.liven"
+at = 1.3
+
+# Every rounded shape in, the square morphed to a diamond.
+[[look]]
+name = "corners"
+movie = "../Examples/corners.liven"
+at = 2.3
+
+# Her smug tilt beside his wave and smile.
+[[look]]
+name = "expressions"
+movie = "../Examples/expressions.liven"
+at = 5.1
+
+# The sky fullest of sparks.
+[[look]]
+name = "fireworks"
+movie = "../Examples/fireworks.liven"
+at = 2
+
+# The flock gathered and turning.
+[[look]]
+name = "flock"
+movie = "../Examples/flock.liven"
+at = 3.4
+
+# The plants on their line, the tree grown and the crow on its perch.
+[[look]]
+name = "flora"
+movie = "../Examples/flora.liven"
+at = 5.7
+
+# The counter, the line and the disc partway through their run.
+[[look]]
+name = "frame-keys"
+movie = "../Examples/frame-keys.liven"
+at = 1.7
+
+# Every flower and plant up, the sprout out of its soil.
+[[look]]
+name = "garden"
+movie = "../Examples/garden.liven"
+at = 4.3
+
+# The ball settled on the floor.
+[[look]]
+name = "handback"
+movie = "../Examples/handback.liven"
+at = 1.4
+
+# Every row of the board in.
+[[look]]
+name = "leaderboard"
+movie = "../Examples/leaderboard.liven"
+at = 1.3
+
+# The title, both files and the check.
+[[look]]
+name = "narration"
+movie = "../Examples/narration.liven"
+at = 13.5
+
+# The cast at three sizes and the lamp lit.
+[[look]]
+name = "neomod"
+movie = "../Examples/neomod.liven"
+at = 2
+
+# The whole pile of windows down.
+[[look]]
+name = "nudge"
+movie = "../Examples/nudge.liven"
+at = 3.7
+
+# The pinwheels turning over the walker and the burst.
+[[look]]
+name = "pinwheels"
+movie = "../Examples/pinwheels.liven"
+at = 3.4
+
+# The things partway round the ring and along the line.
+[[look]]
+name = "ride"
+movie = "../Examples/ride.liven"
+at = 2.3
+
+# The kids in their poses and the folder open on its document.
+[[look]]
+name = "rig"
+movie = "../Examples/rig.liven"
+at = 3.4
+
+# Both spinners mid-turn.
+[[look]]
+name = "spinner"
+movie = "../Examples/spinner.liven"
+at = 1.7
+
+# The weight swung out under its moving anchor.
+[[look]]
+name = "spring"
+movie = "../Examples/spring.liven"
+at = 2.3
+
+# The flamingo at its three sizes.
+[[look]]
+name = "tooled"
+movie = "../Examples/tooled.liven"
+at = 0
+
+# The chart's title and every bar in.
+[[look]]
+name = "untitled"
+movie = "../Examples/Untitled.liven"
+at = 1.7
+
+# The walker mid-stride, partway across.
+[[look]]
+name = "walk"
+movie = "../Examples/walk.liven"
+at = 1.7
+
+# The cast at rest and both captions in.
+[[look]]
+name = "wobble"
+movie = "../Examples/wobble.liven"
+at = 4.3
+
+# All five tiles in.
+[[look]]
+name = "words"
+movie = "../Examples/words.liven"
+at = 1.3
+
+# The series' one frame.
+[[look]]
+name = "series-show"
+movie = "../Examples/series/show.liven"
+at = 0
+
+# Maya landed in her place.
+[[look]]
+name = "series-opening"
+movie = "../Examples/series/shots/opening.liven"
+at = 0.6
+
+# The closing shot as the series' head comment draws it.
+[[look]]
+name = "series-closing"
+movie = "../Examples/series/shots/closing.liven"
+at = 1.5
+
+# The built-in cast, whole, in each manner.
+[[look]]
+name = "cast-tooled"
+sheet = "tooled"
+
+[[look]]
+name = "cast-neomod"
+sheet = "neomod"
+
+# A frame of each posted Short, from the copies the tests keep, at a moment before any picture of a capture shows,
+# drawn byte for byte as it was posted. Their styles and bindings are in shorts/.
+[[look]]
+name = "short-atoms"
+movie = "../Tests/LivenKitTests/Fixtures/vids/short-atoms.toml"
+at = 3.4
+styles = "shorts"
+bind = "shorts/short-atoms.bind.json"
+
+[[look]]
+name = "short-git"
+movie = "../Tests/LivenKitTests/Fixtures/vids/short-git.toml"
+at = 5
+styles = "shorts"
+bind = "shorts/short-git.bind.json"
+
+[[look]]
+name = "short-language"
+movie = "../Tests/LivenKitTests/Fixtures/vids/short-language.toml"
+at = 2
+styles = "shorts"
+bind = "shorts/short-language.bind.json"
+
+[[look]]
+name = "short-layout"
+movie = "../Tests/LivenKitTests/Fixtures/vids/short-layout.toml"
+at = 3.3
+styles = "shorts"
+bind = "shorts/short-layout.bind.json"
+
+[[look]]
+name = "short-shell"
+movie = "../Tests/LivenKitTests/Fixtures/vids/short-shell.toml"
+at = 1.5
+styles = "shorts"
+bind = "shorts/short-shell.bind.json"
+
+[[look]]
+name = "short-status"
+movie = "../Tests/LivenKitTests/Fixtures/vids/short-status.toml"
+at = 1.5
+styles = "shorts"
+bind = "shorts/short-status.bind.json"
+
+[[look]]
+name = "short-chirp"
+movie = "../Tests/LivenKitTests/Fixtures/vids/vhome-chirp.toml"
+at = 2.5
+styles = "shorts"

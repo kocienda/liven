@@ -6817,19 +6817,47 @@ It rewrites each `.liven` and `.toml` file named, or found under a folder named,
 
 ```bash
 swift test                     # in this repo: the engine and the TOML reader
-./check-frames                 # in this repo: the posted Shorts' frames, about a minute
+./check-looks                  # in this repo: every look, seconds
 ```
 
-`./check-frames` is the one command for the frame comparison from this repo.
+`./check-looks` is the check to run after a change to the engine, once, after
+the last edit. It builds this checkout's `liven` in release and draws every
+look of the set `Looks/looks.toml`: a still of each example at the moment its
+entry names, the whole built-in cast in each manner, and a frame of each posted
+Short, from copies of its styles and bindings in `Looks/shorts/`. Each picture
+is compared with its reference in `LIVEN_LOOKS` (default
+`~/Library/Caches/liven/looks`), where `looks.json` records the commit the
+references were drawn from, whether that tree had changes, and when; a check
+prints that stamp first. The comparison is by how a picture looks, not by its
+bytes: a pixel or two moved, or an edge drawn a shade differently, passes, and
+a difference a viewer would see fails, a thing moved, recolored, missing or
+added. It prints `pass <name>` or `FAIL <name>` and why for each look as it
+finishes, then `<n> looks, <d> differ`, and exits 0 only when nothing differs.
+A failing look leaves three pictures in the temporary folder it names, its
+reference, how it draws now, and the two compared, the reference faint with
+every pixel off in red and every failing tile outlined. `--only <name>` checks
+the looks named alone.
+
+The references are drawn on purpose, never by a check: `./check-looks
+--accept`, or `--accept --only <name>` for the looks named, draws them again and
+writes the stamp. Accept only when a look is meant to change, and only from a
+tree whose looks are right; with no references a check says how to draw them
+and exits 1. A new example gets an entry in `Looks/looks.toml`, or
+`swift test` fails naming it; the head of that file says how to choose its
+moment. `just looks` runs the check, and `just ci` runs the tests and then it.
+
+`./check-frames` is no longer a gate, and goes when Core Graphics does. It
+still says whether a change that leaves the painter alone moved a frame of a
+posted Short, byte for byte, in about a minute.
 It builds this checkout's `liven` in release, draws the seven reference scenes
 below from a `vids` checkout (`VIDS_REPO`, default `/u/vids`, read only) with
 its `styles/overture`, and compares every PNG with `before/` in the reference
 cache (`LIVEN_BASELINE`, default `~/Library/Caches/vids/overture-baseline`),
 using the cache's `inputs/` for bindings. It prints `1149 frames, 0 differ`
 and exits 0 on a pass; a difference or a missing frame exits 1, lists each
-`DIFF`, and leaves what it drew in the temporary folder it names. Run it once
-per change to the engine, after the last edit. The recipe through `vids`
-further down remains the way to check `vids`' own build of the package.
+`DIFF`, and leaves what it drew in the temporary folder it names. The recipe
+through `vids` further down remains the way to check `vids`' own build of the
+package.
 
 `swift test` also holds `Examples/chirp.toml` to the movie it restates. The
 original `chirp`, 25 shapes placed by hand, is kept unedited as

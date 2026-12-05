@@ -1,0 +1,86 @@
+#!/bin/sh
+# check-looks — the looks do not move: draw every look of Looks/looks.toml (a still of each example, the two cast
+# sheets and a frame of each posted Short) with this checkout's own `liven`, and compare each with its reference by how
+# it looks, so a pixel or two passes and only a difference a viewer would see fails.
+#
+#     ./check-looks                     a line a look, `pass` or `FAIL` and why, then "<n> looks, <d> differ"; exits 0
+#                                       only when nothing differs
+#     ./check-looks --accept            draws the looks as the references, from a tree whose looks are right
+#     ./check-looks --only <name>…      only those looks, either way
+#
+# LIVEN_LOOKS  the references (default ~/Library/Caches/liven/looks): <name>.png and looks.json, the commit they were
+#              drawn from, which a check prints first
+#
+# A check writes only under a temporary folder: for each failing look its reference, how it draws now and a diff,
+# the folder removed on a pass and kept, and named, on a failure. Seconds: run it after the last edit of a change to
+# the engine. docs/liven.md, "Checking a change to the engine".
+#
+# It reports to Tug's transcript as it goes, one unit for the build and one per look, through `tugtool report unit`
+# (declared in .tugtool/config.toml); without tugtool it prints only what `liven looks` prints.
+set -e
+
+root=$(cd "$(dirname "$0")" && pwd -P)
+cd "$root"
+label=check-looks
+report() {
+    command -v tugtool >/dev/null 2>&1 || return 0
+    tugtool report unit "$@" >/dev/null 2>&1 || true
+}
+
+# The looks to plan: the names --only gives, else every look the set lists once liven is built.
+only=
+set_args=
+prev=
+for a in "$@"; do
+    case "$prev" in
+        --only) only="$only $a" ;;
+        --set) set_args="--set $a" ;;
+    esac
+    prev=$a
+done
+
+if [ -n "$only" ]; then
+    # shellcheck disable=SC2086
+    report plan "$label" --unit picture --of build $only
+fi
+report start "$label" build
+log=$(mktemp -t check-looks-build)
+if ! swift build -c release --product liven >"$log" 2>&1; then
+    echo "check-looks: liven did not build" >&2
+    cat "$log" >&2
+    rm -f "$log"
+    report done "$label" build fail --title "liven did not build"
+    report finish "$label"
+    exit 1
+fi
+rm -f "$log"
+liven="$root/.build/release/liven"
+if [ -z "$only" ]; then
+    # shellcheck disable=SC2086
+    names=$("$liven" looks --list $set_args | tr '\n' ' ')
+    # shellcheck disable=SC2086
+    report plan "$label" --unit picture --of build $names
+    report start "$label" build
+fi
+report done "$label" build pass
+
+# A pipeline's status is its last command's, so liven's own is kept in a file and exited with.
+status=$(mktemp -t check-looks-status)
+echo 1 >"$status"
+{ s=0; "$liven" looks "$@" || s=$?; echo "$s" >"$status"; } | while IFS= read -r line; do
+    echo "$line"
+    case "$line" in
+        "pass "*) report done "$label" "${line#pass }" pass ;;
+        "accepted "*) rest=${line#accepted }; report done "$label" "${rest%% *}" pass ;;
+        "FAIL "*)
+            rest=${line#FAIL }
+            name=${rest%% *}
+            why=${rest#* }
+            report done "$label" "$name" fail --title "${why%%:*}" --message "${why#*: }"
+            ;;
+    esac
+done
+report finish "$label"
+code=$(cat "$status")
+rm -f "$status"
+exit "$code"

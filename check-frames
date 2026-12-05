@@ -1,7 +1,7 @@
 #!/bin/sh
-# check-frames — the posted Shorts' frames do not move: draw the seven reference scenes (the six Shorts' overtures
-# and vhome's chirp, which live in vids) with this checkout's own `liven`, and compare every PNG with the reference
-# cache, byte for byte.
+# check-frames — no longer the gate (./check-looks is, and this goes with Core Graphics). The posted Shorts' frames do
+# not move: draw the seven reference scenes (the six Shorts' overtures and vhome's chirp, which live in vids) with this
+# checkout's own `liven`, and compare every PNG with the reference cache, byte for byte.
 #
 #     ./check-frames            prints "<n> frames, <d> differ"; exits 0 only when d is 0 and no frame is missing
 #
