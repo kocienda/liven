@@ -7085,7 +7085,7 @@ It rewrites each `.liven` and `.toml` file named, or found under a folder named,
 ## Checking a change to the engine
 
 ```bash
-swift test                     # in this repo: the engine and the TOML reader
+./check-tests                  # in this repo: every test, split across the cores, about a minute
 ./check-looks                  # in this repo: every look, seconds
 ```
 

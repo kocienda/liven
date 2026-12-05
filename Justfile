@@ -103,38 +103,42 @@ _quit APP NAME:
     done
     exit 0
 
-# Every test target: UnderlingTests, LivenKitTests and LivenAppTests.
+# Every test target, UnderlingTests, LivenKitTests and LivenAppTests, on several cores at once: about a minute.
 [group('test')]
 test:
-    @just _swift-test test
+    @just _check-tests test
 
 # The engine and TOML reader's tests.
 [group('test')]
 test-kit:
-    @just _swift-test test-kit --filter LivenKitTests
+    @just _check-tests test-kit --filter '^LivenKitTests\.'
 
 # The app's logic that needs no window.
 [group('test')]
 test-app:
-    @just _swift-test test-app --filter LivenAppTests
+    @just _check-tests test-app --filter '^LivenAppTests\.'
 
 # Underling's tests.
 [group('test')]
 test-underling:
-    @just _swift-test test-underling --filter UnderlingTests
+    @just _check-tests test-underling --filter '^UnderlingTests\.'
 
-# The run goes through `tugtool test run`, which passes the output through unchanged, keeps the exit status and records
-# the run, so `tugtool test last --failures` names a red run's failures without a second run. With no tugtool that
-# knows `test run` the bare command runs, unrecorded.
+# `./check-tests` builds the tests once and runs them split across the performance cores, a test process a shard,
+# printing XCTest's own line for each test. The run goes through `tugtool test run`, which passes the output through
+# unchanged, keeps the exit status and records the run, so `tugtool test last --failures` names a red run's failures
+# without a second run. With no tugtool that knows `test run` the bare script runs, unrecorded. `./check-tests
+# --slowest` lists the tests that take the longest.
 [private]
-_swift-test RECIPE *ARGS:
+[positional-arguments]
+_check-tests RECIPE *ARGS:
     #!/usr/bin/env bash
+    shift
     bin="$(command -v tugtool 2>/dev/null || true)"
     if [ -z "$bin" ] || ! "$bin" test run --help >/dev/null 2>&1; then
         echo "[test] not recorded: no tugtool that knows test run" >&2
-        exec swift test {{ARGS}}
+        exec ./check-tests "$@"
     fi
-    exec "$bin" test run --suite {{RECIPE}} --kind swift --label {{RECIPE}} --needle "just {{RECIPE}}" -- swift test {{ARGS}}
+    exec "$bin" test run --suite {{RECIPE}} --kind swift --label {{RECIPE}} --needle "just {{RECIPE}}" -- ./check-tests "$@"
 
 # The looks do not move: draw the reference pictures again and compare them by eye-level difference.
 [group('test')]

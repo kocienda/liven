@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# check-tests — every XCTest of the package, run on several cores at once: the tests are built once, split into
+# shards that should each take as long as the others, and each shard run in a test process of its own, all at the
+# same time. `swift test` runs them one after another in one process, which took six minutes; this takes about one.
+#
+#     ./check-tests                     every test of UnderlingTests, LivenKitTests and LivenAppTests
+#     ./check-tests --filter <regex>    only the tests whose name, `<Target>.<Class>/<test>`, the regex finds
+#     ./check-tests --shards <n>        how many test processes run at once (default: the performance cores)
+#     ./check-tests --slowest [<n>]     runs nothing: the n slowest tests of the times kept (default 30)
+#
+# LIVEN_TEST_SHARDS  the same as --shards
+#
+# The split is by test, not by class, so one long class cannot hold a shard up, and it is balanced by how long each
+# test took in the last run of them all, kept in .build/test-shards/times.txt; a test with no time kept counts as a short
+# one, so the first run is uneven and the second is not. Every test therefore runs in a process with tests of other
+# classes and none of its own class's order: a test must not lean on another having run before it, which `swift test
+# --parallel` asks as well.
+#
+# It prints XCTest's own line for each test as it ends and each failure's `error:` line, so `tugtool test run --kind
+# swift` reads it as it reads `swift test`, then a line for each shard, the failures together, and the verdict. Each
+# shard's whole output is kept as .build/test-shards/shard-<i>.log until the next run. A test process that dies
+# takes the rest of its shard with it: the tests that never ran are counted, the last one started is named, and the
+# run is red. Exits 0 only when every test chosen ran and passed.
+set -uo pipefail
+
+root=$(cd "$(dirname "$0")" && pwd -P)
+cd "$root"
+
+filter=
+shards=${LIVEN_TEST_SHARDS:-}
+slowest=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --filter) filter=${2:?check-tests: --filter needs a regex}; shift 2 ;;
+        --shards) shards=${2:?check-tests: --shards needs a number}; shift 2 ;;
+        --slowest)
+            slowest=30
+            if [ $# -gt 1 ] && [[ "$2" =~ ^[0-9]+$ ]]; then slowest=$2; shift; fi
+            shift ;;
+        *) echo "check-tests: unknown argument '$1' (--filter <regex>, --shards <n>, --slowest [<n>])" >&2; exit 2 ;;
+    esac
+done
+
+work="$root/.build/test-shards"
+times="$work/times.txt"
+mkdir -p "$work"
+touch "$times"
+
+if [ -n "$slowest" ]; then
+    [ -s "$times" ] || { echo "check-tests: no times kept yet; run ./check-tests once" >&2; exit 1; }
+    sort -k2,2 -rn "$times" | head -n "$slowest" | awk '{ printf "%8.2fs  %s\n", $2, $1 }'
+    awk '{ s += $2; n++ } END { printf "%8.0fs  in %d tests, added up across the shards\n", s, n }' "$times"
+    exit 0
+fi
+
+if [ -z "$shards" ]; then
+    shards=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+fi
+[[ "$shards" =~ ^[1-9][0-9]*$ ]] || { echo "check-tests: --shards takes a whole number above 0, not '$shards'" >&2; exit 2; }
+
+started=$(date +%s)
+
+# The build, once, for every shard.
+if ! swift build --build-tests; then
+    echo "check-tests: the tests do not build" >&2
+    exit 1
+fi
+bin=$(swift build --show-bin-path)
+
+# The tests chosen, one a line as `<Target>.<Class>/<test>`.
+swift test list --skip-build 2>/dev/null | grep -E '^[A-Za-z0-9_]+\.[A-Za-z0-9_]+/[A-Za-z0-9_]+$' > "$work/all.txt"
+if [ -n "$filter" ]; then
+    grep -E -- "$filter" "$work/all.txt" > "$work/chosen.txt" || true
+else
+    cp "$work/all.txt" "$work/chosen.txt"
+fi
+count=$(wc -l < "$work/chosen.txt" | tr -d ' ')
+if [ "$count" -eq 0 ]; then
+    echo "check-tests: no test matches${filter:+ '$filter'}" >&2
+    exit 1
+fi
+[ "$shards" -gt "$count" ] && shards=$count
+
+# The split: the longest test first, each into the shard that holds the least so far.
+rm -f "$work"/shard-*.log "$work"/shard-*.plan "$work"/shard-*.status
+awk -v n="$shards" -v out="$work" '
+    FNR == NR { kept[$1] = $2; next }
+    { w = ($1 in kept) ? kept[$1] : 0.05; print w, $1 }
+' "$times" "$work/chosen.txt" | sort -k1,1 -rn | awk -v n="$shards" -v out="$work" '
+    { m = 0; for (i = 1; i < n; i++) if (load[i] < load[m]) m = i; load[m] += $1; print $2 > (out "/shard-" m ".plan") }
+'
+
+# One test process a target in each shard, the shards all at once. A test's own lines go out as they are written,
+# one write a line, so the shards' lines do not run into one another.
+run_shard() {
+    local i=$1 plan="$work/shard-$1.plan" log="$work/shard-$1.log" status=0 target list bundle
+    for target in $(cut -d. -f1 "$plan" | sort -u); do
+        list=$(grep "^$target\." "$plan" | paste -sd, -)
+        bundle="$bin/$target.xctest"
+        [ -d "$bundle" ] || bundle=$(ls -d "$bin"/*PackageTests.xctest 2>/dev/null | head -n 1)
+        xcrun xctest -XCTest "$list" "$bundle" 2>&1 | tee -a "$log" \
+            | grep --line-buffered -E "^Test Case '.*' (passed|failed) \(|: error: " || true
+        [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
+    done
+    echo "$status" > "$work/shard-$i.status"
+}
+
+echo "check-tests: $count tests in $shards shards"
+i=0
+while [ "$i" -lt "$shards" ]; do
+    run_shard "$i" &
+    i=$((i + 1))
+done
+wait
+
+# What ran, what failed and what never ran, shard by shard, and each test's time kept for the next split.
+red=0
+i=0
+while [ "$i" -lt "$shards" ]; do
+    plan="$work/shard-$i.plan"; log="$work/shard-$i.log"
+    planned=$(wc -l < "$plan" | tr -d ' ')
+    ended=$(grep -c -E "^Test Case '.*' (passed|failed) \(" "$log" || true)
+    failed=$(grep -c -E "^Test Case '.*' failed \(" "$log" || true)
+    secs=$(awk -F'[()]' '/^Test Case .* (passed|failed) \(/ { split($2, a, " "); s += a[1] } END { printf "%.0f", s }' "$log")
+    line="check-tests: shard $i  $ended of $planned tests  ${secs}s"
+    if [ "$failed" -gt 0 ]; then line="$line  $failed failed"; red=1; fi
+    if [ "$ended" -lt "$planned" ]; then
+        last=$(grep -E "^Test Case '.*' started" "$log" | tail -n 1 | sed -E "s/^Test Case '-\[([^ ]+) ([^]]+)\]' started.*/\1\/\2/")
+        line="$line  $((planned - ended)) never ran: the test process ended in ${last:-its start} ($log)"
+        red=1
+    elif [ "$(cat "$work/shard-$i.status" 2>/dev/null || echo 1)" != 0 ] && [ "$failed" -eq 0 ]; then
+        line="$line  the test process failed with no test red ($log)"
+        red=1
+    fi
+    echo "$line"
+    i=$((i + 1))
+done
+
+# Only a run of every test keeps its times: a test takes longer beside a full load than in a run of a few, and times
+# from the two mixed would split the next full run unevenly.
+if [ -z "$filter" ]; then
+    cat "$work"/shard-*.log | sed -n -E "s/^Test Case '-\[([^ ]+) ([^]]+)\]' passed \(([0-9.]+) seconds\).*/\1\/\2 \3/p" > "$work/ran.txt"
+    awk 'FNR == NR { new[$1] = $2; next } !($1 in new) { print } END { for (t in new) print t, new[t] }' \
+        "$work/ran.txt" "$times" | sort > "$work/times.next" && mv "$work/times.next" "$times"
+fi
+
+wall=$(( $(date +%s) - started ))
+if [ "$red" -ne 0 ]; then
+    echo "check-tests: failures" >&2
+    cat "$work"/shard-*.log | grep -E "^Test Case '.*' failed \(|: error: " >&2 || true
+    echo "check-tests: RED after ${wall}s — each shard's whole output is in $work" >&2
+    exit 1
+fi
+echo "check-tests: $count tests green in ${wall}s"

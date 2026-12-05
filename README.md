@@ -106,7 +106,7 @@ just app                         # builds and opens it, running or not
 ## Testing
 
 ```bash
-just test                        # swift test; test-kit, test-app, test-underling for one target
+just test                        # ./check-tests, every test on several cores; test-kit, test-app, test-underling for one target
 just ci                          # the tests, then the looks
 ```
 
