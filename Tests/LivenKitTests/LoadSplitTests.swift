@@ -201,12 +201,17 @@ final class LoadSplitTests: XCTestCase {
     }
 
     func testSweptPosesAreTheSame() throws {
-        for name in ["nudge.liven", "ride.liven", "frame-keys.liven", "behaviors.liven"] {
-            let (one, many) = try both(package.appendingPathComponent("Examples").appendingPathComponent(name))
-            XCTAssertFalse(one.sweptPoses.isEmpty, name)
-            XCTAssertEqual(Set(one.sweptPoses.keys), Set(many.sweptPoses.keys), name)
-            for (x, a) in one.sweptPoses {
-                let b = many.sweptPoses[x] ?? []
+        let ladder = try FrameKeepingTests.writeLadder(into: scratch)
+        let readers = scratch.appendingPathComponent("readers.liven")
+        try Data(FrameKeepingTests.readersMovie.utf8).write(to: readers)
+        for (name, url) in ["nudge.liven", "ride.liven", "frame-keys.liven", "behaviors.liven"].map({ ($0, package.appendingPathComponent("Examples").appendingPathComponent($0)) })
+            + [("a member whose time-reading lets are kept for a moment", ladder), ("many readers of a few things", readers)] {
+            let (one, many) = try both(url)
+            let (ones, manys) = (one.sweptPoseView(), many.sweptPoseView())
+            XCTAssertFalse(ones.isEmpty, name)
+            XCTAssertEqual(Set(ones.keys), Set(manys.keys), name)
+            for (x, a) in ones {
+                let b = manys[x] ?? []
                 XCTAssertEqual(a.count, b.count, "\(name): \(x)")
                 for (k, (p, q)) in zip(a, b).enumerated() {
                     XCTAssertEqual(p.map { [$0.x, $0.y, $0.w, $0.h, $0.tilt, $0.alpha] }, q.map { [$0.x, $0.y, $0.w, $0.h, $0.tilt, $0.alpha] },

@@ -222,7 +222,7 @@ extension Scene {
             }
         }
         // Every shape asks where the groups above it stand: each is worked out once (`PoseMemo`), as in a paint.
-        let layout = PoseMemo.during { measured(at: t) }
+        let layout = PoseMemo.during { FrameLetMemo.during(keepsFrames) { measured(at: t) } }
         if settled {
             layoutLock.lock()
             layoutKept = (span, t.bitPattern, layout)

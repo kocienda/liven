@@ -684,26 +684,34 @@ extension Scene {
         let fps = env.fps
         let count = Simulation.whole((min(through, until) * fps).rounded(.up)) + 1
         guard count > swept else { return }
-        // Kept as they are worked out, so what the sweep finds is there to be looked at and never worked out again.
-        var kept: [Target: [SweptPose?]] = [:]
+        /// One frame's poses by thing, as the sweep works them out.
+        typealias Row = [Target: (Pose, Double?)?]
+        // Kept as they are worked out, a row a frame, so what the sweep finds is drawn and looked at and never worked
+        // out again.
+        var kept: [Row] = []
         // A thing no act moves, whose formulas are all still, has one pose for the whole movie: it is worked out at
         // the first frame swept and stands for the rest, so a rig of still formulas is swept once and not once a
         // frame.
         let resting = Set(framed.filter { actor($0).rests })
         let first = swept
-        /// The poses of the frames `frames`, kept by thing: a resting thing posed only at the first frame swept.
-        func sweep(_ frames: Range<Int>, into kept: inout [Target: [SweptPose?]]) throws {
+        // Read once here and carried into every worker, which never reads its own thread's switch.
+        let keeps = keepsFrames
+        /// The rows of the frames `frames`: a resting thing posed only at the first frame swept.
+        func sweep(_ frames: Range<Int>, into kept: inout [Row]) throws {
             for k in frames {
                 let at = Double(k) / fps
-                for x in framed {
+                var row = Row(minimumCapacity: framed.count)
+                // Each frame is a pass of its own: a time-reading `let` is worked out once for a use at this moment,
+                // and a thing's pose, a reader's answer and an outline's measure once for the frame.
+                try PoseMemo.fresh { try FrameLetMemo.during(keeps) { for x in framed {
                     if k > first, resting.contains(x) { continue }
                     do {
-                        let p = try posed(actor(x), at, strict: true)?.0
-                        kept[x, default: []].append(p.map(SweptPose.init))
+                        row[x] = .some(try posed(actor(x), at, strict: true))
                     } catch let e as LivenError {
                         throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
                     }
-                }
+                } } }
+                kept.append(row)
             }
         }
         // Frames are split across the cores only where nothing ties one frame to another: a simulation's frames
@@ -712,22 +720,27 @@ extension Scene {
         let split = simulation == nil && !hasMoments && workers > 1
             && ((count - swept) * framed.count >= Scene.sweepFloor || Cores.ignoresFloors)
         if split {
-            let chunks = Cores.chunks(count - swept, workers: workers) { range -> Result<[Target: [SweptPose?]], Error> in
-                var kept: [Target: [SweptPose?]] = [:]
+            let chunks = Cores.chunks(count - swept, workers: workers) { range -> Result<[Row], Error> in
+                var kept: [Row] = []
                 return Result { try sweep((range.lowerBound + first)..<(range.upperBound + first), into: &kept); return kept }
             }
             // Each chunk stopped at its own first failure, so the earliest chunk's is the earliest frame's.
-            for chunk in chunks {
-                for (x, poses) in try chunk.get() { kept[x, default: []].append(contentsOf: poses) }
-            }
+            for chunk in chunks { kept.append(contentsOf: try chunk.get()) }
         } else {
             try MomentMemo.during(hasMoments) { try sweep(swept..<count, into: &kept) }
         }
+        // A resting thing's one pose stands in every row, with the time at rest `posed` gives at that row's time: its
+        // enter is `still`, so it has been at rest since its own time began.
         for x in resting {
-            if let first = kept[x]?.first { kept[x] = Array(repeating: first, count: count - swept) }
+            guard let pose = kept.first?[x] else { continue }
+            let a = actor(x)
+            for k in kept.indices.dropFirst() {
+                kept[k][x] = .some(pose.map { ($0.0, $0.1 == nil ? nil : ownTime(a, Double(first + k) / fps)) })
+            }
         }
+        let rows = kept.map(SweptFrame.init)
         storeLock.lock()
-        for (x, poses) in kept { sweptPoses[x, default: []].append(contentsOf: poses) }
+        sweptFrames.append(contentsOf: rows)
         storeLock.unlock()
         swept = count
     }

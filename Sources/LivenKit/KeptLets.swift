@@ -11,6 +11,19 @@ extension Bingo.Program {
     /// no reader, no list function, no moment and none of `spread`, `stagger` and `grid`, which read the copy. Each
     /// name comes after every kept `let` its body reads, so they can be worked out in order.
     func keepable(beats: Set<String>, frame: Bool) -> [String] {
+        keepableWalk(beats: beats, frame: frame, time: false)
+    }
+
+    /// The names of the `let`s that may be kept for a use for one moment (`FrameLets`): each reads what a kept `let`
+    /// may, and may read `t` besides, itself or through what it reads. A `let` `keepable` names is not among them,
+    /// since it is kept for the whole movie; `pose`, `place`, `i`, `n`, a step's names, every reader, list function and
+    /// moment, and `spread`, `stagger` and `grid` stay refused, each read where it is used.
+    func frameKeepable(beats: Set<String>, frame: Bool) -> Set<String> {
+        Set(keepableWalk(beats: beats, frame: frame, time: true)).subtracting(keepable(beats: beats, frame: frame))
+    }
+
+    /// `keepable`'s walk, admitting the bare name `t` where `time`.
+    private func keepableWalk(beats: Set<String>, frame: Bool, time: Bool) -> [String] {
         var order: [String] = []
         var lets: [String: Bool] = [:]
         var fns: [String: Bool] = [:]
@@ -41,11 +54,19 @@ extension Bingo.Program {
             switch e.kind {
             case .number, .quoted:
                 return true
-            case .name(let s):
+            case .local:
+                // A `fn`'s parameter or a `sum`'s index: bound where it is read.
+                return true
+            case .reserved(let r):
+                // No `let` takes such a name, so a bare `t` is the moment's time.
+                return (time && r == .t) || beats.contains(r.text) || r == .pi || (frame && (r == .frameW || r == .frameH))
+            case .name(let symbol):
+                let s = symbol.text
                 if bound.contains(s) { return true }
                 if self.lets[s] != nil { return keeps(letNamed: s) }
-                return beats.contains(s) || s == "pi" || (frame && (s == "frame_w" || s == "frame_h"))
-            case .call(let f, let args):
+                return beats.contains(s)
+            case .call(let callee, let args):
+                let f = callee.name
                 // A reader is reached before a file's `fn` of its name, as `Context.call` reaches it.
                 if Bingo.readers.contains(f) { return false }
                 let fnKeeps: Bool
@@ -60,7 +81,7 @@ extension Bingo.Program {
                 return fnKeeps && args.allSatisfy { keeps($0, bound: bound) }
             case .moment:
                 return false
-            case .total(let k, let count, let body):
+            case .total(let k, _, let count, let body):
                 return keeps(count, bound: bound) && keeps(body, bound: bound.union([k]))
             case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
                 return keeps(a, bound: bound) && keeps(b, bound: bound)
@@ -87,21 +108,33 @@ extension Bingo.Scope {
         base.each = nil
         base.missing = nil
         base.kept = [:]
-        var table: [String: Bingo.Value] = [:]
+        var table: [Bingo.Symbol: Bingo.Value] = [:]
         for name in program.keepable(beats: Set(beats.keys), frame: frame != nil) {
             base.kept = table
-            var context = Bingo.Context(scope: base, active: ["let " + name])
-            if let v = try? context.value(program.lets[name]!.body) { table[name] = v }
+            var context = Bingo.Context(scope: base, active: [.init(fn: false, name: Bingo.Symbol(name))])
+            if let v = try? context.value(program.lets[name]!.body) { table[Bingo.Symbol(name)] = v }
         }
         out.kept = table
+        let frameLets = program.frameKeepable(beats: Set(beats.keys), frame: frame != nil)
+        out.frameLets = frameLets.isEmpty ? nil : FrameLets(names: Set(frameLets.map { Bingo.Symbol($0) }))
         return out
     }
 
-    /// This scope with `kept` set to `table`, a table `keepingLets()` made for a scope of the same program, beats,
-    /// frame, style and shots.
-    func keeping(_ table: [String: Bingo.Value]) -> Bingo.Scope {
+    /// This scope with `kept` and `frameLets` set to `held`'s, which `keepingLets()` made for a scope of the same
+    /// program, beats, frame, style and shots.
+    func keeping(_ held: Bingo.Scope) -> Bingo.Scope {
         var out = self
-        out.kept = table
+        out.kept = held.kept
+        out.frameLets = held.frameLets
         return out
     }
+}
+
+/// The `let`s of a scope that are worked out once for each moment (`Program.frameKeepable`), and the token their
+/// values are kept under in a pass (`FrameLetMemo`). Made by `Scope.keepingLets()` and carried by every copy of the
+/// scope, so the formulas that read the same `let`s with the same inputs share one token, and no others do: a scope
+/// whose program, beats, frame, style or shots are set again drops it (`Bingo.Scope`).
+final class FrameLets {
+    let names: Set<Bingo.Symbol>
+    init(names: Set<Bingo.Symbol>) { self.names = names }
 }

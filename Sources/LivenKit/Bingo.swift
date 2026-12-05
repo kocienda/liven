@@ -66,18 +66,26 @@ public enum Bingo {
     final class Expression {
         indirect enum Kind {
             case number(Double)
-            case name(String)
+            /// A name read free, interned when the formula is parsed.
+            case name(Symbol)
+            /// A `fn`'s parameter or a `sum`'s index, resolved when the formula is parsed: its slot among the locals
+            /// of the `fn` or formula it is written in, and its name as written.
+            case local(Int, Symbol)
+            /// One of the names Bingo gives itself, `t`, `pose`, `pi`, `i`, `n`, `frame_w` and `frame_h`, read where
+            /// Table T01 reads it.
+            case reserved(Reserved)
             /// A quoted literal, `'window-2'`: a thing's, a field's or a curve's name where a function reads a name,
             /// and a word everywhere else.
             case quoted(String)
-            case call(String, [Expression])
+            case call(Callee, [Expression])
             case point(Expression, Expression)
             case negate(Expression)
             case binary(Character, Expression, Expression)
             case compare(String, Expression, Expression)
             case choose(Expression, Expression, Expression)
-            /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added.
-            case total(String, Expression, Expression)
+            /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added. The
+            /// index takes the slot after the locals around it.
+            case total(String, Int, Expression, Expression)
             /// `ago(seconds, formula)` (`back`) or `at_time(time, formula)`: `formula` worked out as of another moment,
             /// the time worked out in the frame as it is.
             case moment(back: Bool, Expression, Expression)
@@ -95,9 +103,9 @@ public enum Bingo {
         func contains(where test: (Expression) -> Bool) -> Bool {
             if test(self) { return true }
             switch kind {
-            case .number, .quoted, .name: return false
+            case .number, .quoted, .name, .local, .reserved: return false
             case .call(_, let args): return args.contains { $0.contains(where: test) }
-            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, let a, let b), .moment(_, let a, let b):
+            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .moment(_, let a, let b):
                 return a.contains(where: test) || b.contains(where: test)
             case .negate(let a): return a.contains(where: test)
             case .choose(let c, let a, let b): return c.contains(where: test) || a.contains(where: test) || b.contains(where: test)
@@ -108,9 +116,12 @@ public enum Bingo {
         func references(names: inout Set<String>, calls: inout Set<String>) {
             switch kind {
             case .number, .quoted: break
-            case .name(let s): names.insert(s)
+            case .name(let s): names.insert(s.text)
+            // A local is reported by its name as written, as before it was resolved.
+            case .local(_, let s): names.insert(s.text)
+            case .reserved(let r): names.insert(r.text)
             case .call(let f, let args):
-                calls.insert(f)
+                calls.insert(f.name)
                 for a in args { a.references(names: &names, calls: &calls) }
             case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
                 a.references(names: &names, calls: &calls)
@@ -120,7 +131,7 @@ public enum Bingo {
                 c.references(names: &names, calls: &calls)
                 a.references(names: &names, calls: &calls)
                 b.references(names: &names, calls: &calls)
-            case .total(let k, let count, let body):
+            case .total(let k, _, let count, let body):
                 count.references(names: &names, calls: &calls)
                 // The index is bound inside the formula, so its name there reads no `let`.
                 var inner = Set<String>()
@@ -132,9 +143,136 @@ public enum Bingo {
                 body.references(names: &names, calls: &calls)
             }
         }
+
+        /// It with each name that is a `fn`'s parameter or a `sum`'s index resolved to its slot, and each other name
+        /// Bingo gives itself made its node: `locals` are the names bound around it, slot by slot, the innermost
+        /// last, so a name bound twice is the inner one's. A local comes first, as rule 1 of Table T01 does.
+        func resolved(_ locals: [String]) -> Expression {
+            switch kind {
+            case .number, .quoted, .local, .reserved: return self
+            case .name(let s):
+                if let k = locals.lastIndex(of: s.text) { return Expression(.local(k, s), at: offset) }
+                if let r = Reserved(s) { return Expression(.reserved(r), at: offset) }
+                return self
+            case .call(let f, let args): return Expression(.call(f, args.map { $0.resolved(locals) }), at: offset)
+            case .point(let a, let b): return Expression(.point(a.resolved(locals), b.resolved(locals)), at: offset)
+            case .negate(let a): return Expression(.negate(a.resolved(locals)), at: offset)
+            case .binary(let op, let a, let b): return Expression(.binary(op, a.resolved(locals), b.resolved(locals)), at: offset)
+            case .compare(let op, let a, let b): return Expression(.compare(op, a.resolved(locals), b.resolved(locals)), at: offset)
+            case .choose(let c, let a, let b): return Expression(.choose(c.resolved(locals), a.resolved(locals), b.resolved(locals)), at: offset)
+            case .total(let k, _, let count, let body):
+                return Expression(.total(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
+            case .moment(let back, let when, let body): return Expression(.moment(back: back, when.resolved(locals), body.resolved(locals)), at: offset)
+            }
+        }
     }
 
     // MARK: - Reading
+
+    /// A name interned: its number in a table the whole process shares, and its text. Two symbols of one text are
+    /// one symbol, compared and hashed by their number alone, so a table keyed by them reads no text.
+    public struct Symbol: Hashable, Comparable, ExpressibleByStringLiteral, CustomStringConvertible, Sendable {
+        let id: Int
+        public let text: String
+
+        /// `text`'s symbol, the same for every call with that text.
+        public init(_ text: String) {
+            self = Symbol.table.intern(text)
+        }
+
+        public init(stringLiteral text: String) {
+            self.init(text)
+        }
+
+        fileprivate init(id: Int, text: String) {
+            self.id = id
+            self.text = text
+        }
+
+        public static func == (a: Symbol, b: Symbol) -> Bool { a.id == b.id }
+        public func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        public static func < (a: Symbol, b: Symbol) -> Bool { a.text < b.text }
+        public var description: String { text }
+
+        /// Every text interned so far, by its number.
+        private final class Table: @unchecked Sendable {
+            let lock = NSLock()
+            var ids: [String: Symbol] = [:]
+
+            func intern(_ text: String) -> Symbol {
+                lock.lock()
+                defer { lock.unlock() }
+                if let found = ids[text] { return found }
+                let made = Symbol(id: ids.count, text: text)
+                ids[text] = made
+                return made
+            }
+        }
+        private static let table = Table()
+
+        static let place: Symbol = "place"
+        static let column: Symbol = "column"
+    }
+
+    /// The names Bingo gives itself, each read in Table T01's place for it: `t` and `pose` from the frame, `i` and
+    /// `n` from the copy, `frame_w` and `frame_h` from the frame's size and `pi`. A `let` and a parameter may not take
+    /// one, so only what a scope is given while a formula is worked out stands in for it: a step formula's own
+    /// names, a list's name, and for `pi`, `frame_w` and `frame_h` a beat.
+    enum Reserved: CaseIterable {
+        case t, pose, pi, i, n, frameW, frameH
+
+        var text: String {
+            switch self {
+            case .t: "t"
+            case .pose: "pose"
+            case .pi: "pi"
+            case .i: "i"
+            case .n: "n"
+            case .frameW: "frame_w"
+            case .frameH: "frame_h"
+            }
+        }
+
+        /// Its symbol, as a beat or a step's name of the same text is keyed by.
+        var symbol: Symbol { Reserved.symbols[self]! }
+        private static let symbols: [Reserved: Symbol] = Dictionary(uniqueKeysWithValues: allCases.map { ($0, Symbol($0.text)) })
+        private static let byText: [String: Reserved] = Dictionary(uniqueKeysWithValues: allCases.map { ($0.text, $0) })
+
+        init?(_ s: Symbol) {
+            guard let r = Reserved.byText[s.text] else { return nil }
+            self = r
+        }
+    }
+
+    /// A call's function as it is parsed: its name, interned, and what Bingo itself has of that name, which cannot
+    /// change. A file's own `fn` of the name is looked up first where it is called, by the symbol, except for a reader,
+    /// which no `fn` replaces.
+    struct Callee {
+        enum Kind {
+            case reader, list, outline, ease, format, shotLength, sum, pair, vel
+            case builtIn(Function)
+            case unknown
+        }
+
+        let symbol: Symbol
+        let kind: Kind
+        var name: String { symbol.text }
+
+        init(_ name: String) {
+            symbol = Symbol(name)
+            if Bingo.readers.contains(name) { kind = .reader }
+            else if Bingo.listFunctions.contains(name) { kind = .list }
+            else if Bingo.outlineReaders.contains(name) { kind = .outline }
+            else if name == "ease" { kind = .ease }
+            else if name == "format" { kind = .format }
+            else if name == "shot_length" { kind = .shotLength }
+            else if name == "sum" { kind = .sum }
+            else if Bingo.pairReaders.contains(name) { kind = .pair }
+            else if name == "vel" { kind = .vel }
+            else if let f = Bingo.functions[name] { kind = .builtIn(f) }
+            else { kind = .unknown }
+        }
+    }
 
     static let keywords: Set<String> = ["if", "then", "else", "let", "fn"]
 
@@ -343,7 +481,7 @@ public enum Bingo {
                     throw Failure(offset: t.offset, expected: "a number, a name or `(`, not the word `\(s)`")
                 }
                 p += 1
-                guard peek("(") else { return Expression(.name(s), at: t.offset) }
+                guard peek("(") else { return Expression(.name(Symbol(s)), at: t.offset) }
                 p += 1
                 var args: [Expression] = []
                 if !peek(")") {
@@ -362,13 +500,14 @@ public enum Bingo {
                     }
                     return Expression(.moment(back: s == "ago", args[0], args[1]), at: t.offset)
                 }
-                if s == "sum", !ownSum, args.count == 3, case .name(let k) = args[0].kind {
+                if s == "sum", !ownSum, args.count == 3, case .name(let index) = args[0].kind {
+                    let k = index.text
                     if Bingo.reserved.contains(k) {
                         throw Failure(offset: args[0].offset, expected: "an index of its own for `sum`: `\(k)` is one Bingo has")
                     }
-                    return Expression(.total(k, args[1], args[2]), at: t.offset)
+                    return Expression(.total(k, 0, args[1], args[2]), at: t.offset)
                 }
-                return Expression(.call(s, args), at: t.offset)
+                return Expression(.call(Callee(s), args), at: t.offset)
             case .quoted(let s):
                 p += 1
                 return Expression(.quoted(s), at: t.offset)
@@ -401,7 +540,7 @@ public enum Bingo {
         parser.ownSum = ownSum
         let e = try parser.expression()
         guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
-        return e
+        return e.resolved([])
     }
 
     /// Whether `text` reads as an expression, without working it out: what a typed field checks before it writes.
@@ -499,8 +638,17 @@ public enum Bingo {
             var signature: String { "\(name)(\(params.joined(separator: ", ")))" }
         }
 
-        var lets: [String: Let] = [:]
-        var functions: [String: Function] = [:]
+        var lets: [String: Let] = [:] { didSet { letIndex = Program.index(lets) } }
+        var functions: [String: Function] = [:] { didSet { functionIndex = Program.index(functions) } }
+        /// `lets` and `functions` by symbol, made again whenever either is set, so the evaluator reads no text.
+        private(set) var letIndex: [Symbol: Let] = [:]
+        private(set) var functionIndex: [Symbol: Function] = [:]
+
+        static func index<T>(_ table: [String: T]) -> [Symbol: T] {
+            var out: [Symbol: T] = Dictionary(minimumCapacity: table.count)
+            for (name, v) in table { out[Symbol(name)] = v }
+            return out
+        }
 
         /// A `fn` takes at most this many parameters. Nothing in the evaluator needs a limit, which binds them by
         /// name: it is here so that a slip is refused where it is written.
@@ -628,7 +776,7 @@ public enum Bingo {
                 if params.count > Program.parametersCap { throw Failure(offset: nameAt, expected: "at most \(Program.parametersCap) parameters, not \(params.count)") }
             }
             try parser.expect("=")
-            let body = try parser.expression()
+            let body = try parser.expression().resolved(isFunction ? params : [])
             guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
             if isFunction {
                 functions[name] = Function(name: name, params: params, body: body, line: line, source: source)
@@ -676,10 +824,12 @@ public enum Bingo {
     /// What a name may mean where a value is worked out [P06]: the file's block, `i` and `n` under an `each`, the
     /// scene's beats, the frame's size, and for a cast member drawn alone a beat its host did not supply (`missing`).
     public struct Scope {
-        public var program: Program { didSet { kept = [:] } }
+        public var program: Program { didSet { kept = [:]; frameLets = nil } }
         public var each: (i: Int, n: Int)?
-        public var beats: [String: Double] { didSet { kept = [:] } }
-        public var frame: (w: Double, h: Double)? { didSet { kept = [:] } }
+        public var beats: [String: Double] { didSet { kept = [:]; frameLets = nil; beatIndex = Program.index(beats) } }
+        /// `beats` by symbol.
+        private(set) var beatIndex: [Symbol: Double]
+        public var frame: (w: Double, h: Double)? { didSet { kept = [:]; frameLets = nil } }
         /// A name nothing else gives, asked last; nil where it means nothing here.
         public var missing: ((String) -> Double?)?
         /// The frame a formula under `frame` is worked out in: its time, the acts' value for its key, and how the
@@ -690,19 +840,24 @@ public enum Bingo {
         public var lists: [String: DataList] = [:]
         /// The style a color word is read in, as a paint key reads it: a role of its palette, with Tooled's under it.
         /// Nil where no scene is read, where `mix` takes hex colors alone.
-        public var style: Style? = nil { didSet { kept = [:] } }
+        public var style: Style? = nil { didSet { kept = [:]; frameLets = nil } }
         /// A movie's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
-        public var shots: [String: Double]? = nil { didSet { kept = [:] } }
+        public var shots: [String: Double]? = nil { didSet { kept = [:]; frameLets = nil } }
         /// The values of the file's `let`s that cannot differ between two reads in this scope, each worked out once
         /// (`keepingLets()`); a `let` read outside a step formula takes its kept value. Emptied whenever an input it
         /// was worked out from is set, so it never outlives them.
-        public internal(set) var kept: [String: Value] = [:]
+        public internal(set) var kept: [Symbol: Value] = [:]
+        /// The `let`s worked out once for each moment rather than for the whole movie, those that read `t` and
+        /// otherwise only what a kept `let` may (`Program.frameKeepable`); their values are kept for a pass under this
+        /// token (`FrameLetMemo`). Dropped with `kept`, so a scope with no token keeps nothing for a moment.
+        var frameLets: FrameLets? = nil
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
             self.program = program
             self.each = each
             self.beats = beats
+            self.beatIndex = Program.index(beats)
             self.frame = frame
             self.missing = missing
             self.lists = lists
@@ -742,6 +897,9 @@ public enum Bingo {
         /// The same frame made at another time, which `ago` and `at_time` work their formula out in; nil where the
         /// caller cannot make one, and a moment is refused.
         var moment: ((Double) throws -> Now)? = nil
+        /// Whether the formula is worked out strictly, as the load's sweep does: a `let` kept for a moment is kept
+        /// apart for each, since the two read a beat a host did not give through different `missing`s.
+        var strict = false
     }
 
     /// A reader call as the scene is read, for the check that nothing reads itself: which reader, the name, the copy's
@@ -811,6 +969,8 @@ public enum Bingo {
         let count: Expression
         let bare: Bool
         let indices: [String]
+        /// Each index's slot, beside its name, for binding it where the copy is worked out alone.
+        let slots: [Int]
     }
 
     /// Why a frame name is refused where the file is read: the pointer to `frame` [P01].
@@ -870,21 +1030,24 @@ public enum Bingo {
             /// `totals`: the `sum`s around `e`, outermost first, each its index and count. A `let`'s or a `fn`'s
             /// body is walked with none, since an index is seen only inside its own formula. A `let` or `fn` is
             /// walked once now and once in a moment, since its reads are read each way.
-            func walk(_ e: Expression, _ totals: [(index: String, count: Expression)], _ moment: Bool) {
+            func walk(_ e: Expression, _ totals: [(index: String, count: Expression, slot: Int)], _ moment: Bool) {
                 let mark = moment ? " @" : ""
                 switch e.kind {
                 case .number, .quoted: break
-                case .name(let s):
-                    if !totals.contains(where: { $0.index == s }), let l = scope.program.lets[s], seen.insert("let " + s + mark).inserted { walk(l.body, [], moment) }
-                case .call(let f, let args):
+                case .name(let s), .local(_, let s):
+                    if !totals.contains(where: { $0.index == s.text }), let l = scope.program.lets[s.text], seen.insert("let " + s.text + mark).inserted { walk(l.body, [], moment) }
+                case .reserved: break
+                case .call(let callee, let args):
+                    let f = callee.name
                     func over(_ copy: Expression?) -> Over? {
                         guard let copy else { return nil }
                         var names = Set<String>(), calls = Set<String>()
                         copy.references(names: &names, calls: &calls)
                         guard let inner = totals.last(where: { names.contains($0.index) }) else { return nil }
                         var bare = false
-                        if case .name(let s) = copy.kind, s == inner.index { bare = true }
-                        return Over(count: inner.count, bare: bare, indices: totals.map(\.index))
+                        if case .local(_, let s) = copy.kind, s.text == inner.index { bare = true }
+                        if case .name(let s) = copy.kind, s.text == inner.index { bare = true }
+                        return Over(count: inner.count, bare: bare, indices: totals.map(\.index), slots: totals.map(\.slot))
                     }
                     if Bingo.readers.contains(f) || (f == "vel" && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
@@ -908,9 +1071,9 @@ public enum Bingo {
                     walk(c, totals, moment)
                     walk(a, totals, moment)
                     walk(b, totals, moment)
-                case .total(let k, let count, let body):
+                case .total(let k, let slot, let count, let body):
                     walk(count, totals, moment)
-                    walk(body, totals + [(k, count)], moment)
+                    walk(body, totals + [(k, count, slot)], moment)
                 case .moment(_, let when, let body):
                     walk(when, totals, moment)
                     walk(body, totals, true)
@@ -940,7 +1103,7 @@ public enum Bingo {
             func later(_ e: Expression) -> Bool {
                 let found = e.contains { x in
                     switch x.kind {
-                    case .call(let f, _): return f == "hit" && !ownHit
+                    case .call(let f, _): return f.name == "hit" && !ownHit
                     case .moment(back: false, _, _): return true
                     case .moment(back: true, let when, _):
                         if case .number(let s) = when.kind, s >= 0 { return false }
@@ -999,6 +1162,7 @@ public enum Bingo {
             /// The frame at `t`, which can be made again at any other time, and that one again.
             func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value], _ place: Value?) -> Now {
                 var now = Now(t: t, pose: pose, read: read, names: names, place: place)
+                now.strict = strict
                 if let moment {
                     now.moment = { u in
                         let m = try moment(u)
@@ -1019,14 +1183,21 @@ public enum Bingo {
         try evaluate(try expression(text, ownSum: scope.program.functions["sum"] != nil), in: scope)
     }
 
-    /// `e` worked out in `scope`, with `binding`'s names bound as a `fn`'s parameters are.
-    static func evaluate(_ e: Expression, in scope: Scope, binding: [String: Value] = [:]) throws -> Value {
-        var context = Context(scope: scope, params: binding, paramNames: binding.keys.sorted())
+    /// `e` worked out in `scope`, with each of `binding`'s locals bound at its slot as a `fn`'s parameters are: a
+    /// formula written inside a `sum`, worked out alone with its indices given.
+    static func evaluate(_ e: Expression, in scope: Scope, binding: [(slot: Int, name: String, value: Value)] = []) throws -> Value {
+        var context = Context(scope: scope)
+        if let top = binding.map(\.slot).max() {
+            context.stack = Array(repeating: nil, count: top + 1)
+            for b in binding { context.stack[b.slot] = b.value }
+            context.paramNames = binding.map(\.name).sorted()
+        }
         return try context.value(e)
     }
 
-    /// What the evaluator carries: the scope, the current `fn`'s parameters, and the `let`s and `fn`s it is inside,
-    /// so a recursion that slipped the block's check still ends with a refusal.
+    /// What the evaluator carries: the scope, the locals of the `fn` or formula being worked out on one stack, and
+    /// the `let`s and `fn`s it is inside, so a recursion that slipped the block's check still ends with a refusal.
+    /// A call binds its values onto the stack and takes them off after, so working a formula out builds no table.
     struct Context {
         /// The scope, held once for a whole evaluation, so an inner context made for every `let` and `fn` it reaches
         /// retains one box and not each of the scope's tables. Those tables are shared by every use and every worker
@@ -1035,21 +1206,65 @@ public enum Bingo {
             let scope: Scope
             init(_ scope: Scope) { self.scope = scope }
         }
-        let held: Held
+        var held: Held
         var scope: Scope { _read { yield held.scope } }
-        var params: [String: Value] = [:]
+        /// Every local bound so far, the current `fn`'s or formula's from `base`: a parameter at its slot, a `sum`'s
+        /// index at its. Nil at a slot nothing bound, which a formula worked out alone may leave.
+        var stack: [Value?] = []
+        var base = 0
+        /// The names of the current `fn`'s or formula's locals, as a refusal of an unknown name lists them.
         var paramNames: [String] = []
-        var active: Set<String> = []
+        /// A `let` or `fn` being worked out.
+        struct Active: Equatable {
+            let fn: Bool
+            let name: Symbol
+        }
+        /// The `let`s and `fn`s being worked out, outermost first.
+        var active: [Active] = []
+        /// Lists of values put back once read, for a call's values to be worked out into.
+        var buffers: [[Value]] = []
 
-        init(scope: Scope, params: [String: Value] = [:], paramNames: [String] = [], active: Set<String> = []) {
-            self.init(held: Held(scope), params: params, paramNames: paramNames, active: active)
+        init(scope: Scope, active: [Active] = []) {
+            self.held = Held(scope)
+            self.active = active
         }
 
-        init(held: Held, params: [String: Value] = [:], paramNames: [String] = [], active: Set<String> = []) {
-            self.held = held
-            self.params = params
-            self.paramNames = paramNames
-            self.active = active
+        /// A list to work a call's values out into, empty.
+        mutating func buffer() -> [Value] {
+            buffers.popLast() ?? []
+        }
+
+        /// `values` put back to be used again.
+        mutating func recycle(_ values: inout [Value]) {
+            values.removeAll(keepingCapacity: true)
+            buffers.append(values)
+            values = []
+        }
+
+        /// The values of `args`, worked out in order.
+        mutating func values(_ args: [Expression]) throws -> [Value] {
+            var out = buffer()
+            do {
+                for a in args { out.append(try value(a)) }
+            } catch {
+                recycle(&out)
+                throw error
+            }
+            return out
+        }
+
+        /// `body` worked out as the `let` or `fn` `entry`, with `locals` its own from `mark` on the stack.
+        mutating func inside<T>(_ entry: Active, from mark: Int, locals: [String], _ body: (inout Context) throws -> T) rethrows -> T {
+            let outerBase = base, outerNames = paramNames
+            base = mark
+            paramNames = locals
+            active.append(entry)
+            defer {
+                base = outerBase
+                paramNames = outerNames
+                active.removeLast()
+            }
+            return try body(&self)
         }
 
         func finite(_ v: Value, at offset: Int) throws -> Value {
@@ -1072,6 +1287,12 @@ public enum Bingo {
                 return .number(d)
             case .name(let s):
                 return try name(s, at: e.offset)
+            case .local(let slot, let s):
+                let at = base + slot
+                if at < stack.count, let v = stack[at] { return v }
+                return try name(s, at: e.offset)
+            case .reserved(let r):
+                return try reserved(r, at: e.offset)
             case .quoted(let s):
                 return .word(s)
             case .point(let x, let y):
@@ -1114,8 +1335,8 @@ public enum Bingo {
                 return taken
             case .call(let f, let args):
                 return try finite(try call(f, args, at: e.offset), at: e.offset)
-            case .total(let k, let count, let body):
-                return try finite(try total(k, count, body, at: e.offset), at: e.offset)
+            case .total(let k, let slot, let count, let body):
+                return try finite(try total(k, slot, count, body, at: e.offset), at: e.offset)
             case .moment(let back, let when, let body):
                 return try finite(try moment(back, when, body, at: e.offset), at: e.offset)
             }
@@ -1138,91 +1359,139 @@ public enum Bingo {
             }
         }
 
-        mutating func name(_ s: String, at offset: Int) throws -> Value {
-            if let v = params[s] { return v }
-            if let v = scope.now?.names[s] { return v }
-            if let each = scope.each {
-                if s == "i" { return .number(Double(each.i)) }
-                if s == "n" { return .number(Double(each.n)) }
+        /// A name Bingo gives itself, read where Table T01 reads it. What can stand in for it is asked first, a step
+        /// formula's own name of its text and a list's, and then the copy, the frame or `pi`; where none of those
+        /// answers, the name is read in the whole order, which gives a beat, `missing` or the refusal as it did.
+        mutating func reserved(_ r: Reserved, at offset: Int) throws -> Value {
+            if let now = scope.now, !now.names.isEmpty, now.names[r.text] != nil { return try name(r.symbol, reserved: r, at: offset) }
+            if !scope.lists.isEmpty, scope.lists[r.text] != nil { return try name(r.symbol, reserved: r, at: offset) }
+            switch r {
+            case .i: if let each = scope.each { return .number(Double(each.i)) }
+            case .n: if let each = scope.each { return .number(Double(each.n)) }
+            case .t: if let now = scope.now { return .number(now.t) }
+            case .pose:
+                if let now = scope.now {
+                    guard let pose = now.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
+                    return pose
+                }
+            case .pi, .frameW, .frameH:
+                // No `let` takes one of these names, so a beat is the first thing that may.
+                if let b = scope.beatIndex[r.symbol] { return .number(b) }
+                if r == .pi { return .number(Double.pi) }
+                if let frame = scope.frame { return .number(r == .frameW ? frame.w : frame.h) }
             }
-            if scope.lists[s] != nil, scope.program.lets[s] == nil {
+            return try name(r.symbol, reserved: r, at: offset)
+        }
+
+        /// `symbol` read in Table T01's order. `reserved` is the name Bingo gives itself it is, if it is one: a free
+        /// name of that text is parsed as its `.reserved` node, so only `reserved(_:at:)` passes one.
+        mutating func name(_ symbol: Symbol, reserved: Reserved? = nil, at offset: Int) throws -> Value {
+            let s = symbol.text
+            // A step formula's own names are few and given by text; a `frame` formula has none.
+            if let names = scope.now?.names, !names.isEmpty, let v = names[s] { return v }
+            if let each = scope.each {
+                if reserved == .i { return .number(Double(each.i)) }
+                if reserved == .n { return .number(Double(each.n)) }
+            }
+            if !scope.lists.isEmpty, scope.lists[s] != nil, scope.program.letIndex[symbol] == nil {
                 throw Failure(offset: offset, expected: Bingo.listRead("`\(s)`", s))
             }
             if let now = scope.now {
-                if s == "t" { return .number(now.t) }
-                if s == "pose" {
+                if reserved == .t { return .number(now.t) }
+                if reserved == .pose {
                     guard let pose = now.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
                     return pose
                 }
             }
-            if let l = scope.program.lets[s] {
+            if let l = scope.program.letIndex[symbol] {
                 // A `let` that cannot change in this scope was worked out once; a step formula, whose own names may
                 // stand in for a `let` the kept value read, works every `let` out at its read.
-                if scope.now?.names.isEmpty ?? true, let v = scope.kept[s] { return v }
-                let key = "let " + s
-                guard !active.contains(key) else {
+                var frameKey: FrameLetMemo.Key?
+                var memo: FrameLetMemo?
+                if scope.now?.names.isEmpty ?? true {
+                    if let v = scope.kept[symbol] { return v }
+                    // One that reads the time besides was worked out once for this moment in the pass, if it was.
+                    if let lets = scope.frameLets, lets.names.contains(symbol), let now = scope.now, let current = FrameLetMemo.current {
+                        let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: now.t.bitPattern, strict: now.strict)
+                        if let v = current.values[key] { return v }
+                        current.hold(lets)
+                        frameKey = key
+                        memo = current
+                    }
+                }
+                let entry = Active(fn: false, name: symbol)
+                guard !active.contains(entry) else {
                     throw Failure(offset: offset, expected: "`let \(s)` reads itself: Bingo has no recursion")
                 }
                 // A `let` is worked out where it is used, in the scope of that use, but not inside a `fn`'s parameters.
-                var inner = Context(held: held, active: active.union([key]))
                 do {
-                    return try inner.value(l.body)
+                    let v = try inside(entry, from: stack.count, locals: []) { try $0.value(l.body) }
+                    if let frameKey, let memo { memo.values[frameKey] = v }
+                    return v
                 } catch let f as Failure {
                     throw Failure(offset: offset, expected: "in `let \(s)` (\(Program.line(l.line, in: l.source))): \(f)")
                 }
             }
-            if let b = scope.beats[s] { return .number(b) }
+            if let b = scope.beatIndex[symbol] { return .number(b) }
             // A thing's place is read after the file's own names and the beats, so a file that names `place` keeps it.
-            if s == "place", let place = scope.now?.place { return place }
+            if symbol == .place, let place = scope.now?.place { return place }
             if let frame = scope.frame {
-                if s == "frame_w" { return .number(frame.w) }
-                if s == "frame_h" { return .number(frame.h) }
+                if reserved == .frameW { return .number(frame.w) }
+                if reserved == .frameH { return .number(frame.h) }
             }
-            if s == "pi" { return .number(Double.pi) }
+            if reserved == .pi { return .number(Double.pi) }
             // `t` and `pose` with no frame are refused before `missing` is asked, which in a cast member drawn alone would
             // read them as a beat its host did not give, worth 0 [P02].
-            if s == "t" || s == "pose" { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
+            if reserved == .t || reserved == .pose { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
             if let missing = scope.missing, let v = missing(s) { return .number(v) }
             let there = scope.names(params: paramNames)
             throw Failure(offset: offset, expected: "`\(s)` is not a name here (there are: \(there.joined(separator: ", ")))")
         }
 
-        mutating func call(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
-            if Bingo.readers.contains(f) { return try read(f, args, at: offset) }
-            if let fn = scope.program.functions[f] {
-                let key = "fn " + f
-                guard !active.contains(key) else {
+        mutating func call(_ callee: Callee, _ args: [Expression], at offset: Int) throws -> Value {
+            let f = callee.name
+            if case .reader = callee.kind { return try read(f, args, at: offset) }
+            if let fn = scope.program.functionIndex[callee.symbol] {
+                let entry = Active(fn: true, name: callee.symbol)
+                guard !active.contains(entry) else {
                     throw Failure(offset: offset, expected: "`fn \(f)` calls itself: Bingo has no recursion")
                 }
                 guard args.count == fn.params.count else {
                     throw Failure(offset: offset, expected: "`\(fn.signature)` takes \(fn.params.count) value\(fn.params.count == 1 ? "" : "s"), not \(args.count)")
                 }
-                var bound: [String: Value] = [:]
-                for (name, a) in zip(fn.params, args) { bound[name] = try value(a) }
-                var inner = Context(held: held, params: bound, paramNames: fn.params, active: active.union([key]))
+                // The values are worked out first, in the caller's frame, and then bound as the call's own locals.
+                var bound = try values(args)
+                let mark = stack.count
+                for v in bound { stack.append(v) }
+                recycle(&bound)
+                defer { stack.removeLast(stack.count - mark) }
                 do {
-                    return try inner.value(fn.body)
+                    return try inside(entry, from: mark, locals: fn.params) { try $0.value(fn.body) }
                 } catch let failure as Failure {
                     throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (\(Program.line(fn.line, in: fn.source))): \(failure)")
                 }
             }
-            if Bingo.listFunctions.contains(f) { return try listCall(f, args, at: offset) }
-            if Bingo.outlineReaders.contains(f) { return try readOutline(f, args, at: offset) }
-            if f == "ease" { return try ease(args, at: offset) }
-            if f == "format" { return try format(args, at: offset) }
-            if f == "shot_length" { return try shotLength(args, at: offset) }
-            if f == "sum" {
+            let builtIn: Function
+            switch callee.kind {
+            case .reader: return try read(f, args, at: offset)
+            case .list: return try listCall(f, args, at: offset)
+            case .outline: return try readOutline(f, args, at: offset)
+            case .ease: return try ease(args, at: offset)
+            case .format: return try format(args, at: offset)
+            case .shotLength: return try shotLength(args, at: offset)
+            case .sum:
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
-            }
-            if Bingo.pairReaders.contains(f) { return try readPair(f, args, at: offset) }
-            if f == "vel" { return try read(f, args, at: offset) }
-            guard let builtIn = Bingo.functions[f] else {
+            case .pair: return try readPair(f, args, at: offset)
+            case .vel: return try read(f, args, at: offset)
+            case .builtIn(let found): builtIn = found
+            case .unknown:
                 let there = (Array(scope.program.functions.keys) + Array(Bingo.functions.keys)).sorted()
                 throw Failure(offset: offset, expected: "`\(f)` is not a function (there are: \(there.joined(separator: ", ")))")
             }
-            let values = try args.map { try value($0) }
+            var given = try values(args)
+            defer { recycle(&given) }
             do {
-                return try builtIn.apply(values, scope)
+                return try builtIn.apply(given, scope)
             } catch let refusal as Refusal {
                 throw Failure(offset: offset, expected: "`\(builtIn.signature)` \(refusal.text)")
             }
@@ -1231,17 +1500,25 @@ public enum Bingo {
         /// `sum(k, count, formula)`: `formula` worked out with `k` bound from 0 to `count - 1`, as a parameter is, and
         /// the results added, all numbers or all points. `count` is worked out once, before the total starts, and is
         /// a whole number from 0 to `Bingo.totalLimit`, so every formula still ends; a count of 0 gives the number 0.
-        mutating func total(_ k: String, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
+        mutating func total(_ k: String, _ slot: Int, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
             let c = try number(count, "`sum`'s count")
             guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
                 throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `sum`'s count, not \(CastMembers.written(c))")
             }
-            var inner = self
-            if !inner.paramNames.contains(k) { inner.paramNames.append(k) }
+            // The index is bound at its slot for the length of the total, and the stack and the names put back after.
+            let outerNames = paramNames, mark = stack.count, at = base + slot
+            if !paramNames.contains(k) { paramNames.append(k) }
+            while stack.count <= at { stack.append(nil) }
+            let before = stack[at]
+            defer {
+                stack[at] = before
+                stack.removeLast(stack.count - mark)
+                paramNames = outerNames
+            }
             var out: Value?
             for j in 0..<Int(c) {
-                inner.params[k] = .number(Double(j))
-                let v = try inner.value(body)
+                stack[at] = .number(Double(j))
+                let v = try value(body)
                 if case .word = v {
                     throw Failure(offset: offset, expected: "numbers alone or points alone for `sum` to add: with `\(k)` at \(j) it gives a word")
                 }
@@ -1275,7 +1552,9 @@ public enum Bingo {
             }
             var s = scope
             s.now = then
-            var inner = Context(scope: s, params: params, paramNames: paramNames, active: active)
+            // The same locals, read in the frame of that moment.
+            var inner = self
+            inner.held = Held(s)
             let v = try inner.value(body)
             if case .word = v {
                 throw Failure(offset: offset, expected: "a number or a point from `\(form)`'s formula, not a word: `\(form)` takes no word")
@@ -1288,16 +1567,17 @@ public enum Bingo {
         /// Nil where `e` is none of those.
         mutating func list(_ e: Expression) throws -> (list: DataList, said: String)? {
             switch e.kind {
-            case .name(let s) where params[s] == nil:
-                if let l = scope.program.lets[s] {
-                    let key = "let " + s
-                    guard !active.contains(key) else { throw Failure(offset: e.offset, expected: "`let \(s)` reads itself: Bingo has no recursion") }
-                    var inner = Context(held: held, active: active.union([key]))
-                    guard let found = try inner.list(l.body) else { return nil }
-                    return (found.list, s)
+            case .local(let slot, _) where base + slot < stack.count && stack[base + slot] != nil:
+                return nil
+            case .name(let s), .local(_, let s):
+                if let l = scope.program.letIndex[s] {
+                    let entry = Active(fn: false, name: s)
+                    guard !active.contains(entry) else { throw Failure(offset: e.offset, expected: "`let \(s.text)` reads itself: Bingo has no recursion") }
+                    guard let found = try inside(entry, from: stack.count, locals: [], { try $0.list(l.body) }) else { return nil }
+                    return (found.list, s.text)
                 }
-                return scope.lists[s].map { ($0, s) }
-            case .call("column", let args) where scope.program.functions["column"] == nil:
+                return scope.lists[s.text].map { ($0, s.text) }
+            case .call(let c, let args) where c.symbol == .column && scope.program.functionIndex[.column] == nil:
                 return try column(args, at: e.offset)
             default:
                 return nil
@@ -1513,7 +1793,8 @@ public enum Bingo {
     static func givesWord(_ e: Expression, _ program: Program) -> Bool {
         switch e.kind {
         case .quoted: return true
-        case .call(let f, let args):
+        case .call(let callee, let args):
+            let f = callee.name
             guard program.functions[f] == nil else { return false }
             if f == "join" || f == "format" { return true }
             return f == "mix" && args.count == 3 && (givesWord(args[0], program) || givesWord(args[1], program))
@@ -1530,14 +1811,15 @@ public enum Bingo {
         switch e.kind {
         case .number, .negate, .point, .binary, .compare, .total: return true
         case .moment(_, _, let body): return givesNumber(body, program)
-        case .call(let f, _):
+        case .call(let callee, _):
+            let f = callee.name
             if program.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
             if ["vel", "count", "total", "most", "least", "ease", "shot_length"].contains(f) { return true }
             if ["join", "format", "mix", "item", "column"].contains(f) { return false }
             return functions[f] != nil
         case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)
-        case .name, .quoted: return false
+        case .name, .local, .reserved, .quoted: return false
         }
     }
 

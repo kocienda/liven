@@ -35,19 +35,19 @@ extension Bingo {
             var fits = true
             func walk(_ e: Expression) {
                 switch e.kind {
-                case .name(let s) where s.hasPrefix("$"):
-                    let name = String(s.dropFirst())
+                case .name(let s) where s.text.hasPrefix("$"):
+                    let name = String(s.text.dropFirst())
                     if params.contains(name) { bareHoles.insert(name) } else { fits = false }
                 case .quoted(let s) where s.contains("$"):
                     for run in Template.runs(in: s) where !params.contains(where: { run.hasPrefix($0) }) { fits = false }
                 case .call(let f, let args):
-                    if f.hasPrefix("$") { fits = false }
+                    if f.name.hasPrefix("$") { fits = false }
                     args.forEach(walk)
-                case .total(let k, let count, let body):
+                case .total(let k, _, let count, let body):
                     if k.hasPrefix("$") { fits = false }
                     walk(count)
                     walk(body)
-                case .number, .name, .quoted: break
+                case .number, .name, .local, .reserved, .quoted: break
                 case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .moment(_, let a, let b):
                     walk(a)
                     walk(b)
@@ -86,8 +86,8 @@ extension Bingo {
             func filled(_ e: Expression) -> Expression {
                 guard !failed, Template.holed(e) else { return e }
                 switch e.kind {
-                case .name(let s) where s.hasPrefix("$"):
-                    switch numbers[String(s.dropFirst())]! {
+                case .name(let s) where s.text.hasPrefix("$"):
+                    switch numbers[String(s.text.dropFirst())]! {
                     case .negate(let inner):
                         guard case .number(let v) = inner.kind else { failed = true; return e }
                         return Expression(.negate(Expression(.number(v), at: e.offset + 1)), at: e.offset)
@@ -101,14 +101,14 @@ extension Bingo {
                     let inside = String(text.dropFirst().dropLast())
                     if inside.contains("'") || inside.contains("\n") || inside.contains("\r") { failed = true; return e }
                     return Expression(.quoted(inside), at: e.offset)
-                case .number, .name: return e
+                case .number, .name, .local, .reserved: return e
                 case .call(let f, let args): return Expression(.call(f, args.map(filled)), at: e.offset)
                 case .point(let a, let b): return Expression(.point(filled(a), filled(b)), at: e.offset)
                 case .negate(let a): return Expression(.negate(filled(a)), at: e.offset)
                 case .binary(let op, let a, let b): return Expression(.binary(op, filled(a), filled(b)), at: e.offset)
                 case .compare(let op, let a, let b): return Expression(.compare(op, filled(a), filled(b)), at: e.offset)
                 case .choose(let c, let a, let b): return Expression(.choose(filled(c), filled(a), filled(b)), at: e.offset)
-                case .total(let k, let count, let body): return Expression(.total(k, filled(count), filled(body)), at: e.offset)
+                case .total(let k, let slot, let count, let body): return Expression(.total(k, slot, filled(count), filled(body)), at: e.offset)
                 case .moment(let back, let when, let body): return Expression(.moment(back: back, filled(when), filled(body)), at: e.offset)
                 }
             }
@@ -128,7 +128,7 @@ extension Bingo {
         static func holed(_ e: Expression) -> Bool {
             e.contains { x in
                 switch x.kind {
-                case .name(let s): return s.hasPrefix("$")
+                case .name(let s): return s.text.hasPrefix("$")
                 case .quoted(let s): return s.contains("$")
                 default: return false
                 }

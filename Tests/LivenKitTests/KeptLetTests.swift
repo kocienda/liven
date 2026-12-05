@@ -56,6 +56,120 @@ final class KeptLetTests: XCTestCase {
         try Bingo.Program(parsing: block, reserved: ["drop"], source: nil)
     }
 
+    func testFrameKeepableNames() throws {
+        let program = try Bingo.Program(parsing: block + "\nlet later = now + late\nlet swung = sin(t * 90) * quarter\nlet led = now + copy\n", reserved: ["drop"], source: nil)
+        let names = program.frameKeepable(beats: ["drop"], frame: true)
+        XCTAssertEqual(names, ["now", "later", "swung"], "a `let` reading `t`, alone or with what a kept `let` reads")
+        XCTAssertFalse(names.contains("quarter"), "kept for the whole movie, not for a moment")
+        for refused in ["given", "copy", "there", "back", "many", "spaced", "reads", "led"] {
+            XCTAssertFalse(names.contains(refused), refused)
+        }
+    }
+
+    func testAFrameLetIsAUsesOwn() throws {
+        let member = """
+        bingo = \"\"\"
+        let swing = [t * $reach, 0]
+        \"\"\"
+
+        [params]
+        reach = 10
+
+        [[shape]]
+        kind = "disc"
+        color = "blue"
+        size = 10
+        at = [0, 0]
+        frame = { at = "= swing" }
+        """
+        let s = try scene("""
+        size = [400, 400]
+        fps = 30
+        end = 2
+
+        [[shape]]
+        cast-member = "swinger"
+        at = [0, 0]
+
+        [[shape]]
+        cast-member = "swinger"
+        at = [0, 100]
+        with = { reach = 30 }
+        """, props: ["swinger": member])
+        XCTAssertEqual(centers(s), [[10, 0], [30, 100]])
+        let n = try XCTUnwrap(s.actors.indices.first { s.actors[$0].frame["at"] != nil })
+        XCTAssertEqual(s.actors[n].frame["at"]?.last?.scope.frameLets?.names, ["swing"])
+    }
+
+    func testAFrameLetInTwoShotsIsEachShotsOwn() throws {
+        let member = """
+        bingo = \"\"\"
+        let swing = [t * 10, 0]
+        \"\"\"
+
+        [[shape]]
+        kind = "disc"
+        id = "dot"
+        color = "blue"
+        at = [0, 0]
+        size = 60
+        frame = { at = "= swing" }
+        """
+        let s = try scene("""
+        size = [400, 400]
+        fps = 10
+
+        [shot.o]
+        kind = "camera"
+        length = 2
+
+        [shot.a]
+        kind = "graphic"
+        length = 3
+
+          [[shot.a.shape]]
+          cast-member = "swinger"
+          id = "b"
+          at = [200, 200]
+
+        [shot.c]
+        kind = "graphic"
+        length = 8
+
+          [[shot.c.shape]]
+          cast-member = "swinger"
+          id = "b"
+          at = [200, 200]
+        """, props: ["swinger": member])
+        let a = try XCTUnwrap(s.run(of: .named("a/b/dot"), key: "at"))
+        let c = try XCTUnwrap(s.run(of: .named("c/b/dot"), key: "at"))
+        XCTAssertEqual(a.values[30], .point(10, 0), "1 s into the first shot, which starts at 2 s")
+        XCTAssertEqual(c.values[60], .point(10, 0), "1 s into the second shot, which starts at 5 s")
+        XCTAssertEqual(c.values[70], .point(20, 0), "2 s into the second shot")
+    }
+
+    func testAFrameLetLeavesEachCopyItsOwn() throws {
+        let s = try scene("""
+        size = [400, 400]
+        fps = 30
+        end = 2
+        bingo = \"\"\"
+        let spot = [200 + t * 10 + i * 40, 200]
+        \"\"\"
+
+        [[shape]]
+        kind = "disc"
+        color = "blue"
+        size = 10
+        each = 3
+        at = [0, 0]
+        frame = { at = "= spot" }
+        """)
+        XCTAssertEqual(centers(s), [[210, 200], [250, 200], [290, 200]])
+        let n = try XCTUnwrap(s.actors.indices.first { s.actors[$0].frame["at"] != nil })
+        XCTAssertNil(s.actors[n].frame["at"]?.last?.scope.frameLets, "a `let` reading `i` is each copy's own")
+    }
+
     func testKeepableNames() throws {
         let names = try program().keepable(beats: ["drop"], frame: true)
         XCTAssertEqual(Set(names), ["quarter", "wide", "late", "both", "summed", "word", "seeded", "wrong"])
@@ -71,8 +185,8 @@ final class KeptLetTests: XCTestCase {
         let after = before.keepingLets()
         XCTAssertEqual(Set(after.kept.keys), ["quarter", "wide", "late", "both", "summed", "word", "seeded"])
         for name in after.kept.keys.sorted() {
-            XCTAssertEqual(try Bingo.evaluate("= \(name)", in: after), try Bingo.evaluate("= \(name)", in: before), name)
-            XCTAssertEqual(after.kept[name], try Bingo.evaluate("= \(name)", in: before), name)
+            XCTAssertEqual(try Bingo.evaluate("= \(name)", in: after), try Bingo.evaluate("= \(name)", in: before), name.text)
+            XCTAssertEqual(after.kept[name], try Bingo.evaluate("= \(name)", in: before), name.text)
         }
     }
 

@@ -47,6 +47,55 @@ final class MomentMemo {
     }
 }
 
+/// Each time-reading `let`'s value by its scope's token (`FrameLets`), its name, the exact time and whether the pass
+/// is strict, kept for one pass on one thread: one frame of `sweepFrames`, one `paint`, one rest-pose chunk, one
+/// layout or one run of acts. Such a `let` reads nothing but `t` and what a kept `let` may, so within its scope its
+/// value is a function of the time: worked out once for a use at a moment and read by every formula of the use. Kept
+/// per thread, so frames drawn at once never share it or wait on it, and dropped at the pass's end. Only a value
+/// worked out is kept; a failure is the read's, at every read, in its own words.
+final class FrameLetMemo {
+    struct Key: Hashable {
+        /// The scope's token: every copy of one use's scope carries it, and no other scope.
+        let lets: ObjectIdentifier
+        let name: Bingo.Symbol
+        /// The time, by its bits: a value is kept for that exact time and no other.
+        let t: UInt64
+        /// A strict pass and a draw read a beat a host did not give through different `missing`s.
+        let strict: Bool
+    }
+
+    var values: [Key: Bingo.Value] = [:]
+    /// Every token a key was made from, held for the pass so none is freed and its identifier given to another.
+    private var tokens: [ObjectIdentifier: FrameLets] = [:]
+
+    func hold(_ lets: FrameLets) {
+        let id = ObjectIdentifier(lets)
+        if tokens[id] == nil { tokens[id] = lets }
+    }
+
+    private static let slot = "liven.frame-let-memo"
+
+    /// The memo of the pass this thread is in; nil outside one.
+    static var current: FrameLetMemo? { Thread.current.threadDictionary[slot] as? FrameLetMemo }
+
+    /// Runs `body` with a memo installed when `on`, a fresh one unless the thread is already in a pass, whose memo it
+    /// shares; with nothing installed when not `on`.
+    static func during<T>(_ on: Bool, _ body: () throws -> T) rethrows -> T {
+        let dictionary = Thread.current.threadDictionary
+        let outer = dictionary[slot]
+        if on {
+            if outer != nil { return try body() }
+            dictionary[slot] = FrameLetMemo()
+        } else {
+            dictionary.removeObject(forKey: slot)
+        }
+        defer {
+            if let outer { dictionary[slot] = outer } else { dictionary.removeObject(forKey: slot) }
+        }
+        return try body()
+    }
+}
+
 /// Each group's pose in the frame by group and exact time, kept for one `paint` on one thread. Every shape asks where
 /// each group above it stands, more than once, and a group moved by `frame` formulas works them out at each asking:
 /// in a scene of many shapes under such groups that is nearly all of a frame's time. Within a paint the pose is a
@@ -63,6 +112,60 @@ final class PoseMemo {
     /// A group's pose as `Scene.framePose` answered it: nil inside while the group is not in the frame.
     var poses: [Key: (Scene.Pose, Double?)?] = [:]
 
+    struct RowKey: Hashable {
+        let scene: ObjectIdentifier
+        let frame: Int
+    }
+
+    /// The sweep's row of each frame the pass has asked of a scene (`Scene.sweptRow`), nil inside where the sweep
+    /// had not reached it: fetched under the scene's lock once in the pass, and read with no lock after.
+    var rows: [RowKey: SweptFrame?] = [:]
+
+    /// The row of `frame` in the scene `scene`, from `fetch` the first time the pass asks.
+    func row(of scene: ObjectIdentifier, frame: Int, fetch: () -> SweptFrame?) -> SweptFrame? {
+        let key = RowKey(scene: scene, frame: frame)
+        if let known = rows[key] { return known }
+        let row = fetch()
+        rows[key] = .some(row)
+        return row
+    }
+
+    struct FrameKey: Hashable {
+        let scene: ObjectIdentifier
+        let thing: Scene.Target
+        let t: UInt64
+    }
+
+    /// Each thing's pose in the frame as `Scene.framePose` answered it in the pass, by thing and exact time; nil inside
+    /// while the thing is not in the frame. Used only by a scene that keeps frames (`Scene.keepsFrames`).
+    var frame: [FrameKey: (Scene.Pose, Double?)?] = [:]
+
+    struct ReadKey: Hashable {
+        let scene: ObjectIdentifier
+        /// `at`, `size`, `tilt`, `along`, `heading` or `length`.
+        let what: String
+        let thing: Scene.Target
+        /// The group whose space the answer is taken into; nil for the frame's.
+        let parent: Int?
+        let t: UInt64
+        /// The share an `along` or `heading` reads, by its bits.
+        let share: UInt64?
+        let moment: Bool
+    }
+
+    /// Each reader's answer in the pass: a function of the thing read, the space it is answered in, the time, the
+    /// share and whether a moment reads it. A refusal is thrown and never kept.
+    var reads: [ReadKey: Bingo.Value] = [:]
+
+    struct MeasureKey: Hashable {
+        let scene: ObjectIdentifier
+        let shape: Int
+        let t: UInt64
+    }
+
+    /// Each shape's outline measured along its length in the pass (`Scene.outlineMeasure`), by shape and exact time.
+    var measures: [MeasureKey: PathMeasure] = [:]
+
     private static let slot = "liven.pose-memo"
 
     /// The memo of the paint this thread is in; nil outside one.
@@ -74,6 +177,16 @@ final class PoseMemo {
         if dictionary[slot] != nil { return try body() }
         dictionary[slot] = PoseMemo()
         defer { dictionary.removeObject(forKey: slot) }
+        return try body()
+    }
+
+    /// Runs `body` with a memo of its own installed, the one there before put back after: a pass that must not share
+    /// what an outer pass kept, as each frame of the load's sweep is.
+    static func fresh<T>(_ body: () throws -> T) rethrows -> T {
+        let dictionary = Thread.current.threadDictionary
+        let outer = dictionary[slot]
+        dictionary[slot] = PoseMemo()
+        defer { dictionary[slot] = outer }
         return try body()
     }
 }

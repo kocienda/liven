@@ -730,7 +730,7 @@ enum CastMembers {
                 let keptKey = programKey + "\n" + beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",")
                 if let table = memos.kept(keptKey) { return scope.keeping(table) }
                 scope = scope.keepingLets()
-                memos.keep(kept: scope.kept, for: keptKey)
+                memos.keep(kept: scope, for: keptKey)
                 return scope
             }
             // The cast member's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
@@ -1430,7 +1430,7 @@ enum CastMembers {
         private var programs: [String: Bingo.Program] = [:]
         private var faceSets: [String: FaceSet] = [:]
         private var templates: [String: Bingo.Template?] = [:]
-        private var kept: [String: [String: Bingo.Value]] = [:]
+        private var kept: [String: Bingo.Scope] = [:]
 
         private func get<K, V>(_ memo: ReferenceWritableKeyPath<ExpandMemos, [K: V]>, _ key: K) -> V? {
             lock.lock()
@@ -1468,8 +1468,9 @@ enum CastMembers {
         /// The `let`s kept for a use (`Bingo.Scope.keepingLets()`), by the program's key (its key among the own
         /// programs, or the member's name for a block that reads no param) and the beats' values, since two uses in
         /// two shots read one program with their own markers' times.
-        func kept(_ key: String) -> [String: Bingo.Value]? { get(\.kept, key) }
-        func keep(kept: [String: Bingo.Value], for key: String) { keep(\.kept, key, kept) }
+        /// The scope is kept whole, so the token of its time-reading `let`s (`FrameLets`) is shared with its table.
+        func kept(_ key: String) -> Bingo.Scope? { get(\.kept, key) }
+        func keep(kept: Bingo.Scope, for key: String) { keep(\.kept, key, kept) }
     }
     /// The key a made shape carries in place of its values where a `hide` formula left it out, holding the formula's
     /// place; no file can write it, since it begins with a space.

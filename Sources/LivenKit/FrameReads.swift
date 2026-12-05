@@ -89,6 +89,23 @@ extension Scene {
             throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
         }
         let target = actor(x)
+        // An answer of a pose or an outline is kept for the pass, so a thing read by many is worked out once.
+        if keepsFrames, Scene.keptReaders.contains(r.what), let memo = PoseMemo.current {
+            let key = PoseMemo.ReadKey(scene: ObjectIdentifier(self), what: r.what, thing: x, parent: parent, t: t.bitPattern,
+                                       share: r.share?.bitPattern, moment: moment)
+            if let known = memo.reads[key] { return known }
+            let value = try answer(r, x, target, parent: parent, at: t, moment: moment)
+            memo.reads[key] = value
+            return value
+        }
+        return try answer(r, x, target, parent: parent, at: t, moment: moment)
+    }
+
+    /// The readers whose answers a pass keeps: those of a thing's pose and outline.
+    static let keptReaders: Set<String> = ["at", "size", "tilt", "along", "heading", "length"]
+
+    /// What the reader `r` of the thing `x`, the actor `target`, gives at `t`, worked out.
+    private func answer(_ r: Bingo.Read, _ x: Target, _ target: Actor, parent: Int?, at t: Double, moment: Bool) throws -> Bingo.Value {
         if Bingo.outlineReaders.contains(r.what) { return try outlineValue(r, x, parent: parent, at: t) }
         switch r.what {
         case "land":
@@ -155,7 +172,7 @@ extension Scene {
     func intoSpace(ofParent parent: Int?, x: Double, y: Double, tilt: Double, w: Double, h: Double, at t: Double) -> (x: Double, y: Double, tilt: Double, w: Double, h: Double) {
         var px = x, py = y, tilt = tilt, w = w, h = h
         guard let i = parent else { return (px, py, tilt, w, h) }
-        let g = framePose(groups[i], t)?.0 ?? restFrame(groups[i])
+        let g = groupPose(i, t)?.0 ?? restFrame(groups[i])
         if Scene.similarity(g) {
             let s = g.w
             let dx = (px - g.x) / s, dy = (py - g.y) / s
@@ -197,6 +214,16 @@ extension Scene {
     /// Shape `n`'s outline in the frame at `t`, measured along its length: as it is drawn then (placed, sized,
     /// tilted, morphed, a typing text's letters so far), or as it stands at rest while it is not in the frame.
     func outlineMeasure(_ n: Int, at t: Double) -> PathMeasure {
+        guard keepsFrames, let memo = PoseMemo.current else { return measuredOutline(n, at: t) }
+        let key = PoseMemo.MeasureKey(scene: ObjectIdentifier(self), shape: n, t: t.bitPattern)
+        if let known = memo.measures[key] { return known }
+        let measure = measuredOutline(n, at: t)
+        memo.measures[key] = measure
+        return measure
+    }
+
+    /// `outlineMeasure` worked out.
+    private func measuredOutline(_ n: Int, at t: Double) -> PathMeasure {
         if let o = frameOutline(n, t) { return PathMeasure(o.path) }
         let a = actors[n], p = restFrame(a)
         guard let outlined = a.shape as? Outlined else { return PathMeasure(CGMutablePath()) }
@@ -248,7 +275,7 @@ extension Scene {
     /// they reach nothing.
     func totalReads(_ what: String, _ name: String, copy: Bingo.Expression, over: Bingo.Over, for kept: Bingo.Kept) throws -> [Target] {
         do {
-            _ = try Bingo.evaluate(copy, in: kept.scope, binding: Dictionary(uniqueKeysWithValues: over.indices.map { ($0, Bingo.Value.number(0)) }))
+            _ = try Bingo.evaluate(copy, in: kept.scope, binding: zip(over.slots, over.indices).map { (slot: $0, name: $1, value: Bingo.Value.number(0)) })
         } catch let f as Bingo.Failure {
             throw LivenError("`\(kept.path)` is `\(kept.text)`: the copy `\(what)` reads is worked out when the file is read: \(f)")
         }

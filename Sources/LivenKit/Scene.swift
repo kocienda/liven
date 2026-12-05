@@ -277,6 +277,9 @@ public final class Scene: Drawing {
     /// True when any `frame` formula, or any simulated thing's `step` formula, reads another moment with `ago` or
     /// `at_time`: only then is a pass worked out with a `MomentMemo`.
     let hasMoments: Bool
+    /// Whether this load keeps what a frame has worked out for that frame (`FrameKeeping`), read on the loading
+    /// thread when the scene is made: a time-reading `let` is worked out once for a use at each moment in a pass.
+    let keepsFrames = FrameKeeping.isOn
     /// True when any `frame` formula reads `hit` or a moment that may lie later than its own (`Bingo.Kept.readsLater`):
     /// a frame of such a scene hangs on the whole simulation, so a bake asked for through a moment bakes to the end.
     let readsLater: Bool
@@ -321,9 +324,11 @@ public final class Scene: Drawing {
     let bakeLock = NSLock()
     /// How many frames, from the first, the `frame` formulas have been worked out at when the scene was read.
     var swept = 0
-    /// What the sweep worked out, kept for `run(of:key:)`: per thing with a `frame` formula, its pose at each frame
-    /// swept, nil where it was not in the frame. Under `storeLock`.
-    var sweptPoses: [Target: [SweptPose?]] = [:]
+    /// What the sweep worked out, frame `k` at index `k`: each thing with a `frame` formula's whole pose in its
+    /// group's space and its time at rest, as `posed` gave it, nil where it was not in the frame. Read by `pose` at a
+    /// swept frame's time, so the picture works no formula out a second time, and by `run(of:key:)`. Under
+    /// `storeLock`.
+    var sweptFrames: [SweptFrame] = []
     /// A still formula's value (`Bingo.Kept.still`), by the formula kept (`Bingo.Kept.id`) and the `pose` and `place`
     /// it was worked out from: with those three the same the value is too, at any time, on any thread and for any
     /// thing that holds the formula, so it is not worked out again. A rig whose formulas read only its use's params
@@ -1710,7 +1715,31 @@ public final class Scene: Drawing {
     /// Where an actor is at `t`, and how long it has been at rest; nil while it is not in the frame.
     func pose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
         if let kept = restPoses?.local(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
+        // At a frame the load swept, a thing with a `frame` formula is where the sweep found it.
+        if keepsFrames, let x = a.target, let row = sweptRow(t), let kept = row.poses[x] { return kept }
         return try? posed(a, t, strict: false)
+    }
+
+    /// The frame `t` is the exact time of, `Double(k) / fps`, nil for any other time.
+    static func sweptIndex(of t: Double, fps: Double) -> Int? {
+        guard t.isFinite, t >= 0 else { return nil }
+        let f = (t * fps).rounded()
+        guard f < Double(Int32.max) else { return nil }
+        let k = Int(f)
+        return (Double(k) / fps).bitPattern == t.bitPattern ? k : nil
+    }
+
+    /// The sweep's row for the time `t`, where `t` is a frame's exact time and the sweep has reached it: fetched
+    /// once in a pass and kept in its `PoseMemo`, and under `storeLock` outside one.
+    func sweptRow(_ t: Double) -> SweptFrame? {
+        guard let k = Scene.sweptIndex(of: t, fps: env.fps) else { return nil }
+        func fetch() -> SweptFrame? {
+            storeLock.lock()
+            defer { storeLock.unlock() }
+            return k < sweptFrames.count ? sweptFrames[k] : nil
+        }
+        guard let memo = PoseMemo.current else { return fetch() }
+        return memo.row(of: ObjectIdentifier(self), frame: k, fetch: fetch)
     }
 
     /// Where an actor is at `t`, its acts worked out and then its `frame` formulas. Strict is the load's sweep, which
@@ -2086,6 +2115,7 @@ public final class Scene: Drawing {
             } else if let memo, let slot, let known = memo.0.values[slot] {
                 got = known
             } else { do {
+                FormulaCount.count()
                 let read: (Bingo.Read) throws -> Bingo.Value = now
                     ? { try self.read($0, for: kept, reader: a, at: t) }
                     : { try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
@@ -2152,7 +2182,20 @@ public final class Scene: Drawing {
     ///
     /// An untilted group adds without rotating and an unscaled one without multiplying, which keeps the arithmetic
     /// of the same shapes placed one by one.
+    ///
+    /// In a pass of a scene that keeps frames, the answer is kept in the pass's `PoseMemo` by `a.target`: so `a` is
+    /// always one of the scene's own actors or groups (`actors[…]`, `groups[…]`, `actor(x)`), never a copy changed.
     func framePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
+        guard keepsFrames, let x = a.target, let memo = PoseMemo.current else { return workedFramePose(a, t) }
+        let key = PoseMemo.FrameKey(scene: ObjectIdentifier(self), thing: x, t: t.bitPattern)
+        if let known = memo.frame[key] { return known }
+        let pose = workedFramePose(a, t)
+        memo.frame[key] = .some(pose)
+        return pose
+    }
+
+    /// `framePose` worked out.
+    private func workedFramePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
         if let kept = restPoses?.inFrame(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
         guard let (l, since) = pose(a, t) else { return nil }
         guard let i = a.parent else { return (l, since) }
@@ -2166,8 +2209,10 @@ public final class Scene: Drawing {
         return (Scene.mapped(l, through: g, group: a.shape == nil), groupSince == nil ? nil : since)
     }
 
-    /// Group `i`'s pose in the frame at `t`, worked out once in a paint (`PoseMemo`) however many shapes under it ask.
+    /// Group `i`'s pose in the frame at `t`, worked out once in a paint (`PoseMemo`) however many shapes under it ask:
+    /// through `framePose`'s memo in a scene that keeps frames.
     func groupPose(_ i: Int, _ t: Double) -> (Pose, Double?)? {
+        if keepsFrames { return framePose(groups[i], t) }
         guard let memo = PoseMemo.current else { return framePose(groups[i], t) }
         let key = PoseMemo.Key(scene: ObjectIdentifier(self), group: i, t: t.bitPattern)
         if let known = memo.poses[key] { return known }
@@ -2338,7 +2383,7 @@ public final class Scene: Drawing {
             ctx.clip(to: half)
         }
         defer { if half != nil { ctx.restoreGState() } }
-        try PoseMemo.during { try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
+        try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
             // A thing in a movie's shot is drawn only in the shot's stretch: a cut is hard.
@@ -2375,7 +2420,7 @@ public final class Scene: Drawing {
                 }
             }
             try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
-        } } }
+        } } } }
     }
 
     /// Shape `n`'s light edge at `t`: its outline as it stands in the frame, cut to what its `draw` has revealed,

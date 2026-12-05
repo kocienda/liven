@@ -588,6 +588,18 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(blockRefusal("# the ring\n\n\nlet r = 3 +"), "`bingo`, line 4: `let r = 3 +`: a number, a name or `(` at offset 11")
     }
 
+    func testACallThatSlippedTheCheckIsStillRefused() throws {
+        // Built by hand, so the block's check that nothing reads itself never runs: the evaluator still ends each.
+        var program = Bingo.Program()
+        program.lets["a"] = Bingo.Program.Let(name: "a", body: try Bingo.expression("= b + 1"), line: 1)
+        program.lets["b"] = Bingo.Program.Let(name: "b", body: try Bingo.expression("= a"), line: 2)
+        let f = try Bingo.Program(parsing: "fn f(x) = x").functions["f"]!
+        program.functions["f"] = Bingo.Program.Function(name: "f", params: f.params, body: try Bingo.expression("= f(x)"), line: 3)
+        let scope = Bingo.Scope(program: program)
+        XCTAssertTrue(failure("= a", scope)?.expected.contains("`let a` reads itself: Bingo has no recursion") == true, "\(failure("= a", scope)!)")
+        XCTAssertTrue(failure("= f(1)", scope)?.expected.contains("`fn f` calls itself: Bingo has no recursion") == true, "\(failure("= f(1)", scope)!)")
+    }
+
     func testAFnParameterShadowsALet() throws {
         let program = try Bingo.Program(parsing: "let k = 10\nfn twice(k) = k * 2")
         XCTAssertEqual(try number("= twice(3)", Bingo.Scope(program: program)), 6)

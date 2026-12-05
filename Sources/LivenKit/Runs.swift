@@ -71,7 +71,18 @@ public struct RunKeys: Equatable {
     public var isEmpty: Bool { formulas.isEmpty && !simulated }
 }
 
-/// One frame's pose as the load's sweep of the `frame` formulas found it, kept so it is never worked out again.
+/// One frame of the load's sweep of the `frame` formulas: each thing with a formula's whole pose in its group's space
+/// and its time at rest, as `Scene.posed` gave it, nil where it was not in the frame. Kept so it is never worked out
+/// again: the picture draws a swept frame from it (`Scene.pose`) and a run reads it.
+final class SweptFrame {
+    let poses: [Scene.Target: (Scene.Pose, Double?)?]
+
+    init(_ poses: [Scene.Target: (Scene.Pose, Double?)?]) {
+        self.poses = poses
+    }
+}
+
+/// The values a run shows of one swept pose.
 struct SweptPose {
     let x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha: Double
     /// What the formulas gave the keys beyond place, size, tilt and opacity.
@@ -154,17 +165,22 @@ extension Scene {
             // The sweep kept a key the formulas set, and the pose the formulas left; any other key is its acts'.
             if a.frame[key] != nil || (!a.frame.isEmpty && Scene.poseFrameKeys.contains(key)) {
                 storeLock.lock()
-                let kept = sweptPoses[x] ?? []
+                let rows = sweptFrames
                 storeLock.unlock()
-                let values = (0..<count).map { k in k < kept.count ? kept[k]?.value(key) : nil }
+                let values = (0..<count).map { k -> Bingo.Value? in
+                    guard k < rows.count, let p = rows[k].poses[x] ?? nil else { return nil }
+                    return SweptPose(p.0).value(key)
+                }
                 return ValueRun(key: key, fps: fps, values: values)
             }
             // Posed by its acts: a simulated thing only as far as the bake has reached, past which its acts are not
             // where it is.
             let reached = a.simulation == nil ? Double.infinity : bakedUntil
-            let values = times.map { t -> Bingo.Value? in
-                guard t <= reached + 1e-9, let p = pose(a, t)?.0 else { return nil }
-                return given(a, key: key, in: p, at: t)
+            let values = FrameLetMemo.during(keepsFrames) {
+                times.map { t -> Bingo.Value? in
+                    guard t <= reached + 1e-9, let p = pose(a, t)?.0 else { return nil }
+                    return given(a, key: key, in: p, at: t)
+                }
             }
             return ValueRun(key: key, fps: fps, values: values)
         }
@@ -199,5 +215,20 @@ extension Scene {
         guard let s = store else { return -.infinity }
         if s.frontier >= simulation.last(through: until) { return .infinity }
         return Double(s.frontier) / simulation.rate
+    }
+}
+
+extension Scene {
+    /// The sweep's poses by thing, a value a swept frame, nil where the thing was not in the frame: what a test
+    /// compares of two loads.
+    func sweptPoseView() -> [Target: [SweptPose?]] {
+        storeLock.lock()
+        let rows = sweptFrames
+        storeLock.unlock()
+        var view: [Target: [SweptPose?]] = [:]
+        for row in rows {
+            for (x, p) in row.poses { view[x, default: []].append(p.map { SweptPose($0.0) }) }
+        }
+        return view
     }
 }

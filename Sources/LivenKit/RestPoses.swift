@@ -118,7 +118,7 @@ final class RestPoses {
     /// results in index order. Nothing is written where a worker can read it until every worker has returned.
     private static func chunked<T>(_ count: Int, workers: Int, scene: Scene, _ body: (Int) -> T) -> [T] {
         Cores.chunks(count, workers: workers) { range in
-            PoseMemo.during { MomentMemo.during(scene.hasMoments) { range.map(body) } }
+            PoseMemo.during { FrameLetMemo.during(scene.keepsFrames) { MomentMemo.during(scene.hasMoments) { range.map(body) } } }
         }.flatMap { $0 }
     }
 

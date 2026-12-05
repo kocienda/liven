@@ -2407,9 +2407,12 @@ formula (`let warm = '#e8a33d'`).
 a function of up to 32 parameters. A `let` that reads only what cannot
 change between two reads (other such `let`s, the markers, `pi`, the frame's
 size, a sprite's params, and functions of those) is worked out once for a
-sprite, or once for the movie's own block, and kept; one that reads `i`,
-`n`, `t`, `pose`, `place`, a reader, a list or a moment is worked out where
-it is used, so `outer` above still gives each spark its own place. A step
+sprite, or once for the movie's own block, and kept. One that reads `t`
+and otherwise only those is worked out once for a sprite in each frame, so
+a skeleton written as `let`s that follow the time is posed once a frame
+however many shapes read it. One that reads `i`, `n`, `pose`, `place`, a
+reader, a list or a moment is worked out where it is used, so `outer` above
+still gives each spark its own place. A step
 formula works every `let` out where it is used. A function sees its parameters, then the place it is called
 from. A name is used once in a block, and none may be `i`, `n`, `t`,
 `pose`, `pi`, `frame_w`, `frame_h`, a reader, a marker or a keyword (`if`,
