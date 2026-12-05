@@ -127,6 +127,9 @@ public enum ShapeFields {
             ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
             ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
             ShapeField("of", "Of", .names),
+            ShapeField("cast", "Cast By", .word),
+            ShapeField("onto", "Onto", .word),
+            ShapeField("reach", "Reach", .number(0.1...100000, step: 1, places: 1)),
             ShapeField("radius", "Radius", radius, fallback: "0"),
         ] + paint(color: nil),
         "symbol": [
@@ -154,6 +157,8 @@ public enum ShapeFields {
             ShapeField("swell", "Swell", .pair(-100000...100000)),
             ShapeField("belly", "Belly", .slider(0.05...0.95, step: 0.05, places: 2), fallback: "0.4"),
             ShapeField("flat", "Flat End", .choice(["from", "to", "both"], none: true)),
+            ShapeField("lit", "Lit", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("shade", "Shade", .color),
         ] + paint(color: "blue"),
         "arc": [
             ShapeField("angles", "Angles", .pair(-720...720), required: true),

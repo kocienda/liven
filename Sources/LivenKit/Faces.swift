@@ -196,11 +196,12 @@ extension CastMembers {
     /// The state a part a member draws as its own is in at rest.
     static let ownState = "own"
     /// A shape's keys that only the expansion writes, which no file may: the name a face's lid, brow or mouth bends
-    /// by, and an eye's rank in its group, so a face moves under the hand its member's own features had.
-    static let internalShapeKeys = ["wobble-seed", "wobble-rank"]
+    /// by, and an eye's rank in its group, so a face moves under the hand its member's own features had; and the mark
+    /// a use's label carries, which a contact shadow's box leaves out.
+    static let internalShapeKeys = ["wobble-seed", "wobble-rank", "label-of"]
 
     /// Whether a shape of the expanded movie is one a face made: a member's, though no file writes it.
-    static func isFaceShape(_ shape: Table) -> Bool { internalShapeKeys.contains { shape.has($0) } }
+    static func isFaceShape(_ shape: Table) -> Bool { shape.has("wobble-seed") || shape.has("wobble-rank") }
 
     /// A member's `[face]` as read.
     struct Face {

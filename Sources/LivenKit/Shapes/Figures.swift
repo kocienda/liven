@@ -130,6 +130,10 @@ struct LimbShape: Figure, TwoEnded {
     var swell: [Double]
     let belly: Double
     let ends: [End]
+    /// The share of its width the light falls on, 0 to 1, with `shade` the paint of the rest; nil draws it in its
+    /// color alone, as a limb always drew.
+    let lit: Double?
+    let shade: Fill?
     let paint: Paint
 
     init(_ t: Table, _ env: Env) throws {
@@ -158,6 +162,85 @@ struct LimbShape: Figure, TwoEnded {
         case let other?: throw LivenError("\(t.here("flat")) is the end cut square, one of from, to, both, not `\(other)`")
         }
         paint = try Paint(t, env, color: "blue")
+        lit = try t.number("lit")
+        if let lit {
+            guard (0...1).contains(lit) else {
+                throw LivenError("\(t.here("lit")) is the share of the limb's width the light falls on, from 0 to 1" + t.note("lit"))
+            }
+            if case .gradient? = paint.fill {
+                throw LivenError("\(t.here("lit")): a limb lit in two tones takes a color, not a gradient, as its `color`")
+            }
+            guard paint.fill != nil else {
+                throw LivenError("\(t.here("lit")): a limb with `fill = false` has no body for the light to fall on")
+            }
+            guard let s = try Fill.read(t, "shade", env.style) else {
+                throw LivenError("\(t.here("shade")) is missing: a lit limb's shade side is painted in it")
+            }
+            if case .gradient = s { throw LivenError("\(t.here("shade")) is a color, a role or hex, not a gradient") }
+            shade = s
+        } else {
+            if t.has("shade") { throw LivenError("\(t.here("shade")) paints the side away from the light, so it goes with `lit`") }
+            shade = nil
+        }
+    }
+
+    /// The side toward the light, as a band in the outline's own space: past the line parallel to the bone at
+    /// `(lit − 0.5)` of each end's width from it, on the side `away` does not point to. Nil where no light falls
+    /// across the frame or the limb is not lit.
+    func litBand(_ f: ShapeFrame) -> CGPath? {
+        guard let lit, let away = f.away else { return nil }
+        let k = thickness > 0 ? f.h / thickness : 1
+        let r0 = width[0] / 2 * k, r1 = width[1] / 2 * k
+        let x0 = -f.w / 2, x1 = f.w / 2
+        let sigma: Double = away.dy < 0 ? -1 : 1
+        let e0 = sigma * (lit - 0.5) * r0 * 2, e1 = sigma * (lit - 0.5) * r1 * 2
+        // The edge carried straight past each end, and the band closed far out on the light's side.
+        let reach = max(r0, r1) * 4 + 1 + (f.wobble?.amplitude ?? 0) * 2
+        let slope = f.w > 0 ? (e1 - e0) / f.w : 0
+        let a = CGPoint(x: x0 - reach, y: e0 - slope * reach), b = CGPoint(x: x1 + reach, y: e1 + slope * reach)
+        let far = -sigma * (max(r0, r1) * 4 + reach + abs(e1 - e0))
+        let p = CGMutablePath()
+        p.move(to: a)
+        p.addLine(to: b)
+        p.addLine(to: CGPoint(x: b.x, y: far))
+        p.addLine(to: CGPoint(x: a.x, y: far))
+        p.closeSubpath()
+        return p
+    }
+
+    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
+        let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
+        let path = f.wobble.map { $0.displace(base) } ?? base
+        let paint = self.paint.at(f)
+        if let shade = shadeAt(f), let band = litBand(f) {
+            ctx.addPath(path)
+            shade.fillAdded(ctx, rule: .winding, w: f.w, h: f.h)
+            ctx.saveGState()
+            ctx.addPath(band)
+            ctx.clip()
+            paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
+            ctx.restoreGState()
+        } else {
+            paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
+        }
+        paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)
+    }
+
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
+        let path = f.wobble.map { $0.displace(base) } ?? base
+        let paint = self.paint.at(f)
+        guard let shade = shadeAt(f), let band = litBand(f) else { return paint.ops(path, f) }
+        let box = CGSize(width: f.w, height: f.h)
+        return [.fill(path, rule: .winding, ink: shade, box: box), .beginClip(band, rule: .winding)]
+            + paint.fillOps(path, w: f.w, h: f.h) + [.endClip]
+            + paint.strokeOps(path, w: f.w, h: f.h, drawn: f.drawn)
+    }
+
+    /// The paint of its shade side in the frame `f`: the one its frame color carries, else its own.
+    func shadeAt(_ f: ShapeFrame) -> Fill? {
+        guard shade != nil else { return nil }
+        return f.tint?.dark.map { Fill.color($0) } ?? shade
     }
 
     /// The widest it is written, which is its box's height: the outline is scaled by the box's height over this,

@@ -208,7 +208,7 @@ public struct Shots: Equatable, Sendable {
 
     /// The keys of `[shots]`, and of a `[shot.<name>]` table.
     static let shotsKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
-    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board"]
+    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board", "light"]
     /// The keys of a `pip`'s window.
     static let windowKeys = ["corner", "inset", "window"]
     /// The keys of a `[scene.<name>]` table.

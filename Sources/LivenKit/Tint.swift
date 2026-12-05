@@ -97,7 +97,7 @@ enum Ink {
 /// The paint a move or an accent has reached, over what a shape was written with: nil members are as written.
 struct Tint {
     var color: Ink? = nil
-    /// A `page`'s darker tone, which follows its color.
+    /// A `page`'s darker tone, or a lit limb's shade side, which follows its color.
     var dark: CGColor? = nil
     var stroke: Ink? = nil
     var strokeWidth: Double? = nil

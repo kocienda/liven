@@ -144,7 +144,9 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     try shots?.time(&values, words: cues.words, cued: cues.cued, lenient: lenient)
     var t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
+    // The light is read before the shots are lifted, which drops their tables, and before any formula.
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
+    let lights = try SceneLight.read(values, shots: shots, style: style, frame: (size[0], size[1]))
     var bound = bindings
     if let cells = try t.table("cells") {
         for k in cells.values.keys where bound.cells[k] == nil {
@@ -153,6 +155,8 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     }
     let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
     env.styles = styles
+    env.light = lights.movie
+    env.shotLights = lights.shots
     env.sources = [url] + (referred.referral?.files ?? []) + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
     env.referral = referred.referral
     env.referredFolders = referred.referral?.folders ?? []

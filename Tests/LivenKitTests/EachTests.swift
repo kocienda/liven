@@ -176,7 +176,7 @@ final class EachTests: XCTestCase {
         XCTAssertTrue(point.contains("[8.66"), point)
         let unknown = refusal { try scene(disc("tilt = \"= radius * 2\"")) }
         XCTAssertTrue(unknown.contains("`shape[0].tilt` is `= radius * 2`"), unknown)
-        XCTAssertTrue(unknown.contains("(there are: frame_h, frame_w, pi)"), unknown)
+        XCTAssertTrue(unknown.contains("(there are: frame_h, frame_w, light_amount, light_from, light_shine, light_sky, pi)"), unknown)
         let infinite = refusal { try scene(disc("tilt = \"= 1 / 0\"")) }
         XCTAssertTrue(infinite.contains("a finite value"), infinite)
         let dollar = refusal { try scene(disc("tilt = \"= $spin\"")) }
@@ -232,7 +232,7 @@ final class EachTests: XCTestCase {
             try self.scene(self.head + "bingo = \"let reach = 5\"\n\n[beats]\nsnap = 1\n\n[[shape]]\ncast-member = \"leaky\"\nat = [0, 0]\n",
                            props: ["leaky": "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"= reach\", 0]\n"], name: "leak")
         }
-        XCTAssertTrue(leak.contains("`reach` is not a name here (there are: frame_h, frame_w, pi, snap)"), leak)
+        XCTAssertTrue(leak.contains("`reach` is not a name here (there are: frame_h, frame_w, light_amount, light_from, light_shine, light_sky, pi, snap)"), leak)
     }
 
     func testACastMembersFormulasWorkInASceneThatUsesNoBingo() throws {
@@ -615,7 +615,7 @@ final class EachTests: XCTestCase {
     func testABrokenExpressionIsRefusedInFull() {
         let text = head + "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\neach = 3\nat = \"= [1, 2] + foo\"\n"
         let message = refusal { try loadDrawing(text: text, at: self.url, lenient: true) }
-        XCTAssertEqual(message, "`shape[0].at` is `= [1, 2] + foo`: `foo` is not a name here (there are: frame_h, frame_w, i, n, pi) at offset 11 (copy 1 of 3, i = 0)")
+        XCTAssertEqual(message, "`shape[0].at` is `= [1, 2] + foo`: `foo` is not a name here (there are: frame_h, frame_w, i, light_amount, light_from, light_shine, light_sky, n, pi) at offset 11 (copy 1 of 3, i = 0)")
     }
 
     // MARK: - Multi-line strings

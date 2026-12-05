@@ -127,6 +127,7 @@ extension CastMembers {
                 }
                 for (k, v) in d { try plain(v, "\(here).\(k)") }
                 var named: [(String, String)] = [d["clip"], d["trace"]].enumerated().compactMap { i, v in (v as? String).map { (i == 0 ? "clip" : "trace", $0) } }
+                named += ["cast", "onto", "floor"].compactMap { k in (d[k] as? String).map { (k, $0) } }
                 if let of = d["of"] as? [Any] { named += of.enumerated().compactMap { i, v in (v as? String).map { ("of[\(i)]", $0) } } }
                 let moves = d["move"] as? [Any] ?? (d["move"].map { [$0] } ?? [])
                 named += moves.enumerated().compactMap { i, m in ((m as? [String: Any])?["along"] as? String).map { (d["move"] is [Any] ? "move[\(i)].along" : "move.along", $0) } }

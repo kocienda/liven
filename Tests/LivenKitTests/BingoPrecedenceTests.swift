@@ -81,11 +81,11 @@ final class BingoPrecedenceTests: XCTestCase {
 
     func testAnUnknownNameListsTheNamesInScope() throws {
         let s = try program("let x = 1\nfn f(a, b) = a + nope\nlet y = nope")
-        XCTAssertTrue(refusal("= nope", s).hasPrefix("`nope` is not a name here (there are: pi, x, y)"), refusal("= nope", s))
+        XCTAssertTrue(refusal("= nope", s).hasPrefix("`nope` is not a name here (there are: light_amount, light_from, light_shine, light_sky, pi, x, y)"), refusal("= nope", s))
         // Inside a `fn`, its parameters are listed; inside a `let`, none are.
-        XCTAssertTrue(refusal("= f(1, 2)", s).contains("`nope` is not a name here (there are: a, b, pi, x, y)"), refusal("= f(1, 2)", s))
-        XCTAssertTrue(refusal("= sum(k, 2, y)", s).contains("`nope` is not a name here (there are: pi, x, y)"), refusal("= sum(k, 2, y)", s))
+        XCTAssertTrue(refusal("= f(1, 2)", s).contains("`nope` is not a name here (there are: a, b, light_amount, light_from, light_shine, light_sky, pi, x, y)"), refusal("= f(1, 2)", s))
+        XCTAssertTrue(refusal("= sum(k, 2, y)", s).contains("`nope` is not a name here (there are: light_amount, light_from, light_shine, light_sky, pi, x, y)"), refusal("= sum(k, 2, y)", s))
         // A `sum`'s index is listed inside its total.
-        XCTAssertTrue(refusal("= sum(k, 2, nope)", s).hasPrefix("`nope` is not a name here (there are: k, pi, x, y)"), refusal("= sum(k, 2, nope)", s))
+        XCTAssertTrue(refusal("= sum(k, 2, nope)", s).hasPrefix("`nope` is not a name here (there are: k, light_amount, light_from, light_shine, light_sky, pi, x, y)"), refusal("= sum(k, 2, nope)", s))
     }
 }

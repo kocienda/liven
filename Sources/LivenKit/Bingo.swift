@@ -82,7 +82,7 @@ public enum Bingo {
             /// A `fn`'s parameter or a `sum`'s index, resolved when the formula is parsed: its slot among the locals
             /// of the `fn` or formula it is written in, and its name as written.
             case local(Int, Symbol)
-            /// One of the names Bingo gives itself, `t`, `pose`, `pi`, `i`, `n`, `frame_w` and `frame_h`, read where
+            /// One of the names Bingo gives itself, `t`, `pose`, `pi`, `i`, `n`, `frame_w`, `frame_h` and the light's four, read where
             /// Table T01 reads it.
             case reserved(Reserved)
             /// A quoted literal, `'window-2'`: a thing's, a field's or a curve's name where a function reads a name,
@@ -234,11 +234,12 @@ public enum Bingo {
     }
 
     /// The names Bingo gives itself, each read in Table T01's place for it: `t` and `pose` from the frame, `i` and
-    /// `n` from the copy, `frame_w` and `frame_h` from the frame's size and `pi`. A `let` and a parameter may not take
-    /// one, so only what a scope is given while a formula is worked out stands in for it: a step formula's own
-    /// names, a list's name, and for `pi`, `frame_w` and `frame_h` a beat.
+    /// `n` from the copy, `frame_w` and `frame_h` from the frame's size, `pi`, and `light_from`, `light_amount`,
+    /// `light_sky` and `light_shine` from the scope's light (`Scope.light`, or on a panel the manner's fixed light).
+    /// A `let` and a parameter may not take one, so only what a scope is given while a formula is worked out stands
+    /// in for it: a step formula's own names, a list's name, and for `pi`, `frame_w`, `frame_h` and the light's a beat.
     enum Reserved: CaseIterable {
-        case t, pose, pi, i, n, frameW, frameH
+        case t, pose, pi, i, n, frameW, frameH, lightFrom, lightAmount, lightSky, lightShine
 
         var text: String {
             switch self {
@@ -249,6 +250,10 @@ public enum Bingo {
             case .n: "n"
             case .frameW: "frame_w"
             case .frameH: "frame_h"
+            case .lightFrom: "light_from"
+            case .lightAmount: "light_amount"
+            case .lightSky: "light_sky"
+            case .lightShine: "light_shine"
             }
         }
 
@@ -878,6 +883,23 @@ public enum Bingo {
         public var style: Style? = nil { didSet { kept = [:]; frameLets = nil } }
         /// A movie's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
         public var shots: [String: Double]? = nil { didSet { kept = [:]; frameLets = nil } }
+        /// The light its formulas read, a scene's; nil on a panel, where the manner's fixed light is read
+        /// (`SceneLight.panel(style:)`).
+        public var light: SceneLight? = nil { didSet { kept = [:]; frameLets = nil } }
+        /// A use's own `shine`, which `light_shine` reads before its light's; nil for every other scope.
+        public var shine: Double? = nil { didSet { kept = [:]; frameLets = nil } }
+        /// The light this scope's formulas read: its own, or the manner's fixed light.
+        var lightRead: SceneLight { light ?? SceneLight.panel(style: style ?? Style()) }
+        /// The value one of the light's names gives here.
+        func lightValue(_ r: Reserved) -> Value? {
+            switch r {
+            case .lightFrom: let f = lightRead.from; return .point3(f.x, f.y, f.z)
+            case .lightAmount: return .number(lightRead.amount)
+            case .lightSky: return .word(lightRead.sky)
+            case .lightShine: return .number(shine ?? lightRead.shine)
+            default: return nil
+            }
+        }
         /// The values of the file's `let`s that cannot differ between two reads in this scope, each worked out once
         /// (`keepingLets()`); a `let` read outside a step formula takes its kept value. Emptied whenever an input it
         /// was worked out from is set, so it never outlives them.
@@ -911,6 +933,7 @@ public enum Bingo {
             all.insert("pi")
             if each != nil { all.formUnion(["i", "n"]) }
             if frame != nil { all.formUnion(["frame_w", "frame_h"]) }
+            all.formUnion(["light_from", "light_amount", "light_sky", "light_shine"])
             if now != nil { all.formUnion(["t", "pose"]) }
             if now?.place != nil { all.insert("place") }
             if now?.param != nil { all.formUnion(liveParams.map { "$" + $0 }) }
@@ -1478,6 +1501,9 @@ public enum Bingo {
                 if let b = scope.beatIndex[r.symbol] { return .number(b) }
                 if r == .pi { return .number(Double.pi) }
                 if let frame = scope.frame { return .number(r == .frameW ? frame.w : frame.h) }
+            case .lightFrom, .lightAmount, .lightSky, .lightShine:
+                if let b = scope.beatIndex[r.symbol] { return .number(b) }
+                if let v = scope.lightValue(r) { return v }
             }
             return try name(r.symbol, reserved: r, at: offset)
         }
@@ -1549,6 +1575,7 @@ public enum Bingo {
                 if reserved == .frameH { return .number(frame.h) }
             }
             if reserved == .pi { return .number(Double.pi) }
+            if let reserved, let v = scope.lightValue(reserved) { return v }
             // `t` and `pose` with no frame are refused before `missing` is asked, which in a cast member drawn alone would
             // read them as a beat its host did not give, worth 0 [P02].
             if reserved == .t || reserved == .pose { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
@@ -1903,10 +1930,11 @@ public enum Bingo {
     static func givesWord(_ e: Expression, _ program: Program) -> Bool {
         switch e.kind {
         case .quoted: return true
+        case .reserved(let r): return r == .lightSky
         case .call(let callee, let args):
             let f = callee.name
             guard program.functions[f] == nil else { return false }
-            if f == "join" || f == "format" { return true }
+            if f == "join" || f == "format" || f == "shade" { return true }
             return f == "mix" && args.count == 3 && (givesWord(args[0], program) || givesWord(args[1], program))
         case .choose(_, let a, let b): return givesWord(a, program) || givesWord(b, program)
         default: return false
@@ -1927,7 +1955,7 @@ public enum Bingo {
             if program.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
             if ["vel", "count", "total", "most", "least", "ease", "shot_length"].contains(f) { return true }
-            if ["join", "format", "mix", "item", "column"].contains(f) { return false }
+            if ["join", "format", "mix", "shade", "item", "column"].contains(f) { return false }
             return functions[f] != nil
         case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)
         case .name, .local, .reserved, .quoted: return false
@@ -1977,7 +2005,7 @@ public enum Bingo {
     /// The names Bingo has, which a `let`, a `fn` or a parameter may not take. A built-in function's name is not
     /// among them: a file's own `let` or `fn` of that name wins, so a function Liven adds later never stops a file
     /// that already chose its name.
-    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose", "ago", "at_time"]).union(readers) }
+    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose", "ago", "at_time", "light_from", "light_amount", "light_sky", "light_shine"]).union(readers) }
 
     /// The functions that read a list, which `Context.call` reads before any value is worked out.
     static let listFunctions: Set<String> = ["count", "item", "total", "most", "least", "column"]
@@ -2308,6 +2336,19 @@ public enum Bingo {
                 let (a, b) = try twoPoints(v)
                 return .number(zip(a, b).reduce(0) { $0 + $1.0 * $1.1 })
             }),
+            ("facing", Function(signature: "facing(n)", gives: "how squarely a face whose normal is `n` (a point, z 0 in two dimensions) is turned to the light: `dot(unit(n), light_from)`, from -1 to 1") { v, scope in
+                guard v.count == 1 else { throw Refusal(text: "takes one point, a face's normal, not \(described(v))") }
+                let n: [Double]
+                switch v[0] {
+                case .point(let x, let y): n = [x, y, 0]
+                case .point3(let x, let y, let z): n = [x, y, z]
+                default: throw Refusal(text: "takes one point, a face's normal, not \(v[0].kind)")
+                }
+                let l = n.reduce(0) { $0 + $1 * $1 }.squareRoot()
+                guard l > 0 else { throw Refusal(text: "takes a face's normal, which points some way, so not `[0, 0]`") }
+                let f = scope.lightRead.from
+                return .number((n[0] * f.x + n[1] * f.y + n[2] * f.z) / l)
+            }),
             ("dist", Function(signature: "dist(a, b)", gives: "the distance between two points, `len(a - b)`") { v, _ in
                 let (a, b) = try twoPoints(v)
                 return .number(a.count == 2 ? hypot(a[0] - b[0], a[1] - b[1]) : zip(a, b).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot())
@@ -2359,6 +2400,41 @@ public enum Bingo {
                 }
                 return m
             }),
+            ("shade", Function(signature: "shade(c, depth)", gives: "the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times the light's amount, as a word in hex: a role's named shade at 1") { v, scope in
+                guard (1...2).contains(v.count), case .word(let c) = v[0] else {
+                    throw Refusal(text: "takes a color, a role or hex, and a depth from 0 to 4, not \(described(v))")
+                }
+                var depth = 1.0
+                if v.count == 2 {
+                    guard case .number(let d) = v[1] else {
+                        throw Refusal(text: "takes a color and a depth from 0 to 4, and its depth is \(v[1].kind)")
+                    }
+                    depth = d
+                }
+                guard depth.isFinite, (0...Shade.deepest).contains(depth) else {
+                    throw Refusal(text: "takes a depth from 0 to 4 tones, not \(Value.number(depth).text)")
+                }
+                let style: Style
+                if c.hasPrefix("#") {
+                    guard Shade.parse(c) != nil, c.dropFirst().allSatisfy(\.isHexDigit) else {
+                        throw Refusal(text: "takes a color, and `\(c)` is no hex color: write it `#rrggbb` or `#rrggbbaa`")
+                    }
+                    style = scope.style ?? Style()
+                } else {
+                    guard let s = scope.style else {
+                        throw Refusal(text: "reads the color `\(c)` in a movie's style, and there is none here: give a movie, or write the color in hex, as `#e05a3a`")
+                    }
+                    guard s.has(c) else {
+                        throw Refusal(text: "takes a color, and `\(c)` is neither a color of style `\(s.name)` nor a hex color (it has: \(s.palette.keys.sorted().joined(separator: ", ")))")
+                    }
+                    style = s
+                }
+                do {
+                    return .word(try Shade.of(c, depth: depth * scope.lightRead.amount, style: style))
+                } catch let e as LivenError {
+                    throw Refusal(text: "takes a color and a depth: \(e.description)")
+                }
+            }),
             ("join", Function(signature: "join(a, b, …)", gives: "one word of its values in order, a number or a point written as Bingo writes it") { v, _ in
                 guard !v.isEmpty else { throw Refusal(text: "takes one value or more, not nothing") }
                 return .word(v.map(\.text).joined())
@@ -2372,8 +2448,8 @@ public enum Bingo {
     }()
 
     /// The order `liven bingo` lists the functions in, Table T02's.
-    static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
-                                "x", "y", "angle", "unit", "dot", "dist", "z", "rotx", "roty", "rotz", "project", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
+    static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
+                                "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
                                 "join", "format", "shot_length", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
@@ -2404,6 +2480,11 @@ public enum Bingo {
             "  let names    the file's own, from its `bingo` block",
             "  beats        the movie's beats, by name: `= snap + i * 0.05`",
             "  frame_w, frame_h   the frame's size",
+            "  light_from   the direction toward the light, [x, y, z] unit, x right, y down, z toward the viewer",
+            "  light_amount how deep the light's shade is, 0 to 1",
+            "  light_sky    the scene's sky, a hex word",
+            "  light_shine  how strong a shine is, 0 to 1: a use's own `shine`, else its light's",
+            "               (on a panel, the manner's fixed light: the upper left, amount 1, the ground as sky, shine 0.5)",
             "  pi",
             "  lists        the movie's data, by name, read by the list functions: `count(team)`, `column(team, 'score')`",
             "  t            the thing's time in seconds, in a `frame` formula: the movie's, or its group's `clock`'s",

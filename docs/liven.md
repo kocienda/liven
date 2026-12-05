@@ -2432,7 +2432,7 @@ frame = { from = "= L[0]", to = "= L[1]" }
 ```
 
 A key that names a thing is written as it stands and never worked out by a
-formula: `id`, `in`, `on`, `clip`, `trace`, `cast-member`, an `of` entry, a move's
+formula: `id`, `in`, `on`, `clip`, `trace`, `cast`, `onto`, `floor`, `cast-member`, an `of` entry, a move's
 `along`, and `behave`. Which thing is which has to be read before anything
 is worked out, so a formula there is refused. A quoted name inside a
 reader, as `at('ball')`, stays a thing's name and is no word.
@@ -2450,7 +2450,7 @@ A bare name is looked for, innermost first, among a function's parameters,
 then `i` and `n` under an `each`, then the file's `let`s, then the movie's
 markers by name (`= snap + i * 0.05`, in a movie's shapes and in the cast members it
 uses, not in `[beats]` itself), then `frame_w` and `frame_h`, the frame's
-size, and last `pi`. A `$name` is a cast member's param and is filled before the
+size, then `light_from`, `light_amount`, `light_sky` and `light_shine`, the light the thing stands under ("Light: a scene's own", below), and last `pi`. A `$name` is a cast member's param and is filled before the
 formula is read; in a movie a name is written bare.
 
 A text that really begins with `=` is written with two: `text = "== 4"`
@@ -2529,7 +2529,7 @@ reader, a list or a moment is worked out where it is used, so `outer` above
 still gives each spark its own place. A step
 formula works every `let` out where it is used. A function sees its parameters, then the place it is called
 from. A name is used once in a block, and none may be `i`, `n`, `t`,
-`pose`, `pi`, `frame_w`, `frame_h`, a reader, a marker or a keyword (`if`,
+`pose`, `pi`, `frame_w`, `frame_h`, one of the four light names, a reader, a marker or a keyword (`if`,
 `then`, `else`, `let`, `fn`). A `let` or `fn` may take the name of a
 function below, and in that file the name is its own: a file that defines
 `fn dist(a, b)` gets its `dist`, so a function Liven adds later never stops
@@ -2596,6 +2596,7 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `len(p)` | a point, in two dimensions or three | its length, `√(x² + y²)` (`+ z²` in depth) |
 | `min`, `max` | two or more numbers | a number |
 | `mix(a, b, f)` | two numbers, two points, two points in depth or two colors, and a number | `a + (b − a)·f`; for two colors, each a role of the style's palette or a hex color, the color `f` of the way from `a` to `b`, mixed as a move's color change mixes, as a hex word (`#rrggbb`, or `#rrggbbaa` when not opaque) |
+| `shade(c)`, `shade(c, depth)` | a color, a role or hex, and a number from 0 to 4 | the color `depth` tones deep (1 when left out) times `light_amount`, as a hex word: a role's named shade at 1, and else each tone a step deeper in OKLab ("Light: a scene's own") |
 | `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
 | `remap(x, a, b, c, d)` | numbers, `a` not `b` | `x` carried from the range `a…b` to `c…d`, not held to it: `remap(5, 0, 10, 100, 200)` is 150 |
 | `x(p)`, `y(p)` | a point, in two dimensions or three | one of its numbers |
@@ -2607,6 +2608,7 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
 | `unit(p)` | a point, in two dimensions or three | the point of length 1 in its direction, and the zero point for the zero point |
 | `dot(a, b)` | two points, or two points in depth | `ax·bx + ay·by` (`+ az·bz` in depth) |
+| `facing(n)` | a point, in two dimensions (z 0) or three, not `[0, 0]` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light |
 | `dist(a, b)` | two points, or two points in depth | `len(a - b)`, how far apart they are |
 | `smooth(lo, hi, x)` | numbers | 0 at or below `lo`, 1 at or above `hi`, eased between by `3f² − 2f³` |
 | `pulse(x, start, length)` | numbers, `length` from 0 up | 1 from `start` up to but not at `start + length`, 0 elsewhere |
@@ -3499,6 +3501,233 @@ frame asks, to the same bits. A movie with no simulated thing is read and
 drawn exactly as before. In the app, the simulation is worked out off the
 main thread, and the window keeps the frames it has meanwhile ("The app").
 
+### Light: a scene's own
+
+A movie is drawn on a panel until it states a light. On a panel the light
+is the manner's own and fixed: it comes from the upper left, a body's
+shade is on its lower right, and every solid part throws the style's hard
+shadow. A movie that states `[light]` is a scene, a place things stand
+in, with a sky of its own, and the style's shadow is drawn on nothing in
+it, a cast member's own shapes and its label included. Everything else a
+light gives, the shade side of a limb, a cast shade, a contact shadow, a
+far thing's pull toward the sky, a plane's tone and a lamp's steps, is
+worked out from the light rather than drawn by hand.
+
+```toml
+[light]
+sky = "#b9dfea"            # required: a role or hex, the scene's own sky
+from = [-0.3, -0.15, 0.8]  # toward the light: x right, y down, z toward the viewer
+amount = 1                 # 0 to 1, how deep its shade is; 1 is the palette's tones
+shine = 0.5                # 0 to 1, how strong a shine is
+
+[[light.lamp]]             # any number
+id = "lamp"
+at = [860, 360]            # where it stands, in the frame
+reach = 260                # px, more than 0
+steps = 2                  # a whole number from 1 to 6
+color = "#fff3cf"          # the color it tints toward
+glass = "bulb"             # a shape or group whose opacity it shows at
+```
+
+`sky` is required; `from` is three numbers, not all 0, and is made of
+length 1, the manner's upper left when left out; `amount` and `shine` lie
+from 0 to 1, 1 and 0.5 when left out. Every value is fixed for the movie,
+read before any formula is worked out, so a `=` value there is refused,
+and so is a key outside these five. A lamp's `id` is its light's own, used
+once. A movie with shots may give a shot its own light,
+`[shot.<name>.light]`, read by the same rules: its keys stand over the
+movie's, and a `lamp` list it gives replaces the movie's whole. A shot
+whose movie states no light, and gives none of its own, is on a panel.
+
+#### What a formula reads
+
+A formula reads the light it stands under, the shot's or the movie's, or
+on a panel the manner's:
+
+| Name | Gives | On a panel |
+|---|---|---|
+| `light_from` | `[x, y, z]`, length 1, toward the light | `from`'s default |
+| `light_amount` | a number, 0 to 1 | 1 |
+| `light_sky` | a word, the sky in hex | the style's ground color |
+| `light_shine` | a number, 0 to 1: a use's own `shine` where it gives one, else its light's | 0.5 |
+| `facing(n)` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light, `n` a point in two dimensions (z 0) or three, not `[0, 0]` | as in a scene |
+| `shade(c)`, `shade(c, depth)` | a word in hex: the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times `light_amount` | at amount 1 |
+
+The four names are known everywhere a formula is, and none of them
+changes in a movie's time, so a `let` that reads them is worked out once.
+A use's `shine` (0 to 1) is how strong a shine is on that use, which a
+cast member's formula reads as `light_shine`.
+
+`shade` is the one rule every deeper tone the engine draws is worked out
+by. A role the style gives a `<role>-shade` takes it at depth 1, so
+`shade('cream')` is `cream-shade`; a hex color that is a role's own takes
+that role's shade; any other color, a param's skin or a floor's hex, is
+made a tone deeper in OKLab with its hue kept, L, a and b each times 0.83.
+Between 0 and 1 the color is mixed toward its shade, and past 1 each tone
+takes the 0.83 again, so `shade('$skin', 1.25)` and `shade('$skin', 2.4)`
+are a far limb's lit and shade sides, the third tone of a figure in depth.
+Depth is times the light's amount, so a scene with `amount = 0.5` has
+shade half as deep.
+
+#### A limb's two tones: lit and shade
+
+A `limb` with `lit`, from 0 to 1, is painted in two tones with a hard edge
+along its bone: the side toward the light, `lit` of its width, in its
+`color`, and the rest in `shade`, which is its color's shade at the
+light's amount where it names none; such a limb's `frame.color` carries
+its shade side with it, so a limb that goes from near to far by formula
+changes both its tones. Which side is which comes from the
+light's direction in the frame and is worked out in every frame, so a
+limb that swings keeps its shade on the side away from the light, and a
+group turned or flipped turns the limb and not its shade. It works on a
+panel too, by the manner's light. A lit limb takes a color, never a
+gradient, and a body (`fill = false` is refused).
+
+#### Three shadows
+
+- **The panel shadow** is the style's `[shadow]`, drawn on a panel only.
+- **A cast shade** is one part's shade on the part behind it: a `path`
+  with `cast`, the `id` of the shape in front, `onto`, the `id` of the
+  shape it falls on, and `reach`, how many px it falls. In every frame its
+  outline is the caster's outline moved `reach` away from the light, laid
+  on the receiver's outline, so it follows both as they move. Its color is
+  the receiver's flat `color` in shade at the light's amount, unless it
+  gives a `color` of its own; it takes no `d`, `op`, `of` or `through`.
+  Write it after the receiver and before the caster, so it lies on the one
+  and under the other.
+- **A contact shadow** is where a thing meets a floor. `floor`, on a
+  shape, a group or a use, names the shape the thing stands on, which has
+  an outline and a flat `color`. In every frame the thing is drawn with
+  one ellipse under it, as wide as its footprint, what it draws in its
+  lowest quarter (a plant's pot, never its leaves), and a fifth of its
+  height wider; a fifth as deep as it is wide or tall, the smaller, and
+  leaning a quarter of that away from the light; laid on the floor's
+  outline,
+  in the floor's color in shade at the light's amount, and drawn just
+  before the thing's first shape. A thing drawn under 80 px tall has none.
+  `floor` is a scene's: under no light it is refused.
+
+#### Far things: distance
+
+`distance`, from 0 to 1, on a group or a use, pulls every color painted in
+it toward the light's sky by that share, a mix in sRGB that keeps each
+color's alpha: its roles and hex alike, the defaults of its shapes, a
+gradient's stops, a `frame.color`, its contact shadow and a lamp's tint.
+Distances nested inside one another combine as `1 − (1 − a)(1 − b)`, so
+two of 0.3 make 0.51. Shade is worked out first and pulled after, so a far
+thing keeps its shade on the side away from the light. `distance` is a
+scene's: under no light it is refused.
+
+#### Planes and lamps
+
+`faces` on a shape makes it a plane and says the way it faces: `front`,
+`up`, `down`, `left`, `right`, or `[x, y, z]` (x right, y down, z toward
+the viewer, not all 0). A plane turned from its light, where
+`dot(faces, light_from)` is below 0, takes its color's dimmer tone, half a
+tone deep at the light's amount; one turned to it keeps its color. A plane
+takes a flat written `color`, never a gradient. It works on a panel too,
+where the manner's upper-left light leaves a `left` face lit and dims a
+`right` one.
+
+`lamp` on a shape names a lamp of its light, `[[light.lamp]]`, and tints
+it, right after it is painted, in hard-edged steps about the lamp: step
+`k` of `n`, from the outside in, is a disc of radius `reach × (n − k + 1)
+/ n` laid on the shape's outline and filled `k / (n + 1)` of the way from
+its color to the lamp's. A lamp with a `glass`, a shape's or a group's
+name, shows at the opacity that thing stands at in each frame, so a lamp
+that comes on fades its steps in with it and a lamp that is out tints
+nothing. A shape that names a lamp has an outline, and stands under a
+light.
+
+#### A scene, worked
+
+```toml
+size = [1080, 1080]
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+from = [-0.3, -0.15, 0.8]
+
+[[light.lamp]]
+id = "lamp"
+at = [860, 360]
+reach = 260
+glass = "bulb"
+
+[[shape]]
+kind = "rect"
+id = "wall"
+radius = 0
+at = [540, 380]
+size = [1080, 760]
+color = "#f1e2c4"
+faces = "front"
+lamp = "lamp"
+
+[[shape]]
+kind = "rect"
+id = "floor"
+radius = 0
+at = [540, 920]
+size = [1080, 320]
+color = "#e0b07a"
+faces = "up"
+
+[[shape]]
+kind = "disc"
+id = "bulb"
+at = [860, 360]
+size = 40
+color = "#fff3cf"
+
+[group.block]
+at = [360, 760]
+floor = "floor"
+
+[[shape]]
+kind = "rect"
+id = "chest"
+in = "block"
+radius = 0
+at = [0, 0]
+size = [200, 200]
+color = "red"
+
+[[shape]]
+kind = "path"
+in = "block"
+cast = "arm"
+onto = "chest"
+reach = 24
+
+[[shape]]
+kind = "limb"
+id = "arm"
+in = "block"
+from = [-40, -140]
+to = [60, -20]
+width = [36, 30]
+color = "cream"
+lit = 0.6
+
+[[shape]]
+cast-member = "potted-plant"
+at = [800, 760]
+size = 240
+distance = 0.3
+floor = "floor"
+```
+
+The wall is tinted in two steps about the bulb; the block stands on the
+floor with its contact shadow under it, leaning right, away from the
+light; the arm is cream on its upper-left side and `cream-shade` on the
+other, and casts its shade on the chest down and to the right; the plant
+stands a little back, every tone of it pulled 0.3 toward the sky, with its
+own contact shadow. None of it casts the style's shadow.
+
 ### Behaviors: behave
 
 A behavior is a named piece of motion in every frame: a file of `frame`
@@ -3866,8 +4095,9 @@ hidden one still counts. The result is painted by its own paint keys and
 takes `draw`, `clip` (and can be what another shape clips to), `appear` and
 `exit` for their fade, `blink`, `hide` and `lock`. It has no place of its own,
 since its place is its operands': `at`, `corner`, `size`, `skew`, `pivot`,
-`on`, `fly`, `move`, `tuck`, `accent`, `frame` and `physics` are errors on
-it, a move cannot travel `along` it, and the Stage does not drag it. It may
+`on`, `fly`, `move`, `tuck`, `accent` and `physics` are errors on it, and
+so is any key of its `frame` but `opacity` and `z`, which place nothing; a
+move cannot travel `along` it, and the Stage does not drag it. It may
 stand in a group or in a cast member: with `in`, or as a cast member's shape, it is drawn
 where its operands are, which stand in that group, and the group's fade and
 `hide` reach it. `liven check` names an `of` that names

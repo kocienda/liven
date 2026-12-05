@@ -165,6 +165,69 @@ final class RenamingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
     }
 
+    /// A floor's `id` and every `floor` that stands a thing on it, a shape's, a group's and a use's, and a part's
+    /// `id` and the cast shade's `cast` and `onto` that name it.
+    func testAFloorAndACastShadesPartsAreRenamedWithWhatNamesThem() throws {
+        let text = """
+            size = [800, 600]
+            end = 2
+
+            [light]
+            sky = "#b9dfea"
+
+            [group.g]
+            at = [300, 300]
+            floor = "ground"
+
+            [[shape]]
+            kind = "rect"
+            id = "ground"
+            at = [400, 500]
+            size = [800, 200]
+            color = "#e0b07a"
+
+            [[shape]]
+            kind = "rect"
+            id = "chest"
+            in = "g"
+            at = [0, 0]
+            size = [100, 100]
+            color = "red"
+
+            [[shape]]
+            kind = "path"
+            in = "g"
+            cast = "arm"
+            onto = "chest"
+            reach = 10
+
+            [[shape]]
+            kind = "limb"
+            id = "arm"
+            in = "g"
+            from = [-20, -40]
+            to = [20, 0]
+            width = [20, 16]
+            color = "cream"
+            floor = "ground"
+
+            [[shape]]
+            cast-member = "phone"
+            at = [600, 300]
+            floor = "ground"
+
+            """
+        try Data(text.utf8).write(to: scene)
+        let (file, step) = try renamed("shape[0]", to: "boards")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text.replacingOccurrences(of: "\"ground\"", with: "\"boards\""))
+        guard case .saved(let undone, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
+        let (again, _) = try renamed("shape[1]", to: "trunk", in: undone)
+        XCTAssertEqual(again.value(at: "shape[2].onto") as? String, "trunk")
+        let (third, _) = try renamed("shape[3]", to: "sleeve", in: again)
+        XCTAssertEqual(third.value(at: "shape[2].cast") as? String, "sleeve")
+    }
+
     /// A shape with no `id` is given one, and nothing else moves.
     func testAnUnnamedShapeIsGivenAnId() throws {
         let (file, _) = try renamed("shape[1]", to: "pip")

@@ -237,7 +237,7 @@ public struct CastMemberFile {
 enum CastMembers {
     /// What a use may say: the cast member, a name for its group, its params, the height it is drawn at, whether its label
     /// is drawn under it, its face's expression and setting, its head's setting, and a group's keys.
-    static let useKeys = ["cast-member", "id", "with", "size", "label", "play", "expression", "face", "head"] + Scene.groupKeys
+    static let useKeys = ["cast-member", "id", "with", "size", "label", "play", "expression", "face", "head", "shine"] + Scene.groupKeys
     /// What a cast member's shape may not say: places belong to the scene that uses it. Its `in` names one of its parts.
     static let refused = ["on", "cast-member", "tuck"]
 
@@ -263,6 +263,7 @@ enum CastMembers {
         if shape["clip"] != nil { shape["clip"] = scope(shape["clip"]) }
         if shape["trace"] != nil { shape["trace"] = scope(shape["trace"]) }
         if let of = shape["of"] as? [Any] { shape["of"] = of.map { scope($0) ?? $0 } }
+        for key in ["cast", "onto", "floor"] where shape[key] != nil { shape[key] = scope(shape[key]) }
         func along(_ m: Any) -> Any {
             guard var t = m as? [String: Any], t["along"] != nil else { return m }
             t["along"] = scope(t["along"])
@@ -754,7 +755,15 @@ enum CastMembers {
             }
             // What of this use an entry's work hangs on beside the params it names: the beats it reads. A use that
             // hands the member a list is worked out whole, since a formula reads a list by its name alone.
-            let memoBeats = lists.isEmpty ? beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") : nil
+            // The light it stands under, its shot's or the movie's, and its own `shine`, count too: two uses under two
+            // lights read two values of the light's names.
+            let useLight = env.light(ofShot: CastMembers.outermost(of: use.values, in: groups).flatMap { env.shots?.shotIndex(ofGroup: $0) })
+            let useShine = try use.number("shine")
+            if let useShine, !(0...1).contains(useShine) {
+                throw LivenError("\(use.here("shine")) is how strong a shine is on this use, from 0 to 1")
+            }
+            let lightMark = "light=\(useLight?.key ?? "panel")|shine=\(useShine.map { "\($0.bitPattern)" } ?? "")"
+            let memoBeats = lists.isEmpty ? beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") + "\n" + lightMark : nil
             // A param that moves is marked as moving, not by a value: uses that move the same params share the work.
             let paramMarks = memoBeats == nil ? [:] : alone.mapValues { $0.live != nil ? "~" : "\(MadeKey.mark($0.plain))\($0.word ? "w" : "")" }
             /// The key the work on `values`, the entry `entry` of this member, is kept under; nil where it is not kept.
@@ -839,9 +848,11 @@ enum CastMembers {
                 }, lists: lists, style: env.style)
                 // A cast member used in a movie's shot reads the shots' lengths as the scene does.
                 scope.shots = env.shots?.lengths
+                scope.light = useLight
+                scope.shine = useShine
                 // Its `let`s that cannot change are worked out once for the uses that read this program with these
                 // beats, after every input they read is set.
-                let keptKey = programKey + "\n" + beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",")
+                let keptKey = programKey + "\n" + beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") + "\n" + lightMark
                 if let table = memos.kept(keptKey) {
                     scope = scope.keeping(table)
                 } else {
@@ -1124,7 +1135,7 @@ enum CastMembers {
                 }
             }
             for m in kept {
-                var named: [String] = [m.values["clip"], m.values["trace"]].compactMap { $0 as? String }
+                var named: [String] = [m.values["clip"], m.values["trace"], m.values["cast"], m.values["onto"], m.values["floor"]].compactMap { $0 as? String }
                 named += (m.values["of"] as? [Any] ?? []).compactMap { $0 as? String }
                 let moves = m.values["move"] as? [Any] ?? (m.values["move"].map { [$0] } ?? [])
                 named += moves.compactMap { ($0 as? [String: Any])?["along"] as? String }
@@ -1691,6 +1702,17 @@ enum CastMembers {
         return k > 0 ? k : 1
     }
 
+    /// The outermost group above a thing written with `values`, by its `in` through `groups`; nil for a thing in no
+    /// group. In a movie with shots, a shot's thing's outermost group is the shot's own.
+    static func outermost(of values: [String: Any], in groups: [String: [String: Any]]) -> String? {
+        var up = values["in"] as? String, seen: Set<String> = [], last: String?
+        while let name = up, seen.insert(name).inserted {
+            last = name
+            up = groups[name]?["in"] as? String
+        }
+        return last
+    }
+
     /// The lowest point a shape of a cast member reaches at rest, in the cast member's space, from what it writes: a line's lower
     /// end, a path's lowest anchor or handle, and any other shape's box, each turned by its `tilt`. Nil for a shape
     /// that says too little to place, as one built by `op` does.
@@ -1752,7 +1774,7 @@ enum CastMembers {
         var bottom = 0.0
         for s in shapes { bottom = max(bottom, CastMembers.lowest(s) ?? 0) }
         return ["kind": "text", "text": rule.set(word), "color": rule.color, "tracking": rule.tracking, "in": group,
-                "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall]]
+                "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall], "label-of": true]
     }
 
     /// What list a param's default makes it the sample of: a non-empty list of rows, words or points. Nil for any

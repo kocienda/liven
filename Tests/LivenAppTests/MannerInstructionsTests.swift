@@ -181,13 +181,28 @@ final class MannerInstructionsTests: XCTestCase {
         // A path may be written through points, which `liven shapes`' line for it names.
         ("; or through points in `through`, each joined by `joins` (corner, smooth or a round of a radius), closed unless `closed = false`", ""),
         ("keys: d, box, rule, op, of, through, joins, closed, radius,", "keys: d, box, rule, op, of, radius,"),
+        // A scene's light, whose four names `liven bingo` lists after the frame's size.
+        ("  light_from   the direction toward the light, [x, y, z] unit, x right, y down, z toward the viewer\n  light_amount how deep the light's shade is, 0 to 1\n  light_sky    the scene's sky, a hex word\n  light_shine  how strong a shine is, 0 to 1: a use's own `shine`, else its light's\n               (on a panel, the manner's fixed light: the upper left, amount 1, the ground as sky, shine 0.5)\n", ""),
+        // Bingo's `shade`, listed after `mix`.
+        ("  shade(c, depth)          the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times the light's amount, as a word in hex: a role's named shade at 1\n", ""),
+        // Bingo's `facing`, listed after `dot`.
+        ("  facing(n)                how squarely a face whose normal is `n` (a point, z 0 in two dimensions) is turned to the light: `dot(unit(n), light_from)`, from -1 to 1\n", ""),
     ]
 
     /// The two lines of `liven shapes` for a kind added after the goldens were taken, the `limb`.
     var kinded: [(String, String)] {
         let lines = ShapeKinds.listing.components(separatedBy: "\n")
         guard let at = lines.firstIndex(where: { $0.hasPrefix("limb ") }) else { return [] }
-        return [(lines[at] + "\n" + lines[at + 1] + "\n", "")]
+        // And the cast shade a `path` was given after them, its clause and its three keys.
+        let cast = ["; or, with `cast`, `onto` and `reach`, the shade one shape casts on another, the first's outline moved `reach` px away from the light and laid on the second's, in the second's color's shade unless it gives its own `color`": "",
+                    "of, cast, onto, reach, through": "of, through",
+                    // And `floor`, which every shape and group takes since.
+                    "in, on, clip, floor, trace": "in, on, clip, trace",
+                    // And a plane's `faces` and `lamp`, after a shape's `floor`.
+                    "in, on, clip, floor, faces, lamp, trace": "in, on, clip, trace",
+                    // And a group's `distance`, after its `floor`.
+                    "in, on, clip, floor, distance, trace": "in, on, clip, trace"]
+        return [(lines[at] + "\n" + lines[at + 1] + "\n", "")] + cast.map { ($0.key, $0.value) }
     }
 
     /// The paragraphs on a person's face, which both connections were given after the goldens were taken: the movie's

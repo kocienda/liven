@@ -133,6 +133,13 @@ public final class Scene: Drawing {
         var trace: (shape: Int, width: Double)? = nil
         /// For a `path` built by `op`: the shapes it combines, in order, as indices into `actors`.
         var operands: [Int] = []
+        /// The shape it stands on, whose outline its contact shadow is laid on (`floor`): an index into `actors`, and
+        /// the shadow's color, the floor's own at the light's amount.
+        var floor: Int? = nil
+        var contactInk: String? = nil
+        /// For a shape, whether it is the label a cast member's use is named by, which stands under the member and is
+        /// left out of the box its contact shadow is found from.
+        var isLabel = false
         var blink: Blink?
         var type: TypeOn?
         /// For a group a cast member's use made: the cast member's name.
@@ -193,6 +200,19 @@ public final class Scene: Drawing {
         var ofCastMember = false
         /// Whether its pose is the same at every time (`Scene.restsThroughout`); set once the scene has built it.
         var rests = false
+        /// The light it stands under, its shot's or the movie's; nil on a panel, where the style's shadow falls.
+        var light: SceneLight? = nil
+        /// How far it stands, the `distance` of every group above it and its own together: each color it is given
+        /// in a frame (a `frame.color`, a page's darker tone, its light edge, its contact shadow) is pulled toward
+        /// its light's sky by it. Nil where it stands near. Its shapes' own colors were read in the pulled style.
+        var pull: Pull? = nil
+        /// For a plane that names a lamp of its light (`lamp`): the lamp, which tints it in steps right after it is
+        /// painted, and the thing whose opacity in the frame its light shows at, nil for lit throughout.
+        var lamp: SceneLight.Lamp? = nil
+        var glass: Target? = nil
+        /// For a lit limb that names no `shade`: how deep its shade side is, the light's amount, so a `frame.color`
+        /// carries its shade side with it. Nil for every other thing.
+        var shadeDepth: Double? = nil
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -306,6 +326,10 @@ public final class Scene: Drawing {
     /// them again in its own order (`frameStarts`).
     private(set) var echoGroups: [Int] = []
     private(set) var edgedShapes: [Int] = []
+    /// The things that stand on a floor and are not hidden, in the file's order, shapes then groups, and per shape
+    /// the contact shadows drawn just before it: each before the first shape of its thing drawn, not hidden.
+    private(set) var contactOwners: [Target] = []
+    private(set) var contactStarts: [Int: [Target]] = [:]
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]
@@ -424,9 +448,9 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -540,7 +564,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -552,6 +576,7 @@ public final class Scene: Drawing {
             let shared = (try? env.sharedProgram()).flatMap { try? Bingo.Program().over($0, leaving: written) } ?? Bingo.Program()
             var scope = Bingo.Scope(program: shared, frame: (env.width, env.height), lists: env.data.lists, style: env.style)
             scope.shots = env.shots?.lengths
+            scope.light = env.light
             return scope
         }()
         var beats: [String: Double] = [:]
@@ -883,6 +908,10 @@ public final class Scene: Drawing {
             var pivot: Pivot? = nil
             /// Which copy it is of its own `each`.
             var copy: SceneLayout.Copy? = nil
+            /// The light it stands under, its shot's or the movie's; nil on a panel.
+            var light: SceneLight? = nil
+            /// How far it stands, toward that light's sky.
+            var pull: Pull? = nil
         }
         /// `on = "<id>"` or `"<id>.<part>"`: an id has no dot, so the last dot starts the part, and no dot is the box.
         func readOn(_ s: Table) throws -> On? {
@@ -1080,11 +1109,44 @@ public final class Scene: Drawing {
         }
 
         // The shapes at rest. A group's name and a shape's `id` are one set of names.
+        /// The movie's shot whose group is the outermost above `parent`, or is `parent` itself. Every group's
+        /// parent is known by now, so a shape's shot, and its light, are known before it is made.
+        func shot(under parent: Int?) -> Int? {
+            guard let shots = env.shots, var outer = parent else { return nil }
+            var seen = 0
+            while let up = groupRest[outer].parent, seen <= groupRest.count { outer = up; seen += 1 }
+            return shots.shotIndex(ofGroup: groupNames[outer])
+        }
+        // Each group's own `distance`, 0 to 1, where it gives one: a far thing is pulled toward its light's sky, so
+        // it stands under a light.
+        var distances: [Double?] = []
+        for (i, r) in groupRest.enumerated() {
+            guard let d = try r.table.number("distance") else { distances.append(nil); continue }
+            guard (0...1).contains(d) else { throw LivenError("\(r.table.here("distance")) is \(d): a distance is 0, near, to 1, the sky itself") }
+            guard env.light(ofShot: shot(under: i)) != nil else {
+                throw LivenError("\(r.table.here("distance")): a far thing is pulled toward a scene's sky, and this one stands under none; give the movie, or its shot, a `[light]`")
+            }
+            distances.append(d)
+        }
+        /// The pull of whatever is in `group`: its distance and every distance above it together, as
+        /// `1 − Π(1 − d)`, toward `light`'s sky; nil where it stands near.
+        func pull(in group: Int?, light: SceneLight?) -> Pull? {
+            guard let light else { return nil }
+            var near = 1.0, g = group, seen = 0
+            while let i = g, seen <= groupRest.count { near *= 1 - (distances[i] ?? 0); g = groupRest[i].parent; seen += 1 }
+            return near < 1 ? Pull(sky: light.sky, share: 1 - near) : nil
+        }
+        /// `body` read in the style `pull` gives, or the style as written where there is none.
+        func reading<T>(_ pull: Pull?, _ body: () throws -> T) throws -> T {
+            guard let pull else { return try body() }
+            return try env.reading(in: env.style.pulled(toward: pull.sky, by: pull.share), body)
+        }
         var shapeRest: [Rest] = []
         var ids: [String: Int] = [:]
         var names = Set(groupNames)
         // The keys a shape of each kind takes, made once a kind.
         var kindKeys: [String: Set<String>] = [:]
+        var shadeDepths: [Int: Double] = [:]
         for (n, raw) in expanded.shapes.enumerated() {
             var s = raw
             if let like = try raw.string("like") {
@@ -1097,9 +1159,55 @@ public final class Scene: Drawing {
             if kindKeys[kind.name] == nil { kindKeys[kind.name] = Set(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys) }
             try s.only(kindKeys[kind.name]!)
             if s.has("wobble-seed") || s.has("wobble-rank") { wobbleGiven[n] = (try s.string("wobble-seed"), try s.number("wobble-rank")) }
-            let shape = try kind.make(s, env)
-            let on = try readOn(s)
+            // Its group, and so its shot and its light, before it is made: what is made under a light reads it.
             let parent = try group(s)
+            let light = env.light(ofShot: shot(under: parent))
+            // A lit limb's shade side is its color's shade at the light's amount where it names none, worked out
+            // here because a shape is made from its table alone.
+            if kind.name == "limb", s.has("lit"), !s.has("shade"), s.values["fill"] as? Bool != false {
+                let color = s.values["color"] == nil ? "blue" : s.values["color"] as? String
+                if let color, env.style.gradients[color] == nil {
+                    let amount = (light ?? SceneLight.panel(style: env.style)).amount
+                    var values = s.values
+                    values["shade"] = try Shade.of(color, depth: amount, style: env.style)
+                    s = Table(values, path: s.path, written: s.written)
+                    shadeDepths[n] = amount
+                }
+            }
+            // A cast shade is its receiver's color's shade at the light's amount where it gives no color of its own.
+            if kind.name == "path", s.has("cast"), !s.has("color"), let onto = try s.string("onto") {
+                guard let receiver = expanded.shapes.first(where: { $0.values["id"] as? String == onto }) else {
+                    throw LivenError("\(s.here("onto")) names `\(onto)`, which no shape's `id` is")
+                }
+                var written = receiver.values
+                if let like = try receiver.string("like"), let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) {
+                    written = deepMerge(base, receiver.values)
+                }
+                guard let color = written["color"] as? String, env.style.gradients[color] == nil else {
+                    throw LivenError("\(s.here("onto")) names `\(onto)`, which is painted " + (written["color"] == nil ? "in no written `color`" : "in a gradient") + ": its cast shade takes its color from the receiver's flat `color`, or gives its own")
+                }
+                let amount = (light ?? SceneLight.panel(style: env.style)).amount
+                var values = s.values
+                values["color"] = try Shade.of(color, depth: amount, style: env.style)
+                s = Table(values, path: s.path, written: s.written)
+            }
+            // A plane turned from its light takes its color's dimmer tone, half a tone at the light's amount, worked
+            // out in the style as written before a pull.
+            if let facing = try Scene.faces(s) {
+                guard let color = s.values["color"] as? String, env.style.gradients[color] == nil else {
+                    throw LivenError("\(s.here("faces")): a plane takes the lit or the dimmer tone of its own flat `color`, and this one is painted " + (s.values["color"] == nil ? "in no written `color`" : "in a gradient"))
+                }
+                let lit = light ?? SceneLight.panel(style: env.style)
+                if (facing * lit.from).sum() < 0 {
+                    var values = s.values
+                    values["color"] = try Shade.of(color, depth: 0.5 * lit.amount, style: env.style)
+                    s = Table(values, path: s.path, written: s.written)
+                }
+            }
+            // A far shape is made in its pulled style, so every color it resolves, its defaults too, is pulled.
+            let pulled = pull(in: parent, light: light)
+            let shape = try reading(pulled) { try kind.make(s, env) }
+            let on = try readOn(s)
             if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
 
             // The resting pose. A boolean path has none of its own: its place is its operands', worked out in each
@@ -1108,8 +1216,12 @@ public final class Scene: Drawing {
             var w: Double, h: Double
             let line = shape as? any TwoEnded
             if (shape as? PathShape)?.op != nil {
-                for key in ["at", "corner", "size", "skew", "pivot", "on", "fly", "move", "tuck", "accent", "frame", "physics"] where s.has(key) {
+                for key in ["at", "corner", "size", "skew", "pivot", "on", "fly", "move", "tuck", "accent", "physics"] where s.has(key) {
                     throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
+                }
+                // Its `frame` may fade it and set its depth, which place nothing.
+                if let framed = s.values["frame"] as? [String: Any], let key = framed.keys.sorted().first(where: { !["opacity", "z"].contains($0) }) {
+                    throw LivenError("`\(s.path).frame.\(key)`: a path built by `op` stands where its operands do, so its `frame` takes `opacity` and `z` alone; place and move them")
                 }
                 w = 1; h = 1
             } else if let line {
@@ -1169,7 +1281,7 @@ public final class Scene: Drawing {
                 address = env.alone == nil || expanded.takenShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
             }
             let label = expanded.diagramShapes.contains(n) ? raw.path : "shape[\(n)]"
-            shapeRest.append(Rest(table: s, label: label, kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n]))
+            shapeRest.append(Rest(table: s, label: label, kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n], light: light, pull: pulled))
         }
 
         // The anchors: each resolved once, at rest, on first need, so a target may come later in the file and may
@@ -1300,6 +1412,26 @@ public final class Scene: Drawing {
             return n
         }
 
+        /// The shape a `floor` names by its `id`, with an outline and a flat written `color`, and the color its
+        /// contact shadow is filled in: that color's shade at the light's amount. Refused where no light stands.
+        func floorShape(_ t: Table, own: Int?, light: SceneLight?) throws -> (shape: Int, ink: String)? {
+            guard let name = try t.string("floor") else { return nil }
+            guard let light else {
+                throw LivenError("\(t.here("floor")): a contact shadow falls under a scene's light, and this thing stands under none; give the movie, or its shot, a `[light]`")
+            }
+            guard let n = ids[name] else {
+                throw LivenError("\(t.here("floor")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
+            }
+            if n == own { throw LivenError("\(t.here("floor")) names this shape itself: a floor is the shape a thing stands on") }
+            guard shapeRest[n].shape is Outlined else {
+                throw LivenError("\(t.here("floor")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to lay a shadow on")
+            }
+            guard let color = shapeRest[n].table.values["color"] as? String, env.style.gradients[color] == nil else {
+                throw LivenError("\(t.here("floor")) names `\(name)`, which is painted " + (shapeRest[n].table.values["color"] == nil ? "in no written `color`" : "in a gradient") + ": a contact shadow is the floor's own flat color in shade")
+            }
+            return (n, try Shade.of(color, depth: light.amount, style: env.style))
+        }
+
         /// The shape a `trace` names by its `id`, checked as a `clip`'s is, and the width of the line it is traced
         /// with: `trace_width`, or the named shape's own stroke width.
         func traceShape(_ t: Table, own: Int?) throws -> (shape: Int, width: Double)? {
@@ -1329,12 +1461,14 @@ public final class Scene: Drawing {
         func operands(_ s: Table, _ shape: Shape, own: Int) throws -> [Int] {
             guard let path = shape as? PathShape, path.op != nil else { return [] }
             return try path.of.enumerated().map { i, name in
+                // A cast shade's two operands are written as `cast` and `onto`, and named so.
+                let key = path.reach == nil ? "of[\(i)]" : (i == 0 ? "cast" : "onto")
                 guard let n = ids[name] else {
-                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
+                    throw LivenError("`\(s.path).\(key)` names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
                 }
-                if n == own { throw LivenError("`\(s.path).of[\(i)]` names this path itself: a path is built from other shapes") }
+                if n == own { throw LivenError("`\(s.path).\(key)` names this path itself: a path is built from other shapes") }
                 guard shapeRest[n].shape is Outlined else {
-                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a shape with an outline has one (`liven shapes`)")
+                    throw LivenError("`\(s.path).\(key)` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a shape with an outline has one (`liven shapes`)")
                 }
                 return n
             }
@@ -1348,13 +1482,6 @@ public final class Scene: Drawing {
         // A thing the file writes once is noted once, however many copies its `each`, or a group's, makes of it.
         var noted: Set<SceneFile.Address> = []
         func first(_ r: Rest) -> Bool { r.address.map { noted.insert($0).inserted } ?? true }
-        /// The movie's shot whose group is the outermost above `parent`, or is `parent` itself.
-        func shot(under parent: Int?) -> Int? {
-            guard let shots = env.shots, var outer = parent else { return nil }
-            var seen = 0
-            while let up = groupRest[outer].parent, seen <= groupRest.count { outer = up; seen += 1 }
-            return shots.shotIndex(ofGroup: groupNames[outer])
-        }
         for (i, r) in groupRest.enumerated() {
             timeShot = shot(under: i)
             for key in ["enter", "leave"] where try drawUse(r.table, key) {
@@ -1365,6 +1492,9 @@ public final class Scene: Drawing {
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), castMember: groupCastMembers[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
+            groups[groups.count - 1].light = env.light(ofShot: timeShot)
+            groups[groups.count - 1].pull = pull(in: i, light: groups[groups.count - 1].light)
+            if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink }
             groups[groups.count - 1].rig = groupRigs[i]
             groups[groups.count - 1].z = try r.table.number("z")
             // A part is the cast member file's to name.
@@ -1388,8 +1518,8 @@ public final class Scene: Drawing {
             if (shape as? PathShape)?.op != nil, case .fly = enter {
                 throw LivenError("\(s.here("enter")): a path built by `op` stands where its operands do, so it does not fly in; `appear` fades it in")
             }
-            let moves = try readMoves(s, aspect: shape.aspect, group: false, base: r.address, path: shape as? PathShape, shape: shape, kind: r.kind, track: track)
-
+            let moves = try reading(r.pull) { try readMoves(s, aspect: shape.aspect, group: false, base: r.address, path: shape as? PathShape, shape: shape, kind: r.kind, track: track) }
+            let accents = try reading(r.pull) { try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind) }
             var tuck: Tuck?
             if let k = try s.table("tuck") {
                 try k.only(["cell", "at", "stagger", "dur", "fit", "light", "ease"])
@@ -1406,12 +1536,38 @@ public final class Scene: Drawing {
             actors.append(Actor(
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
-                enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
+                enter: enter, moves: moves, accents: accents, draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
                 hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
             try Scene.checkFramedText(actors[actors.count - 1], s)
             try Scene.checkFramedEnds(actors[actors.count - 1], s)
             try Scene.checkFramedThrough(actors[actors.count - 1], s)
             actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
+            // Under a scene's light the style's shadow is off, a label's too: the light draws its own shadows.
+            actors[actors.count - 1].light = r.light
+            actors[actors.count - 1].pull = r.pull
+            if r.light != nil { actors[actors.count - 1].shadow = false }
+            actors[actors.count - 1].shadeDepth = shadeDepths[n]
+            if let f = try floorShape(s, own: n, light: r.light) { actors[actors.count - 1].floor = f.shape; actors[actors.count - 1].contactInk = f.ink }
+            if let name = try s.string("lamp") {
+                guard let light = r.light else {
+                    throw LivenError("\(s.here("lamp")): a lamp is a scene's light's, and this plane stands under none; give the movie, or its shot, a `[light]` with a `[[light.lamp]]`")
+                }
+                guard let lamp = light.lamps.first(where: { $0.id == name }) else {
+                    throw LivenError("\(s.here("lamp")) names `\(name)`, which no lamp of its light is" + (light.lamps.isEmpty ? " (it has none)" : " (it has: \(light.lamps.map(\.id).joined(separator: ", ")))"))
+                }
+                guard shape is Outlined else { throw LivenError("\(s.here("lamp")): a `\(r.kind)` has no outline for a lamp to tint") }
+                actors[actors.count - 1].lamp = lamp
+                if let glass = lamp.glass {
+                    // A plane in a shot names its glass as the shot's things are named, `<shot>/<name>`, which a
+                    // shot's own light writes as the bare name; the movie's names are tried after.
+                    let shotName = timeShot.flatMap { env.shots?.shots[$0].name }
+                    let names = (shotName.map { [CastMembers.scoped(glass, in: $0)] } ?? []) + [glass]
+                    if let k = names.lazy.compactMap({ ids[$0] }).first { actors[actors.count - 1].glass = .shape(k) }
+                    else if let k = names.lazy.compactMap({ groupNames.firstIndex(of: $0) }).first { actors[actors.count - 1].glass = .group(k) }
+                    else { throw LivenError("the lamp `\(lamp.id)`'s `glass` names `\(glass)`, which no shape's `id` or group's name is" + leftOutNote(glass)) }
+                }
+            }
+            actors[actors.count - 1].isLabel = s.has("label-of")
             actors[actors.count - 1].z = try s.number("z")
             actors[actors.count - 1].rank = expanded.ranks.isEmpty ? n : expanded.ranks[n]
             // A cast member's shapes are the cast member file's to name, and take no `id` in the scene.
@@ -1652,6 +1808,11 @@ public final class Scene: Drawing {
         for e in edgedShapes {
             let start = actors[e].parent.flatMap { g in actors.indices.first { isUnder($0, group: g) && !hidden(actors[$0]) } } ?? e
             edgeStarts[start, default: []].append(e)
+        }
+        contactOwners = actors.indices.filter { actors[$0].floor != nil && !hidden(actors[$0]) }.map(Target.shape)
+            + groups.indices.filter { groups[$0].floor != nil && !hidden(groups[$0]) }.map(Target.group)
+        for o in contactOwners {
+            if let start = contactShapes(o).first { contactStarts[start, default: []].append(o) }
         }
         if env.style.drawing.wobble > 0 {
             // A shape's thing is the innermost part of a rig it is in, else the outermost cast member use, else its own
@@ -2105,7 +2266,14 @@ public final class Scene: Drawing {
         // A boolean path stands where its operands' combined outline is, and is as big as it: its acts give it only
         // its fade. With nothing left of the outline, it is not in the frame.
         if let path = a.shape as? PathShape, let op = path.op {
-            var combined = PathShape.combine(op, a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) })
+            var outlines = a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) }
+            // A cast shade's caster is moved away from the light, by its reach at the scale its group stands at.
+            if let reach = path.reach, let away = frameAway(a), !outlines.isEmpty {
+                let k = reach * (a.parent.map { frameScale(ofGroup: $0, at: now) } ?? 1)
+                var shift = CGAffineTransform(translationX: away.dx * k, y: away.dy * k)
+                outlines[0].path = outlines[0].path.copy(using: &shift) ?? outlines[0].path
+            }
+            var combined = PathShape.combine(op, outlines)
             // Its corners are the combined outline's, rounded in the frame's pixels at the scale its group stands at.
             if path.radius > 0 { combined = Corners.rounded(combined, radius: path.radius * (a.parent.map { frameScale(ofGroup: $0, at: now) } ?? 1)) }
             let box = combined.boundingBoxOfPath
@@ -2150,12 +2318,16 @@ public final class Scene: Drawing {
                 p.skewX = x; p.skewY = y
                 p.framed[key] = value
             case ("color", .word(let word)), ("stroke", .word(let word)):
-                guard let c = try frameColor(word, kept: chain.last!, key: key, strict: strict) else { continue }
+                guard let framed = try frameColor(word, kept: chain.last!, key: key, strict: strict) else { continue }
+                let c = a.pull.map { $0.apply(framed) } ?? framed
                 var tint = p.tint ?? Tint()
                 if key == "color" {
                     tint.color = .color(c)
                     // A page's darker tone follows its color, as a move's does.
-                    if a.kind == "page" { tint.dark = rgb(try env.style.dark(word)) }
+                    if a.kind == "page" { tint.dark = rgb(try env.style.dark(word)).pulled(by: a.pull) }
+                    // A lit limb's shade side follows its color where it names none: worked out in the style as
+                    // written, then pulled.
+                    if let depth = a.shadeDepth { tint.dark = rgb(try Shade.of(word, depth: depth, style: env.style)).pulled(by: a.pull) }
                 } else {
                     tint.stroke = .color(c)
                 }
@@ -2538,11 +2710,11 @@ public final class Scene: Drawing {
     /// `echoStarts` and `edgeStarts` for a frame drawn in `order`: each echo group before the shape under it, not
     /// hidden, drawn first, outermost first, and each edged shape's edge before the first such shape of its group, or
     /// before itself in none, the edges at one start in the frame's order.
-    func frameStarts(_ order: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]]) {
+    func frameStarts(_ order: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]], contact: [Int: [Target]]) {
         frameStarts(places: Scene.places(order))
     }
 
-    func frameStarts(places place: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]]) {
+    func frameStarts(places place: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]], contact: [Int: [Target]]) {
         // Worked out once a group: a Tooled cast edges most of its shapes, and they share a few groups.
         var firsts: [Int: Int?] = [:]
         func first(under g: Int) -> Int? {
@@ -2558,7 +2730,11 @@ public final class Scene: Drawing {
         for e in edgedShapes.sorted(by: { place[$0] < place[$1] }) {
             edge[actors[e].parent.flatMap(first(under:)) ?? e, default: []].append(e)
         }
-        return (echo, edge)
+        var contact: [Int: [Target]] = [:]
+        for o in contactOwners {
+            if let start = contactShapes(o).min(by: { place[$0] < place[$1] }) { contact[start, default: []].append(o) }
+        }
+        return (echo, edge, contact)
     }
 
     /// The shapes as they stand at `t`, over whatever is already in `ctx`. `ground` is how much of the ground is
@@ -2580,9 +2756,9 @@ public final class Scene: Drawing {
           // The order the frame draws its shapes in: by a `frame.z` where one gives it, else the array's.
           let order = drawOrder(at: t)
           // A frame in an order of its own starts each echo and light edge at its first shape drawn in that order.
-          let place = order.flatMap { o in echoGroups.isEmpty && edgedShapes.isEmpty ? nil : Scene.places(o) }
+          let place = order.flatMap { o in echoGroups.isEmpty && edgedShapes.isEmpty && contactOwners.isEmpty ? nil : Scene.places(o) }
           let starts = place.map { frameStarts(places: $0) }
-          let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts
+          let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts, contactAt = starts?.contact ?? contactStarts
           for k in actors.indices {
             let n = order?[k] ?? k
             let a = actors[n]
@@ -2597,6 +2773,12 @@ public final class Scene: Drawing {
                 try paintEcho(ctx, groups[i].echo!, of: groups[i], shapes, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
             }
             if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo) }
+            // The contact shadows of the things it is the first drawn shape of, behind all of each.
+            for o in contactAt[n] ?? [] {
+                ShadowGate.enterBeside()
+                defer { ShadowGate.leave() }
+                paintContact(ctx, o, at: t)
+            }
             // The light edges of its group's shapes, each behind every shape of the group.
             for e in edgeAt[n] ?? [] {
                 ShadowGate.enterBeside()
@@ -2609,6 +2791,8 @@ public final class Scene: Drawing {
             defer { ShadowGate.leave() }
             if let light = light(a, t) { paintLight(ctx, light, scale: scale) }
             try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
+            // A plane's lamp, its steps right over it.
+            if a.lamp != nil { paintLamp(ctx, n, at: t) }
         } } } }
     }
 
@@ -2652,7 +2836,7 @@ public final class Scene: Drawing {
         }
         let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
         let lines = lineScale(a, p, t)
-        guard let color = try? env.style.color("edge", p.alpha * lines.tone) else { return }
+        guard let color = (try? env.style.color("edge", p.alpha * lines.tone))?.pulled(by: a.pull) else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
         guard clip(ctx, a, t, memo: memo) else { return }
@@ -2663,6 +2847,96 @@ public final class Scene: Drawing {
         ctx.setLineJoin(paint.join)
         ctx.setStrokeColor(color)
         ctx.strokePath()
+    }
+
+    /// The shapes whose box a contact shadow is found from: a shape's own, or each shape under a group or a use
+    /// that is not hidden and not its label, in the file's order.
+    func contactShapes(_ o: Target) -> [Int] {
+        switch o {
+        case .shape(let n): return [n]
+        case .group(let g): return actors.indices.filter { isUnder($0, group: g) && !hidden(actors[$0]) && !actors[$0].isLabel }
+        }
+    }
+
+    /// A thing's contact shadow at `t`, its outline in the frame and its color, or nil where it draws none: an
+    /// ellipse as wide as its footprint, the box its drawn shapes' outlines make in its lowest `ContactShadow.foot` of
+    /// its height (a clipped one's cut to its clip's), and `ContactShadow.spread` of its height wider, as deep and
+    /// moved across by the light's lean as `ContactShadow` says, laid on the floor's outline, in the floor's shade at
+    /// the thing's alpha. A thing under `ContactShadow.least` tall draws none.
+    func contact(_ o: Target, at t: Double) -> (path: CGPath, color: CGColor)? {
+        let owner: Actor
+        switch o {
+        case .shape(let n): owner = actors[n]
+        case .group(let g): owner = groups[g]
+        }
+        guard let floor = owner.floor, let ink = owner.contactInk else { return nil }
+        var box = CGRect.null, alpha = 0.0, boxes: [CGRect] = []
+        for n in contactShapes(o) {
+            guard let (p, _) = framePose(actors[n], t), p.alpha > 0, !dark(actors[n], t), let (path, _) = frameOutline(n, t) else { continue }
+            // What it draws: a clipped shape only as far as its clip reaches.
+            var drawn = path.boundingBoxOfPath
+            if let c = actors[n].clip, let (clip, _) = frameOutline(c, t) { drawn = drawn.intersection(clip.boundingBoxOfPath) }
+            if drawn.isNull { continue }
+            box = box.union(drawn)
+            boxes.append(drawn)
+            alpha = max(alpha, p.alpha)
+        }
+        guard !box.isNull, box.height >= ContactShadow.least, alpha > 0, let (ground, rule) = frameOutline(floor, t) else { return nil }
+        // Its footprint: what it draws in its lowest share, so a plant's shadow is its pot's and not its leaves'.
+        let rise = ContactShadow.foot * box.height
+        let band = CGRect(x: box.minX, y: box.maxY - rise, width: box.width, height: rise)
+        let foot = boxes.reduce(CGRect.null) { $0.union($1.intersection(band)) }
+        let w = (foot.isNull ? box.width : foot.width) + ContactShadow.spread * box.height
+        let mid = foot.isNull ? box.midX : foot.midX
+        let size = min(w, box.height), deep = ContactShadow.depth * size
+        let across = (frameAway(owner)?.dx ?? 0) * ContactShadow.lean * size
+        let ellipse = CGPath(ellipseIn: CGRect(x: mid + across - w / 2, y: box.maxY - deep / 2, width: w, height: deep), transform: nil)
+        let path = ellipse.intersection(ground, using: rule)
+        guard !path.isEmpty, let color = (try? env.style.color(ink, alpha))?.pulled(by: owner.pull) else { return nil }
+        return (path, color)
+    }
+
+    /// A plane's lamp at `t`: its steps, outermost first, each a disc about the lamp of its radius laid on the
+    /// plane's outline in the frame and filled in its share of the way from the plane's tone to the lamp's color
+    /// (pulled with the plane), at the plane's alpha times its glass's. Empty where it shows none.
+    func lampSteps(_ n: Int, at t: Double) -> [(path: CGPath, color: CGColor)] {
+        let a = actors[n]
+        guard let lamp = a.lamp, let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t) else { return [] }
+        var lit = 1.0
+        switch a.glass {
+        case .shape(let k)?: lit = hidden(actors[k]) || dark(actors[k], t) ? 0 : (framePose(actors[k], t)?.0.alpha ?? 0)
+        case .group(let k)?: lit = groups[k].hide ? 0 : (groupPose(k, t)?.0.alpha ?? 0)
+        case nil: break
+        }
+        let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
+        guard lit > 0, case .color(let tone)? = paint.fill, let (outline, rule) = frameOutline(n, t) else { return [] }
+        let warm = rgb(lamp.color).pulled(by: a.pull)
+        return (1...lamp.steps).compactMap { k in
+            let (radius, share) = lamp.step(k)
+            let disc = CGPath(ellipseIn: CGRect(x: lamp.x - radius, y: lamp.y - radius, width: 2 * radius, height: 2 * radius), transform: nil)
+            let path = disc.intersection(outline, using: rule)
+            guard !path.isEmpty else { return nil }
+            return (path, Ink.mix(tone, warm, share).copy(alpha: p.alpha * lit) ?? tone)
+        }
+    }
+
+    /// A plane's lamp, its steps filled over it.
+    func paintLamp(_ ctx: CGContext, _ n: Int, at t: Double) {
+        for step in lampSteps(n, at: t) {
+            ctx.addPath(step.path)
+            ctx.setFillColor(step.color)
+            ctx.fillPath()
+        }
+    }
+
+    /// A thing's contact shadow, filled.
+    func paintContact(_ ctx: CGContext, _ o: Target, at t: Double) {
+        guard let c = contact(o, at: t) else { return }
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.addPath(c.path)
+        ctx.setFillColor(c.color)
+        ctx.fillPath()
     }
 
     /// Whether an actor is drawn alone under `ShadowGate`: it casts the style's shadow, lights a cell, or is a shape
@@ -2708,7 +2982,35 @@ public final class Scene: Drawing {
             frame.geometry = l.geometry
         }
         if case .shape(let n)? = a.target { frame.wobble = wobble(n, at: t, memo: memo) }
+        if (a.shape as? LimbShape)?.lit != nil { frame.away = away(a, p) }
         return frame
+    }
+
+    /// The direction away from `a`'s light (or, on a panel, the manner's) across the frame, unit, in the frame's
+    /// space: `-unit([from.x, from.y])`. Nil where the light has no part across the frame.
+    func frameAway(_ a: Actor) -> CGVector? {
+        let from = a.light?.from ?? SceneLight.defaultFrom
+        let l = (from.x * from.x + from.y * from.y).squareRoot()
+        return l > 1e-12 ? CGVector(dx: -from.x / l, dy: -from.y / l) : nil
+    }
+
+    /// `frameAway` in the space `a` draws its outline in under `p`, taken back through the linear part of the
+    /// transform `a` is placed with.
+    func away(_ a: Actor, _ p: Pose) -> CGVector? {
+        guard let f = frameAway(a) else { return nil }
+        let v = CGPoint(x: f.dx, y: f.dy)
+        let m: CGAffineTransform
+        if p.isPlain {
+            m = CGAffineTransform(rotationAngle: -p.tilt * .pi / 180)
+        } else {
+            let k = p.frameMatrix(group: false)
+            let linear = CGAffineTransform(a: k.a, b: k.b, c: k.c, d: k.d, tx: 0, ty: 0)
+            guard abs(Double(linear.a * linear.d - linear.b * linear.c)) > 1e-12 else { return nil }
+            m = linear.inverted()
+        }
+        let u = v.applying(m)
+        let n = (Double(u.x * u.x + u.y * u.y)).squareRoot()
+        return n > 1e-12 ? CGVector(dx: Double(u.x) / n, dy: Double(u.y) / n) : nil
     }
 
     /// The amounts a frame's things are redrawn by, kept for one `paint` call on one thread, so a thing's many

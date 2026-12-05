@@ -21,6 +21,9 @@ struct PathShape: Shape, Outlined {
     let of: [String]
     /// For a path written through points in place of `d`: its points, how it passes each, and whether it closes.
     let through: Through?
+    /// For a cast shade, built with `cast` and `onto` in place of `op` and `of`: how far, in px at the scale its
+    /// group stands at, the caster's outline is moved away from the light before it is laid on the receiver's.
+    let reach: Double?
 
     /// How a boolean path combines its operands' outlines, each with the next in turn.
     enum Op: String, CaseIterable {
@@ -33,11 +36,26 @@ struct PathShape: Shape, Outlined {
                 throw LivenError("\(t.here(key)) needs `through`: it says how a path written through points passes them")
             }
         }
-        if t.has("through") {
+        if t.has("cast") || t.has("onto") || t.has("reach") {
+            // A cast shade: the caster moved away from the light, intersected with the receiver, in each frame.
+            for key in ["d", "op", "of", "through"] where t.has(key) {
+                throw LivenError("\(t.here(key)) beside `cast`: a cast shade is built from the shape it is cast by and the one it falls on, so it takes no `\(key)`")
+            }
+            let caster = try t.require("cast", try t.string("cast"))
+            let receiver = try t.require("onto", try t.string("onto"))
+            let r = try t.require("reach", try t.number("reach"))
+            guard r > 0, r.isFinite else { throw LivenError("\(t.here("reach")) is how far the shade falls from its caster, in px, more than 0") }
+            reach = r
+            op = .intersect
+            of = [caster, receiver]
+            data = PathData(subpaths: [])
+            through = nil
+        } else if t.has("through") {
             for key in ["d", "op"] where t.has(key) {
                 throw LivenError("\(t.here("through")) beside `\(key)`: a path is written with `d`, built with `op` and `of`, or written through points in `through`")
             }
             let written = try Through(t)
+            reach = nil
             through = written
             op = nil
             of = []
@@ -51,12 +69,14 @@ struct PathShape: Shape, Outlined {
                 throw LivenError("\(t.here("of")) is a list of two or more shapes' `id`s, combined in order")
             }
             self.op = op
+            reach = nil
             of = names.map { $0 as! String }
             data = PathData(subpaths: [])
             through = nil
         } else {
             if t.has("of") { throw LivenError("\(t.here("of")) needs `op`: union, subtract, intersect or exclude") }
             op = nil
+            reach = nil
             of = []
             through = nil
             let d = try t.require("d", try t.string("d"))

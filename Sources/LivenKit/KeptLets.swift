@@ -60,6 +60,8 @@ extension Bingo.Program {
             case .reserved(let r):
                 // No `let` takes such a name, so a bare `t` is the moment's time.
                 return (time && r == .t) || beats.contains(r.text) || r == .pi || (frame && (r == .frameW || r == .frameH))
+                    // A scope's light, its own or the manner's, is fixed for the load.
+                    || r == .lightFrom || r == .lightAmount || r == .lightSky || r == .lightShine
             case .name(let symbol):
                 let s = symbol.text
                 if bound.contains(s) { return true }

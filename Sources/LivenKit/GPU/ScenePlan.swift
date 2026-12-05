@@ -232,7 +232,7 @@ extension Scene {
             for (i, g) in groups.enumerated() { if let address = g.address { facts.groupsAt[address, default: []].append(i) } }
             facts.shapeParent = actors.map { $0.parent ?? -1 }
             facts.groupParent = groups.map { $0.parent ?? -1 }
-            facts.plain = actors.indices.map { echoStarts[$0] == nil && actors[$0].echo == nil && edgeStarts[$0] == nil && !(actors[$0].tuck?.light ?? false) }
+            facts.plain = actors.indices.map { echoStarts[$0] == nil && actors[$0].echo == nil && edgeStarts[$0] == nil && contactStarts[$0] == nil && actors[$0].lamp == nil && !(actors[$0].tuck?.light ?? false) }
             facts.from = actors.indices.map { n in
                 let a = actors[n]
                 guard let rest = restPoses, let shape = a.shape, !shape.moves else { return .infinity }
@@ -282,10 +282,10 @@ extension Scene {
         // A frame in an order of its own starts each echo and light edge at its first shape drawn in that order,
         // and a shape is plain there by those starts.
         let place = order.map(Scene.places)
-        let starts = place.flatMap { echoGroups.isEmpty && edgedShapes.isEmpty ? nil : frameStarts(places: $0) }
-        let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts
+        let starts = place.flatMap { echoGroups.isEmpty && edgedShapes.isEmpty && contactOwners.isEmpty ? nil : frameStarts(places: $0) }
+        let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts, contactAt = starts?.contact ?? contactStarts
         func isPlain(_ n: Int) -> Bool {
-            starts == nil ? facts.plain[n] : echoAt[n] == nil && actors[n].echo == nil && edgeAt[n] == nil && !(actors[n].tuck?.light ?? false)
+            starts == nil ? facts.plain[n] : echoAt[n] == nil && actors[n].echo == nil && edgeAt[n] == nil && contactAt[n] == nil && actors[n].lamp == nil && !(actors[n].tuck?.light ?? false)
         }
         // Nothing before the last kept shape that hides everything under it is painted, so nothing before it
         // in the frame's order is planned: the painter would leave it out.
@@ -325,6 +325,13 @@ extension Scene {
                     for n in shapes { try addShape(.echo(n, j), n, at: then, fade: fade, castsShadow: false) }
                 }
             }
+            /// A plane's lamp, as `paintLamp` fills it: each step right after the plane.
+            func addLamp(_ n: Int) {
+                guard actors[n].lamp != nil else { return }
+                for (j, step) in lampSteps(n, at: t).enumerated() {
+                    out.append(FramePlan.Item(source: .lamp(n, j), transform: outer, ops: [.fill(step.path, rule: .winding, ink: .color(step.color), box: step.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
+                }
+            }
             try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) { for spot in range {
                 let n = order?[spot] ?? spot
                 if facts.hidden[n] { continue }
@@ -338,6 +345,11 @@ extension Scene {
                         try addEcho(groups[i].echo!, of: groups[i], shapes)
                     }
                     if let echo = actors[n].echo { try addEcho(echo, of: actors[n], [n]) }
+                    // Each contact shadow it starts, as `paintContact` fills it, behind all of its thing.
+                    for (j, o) in (contactAt[n] ?? []).enumerated() {
+                        guard let c = contact(o, at: t) else { continue }
+                        out.append(FramePlan.Item(source: .contact(n, j), transform: outer, ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
+                    }
                     for e in edgeAt[n] ?? [] {
                         let stopped = keeps && t > facts.from[e]
                         if stopped, let kept = view?.edges[e] {
@@ -373,9 +385,11 @@ extension Scene {
                     } else {
                         try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true)
                     }
+                    addLamp(n)
                     continue
                 }
                 try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true, keep: stopped ? FramePlan.Keep(shape: n, from: facts.from[n]) : nil)
+                addLamp(n)
             } } } }
             return out
         }
@@ -492,7 +506,7 @@ extension Scene {
         }
         let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
         let lines = lineScale(a, p, t)
-        guard let color = try? env.style.color("edge", p.alpha * lines.tone) else { return nil }
+        guard let color = (try? env.style.color("edge", p.alpha * lines.tone))?.pulled(by: a.pull) else { return nil }
         let style = StrokeStyle(width: paint.fill == nil ? paint.width * lines.frame : lines.edge, cap: paint.cap, join: paint.join)
         return (.stroke(path, style, ink: .color(color), box: .zero, lineSpace: nil), CGAffineTransform(translationX: lines.offset[0], y: lines.offset[1]))
     }

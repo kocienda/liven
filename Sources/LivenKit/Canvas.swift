@@ -37,8 +37,27 @@ public struct Bindings {
 public final class Env {
     public let width: Double, height: Double
     public let fps: Double
-    public let style: Style
+    /// The look. `Scene.init` swaps it for a far thing's pulled style while it reads that thing (`reading(in:_:)`).
+    public internal(set) var style: Style
     public var bindings: Bindings
+    /// `body` worked out with `style` as the look, which is put back after. For `Scene.init`'s serial reading of a
+    /// far thing's shapes and acts alone: frames drawn on several threads read the style and never swap it.
+    func reading<T>(in style: Style, _ body: () throws -> T) rethrows -> T {
+        let kept = self.style
+        self.style = style
+        defer { self.style = kept }
+        return try body()
+    }
+    /// The movie's own light, where it states one: every thing outside a shot with a light of its own is a scene's.
+    /// Nil is a panel.
+    public internal(set) var light: SceneLight?
+    /// Each shot's light by its index among the movie's shots, where the shot or the movie states one.
+    var shotLights: [Int: SceneLight] = [:]
+    /// The light a thing in the shot at `shot` stands under, or outside every shot (nil) the movie's.
+    func light(ofShot shot: Int?) -> SceneLight? {
+        guard let shot else { return light }
+        return shotLights[shot]
+    }
     /// Where the scene file is: a `picture` shape's path is relative to it.
     public let folder: URL
     /// Where cast members are, when the caller says; else `props/` beside the scene file.

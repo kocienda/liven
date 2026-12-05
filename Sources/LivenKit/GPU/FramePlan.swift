@@ -25,6 +25,10 @@ struct FramePlan {
         case card
         /// The light of shape `n`'s cell.
         case light(Int)
+        /// The `j`th contact shadow drawn before shape `n`.
+        case contact(Int, Int)
+        /// The `j`th step of the lamp tinting shape `n`, drawn right after it.
+        case lamp(Int, Int)
         /// A pip's window.
         case window
         /// A pile's window `i`.

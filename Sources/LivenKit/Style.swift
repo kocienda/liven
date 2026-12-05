@@ -558,7 +558,25 @@ public struct Style {
     }
 
     /// The color a scene asked for: a palette role, or "#rrggbb" written out.
+    /// Under a pull (`pulled(toward:by:)`), the color mixed toward the sky.
     public func hex(_ role: String) throws -> String {
+        let h = try written(role)
+        return pull.map { $0.apply(hex: h) } ?? h
+    }
+
+    /// The far thing's pull this style gives every color it resolves, or nil for the style as written.
+    var pull: Pull? = nil
+
+    /// This style with every color it resolves, roles and hex alike, mixed toward `sky` by `share`: the style a far
+    /// thing's shapes are read in. A share of 0 or less is the style as written.
+    func pulled(toward sky: String, by share: Double) -> Style {
+        var s = self
+        s.pull = share > 0 ? Pull(sky: sky, share: min(1, share)) : nil
+        return s
+    }
+
+    /// The color as the style writes it, before any pull.
+    private func written(_ role: String) throws -> String {
         if role.hasPrefix("#") { return role }
         guard let h = palette[role] ?? underlaid(role) else {
             throw LivenError("no color `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
@@ -580,9 +598,15 @@ public struct Style {
     public func color(_ role: String, _ alpha: CGFloat = 1) throws -> CGColor { rgb(try hex(role), alpha) }
 
     /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
+    /// Under a pull, the pull of that tone, never the darkening of a pulled color.
     public func dark(_ role: String) throws -> String {
+        let h = try writtenDark(role)
+        return pull.map { $0.apply(hex: h) } ?? h
+    }
+
+    private func writtenDark(_ role: String) throws -> String {
         if let h = palette["\(role)-dark"] ?? underlaid("\(role)-dark") { return h }
-        let digits = try hex(role).dropFirst()
+        let digits = try written(role).dropFirst()
         let v = UInt32(digits.prefix(6), radix: 16) ?? 0
         let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }
         return String(format: "#%02x%02x%02x", c[0], c[1], c[2]) + (digits.count == 8 ? String(digits.suffix(2)) : "")

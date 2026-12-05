@@ -68,6 +68,8 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     var referral: Referral?
     // The host's own expressions, which the use may name.
     var expressions: Any?
+    // The host's own light, which the use stands under as the movie's things do.
+    var light: SceneLight?
     if let scene {
         let hostText = try String(contentsOf: scene, encoding: .utf8)
         // A beat of the host that quotes its narration is worked out to its word's time, as the scene does.
@@ -84,6 +86,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         beats = try host.table("beats")?.values ?? [:]
         physics = host.values["physics"]
         expressions = host.values["expression"]
+        light = try SceneLight.read(hostValues, shots: nil, style: style).movie
         end = Table.double(host.values["end"])
         if BingoValues.uses(host.values) {
             block = host.values["bingo"]
@@ -170,6 +173,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         }
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
         env.styles = styles
+        env.light = light
         env.data = data
         env.referral = referral
         env.referredFolders = referral?.folders ?? []

@@ -560,7 +560,7 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(try number("= odd(7)", scope(0)), 1)
         XCTAssertEqual(try number("= odd(i)", scope(2)), 0)
         XCTAssertEqual(try value("= far([1, 2], 2)", scope(0)), .point(2, 304))
-        XCTAssertEqual(Bingo.Scope(program: program).names, ["pi", "r", "ring", "wide"])
+        XCTAssertEqual(Bingo.Scope(program: program).names, ["light_amount", "light_from", "light_shine", "light_sky", "pi", "r", "ring", "wide"])
     }
 
     func blockRefusal(_ text: String, reserved: Set<String> = [], line: UInt = #line) -> String {
@@ -633,7 +633,7 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(open.description, "a number, a name or `(` at offset 10")
         let unknown = try XCTUnwrap(failure("= snap + radius", Bingo.Scope(each: (0, 2), beats: ["snap": 1], frame: (1080, 1920))))
         XCTAssertEqual(unknown.offset, 9)
-        XCTAssertEqual(unknown.expected, "`radius` is not a name here (there are: frame_h, frame_w, i, n, pi, snap)")
+        XCTAssertEqual(unknown.expected, "`radius` is not a name here (there are: frame_h, frame_w, i, light_amount, light_from, light_shine, light_sky, n, pi, snap)")
         let dollar = try XCTUnwrap(failure("= $burst + 1"))
         XCTAssertEqual(dollar.offset, 2)
         XCTAssertTrue(dollar.expected.contains("in a movie write the name bare"), dollar.description)

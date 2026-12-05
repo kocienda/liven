@@ -261,8 +261,8 @@ final class FrameTests: XCTestCase {
         let plain = refusal(head + disc("frame = { at = [1, 2] }"))
         XCTAssertTrue(plain.contains("`shape[0].frame.at` is [1, 2]: a value under `frame` is a formula"), plain)
         let operands = disc("id = \"a\"") + disc("id = \"b\"")
-        let op = refusal(head + operands + "\n[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"a\", \"b\"]\ncolor = \"red\"\nframe = { opacity = \"= pose\" }\n")
-        XCTAssertTrue(op.contains("`shape[2].frame`: a path built by `op` stands where its operands do"), op)
+        let op = refusal(head + operands + "\n[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"a\", \"b\"]\ncolor = \"red\"\nframe = { at = \"= pose\" }\n")
+        XCTAssertTrue(op.contains("`shape[2].frame.at`: a path built by `op` stands where its operands do, so its `frame` takes `opacity` and `z` alone"), op)
     }
 
     func testAFrameNameOutsideFrameIsRefusedWithAPointerToIt() throws {

@@ -57,8 +57,9 @@ final class ShapeFieldsTests: XCTestCase {
                     // stroke and a dash are nothing until given, and a path with no `op` and `of` is the one its `d`
                     // writes, and a text with no `case` reads as typed, and a core and its width are nothing until
                     // given, and a limb with no `swell` is straight-sided and with no `flat` round at both ends: none
-                    // has a value to show as its default.
-                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat"].contains(field.key))
+                    // has a value to show as its default; nor a cast shade's `reach`, which it requires, nor a limb's
+                    // `lit`, which is two tones only when given, and its `shade`, its color's shade by the light.
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op", "reach"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat", "lit", "shade"].contains(field.key))
                     XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }

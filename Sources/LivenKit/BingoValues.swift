@@ -60,7 +60,7 @@ enum BingoValues {
             guard let s = v as? String, isExpression(s) else { return }
             throw LivenError("`\(at)` is `\(s)`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
         }
-        for key in ["id", "in", "on", "clip", "trace", "cast-member", "take"] { try refuse(values[key], "\(path).\(key)", key) }
+        for key in ["id", "in", "on", "clip", "trace", "cast", "onto", "floor", "cast-member", "take"] { try refuse(values[key], "\(path).\(key)", key) }
         if let of = values["of"] as? [Any] {
             for (i, v) in of.enumerated() { try refuse(v, "\(path).of[\(i)]", "of") }
         } else {
@@ -519,6 +519,7 @@ enum BingoValues {
         func rename(_ v: Any) -> Any { (v as? String).flatMap { renames[$0] } ?? v }
         if let clip = values["clip"] { values["clip"] = rename(clip) }
         if let trace = values["trace"] { values["trace"] = rename(trace) }
+        for key in ["cast", "onto", "floor"] { if let v = values[key] { values[key] = rename(v) } }
         if let of = values["of"] as? [Any] { values["of"] = of.map(rename) }
         func along(_ m: Any) -> Any {
             guard var t = m as? [String: Any], let a = t["along"] else { return m }
@@ -564,6 +565,7 @@ enum BingoValues {
         }
         var scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
         scope.shots = env.shots?.lengths
+        scope.light = env.light
         // The block's `let`s that cannot change are worked out once for the whole movie.
         scope = scope.keepingLets()
         for key in ["end", "clear", "stills", "poster", "state", "go"] {
@@ -659,6 +661,8 @@ enum BingoValues {
                 c.scope = kept
             } else {
                 c.scope.beats = shots.beats(at: "shot.\(shots.shots[k].name)", scene: scope.beats)
+                // A shot's things read its light, its own over the movie's.
+                c.scope.light = env.light(ofShot: k)
                 c.scope = c.scope.keepingLets()
                 shotScopes[k] = c.scope
             }
