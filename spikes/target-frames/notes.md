@@ -621,6 +621,240 @@ The user's review of round 6 (2026-12-04):
 
 Round 7 is not started. Performance comes first: the individual's sheet runs at 2 frames a second (`fps = 2`, `end = 4`), and `liven check` on `individual.liven` takes about 8 s, all of it in the load. Then the round 6 questions above, which wait on the user one by one.
 
+## Round 7
+
+Started 2026-12-04. The individual alone: the engine's cost first, then the body's weak points and a rig for the structure of a face. The map is set aside and the scenes still wait.
+
+### The cost, found and fixed before the round
+
+Measured in the debug build on `individual.liven` (120 uses of the individual, 15,373 shapes, about 2,300 things with `frame` formulas), sampled across the whole load:
+
+| Part of the load | At 2 fps (9 frames) | What it is |
+|---|---|---|
+| The sweep of `frame` formulas | 36% | every formula worked out at every frame, 0.29 s a frame, though none of the sheet's read `t` |
+| Expanding the uses | 31% | parsing and working out each use's `"= …"` values and filling its `$params`: real work, once |
+| Finding each shape's group | 17% | a search of the list of groups by name for every shape, quadratic |
+| The rest | 16% | |
+
+At 30 frames a second the sweep alone made the load 41.9 s. Two changes to the engine, both general:
+
+- **A formula that reads no time is worked out once.** A `frame` formula that reads no `t`, no other thing and no other moment, itself or through a `let` or `fn`, can change only when its `pose` or `place` does, so its last value is kept with the two it came from (`Bingo.Kept.still`, `Scene.stillValues`). A param given a formula of `t` makes just the formulas that read it run in each frame.
+- **A shape finds its group by a table,** not by a search.
+
+| | Before | After |
+|---|---|---|
+| `liven check`, 2 fps | 8.5 s | 4.9 s |
+| `liven check`, 30 fps | 41.9 s | 6.2 s |
+
+The four stills are byte for byte the same. `swift test` passes (3,124 tests, two new in `FrameTests`), and `./check-frames` prints `1149 frames, 0 differ`. The sheet is back at 30 frames a second. The release build loads in about a third of the debug build's time. What is left is the expansion of 120 uses, which a sheet pays and a scene with one or two people does not.
+
+### The user's answers to round 6 (2026-12-04)
+
+1. The hand: "The cupped hand still doesn't look right. It assumes the shape of a cupped hand, but it feels held in place with force rather than being a relaxed pose. It still manages to look unnatural. Also think that the size of hands might be ever so slightly too large. They make me think of Michelangelo's David sculpture in Florence, that oversized, mannerist style hand, is not really playing very well here."
+2. The face: "The expressivity in the Steve Jobs face is really actually pretty great. However, I think I want to take a step back before we take maybe 2 steps forward... I think we should do for the structure of people's faces, the same thing that we've done with the whole skeleton... some kind of reckoning or way to show the different kinds of facial structures... If you think about a technology like Apple Face ID, it's able to look at a picture of somebody's face and tell that it's them. This means that there is very, very subtle differences, and information contained in people's faces that identify a person as different from somebody else, and specifically and uniquely themselves. I want some rigging to control these factors. What are the subtle differences in people's facial structure, and then things like their weight, their skin texture, their skin color, the size of their eyes, the size of their nose, the size of their mouth, and how all of these things contribute together to make someone look different. Obviously, the differences here are going to be very, very subtle. So I think with a little bit of rigging, we can get a tremendous amount of control."
+3. Jobs: "his beard is too thick, and having the whole bottom half of his face be gray is too distracting, so we need to dial that back. His shoes are little clipped half feet. They look like a baby's feet on an adult's body. His pants are also featureless."
+4. The sit: "There is no sense of weight. In other words, where his body is meeting the seating surface, there is no sense of compression. There's no sense that he's actually sitting on that surface. We need some kind of representation of gravity. It can be very, very subtle, but it needs to be there."
+5. The rule over all of it: "everything must be rigged. This is not about making specific changes for specific individuals. We need a way to systematize this work."
+
+### The direction for round 7
+
+Nothing here is a fix for one person. Each is a measure or a word of the rig that every individual has, with a default, shown on the sheet by varying it.
+
+1. **A hand at rest is slack, not posed.** What I read as the cause: every finger is curled hard and alike into a hook, held parallel and tight, with the thumb standing off as its own sausage, so the hand reads as gripping air. A slack hand hangs nearly open: the first finger almost straight, each finger after it a little more curled, the tips unevenly spaced, the thumb lying along the first finger and pointing down, the wrist in line with the forearm. The curl is about half of round 6's. The hand's words become settings of one hand rig: a curl for each finger, a spread and a thumb, so `relaxed`, `cupped`, `open`, `point`, `grip`, `fist` and `thumb` are presets, and a hand can be set between them.
+2. **Hands a little smaller.** The `hand` measure comes down by about a tenth, and the fingers are a touch finer. A hand is then nearer two thirds of the face than three quarters.
+3. **A foot is a foot.** A foot has a length on the skeleton (near a forearm's, about 15 parts in 100 of the height), with a heel, a ball and toes, and a shoe is built on it. Standing, seen from the front, the feet turn out and show most of their length; what is shortened by view is one measure, not a clipped shape.
+4. **Clothes have construction.** Trousers get the few marks that say trousers: a waistband and fly, a pocket line, a seam or a crease down the leg, folds at a bent knee and at the hip in the sit, a hem that breaks on the shoe. A word chooses the cut (`plain`, `jeans`, `slacks`), and a sparing line is allowed, as on a face.
+5. **Weight.** A seated body presses on what it sits on: the underside of the thigh and seat lies flat along the seat's line and spreads a little, the pelvis rolls back and the trunk settles into it, the shoulders ease down, the feet bear on the floor, and a soft shade lies where body meets seat and shoe meets floor. It is one amount on the pose, so a body can sit lightly or heavily, and standing feet get the same contact with the ground.
+6. **A face has a structure, as a body has a skeleton.** The head stops being one of five outlines. It is built from a skull's measures: the face's length and width, the height of the forehead, the width at the cheekbones and at the jaw's corners, the chin's length, width and point, the brow ridge, how deep the eyes are set, their size, spacing, height and slant, the nose's length, width and bridge, the mouth's width and height on the face, the lips' fullness, the ears' size and place. Over the bone comes flesh, one measure of fullness that rounds the cheeks and softens the jaw and at its top adds a second chin, and at its bottom shows the cheekbone and a hollow. Over the flesh comes skin: its color, an undertone and blush drawn from it, and its texture as an age, which brings the lines of a forehead, the eyes' corners and the fold from nose to mouth, and freckles as a separate mark. `head_shape` and the other words stay as presets of these measures.
+7. **The sheet shows the structure.** A skull with its measures marked, beside the face drawn over it, as the skeleton stands beside the man. One face varied one measure at a time, so each measure's effect can be seen and judged. Then people as sets of measures, to show how small differences add up to a different person.
+8. **Jobs by measures.** The same `with`, now with a structure: a long face, a high forehead, a narrow jaw and chin, deep-set eyes, a long nose, thin lips. The beard becomes a matter of weight: a beard has a density, and his is a light stubble about the mouth and along the jaw with the cheeks clear, the skin showing through, never a gray mask. His feet and jeans come from 3 and 4.
+
+### What round 7 draws, in order
+
+1. `props/individual.toml` and `individual.liven`, the body: the hand rig and its size, the foot and shoe, the trousers, the weight of the sit.
+2. The same two files, the face: the structure, flesh and skin, the structure sheet, the beard's density, Jobs by measures.
+3. Draw the round, look, write the findings, stop for review.
+
+### What the round 7 sheet shows
+
+`individual.liven` now has eight stills: `sheet`, `hands_faces`, `faces`, `jobs`, and the new `body`, `structure`, `bone` and `features`. It ends at 8 s.
+
+*The body.*
+
+- **The hand is one rig.** A hand word is a preset of eight settings: the first finger's curl, the others' curl, the step by which each finger curls more than the last, the spread, the view (from its back to its thumb's edge), the thumb's root and tip, and how much of the thumb shows. Everything drawn comes from the settings. `right_to` and `right_blend` (and `left_`) set a hand between two words; `_curl`, `_spread` and `_thumb` add to a preset.
+- **A hand at rest is slack:** the first finger a tenth of the way to a fist, each finger after it a little more, the thumb lying along the first finger, the wrist nearly in line with the forearm. `relaxed` and `cupped` are one hand in two views, and the hanging hand is now seen three quarters from its back, since the pure edge view read as a claw however little it curled.
+- **Hands are smaller:** `hand` 25 to 22.5, fingers 4.4 to 4.0 wide.
+- **A foot has a length:** `foot_l` 34, about 15 parts in 100 of the height, a quarter of it heel behind the ankle. The three shoes are redrawn on it, and `toe_out` is the share of it shown standing.
+- **Trousers have a cut:** `cut` takes `plain`, `jeans` or `slacks`. Each has a fly, a pocket mouth each side, folds behind a bent knee and at the hip in the sit, and a hem that breaks on the shoe. Jeans add top-stitching in `stitch`, scooped pockets and a button; slacks slant pockets and a pressed crease. `belt = 0` is the cloth's own waistband. `marks` scales every construction mark.
+- **Weight is one amount,** `weight`, 0.6 by default. In the sit the pelvis rolls back so the belt line tilts, the trunk sinks and settles, the rib cage and shoulders come forward and down, the underside of the seat and thigh lies flat and spread inside the stool's top face, and a shade lies under the thigh. Under every grounded foot lies a thin shade. The first drawing of it was too faint to see and was sent back.
+- Weak: the hanging hand is slack but generic, its thumb one tone with the palm; `cupped` and `open` are near twins; `grip`, `fist`, `point` and `thumb` are as in round 6. The stride's back foot does not bend at the ball. The outside seam kinks at the knee, and the fly stays frontal where the legs turn. Weight 1 is a slouch, with no heavy sit that stays upright; the spread seat is three stacked rounds; the pockets do not roll with the pelvis; a skirt hides most of the flattening.
+
+*The face.*
+
+- **A head is built from the bone out.** Its outline is one path worked out for each use from five landmarks (crown, temples, cheekbones, the jaw's corners, the chin), each a half width and a height, joined by smooth curves. New measures: `forehead`, `temple`, `cheek`, `cheek_y`, `jaw_w`, `jaw_y`, `chin_point`, `chin_l`, beside `head`, `head_w` and `chin`. The old `jaw` is gone. A `head_shape` word is now a set of factors on the measures, never a shape.
+- **Flesh is one number,** `full`, from -1 to 1: heavy carries the cheeks and jaw out and down and at the top brings a second chin; lean draws the jaw in under a cheekbone that stays, with a hollow under it.
+- **Skin is one color,** and every tone on a face is worked out from it. `age`, 0 to 1, brings lines in a fixed order: the fold from nose to mouth, the eyes' corners, the forehead and under the eyes. `freckles` is separate. `lip` is by default a deeper red mixed from the skin.
+- **Each feature has a size and a place:** `eye_deep`, `ridge`, `brow_y`, `nose_l`, `nose_w`, `bridge`, `lip_up`, `lip_low`, `ear`, `ear_out`, beside `eye`, `eye_gap` and `mouth_w`. Each has a range written in the member's header.
+- **A beard is one rig:** where (the word), `beard_density`, `beard_cover` and its color. A thin beard is cooler and paler and hugs the lip, chin and jaw line with the cheeks clear. The goatee's dark oval and the full beard's pale lip patch are gone.
+- **`structure`** shows the skull with its landmarks named, the fleshed head with the same landmarks, and the finished head, then eight people who differ only by measures and skin, four men with one haircut and four women with another, none with glasses. They read as eight different people, and all are of the family. This is the gain of the round.
+- **`bone` and `features`** show one face with one measure changed at a time, low, as written and high, nine measures on each page. Most effects are visible and subtle; the jaw's corners, the cheekbones and the eyes' spacing are hard to tell apart at the cell's size, and eye depth reads mostly as the brows moving.
+- **Jobs** is still a `with` and nothing else, now by structure: a long face, a high forehead, a narrow jaw, deep-set eyes under a heavy ridge, a long nose with a bridge, thin lips, larger ears, `age = 0.5`, lean, and a stubble at density 0.24 and cover 0.2. The gray lower half is gone. **The head alone is better and still not unmistakable:** an older lean man of that type; with the glasses and the black top it says him. The lean hollows show as two paler patches beside his mouth, which is the first thing to fix.
+- Weak: no undertone; `age` does not gray hair or weigh the lids; `full` does not reach the body's build; age lines do not move with an expression and at 1 the forehead's are mechanical; the heavy face is a little trapezoid at the jaw.
+
+*The cost, again.* One individual alone loads in 0.4 s. The sheet, now 232 uses on eight pages, takes 27 s to check in the debug build: the hand rig and the head's outline are worked out for each use when it is expanded, and nothing is shared between two uses with the same params. A scene with a few people does not pay this; a sheet does.
+
+Faked in round 7: the sink of the trunk is a turn about a far point; weight reaches the trunk through extra parts with a rest tilt of 0; the flat underside is an added slab; folds and shades stand at opacity 0 until a pose turns them on; the foot's turn-out is a scale of its side view; the labels beside the skull are placed by hand; stubble is a flat tone.
+
+What fought in round 7, as the tools wanted (the first three again):
+
+- A pose or a `[[go]]` that sets a param, and a `frame` formula that knows which pose is on. The hand's blend and curl are fixed for a use and cannot be part of a pose or move in time.
+- A member's `bingo` reading its `$params`, and more than 8 parameters on a `fn`: about 220 hand formulas each carry the same four arguments, and the head's outline repeats the same calls on every shape that needs it.
+- A pose that sets a limb's `from`, `to`, `width` or `flat`.
+- A go that names the copies of an `each` as one. `like = "$k"` filled by `each`.
+- A `#` in a member's `bingo` starts a comment, so a hex color cannot be written in a `fn`.
+- A use's expansion kept and shared with another use of the same params.
+
+### The answer so far, after round 7
+
+1. **Everything is a measure or a word of the rig.** A hand, a foot, a cut of trousers, a weight, a skull, a fullness, an age and a beard's density each have a default and a range, and a person is a set of them.
+2. **A face has a structure, shown as the skeleton is shown,** and small changes in its measures make different people.
+3. **A body has weight,** as one amount on its contact with a seat and the ground.
+4. **The engine keeps a formula that reads no time,** so a rig of formulas costs nothing more for each frame. What a rig costs now is the expansion of each use.
+
+### Questions for the user
+
+1. The hand: is the slack hand right now, on the standing figures? Is the size right?
+2. The structure: are these the measures you meant, and is the `structure` page the reckoning you asked for? Which measures should be stronger, and what is missing (an undertone, hair that grays with age, a build that follows fullness)?
+3. Jobs: the beard and the feet are answered; does the head come nearer? I would next remove the pale hollows and try him without glasses until the head alone holds.
+4. Weight: is the sit at 0.6 enough, and should a heavy sit stay upright?
+5. Next: I would add the first three engine tools above before another drawing pass, since each is now asked for by both the body and the face, then take the individual into the scenes after a brief. Is that the order?
+
+## After round 7
+
+The user's review of round 7 (2026-12-04): "across the board, this is really excellent progress, but we still have some work to do."
+
+1. The hand: "Size of the hand is much better. That problem has been solved. However, the slack hand at rest still looks very, very stilted and unnatural. We've done several rounds to try to improve this, but we're really not there yet. Perhaps what's missing is some sense of musculature to go on top of the bones in between the bones and the skin. We're still just showing bones. The bones are rigid, and so the hand is rigid. Does that make sense?"
+2. The structure: "The structure that you've added here is really, really great. I think for a V one to try to experiment, this will be really quite sufficient. The structure of the face is really pretty great."
+3. Jobs: "Jobs' head comes nearer, but his forehead is way too tall."
+4. The sit: "What you've done with sitting is maybe good enough for now. Let's call that done for the moment and move on to other things."
+5. The order (engine tools, then a drawing pass, then a brief and the scenes): "Yes, this seems like a good order."
+6. New: "One more thing I would like to add is a facial randomizer, which can just generate a random face, and perhaps even a random body to go along with it. but also like some sort of sense of how to caricature a certain person with a certain personality and have that be mapped to facial features."
+7. The app, said before the review: "Moving around the `spikes/target-frames/individual.liven` file is far, far, far too slow. I get the spinning beach ball basically everywhere." This went to a separate session.
+
+My answer on the hand: yes. The hand is drawn as finger bones with a tube on each and a block for a palm, so it can only look jointed. What is missing is the soft mass: the pad at the thumb's root, the pad on the little finger's side, the web from thumb to first finger, the pads of the fingers, and one outline round palm and fingers. Round 8 draws the hand from the bones out as the body and the head are: bones, then flesh, then one skin.
+
+## Round 8
+
+Started 2026-12-04. The individual alone again: the engine tools the rig asked for, the hand with flesh on its bones, Jobs's forehead, and two new parts of the rig, a randomizer and caricature. The scenes still wait.
+
+### How the round is run beside the performance session
+
+The session working on the app's speed was still at work in this tree when the round began, with changes to `Layout.swift` and `Simulation.swift` and a scratch test, `Tests/LivenKitTests/ZZBenchTests.swift`. It said that the expansion shared between like uses is its own work (a use's shapes kept across uses, and a cache of parsed formulas), so round 8 does not build that tool. The other two tools are built in a scratch clone, `/tmp/liven-r8`, on the round 7 engine, so the two sessions do not edit the same files at once, and the round's pictures are drawn with that clone's `liven`.
+
+### The direction for round 8
+
+1. **Two engine tools.** A cast member's `bingo` block reads the use's `$params`, and a `fn` takes more than 8 parameters. A pose or a `[[go]]` sets a param of a use. Each small and general, with tests and docs, with `swift test`, `./check-frames` and the eight stills byte for byte the same.
+2. **A hand is built from the bones out.** Bones: the hand rig's eight settings stay. Flesh: the pad at the thumb's root, the pad down the little finger's side, the web from thumb to first finger as a curve, pads on the fingers, a palm that is a soft mass wider at the knuckles and running into the wrist with no step. Skin: one outline in one tone round palm and fingers. Fingers that lie together are parted by a soft line, never by gaps or dark knuckles. Every hand word is still a preset, and all seven are drawn by the one construction.
+3. **Jobs's forehead comes down,** by the rig's measures, and a lean face's hollow is a soft darker shade under the cheekbone or nothing, never a paler patch. That second fix is the rig's, for everyone.
+4. **A randomizer.** One param, a seed. With a seed, each measure of the face and the body is drawn inside its range, nearer the middle than the ends, so every person is of the family and attractive; words (a hairdo, the eyes' color, a cut of trousers) are drawn from their lists. A measure the use writes still wins. The sheet gets a page of people from seeds.
+5. **Caricature is an amount.** A caricature exaggerates what is particular to a person: each measure is pushed away from the rig's average by one amount, so 0 is the person, a negative amount goes toward the average face and a positive one toward the cartoon. The sheet shows one person at several amounts.
+6. **A personality is a preset of measures.** A word (a type) moves a handful of measures and a resting expression together. What the mapping rests on is said below; it is drawing convention and what people are known to read into faces, never a claim about what people are like.
+
+### What the personality mapping rests on
+
+Nothing in a face tells what a person is like; physiognomy is discredited. What is well supported is the other direction: people agree with each other, quickly, on what a face seems to be, right or wrong. Three findings, restated here in our own words from the published research, with nothing copied:
+
+- **Two impressions carry most of it:** how well-meaning a face seems and how forceful it seems (Oosterhof and Todorov, 2008, "The functional basis of face evaluation", PNAS). A face seems well-meaning when its rest looks a little like a smile (mouth corners up, inner brows up, open eyes) and ill-meaning when its rest looks a little like anger (brows low and drawn in, mouth corners down). A face seems forceful when it looks mature and strong: a wide jaw, a heavy brow ridge, a long lower face, smaller eyes.
+- **A baby's face reads as warm, naive and weak** on an adult: large eyes set low, a high rounded forehead, a small nose and chin, full cheeks (Zebrowitz's work on the babyface, from Berry and McArthur, 1985).
+- **A caricature is the difference from the average, made larger,** and a caricature is recognized as well as or better than the true face (Brennan, 1985, "Caricature generator"; Rhodes, Brennan and Carey, 1987).
+
+Beside these stands the convention of character design, which is common practice and nobody's property: round shapes read as friendly, square as solid, sharp as cunning. Each personality on the sheet is therefore a place on those two impressions, written as measures the rig already has, plus a resting expression. The mapping is ours and can be retuned; the sheet says what each type moves.
+
+### The engine, in round 8
+
+- **Built: a cast member's `bingo` block reads the use's `$params`.** Each `$name` is filled for the use by the one `Filler`, a number bare and a word in quotes (`'$cut'`), so a block's `let`s and `fn`s are the use's own. A block with no `$` is read once a member as before; uses whose filled block is the same share one program. A `fn` takes up to 32 parameters (`Bingo.Program.parametersCap`), and a `#` inside a quoted word is no comment. A param's rename now walks the block. Tests are `Tests/LivenKitTests/CastMemberBlockTests.swift`; the docs are in `docs/liven.md`, "The bingo block".
+- **Merged with the performance session's work** in `CastMembers.expand`, which keeps a use's work and shares it with a later use that gives the same values to the params an entry names. The params a member's block reads now count for every entry of that member, so two uses that differ only in such a param never share.
+- **Not built: a pose or a `[[go]]` that sets a param.** The small form of it (expand the use again with the changed params and carry what differs as the pose's state) would refuse the hand at its first limb: a state carries a place, a size, a tilt, a color and a path's `d`, never a `limb`'s `width`, and it names a thing by `id`, which 243 of the member's 287 shapes lack. It needs two things first: a way to name a member's shapes by position, and a move that carries a limb's `width` and `swell`. The design is in this session's record and goes into the brief. The hand's skin is now paths whose `d` is a formula, which is one of the two obstacles gone for the hand itself.
+- **Not built here: the shared expansion,** which the performance session did.
+- `just test`: 3,138 tests, none failed. `./check-frames`: `1149 frames, 0 differ`. Round 7's eight stills were byte for byte the same on the new engine before any drawing changed.
+- **The cost now.** `liven check` on the sheet, release build: 9.7 s for 282 uses on ten pages and 271 frames. The clone without the performance session's sharing took 16 s on the same files.
+
+### What the round 8 sheet shows
+
+`individual.liven` has ten stills: the eight of round 7, and `random` (8.25 s) and `caricature` (8.75 s). It ends at 9 s.
+
+*The hand.*
+
+- **A hand is bones, flesh and one skin.** The bones and the eight settings are kept. The flesh is six hidden outlines a hand, each a path worked out from the knuckles' points: one a finger, fullest at its root and finer to a round tip, its sides smooth curves so a bent finger is a bow and not an elbow; one for the thumb; and a palm that is one soft mass from a wrist as wide as the forearm's end, down the little finger's pad, round under the knuckles where it is widest, up the web as a curve and back over the ball of the thumb. The skin is their union in one tone. The knuckle tones, the bar across the knuckles and the tube on each bone are gone.
+- **Fingers that lie together are parted by a thin line,** shown only where two overlap, never round a tip and never crossing another.
+- **The hand at rest:** a little more curl than round 7 (0.16 and 0.22, a step of 0.06), seen more from its back (0.72), the fingers gathered toward the middle one as they curl so no two are parallel, and the thumb's tip standing off the first finger with a small notch. On the standing figures it reads as a soft hand hanging, with a thumb.
+- **All seven words are the one construction,** and softer for it. `hand` 22.5 and the fingers' width are untouched. 47 shapes a hand where there were 53.
+- Weak: a fist is closed, not sculpted, with the fingers' ends as four soft rounds and no ridge of knuckles; the thumb lies beside a fist and not across it; `grip` holds without wrapping; at the small figures' size the parting lines nearly vanish; a view from the pure thumb's edge is untuned; there is no palm side, so a hand turned over is the same drawing.
+
+*Jobs.*
+
+- **The forehead is down:** `forehead` 3 to 0, `head` 46 kept. The receding hairline alone bares the temples.
+- **The pale patches were the stubble's, not the hollow's.** At a low `beard_cover` the beard is a lip, a chin and a strap along the jaw, and the clear cheek hung down beside the mouth as two paler lobes. His `with` now has `beard_cover` 0.85 and `beard_density` 0.15, one faint even shadow. For everyone, a lean face's hollow is now a thin wash of the deeper tone, so it darkens what it lies on and is never paler.
+- Weak: any stubble at a cover under about 0.5 still shows those lobes, on anyone.
+
+*The randomizer.*
+
+- **`seed` draws a person.** 0 is off. Any other number draws every measure of the face and the body, and every word the use left at its default: skin, hair, eyes, a hairdo, the shapes of eyes, brows and nose, lips, glasses (86 in 100 none), a beard (72 in 100 none for a man, never for a woman), and the clothes. `vary` scales how far the measures stray. `sex` is `man`, `woman` or `any`, which lets the seed draw it.
+- **Each draw is the mean of three, inside the measure's range,** so the middle is likely and an end is rare. Three draws are shared so a person hangs together: broad or narrow, long or short, and the legs' share of the height. Hair and eyes go with a drawn skin, and hair grays with a drawn age.
+- **The `random` page:** 18 heads from seeds 1 to 18, each a seed and nothing else, and six of them as whole figures. They read as 18 different people, all of the family, none ugly. A further 36 seeds were looked at in a probe.
+- Weak: a head's shape word is not drawn, so the faces' outlines vary modestly; bodies vary in build and never in height; seed 2 is dark glasses and a full beard on deep skin; a drawn stubble on a narrow jaw reads as a tan band (seeds 18, 64); blond hair gives olive brows.
+
+*Caricature and personality.*
+
+- **Between the params and the drawing there is now one layer.** No shape reads a measure's param. 64 measures and 18 words are `let`s in the member's block, each worked out from the param, then the seed's draw, then the type's offset, then pushed from the average, then held to a range a little wider than the written one. With no seed, no caricature and no type, each is the param itself, which is why every person of round 7 is unchanged.
+- **`caricature` is an amount:** each face measure moves from the rig's average by that much more of its own difference. -1 is the average face. The body's girths move half as much, and the lengths that set a height not at all, so a caricature still stands on the ground.
+- **`type` is a personality, with `type_amount`:** `warm`, `jolly`, `innocent`, `timid`, `shrewd`, `severe`, `stern`, `bold`. Each is a place on three scales and a shape, with a resting expression added under any mood. The table is in the member's header.
+
+| Type | Well-meaning | Forceful | Babyface | Shape | At rest |
+|---|---|---|---|---|---|
+| warm | 0.7 | -0.1 | 0.25 | round 0.6 | a soft smile, inner brows a little up |
+| jolly | 1 | 0.2 | 0.3 | round 1 | a wide smile, brows up |
+| innocent | 0.5 | -0.8 | 1 | round 0.4 | a small smile, brows high, eyes wide |
+| timid | 0.1 | -1 | 0.45 | none | a small flat mouth, worried brows |
+| shrewd | -0.3 | 0 | 0 | sharp 1 | a half smile aslant, lids narrowed |
+| severe | -1 | 0.4 | 0 | sharp 0.8 | corners down, brows low and drawn in |
+| stern | -0.6 | 0.8 | 0 | square 0.8 | a level mouth, brows low |
+| bold | 0.3 | 1 | 0 | square 0.6 | a sure smile, brows level and low |
+
+- **The `caricature` page:** two people at -0.5, 0, 0.5, 1 and 1.5, then the eight types on the sheet's man and again on the sheet's woman. The types read at once and read the same on both people, and none of them touches skin, hair, sex or dress.
+- **Jobs's row is the proof of the idea:** toward the average he becomes a pleasant older man, and toward the cartoon the long face, the heavy brows and the long nose grow, and it is more him at 0.5 than at 0. At 1.5 his eyes and his head's length are at their limits.
+- **The broad man's row shows where it breaks.** At 0.5 a second chin comes; at 1 and 1.5 the head is a wide box, wider than its cell, with `full`, the jaw and the chin all at their limits. It is left on the page to be seen. The fix is the rig's: fullness wants a smaller share of the push, or a cap under where the second chin starts.
+
+Faked in round 8: the fingers are drawn a second time over what a hand holds, since one union cannot lie under and over a staff; a finger curled away is shorter and blunt, not folded; a word is "written" when it is not the default, so a use cannot ask a seed for the default word; the page writes each seeded figure's sex by hand to stand a woman's feet on the line; hair follows a skin only where the skin was drawn.
+
+What fought in round 8, as the tools wanted:
+
+- A pose or a `[[go]]` that sets a param, still, with what it needs first (above).
+- A `let` worked out once for a use. Every read of an effective measure works it out again, about 2,500 reads a use.
+- A way to tell a param the use wrote from a default.
+- A list a formula can index by a number, in place of chains of `if` for a drawn word.
+- A color's lightness, readable in a formula.
+- `op` across groups: the flesh could not be shapes in the finger's own parts, so each knuckle's turn is worked out twice.
+- A line only where two shapes overlap, and a stroke that thins along its length.
+- A member that says where its feet are, or stands by them.
+- `liven still` on a member alone ignores the movie's look.
+
+### The answer so far, after round 8
+
+1. **A hand is built like the rest of the body:** bones, flesh, one skin. The stiffness was the drawing of bones.
+2. **One layer of effective measures** between the params and the drawing makes a random person, a caricature and a personality the same kind of thing: an offset to measures. Each is one param.
+3. **A personality is what a face seems, never what a person is.** The types rest on two impressions people are known to agree on, the babyface, and the convention of round, square and sharp.
+4. **A member's `bingo` block reading its params is what made 2 possible.** A pose that sets a param is still wanted and is larger than it looked.
+
+### Questions for the user
+
+1. The hand: is the hand at rest right now, on the standing figures and in the `relaxed` cell? Is the soft fist enough for now?
+2. Jobs: is the forehead right? Does the head hold?
+3. The randomizer: are these people of the family and attractive enough? Should a seed also draw a head's shape and a height?
+4. Caricature: is the amount the right idea, on Jobs's row? For the broad man I would give fullness a smaller share so a heavy face grows without boxing. Yes?
+5. The types: are these eight the right ones, and the right strength? Which would you rename, drop or add?
+6. Next: a brief, then the scenes, as agreed? The pose that sets a param would go into that brief as engine work, with a `let` kept for a use.
+
 ## Faked
 
 Each was done by hand in round 1.

@@ -1302,7 +1302,9 @@ cast member's templates and shapes, a string that is exactly `"$name"` becomes t
 param's value with its type (a number, a color's name, a marker's name), and
 `$name` among other text is replaced by the value written out, so
 `"$lit+0.15"` is that marker or that second plus 0.15. A `$` no name follows is
-a `$`, so a terminal line `"$ ls"` is itself.
+a `$`, so a terminal line `"$ ls"` is itself. The cast member's `bingo`
+block reads the params too, so a `let` or a `fn` there is the sprite's own
+("The bingo block" below).
 
 **A casting.** A template that holds `cast-member` is a casting: a cast member with its
 params set, under a name a movie places it by. A `[[shape]]` entry whose `like`
@@ -2368,9 +2370,11 @@ let outer = polar(if odd(i) == 1 then 261 else 310, turn(i / n))
 ```
 
 A definition starts on a line beginning `let` or `fn`, and the lines after
-it continue it until the next, so a long one can wrap; `#` starts a comment.
+it continue it until the next, so a long one can wrap; `#` starts a comment,
+but not inside a quoted word, so a hex color is written as it is in a
+formula (`let warm = '#e8a33d'`).
 `let <name> = <formula>` names a value and `fn <name>(<a>, <b>) = <formula>`
-a function of up to eight parameters. A `let` is worked out where it is
+a function of up to 32 parameters. A `let` is worked out where it is
 used, so one that reads `i` gives each copy its own (`outer` above is each
 spark's place). A function sees its parameters, then the place it is called
 from. A name is used once in a block, and none may be `i`, `n`, `t`,
@@ -2381,6 +2385,28 @@ function below, and in that file the name is its own: a file that defines
 a movie that already used the name. A `let` or a `fn` that reaches itself is
 refused: there is no recursion, and `sum` is the one repetition, with its
 count held to 1,000, so every formula ends.
+
+A cast member's block reads the sprite's params, each `$name` filled for the
+sprite as it is in a formula of the member's shapes: a number or a point as
+written, and a word in quotes (`'$cut'`). So its `let`s and `fn`s are that
+sprite's own, and a function that every shape would hand the same params
+reads them itself:
+
+```toml
+bingo = """
+# One finger's curl, 0 to 1: the hand's own, plus what this finger adds.
+fn curl(f) = clamp($right_curl + f * 0.05, 0, 1)
+let cuff = if '$cut' == 'jeans' then 4 else 0
+"""
+
+[params]
+right_curl = 0.1
+cut = "jeans"
+```
+
+A `$name` that is no param is refused with the block's line
+(`` `cast member hand: bingo, line 2` asks for `$curl` ``), and a `$name` in
+a comment is left alone. A movie's block has no params to read.
 
 Functions and values a library shares are kept in its `bingo/` folder,
 each a `<name>.bingo` file of the same `let` and `fn` lines. Every file in

@@ -936,9 +936,12 @@ public final class Scene: Drawing {
             expanded.indices[n] != nil || CastMembers.isFaceShape(expanded.shapes[n]) || parent.flatMap({ groupCastMembers[$0] }) != nil
                 || parent.map { expanded.takes[groupNames[$0]] != nil || expanded.taken.contains(groupNames[$0]) } == true
         }
+        // Each group's place in the list by its name, the first of a name: a shape names its group once, and a movie
+        // of many shapes in many groups would otherwise search the list for each.
+        let groupIndex = Dictionary(groupNames.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
         func group(_ table: Table) throws -> Int? {
             guard let name = try table.string("in") else { return nil }
-            guard let i = groupNames.firstIndex(of: name) else {
+            guard let i = groupIndex[name] else {
                 throw LivenError("\(table.here("in")) names the group `\(name)`, which `[group]` does not have (it has: \(groupNames.joined(separator: ", ")))")
             }
             return i

@@ -84,6 +84,19 @@ final class ParamRenameTests: XCTestCase {
         for url in [a, b, plain] { XCTAssertNoThrow(try loadDrawing(scene: url, lenient: false), url.lastPathComponent) }
     }
 
+    func testARenameReachesTheCastMembersBingoBlock() throws {
+        let dial = "bingo = \"\"\"\n# twice $reach\nlet out = $reach * 2\n\"\"\"\n\n[params]\nreach = 10\nreaches = 1\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = \"$reaches\"\nat = \"= [out, 0]\"\n"
+        try write(dial, to: castMember)
+        let host = project.appendingPathComponent("a.toml")
+        try write(scene(#"{ reach = 30 }"#), to: host)
+        try FileChange.apply(try CastMemberDocument.rename("reach", to: "far", in: castMember).changes)
+        XCTAssertEqual(try read(castMember), dial
+            .replacingOccurrences(of: "$reach\n", with: "$far\n")
+            .replacingOccurrences(of: "$reach *", with: "$far *")
+            .replacingOccurrences(of: "reach = 10", with: "far = 10"))
+        XCTAssertNoThrow(try loadDrawing(scene: host, lenient: false))
+    }
+
     func testARefusedRenameLeavesEveryFilesBytesAlone() throws {
         let a = project.appendingPathComponent("a.toml")
         try write(scene(#"{ color = "amber" }"#), to: a)

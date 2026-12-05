@@ -87,9 +87,10 @@ public extension CastMemberDocument {
         let before = file.text
         let now = declared.filter { $0 != old } + [new]
 
-        // The cast member: its `[params]` key, then every string of its templates and shapes that uses `$old`.
+        // The cast member: its `[params]` key, then every string of its templates and shapes that uses `$old`, and its
+        // `bingo` block, which reads the use's params as they do.
         try file.rename(at: SceneFile.Address([.key("params"), .key(old)]), to: new)
-        for root in ["template", "shape"] {
+        for root in ["template", "shape", "bingo"] {
             for (address, s) in strings(in: file.value(at: SceneFile.Address([.key(root)])), at: [.key(root)]) {
                 let named = params(in: s, declared: declared)
                 guard named.contains(old) else { continue }

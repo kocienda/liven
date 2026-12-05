@@ -417,7 +417,7 @@ public enum Bingo {
         func line(_ s: String) -> String? {
             var chars = Array(s)
             var end = chars.count
-            if block, let hash = chars.firstIndex(of: "#") { end = hash }
+            if block, let hash = Bingo.commentStart(chars) { end = hash }
             let start = !block && chars.first == "=" ? 1 : 0
             guard start <= end, let tokens = try? Bingo.tokens(Array(chars[..<end]), from: start) else { return nil }
             var changed = false
@@ -449,6 +449,22 @@ public enum Bingo {
 
     // MARK: - The block
 
+    /// Where a line of a block starts its comment: its first `#` outside a quoted word, so a hex color is written
+    /// in a `let` or a `fn` as it is in a formula (`'#e8a33d'`). Nil for a line with no comment.
+    static func commentStart<Line: Collection>(_ line: Line) -> Line.Index? where Line.Element == Character {
+        var quote: Character?
+        for i in line.indices {
+            let c = line[i]
+            if let q = quote { if c == q { quote = nil } } else if c == "'" || c == "\"" { quote = c } else if c == "#" { return i }
+        }
+        return nil
+    }
+
+    /// A block's text with its comments taken out, each line kept: what is left is all a `$name` is read in.
+    static func uncommented(_ block: String) -> String {
+        block.components(separatedBy: "\n").map { line in commentStart(line).map { String(line[..<$0]) } ?? line }.joined(separator: "\n")
+    }
+
     /// A file's `bingo` block, read: its `let`s and `fn`s, each with the line it was written on.
     public struct Program {
         struct Let {
@@ -473,6 +489,10 @@ public enum Bingo {
         var lets: [String: Let] = [:]
         var functions: [String: Function] = [:]
 
+        /// A `fn` takes at most this many parameters. Nothing in the evaluator needs a limit, which binds them by
+        /// name: it is here so that a slip is refused where it is written.
+        static let parametersCap = 32
+
         /// No block: no names of its own.
         public init() {}
 
@@ -491,7 +511,7 @@ public enum Bingo {
             var definitions: [(line: Int, text: String)] = []
             for (k, raw) in text.components(separatedBy: "\n").enumerated() {
                 var line = raw
-                if let hash = line.firstIndex(of: "#") { line = String(line[..<hash]) }
+                if let hash = Bingo.commentStart(line) { line = String(line[..<hash]) }
                 while let last = line.last, last == " " || last == "\t" || last == "\r" { line.removeLast() }
                 let trimmed = line.drop { $0 == " " || $0 == "\t" }
                 guard !trimmed.isEmpty else { continue }
@@ -587,7 +607,7 @@ public enum Bingo {
                     } while parser.peek(",")
                 }
                 try parser.expect(")")
-                if params.count > 8 { throw Failure(offset: nameAt, expected: "at most 8 parameters, not \(params.count)") }
+                if params.count > Program.parametersCap { throw Failure(offset: nameAt, expected: "at most \(Program.parametersCap) parameters, not \(params.count)") }
             }
             try parser.expect("=")
             let body = try parser.expression()
@@ -721,6 +741,10 @@ public enum Bingo {
         /// holds it from 0 to 1.
         var share: Double? = nil
     }
+
+    /// Every call whose value may differ from one time to the next with the same `pose` and `place`: the readers of
+    /// another thing and the two moments. A formula that makes none and reads no `t` is `Kept.still`.
+    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(["vel", "ago", "at_time"])
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]

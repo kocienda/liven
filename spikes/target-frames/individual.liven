@@ -1,4 +1,4 @@
-# The individual's model sheet (`props/individual.toml`), in four stills.
+# The individual's model sheet (`props/individual.toml`), in ten stills.
 #
 # `sheet`, the bodies: the man at rest, large; the same pose as bare skeleton over a pale cast of his flesh, so it
 # is plain what the flesh hangs on; the woman at rest, who is other measures of the same skeleton; then five poses
@@ -6,8 +6,8 @@
 # on the thigh) and `greet`, and the man as one black shape. The three shoes are on the sheet: the man's oxford,
 # the woman's flat and the pointing man's sneaker.
 #
-# `hands_faces`: seven hands large, one for each word a hand is given, the hand at rest in both its views, hanging
-# and seen from its edge (`relaxed`) and seen from its back (`cupped`); the man's face in six moods; and six other
+# `hands_faces`: seven hands large, one for each word a hand is given, each a preset of the one hand rig, the hand
+# at rest in both its views, hanging (`relaxed`) and seen from its back (`cupped`); the man's face in six moods; and six other
 # people, each a casting made from the face's menu: a head shape, eyes, brows, a nose, lips, a haircut and what is
 # worn on a face.
 #
@@ -18,18 +18,38 @@
 # `jobs`: the individual cast as one man everybody knows, by a `with` and nothing else (`[template.jobs]`): at
 # rest, large; his head in four expressions; and two poses, `present` and `sit`. No name is written on the still.
 #
+# `body`, the body's rig: one hand taken from `open` to `fist` by its blend, and the hand at rest with a curl
+# added; the trousers' three cuts and the three shoes, each a lower body seen large; and the sit at weight 0 and
+# at weight 1.
+#
+# `structure`, a head from the bone out: the skull with its landmarks named, the same head fleshed with the
+# landmarks and the features' lines on it, and finished; and eight people who are sets of the head's measures
+# alone, the four men in one haircut and the four women in another, none with glasses.
+#
+# `bone` and `features`: one face with one measure changed at a time, low, as written and high, nine measures of
+# the bone and then nine of the features, the flesh and the skin, from the data lists `bone` and `feature`.
+#
+# `random`, people from seeds: eighteen heads and shoulders, each the member with a `seed` and `sex = "any"` and
+# nothing else, so the seed draws the bone, the flesh, the skin, the features, the hair, what is worn and whether
+# it is a man or a woman; and six of the same seeds as whole figures, the body's shares and girths drawn too. A
+# figure's row writes its `sex`, the one the seed draws, because the page must know where a woman's feet are.
+#
+# `caricature`: the broad man of `structure` and then the one man everybody knows, each at five amounts of `caricature`, from
+# half way to the average face (-0.5) through the person (0) to the cartoon (1.5); and the eight personalities,
+# each a `type`, on the sheet's man and again on its woman, so a type can be read across people.
+#
 # A person is a casting: the member with a build's measures, its face's menu and its skin, hair, clothes and
 # shoes. A pose is a `[[go]]` made at once; what a hand does, the mood, each part's state and amount and where the
 # eyes look are params. Each still after the first is a page of its own: a group that appears at its second, its
 # first thing a ground that covers the page before. A thing seen large is the whole individual drawn large and
 # clipped to a window; a hand is shown in the pose `show`, the hanging hand and a face in `square`, and a face in a
 # row made by `each` at rest with `tilt` set against the rest pose's lean. The skins are written as hex since the
-# look has one gray and one yellow. The movie runs at 2 frames a second: it is four stills, and the face's
-# formulas are worked out in every frame.
+# look has one gray and one yellow. The face's formulas read no time here, so each is worked out once for the
+# whole movie, whatever its rate.
 
 size = [1920, 1080]
-fps = 2
-end = 4
+fps = 30
+end = 9
 
 [style]
 name = "neomod"
@@ -39,6 +59,12 @@ sheet = 0.5
 hands_faces = 1.5
 faces = 2.5
 jobs = 3.5
+body = 4.5
+structure = 5.5
+bone = 6.5
+features = 7.5
+random = 8.25
+caricature = 8.75
 
 [template.name]            # a name under a thing: engraved capitals, widely spaced
 kind = "text"
@@ -68,46 +94,51 @@ with = { skin = "#e3a57c" }
 
 [template.woman]           # narrower shoulders and a smaller rib cage over a waist and wider hips, slighter limbs, a
 cast-member = "individual" # longer and slimmer neck, a narrower chin, larger eyes with a lash, a painted lip, a blush
-with = { head = 43, head_w = 35, chin = 19, jaw = 0.3, eye = 9.4, lash = 1, brow = 1.3, nose = 0.8, mouth_w = 9, blush = 0.5, neck = 10, neck_w = 11.5, ribs = 38, waist = 15, pelvis = 21, thigh = 45, shin = 42, foot = 10.4, arm = 34, fore = 28, hand = 22, shoulder = 21, chest = 19.5, waist_w = 14.5, hip = 12.5, thigh_w = 23.5, arm_w = 10.5, elbow_w = 8.4, wrist_w = 6, knee_w = 13, calf = 2.4, ankle_w = 8, bust = 3, bustline = 0.5, hairdo = "bob", lip = "#c63f4c", lip_w = 2, skirt = 1, sleeve = 0, shoe = "flat", shoes = "maroon", gown = "maroon", top = "rose", hair = "black", skin = "#c98d62", eyes = "bakelite" }
+with = { head = 43, head_w = 35, chin = 19,eye = 9.4, lash = 1, brow = 1.3, nose = 0.8, mouth_w = 9, blush = 0.5, neck = 10, neck_w = 11.5, ribs = 38, waist = 15, pelvis = 21, thigh = 45, shin = 42, foot = 10.4, foot_l = 31, arm = 34, fore = 28, hand = 20, shoulder = 21, chest = 19.5, waist_w = 14.5, hip = 12.5, thigh_w = 23.5, arm_w = 10.5, elbow_w = 8.4, wrist_w = 6, knee_w = 13, calf = 2.4, ankle_w = 8, bust = 3, bustline = 0.5, hairdo = "bob", lip = "#c63f4c", lip_w = 2, skirt = 1, sleeve = 0, shoe = "flat", shoes = "maroon", gown = "maroon", top = "rose", hair = "black", skin = "#c98d62", eyes = "bakelite" }
 
 [template.stocky]          # a broad man: a barrel of a rib cage that keeps its width to the belt, a short thick neck,
 cast-member = "individual" # heavy limbs, shorter legs
-with = { head = 44, head_w = 37, chin = 28, jaw = 0.5, neck = 6, neck_w = 20, ribs = 44, waist = 15, pelvis = 20, thigh = 42, shin = 40, shoulder = 27, chest = 26.5, waist_w = 25, hip = 13, thigh_w = 26, arm_w = 15.5, elbow_w = 12.4, wrist_w = 8.4, knee_w = 16.5, calf = 2.6, ankle_w = 10.6, bust = 2.4, bustline = 0.7, hand = 26, hairdo = "crop", beard = "full", head_shape = "square", nose_shape = "broad", brow_shape = "heavy", skin = "#8a5a3c", hair = "black", eyes = "bakelite", top = "orange", trousers = "maroon" }
+with = { head = 44, head_w = 37, chin = 28,neck = 6, neck_w = 20, ribs = 44, waist = 15, pelvis = 20, thigh = 42, shin = 40, shoulder = 27, chest = 26.5, waist_w = 25, hip = 13, thigh_w = 26, arm_w = 15.5, elbow_w = 12.4, wrist_w = 8.4, knee_w = 16.5, calf = 2.6, ankle_w = 10.6, bust = 2.4, bustline = 0.7, hand = 23.5, hairdo = "crop", beard = "full", head_shape = "square", nose_shape = "broad", brow_shape = "heavy", skin = "#8a5a3c", hair = "black", eyes = "bakelite", top = "orange", trousers = "maroon", full = 0.4, jaw_w = 0.72, nose_w = 1.15, lip_low = 0.5 }
 
 [template.slight]          # a slight, long man: narrow all the way down, long in the neck, the arm and the shin
 cast-member = "individual"
-with = { head = 42, head_w = 33, chin = 21, jaw = 0.3, neck = 11, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, skin = "#c98d62", hair = "black", top = "blue", trousers = "bakelite", shoe = "sneaker", shoes = "red", sole = "#fbf7ee", hairdo = "side-part", head_shape = "long", eye_shape = "almond", nose_shape = "long", glasses = "square" }
+with = { head = 42, head_w = 33, chin = 21,neck = 11, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, skin = "#c98d62", hair = "black", top = "blue", trousers = "bakelite", shoe = "sneaker", shoes = "red", sole = "#fbf7ee", hairdo = "side-part", head_shape = "long", eye_shape = "almond", nose_shape = "long", glasses = "square", full = -0.4, forehead = 1, nose_l = 1.15, bridge = 0.4, chin_l = 0.8 }
 
 # ---- more people, each one of the four builds with its face chosen from the menu
 
 [template.elder]           # a woman in her sixties: a round face, gray hair in a bun, wire glasses, a thin lip
 like = "woman"
-with = { hairdo = "bun", hair = "#b9b8b2", skin = "#eab896", eyes = "blue", glasses = "round", frames = "#8a5a3c", head_shape = "round", lips = "thin", lip = "#b5545a", lip_w = 1.4, brow_shape = "arched", brows = "#8d8e88", lash = 0, blush = 0.4, nose_shape = "button", top = "teal" }
+with = { hairdo = "bun", hair = "#b9b8b2", skin = "#eab896", eyes = "blue", glasses = "round", frames = "#8a5a3c", head_shape = "round", lips = "thin", lip = "#b5545a", lip_w = 1.4, brow_shape = "arched", brows = "#8d8e88", lash = 0, blush = 0.4, nose_shape = "button", top = "teal", age = 0.75, full = 0.3 }
 
 [template.curls]           # a young woman: a heart of a face under long curls, wide eyes, a button nose, a full lip
 like = "woman"
-with = { hairdo = "curls", hair = "#2a1d17", skin = "#8a5a3c", eyes = "bakelite", head_shape = "heart", eye_shape = "wide", lips = "full", lip = "#b0404e", nose_shape = "button", blush = 0.3, top = "gold" }
+with = { hairdo = "curls", hair = "#2a1d17", skin = "#8a5a3c", eyes = "bakelite", head_shape = "heart", eye_shape = "wide", lips = "full", lip = "#b0404e", nose_shape = "button", blush = 0.3, top = "gold", cheek = 0.92, cheek_y = 0.36, lip_up = 0.4 }
 
 [template.red]             # a woman with a long face and a pony tail: level brows, almond eyes
 like = "woman"
-with = { hairdo = "pony", hair = "#c0552a", skin = "#f2c7a5", eyes = "green", head_shape = "long", head = 45, brow_shape = "straight", eye_shape = "almond", lips = "line", lip_w = 1.6, blush = 0.6, top = "navy" }
+with = { hairdo = "pony", hair = "#c0552a", skin = "#f2c7a5", eyes = "green", head_shape = "long", head = 45, brow_shape = "straight", eye_shape = "almond", lips = "line", lip_w = 1.6, blush = 0.6, top = "navy", freckles = 0.8, forehead = 1, cheek = 0.87, jaw_w = 0.63 }
 
 [template.uncle]           # an older man: a round head gone bald on top, a mustache, heavy glasses, a broad nose
 like = "man"
-with = { hairdo = "balding", hair = "#8d8e88", beard = "mustache", head_shape = "round", chin = 27, glasses = "heavy", nose_shape = "broad", brow_shape = "heavy", skin = "#d79a72", eyes = "green", top = "green" }
+with = { hairdo = "balding", hair = "#8d8e88", beard = "mustache", head_shape = "round", chin = 27, glasses = "heavy", nose_shape = "broad", brow_shape = "heavy", skin = "#d79a72", eyes = "green", top = "green", age = 0.6, full = 0.5, nose_w = 1.2 }
 
 # THE INDIVIDUAL AS ONE MAN. Nothing here is drawn for him: every word is on the menu and every number a measure
-# of the general figure. What makes him, most telling first: the clothes, a black top with the `mock` collar,
-# blue jeans and gray sneakers; `glasses = "round"`, a thin wire; `hairdo = "receding"` in gray, and a `short`
-# beard a paler gray over jaw, chin and lip; `brow_shape = "heavy"` in a dark, sitting on the glasses' rims; a
-# long narrow head (`head` 46 by `head_w` 33) with the eyes a little higher than the family's, so the forehead is
-# high, a `long` nose, a `thin` lip and large ears; a lean build, long in the neck and the limbs; and the mood
-# `knowing`, the closed half smile. The rules of the general face hold: a full chin, large eyes set apart, one
-# clean mouth curve, one skin tone.
+# of the general figure. He is stated BY STRUCTURE first. The bone: a long face (`head` 46 by `head_w` 33), a
+# forehead of the common height (`forehead` 0: the `receding` hairline alone bares his temples, and any height
+# added above the brows made the head a dome), cheekbones a little narrow (`cheek`), a narrow jaw
+# whose corners sit low (`jaw_w`, `jaw_y`), a narrow chin a little long and a little square (`chin`, `chin_l`,
+# `chin_point`). The features: eyes a little small and deep-set under a low brow ridge (`eye`, `eye_deep`,
+# `ridge`), strong dark `heavy` brows, a long straight nose with its bridge shown (`nose_l`, `bridge`), a `thin`
+# lip, large ears. The flesh and the skin: lean (`full` -0.3), about fifty (`age` 0.5: the fold beside the nose,
+# the lines at the eyes' corners). The beard is a matter of weight: `stubble`, a light gray at a density of 0.15
+# and a high cover (0.85), so it is one even shadow over the lower face with the skin showing through: a low
+# cover leaves the cheeks clear in two lobes beside the mouth, which read as paler patches. Then what he wears: `glasses = "round"`, a thin wire; a black top with the `mock`
+# collar, blue jeans and gray sneakers; a lean build; and the mood `knowing`, the closed half smile. The rules
+# of the general face hold: a full chin, large eyes set apart, one clean mouth curve, one skin tone.
 
 [template.jobs]
 cast-member = "individual"
-with = { head = 46, head_w = 33, chin = 21, jaw = 0.3, head_shape = "egg", eye = 7.8, eye_y = 0.45, eye_gap = 0.255, eye_shape = "almond", eyes = "bakelite", brow_shape = "heavy", brow = 1.25, brows = "#2e2a26", nose_shape = "long", nose = 1.05, mouth_y = 0.19, mouth_w = 9.6, lips = "thin", lip = "#8c4a3e", ears = "large", glasses = "round", frames = "#3a3835", beard = "short", beard_color = "#a2a39e", hairdo = "receding", hair = "#7b7c77", skin = "#e2aa88", neck = 10, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, top = "black", collar = "mock", trousers = "#45638f", shoe = "sneaker", shoes = "#c4c5c0", sole = "#f4f1ea", buckle = "#45638f", mood = "knowing" }
+with = { head = 46, head_w = 33, forehead = 0,cheek = 0.86, jaw_w = 0.66, jaw_y = 0.15, chin = 21, chin_l = 1, chin_point = -0.1, full = -0.3, age = 0.5, eye = 7.6, eye_y = 0.44, eye_gap = 0.25, eye_shape = "almond", eye_deep = 0.5, ridge = 0.8, eyes = "bakelite", brow_shape = "heavy", brow = 1.25, brows = "#2e2a26", nose_shape = "long", nose = 1.05, nose_l = 1.15, bridge = 0.6, mouth_y = 0.2, mouth_w = 9.6, lips = "thin", lip = "#8c4a3e", ears = "large", ear_out = 0.2, glasses = "round", frames = "#3a3835", beard = "stubble", beard_color = "#a2a39e", beard_density = 0.15, beard_cover = 0.85, hairdo = "receding", hair = "#7b7c77", skin = "#e2aa88",neck = 10, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, top = "black", collar = "mock", trousers = "#45638f", shoe = "sneaker", shoes = "#c4c5c0", sole = "#f4f1ea", cut = "jeans", belt = 0, mood = "knowing" }
 
 [template.cell]            # a face's window in a row made by `each`
 kind = "rect"
@@ -145,7 +176,7 @@ at = [200, 935]
 [[shape]]                  # a pale cast of the flesh, and the bones in it
 like = "man"
 id = "cast"
-with = { skin = "plate", hair = "plate", top = "plate", trousers = "plate", shoes = "plate", sole = "plate", buckle = "plate", deep = "plate", shade = "#00000000", face = 0, shine = 0 }
+with = { skin = "plate", hair = "plate", top = "plate", trousers = "plate", shoes = "plate", sole = "plate", buckle = "plate", deep = "plate", shade = "#00000000", face = 0, shine = 0, marks = 0 }
 at = [510, 250]
 size = 850
 
@@ -243,24 +274,33 @@ like = "name"
 text = "stride"
 at = [1770, 487]
 
-# The stool is as high as the sitter's shins: its top where his seat is, half a thigh's width under the hip
-# joints, and its foot on the ground his feet are planted on.
+# The stool is as high as the sitter's shins: its foot on the ground his feet are planted on, and its seat's top
+# face, seen a little from above, a band whose middle is his seat line, half a thigh's width under the hip
+# joints, so he sits in the face and his shade falls on it under him.
 
 [[shape]]                  # the stool
 kind = "rect"
 shadow = false
 radius = 4
 color = "plate-shade"
-at = [1090, 906]
-size = [104, 78]
+at = [1089, 905]
+size = [104, 68]
 
-[[shape]]
+[[shape]]                  # its seat's front edge
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate-shade"
+at = [1089, 862]
+size = [125, 18]
+
+[[shape]]                  # and the seat's top face, seen a little from above: the sitter's seat line runs along its middle
 kind = "rect"
 shadow = false
 radius = 4
 color = "plate"
-at = [1090, 860]
-size = [124, 14]
+at = [1089, 854]
+size = [125, 17]
 
 [[shape]]
 like = "man"
@@ -301,7 +341,7 @@ at = [1440, 1010]
 [[shape]]
 like = "man"
 id = "silhouette"
-with = { skin = "black", hair = "black", top = "black", trousers = "black", shoes = "black", sole = "black", buckle = "black", deep = "black", shade = "#00000000", face = 0, shine = 0 }
+with = { skin = "black", hair = "black", top = "black", trousers = "black", shoes = "black", sole = "black", buckle = "black", deep = "black", shade = "#00000000", face = 0, shine = 0, marks = 0 }
 at = [1760, 640]
 size = 430
 
@@ -325,8 +365,9 @@ color = "cream"
 corner = [0, 0]
 size = [1920, 1080]
 
-# A hand at rest is cupped, and it is shown in its two views: `relaxed` as it hangs at the man's side, seen from
-# its thumb's edge, and `cupped` held out level, seen from its back. The other five are held out level too.
+# A hand at rest is slack, and it is shown in its two views: `relaxed` as it hangs at the man's side, seen three
+# quarters from its back, and `cupped`, the same hand held out level, seen from its back. The other five are
+# held out level too.
 
 [[shape]]
 in = "page"
@@ -340,7 +381,7 @@ like = "man"
 id = "hand-relaxed"
 clip = "window-relaxed"
 with = { right = "relaxed" }
-at = [27, -416]
+at = [27, -396]
 size = 1700
 
 [[go]]
@@ -358,7 +399,7 @@ at = [186, 316]
 [[shape]]
 in = "page"
 like = "name"
-text = "at rest, hanging: its edge"
+text = "at rest, hanging"
 size = 12
 tracking = 120
 at = [186, 342]
@@ -393,7 +434,7 @@ at = [444, 316]
 [[shape]]
 in = "page"
 like = "name"
-text = "at rest: its back"
+text = "the same hand: its back"
 size = 12
 tracking = 120
 at = [444, 342]
@@ -871,6 +912,45 @@ at = [1705, 1052]
 # ---- the third page: the face's rig. Each row is one group made once for each row of its list.
 
 [data]
+# The seventh and eighth pages: one face, one measure at a time. A row is a cell: its caption, its place, and every
+# measure the page varies, all but one as the member writes it.
+bone = [
+  { n = "face length 41", x = 0, y = 0, hd = 41, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "44", x = 1, y = 0, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "47", x = 2, y = 0, hd = 47, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 },
+  { n = "forehead -2", x = 3, y = 0, hd = 44, fh = -2, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0", x = 4, y = 0, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "4", x = 5, y = 0, hd = 44, fh = 4, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 },
+  { n = "cheekbones 0.8", x = 6, y = 0, hd = 44, fh = 0, ck = 0.8, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0.885", x = 7, y = 0, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0.98", x = 8, y = 0, hd = 44, fh = 0, ck = 0.98, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 },
+  { n = "jaw width 0.57", x = 0, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.57, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0.67", x = 1, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0.79", x = 2, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.79, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 },
+  { n = "jaw's corners 0.11", x = 3, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.11, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0.16", x = 4, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "0.22", x = 5, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.22, ch = 24, pt = 0, cl = 0, er = 1 },
+  { n = "chin width 17", x = 6, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 17, pt = 0, cl = 0, er = 1 }, { n = "24", x = 7, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "31", x = 8, y = 1, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 31, pt = 0, cl = 0, er = 1 },
+  { n = "chin square -0.9", x = 0, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = -0.9, cl = 0, er = 1 }, { n = "round 0", x = 1, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "pointed 0.9", x = 2, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0.9, cl = 0, er = 1 },
+  { n = "chin length -1.5", x = 3, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = -1.5, er = 1 }, { n = "0", x = 4, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "2.5", x = 5, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 2.5, er = 1 },
+  { n = "ears 0.7", x = 6, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 0.7 }, { n = "1", x = 7, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1 }, { n = "1.4", x = 8, y = 2, hd = 44, fh = 0, ck = 0.885, jw = 0.67, jy = 0.16, ch = 24, pt = 0, cl = 0, er = 1.4 },
+]
+feature = [
+  { n = "eye size 7.6", x = 0, y = 0, ey = 7.6, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "8.8", x = 1, y = 0, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "10", x = 2, y = 0, ey = 10, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 },
+  { n = "eye spacing 0.225", x = 3, y = 0, ey = 8.8, eg = 0.225, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "0.25", x = 4, y = 0, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "0.28", x = 5, y = 0, ey = 8.8, eg = 0.28, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 },
+  { n = "eye depth 0", x = 6, y = 0, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "0.5", x = 7, y = 0, ey = 8.8, eg = 0.25, ed = 0.5, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1", x = 8, y = 0, ey = 8.8, eg = 0.25, ed = 1, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 },
+  { n = "nose length 0.6", x = 0, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 0.6, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1", x = 1, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1.6", x = 2, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1.6, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 },
+  { n = "nose width 0.7", x = 3, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 0.7, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1", x = 4, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1.45", x = 5, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1.45, mw = 10, lp = 0, fl = 0, ag = 0 },
+  { n = "mouth width 8", x = 6, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 8, lp = 0, fl = 0, ag = 0 }, { n = "10", x = 7, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "12.5", x = 8, y = 1, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 12.5, lp = 0, fl = 0, ag = 0 },
+  { n = "lips -0.5", x = 0, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = -0.5, fl = 0, ag = 0 }, { n = "0", x = 1, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1", x = 2, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 1, fl = 0, ag = 0 },
+  { n = "fullness -1", x = 3, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = -1, ag = 0 }, { n = "0", x = 4, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "1", x = 5, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 1, ag = 0 },
+  { n = "age 0", x = 6, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0 }, { n = "0.5", x = 7, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 0.5 }, { n = "1", x = 8, y = 2, ey = 8.8, eg = 0.25, ed = 0, nl = 1, nw = 1, mw = 10, lp = 0, fl = 0, ag = 1 },
+]
+# The ninth and tenth pages: the seeds of the heads and of the figures (`w` is 1 where the seed draws a woman),
+# the amounts of a caricature, and the eight types.
+seeds = [
+  { s = 1, x = 0, y = 0 }, { s = 2, x = 1, y = 0 }, { s = 3, x = 2, y = 0 }, { s = 4, x = 3, y = 0 }, { s = 5, x = 4, y = 0 }, { s = 6, x = 5, y = 0 }, { s = 7, x = 6, y = 0 }, { s = 8, x = 7, y = 0 }, { s = 9, x = 8, y = 0 },
+  { s = 10, x = 0, y = 1 }, { s = 11, x = 1, y = 1 }, { s = 12, x = 2, y = 1 }, { s = 13, x = 3, y = 1 }, { s = 14, x = 4, y = 1 }, { s = 15, x = 5, y = 1 }, { s = 16, x = 6, y = 1 }, { s = 17, x = 7, y = 1 }, { s = 18, x = 8, y = 1 },
+]
+figures = [
+  { s = 2, sx = "man", w = 0, x = 0 }, { s = 5, sx = "woman", w = 1, x = 1 }, { s = 6, sx = "man", w = 0, x = 2 }, { s = 9, sx = "woman", w = 1, x = 3 }, { s = 11, sx = "man", w = 0, x = 4 }, { s = 14, sx = "woman", w = 1, x = 5 },
+]
+pushed = [
+  { n = "caricature -0.5", c = -0.5, x = 0 }, { n = "0", c = 0, x = 1 }, { n = "0.5", c = 0.5, x = 2 }, { n = "1", c = 1, x = 3 }, { n = "1.5", c = 1.5, x = 4 },
+]
+types = [
+  { n = "warm", x = 0 }, { n = "jolly", x = 1 }, { n = "innocent", x = 2 }, { n = "timid", x = 3 }, { n = "shrewd", x = 4 }, { n = "severe", x = 5 }, { n = "stern", x = 6 }, { n = "bold", x = 7 },
+]
 moods = [
   { n = "smile", x = 0 }, { n = "knowing", x = 1 }, { n = "think", x = 2 }, { n = "skeptical", x = 3 }, { n = "intent", x = 4 }, { n = "sad", x = 5 }, { n = "angry", x = 6 }, { n = "wink", x = 7 }, { n = "none", x = 8 },
 ]
@@ -883,6 +963,12 @@ turns = [
   { n = "easy to wow, blend 0", bd = 0, tn = 0, tl = -4, x = 0 }, { n = "0.33", bd = 0.33, tn = 0, tl = -4, x = 1 }, { n = "0.67", bd = 0.67, tn = 0, tl = -4, x = 2 }, { n = "1", bd = 1, tn = 0, tl = -4, x = 3 },
   { n = "turn -1", bd = 0, tn = -1, tl = -4, x = 4 }, { n = "turn 0", bd = 0, tn = 0, tl = -4, x = 5 }, { n = "turn 1", bd = 0, tn = 1, tl = -4, x = 6 },
   { n = "tilt -12", bd = 0, tn = 0, tl = -16, x = 7 }, { n = "tilt 12", bd = 0, tn = 0, tl = 8, x = 8 },
+]
+closing = [
+  { n = "open", b = 0, x = 0 }, { n = "0.2", b = 0.2, x = 1 }, { n = "0.4", b = 0.4, x = 2 }, { n = "0.6", b = 0.6, x = 3 }, { n = "0.8", b = 0.8, x = 4 }, { n = "fist", b = 1, x = 5 },
+]
+slack = [
+  { n = "curl -0.1", c = -0.1, x = 0 }, { n = "relaxed", c = 0, x = 1 }, { n = "curl +0.15", c = 0.15, x = 2 }, { n = "curl +0.3", c = 0.3, x = 3 },
 ]
 
 [group.faces]
@@ -1154,8 +1240,17 @@ kind = "rect"
 shadow = false
 radius = 4
 color = "plate-shade"
-at = [1575, 940]
-size = [104, 84]
+at = [1573, 943]
+size = [117, 78]
+
+[[shape]]
+in = "likeness"
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate-shade"
+at = [1573, 894]
+size = [140, 21]
 
 [[shape]]
 in = "likeness"
@@ -1163,8 +1258,8 @@ kind = "rect"
 shadow = false
 radius = 4
 color = "plate"
-at = [1575, 891]
-size = [124, 14]
+at = [1573, 885]
+size = [140, 19]
 
 [[shape]]
 in = "likeness"
@@ -1185,3 +1280,1145 @@ in = "likeness"
 like = "caption"
 text = "sit"
 at = [1590, 1040]
+
+# ---- the fifth page: the body's rig. One hand taken from a word to another by its blend, and the hand at rest
+# with a curl added; the trousers' three cuts and the three shoes, each a lower body seen large; and the sit at
+# three weights. A copy made by `each` is posed by a go that names it, `<id>-<n>`.
+
+[template.tailored]        # the man in gray slacks and brown shoes
+like = "man"
+with = { cut = "slacks", trousers = "#6f6d68", shoes = "#6a4a36", sole = "#3a2a20", top = "teal" }
+
+[template.small-window]    # a hand's window on the fifth page
+like = "window"
+size = [176, 176]
+
+[template.leg-window]      # a lower body's window
+like = "window"
+size = [300, 560]
+
+[template.stool-base]
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate-shade"
+size = [146, 94]
+
+[template.stool-edge]      # the seat's front edge
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate-shade"
+size = [175, 26]
+
+[template.stool-top]       # the seat's top face, seen a little from above: the sitter's seat line runs along its middle
+kind = "rect"
+shadow = false
+radius = 4
+color = "plate"
+size = [175, 24]
+
+[template.sitter]
+like = "man"
+with = { top = "yellow", hair = "black", skin = "#c98d62", eyes = "bakelite", sleeve = 0, right = "open", left = "cupped", cut = "slacks", trousers = "bakelite", look_x = 0.6 }
+
+[group.rig]
+at = [0, 0]
+appear = { at = 4, dur = 0.02 }
+
+[[shape]]
+in = "rig"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "one hand, from open to fist by its blend"
+at = [573, 30]
+
+[group.closing-cell]
+in = "rig"
+each = "closing"
+at = "= [118 + 182 * $x, 138]"
+
+[[shape]]
+in = "closing-cell"
+like = "small-window"
+id = "closing-window"
+at = [0, 0]
+
+[[shape]]
+in = "closing-cell"
+like = "man"
+id = "closing-hand"
+clip = "closing-window"
+with = { right = "open", right_to = "fist", right_blend = "$b" }
+at = [-503, -25]
+size = 1200
+
+[[shape]]
+in = "closing-cell"
+like = "caption"
+text = "$n"
+at = [0, 110]
+
+[[go]]
+use = "closing-hand-1"
+to = "show"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "closing-hand-2"
+to = "show"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "closing-hand-3"
+to = "show"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "closing-hand-4"
+to = "show"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "closing-hand-5"
+to = "show"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "closing-hand-6"
+to = "show"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "the hand at rest, a curl added"
+at = [1529, 30]
+
+[group.slack-cell]
+in = "rig"
+each = "slack"
+at = "= [1256 + 182 * $x, 138]"
+
+[[shape]]
+in = "slack-cell"
+like = "small-window"
+id = "slack-window"
+at = [0, 0]
+
+[[shape]]
+in = "slack-cell"
+like = "man"
+id = "slack-hand"
+clip = "slack-window"
+with = { right_curl = "$c" }
+at = [-112, -410]
+size = 1200
+
+[[shape]]
+in = "slack-cell"
+like = "caption"
+text = "$n"
+at = [0, 110]
+
+[[go]]
+use = "slack-hand-1"
+to = "square"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "slack-hand-2"
+to = "square"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "slack-hand-3"
+to = "square"
+at = 0
+dur = 0.1
+
+[[go]]
+use = "slack-hand-4"
+to = "square"
+at = 0
+dur = 0.1
+
+# the three cuts and the three shoes
+
+[[shape]]
+in = "rig"
+like = "leg-window"
+id = "legs-window-plain"
+at = [180, 610]
+
+[[shape]]
+in = "rig"
+like = "man"
+id = "legs-plain"
+clip = "legs-window-plain"
+at = [172, 186]
+size = 900
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "plain, an oxford"
+at = [180, 918]
+
+[[shape]]
+in = "rig"
+like = "leg-window"
+id = "legs-window-jeans"
+at = [492, 610]
+
+[[shape]]
+in = "rig"
+like = "jobs"
+id = "legs-jeans"
+clip = "legs-window-jeans"
+at = [484, 192]
+size = 900
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "jeans, a sneaker"
+at = [492, 918]
+
+[[shape]]
+in = "rig"
+like = "leg-window"
+id = "legs-window-slacks"
+at = [804, 610]
+
+[[shape]]
+in = "rig"
+like = "tailored"
+id = "legs-slacks"
+clip = "legs-window-slacks"
+at = [796, 186]
+size = 900
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "slacks, an oxford"
+at = [804, 918]
+
+[[shape]]
+in = "rig"
+like = "leg-window"
+id = "legs-window-flat"
+at = [1116, 610]
+
+[[shape]]
+in = "rig"
+like = "woman"
+id = "legs-flat"
+clip = "legs-window-flat"
+at = [1108, 190]
+size = 900
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "a skirt, a flat"
+at = [1116, 918]
+
+# the sit at three weights
+
+[[shape]]
+in = "rig"
+like = "stool-base"
+at = [1381, 853]
+
+[[shape]]
+in = "rig"
+like = "stool-edge"
+at = [1381, 793]
+
+[[shape]]
+in = "rig"
+like = "stool-top"
+at = [1381, 781]
+
+[[shape]]
+in = "rig"
+like = "sitter"
+id = "sit-light"
+with = { weight = 0 }
+at = [1390, 560]
+size = 600
+
+[[go]]
+use = "sit-light"
+to = "sit"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "weight 0"
+at = [1410, 958]
+
+[[shape]]
+in = "rig"
+like = "stool-base"
+at = [1671, 853]
+
+[[shape]]
+in = "rig"
+like = "stool-edge"
+at = [1671, 793]
+
+[[shape]]
+in = "rig"
+like = "stool-top"
+at = [1671, 781]
+
+[[shape]]
+in = "rig"
+like = "sitter"
+id = "sit-heavy"
+with = { weight = 1 }
+at = [1680, 560]
+size = 600
+
+[[go]]
+use = "sit-heavy"
+to = "sit"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "weight 1"
+at = [1700, 958]
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "the cuts and the shoes"
+at = [648, 286]
+
+[[shape]]
+in = "rig"
+like = "caption"
+text = "the sit, by its weight (0.6 is on the other pages)"
+at = [1590, 286]
+
+[[shape]]
+in = "rig"
+like = "name"
+text = "the body's rig"
+at = [960, 1020]
+
+# ---- the sixth page: the structure of a head. The head from the bone out, as the skeleton stands beside the man
+# on the first page: the skull with the outline's landmarks and the lines the features stand on; the flesh on it,
+# the landmarks still shown; the same head finished. Then people as sets of measures: four men under one haircut
+# and four women under another, none in glasses, so only the measures and the skin make each one somebody else.
+# The labels beside the skull are set by hand at the default head's heights.
+
+[group.structure]
+at = [0, 0]
+appear = { at = 5, dur = 0.02 }
+
+[[shape]]
+in = "structure"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[template.label]           # a landmark's name beside the skull
+like = "name"
+size = 13
+tracking = 120
+
+[template.legend]          # a line of the legend
+like = "name"
+size = 14
+tracking = 100
+align = "left"
+
+[template.legend-head]
+like = "legend"
+size = 17
+tracking = 240
+color = "red"
+
+[[shape]]
+in = "structure"
+like = "name"
+text = "a head, from the bone out"
+at = [760, 52]
+
+[[shape]]
+in = "structure"
+like = "window"
+id = "window-bone"
+at = [330, 320]
+size = [600, 440]
+
+[[shape]]
+in = "structure"
+like = "man"
+id = "head-bone"
+clip = "window-bone"
+with = { hairdo = "bald", flesh = 0.2, bones = 1, landmarks = 1, mood = "none" }
+at = [330, 550]
+size = 1900
+
+[[go]]
+use = "head-bone"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "right"
+color = "red"
+text = "crown"
+at = [176, 147]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "right"
+color = "red"
+text = "temples"
+at = [176, 285]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "right"
+color = "red"
+text = "cheekbones"
+at = [176, 380]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "right"
+color = "red"
+text = "jaw's corners"
+at = [176, 439]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "right"
+color = "red"
+text = "chin"
+at = [176, 495]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "left"
+color = "navy"
+text = "eye line"
+at = [510, 337]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "left"
+color = "navy"
+text = "nose's base"
+at = [510, 377]
+
+[[shape]]
+in = "structure"
+like = "label"
+align = "left"
+color = "navy"
+text = "mouth's line"
+at = [510, 417]
+
+[[shape]]
+in = "structure"
+like = "caption"
+text = "the bone and its landmarks"
+at = [330, 566]
+
+[[shape]]
+in = "structure"
+like = "window"
+id = "window-fleshed"
+at = [860, 320]
+size = [400, 440]
+
+[[shape]]
+in = "structure"
+like = "man"
+id = "head-fleshed"
+clip = "window-fleshed"
+with = { hairdo = "bald", landmarks = 1, mood = "none" }
+at = [860, 550]
+size = 1900
+
+[[go]]
+use = "head-fleshed"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "structure"
+like = "caption"
+text = "the flesh and the features on it"
+at = [860, 566]
+
+[[shape]]
+in = "structure"
+like = "window"
+id = "window-finished"
+at = [1290, 320]
+size = [400, 440]
+
+[[shape]]
+in = "structure"
+like = "man"
+id = "head-finished"
+clip = "window-finished"
+at = [1290, 550]
+size = 1900
+
+[[go]]
+use = "head-finished"
+to = "square"
+at = 0
+dur = 0.1
+
+[[shape]]
+in = "structure"
+like = "caption"
+text = "skin, hair, a mood"
+at = [1290, 566]
+
+# the legend: what the rig measures, layer by layer
+
+[[shape]]
+in = "structure"
+like = "legend-head"
+text = "bone"
+at = [1540, 128]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "length, forehead, temples,"
+at = [1540, 158]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "cheekbones, jaw, chin"
+at = [1540, 182]
+
+[[shape]]
+in = "structure"
+like = "legend-head"
+text = "flesh"
+at = [1540, 232]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "one fullness, lean to heavy"
+at = [1540, 262]
+
+[[shape]]
+in = "structure"
+like = "legend-head"
+text = "skin"
+at = [1540, 312]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "color, age, freckles"
+at = [1540, 342]
+
+[[shape]]
+in = "structure"
+like = "legend-head"
+text = "features"
+at = [1540, 392]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "eyes, brows, nose, mouth,"
+at = [1540, 422]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "ears: each a size, a place"
+at = [1540, 446]
+
+[[shape]]
+in = "structure"
+like = "legend"
+text = "then hair, a beard, glasses"
+at = [1540, 496]
+
+# people as sets of measures
+
+[[shape]]
+in = "structure"
+like = "name"
+text = "people are sets of measures: one haircut, no glasses"
+at = [960, 650]
+
+[template.set-cell]        # a person's window in the row of eight
+like = "cell"
+size = [222, 222]
+
+[template.set-caption]
+like = "caption"
+size = 13
+tracking = 90
+
+[template.sm-long]         # a long lean face: a high forehead, a narrow jaw, deep-set eyes, a long nose, a thin lip
+like = "man"
+with = { head = 46, head_w = 33.5, forehead = 2, cheek = 0.86, jaw_w = 0.67, jaw_y = 0.15, chin = 22, chin_l = 1, full = -0.5, eye = 8, eye_deep = 0.5, ridge = 0.6, nose_shape = "long", nose_l = 1.15, bridge = 0.5, lips = "thin", mouth_w = 9.4, ear = 1.15, skin = "#d9a47e", hair = "#3a2c22", eyes = "bakelite" }
+
+[template.sm-broad]        # a broad full face: wide cheekbones and jaw, a wide square chin, a broad nose, a full lip
+like = "man"
+with = { head = 43, head_w = 37, cheek = 0.93, jaw_w = 0.78, jaw_y = 0.14, chin = 29, chin_point = -0.5, full = 0.5, eye = 8.4, eye_gap = 0.24, nose_shape = "broad", nose_w = 1.25, mouth_w = 11.5, lip_up = 0.4, lip_low = 0.7, ear = 0.9, neck_w = 18, skin = "#8a5a3c", hair = "black", eyes = "bakelite" }
+
+[template.sm-round]        # a round young face: a low forehead, large eyes set wide, a button nose, freckles
+like = "man"
+with = { head = 42, head_w = 36, forehead = -1, cheek = 0.95, jaw_w = 0.72, chin = 25, full = 0.3, eye = 9.8, eye_gap = 0.262, nose_shape = "button", nose = 0.9, mouth_w = 9, freckles = 0.8, blush = 0.3, skin = "#f0c4a0", hair = "#b5652a", eyes = "green" }
+
+[template.sm-square]       # a square older face: low jaw's corners, a square chin, a brow ridge, level heavy brows
+like = "man"
+with = { head = 44.5, jaw_w = 0.8, jaw_y = 0.13, chin = 28, chin_point = -0.8, age = 0.8, full = 0.1, eye = 8, eye_gap = 0.245, eye_deep = 0.4, ridge = 0.7, brow_shape = "straight", brow = 2, nose_w = 1.2, nose_l = 1.2, bridge = 0.3, mouth_w = 10.5, lips = "thin", ear = 1.2, skin = "#c98d62", hair = "#8d8e88", eyes = "blue" }
+
+[template.sw-heart]        # a heart: wide temples, a narrow jaw, a small pointed chin, large slanted eyes, a full lip
+like = "woman"
+with = { temple = 1.04, jaw_w = 0.58, chin = 16, chin_point = 0.5, eye = 10, eye_gap = 0.26, eye_slant = 4, nose = 0.7, mouth_w = 8.6, lip_up = 0.5, lip_low = 0.8 }
+
+[template.sw-oval]         # a long oval: lean, a high forehead, almond eyes a little deep, a long nose, a thin lip
+like = "woman"
+with = { head = 46, head_w = 33.5, forehead = 1.5, cheek = 0.87, jaw_w = 0.63, chin_l = 1, full = -0.35, eye = 8.8, eye_shape = "almond", eye_deep = 0.4, nose_shape = "long", nose_l = 1.1, mouth_w = 9.6, lips = "thin", skin = "#f2c7a5", hair = "#5a3a22", eyes = "green" }
+
+[template.sw-round]        # a round full face: wide cheeks, a wide chin, a button nose, full lips
+like = "woman"
+with = { head = 42, head_w = 36.5, cheek = 0.95, jaw_w = 0.75, chin = 24, full = 0.5, eye = 9.6, eye_gap = 0.255, nose_shape = "button", mouth_w = 10, lip_up = 0.6, lip_low = 1, skin = "#7a4c30", hair = "#2a1d17", blush = 0.3 }
+
+[template.sw-elder]        # an older lean face: high strong cheekbones, a narrow chin, a longer nose, a thin lip
+like = "woman"
+with = { head = 44, cheek = 0.93, cheek_y = 0.37, jaw_w = 0.62, chin = 20, chin_point = 0.2, full = -0.5, age = 0.65, eye = 8.8, eye_deep = 0.3, nose_l = 1.25, bridge = 0.4, mouth_w = 9.4, lips = "thin", lash = 0, blush = 0.1, skin = "#e0b08c", hair = "#b9b8b2", eyes = "blue" }
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-1"
+at = [148, 810]
+
+[[shape]]
+in = "structure"
+like = "sm-long"
+clip = "set-window-1"
+with = { tilt = -4 }
+at = [148, 941]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "long, lean, deep-set"
+at = [148, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-2"
+at = [380, 810]
+
+[[shape]]
+in = "structure"
+like = "sm-broad"
+clip = "set-window-2"
+with = { tilt = -4 }
+at = [380, 941]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "broad, full, square"
+at = [380, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-3"
+at = [612, 810]
+
+[[shape]]
+in = "structure"
+like = "sm-round"
+clip = "set-window-3"
+with = { tilt = -4 }
+at = [612, 941]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "round, young, wide-eyed"
+at = [612, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-4"
+at = [844, 810]
+
+[[shape]]
+in = "structure"
+like = "sm-square"
+clip = "set-window-4"
+with = { tilt = -4 }
+at = [844, 941]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "square, older"
+at = [844, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-5"
+at = [1076, 810]
+
+[[shape]]
+in = "structure"
+like = "sw-heart"
+clip = "set-window-5"
+with = { tilt = -4 }
+at = [1076, 948]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "a heart, a small chin"
+at = [1076, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-6"
+at = [1308, 810]
+
+[[shape]]
+in = "structure"
+like = "sw-oval"
+clip = "set-window-6"
+with = { tilt = -4 }
+at = [1308, 948]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "a long oval, lean"
+at = [1308, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-7"
+at = [1540, 810]
+
+[[shape]]
+in = "structure"
+like = "sw-round"
+clip = "set-window-7"
+with = { tilt = -4 }
+at = [1540, 948]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "round and full"
+at = [1540, 946]
+
+[[shape]]
+in = "structure"
+like = "set-cell"
+id = "set-window-8"
+at = [1772, 810]
+
+[[shape]]
+in = "structure"
+like = "sw-elder"
+clip = "set-window-8"
+with = { tilt = -4 }
+at = [1772, 948]
+size = 1020
+
+[[shape]]
+in = "structure"
+like = "set-caption"
+text = "older, high cheekbones"
+at = [1772, 946]
+
+# ---- the seventh page: the bone. One face with one measure of its skull varied at a time, low, as written and
+# high, so each measure's work can be seen and judged alone. Each row of the `bone` list is a cell.
+
+[group.bone-page]
+at = [0, 0]
+appear = { at = 6, dur = 0.02 }
+
+[[shape]]
+in = "bone-page"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[[shape]]
+in = "bone-page"
+like = "name"
+text = "the bone: one face, one measure at a time"
+at = [960, 52]
+
+[group.bone-cell]
+in = "bone-page"
+each = "bone"
+at = "= [120 + 204 * $x + 24 * floor($x / 3), 206 + 322 * $y]"
+
+[[shape]]
+in = "bone-cell"
+like = "cell"
+id = "bone-window"
+at = [0, 0]
+
+[[shape]]
+in = "bone-cell"
+like = "man"
+id = "bone-face"
+clip = "bone-window"
+with = { head = "$hd", forehead = "$fh", cheek = "$ck", jaw_w = "$jw", jaw_y = "$jy", chin = "$ch", chin_point = "$pt", chin_l = "$cl", ear = "$er", tilt = -4 }
+at = [0, 119]
+size = 1000
+
+[[shape]]
+in = "bone-cell"
+like = "caption"
+text = "$n"
+at = [0, 120]
+
+# ---- the eighth page: the features, the flesh and the skin, varied the same way. Each row of the `feature` list
+# is a cell.
+
+[group.feature-page]
+at = [0, 0]
+appear = { at = 7, dur = 0.02 }
+
+[[shape]]
+in = "feature-page"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[[shape]]
+in = "feature-page"
+like = "name"
+text = "the features, the flesh, the skin: one measure at a time"
+at = [960, 52]
+
+[group.feature-cell]
+in = "feature-page"
+each = "feature"
+at = "= [120 + 204 * $x + 24 * floor($x / 3), 206 + 322 * $y]"
+
+[[shape]]
+in = "feature-cell"
+like = "cell"
+id = "feature-window"
+at = [0, 0]
+
+[[shape]]
+in = "feature-cell"
+like = "man"
+id = "feature-face"
+clip = "feature-window"
+with = { eye = "$ey", eye_gap = "$eg", eye_deep = "$ed", ridge = "$ed", nose_l = "$nl", nose_w = "$nw", mouth_w = "$mw", lip_up = "$lp", lip_low = "$lp", full = "$fl", age = "$ag", tilt = -4 }
+at = [0, 119]
+size = 1000
+
+[[shape]]
+in = "feature-cell"
+like = "caption"
+text = "$n"
+at = [0, 120]
+
+# ---- the ninth page: people from seeds. Each head is the member with a seed and nothing else: the seed draws
+# every measure inside its range, nearer its middle than its ends, the words from their lists and the sex. The
+# figures are six of the same seeds, whole.
+
+[template.seed-cell]       # a head and shoulders' window
+like = "cell"
+size = [196, 236]
+
+[template.type-cell]       # a larger face's window, eight to the row
+like = "cell"
+size = [224, 224]
+
+[template.push-cell]       # a smaller one, ten to the row
+like = "cell"
+size = [172, 172]
+
+[group.random-page]
+at = [0, 0]
+appear = { at = 8, dur = 0.02 }
+
+[[shape]]
+in = "random-page"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[[shape]]
+in = "random-page"
+like = "name"
+text = "people from seeds: each a seed and nothing else"
+at = [960, 44]
+
+[group.seed-cell]
+in = "random-page"
+each = "seeds"
+at = "= [128 + 208 * $x, 200 + 272 * $y]"
+
+[[shape]]
+in = "seed-cell"
+like = "seed-cell"
+id = "seed-window"
+at = [0, 0]
+
+[[shape]]
+in = "seed-cell"
+cast-member = "individual"
+id = "seed-head"
+clip = "seed-window"
+with = { seed = "$s", sex = "any", tilt = -4 }
+at = [0, 96]
+size = 860
+
+[[shape]]
+in = "seed-cell"
+like = "caption"
+text = "seed $s"
+at = [0, 138]
+
+[group.seed-figure]
+in = "random-page"
+each = "figures"
+at = "= [210 + 300 * $x, 740]"
+
+[[shape]]
+in = "seed-figure"
+cast-member = "individual"
+id = "seed-body"
+with = { seed = "$s", sex = "$sx" }
+at = "= [0, 0 + 8 * $w]"
+size = 400
+
+[[shape]]
+in = "seed-figure"
+like = "caption"
+text = "seed $s"
+at = [0, 318]
+
+# ---- the tenth page: caricature and personality. A caricature is the person's difference from the rig's average
+# face made larger (or, below 0, smaller); a personality is a type, a preset of measures and a rest of the face.
+
+[group.push-page]
+at = [0, 0]
+appear = { at = 8.5, dur = 0.02 }
+
+[[shape]]
+in = "push-page"
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1080]
+
+[[shape]]
+in = "push-page"
+like = "name"
+text = "caricature: a person's difference from the average, by amounts"
+at = [960, 44]
+
+[group.push-man]
+in = "push-page"
+each = "pushed"
+at = "= [112 + 184 * $x, 180]"
+
+[[shape]]
+in = "push-man"
+like = "push-cell"
+id = "push-man-window"
+at = [0, 0]
+
+[[shape]]
+in = "push-man"
+like = "sm-broad"
+id = "push-man-face"
+clip = "push-man-window"
+with = { caricature = "$c", tilt = -4 }
+at = [0, 104]
+size = 878
+
+[[shape]]
+in = "push-man"
+like = "caption"
+text = "$n"
+at = [0, 108]
+
+[[shape]]
+in = "push-page"
+like = "caption"
+text = "a broad, full, square man: toward the average, himself, toward the cartoon"
+at = [480, 316]
+
+[[shape]]
+in = "push-page"
+like = "caption"
+text = "one man by his measures: toward the average, himself, toward the cartoon"
+at = [1440, 316]
+
+[group.push-jobs]
+in = "push-page"
+each = "pushed"
+at = "= [1072 + 184 * $x, 180]"
+
+[[shape]]
+in = "push-jobs"
+like = "push-cell"
+id = "push-jobs-window"
+at = [0, 0]
+
+[[shape]]
+in = "push-jobs"
+like = "jobs"
+id = "push-jobs-face"
+clip = "push-jobs-window"
+with = { caricature = "$c", mood = "knowing", tilt = -4 }
+at = [0, 104]
+size = 878
+
+[[shape]]
+in = "push-jobs"
+like = "caption"
+text = "$n"
+at = [0, 108]
+
+[[shape]]
+in = "push-page"
+like = "name"
+text = "a personality is a type: eight, on the man"
+at = [960, 374]
+
+[group.type-man]
+in = "push-page"
+each = "types"
+at = "= [134 + 236 * $x, 524]"
+
+[[shape]]
+in = "type-man"
+like = "type-cell"
+id = "type-man-window"
+at = [0, 0]
+
+[[shape]]
+in = "type-man"
+like = "man"
+id = "type-man-face"
+clip = "type-man-window"
+with = { type = "$n", mood = "none", tilt = -4 }
+at = [0, 136]
+size = 1143
+
+[[shape]]
+in = "type-man"
+like = "caption"
+text = "$n"
+at = [0, 134]
+
+[[shape]]
+in = "push-page"
+like = "name"
+text = "and the same eight on the woman"
+at = [960, 718]
+
+[group.type-her]
+in = "push-page"
+each = "types"
+at = "= [134 + 236 * $x, 868]"
+
+[[shape]]
+in = "type-her"
+like = "type-cell"
+id = "type-her-window"
+at = [0, 0]
+
+[[shape]]
+in = "type-her"
+like = "woman"
+id = "type-her-face"
+clip = "type-her-window"
+with = { type = "$n", mood = "none", tilt = -4 }
+at = [0, 139]
+size = 1143
+
+[[shape]]
+in = "type-her"
+like = "caption"
+text = "$n"
+at = [0, 134]
