@@ -19,7 +19,7 @@ final class RestPoses {
         let landing: Double?
     }
 
-    /// Below this many shapes and groups, the work runs on the calling thread alone.
+    /// Below this many shapes and groups, the work runs on the calling thread alone, unless `Cores.ignoresFloors`.
     static let parallelThreshold = 2_000
 
     let shapeOwn: [Double], shapeFrame: [Double], groupOwn: [Double], groupFrame: [Double]
@@ -80,7 +80,8 @@ final class RestPoses {
         let shapeFrame = scene.actors.indices.map { max(shapeOwn[$0], above(scene.actors[$0].parent)) }
         let rest = RestPoses(shapeOwn: shapeOwn, shapeFrame: shapeFrame, groupOwn: groupOwn, groupFrame: groupFrame)
         let until = scene.until
-        let workers = scene.groups.count + scene.actors.count < parallelThreshold ? 1 : max(1, workers)
+        let small = scene.groups.count + scene.actors.count < parallelThreshold && !Cores.ignoresFloors
+        let workers = small ? 1 : max(1, workers)
 
         func kept(_ a: Scene.Actor, _ answer: (Scene.Pose, Double?)?, at t: Double) -> Kept? {
             answer.map { Kept(pose: $0.0, landing: $0.1.map { scene.ownTime(a, t) - $0 }) }
@@ -116,21 +117,9 @@ final class RestPoses {
     /// `body` of each index below `count`, in contiguous chunks across `workers`, each as a paint runs it; the
     /// results in index order. Nothing is written where a worker can read it until every worker has returned.
     private static func chunked<T>(_ count: Int, workers: Int, scene: Scene, _ body: (Int) -> T) -> [T] {
-        func run(_ range: Range<Int>) -> [T] {
+        Cores.chunks(count, workers: workers) { range in
             PoseMemo.during { MomentMemo.during(scene.hasMoments) { range.map(body) } }
-        }
-        guard workers > 1, count > 1 else { return run(0..<count) }
-        let chunks = min(workers, count)
-        let size = (count + chunks - 1) / chunks
-        var parts = [[T]](repeating: [], count: chunks)
-        let lock = NSLock()
-        DispatchQueue.concurrentPerform(iterations: chunks) { c in
-            let part = run((c * size)..<min(count, (c + 1) * size))
-            lock.lock()
-            parts[c] = part
-            lock.unlock()
-        }
-        return parts.flatMap { $0 }
+        }.flatMap { $0 }
     }
 
     /// What is kept of `a`'s pose in its group's space at `t`: nil where nothing is, an inner nil where it is not

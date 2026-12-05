@@ -80,7 +80,25 @@ final class Document: NSDocument {
     var scriptFile: URL? { isCastMember ? nil : options.script }
     /// One step per saved change. It is the document's own, not NSDocument's, so a change never marks the document
     /// edited: there is nothing unsaved to mark. The window hands it to the Edit menu.
-    let undoer = UndoManager()
+    let undoer = SettlingUndoManager()
+    /// The document's reads and edits, one turn at a time; a gesture that builds an edit from what is shown runs
+    /// through `whenSettled`, so it is built from the movie the turns before it left.
+    let settling = Settling()
+    /// Whether a turn is in flight or waiting.
+    var isSettling: Bool { settling.isSettling }
+
+    /// `body` now if nothing is settling, else once every turn asked before it has landed.
+    func whenSettled(_ body: @escaping () -> Void) {
+        settling.whenSettled(body)
+    }
+
+    /// Whether a gesture may build its edit from what is shown now: true where nothing settles ahead of it;
+    /// otherwise `again`, the same gesture, is queued to run once every turn before it has landed, and false.
+    func settled(_ again: @escaping () -> Void) -> Bool {
+        guard !settling.mayRunNow else { return true }
+        settling.whenSettled(again)
+        return false
+    }
     /// The files besides the scene file as they were when last read: what tells another file's change from the
     /// app's own save of the scene.
     private var others: ChangeDetector.Reading = [:]
@@ -188,11 +206,32 @@ final class Document: NSDocument {
         super.init()
         hasUndoManager = false
         undoer.groupsByEvent = false
+        undoer.settling = { [weak self] in self?.isSettling ?? false }
+        settling.onChange = { [weak self] in
+            guard let self else { return }
+            // Undo and Redo dim while a turn settles, and come back when it has.
+            NSApp.setWindowsNeedUpdate(true)
+            for case let controller as DocumentWindowController in self.windowControllers { controller.settlingChanged() }
+        }
     }
 
-    /// Reading never fails the open: a file the engine refuses opens a window that says why, and stays open.
+    /// Whether the file's first read is under way: the window is up at once and says it is opening the movie until
+    /// the read lands.
+    private(set) var isOpening = false
+
+    /// Reading never fails the open: a file the engine refuses opens a window that says why, and stays open. The
+    /// movie is read off the main thread; the window, made before it lands, installs it when it does.
     override func read(from url: URL, ofType typeName: String) throws {
-        load(url)
+        isOpening = scene == nil
+        load(url) { [weak self] in
+            guard let self else { return }
+            let first = self.isOpening
+            self.isOpening = false
+            self.changed()
+            if first {
+                for case let controller as DocumentWindowController in self.windowControllers { controller.focusPromptIfBlank() }
+            }
+        }
         // A scene New made and nobody has saved yet: AppKit asks where to save it on Save and on close.
         if Drafts().contains(url), !isDraft {
             isDraft = true
@@ -205,7 +244,18 @@ final class Document: NSDocument {
         }
     }
 
-    private func load(_ url: URL) {
+    /// Reads the movie again as a load turn, `then` running on the main thread once it has landed. A load asked while
+    /// another waits to start is the same read: the two are one turn, and both continuations run.
+    private func load(_ url: URL, then: @escaping () -> Void = {}) {
+        settling.load({ [weak self] landed in
+            guard let self else { return landed() }
+            self.startLoad(url, landed: landed)
+        }, then: then)
+    }
+
+    /// A load turn: started on the main thread from what the document holds, read and drawn off it, and landed
+    /// back on it, where the result is taken as the synchronous read once took it.
+    private func startLoad(_ url: URL, landed: @escaping () -> Void) {
         options = Settings().options(for: url)
         if !kindDecided {
             kindDecided = true
@@ -219,13 +269,26 @@ final class Document: NSDocument {
         castMember?.behaviors = options.behaviors
         castMember?.bingo = options.bingo
         scriptCommitted = scriptFile.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        switch castMember.map({ CastMemberDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later, cards: true) {
+        let options = options, castMember = castMember, look = look, state = state
+        Settling.offMain { [weak self] in
+            let result = castMember.map { CastMemberDocument.open(url, in: $0, look: look, bake: .later) } ?? SceneLoad.open(url, with: options, bake: .later, cards: true)
+            let pictures = (try? result.get()).map { StatePictures.draw(state, from: $0, options: options, castMember: castMember != nil) }
+            DispatchQueue.main.async {
+                self?.landLoad(result, pictures: pictures, at: url)
+                landed()
+            }
+        }
+    }
+
+    /// A load turn's result taken on the main thread.
+    private func landLoad(_ result: Result<LoadedScene, LoadFailure>, pictures: StatePictures?, at url: URL) {
+        switch result {
         case .success(let loaded):
             // A form the cast member no longer has is not shown: it was drawn full, and is edited so.
             if isCastMember, let file = loaded.file, !CastMemberDocument.forms(in: file).contains(look.form) { look.form = CastMemberDocument.full }
             pendingUpgrade = Upgrading.pending(loaded)
             heldFailure = false
-            adopt(loaded)
+            adopt(loaded, pictures: pictures)
         case .failure(let refused):
             // While a request writes the files, a scene that drew before it keeps its picture: see `heldFailure`.
             if prompting != nil, failure == nil, scene != nil {
@@ -240,14 +303,38 @@ final class Document: NSDocument {
         }
     }
 
-    /// The file in hand drawn, as a cast member or as a scene, read and checked whole but its simulation not yet worked
-    /// out: an edit is saved on these checks, and the bake comes after, off the main thread.
-    private func draw(_ file: SceneFile) throws -> LoadedScene {
-        // The edit a drag just previewed is the edit its release saves: the drawing made for the preview is the
-        // movie this text draws, so it is taken and not made again.
-        if let last = lastPreview, last.text == file.text { return LoadedScene(file: file, drawing: last.drawing) }
-        if let castMember { return try CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get() }
-        return try SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
+    /// How an edit's file is drawn, taken from the document as a turn starts so the drawing touches nothing of the
+    /// document's off the main thread: as a cast member or as a scene, read and checked whole but its simulation not
+    /// yet worked out. An edit is saved on these checks, and the bake comes after, off the main thread.
+    private struct Drawer {
+        var lastPreview: (text: String, drawing: Drawing)?
+        var castMember: CastMemberDocument.Setting?
+        var look: CastMemberDocument.Look
+        var options: OpenOptions
+
+        func draw(_ file: SceneFile) throws -> LoadedScene {
+            // The edit a drag just previewed is the edit its release saves: the drawing made for the preview is the
+            // movie this text draws, so it is taken and not made again.
+            if let last = lastPreview, last.text == file.text { return LoadedScene(file: file, drawing: last.drawing) }
+            if let castMember { return try CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get() }
+            return try SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
+        }
+    }
+
+    private var drawer: Drawer {
+        Drawer(lastPreview: lastPreview, castMember: castMember, look: look, options: options)
+    }
+
+    /// The chosen state's pictures of the file an edit saved, drawn on the edit's thread; nil where nothing was saved.
+    private static func pictures(after result: EditResult, drawn: LoadedScene?, state: String?, drawer: Drawer) -> StatePictures? {
+        guard let drawn else { return nil }
+        switch result {
+        case .saved(let file, _), .reapplied(let file, _):
+            return StatePictures.draw(state, from: LoadedScene(file: file, drawing: drawn.drawing), options: drawer.options,
+                                      castMember: drawer.castMember != nil)
+        default:
+            return nil
+        }
     }
 
     /// A cast member's canvas switched to another ground or form: the cast member drawn again, its file untouched.
@@ -258,29 +345,57 @@ final class Document: NSDocument {
     }
 
     /// The canvas shows `name`'s picture, or the scene in time for nil: a name the file does not write is Rest. The
-    /// window that asked shows the outcome; the drawing in time is unchanged.
-    func choose(state name: String?) {
-        let next = isCastMember ? nil : StateChoice.resolved(name, in: scene?.file)
-        guard next != state else { return }
-        state = next
-        drawPicture()
+    /// pictures are drawn off the main thread in a turn of their own; `then` runs on the main thread once the state
+    /// and its pictures are taken, for the window that asked to show the outcome. The drawing in time is unchanged.
+    func choose(state name: String?, then: @escaping () -> Void = {}) {
+        settling.turn { [weak self] landed in
+            guard let self else { return landed() }
+            let next = self.isCastMember ? nil : StateChoice.resolved(name, in: self.scene?.file)
+            guard next != self.state else {
+                then()
+                return landed()
+            }
+            let loaded = self.scene, options = self.options
+            Settling.offMain { [weak self] in
+                let pictures = StatePictures.draw(next, from: loaded, options: options, castMember: false)
+                DispatchQueue.main.async {
+                    self?.take(pictures)
+                    then()
+                    landed()
+                }
+            }
+        }
     }
 
     /// The chosen state's picture drawn from the scene in hand; a state gone from the file, or one whose picture
     /// does not draw, leaves the canvas on Rest.
     private func drawPicture() {
-        state = isCastMember ? nil : StateChoice.resolved(state, in: scene?.file)
-        let applied = state.flatMap { s in scene?.file.map { StateEditing.shown($0, in: s, places: places) } }
-        guard let state, let file = scene?.file, let applied,
-              let drawn = try? SceneLoad.draw(file, with: options, picture: state).get(),
-              let hand = try? SceneLoad.draw(applied, with: options, picture: "rest").get() else {
-            state = nil
-            picture = nil
-            shown = nil
-            return
+        take(StatePictures.draw(state, from: scene, options: options, castMember: isCastMember))
+    }
+
+    private func take(_ pictures: StatePictures) {
+        state = pictures.state
+        picture = pictures.picture
+        shown = pictures.shown
+    }
+
+    /// A state's two pictures: the state's own, as `liven still --state` draws it, and the movie as it stands there
+    /// for the hand. Drawn from a scene and nothing of the document's, so a turn draws them off the main thread.
+    private struct StatePictures {
+        var state: String?
+        var picture: Drawing?
+        var shown: LoadedScene?
+
+        /// `state`'s pictures from `loaded`; Rest, with no pictures, for a state gone from the file, one whose
+        /// picture does not draw, and a cast member, which has no states.
+        static func draw(_ state: String?, from loaded: LoadedScene?, options: OpenOptions, castMember: Bool) -> StatePictures {
+            guard !castMember, let file = loaded?.file, let state = StateChoice.resolved(state, in: file) else { return StatePictures() }
+            let places = (loaded?.drawing as? Scene).map { StateEditing.places(of: $0, in: file) } ?? [:]
+            let applied = StateEditing.shown(file, in: state, places: places)
+            guard let drawn = try? SceneLoad.draw(file, with: options, picture: state).get(),
+                  let hand = try? SceneLoad.draw(applied, with: options, picture: "rest").get() else { return StatePictures() }
+            return StatePictures(state: state, picture: drawn.drawing, shown: hand)
         }
-        picture = drawn.drawing
-        shown = hand
     }
 
     /// An edit as the document makes it: with a state chosen, written into the state.
@@ -307,12 +422,13 @@ final class Document: NSDocument {
     }
 
     /// A scene that read, from disk or from a save: shown, and taken as what the watch starts from.
-    private func adopt(_ loaded: LoadedScene) {
+    /// `pictures` are the chosen state's, already drawn from `loaded` off the main thread; nil draws them here.
+    private func adopt(_ loaded: LoadedScene, pictures: StatePictures? = nil) {
         scene = loaded
         failure = nil
         cancelPreview()
         lastPreview = nil
-        drawPicture()
+        if let pictures { take(pictures) } else { drawPicture() }
         version += 1
         others = ChangeDetector.read(watchedOthers)
         if loaded.drawing.needsBake {
@@ -394,7 +510,8 @@ final class Document: NSDocument {
         controller.window?.isRestorable = draftURL == nil
         watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() }
         DispatchQueue.main.async { [weak self] in
-            controller.focusPromptIfBlank()
+            // A movie still opening is looked at for blankness once it lands.
+            if self?.isOpening == false { controller.focusPromptIfBlank() }
             self?.offerUpgrade()
         }
     }
@@ -402,6 +519,16 @@ final class Document: NSDocument {
     /// One of the watched files changed. The app's own save changes nothing; a style, cast member or picture draws the
     /// scene again; the scene file changed by anybody else is read again and voids the undo steps.
     private func filesChanged() {
+        // A turn in flight may have saved the file and not yet landed: the change is looked at once it has, against
+        // the file it left, so the app's own save is never taken for somebody else's.
+        guard settling.mayRunNow else {
+            guard !changesWait else { return }
+            changesWait = true
+            return settling.whenSettled { [weak self] in
+                self?.changesWait = false
+                self?.filesChanged()
+            }
+        }
         guard let url = sceneURL else { return }
         let disk = try? String(contentsOf: url, encoding: .utf8)
         let othersChanged = ChangeDetector.read(watchedOthers) != others
@@ -455,9 +582,11 @@ final class Document: NSDocument {
     /// from, and tell the window.
     func reload() {
         guard let url = sceneURL else { return }
-        load(url)
-        changed()
+        load(url) { [weak self] in self?.changed() }
     }
+
+    /// Whether a look at the watched files waits for the turns in flight to land.
+    private var changesWait = false
 
     private func changed() {
         watcher?.watch(watched)
@@ -473,32 +602,65 @@ final class Document: NSDocument {
     /// refuses because it changed on disk is made again there if it still fits, and otherwise dropped, with a notice.
     /// `atRest` makes the edit as it is written even with a state chosen: the state's own commands, which write
     /// `[state.<name>]` themselves.
-    func perform(_ edit: Edit, atRest: Bool = false) {
-        guard failure == nil, pendingUpgrade == nil, let held = scene?.file else { return }
-        if let formReadOnly {
-            notice = .refusal(formReadOnly)
-            return changed()
+    /// `then` hears, on the main thread, whether the edit was saved.
+    func perform(_ edit: Edit, atRest: Bool = false, then: ((Bool) -> Void)? = nil) {
+        perform(edit, atRest: atRest, alongside: nil, then: then)
+    }
+
+    /// An edit's turn. Its guards and `placed(edit)` are asked as it starts, of the file the turns before it left;
+    /// the edit is made, checked and saved off the main thread; the result is taken on landing as it always was,
+    /// with `alongside`, a move copied for this edit, joining its undo step.
+    private func perform(_ edit: Edit, atRest: Bool, alongside: MoveCopy?, then: ((Bool) -> Void)?) {
+        settling.turn { [weak self] landed in
+            guard let self else { return landed() }
+            guard self.failure == nil, self.pendingUpgrade == nil, let held = self.scene?.file else {
+                then?(false)
+                return landed()
+            }
+            if let formReadOnly = self.formReadOnly {
+                self.notice = .refusal(formReadOnly)
+                self.changed()
+                then?(false)
+                return landed()
+            }
+            let made = atRest ? edit : self.placed(edit)
+            let drawer = self.drawer, state = self.state
+            Settling.offMain { [weak self] in
+                var drawn: LoadedScene?
+                let result = Editing.perform(made, on: held) { drawn = try drawer.draw($0) }
+                let pictures = Document.pictures(after: result, drawn: drawn, state: state, drawer: drawer)
+                DispatchQueue.main.async {
+                    guard let self else { return landed() }
+                    let before = self.version
+                    self.alongside = alongside
+                    self.finish(result, drawn: drawn, pictures: pictures)
+                    self.alongside = nil
+                    then?(self.version != before)
+                    landed()
+                }
+            }
         }
-        var drawn: LoadedScene?
-        let result = Editing.perform(atRest ? edit : placed(edit), on: held) { drawn = try self.draw($0) }
-        finish(result, drawn: drawn)
     }
 
     /// An edit that uses a library's move, made with the move's copy beside the scene as one undo step: the copy is
     /// made first, so the edit draws, and taken away again where the edit is not saved.
-    func perform(_ edit: Edit, copying copy: MoveCopy) {
-        guard pendingUpgrade == nil else { return }
+    func perform(_ edit: Edit, copying copy: MoveCopy, then: ((Bool) -> Void)? = nil) {
+        guard pendingUpgrade == nil else {
+            then?(false)
+            return
+        }
         do {
             try copy.perform()
         } catch {
             notice = .failure("\(edit.name): \(error)")
-            return changed()
+            changed()
+            then?(false)
+            return
         }
-        alongside = copy
-        defer { alongside = nil }
-        let before = version
-        perform(edit)
-        if version == before { copy.undo() }
+        perform(edit, atRest: false, alongside: copy) { saved in
+            if !saved { copy.undo() }
+            then?(saved)
+        }
     }
 
     /// The previews asked for and not yet answered, counted, and the first of them still wanted: a preview asked for
@@ -569,26 +731,43 @@ final class Document: NSDocument {
     }
 
     private func undo(_ step: UndoStep) {
-        guard pendingUpgrade == nil, let held = scene?.file else { return }
-        var drawn: LoadedScene?
-        finish(Editing.undo(step, on: held) { drawn = try self.draw($0) }, drawn: drawn)
+        // Registered now, inside the undo or redo that called this, so the step lands on the right stack: the turn
+        // lands after the undo manager has finished undoing. A refused undo leaves a redo that writes what the
+        // file already holds, which changes nothing.
+        undoer.registerUndo(withTarget: self) { $0.undo(step.reversed) }
+        settling.turn { [weak self] landed in
+            guard let self else { return landed() }
+            guard self.pendingUpgrade == nil, let held = self.scene?.file else { return landed() }
+            let drawer = self.drawer, state = self.state
+            Settling.offMain { [weak self] in
+                var drawn: LoadedScene?
+                let result = Editing.undo(step, on: held) { drawn = try drawer.draw($0) }
+                let pictures = Document.pictures(after: result, drawn: drawn, state: state, drawer: drawer)
+                DispatchQueue.main.async {
+                    self?.finish(result, drawn: drawn, pictures: pictures, recording: false)
+                    landed()
+                }
+            }
+        }
     }
 
-    private func finish(_ result: EditResult, drawn: LoadedScene?) {
+    /// An edit's or an undo's result taken: `pictures` the chosen state's, drawn with it, and `recording` false for
+    /// an undo, whose step was registered as it was asked.
+    private func finish(_ result: EditResult, drawn: LoadedScene?, pictures: StatePictures? = nil, recording: Bool = true) {
         switch result {
         case .saved(let file, let step):
             notice = nil
-            if let drawn { adopt(LoadedScene(file: file, drawing: drawn.drawing)) }
-            record(step)
+            if let drawn { adopt(LoadedScene(file: file, drawing: drawn.drawing), pictures: pictures) }
+            if recording { record(step) }
         case .reapplied(let file, let step):
             notice = nil
             clearUndo()
-            if let drawn { adopt(LoadedScene(file: file, drawing: drawn.drawing)) }
-            record(step)
+            if let drawn { adopt(LoadedScene(file: file, drawing: drawn.drawing), pictures: pictures) }
+            if recording { record(step) }
         case .dropped(_, let why):
             clearUndo()
             notice = .failure(why)
-            if let url = sceneURL { load(url) }
+            if let url = sceneURL { return load(url) { [weak self] in self?.changed() } }
         case .unchanged:
             return
         case .refused(let why):
@@ -655,7 +834,11 @@ final class Document: NSDocument {
             sure.addButton(withTitle: "Cancel")
             let done = { [weak self] (response: NSApplication.ModalResponse) in
                 guard response == .alertFirstButtonReturn, let self else { return }
-                if self.apply(rename.changes, as: rename.name) { self.recordAcross(rename.name, rename.changes) }
+                // Checked against the file the turn in flight leaves, once it has landed.
+                self.whenSettled { [weak self] in
+                    guard let self else { return }
+                    if self.apply(rename.changes, as: rename.name) { self.recordAcross(rename.name, rename.changes) }
+                }
             }
             // The first sheet is still closing as this runs: the second goes up after it.
             DispatchQueue.main.async {
@@ -668,6 +851,7 @@ final class Document: NSDocument {
     /// Rename… on a picture of the Cast: its files moved and every path in this scene that names it rewritten, as one
     /// undo step here.
     func rename(picture rename: PictureRename) {
+        guard settled({ [weak self] in self?.rename(picture: rename) }) else { return }
         if move(rename, forward: true) { recordRename(rename, forward: true) }
     }
 
@@ -1373,14 +1557,16 @@ final class Document: NSDocument {
     /// The file as the prompt left it, read and taken as the scene, with one undo step back to `before`.
     private func promptEnded(_ before: PromptUndo, at url: URL) {
         estimateWords(at: url)
-        load(url)
-        if failure == nil, let after = scene?.file?.text, let step = before.step(after: after) {
-            notice = nil
-            record(step)
-        } else if failure != nil, (try? String(contentsOf: url, encoding: .utf8)) != before.before {
-            notice = .failure("The movie the AI left does not read; fix it or send another prompt.")
+        load(url) { [weak self] in
+            guard let self else { return }
+            if self.failure == nil, let after = self.scene?.file?.text, let step = before.step(after: after) {
+                self.notice = nil
+                self.record(step)
+            } else if self.failure != nil, (try? String(contentsOf: url, encoding: .utf8)) != before.before {
+                self.notice = .failure("The movie the AI left does not read; fix it or send another prompt.")
+            }
+            self.changed()
         }
-        changed()
     }
 
     // MARK: an old file's upgrade

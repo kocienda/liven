@@ -672,6 +672,9 @@ extension Scene {
         }
     }
 
+    /// The thing-frames a sweep poses below which it runs on the calling thread alone.
+    static let sweepFloor = 2_000
+
     /// Every `frame` formula worked out at every frame time up to `through` that it has not been yet, strictly, so a
     /// formula that fails at some moment is refused with that moment named.
     func sweepFrames(through: Double) throws {
@@ -687,18 +690,39 @@ extension Scene {
         // the first frame swept and stands for the rest, so a rig of still formulas is swept once and not once a
         // frame.
         let resting = Set(framed.filter { actor($0).rests })
-        try MomentMemo.during(hasMoments) { for k in swept..<count {
-            let at = Double(k) / fps
-            for x in framed {
-                if k > swept, resting.contains(x) { continue }
-                do {
-                    let p = try posed(actor(x), at, strict: true)?.0
-                    kept[x, default: []].append(p.map(SweptPose.init))
-                } catch let e as LivenError {
-                    throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
+        let first = swept
+        /// The poses of the frames `frames`, kept by thing: a resting thing posed only at the first frame swept.
+        func sweep(_ frames: Range<Int>, into kept: inout [Target: [SweptPose?]]) throws {
+            for k in frames {
+                let at = Double(k) / fps
+                for x in framed {
+                    if k > first, resting.contains(x) { continue }
+                    do {
+                        let p = try posed(actor(x), at, strict: true)?.0
+                        kept[x, default: []].append(p.map(SweptPose.init))
+                    } catch let e as LivenError {
+                        throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
+                    }
                 }
             }
-        } }
+        }
+        // Frames are split across the cores only where nothing ties one frame to another: a simulation's frames
+        // follow its bake, and `ago` and `at_time` keep a pass's moments on one thread.
+        let workers = Cores.workers
+        let split = simulation == nil && !hasMoments && workers > 1
+            && ((count - swept) * framed.count >= Scene.sweepFloor || Cores.ignoresFloors)
+        if split {
+            let chunks = Cores.chunks(count - swept, workers: workers) { range -> Result<[Target: [SweptPose?]], Error> in
+                var kept: [Target: [SweptPose?]] = [:]
+                return Result { try sweep((range.lowerBound + first)..<(range.upperBound + first), into: &kept); return kept }
+            }
+            // Each chunk stopped at its own first failure, so the earliest chunk's is the earliest frame's.
+            for chunk in chunks {
+                for (x, poses) in try chunk.get() { kept[x, default: []].append(contentsOf: poses) }
+            }
+        } else {
+            try MomentMemo.during(hasMoments) { try sweep(swept..<count, into: &kept) }
+        }
         for x in resting {
             if let first = kept[x]?.first { kept[x] = Array(repeating: first, count: count - swept) }
         }

@@ -74,11 +74,15 @@ public final class Env {
     /// one of them changes.
     func sharedProgram() throws -> Bingo.Program {
         let program = try shared.program()
+        listShared()
+        return program
+    }
+    /// The shared program's files added to `sources`, the first time they are; on the thread that owns `sources`.
+    func listShared() {
         if !sharedListed {
             sharedListed = true
             sources += shared.files
         }
-        return program
     }
     /// The style's face at a size, which may be a font file the scene or the library carries; the built-in Plex Sans
     /// Bold where nothing has it.

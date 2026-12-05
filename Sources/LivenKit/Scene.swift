@@ -1556,7 +1556,7 @@ public final class Scene: Drawing {
         changeSpans = makeChangeSpans()
         frameKeys = changeSpans.frameKeys(fps: env.fps, count: frames)
         // Last, once everything a pose reads is in place: what has stopped is posed once, across the cores.
-        restPoses = RestPoses.make(for: self, workers: Cores.performance)
+        restPoses = RestPoses.make(for: self, workers: Cores.workers)
     }
 
     /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for

@@ -1006,10 +1006,29 @@ public enum Bingo {
     /// What the evaluator carries: the scope, the current `fn`'s parameters, and the `let`s and `fn`s it is inside,
     /// so a recursion that slipped the block's check still ends with a refusal.
     struct Context {
-        let scope: Scope
+        /// The scope, held once for a whole evaluation, so an inner context made for every `let` and `fn` it reaches
+        /// retains one box and not each of the scope's tables. Those tables are shared by every use and every worker
+        /// of a load, and their counts retained and released from many cores at once hold every core up.
+        final class Held {
+            let scope: Scope
+            init(_ scope: Scope) { self.scope = scope }
+        }
+        let held: Held
+        var scope: Scope { _read { yield held.scope } }
         var params: [String: Value] = [:]
         var paramNames: [String] = []
         var active: Set<String> = []
+
+        init(scope: Scope, params: [String: Value] = [:], paramNames: [String] = [], active: Set<String> = []) {
+            self.init(held: Held(scope), params: params, paramNames: paramNames, active: active)
+        }
+
+        init(held: Held, params: [String: Value] = [:], paramNames: [String] = [], active: Set<String> = []) {
+            self.held = held
+            self.params = params
+            self.paramNames = paramNames
+            self.active = active
+        }
 
         func finite(_ v: Value, at offset: Int) throws -> Value {
             switch v {
@@ -1118,7 +1137,7 @@ public enum Bingo {
                     throw Failure(offset: offset, expected: "`let \(s)` reads itself: Bingo has no recursion")
                 }
                 // A `let` is worked out where it is used, in the scope of that use, but not inside a `fn`'s parameters.
-                var inner = Context(scope: scope, active: active.union([key]))
+                var inner = Context(held: held, active: active.union([key]))
                 do {
                     return try inner.value(l.body)
                 } catch let f as Failure {
@@ -1153,7 +1172,7 @@ public enum Bingo {
                 }
                 var bound: [String: Value] = [:]
                 for (name, a) in zip(fn.params, args) { bound[name] = try value(a) }
-                var inner = Context(scope: scope, params: bound, paramNames: fn.params, active: active.union([key]))
+                var inner = Context(held: held, params: bound, paramNames: fn.params, active: active.union([key]))
                 do {
                     return try inner.value(fn.body)
                 } catch let failure as Failure {
@@ -1246,7 +1265,7 @@ public enum Bingo {
                 if let l = scope.program.lets[s] {
                     let key = "let " + s
                     guard !active.contains(key) else { throw Failure(offset: e.offset, expected: "`let \(s)` reads itself: Bingo has no recursion") }
-                    var inner = Context(scope: scope, active: active.union([key]))
+                    var inner = Context(held: held, active: active.union([key]))
                     guard let found = try inner.list(l.body) else { return nil }
                     return (found.list, s)
                 }

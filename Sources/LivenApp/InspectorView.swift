@@ -283,7 +283,8 @@ final class InspectorView: NSView, UnderlingAccordionViewDelegate {
 
     /// What the scene's sections are built from, read again only when the document changes.
     private func readScene(_ document: Document) -> SceneKey {
-        let why = DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure)
+        let why = DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure,
+                                                opening: document.isOpening)
         if document.isCastMember {
             return SceneKey(why: why, stills: [], data: [], references: [], rows: CastMemberParamsPane.names(document))
         }

@@ -42,6 +42,8 @@ public struct Toast: Equatable {
         case scene
         /// The physics bake's progress.
         case bake
+        /// A read of the movie under way past a moment, over the picture it had.
+        case reading
         /// The pen's instructions.
         case guide
         /// The note that a scene's style was found nowhere.

@@ -11,4 +11,114 @@ public enum Cores {
         guard sysctlbyname("hw.perflevel0.logicalcpu", &count, &size, nil, 0) == 0, count > 0 else { return all }
         return min(all, Int(count))
     }()
+
+    private static let workersSlot = "liven.cores.workers"
+    private static let floorsSlot = "liven.cores.ignores-floors"
+
+    /// The workers a split started on this thread uses: `performance`, unless `splitting` set another for the
+    /// length of its body. Kept per thread, so one load's setting reaches every split of that load and no other.
+    /// Read on the calling thread before a split; a worker never reads it.
+    public static var workers: Int {
+        (Thread.current.threadDictionary[workersSlot] as? Int) ?? performance
+    }
+
+    /// Whether a split started on this thread ignores its floor, the count below which it runs on the calling
+    /// thread alone: false, unless `splitting` set it, so a test can split work too small to split otherwise.
+    public static var ignoresFloors: Bool {
+        (Thread.current.threadDictionary[floorsSlot] as? Bool) ?? false
+    }
+
+    /// `body` with `workers` (at least 1) and `ignoringFloors` set for the splits started on this thread, each
+    /// restored to what it was after.
+    public static func splitting<T>(workers: Int, ignoringFloors: Bool = false, _ body: () throws -> T) rethrows -> T {
+        let dictionary = Thread.current.threadDictionary
+        let outerWorkers = dictionary[workersSlot]
+        let outerFloors = dictionary[floorsSlot]
+        dictionary[workersSlot] = max(1, workers)
+        dictionary[floorsSlot] = ignoringFloors
+        defer {
+            if let outerWorkers { dictionary[workersSlot] = outerWorkers } else { dictionary.removeObject(forKey: workersSlot) }
+            if let outerFloors { dictionary[floorsSlot] = outerFloors } else { dictionary.removeObject(forKey: floorsSlot) }
+        }
+        return try body()
+    }
+
+    /// `body(i)` for each `i` in `0..<count` across `workers` threads, each taking the next index as it finishes
+    /// the last, so a slow index holds up no other; the results in index order. `workers <= 1` or `count <= 1`
+    /// runs in order on the calling thread.
+    static func each<T>(_ count: Int, workers: Int, _ body: (Int) -> T) -> [T] {
+        guard workers > 1, count > 1 else { return (0..<count).map(body) }
+        let lock = NSLock()
+        var next = 0
+        var results = [T?](repeating: nil, count: count)
+        perform(min(workers, count)) { _ in
+            while true {
+                lock.lock()
+                let i = next
+                next += 1
+                lock.unlock()
+                guard i < count else { return }
+                let result = body(i)
+                lock.lock()
+                results[i] = result
+                lock.unlock()
+            }
+        }
+        return results.map { $0! }
+    }
+
+    /// `body` of each contiguous range of `0..<count`, split into `min(workers, count)` ranges as even as they
+    /// come, range `c` being `c * count / n ..< (c + 1) * count / n`, so none is empty and none starts past
+    /// `count`; the results in order. `workers <= 1` or `count <= 1` runs `0..<count` on the calling thread.
+    static func chunks<T>(_ count: Int, workers: Int, _ body: (Range<Int>) -> T) -> [T] {
+        guard workers > 1, count > 1 else { return [body(0..<count)] }
+        let n = min(workers, count)
+        let lock = NSLock()
+        var results = [T?](repeating: nil, count: n)
+        perform(n) { c in
+            let result = body((c * count / n)..<((c + 1) * count / n))
+            lock.lock()
+            results[c] = result
+            lock.unlock()
+        }
+        return results.map { $0! }
+    }
+
+    /// The stack each worker runs on: a main thread's. A `frame` formula, a Bingo program or a pose read through
+    /// other things' recurses as deep on a worker as on the thread that would have run it alone, and a dispatch
+    /// worker's half a megabyte runs out where the main thread's eight do not.
+    static let stackSize = 8 << 20
+
+    /// `body(i)` for each `i` in `0..<n`, each on a thread of its own with a stack of `stackSize`, returning when
+    /// every one has: each thread is joined, so none holds `body` past the return.
+    private static func perform(_ n: Int, _ body: (Int) -> Void) {
+        withoutActuallyEscaping(body) { body in
+            final class Work {
+                let run: () -> Void
+                init(_ run: @escaping () -> Void) { self.run = run }
+            }
+            var attributes = pthread_attr_t()
+            pthread_attr_init(&attributes)
+            defer { pthread_attr_destroy(&attributes) }
+            pthread_attr_setstacksize(&attributes, stackSize)
+            pthread_attr_set_qos_class_np(&attributes, qos_class_self(), 0)
+            var threads: [pthread_t] = []
+            for i in 0..<n {
+                let work = Unmanaged.passRetained(Work { body(i) }).toOpaque()
+                var thread: pthread_t?
+                let made = pthread_create(&thread, &attributes, { context in
+                    let work = Unmanaged<Work>.fromOpaque(context).takeRetainedValue()
+                    work.run()
+                    return nil
+                }, work)
+                if made == 0, let thread {
+                    threads.append(thread)
+                } else {
+                    // No thread to be had: this index runs here, on the calling thread.
+                    Unmanaged<Work>.fromOpaque(work).takeRetainedValue().run()
+                }
+            }
+            for thread in threads { pthread_join(thread, nil) }
+        }
+    }
 }

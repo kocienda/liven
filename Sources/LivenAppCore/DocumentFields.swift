@@ -79,8 +79,9 @@ public enum DocumentFields {
 
     /// Why the pane's controls write nothing for this scene, or nil when they do: a scene with no `SceneFile` (a
     /// `.json` one), or a file that does not read as it stands. A pile's size, rate and style are written as a
-    /// scene's are; its times are the timeline's.
-    public static func unwritable(file: SceneFile?, drawing: Drawing?, failure: String?) -> String? {
+    /// scene's are; its times are the timeline's. A movie still `opening` has nothing to change until it has read.
+    public static func unwritable(file: SceneFile?, drawing: Drawing?, failure: String?, opening: Bool = false) -> String? {
+        if drawing == nil, opening { return "The movie is opening." }
         if drawing == nil { return "The movie did not open, so there is nothing to change." }
         if failure != nil { return "The file does not read as it stands. Fix it in the text to change it here." }
         if file == nil { return "A .json movie is shown and not changed here." }

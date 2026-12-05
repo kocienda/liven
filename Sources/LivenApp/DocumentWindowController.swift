@@ -165,8 +165,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let fillQueue = DispatchQueue(label: "com.kocienda.liven.fill", qos: .userInitiated, attributes: .concurrent)
     /// The frames being drawn ahead now.
     private var filling: Set<Int> = []
-    /// How many frames are drawn ahead at once: a core each, leaving two for the screen's own frame and the app.
-    private static let fillers = min(8, max(1, ProcessInfo.processInfo.activeProcessorCount - 2))
+    /// How many frames are drawn ahead at once: a performance core each.
+    private static let fillers = max(1, Cores.performance)
     /// The sheet of the export under way, if one is.
     private var exporting: ExportSheet?
     /// The outline over a blank movie's window while files are dragged over it.
@@ -216,6 +216,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A preview of it is drawn off the main thread (`Document.previewLater`); with no drag under way none is wanted,
     /// so one still being drawn is not shown.
     private var pending: Edit? { didSet { if pending == nil { doc.cancelPreview() } } }
+    /// The arrows pressed while an edit settles, in pixels, which one nudge of their sum will move by once it lands.
+    private var queuedNudge: (dx: Double, dy: Double)?
     /// Where the press was, in scene pixels, and whether the mouse has since gone far enough from it to be a drag:
     /// a click that wobbles a pixel moves nothing, and so snaps nothing.
     private var pressedAt = CGPoint.zero
@@ -365,8 +367,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         storyboardPane.onSplit = { [weak self] name, word in self?.splitShot(name, beforeWord: word) }
         storyboardPane.onNewSilent = { [weak self] name in self?.addShot(after: name) }
         storyboardPane.onMove = { [weak self] name, place in
-            guard let self, let file = self.doc.scene?.file else { return }
-            self.perform(shots: ShotsEditing.move(name, to: place, in: file))
+            guard let self else { return }
+            self.doc.whenSettled { [weak self] in
+                guard let self, let file = self.doc.scene?.file else { return }
+                self.perform(shots: ShotsEditing.move(name, to: place, in: file))
+            }
         }
         storyboardPane.onSpace = { [weak self] in self?.playShotOnce() }
         storyboardPane.onPlay = { [weak self] name in self?.playBoard(name) }
@@ -517,8 +522,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onReturn = { [weak self] in self?.returned() }
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
-        inspector.onEdit = { [weak self] edit in self?.perform(edit) }
-        inspector.onEditCopying = { [weak self] edit, copy in self?.perform(edit, copying: copy) }
+        // An inspector field's edit is committed after any edit settling ahead of it, onto the file that one leaves.
+        inspector.onEdit = { [weak self] edit in self?.doc.whenSettled { self?.perform(edit) } }
+        inspector.onEditCopying = { [weak self] edit, copy in self?.doc.whenSettled { self?.perform(edit, copying: copy) } }
         inspector.onRename = { [weak self] address, name in self?.rename(address, to: name) }
         libraryPanel.onNotice = { [weak self] message in self?.tell(message) }
         libraryPanel.onInsert = { [weak self] castMember in self?.insertCastMember(castMember, at: nil) }
@@ -841,14 +847,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A board's shot split before word `word` of its caption, the new shot selected.
     private func splitShot(_ name: String, beforeWord word: Int) {
+        guard doc.settled({ [weak self] in self?.splitShot(name, beforeWord: word) }) else { return }
         guard let file = doc.scene?.file, let shot = drawing?.shots?.shots.first(where: { $0.name == name }),
               let spoken = drawing?.storyboard?.boards.first(where: { $0.name == name })?.words, spoken.indices.contains(word) else { return }
         let lane = timelineView.narration
         let at = ShotsEditing.word(at: spoken[word].start, in: shot, lane: lane)
-        guard let lane, case .success(let index) = at else { return _ = perform(shots: at.map { _ in Edit("Split Shot") { _ in } }) }
+        guard let lane, case .success(let index) = at else { return perform(shots: at.map { _ in Edit("Split Shot") { _ in } }) }
         let split = ShotsEditing.split(name, atWord: index, lane: lane, start: shot.start, in: file)
-        guard perform(shots: split.map(\.edit)), case .success(let made) = split else { return }
-        select(shots: [made.name])
+        perform(shots: split.map(\.edit)) { [self] saved in
+            guard saved, case .success(let made) = split else { return }
+            select(shots: [made.name])
+        }
     }
 
     /// The take's time and the video's, for the scene on screen.
@@ -885,20 +894,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// One of the Shots tab's edits made, as one undo step: true where it was saved. One that cannot be made, or
     /// that leaves a scene the engine refuses, leaves its reason in a toast and the file as it was.
-    @discardableResult private func perform(shots made: Result<Edit, Placing.Refusal>) -> Bool {
+    private func perform(shots made: Result<Edit, Placing.Refusal>, then: ((Bool) -> Void)? = nil) {
         switch made {
         case .failure(let refusal):
             tell(.refusal(refusal.message))
-            return false
+            then?(false)
         case .success(let edit):
-            let before = doc.version
-            perform(edit)
-            return doc.version != before
+            perform(edit, then: then)
         }
     }
 
     /// A field of a shot's row ended its edit. A renamed shot stays selected under its new name.
     private func edit(shot: String, _ change: ShotsPanel.Change) {
+        guard doc.settled({ [weak self] in self?.edit(shot: shot, change) }) else { return }
         guard let file = doc.scene?.file else { return }
         switch change {
         case .kind(let kind): perform(shots: ShotsEditing.setKind(kind, of: shot, in: file))
@@ -912,9 +920,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .name(let typed):
             let renamed = ShotsEditing.rename(shot, to: typed, in: file)
             let picked = shotSelection.names
-            guard perform(shots: renamed.map(\.edit)), case .success(let made) = renamed else { return }
-            shotSelection.select(picked.map { $0 == shot ? made.name : $0 }, in: drawing?.shots)
-            showShots()
+            perform(shots: renamed.map(\.edit)) { [self] saved in
+                guard saved, case .success(let made) = renamed else { return }
+                shotSelection.select(picked.map { $0 == shot ? made.name : $0 }, in: drawing?.shots)
+                showShots()
+            }
         }
     }
 
@@ -922,25 +932,32 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// playhead is in, else the last, selected once it is there and its name taking the keys in the Shots tab where
     /// that shows.
     private func addShot(after: String? = nil) {
+        guard doc.settled({ [weak self] in self?.addShot(after: after) }) else { return }
         guard let file = doc.scene?.file else { return }
         let hasWords = !(doc.narrationBlock?.narration?.words.isEmpty ?? true)
         let shots = drawing?.shots
         let atPlayhead = shots.flatMap { b in b.shots.isEmpty ? nil : b.shots[b.shot(at: timeline.time(of: playhead))].name }
         let added = ShotsEditing.add(after: after ?? shotSelection.chosen ?? atPlayhead ?? shotSelection.names.last, shots: shots,
                                      lane: timelineView.narration, hasWords: hasWords, in: file)
-        guard perform(shots: added.map(\.edit)), case .success(let made) = added else { return }
-        select(shots: [made.name])
-        guard !sidebar.isHidden, sidebarTab == .shots else { return }
-        DispatchQueue.main.async { [weak self] in self?.shotsPanel.beginNaming(made.name) }
+        perform(shots: added.map(\.edit)) { [self] saved in
+            guard saved, case .success(let made) = added else { return }
+            select(shots: [made.name])
+            guard !sidebar.isHidden, sidebarTab == .shots else { return }
+            DispatchQueue.main.async { [weak self] in self?.shotsPanel.beginNaming(made.name) }
+        }
     }
 
     /// Remove Shot: the selected shots, asked about first where they hold sprites.
     private func removeShots() {
+        guard doc.settled({ [weak self] in self?.removeShots() }) else { return }
         guard let file = doc.scene?.file, !shotSelection.names.isEmpty else { return }
         let names = shotSelection.names
-        let remove = { [weak self] in
-            guard let self, let file = self.doc.scene?.file else { return }
-            self.perform(shots: ShotsEditing.remove(names, in: file))
+        let remove: () -> Void = { [weak self] in
+            // The sheet may be answered while an edit settles: the shots are removed from the file it leaves.
+            self?.doc.whenSettled { [weak self] in
+                guard let self, let file = self.doc.scene?.file else { return }
+                self.perform(shots: ShotsEditing.remove(names, in: file))
+            }
         }
         guard let question = ShotsEditing.question(removing: names, in: file), let window else { return remove() }
         let ask = NSAlert()
@@ -956,19 +973,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Split at Playhead: the chosen shot, or with none chosen the one the playhead is in, split on the first of its
     /// words at or after the playhead, and the new shot selected.
     private func splitShot() {
+        guard doc.settled({ [weak self] in self?.splitShot() }) else { return }
         let atPlayhead = drawing?.shots.flatMap { b in b.shots.isEmpty ? nil : b.shots[b.shot(at: timeline.time(of: playhead))] }
         guard let file = doc.scene?.file, let shot = chosenShot ?? atPlayhead else { return }
         let lane = timelineView.narration
         let word = ShotsEditing.word(at: timeline.time(of: playhead), in: shot, lane: lane)
         // A scene with no words has no word to split at, and says so.
-        guard let lane, case .success(let at) = word else { return _ = perform(shots: word.map { _ in Edit("Split Shot") { _ in } }) }
+        guard let lane, case .success(let at) = word else { return perform(shots: word.map { _ in Edit("Split Shot") { _ in } }) }
         let split = ShotsEditing.split(shot.name, atWord: at, lane: lane, start: shot.start, in: file)
-        guard perform(shots: split.map(\.edit)), case .success(let made) = split else { return }
-        select(shots: [made.name])
+        perform(shots: split.map(\.edit)) { [self] saved in
+            guard saved, case .success(let made) = split else { return }
+            select(shots: [made.name])
+        }
     }
 
     /// Move Shot Up and Move Shot Down: the selected shots, which stay selected.
     private func moveShots(by: Int) {
+        guard doc.settled({ [weak self] in self?.moveShots(by: by) }) else { return }
         guard let file = doc.scene?.file else { return }
         perform(shots: ShotsEditing.move(shotSelection.names, by: by, in: file))
     }
@@ -996,8 +1017,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showFailure() {
         let bake = doc.failure == nil && doc.version != shown ? doc.baking.text : nil
         if drawing == nil {
-            for key: Toast.Key in [.scene, .bake, .beats, .style] { toasts.withdraw(key) }
-            say(doc.failure ?? bake ?? "The movie did not open.")
+            for key: Toast.Key in [.scene, .bake, .beats, .style, .reading] { toasts.withdraw(key) }
+            say(doc.isOpening ? "Opening \(movieName)…" : doc.failure ?? bake ?? "The movie did not open.")
         } else {
             stand(.scene, doc.failure.map { .failure($0, key: .scene) })
             stand(.bake, bake.map { .progress($0, key: .bake) })
@@ -1008,6 +1029,28 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             stand(.beats, beats.map { .note($0, key: .beats) })
             stand(.style, style.map { .note($0, key: .style) })
         }
+    }
+
+    /// The movie's file name, as the window says it is opening or reading it.
+    private var movieName: String { doc.sceneURL?.lastPathComponent ?? doc.displayName }
+
+    /// What says a read is under way, armed as the document starts settling: shown only where it has gone on a moment.
+    private var readingSoon: DispatchWorkItem?
+
+    /// The document started or finished settling. A settle that goes on past 0.3 s over a picture shows a toast
+    /// saying the movie is being read, until it ends; one that ends sooner shows nothing.
+    func settlingChanged() {
+        readingSoon?.cancel()
+        readingSoon = nil
+        guard doc.isSettling else { return toasts.withdraw(.reading) }
+        let soon = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.readingSoon = nil
+            guard self.doc.isSettling, self.drawing != nil else { return }
+            self.toasts.post(.progress("Reading \(self.movieName)…", key: .reading))
+        }
+        readingSoon = soon
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: soon)
     }
 
     /// A condition's toast shown while it holds, or taken off once it does not.
@@ -1274,13 +1317,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func chooseState(_ name: String?) {
         guard name != doc.state else { return showState() }
         if name != nil { pause() }
-        doc.choose(state: name)
-        stateDrawn = nil
-        showState()
-        if let layout { selection.resolve(in: layout) }
-        go(to: playhead)
-        // The inspector is built anew for the picture now shown: in a state, what it cannot change is disabled.
-        showSelection()
+        doc.choose(state: name) { [weak self] in
+            guard let self else { return }
+            self.stateDrawn = nil
+            self.showState()
+            if let layout = self.layout { self.selection.resolve(in: layout) }
+            self.go(to: self.playhead)
+            // The inspector is built anew for the picture now shown: in a state, what it cannot change is disabled.
+            self.showSelection()
+        }
     }
 
     /// The band in the Editor Header clicked: the Property Inspector shown, where it was hidden, and its States
@@ -1295,36 +1340,42 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A state edit made at Rest's address (it writes the states and gos, not a thing's values), and whether it
     /// changed the document.
-    private func madeStateEdit(_ edit: Edit) -> Bool {
-        let before = doc.version
-        perform(edit, atRest: true)
-        return doc.version != before
+    private func madeStateEdit(_ edit: Edit, then: ((Bool) -> Void)? = nil) {
+        perform(edit, atRest: true, then: then)
     }
 
     /// A state's name typed over in the States section: renamed with every go to it, and chosen, or refused with why.
     private func renameState(_ old: String, to name: String) {
+        guard doc.settled({ [weak self] in self?.renameState(old, to: name) }) else { return }
         guard doc.failure == nil, let file = doc.scene?.file else { return }
         pause()
         if let refusal = StateCommands.refusal(of: name, in: file, renaming: old) {
             tell(.refusal(refusal.message))
             return showState()
         }
-        if madeStateEdit(StateCommands.rename(old, to: name)) { chooseState(name) } else { showState() }
+        madeStateEdit(StateCommands.rename(old, to: name)) { [self] saved in
+            if saved { chooseState(name) } else { showState() }
+        }
     }
 
     /// A command of the States section's foot, each one edit: New State… asks for a name and chooses the state it
     /// makes; Delete State… asks first, saying how many gos go with it, and returns to Rest; Add Go to This State
     /// writes a go at the playhead.
     private func stateCommand(_ command: StatesPane.Command) {
+        guard doc.settled({ [weak self] in self?.stateCommand(command) }) else { return }
         guard doc.failure == nil, doc.scene?.file != nil, let window else { return }
         pause()
-        let made = madeStateEdit
         switch command {
         case .new:
             askStateName("New State", detail: "A picture of the movie by name. Choose it and move things to arrange it; a go on the ruler moves the movie to it.", initial: "", button: "Create") { [weak self] name in
-                guard let self, let file = self.doc.scene?.file else { return }
-                if let refusal = StateCommands.refusal(of: name, in: file) { return self.tell(.refusal(refusal.message)) }
-                if made(StateCommands.new(name)) { self.chooseState(name) }
+                // The sheet may be answered while an edit settles: the state is made from the file it leaves.
+                self?.doc.whenSettled { [weak self] in
+                    guard let self, let file = self.doc.scene?.file else { return }
+                    if let refusal = StateCommands.refusal(of: name, in: file) { return self.tell(.refusal(refusal.message)) }
+                    self.madeStateEdit(StateCommands.new(name)) { [weak self] saved in
+                        if saved { self?.chooseState(name) }
+                    }
+                }
             }
         case .delete:
             guard let state = doc.state, let file = doc.scene?.file else { return }
@@ -1336,13 +1387,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             ask.addButton(withTitle: "Cancel")
             ask.beginSheetModal(for: window) { [weak self] response in
                 guard response == .alertFirstButtonReturn, let self else { return }
-                self.chooseState(nil)
-                _ = made(StateCommands.delete(state))
+                self.doc.whenSettled { [weak self] in
+                    guard let self else { return }
+                    self.chooseState(nil)
+                    self.madeStateEdit(StateCommands.delete(state))
+                }
             }
         case .addGo:
             guard let state = doc.state else { return }
-            _ = made(StateCommands.addGo(to: state, at: timeline.time(of: playhead)))
-            showState()
+            madeStateEdit(StateCommands.addGo(to: state, at: timeline.time(of: playhead))) { [self] _ in showState() }
         }
     }
 
@@ -1436,6 +1489,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The pen's path written as one `[[shape]]`, selected and in point editing; nothing for fewer than two points.
     private func finishPen() {
+        guard doc.settled({ [weak self] in self?.finishPen() }) else { return }
         guard let drawn = pen else { return }
         pen = nil
         drag = nil
@@ -1446,7 +1500,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let origin = target.list.shot == nil ? layout.origin : SceneLayout.Origin(x: target.origin.x, y: target.origin.y, scale: 1, tilt: 0)
         guard let (edit, address) = drawn.edit(in: file, origin: origin, until: drawing.until, frames: drawing.frames,
                                                still: drawing.isStill, writesEnd: !doc.isCastMember, list: target.list) else { return showSelection() }
-        if performSelecting(edit, address) { enterEditing() }
+        performSelecting(edit, address) { [self] saved in
+            if saved { enterEditing() }
+        }
     }
 
     /// Where a new thing goes: the scene's own shapes, or in a movie with shots the shot the playhead is in, with where
@@ -1690,10 +1746,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return
         }
         guard let edit = pending else { return }
-        let before = doc.version
-        doc.perform(edit)
-        // A change that was not saved leaves the drawing as it was: put its frame back over the preview.
-        if doc.version == before {
+        doc.perform(edit) { [self] saved in
+            // A change that was not saved leaves the drawing as it was: put its frame back over the preview.
+            guard !saved else { return }
             canvas.image = cache[playhead] ?? canvas.image
             showOnion()
             showSelection()
@@ -1810,10 +1865,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let edit = pending
         pending = nil
         guard let edit else { return }
-        let before = doc.version
-        doc.perform(edit)
-        // A change that was not saved leaves the drawing as it was: put its frame and its rows back.
-        if doc.version == before { restoreTimeline() }
+        doc.perform(edit) { [self] saved in
+            // A change that was not saved leaves the drawing as it was: put its frame and its rows back.
+            if !saved { restoreTimeline() }
+        }
     }
 
     /// What a drag on the timeline would write, drawn at the playhead and on the timeline, unsaved; or the reason it
@@ -1934,6 +1989,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A row dropped among its siblings: its entries moved in the file, one undo step, and it alone selected where
     /// it went.
     private func reorder(_ row: TimelineRow, to place: TimelineReordering.Place) {
+        guard doc.settled({ [weak self] in self?.reorder(row, to: place) }) else { return }
         guard let file = doc.scene?.file, doc.failure == nil, drawing is Scene else { return }
         if refusedInState(.order) { return }
         pause()
@@ -1941,9 +1997,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .failure(let refusal):
             tell(.refusal(refusal.message))
         case .success(let (edit, moved)):
-            let before = doc.version
-            doc.perform(edit)
-            if doc.version != before {
+            doc.perform(edit) { [self] saved in
+                guard saved else { return }
                 selection = Selection([moved], scope: row.parent)
                 part = nil
                 if let layout { selection.resolve(in: layout) }
@@ -2005,6 +2060,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Edit ▸ Paste with one thing selected: the act on the pasteboard written on its row at the playhead, one undo
     /// step, with a line in a toast for the act it replaced or the reason it writes nothing.
     @objc func paste(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.paste(sender) }) else { return }
         // Files pasted on the window, from the Finder, are imported; a bar's clip is pasted on its row.
         if let files = pastedFiles {
             return importFiles(files)
@@ -2024,9 +2080,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch made {
         case .failure(let refusal): tell(.refusal(refusal.message))
         case .success(let pasted):
-            let before = doc.version
-            doc.perform(pasted.edit)
-            if doc.version != before, let note = pasted.note { tell(.note(note)) }
+            doc.perform(pasted.edit) { [self] saved in
+                if saved, let note = pasted.note { tell(.note(note)) }
+            }
         }
     }
 
@@ -2035,29 +2091,31 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A beat added at `t`, named `beat` (or `beat2`, …), selected, and its name opened for typing.
     private func addBeat(at t: Double) {
+        guard doc.settled({ [weak self] in self?.addBeat(at: t) }) else { return }
         guard drawing is Scene, !doc.isCastMember, let file = doc.scene?.file else { return }
         pause()
         let name = TimelineBeats.freshName(in: file)
-        let before = doc.version
-        doc.perform(TimelineBeats.add(name, at: t))
-        guard doc.version != before else { return }
-        part = .beat(name)
-        showSelection()
-        DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .beat(name)) }
+        doc.perform(TimelineBeats.add(name, at: t)) { [self] saved in
+            guard saved else { return }
+            part = .beat(name)
+            showSelection()
+            DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .beat(name)) }
+        }
     }
 
     /// Timeline ▸ Add Still at Playhead: a still at the playhead's time, named `still` (or `still2`, …), selected,
     /// and its name opened for typing.
     @objc func addStillAtPlayhead(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.addStillAtPlayhead(sender) }) else { return }
         guard drawing is Scene, !isStill, let file = doc.scene?.file else { return }
         pause()
         let name = Stills.freshName(in: file)
-        let before = doc.version
-        doc.perform(Stills.add(name, at: timeline.time(of: playhead)))
-        guard doc.version != before else { return }
-        part = .still(name)
-        showSelection()
-        DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .still(name)) }
+        doc.perform(Stills.add(name, at: timeline.time(of: playhead))) { [self] saved in
+            guard saved else { return }
+            part = .still(name)
+            showSelection()
+            DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .still(name)) }
+        }
     }
 
     /// Score ▸ Set Poster Frame at Playhead: the frame an exported movie shows as its picture, written as the movie's
@@ -2160,6 +2218,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func nudge(_ dx: Int, _ dy: Int, shift: Bool) -> Bool {
         // With an act or a beat selected on the timeline, ← and → move it in time, saved at once.
         if let part, dx != 0, dy == 0 {
+            guard doc.settled({ [weak self] in _ = self?.nudge(dx, dy, shift: shift) }) else { return true }
             guard let file = doc.scene?.file, doc.failure == nil else { return true }
             pause()
             let delta = Double(dx) * TimelineParts.step(shift: shift)
@@ -2175,15 +2234,36 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // In point editing the arrows move the selected points.
         if let target = editing {
             guard !chosen.isEmpty else { return false }
+            guard doc.settled({ [weak self] in _ = self?.nudge(dx, dy, shift: shift) }) else { return true }
             performPoints("Nudge Points", target.moving(chosen, dx: Double(dx) * step, dy: Double(dy) * step))
             return true
         }
-        switch Placing.edit(.move(dx: Double(dx) * step, dy: Double(dy) * step), of: selection.addresses, in: layout, file: file) {
+        // While an edit settles, held arrows add up into one nudge, built from the movie it leaves.
+        if !doc.settling.mayRunNow {
+            let waiting = queuedNudge
+            queuedNudge = ((waiting?.dx ?? 0) + Double(dx) * step, (waiting?.dy ?? 0) + Double(dy) * step)
+            if waiting == nil { doc.whenSettled { [weak self] in self?.nudgeQueued() } }
+            return true
+        }
+        move(by: Double(dx) * step, Double(dy) * step, in: layout, file: file)
+        return true
+    }
+
+    /// The arrows pressed while an edit settled, as one nudge of their sum.
+    private func nudgeQueued() {
+        guard let sum = queuedNudge else { return }
+        queuedNudge = nil
+        guard !selection.isEmpty, let layout, let file = doc.shownFile else { return }
+        move(by: sum.dx, sum.dy, in: layout, file: file)
+    }
+
+    /// The selection moved by `dx` and `dy` pixels, saved at once as one Nudge.
+    private func move(by dx: Double, _ dy: Double, in layout: SceneLayout, file: SceneFile) {
+        switch Placing.edit(.move(dx: dx, dy: dy), of: selection.addresses, in: layout, file: file) {
         case .failure(let refusal): tell(.refusal(refusal.message))
         case .success(let edit):
             doc.perform(edit)
         }
-        return true
     }
 
     /// A message in a toast, of the kind its sender names. A guide stands under its key until the press, or the
@@ -2193,6 +2273,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     @objc func deleteSelection(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.deleteSelection(sender) }) else { return }
         // In point editing, Delete takes the selected points and never the shape.
         if let target = editing {
             guard !chosen.isEmpty else { return tell(.guide("Select the points to delete: click one, or drag across them")) }
@@ -2209,14 +2290,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// An act or a marker of the timeline removed as one undo step, the selection off it; or why not, in a toast.
     private func remove(part: TimelinePart) {
+        guard doc.settled({ [weak self] in self?.remove(part: part) }) else { return }
         guard let file = doc.scene?.file else { return }
         pause()
         switch pile != nil ? .failure(PileTimeline.unremovable) : TimelineParts.remove(part, in: file) {
         case .failure(let refusal): tell(.refusal(refusal.message))
         case .success(let edit):
-            let before = doc.version
-            doc.perform(edit)
-            if doc.version != before {
+            doc.perform(edit) { [self] saved in
+                guard saved else { return }
                 self.part = nil
                 showSelection()
             }
@@ -2224,6 +2305,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     @objc func duplicateSelection(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.duplicateSelection(sender) }) else { return }
         guard let file = doc.scene?.file else { return }
         if refusedInState(.duplicate) { return }
         run(Arranging.duplicate(selection.addresses, in: file))
@@ -2232,12 +2314,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Edit ▸ Convert to Paths: the selected text written as a group of paths, one a glyph, as one undo step, and
     /// the group selected. A font whose file restricts it is refused, and a toast says which font and why.
     @objc func convertToPaths(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.convertToPaths(sender) }) else { return }
         guard !doc.isCastMember, let file = doc.scene?.file, let drawing, let text = Outlining.text(selection.addresses, in: file) else { return }
         if refusedInState(.convert) { return }
         pause()
         do {
             let (edit, group, report) = try Outlining.convert(text, in: file, drawing: drawing)
-            if performSelecting(edit, group) { tell(.done(report, partial: report.contains("not carried:"))) }
+            performSelecting(edit, group) { [self] saved in
+                if saved { tell(.done(report, partial: report.contains("not carried:"))) }
+            }
         } catch {
             tell(.failure("\(error)"))
         }
@@ -2247,12 +2332,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// as one undo step, with the text kept selected so its pen path shows. A font whose file restricts it is
     /// refused, and a toast says which font and why.
     @objc func convertToPenPath(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.convertToPenPath(sender) }) else { return }
         guard !doc.isCastMember, let file = doc.scene?.file, let drawing, let text = Outlining.handText(selection.addresses, in: file, drawing: drawing) else { return }
         if refusedInState(.convert) { return }
         pause()
         do {
             let (edit, kept, report) = try Outlining.convertToPen(text, in: file, drawing: drawing)
-            if performSelecting(edit, kept) { tell(.done(report)) }
+            performSelecting(edit, kept) { [self] saved in
+                if saved { tell(.done(report)) }
+            }
         } catch {
             tell(.failure("\(error)"))
         }
@@ -2264,6 +2352,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func sendToBack(_ sender: Any?) { arrange(.sendToBack) }
 
     private func arrange(_ order: Arranging.Order) {
+        guard doc.settled({ [weak self] in self?.arrange(order) }) else { return }
         guard let file = doc.scene?.file else { return }
         if refusedInState(.order) { return }
         if let refusal = Hiding.refusal(changing: selection.addresses, in: file) { return tell(.refusal(refusal.message)) }
@@ -2278,9 +2367,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .failure(let refusal):
             tell(.refusal(refusal.message))
         case .success(let (edit, next)):
-            let before = doc.version, scope = selection.scope
-            doc.perform(edit)
-            if doc.version != before {
+            let scope = selection.scope
+            doc.perform(edit) { [self] saved in
+                guard saved else { return }
                 selection = Selection(next, scope: scope)
                 part = nil
                 if let layout { selection.resolve(in: layout) }
@@ -2320,6 +2409,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func insert(_ kind: String, _ given: Inserting.Given) {
+        guard doc.settled({ [weak self] in self?.insert(kind, given) }) else { return }
         guard let file = doc.scene?.file, let drawing else { return }
         // In a cast member the shape is written in the cast member's own space, and with no `end`, which is the scene's.
         if doc.isCastMember {
@@ -2334,18 +2424,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let (edit, address) = made { performSelecting(edit, address) }
     }
 
-    /// Makes an edit that adds a thing at `address`, and selects it. False where the edit was not saved.
-    @discardableResult private func performSelecting(_ edit: Edit, _ address: SceneFile.Address) -> Bool {
+    /// Makes an edit that adds a thing at `address`, and selects it; `then` hears whether the edit was saved.
+    private func performSelecting(_ edit: Edit, _ address: SceneFile.Address, then: ((Bool) -> Void)? = nil) {
         pause()
-        let before = doc.version
-        doc.perform(edit)
-        guard doc.version != before else { return false }
-        // The new shape is selected at the top level, whatever group was entered.
-        selection = Selection([address])
-        part = nil
-        if let layout { selection.resolve(in: layout) }
-        showSelection()
-        return true
+        doc.perform(edit) { [self] saved in
+            if saved {
+                // The new shape is selected at the top level, whatever group was entered.
+                selection = Selection([address])
+                part = nil
+                if let layout { selection.resolve(in: layout) }
+                showSelection()
+            }
+            then?(saved)
+        }
     }
 
     // MARK: the cast
@@ -2614,6 +2705,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// made first where it has none; where it has one of that name, that is the one used, and a toast says so. A
     /// built-in is used by name, with nothing copied.
     private func insertCastMember(_ castMember: URL, at point: CGPoint?) {
+        guard doc.settled({ [weak self] in self?.insertCastMember(castMember, at: point) }) else { return }
         guard takesDrops, let scene = doc.sceneURL, let file = doc.scene?.file, let drawing else { return }
         do {
             var notice: Toast?
@@ -2636,7 +2728,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard let target = insertTarget(at: point.map { (x: Double($0.x), y: Double($0.y)) }) else { return }
             let (edit, address) = Dropping.use(of: taking.name, at: target.at, in: file, until: drawing.until, frames: drawing.frames,
                                                still: drawing.isStill, motion: motion, list: target.list)
-            if performSelecting(edit, address), let notice { tell(notice) }
+            performSelecting(edit, address) { [self] saved in
+                if saved, let notice { tell(notice) }
+            }
         } catch {
             tell(.failure("\(error)"))
         }
@@ -2646,6 +2740,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// image from outside the scene's folder is copied into `pictures/` beside it first; where that has a picture of
     /// the name, that is the one used, and a toast says so.
     private func insertPicture(_ image: URL, at point: CGPoint?) {
+        guard doc.settled({ [weak self] in self?.insertPicture(image, at: point) }) else { return }
         guard takesDrops, let scene = doc.sceneURL, let file = doc.scene?.file, let drawing else { return }
         do {
             var notice: Toast?
@@ -2662,7 +2757,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                   let (edit, address) = Dropping.use(ofPicture: taking.file, pixels: pixels, at: target.at, in: file, scene: scene, width: drawing.env.width,
                                                      height: drawing.env.height, until: drawing.until, frames: drawing.frames, still: drawing.isStill,
                                                      list: target.list) else { return }
-            if performSelecting(edit, address), let notice { tell(notice) }
+            performSelecting(edit, address) { [self] saved in
+                if saved, let notice { tell(notice) }
+            }
         } catch {
             tell(.failure("\(error)"))
         }
@@ -2672,6 +2769,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// selected is then set in its first face; with none selected, `insert` adds a line of text in that face at the
     /// center of the frame, and without it a toast says the names its faces go by.
     private func insertFont(_ font: URL, at point: CGPoint?, insert: Bool) {
+        guard doc.settled({ [weak self] in self?.insertFont(font, at: point, insert: insert) }) else { return }
         guard takesDrops, let scene = doc.sceneURL, let file = doc.scene?.file, let drawing else { return }
         var said: Toast?
         var taken = font
@@ -2836,6 +2934,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Arrange ▸ Save Selection as Cast Member…: what is selected written as a cast member beside the scene under a name, and
     /// one use of it left where the selection stood, as one edit. With Add to Shared the cast member is copied to the library too.
     @objc func saveSelectionAsCastMember(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.saveSelectionAsCastMember(sender) }) else { return }
         guard let file = doc.scene?.file, let scene = drawing as? Scene, !selection.isEmpty else { return }
         if refusedInState(.saveAsCastMember) { return }
         do {
@@ -2847,14 +2946,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let saving = try CastMemberSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
             if saving.replaces, !Asking.replace("Replace the cast member `\(saving.name)`?", [saving.file]) { return }
             try saving.write()
-            guard performSelecting(saving.edit, saving.use) else { return }
-            var notes = [saving.notice].compactMap { $0 }
-            if !saving.left.isEmpty { notes.append("Saved without: " + saving.left.joined(separator: "; ") + ".") }
-            if typed.option, let library {
-                let copy = try library.add(saving.file)
-                if !copy.isCurrent, Asking.replace("Replace `\(saving.name)` in the library?", copy.differing) { try copy.perform() }
+            performSelecting(saving.edit, saving.use) { [self] saved in
+                guard saved else { return }
+                var notes = [saving.notice].compactMap { $0 }
+                if !saving.left.isEmpty { notes.append("Saved without: " + saving.left.joined(separator: "; ") + ".") }
+                do {
+                    if typed.option, let library {
+                        let copy = try library.add(saving.file)
+                        if !copy.isCurrent, Asking.replace("Replace `\(saving.name)` in the library?", copy.differing) { try copy.perform() }
+                    }
+                } catch {
+                    return tell(.failure("\(error)"))
+                }
+                if !notes.isEmpty { tell(saving.left.isEmpty ? .note(notes.joined(separator: " ")) : .done(notes.joined(separator: " "), partial: true)) }
             }
-            if !notes.isEmpty { tell(saving.left.isEmpty ? .note(notes.joined(separator: " ")) : .done(notes.joined(separator: " "), partial: true)) }
         } catch {
             tell(.failure("\(error)"))
         }
@@ -3284,10 +3389,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let options = choices.options
             Settings().exportOptions = options
             guard let self else { return }
-            let written: Drawing
-            do { written = try self.exportDrawing() } catch { return self.alert("The frame was not exported.", error) }
+            let written = self.exportDrawing()
             self.drawQueue.async {
-                let result = Result { try autoreleasepool { try Exporting.write(written, at: t, options: options, to: url) } }
+                let result = Result { try autoreleasepool { try Exporting.write(written(), at: t, options: options, to: url) } }
                 DispatchQueue.main.async {
                     if case .failure(let error) = result { self.alert("The frame was not exported.", error) }
                 }
@@ -3415,28 +3519,31 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The drawing an export writes. The Stage shows a movie's camera shots as cards, and an export does not:
     /// a movie with shots is drawn again from the file in hand without them, and any other scene is the drawing on screen.
     /// A movie with shots with a broken shot is refused with that shot's reason (`SceneLoad.exportable`).
-    private func exportDrawing() throws -> Drawing {
-        guard let drawing else { throw LoadFailure("there is no movie to export") }
-        guard drawing.shots != nil, let file = doc.scene?.file else { return try SceneLoad.exportable(drawing) }
-        return try SceneLoad.exportable(SceneLoad.draw(file, with: doc.options, cards: false).get().drawing)
+    /// What it reads is taken here, on the main thread, and the drawing made by the closure, which the export runs on
+    /// its draw queue, so a movie with shots is read again there and not before the export's sheet shows.
+    private func exportDrawing() -> () throws -> Drawing {
+        guard let drawing else { return { throw LoadFailure("there is no movie to export") } }
+        guard drawing.shots != nil, let file = doc.scene?.file else { return { try SceneLoad.exportable(drawing) } }
+        let options = doc.options
+        return { try SceneLoad.exportable(SceneLoad.draw(file, with: options, cards: false).get().drawing) }
     }
 
     /// Runs `write` on the draw queue under a sheet with a bar and Cancel, for the drawing on screen now, less the
     /// camera's cards.
     private func export(to url: URL, heading: String, counting noun: String = "frame", _ write: @escaping (Drawing, URL, @escaping WriteProgress) throws -> Void) {
-        guard self.drawing != nil, let window, exporting == nil else { return }
+        guard let shown = self.drawing, let window, exporting == nil else { return }
         pause()
-        let drawing: Drawing
-        do { drawing = try exportDrawing() } catch { return alert("\(url.lastPathComponent) was not exported.", error) }
+        let exported = exportDrawing()
         let sheet = ExportSheet(heading: heading, counting: noun)
-        sheet.note = Hiding.exportNote(hidden: [(drawing as? Scene)?.schedule.hiddenCount ?? 0])
+        // The cards an export leaves out are never hidden things, so the drawing on screen counts them.
+        sheet.note = Hiding.exportNote(hidden: [(shown as? Scene)?.schedule.hiddenCount ?? 0])
         exporting = sheet
         window.beginSheet(sheet)
         let flag = sheet.flag
         drawQueue.async { [weak self] in
             let result = Result {
                 try autoreleasepool {
-                    try write(drawing, url) { done, total in
+                    try write(exported(), url) { done, total in
                         DispatchQueue.main.async { sheet.progress(done: done, total: total) }
                         return !flag.stopped
                     }
@@ -3940,17 +4047,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A change made in the inspector: saved at once as one edit, as a gesture on the canvas is. One the engine
     /// refuses leaves its reason in a toast.
-    private func perform(_ edit: Edit, copying copy: MoveCopy? = nil, atRest: Bool = false) {
+    private func perform(_ edit: Edit, copying copy: MoveCopy? = nil, atRest: Bool = false, then: ((Bool) -> Void)? = nil) {
         pause()
-        let before = doc.version
-        if let copy { doc.perform(edit, copying: copy) } else { doc.perform(edit, atRest: atRest) }
-        // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
-        if doc.version == before {
-            doc.cancelPreview()
-            canvas.image = cache[playhead] ?? canvas.image
-            showOnion()
-            if cache[playhead] == nil { go(to: playhead) } else { showSelection() }
+        let landed: (Bool) -> Void = { saved in
+            // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
+            if !saved {
+                self.doc.cancelPreview()
+                self.canvas.image = self.cache[self.playhead] ?? self.canvas.image
+                self.showOnion()
+                if self.cache[self.playhead] == nil { self.go(to: self.playhead) } else { self.showSelection() }
+            }
+            then?(saved)
         }
+        if let copy { doc.perform(edit, copying: copy, then: landed) } else { doc.perform(edit, atRest: atRest, then: landed) }
     }
 
     /// A change the inspector is in the middle of, drawn at the playhead and not saved.
@@ -4131,12 +4240,25 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// Whether the Script's commit waits on the question of removing the shots it empties.
     private var askingScript = false
+    /// Whether the Script's commit waits for an edit settling, to be built from the movie that edit leaves.
+    private var scriptWaits = false
 
     /// The Script's `text` committed as one undo step. Where the edit empties shots that hold sprites, Remove Shot's
     /// question is asked first, and the commit waits on it: Remove writes the change, and Cancel puts the Script's
     /// text back to the committed text, writing nothing. Answers whether it was written now.
     private func commitScript(_ text: String) -> Bool {
-        guard !askingScript, var change = doc.scriptChange(text) else { return false }
+        guard !askingScript, !scriptWaits else { return false }
+        // While an edit settles, its file is not yet the one the change would be made against: the typing stays
+        // pending, and is committed, as it then stands, once the edit has landed.
+        guard doc.settling.mayRunNow else {
+            scriptWaits = true
+            doc.whenSettled { [weak self] in
+                self?.scriptWaits = false
+                self?.scriptPane.commit()
+            }
+            return false
+        }
+        guard var change = doc.scriptChange(text) else { return false }
         // The step is named for what the Script did: Typing, or a paste, cut, delete, drag or command made alone.
         if let name = scriptPane.script.textView.changeName { change.name = name }
         guard let question = change.question, let window else {
@@ -4161,6 +4283,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Start Script: the scene a script beside it, named in its `[narration]`, as one undo step; the Script then
     /// holds it, the caret in it.
     private func startScript() {
+        guard doc.settled({ [weak self] in self?.startScript() }) else { return }
         guard let scene = doc.sceneURL, let text = doc.scene?.file?.text else {
             return tell(.refusal("Start Script needs the movie to read; fix what the toast says first."))
         }
@@ -4176,6 +4299,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A movie narrated by a take, with words heard in it and no script, gets its script made from those words as the
     /// Script shows it, as one undo step and with no question (`ScriptEditing.owed`).
     private func makeOwedScript() {
+        guard doc.settled({ [weak self] in self?.makeOwedScript() }) else { return }
         guard doc.scriptCommitted == nil, !doc.isCastMember, let scene = doc.sceneURL, let text = doc.scene?.file?.text,
               let change = ScriptEditing.owed(scene: scene, sceneText: text) else { return }
         _ = doc.changeScript(change)
@@ -4242,6 +4366,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A key a head took: ⌥← and ⌥→ move its cut a word, with Shift a sentence, between its neighbors, and Delete
     /// removes the shot as Remove Shot does, asking first where it holds sprites.
     private func headKey(_ shot: String, _ key: ScriptHeadView.Key) {
+        guard doc.settled({ [weak self] in self?.headKey(shot, key) }) else { return }
         switch key {
         case .nudge(let forward, let sentence):
             guard let file = doc.scene?.file, let place = scriptPlace, let shots = place.shots,
@@ -4250,8 +4375,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 NSSound.beep()
                 return
             }
-            perform(shots: ScriptHeads.drop(shot, onto: word, lane: lane, shots: shots, in: file))
-            scriptPane.focus(head: shot)
+            perform(shots: ScriptHeads.drop(shot, onto: word, lane: lane, shots: shots, in: file)) { [self] _ in
+                scriptPane.focus(head: shot)
+            }
         case .remove:
             select(shots: [shot])
             removeShots()
@@ -4307,6 +4433,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// made stay in the script, and why is said.
     private func make(pending asked: [ScriptShotComments.Pending], name: String) {
         commitScript()
+        // The commit may wait on an edit settling; the shots are made from the script and movie it leaves.
+        doc.whenSettled { [weak self] in self?.makeSettled(pending: asked, name: name) }
+    }
+
+    /// `make(pending:name:)` once nothing settles: its inputs taken here, the shots worked out off the main thread
+    /// as a turn of the document's, and the change written as it lands.
+    private func makeSettled(pending asked: [ScriptShotComments.Pending], name: String) {
         // Each read again from the script as committed now, which the commit may have moved.
         let fresh = pendingShots
         let pending = asked.compactMap { p in fresh.first { $0.name == p.name && $0.line == p.line } ?? fresh.first { $0.name == p.name } }
@@ -4315,11 +4448,24 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return tell(.refusal("\(name) needs the movie and its script to read; fix what the toast says first."))
         }
         let rate = (try? NarrationSettings.read(scene: scene))??.rate
-        let made = ScriptShotComments.make(pending, name: name, scene: scene, sceneText: sceneText, scriptFile: scriptFile,
-                                           script: script, words: doc.narrationBlock?.narration, lane: timelineView.narration,
-                                           rate: rate) { text in
-            try? loadDrawing(text: text, at: scene, lenient: true, bake: .through(0)).shots
+        let words = doc.narrationBlock?.narration, lane = timelineView.narration
+        doc.settling.turn { [weak self] landed in
+            Settling.offMain {
+                let made = ScriptShotComments.make(pending, name: name, scene: scene, sceneText: sceneText, scriptFile: scriptFile,
+                                                   script: script, words: words, lane: lane, rate: rate) { text in
+                    try? loadDrawing(text: text, at: scene, lenient: true, bake: .through(0)).shots
+                }
+                DispatchQueue.main.async {
+                    self?.landMade(made)
+                    landed()
+                }
+            }
         }
+    }
+
+    /// The shots Make Shot worked out, written: the change made as one undo step and the shots selected, and what
+    /// could not be made said.
+    private func landMade(_ made: Result<ScriptShotComments.Made, Placing.Refusal>) {
         switch made {
         case .failure(let refusal):
             tell(.refusal(refusal.message))
@@ -4426,6 +4572,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A shot's board frame set at `pin`, or taken out for nil, as one undo step.
     private func setBoard(_ pin: Shots.Board?, of shot: String) {
+        guard doc.settled({ [weak self] in self?.setBoard(pin, of: shot) }) else { return }
         guard let file = doc.scene?.file else { return }
         perform(shots: ShotsEditing.setBoard(pin, of: shot, in: file))
     }
@@ -4434,7 +4581,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// where it has none, its head scrolled to and its name taking the keys; on the Stage, in the Score and in the
     /// Storyboard, Split at Playhead.
     @objc func newShot(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.newShot(sender) }) else { return }
         commitScript()
+        // The commit reads the movie again: the shot is made from the script, words and drawing that read leaves.
+        doc.whenSettled { [weak self] in self?.newShotCommitted() }
+    }
+
+    /// New Shot once the Script's typing is committed and read.
+    private func newShotCommitted() {
         guard scriptShown else { return splitShot() }
         // The caret in a shot comment: the shot it asks for.
         if let asked = ScriptShotComments.pending(at: scriptPane.script.textView.selectedRange().location, in: pendingShots) {
@@ -4444,27 +4598,39 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let selection = scriptPane.script.textView.selectedRange()
         let hasWords = !(doc.narrationBlock?.narration?.words.isEmpty ?? true)
         let made = ScriptHeads.newShot(over: selection, place: place, lane: timelineView.narration, hasWords: hasWords, in: file)
-        guard perform(shots: made.map(\.edit)), case .success(let shot) = made else { return }
-        select(shots: [shot.name])
-        scriptPane.name(shot: shot.name, returningTo: selection)
+        perform(shots: made.map(\.edit)) { [self] saved in
+            guard saved, case .success(let shot) = made else { return }
+            select(shots: [shot.name])
+            scriptPane.name(shot: shot.name, returningTo: selection)
+        }
     }
 
     /// Score ▸ New Silent Shot, ⇧⌘Return: in the Script, a silent shot at the caret, between two shots or splitting
     /// the one the caret is in, its head scrolled to and its name taking the keys; elsewhere a silent shot after the
     /// chosen shot, or the one the playhead is in.
     @objc func newSilentShot(_ sender: Any?) {
+        guard doc.settled({ [weak self] in self?.newSilentShot(sender) }) else { return }
         commitScript()
+        // The commit reads the movie again: the shot is made from the script, words and drawing that read leaves.
+        doc.whenSettled { [weak self] in self?.newSilentShotCommitted() }
+    }
+
+    /// New Silent Shot once the Script's typing is committed and read.
+    private func newSilentShotCommitted() {
         guard scriptShown else { return addShot() }
         guard let file = doc.scene?.file, let place = scriptPlace else { return }
         let selection = scriptPane.script.textView.selectedRange()
         let made = ScriptHeads.newSilentShot(atCharacter: selection.location, place: place, lane: timelineView.narration, in: file)
-        guard perform(shots: made.map(\.edit)), case .success(let shot) = made else { return }
-        select(shots: [shot.name])
-        scriptPane.name(shot: shot.name, returningTo: selection)
+        perform(shots: made.map(\.edit)) { [self] saved in
+            guard saved, case .success(let shot) = made else { return }
+            select(shots: [shot.name])
+            scriptPane.name(shot: shot.name, returningTo: selection)
+        }
     }
 
     /// A shot's head dropped on a character of the Script: the shot cued on that character's word.
     private func cue(shot: String, atCharacter character: Int) {
+        guard doc.settled({ [weak self] in self?.cue(shot: shot, atCharacter: character) }) else { return }
         guard let file = doc.scene?.file, let place = scriptPlace else { return }
         perform(shots: ScriptHeads.cue(shot, atCharacter: character, place: place, lane: timelineView.narration, in: file))
     }

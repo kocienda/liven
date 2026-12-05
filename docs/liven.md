@@ -4463,7 +4463,7 @@ signed `Liven.app`
 at the package's root; `Liven.xcodeproj` builds the same app from the same
 sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
 over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
-`Tests/LivenAppTests/`.
+`Tests/LivenAppTests/`. A movie's window opens at once and shows the movie once it has been read, and an edit is saved and shown once the movie has been read again, the Stage keeping its picture meanwhile.
 
 Down the window's left, the full height, is the sidebar: the assistant,
 where a sentence goes to an AI that writes the movie, and the Cast, its

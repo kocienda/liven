@@ -183,8 +183,13 @@ enum BingoValues {
     /// keys a later layer did not write, except that springs are joined (at most 8), each whole; a `physics` on the
     /// thing that is no table is refused; and `echo` is the thing's own, else the last use's that has one. Each
     /// behavior's file is added to what the drawing was made from.
+    ///
+    /// `sharedProgram` gives the shared names and `listSource` takes each behavior's file, the drawing's own
+    /// (`env.sharedProgram()` and an append to `env.sources` where not already there) unless the caller gives its
+    /// own, as a cast member's use worked out off the calling thread does, which records both for the merge.
     static func keepBehaviors(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:],
-                              env: Env, beats: [String: Double], group: Bool) throws {
+                              env: Env, beats: [String: Double], group: Bool,
+                              sharedProgram: (() throws -> Bingo.Program)? = nil, listSource: ((URL) -> Void)? = nil) throws {
         guard let raw = values["behave"] else { return }
         values["behave"] = nil
         let uses: [(use: Any, path: String)]
@@ -195,7 +200,7 @@ enum BingoValues {
         } else {
             throw LivenError("`\(path).behave` is \(shown(raw)): it is a behavior's name, a table with `use`, or a list of them")
         }
-        let shared = try env.sharedProgram()
+        let shared = try sharedProgram?() ?? env.sharedProgram()
         var links: [String: [Bingo.Kept]] = [:]
         var physics: [[String: Any]] = []
         var echo: [String: Any]?
@@ -204,7 +209,9 @@ enum BingoValues {
             for key in Scene.frameKeys { if let k = e.frame[key] { links[key, default: []].append(k) } }
             if let p = e.physics { physics.append(p) }
             if let e = e.echo { echo = e }
-            if let source = e.source, !env.sources.contains(source) { env.sources.append(source) }
+            if let source = e.source {
+                if let listSource { listSource(source) } else if !env.sources.contains(source) { env.sources.append(source) }
+            }
         }
         // A `frame` that is no table is left as written, for `keepFrame` to refuse.
         if !links.isEmpty, values["frame"] == nil || values["frame"] is [String: Any] {
