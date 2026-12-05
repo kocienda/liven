@@ -27,8 +27,8 @@ Liven draws full-frame graphics, moving or still, from two text files: a movie (
 
 ## Rules
 
-- **AppKit and Core Graphics only. No SwiftUI**, in the engine or in any app built on it (the user's rule, 2026-11-19 and 2026-11-20).
+- **AppKit. No SwiftUI**, in the engine or in any app built on it (the user's rule, 2026-11-19 and 2026-11-20). The engine paints with Core Graphics today, which is a fact and not a rule: the GPU (Metal) is to be used wherever it makes the app faster (the user, 2026-12-04).
 - **No Python** anywhere in this repo. Tooling is Swift.
 - **Nothing fetched to build.** The engine depends on Apple's frameworks alone.
 - **Commits are the user's.** Never commit or push from a session here; make the change, leave it in the working tree, and say which files changed.
-- **The posted Shorts' frames do not move.** A change to the engine or to a shape that is not meant to alter a posted Short must leave every frame of their scenes byte for byte the same: render the movies before and after to two folders and `cmp` every frame. `./check-frames` does it in about a minute and must print `1149 frames, 0 differ`; `docs/liven.md`, "Checking a change to the engine", has the recipe behind it.
+- **Performance over pixel-perfect frames** (the user's rule, 2026-12-04). Any frame can be drawn alone, from the movie and its time with no regard to other frames, and looks as it should; no frame is held to another byte for byte, and where excellent performance in the app and pixel-perfect drawing conflict, performance wins. A change that is not meant to alter how a posted Short looks must still leave it looking the same. `./check-frames`, which compares every frame of the posted Shorts byte for byte in about a minute (`docs/liven.md`, "Checking a change to the engine"), is no longer a gate: it still says whether a change that leaves the painter alone moved a frame, and it is to be replaced by a check of looks that runs in seconds.
