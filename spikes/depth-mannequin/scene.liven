@@ -1,14 +1,18 @@
-# The mannequin on a flat set. The set is flats, as a stage's: a back wall (the ground), a floor, a window and a
-# sideboard painted flat on the wall, a doorway, and at the left a wing flat that stands in front of everything.
-# The mannequin comes out from behind the wing by the doorway in profile, walks two and a half strides to the
-# middle, stops with its feet together, turns to face the viewer, holds, turns round the other way to face the
-# wall, and holds. Everything it does is the three channels of its `with`: where its root is, which way it faces
-# and how much it walks. A stride is 3.8 heads, at 700 px tall 354.67 px, so two and a half are 886.67 px and the
-# walk ends on a half stride, one foot planted under the body and the other set down beside it.
+# The mannequin on a flat set, lit. The set is flats, as a stage's: a back wall (the ground), a floor, a window and
+# a sideboard painted flat on the wall, a doorway, and at the left a wing flat that stands in front of everything.
+# The figure is seen through the member's camera, so the floor has depth for it alone: at z -3 it stands well back,
+# at z 2.7 near.
+#
+# It comes out from behind the wing in profile, walks seven half strides to the middle and stops with its feet
+# together; steps round to face the viewer; walks three half strides toward the camera, growing as it comes; and
+# steps round the other way to face the wall. Each is a `[[go]]` easing its params: x and z where it stands, dist
+# how far it has walked (moved in the same go as the root, so a planted foot stays put), walk how much it walks,
+# yaw which way it faces, and for a turn on its feet march (the stride taken out) and steps (whole steps taken).
+# A stride is 3.8 heads, a half stride 1.9.
 
 size = [1920, 1080]
 fps = 30
-end = 10
+end = 11.5
 
 [style]
 name = "neomod"
@@ -16,34 +20,40 @@ name = "neomod"
 [style.ground]
 use = "second"
 
-[stills]
-entering = 1.0
-mid_walk = 1.9
-stopping = 3.15
-toward_a = 3.9
-toward_b = 4.2
-toward_c = 4.5
-front = 5.6
-away_a = 6.85
-away_b = 7.3
-away_c = 7.75
-back = 9.2
+[light]
+sky = "#9fb3b8"
 
-# ---- the floor, and the skirting where it meets the wall.
+[stills]
+entering = 0.8
+mid_walk = 1.7
+stopping = 3.2
+turn_a = 3.9
+turn_b = 4.2
+turn_c = 4.5
+coming_a = 5.8
+coming_b = 6.6
+near = 7.9
+away_a = 8.7
+away_b = 9.2
+back = 10.8
+
+# ---- the floor, and the skirting where it meets the wall, 6 heads behind the middle.
 [[shape]]
 kind = "rect"
+id = "floor"
 shadow = false
 radius = 0
 color = "#2f4f5a"
-at = [960, 955]
-size = [1920, 250]
+faces = "up"
+at = [960, 920]
+size = [1920, 320]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 0
 color = "hood"
-at = [960, 823]
+at = [960, 754]
 size = [1920, 14]
 
 # ---- the doorway: a dark opening in the wall and its frame.
@@ -52,23 +62,23 @@ kind = "rect"
 shadow = false
 radius = 0
 color = "plate"
-at = [420, 440]
-size = [380, 780]
+at = [420, 400]
+size = [380, 720]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 0
 color = "hood-shade"
-at = [420, 455]
-size = [324, 750]
+at = [420, 415]
+size = [324, 690]
 
 # ---- a window: a putty frame, navy glass and its two bands of shine.
 [[shape]]
 kind = "rect"
 radius = 10
 color = "plate"
-at = [1230, 290]
+at = [1230, 260]
 size = [360, 300]
 
 [[shape]]
@@ -77,7 +87,7 @@ id = "glass"
 shadow = false
 radius = 4
 color = "hood"
-at = [1230, 290]
+at = [1230, 260]
 size = [320, 260]
 
 [[shape]]
@@ -88,8 +98,8 @@ stroke = "hood-shine"
 stroke_width = 22
 cap = "round"
 opacity = 0.5
-from = [1090, 310]
-to = [1210, 190]
+from = [1090, 280]
+to = [1210, 160]
 
 [[shape]]
 kind = "line"
@@ -99,15 +109,15 @@ stroke = "hood-shine"
 stroke_width = 10
 cap = "round"
 opacity = 0.5
-from = [1155, 300]
-to = [1235, 220]
+from = [1155, 270]
+to = [1235, 190]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 0
 color = "plate"
-at = [1230, 290]
+at = [1230, 260]
 size = [12, 260]
 
 # ---- a sideboard against the wall, with a lamp on it.
@@ -115,21 +125,21 @@ size = [12, 260]
 kind = "rect"
 radius = 0
 color = "black"
-at = [1480, 805]
+at = [1480, 731]
 size = [14, 60]
 
 [[shape]]
 kind = "rect"
 radius = 0
 color = "black"
-at = [1820, 805]
+at = [1820, 731]
 size = [14, 60]
 
 [[shape]]
 kind = "rect"
 radius = 12
 color = "maroon"
-at = [1650, 690]
+at = [1650, 616]
 size = [420, 190]
 
 [[shape]]
@@ -137,7 +147,7 @@ kind = "rect"
 shadow = false
 radius = 6
 color = "maroon-shade"
-at = [1550, 692]
+at = [1550, 618]
 size = [170, 140]
 
 [[shape]]
@@ -145,28 +155,28 @@ kind = "rect"
 shadow = false
 radius = 6
 color = "maroon-shade"
-at = [1750, 692]
+at = [1750, 618]
 size = [170, 140]
 
 [[shape]]
 kind = "disc"
 shadow = false
 color = "brass"
-at = [1617, 692]
+at = [1617, 618]
 size = 16
 
 [[shape]]
 kind = "disc"
 shadow = false
 color = "brass"
-at = [1683, 692]
+at = [1683, 618]
 size = 16
 
 [[shape]]
 kind = "rect"
 radius = 0
 color = "brass"
-at = [1740, 550]
+at = [1740, 476]
 size = [12, 100]
 
 [[shape]]
@@ -175,15 +185,16 @@ color = "orange"
 box = [140, 90]
 d = "M 30 0 L 110 0 L 140 90 L 0 90 Z"
 radius = 8
-at = [1740, 470]
+at = [1740, 396]
 size = [140, 90]
 
-# ---- the mannequin.
+# ---- the mannequin. Its place is the world's origin: the floor under a root at x 0, z 0.
 [[shape]]
 cast-member = "mannequin"
 id = "man"
-at = [0, 960]
-with = { tall = 700, x0 = [-0.6, 20], x1 = [3.4, 906.67], walk0 = [-0.6, 0], walk1 = [-0.3, 1], walk2 = [3.0, 1], walk3 = [3.4, 0], yaw0 = [3.6, 90], yaw1 = [4.8, 0], yaw2 = [6.4, 0], yaw3 = [8.2, -180] }
+floor = "floor"
+at = [960, 900]
+with = { tall = 560, x = -13.3, z = -3, yaw = 90 }
 
 # ---- the wing flat, in front of everything: what the mannequin comes out from behind.
 [[shape]]
@@ -201,3 +212,98 @@ radius = 0
 color = "hood-shade"
 at = [222, 540]
 size = [16, 1080]
+
+# ---- in: seven half strides in profile, to the middle.
+[[go]]
+use = "man"
+at = 0
+dur = 0.4
+ease = "in-out-quad"
+params = { walk = 1 }
+
+[[go]]
+use = "man"
+at = 0
+dur = 3.4
+ease = [0.3, 0.1, 0.7, 0.9]
+params = { x = 0, dist = 13.3 }
+
+[[go]]
+use = "man"
+at = 3.0
+dur = 0.4
+ease = "in-out-quad"
+params = { walk = 0 }
+
+# ---- round to face the viewer, one step taken on the spot.
+[[go]]
+use = "man"
+at = 3.6
+dur = 0.2
+ease = "in-out-quad"
+params = { walk = 1, march = 1 }
+
+[[go]]
+use = "man"
+at = 3.6
+dur = 1.2
+ease = "in-out-cubic"
+params = { yaw = 0, steps = 1 }
+
+[[go]]
+use = "man"
+at = 4.6
+dur = 0.25
+ease = "in-out-quad"
+params = { walk = 0 }
+
+# ---- toward the camera: three half strides.
+[[go]]
+use = "man"
+at = 5.0
+dur = 0.2
+ease = "linear"
+params = { march = 0 }
+
+[[go]]
+use = "man"
+at = 5.2
+dur = 0.4
+ease = "in-out-quad"
+params = { walk = 1 }
+
+[[go]]
+use = "man"
+at = 5.2
+dur = 2.4
+ease = [0.3, 0.1, 0.7, 0.9]
+params = { z = 2.7, dist = 19.0 }
+
+[[go]]
+use = "man"
+at = 7.2
+dur = 0.4
+ease = "in-out-quad"
+params = { walk = 0 }
+
+# ---- round the other way to face the wall, two steps on the spot.
+[[go]]
+use = "man"
+at = 8.2
+dur = 0.2
+ease = "in-out-quad"
+params = { walk = 1, march = 1 }
+
+[[go]]
+use = "man"
+at = 8.2
+dur = 1.6
+ease = "in-out-cubic"
+params = { yaw = -180, steps = 2 }
+
+[[go]]
+use = "man"
+at = 9.6
+dur = 0.25
+ease = "in-out-quad"
+params = { walk = 0 }

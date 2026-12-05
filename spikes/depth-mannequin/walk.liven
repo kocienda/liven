@@ -1,9 +1,9 @@
 # The walk cycle, eight phases an eighth of a stride apart, three ways, one phase a still: from the side (yaw 90),
-# from three quarters front (yaw 45) and heading toward the viewer (yaw 0). It is one sprite walking on the spot,
-# its walk at 1, its phase turned an eighth of a cycle a second by `pace`, and its yaw keyed from 90 to 45 to 0
-# between the rows; a still is taken at each whole second. At phases 0 and 4 one foot is planted under the body
-# and the other passes it; at 2 and 6 both feet are down, a step apart. The mark on the floor is where the root
-# stands: a planted foot passes back under it at an even pace.
+# from three quarters front (yaw 45) and toward the viewer (yaw 0). Each row is a sprite walking on the spot, its
+# walk at 1 and its phase turned an eighth of a cycle a second by `pace`, shown for its eight seconds by its frame
+# formula; a still is taken at each whole second. At phases 0 and 4 one foot is planted under the body and the
+# other passes it; at 2 and 6 both feet are down, a step apart. The mark on the floor is where the root stands: a
+# planted foot passes back under it at an even pace. A scene, lit from the manner's upper left.
 
 size = [640, 900]
 fps = 2
@@ -11,6 +11,9 @@ end = 24
 
 [style]
 name = "neomod"
+
+[light]
+sky = "#d9cdb4"
 
 [stills]
 side_0 = 0
@@ -42,11 +45,33 @@ front_7 = 23
 kind = "rect"
 shadow = false
 radius = 0
-color = "hood"
-at = [320, 872]
-size = [6, 30]
+color = "#e8dcc2"
+at = [320, 380]
+size = [640, 760]
 
 [[shape]]
+kind = "rect"
+id = "floor"
+shadow = false
+radius = 0
+color = "#b98d5e"
+faces = "up"
+at = [320, 830]
+size = [640, 140]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood"
+at = [320, 862]
+size = [6, 30]
+
+# Row k shows from second 8 k to 8 k + 8, and is moved off the frame otherwise.
+[[shape]]
 cast-member = "mannequin"
-at = [320, 840]
-with = { tall = 740, walk0 = [0, 1], pace = 0.125, yaw0 = [7.3, 90], yaw1 = [7.7, 45], yaw2 = [15.3, 45], yaw3 = [15.7, 0] }
+each = 3
+floor = "floor"
+at = [320, 860]
+with = { tall = 680, walk = 1, pace = 0.125, yaw = "= 90 - i * 45" }
+frame = { at = "= [320 + (if floor(t / 8) == i then 0 else 4000), 860]" }

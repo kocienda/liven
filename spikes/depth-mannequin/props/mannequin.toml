@@ -1,43 +1,38 @@
-about = "a bare jointed mannequin on a skeleton in depth: it stands, walks and turns about its vertical by three keyed channels"
+about = "a bare jointed mannequin on a skeleton in depth: it stands, walks, steps round and turns, seen through one camera"
 category = "people"
 
-# THE MANNEQUIN. A skeleton in the body's own space, seen through one view, with flat enamel flesh on it.
+# THE MANNEQUIN, ROUND 2. A skeleton in depth, posed once a frame, seen through one camera, with enamel flesh on it
+# that takes the scene's light.
 #
-# The body's space, in HEADS: X to the figure's left, Y up from the floor, Z out of its front. A point of the
-# sagittal plane is written as a Bingo point [Z, Y], and its X is carried beside it as a number, since Bingo has
-# no point of three. The view turns the body about its vertical by the yaw (0 facing the viewer, 90 facing the
-# frame's right, 180 facing away, 270 the frame's left), looks down on it by `pitch` degrees, and projects it
-# flat: a nearer point stands lower in the frame.
+# SPACES. The body's own space is in HEADS, as the frame's is: x to the figure's left (the frame's right while it
+# faces the viewer), y DOWN, the floor at y = 0 and the crown at y = -7.5, and z out of its front. The world is the
+# same space with the body turned by its yaw about the vertical and moved to its root, [$x, 0, $z]. The camera
+# stands `eye` heads above the floor, `camera` heads in front of the world's origin, and looks down `pitch` degrees;
+# a point is drawn smaller the farther it is from the camera. The world's origin, the floor under a root at x 0 and
+# z 0, is drawn at the sprite's own place, so a sprite placed on a floor line stands on it at z 0.
 #
-# WHAT A SPRITE SAYS, IN TIME. Three channels, each up to five keys [time, value] in time order (`x0` to `x4` and
-# so on), eased from one key to the next and held before the first and after the last:
-#   x       where the figure's root stands along the frame, in px from the sprite's own place
-#   yaw     which way it faces, in degrees
-#   walk    how much of the walk it is in, 0 standing to 1 walking
-# The walk's phase is the distance the root has gone along `x` over the stride, so a planted foot stays where it
-# was put whatever the easing does; `way` is 1 where it walks toward the frame's right and -1 toward its left.
-# Phase 0 and every half after it has one foot planted under the body and the other passing it, so a walk of a
-# whole number of half strides ends with the feet together, and `walk` then only sets the lifted foot down.
-# `phase` adds to the phase and `pace` turns it by cycles a second, for a walk on the spot.
+# WHAT A SPRITE MOVES, IN TIME. Its params, by `with` or by `[[go]]`s with `params`:
+#   x, z     where its root stands on the floor, in heads (z toward the viewer)
+#   yaw      which way it faces, in degrees: 0 the viewer, 90 the frame's right, 180 away
+#   walk     how much it walks, 0 standing to 1 walking
+#   dist     how far it has walked, in heads. The walk's phase is dist over the stride, so a go that moves the root
+#            moves `dist` by the same distance in the same go, and the planted foot stays where it was put.
+#   steps    whole cycles of stepping in place added to the phase, for a turn taken on the feet
+#   march    0 to 1: how much the stride is taken out of the step, leaving the lift. A turn is walk 1, march 1 and
+#            one step while the yaw goes round.
 #
-# HOW IT IS WRITTEN. Nothing is kept from one formula to the next in a frame, and reading another thing's place
-# costs more than working it out again, so every formula works the whole chain out for itself: the channels, then
-# the joint it needs, then the view. A chain is a ladder of functions, each working a few things out once and
-# handing them down as arguments.
-#
-# DRAW ORDER. Every shape has ONE depth formula, a `z…` name of the block, written in the comment over it as
-# `# z = …`: larger is nearer the viewer, and the shapes are to be drawn in its order in each frame. The engine
-# cannot do that yet (`z` is no `frame` key), so the file is written in the order the depths give at rest, and
-# the shapes whose place in that order changes in time are drawn twice, each marked `# z-fake`: a copy behind and
-# a copy in front, alike but for `frame.opacity`, which shows one of the two from the same depth formula. When
-# `z` is a `frame` key, each pair becomes one shape with `frame.z = "= <its z formula>"` and no `opacity`, and
-# every other shape may take its own the same way.
+# HOW IT IS WRITTEN. The skeleton is `let`s that read the moving params, so each is worked out once a frame and
+# every shape reads it. A joint is kept as a point in depth [sx, sy, d]: where it is drawn in the member's pixels
+# and its depth toward the camera in heads. The flesh is `limb`s from joint to joint, two blocks that are solids of
+# five faces each, a waist and a neck, and an egg of a head with a nose. Draw order is each shape's depth, by
+# `frame.z`.
 
 bingo = """
-# ---- the measures, in heads.
+# ---- the measures, in heads, and the camera.
 let S = $tall / $heads
-let SP = sin($pitch)
-let CP = cos($pitch)
+let D = $camera
+let EYE = $eye
+let PITCH = $pitch
 let AY = 0.3
 let L1 = 1.75
 let L2 = 1.7
@@ -51,426 +46,395 @@ let HL = 0.55
 let DUTY = 0.6
 let LIFT = 0.42
 let BOB = 0.2
-let EYE = 5
-let ARM = 21
+let SWAYW = 0.07
+let ARM = 17
 let TWIST = 9
 let LEAN = 0.12
-# How wide the flesh is on each bone: a thigh and its top, a shin and its calf, a foot, an upper arm and its top,
-# a forearm and its top, a hand.
-let WT = 0.44
-let WTB = 0.6
-let WS = 0.3
-let WSB = 0.44
-let WF = 0.36
-let WU = 0.3
-let WUB = 0.42
-let WA = 0.24
-let WAB = 0.32
-let WH = 0.3
+# Which face of a block is lit: one turned to the light more than this.
+let LITF = 0.3
+# The depth past which a limb is far, behind the body, and takes the third tone.
+let FARD = -0.3
 
-# ---- the channels: five keys each, [time, value], eased from key to key. Only the stretch the time is in is
-# worked out, since every formula of every shape works its channels out for itself.
-fn sg(a, b, tt) = y(a) + (y(b) - y(a)) * smooth(x(a), x(b), tt)
-fn ch(tt, a, b, c, d, e) = if tt <= x(b) then sg(a, b, tt) else if tt <= x(c) then sg(b, c, tt) else if tt <= x(d) then sg(c, d, tt) else sg(d, e, tt)
-let yawv = ch(t, $yaw0, $yaw1, $yaw2, $yaw3, $yaw4)
-let rootv = ch(t, $x0, $x1, $x2, $x3, $x4)
-let walkv = ch(t, $walk0, $walk1, $walk2, $walk3, $walk4)
-let phasev = $phase + $pace * t + $way * (rootv - y($x0)) / (S * $stride)
+# ---- the camera: a world point to [sx, sy, d, k], the origin under the root drawn at the member's [0, 0]: where it
+# is drawn, its depth toward the viewer in the world before the camera's pitch, which orders and tones the parts,
+# and how much nearness enlarges it. The pitch pushes a lower point back, so a depth taken after it would put the
+# hips behind the chest.
+fn cam2(v, wz) = [x(v) * D / (D - z(v)) * S, y(v) * D / (D - z(v)) * S - OY, wz, D / (D - z(v))]
+fn cam1(w) = cam2(rotx(w + [0, EYE, 0], PITCH), z(w))
+let O = rotx([0, EYE, 0], PITCH)
+let OY = y(O) * D / (D - z(O)) * S
+let YAW = $yaw
+let ROOT = [$x, 0, $z]
+fn V(b) = cam1(roty(b, YAW) + ROOT)
+fn pt(v) = [v[0], v[1]]
+fn kd(v) = v[3]
+fn dz(v) = v[2]
+# A direction of the body (a face's normal) as the camera sees it, the body turned by its yaw and tw more.
+fn nv(nn, tw) = rotx(roty(nn, YAW + tw), PITCH)
 
-# The chest turns against the hips as the legs swing, and the arms swing against the legs.
-fn swing(ph) = sin(360 * (ph + 0.05))
-fn hipy(ph, w) = mix(HY0, HY0 - 0.01 - BOB * (0.5 - 0.5 * cos(720 * ph)), w)
-# The yaw of the hips (tw 0) or of the chest (tw 1).
-fn thv(tw) = if tw == 0 then yawv else yawv + TWIST * swing(phasev) * walkv
+# ---- the walk, once a frame.
+let W = $walk
+let M = $march
+let PH = $dist / $stride + $steps + $pace * t
+let HYV = HY0 - 0.01 * W - BOB * W * (1 - M) * (0.5 - 0.5 * cos(720 * PH))
+let BOBY = HY0 - HYV
+# The hips go over the planted foot: toward the left (x up) while the left foot is down, at phase 0.5.
+let SWAY = 0 - SWAYW * W * cos(360 * PH)
+let SWING = sin(360 * (PH + 0.05))
+let TW = TWIST * SWING * W
 
-# ---- the view: a point of the body, X and [Z, Y], to its place in the cast member's space.
-# What is nearer is also drawn a little farther from the eye's height, `near` a head of depth, up and down only:
-# just enough that a step toward the viewer shows. Across the frame nothing is scaled, since the scaling would be
-# about the root, which moves, and a planted foot would creep.
-fn prj2(xv, yv, zv, rx) = [rx, 0] + [xv, (EYE - yv) * CP * (1 + $near * zv) - EYE * CP + zv * SP] * S
-fn prj(X, P, c, s, rx) = prj2(X * c + x(P) * s, y(P), x(P) * c - X * s, rx)
-
-# ---- the legs. q is a foot's own phase: planted from 0 to DUTY, in the air after. A leg's joints: 0 the hip,
-# 1 the knee, 2 the ankle, 3 the heel, 4 the toe.
-fn footz(q) = if q < DUTY then $stride * (DUTY / 2 - q) else $stride * (DUTY / 2 + smooth(0, 1, (q - DUTY) / (1 - DUTY)) - q)
+# ---- the legs, worked in the leg's own plane as [z, height up], then stood in depth. q is a foot's own phase:
+# planted from 0 to DUTY, in the air after.
+fn footz(q) = (1 - M) * (if q < DUTY then $stride * (DUTY / 2 - q) else $stride * (DUTY / 2 + smooth(0, 1, (q - DUTY) / (1 - DUTY)) - q))
 fn footy(q) = if q < DUTY then 0 else LIFT * sin(180 * (q - DUTY) / (1 - DUTY))
 fn fpitch(q) = if q < DUTY then 0 else 26 * sin(360 * (q - DUTY) / (1 - DUTY))
-fn lq(sd, ph) = fract(ph + (if sd > 0 then 0.8 else 0.3))
 fn reach(H, A) = H + unit(A - H) * min(dist(H, A), L1 + L2 - 0.001)
 fn knee3(H, u, al) = H + u * al + [0 - y(u), x(u)] * sqrt(max(0, L1 * L1 - al * al))
 fn knee2(H, u, d) = knee3(H, u, (L1 * L1 + d * d - L2 * L2) / (2 * d))
 fn rot(v, a) = [x(v) * cos(a) + y(v) * sin(a), y(v) * cos(a) - x(v) * sin(a)]
-fn legP(j, H, A, fp) = if j == 0 then H else if j == 1 then knee2(H, unit(A - H), dist(H, A)) else if j == 2 then A else if j == 3 then A + rot([-0.2, -0.15], fp) else A + rot([0.72, -0.17], fp)
-fn JL(j, sd, c, s, rx, w, q, hy) = prj(sd * HX, legP(j, [0, hy], reach([0, hy], [w * footz(q), AY + w * footy(q)]), w * fpitch(q)), c, s, rx)
+fn leg2b(H, A, fp) = [H, knee2(H, unit(A - H), dist(H, A)), A, A + rot([-0.2, -0.15], fp), A + rot([0.72, -0.17], fp)]
+fn leg2(q) = leg2b([0, HYV], reach([0, HYV], [W * footz(q), AY + W * footy(q)]), W * fpitch(q))
+# A point of a limb's plane, [z, height], stood at x in the body.
+fn L3(p, xx) = [xx, 0 - y(p), x(p)]
+fn legB2(sd, g) = [V(L3(g[0], sd * HX + SWAY)), V(L3(g[1], sd * HX + SWAY * 0.5)), V(L3(g[2], sd * HX)), V(L3(g[3], sd * HX)), V(L3(g[4], sd * HX))]
+# A leg's joints as drawn: 0 the hip, 1 the knee, 2 the ankle, 3 the heel, 4 the toe.
+let LL = legB2(1, leg2(fract(PH + 0.8)))
+let LR = legB2(-1, leg2(fract(PH + 0.3)))
 
-# ---- the arms: an upper arm from the shoulder, a forearm bent a little more, a hand along it. An arm's joints:
-# 5 the shoulder, 6 the elbow, 7 the wrist, 8 the hand's tip.
+# ---- the arms: an upper arm from the shoulder, a forearm bent a little more, a hand along it, all turned with
+# the chest. Joints 0 the shoulder, 1 the elbow, 2 the wrist, 3 the hand's tip.
 fn down(a) = [sin(a), 0 - cos(a)]
-fn armA(sd, sw, w) = 0 - sd * ARM * sw * w
-fn armB(sd, sw, w) = armA(sd, sw, w) + 10 + w * (12 + 14 * max(0, 0 - sd * sw))
-fn armP(j, SH, a, b) = if j == 5 then SH else if j == 6 then SH + down(a) * UL else SH + down(a) * UL + down(b) * (if j == 7 then FL else FL + HL)
-fn armX(j, sd) = sd * (SW + (if j == 5 then 0 else if j == 7 then 0.08 else 0.06))
-fn JA(j, sd, thc, rx, w, sw, dy) = prj(armX(j, sd), armP(j, [LEAN * w, SY + dy], armA(sd, sw, w), armB(sd, sw, w)), cos(thc), sin(thc), rx)
+fn armA(sd) = 0 - sd * ARM * SWING * W * (1 - 0.7 * M)
+fn armB(sd) = armA(sd) + 10 + W * (1 - 0.7 * M) * (8 + 12 * max(0, 0 - sd * SWING))
+fn armC(sd, Sh, E, a2) = [V(roty(L3(Sh, sd * SW + SWAY * 0.3), TW)), V(roty(L3(E, sd * (SW + 0.06) + SWAY * 0.3), TW)), V(roty(L3(E + down(a2) * FL, sd * (SW + 0.08)), TW)), V(roty(L3(E + down(a2) * (FL + HL), sd * (SW + 0.06)), TW))]
+fn armJ(sd, Sh) = armC(sd, Sh, Sh + down(armA(sd)) * UL, armB(sd))
+let AL = armJ(1, [LEAN * W, SY - BOBY])
+let AR = armJ(-1, [LEAN * W, SY - BOBY])
 
-# ---- a joint where the view puts it: sd is 1 for the left limb and -1 for the right.
-fn J2(j, sd, th, ph, rx, w) = if j < 5 then JL(j, sd, cos(th), sin(th), rx, w, lq(sd, ph), hipy(ph, w)) else JA(j, sd, th + TWIST * swing(ph) * w, rx, w, swing(ph), hipy(ph, w) - HY0)
+# ---- the blocks: eight corners, the top ring then the bottom, each ring front-left, front-right, back-right,
+# back-left; turned by tw more than the body and moved by sh.
+fn crn(hw, h, zz) = [hw, 0 - h, zz]
+fn blk(a, b, c, d, e, f, g, h, tw, sh) = [V(roty(a, tw) + sh), V(roty(b, tw) + sh), V(roty(c, tw) + sh), V(roty(d, tw) + sh), V(roty(e, tw) + sh), V(roty(f, tw) + sh), V(roty(g, tw) + sh), V(roty(h, tw) + sh)]
+# The chest: deeper at the top than at the waist, and wider. Its front leans forward with the walk.
+let CH = blk(crn(0.85, 6.42, 0.55), crn(-0.85, 6.42, 0.55), crn(-0.85, 6.42, -0.45), crn(0.85, 6.42, -0.45), crn(0.62, 4.98, 0.38), crn(-0.62, 4.98, 0.38), crn(-0.62, 4.98, -0.35), crn(0.62, 4.98, -0.35), TW, [SWAY * 0.3, BOBY, LEAN * W])
+# The pelvis: its seat goes back past its top.
+let PV = blk(crn(0.58, 4.45, 0.3), crn(-0.58, 4.45, 0.3), crn(-0.58, 4.45, -0.42), crn(0.58, 4.45, -0.42), crn(0.62, 3.42, 0.26), crn(-0.62, 3.42, 0.26), crn(-0.62, 3.42, -0.6), crn(0.62, 3.42, -0.6), 0 - 0.4 * TW, [SWAY, BOBY, LEAN * W * 0.3])
+# A face of a block, through its four corners as drawn. f is 0 front, 1 the right side (x down), 2 back, 3 the
+# left side, 4 the top.
+fn face(B, f) = if f == 0 then [pt(B[0]), pt(B[1]), pt(B[5]), pt(B[4])] else if f == 1 then [pt(B[1]), pt(B[2]), pt(B[6]), pt(B[5])] else if f == 2 then [pt(B[2]), pt(B[3]), pt(B[7]), pt(B[6])] else if f == 3 then [pt(B[3]), pt(B[0]), pt(B[4]), pt(B[7])] else [pt(B[0]), pt(B[1]), pt(B[2]), pt(B[3])]
+fn fnorm(f) = if f == 0 then [0, -0.12, 1] else if f == 1 then [-1, 0, 0] else if f == 2 then [0, 0, -1] else if f == 3 then [1, 0, 0] else [0, -1, 0]
+# How squarely a face is turned to the light, or -2 where the camera cannot see it.
+fn fsc(f, tw) = if z(nv(fnorm(f), tw)) > 0 then facing(nv(fnorm(f), tw)) else -2
+fn fmax(tw) = max(fsc(0, tw), fsc(1, tw), fsc(2, tw), fsc(3, tw))
+# Of the side faces that show, the one turned most to the light is lit and the others are in shade; the top is lit
+# where it is turned to the light at all. fm is the block's fmax.
+fn faceshow(f, tw, fm) = if f == 4 then (if fsc(4, tw) > LITF then 1 else 0) else (if fsc(f, tw) > -1 then (if fsc(f, tw) >= fm - 0.0001 then 1 else 0) else 0)
+fn bdepth(B) = sum(k, 8, dz(B[k])) / 8
 
-# ---- flesh on a bone: a round-ended bar from joint ja to the share f of the way to joint jb, wd heads across.
-# Its place, its angle and its size.
-fn bat3(A, B, f) = (A + mix(A, B, f)) * 0.5
-fn bat2(ja, jb, f, sd, th, ph, rx, w) = bat3(J2(ja, sd, th, ph, rx, w), J2(jb, sd, th, ph, rx, w), f)
-fn bat(ja, jb, f, sd) = bat2(ja, jb, f, sd, yawv, phasev, rootv, walkv)
-fn btl2(ja, jb, sd, th, ph, rx, w) = angle(J2(jb, sd, th, ph, rx, w) - J2(ja, sd, th, ph, rx, w))
-fn btl(ja, jb, sd) = btl2(ja, jb, sd, yawv, phasev, rootv, walkv)
-fn bsz2(ja, jb, f, wd, sd, th, ph, rx, w) = [f * dist(J2(ja, sd, th, ph, rx, w), J2(jb, sd, th, ph, rx, w)) + wd * S, wd * S]
-fn bsz(ja, jb, f, wd, sd) = bsz2(ja, jb, f, wd, sd, yawv, phasev, rootv, walkv)
+# ---- the trunk's middle line, the head and the nose, as joints.
+let PTOP = V([SWAY, 0 - 4.45 + BOBY, LEAN * W * 0.3])
+let CBOT = V([SWAY * 0.3, 0 - 4.98 + BOBY, LEAN * W])
+let CTOP = V(roty([0, -6.35, -0.02], TW) + [SWAY * 0.3, BOBY, LEAN * W])
+let HD = V([SWAY * 0.2, 0 - 7.06 + BOBY, LEAN * W * 1.1])
+let HDOWN = V([SWAY * 0.2, 0 - 6.62 + BOBY, LEAN * W * 1.1])
+let NB = V([SWAY * 0.2, 0 - 7.02 + BOBY, LEAN * W * 1.1 + 0.36])
+let NT = V([SWAY * 0.2, 0 - 6.9 + BOBY, LEAN * W * 1.1 + 0.58])
+# The head's width as the yaw shows it: 0.43 across and 0.5 deep.
+let HW = 2 * sqrt(0.43 * 0.43 * cos(YAW) * cos(YAW) + 0.5 * 0.5 * sin(YAW) * sin(YAW)) * S * kd(HD)
+# Where the head's lit part is, moved toward the light: the head less it is the crescent of shade.
+let HLIT = pt(HD) + unit([x(light_from), y(light_from)]) * 0.16 * S * kd(HD)
 
-# ---- a point of the trunk: zf of the walk's lean and zo forward of the spine, yy up, on the hips' yaw or the chest's.
-fn trunk3(P, th, rx) = prj(0, P, cos(th), sin(th), rx)
-fn trunk2(zf, zo, yy, tw, th, ph, rx, w) = trunk3([LEAN * w * zf + zo, yy + hipy(ph, w) - HY0], th + tw * TWIST * swing(ph) * w, rx)
-fn trunk(zf, zo, yy, tw) = trunk2(zf, zo, yy, tw, yawv, phasev, rootv, walkv)
-# A block of the trunk, a wide and b deep: how wide it shows, and the lit plate on its front.
-fn wide(a, b, th) = 2 * (a * abs(cos(th)) + b * abs(sin(th))) * S
-fn round(a, b, th) = 2 * sqrt(a * a * cos(th) * cos(th) + b * b * sin(th) * sin(th)) * S
-fn plateat(C, b, th) = C + [b * sin(th) + sign(sin(th)) * 0.5, 0] * S
-fn platew(a, th) = max(0.5, (2 * a * cos(th) + 1) * S)
-
-# ---- the contact shadow: under the middle of the two feet, as wide as they stand apart.
-fn footm(sd, th, ph, rx, w) = (J2(3, sd, th, ph, rx, w) + J2(4, sd, th, ph, rx, w)) * 0.5
-fn shat2(A, B) = (A + B) * 0.5 + [0, 0.1 * S]
-fn shat1(th, ph, rx, w) = shat2(footm(1, th, ph, rx, w), footm(-1, th, ph, rx, w))
-let SHAT = shat1(yawv, phasev, rootv, walkv)
-fn shsz2(A, B, th) = [abs(x(A - B)) + (1.1 + 0.3 * abs(sin(th))) * S, abs(y(A - B)) * 0.6 + 0.4 * S]
-fn shsz1(th, ph, rx, w) = shsz2(footm(1, th, ph, rx, w), footm(-1, th, ph, rx, w), th)
-let SHSZ = shsz1(yawv, phasev, rootv, walkv)
-
-# ---- DEPTH: one formula a shape, larger nearer the viewer. sd is 1 for the left limb and -1 for the right.
-# A limb's is its root joint's depth in heads (dleg, darm), and where it stands in the order is that depth set
-# against the trunk at 0: a leg is always behind the pelvis block, the nearer leg before the farther; an arm is
-# before the trunk and the head until its shoulder is a quarter head behind the spine, and then behind the legs.
-fn dleg(sd) = 0 - sd * HX * sin(yawv)
-fn darm(sd) = 0 - sd * SW * sin(thv(1))
-fn zleg(sd) = dleg(sd) - 2
-fn zarm(sd) = if darm(sd) > -0.25 then darm(sd) + 2 else darm(sd) - 3
-let ZSHADOW = -9
-let ZWAIST = -0.3
-let ZPELVIS = -0.2
-let ZNECK = -0.1
-let ZCHEST = 0
-let ZHEAD = 0.2
-# The lit plates lie on their blocks, and the nose on the face.
-let ZPLATE = 0.01
-let ZNOSE = 0.02
-# z-fake: which of a pair's two copies shows. With `z` a `frame` key these three go.
-fn armfront(sd) = if zarm(sd) > ZCHEST then 1 else 0
-fn armback(sd) = 1 - armfront(sd)
-let RLEGFRONT = if zleg(-1) >= zleg(1) then 1 else 0
-
-# ---- tone: the lit enamel where a part is near, the side tone where it is level with the body, the far tone behind.
-fn tone(d) = if d >= 0 then mix('$side', '$skin', smooth(0, 0.3, d)) else mix('$side', '$far', smooth(0, 0.3, 0 - d))
+# ---- flesh on a bone: its widths at the two joints, scaled by their nearness.
+fn wd(a, b, wa, wb) = [wa * S * kd(a), wb * S * kd(b)]
+fn mid(a, b) = (dz(a) + dz(b)) * 0.5
+# The near tone, or the far one where the limb's root is behind the body.
+fn tone(d) = if d < FARD then shade('$skin', 1.25) else '$skin'
+# A limb's depth against the body: the root's depth less the spine's.
+fn rel(v) = dz(v) - dz(CBOT)
+let ZPELVIS = bdepth(PV) + 0.25
+let FMP = fmax(0 - 0.4 * TW)
+let FMC = fmax(TW)
+let ZCHEST = bdepth(CH)
+let ZHEAD = dz(HD) + 0.3
 """
 
 [params]
 tall = 240
 heads = 7.5
 pitch = 12
-near = 0.035
+eye = 5
+camera = 24
 skin = "cream"
-side = "cream-shade"
-far = "steel"
 joint = "brass"
-phase = 0
-pace = 0
-way = 1
 stride = 3.8
-# The channels' keys, [time, value]. A key left at its default, far in the future, is no key: the one before holds.
-x0 = [0, 0]
-x1 = [99999, 0]
-x2 = [99999, 0]
-x3 = [99999, 0]
-x4 = [99999, 0]
-yaw0 = [0, 0]
-yaw1 = [99999, 0]
-yaw2 = [99999, 0]
-yaw3 = [99999, 0]
-yaw4 = [99999, 0]
-walk0 = [0, 0]
-walk1 = [99999, 0]
-walk2 = [99999, 0]
-walk3 = [99999, 0]
-walk4 = [99999, 0]
+pace = 0
+x = 0
+z = 0
+yaw = 0
+walk = 0
+dist = 0
+steps = 0
+march = 0
 
-[template.part]
-kind = "rect"
+[template.limb]
+kind = "limb"
 shadow = false
 color = "$skin"
-at = [0, 0]
-size = [10, 10]
-radius = 9999
+lit = 0.6
+from = [0, 0]
+to = [0, 10]
+width = [10, 10]
 
-# ---- the contact shadow: one flat ellipse on the floor.
-# z = ZSHADOW
-[[shape]]
-kind = "disc"
+# A face of a block: a path through four points in a box laid on the member's own pixels, so a point is written
+# as it is drawn.
+[template.face]
+kind = "path"
 shadow = false
-color = "black"
-opacity = 0.4
-at = [0, 0]
-size = [10, 10]
-frame = { at = "= SHAT", size = "= SHSZ" }
+color = "$skin"
+box = [2, 2]
+size = [2, 2]
+at = [1, 1]
+through = [[0, 0], [1, 0], [1, 1], [0, 1]]
 
-# ---- THE ARMS BEHIND THE BODY: the back copy of each arm shape at the file's end, shown while the arm's z is
-# under the chest's. All ten go when `z` is a `frame` key.
-# z-fake (back copy)  z = zarm(1): upper arm
+# ---- THE LEGS: a thigh, a shin with a calf, a foot.
 [[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 1, 1)", tilt = "= btl(5, 6, 1)", size = "= bsz(5, 6, 1, WU, 1)", color = "= tone(darm(1))", opacity = "= armback(1)" }
+like = "limb"
+swell = 3
+belly = 0.35
+frame = { from = "= pt(LL[0])", to = "= pt(LL[1])", width = "= wd(LL[0], LL[1], 0.56, 0.36)", color = "= tone(rel(LL[0]))", z = "= mid(LL[0], LL[1])" }
 
-# z-fake (back copy)  z = zarm(1): its top
 [[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 0.45, 1)", tilt = "= btl(5, 6, 1)", size = "= bsz(5, 6, 0.45, WUB, 1)", color = "= tone(darm(1))", opacity = "= armback(1)" }
+like = "limb"
+swell = 3
+belly = 0.3
+frame = { from = "= pt(LL[1])", to = "= pt(LL[2])", width = "= wd(LL[1], LL[2], 0.36, 0.22)", color = "= tone(rel(LL[0]))", z = "= mid(LL[1], LL[2])" }
 
-# z-fake (back copy)  z = zarm(1): forearm
 [[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 1, 1)", tilt = "= btl(6, 7, 1)", size = "= bsz(6, 7, 1, WA, 1)", color = "= tone(darm(1))", opacity = "= armback(1)" }
-
-# z-fake (back copy)  z = zarm(1): its top
-[[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 0.5, 1)", tilt = "= btl(6, 7, 1)", size = "= bsz(6, 7, 0.5, WAB, 1)", color = "= tone(darm(1))", opacity = "= armback(1)" }
-
-# z-fake (back copy)  z = zarm(1): hand
-[[shape]]
-like = "part"
-frame = { at = "= bat(7, 8, 1, 1)", tilt = "= btl(7, 8, 1)", size = "= bsz(7, 8, 1, WH, 1)", color = "= tone(darm(1))", opacity = "= armback(1)" }
-
-# z-fake (back copy)  z = zarm(-1): upper arm
-[[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 1, -1)", tilt = "= btl(5, 6, -1)", size = "= bsz(5, 6, 1, WU, -1)", color = "= tone(darm(-1))", opacity = "= armback(-1)" }
-
-# z-fake (back copy)  z = zarm(-1): its top
-[[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 0.45, -1)", tilt = "= btl(5, 6, -1)", size = "= bsz(5, 6, 0.45, WUB, -1)", color = "= tone(darm(-1))", opacity = "= armback(-1)" }
-
-# z-fake (back copy)  z = zarm(-1): forearm
-[[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 1, -1)", tilt = "= btl(6, 7, -1)", size = "= bsz(6, 7, 1, WA, -1)", color = "= tone(darm(-1))", opacity = "= armback(-1)" }
-
-# z-fake (back copy)  z = zarm(-1): its top
-[[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 0.5, -1)", tilt = "= btl(6, 7, -1)", size = "= bsz(6, 7, 0.5, WAB, -1)", color = "= tone(darm(-1))", opacity = "= armback(-1)" }
-
-# z-fake (back copy)  z = zarm(-1): hand
-[[shape]]
-like = "part"
-frame = { at = "= bat(7, 8, 1, -1)", tilt = "= btl(7, 8, -1)", size = "= bsz(7, 8, 1, WH, -1)", color = "= tone(darm(-1))", opacity = "= armback(-1)" }
-
-# ---- THE RIGHT LEG BEHIND THE LEFT: the back copy of each right leg shape below the left leg, shown while the
-# right leg is the farther. All five go when `z` is a `frame` key.
-# z-fake (back copy)  z = zleg(-1): thigh
-[[shape]]
-like = "part"
-frame = { at = "= bat(0, 1, 1, -1)", tilt = "= btl(0, 1, -1)", size = "= bsz(0, 1, 1, WT, -1)", color = "= tone(dleg(-1))", opacity = "= 1 - RLEGFRONT" }
-
-# z-fake (back copy)  z = zleg(-1): its top
-[[shape]]
-like = "part"
-frame = { at = "= bat(0, 1, 0.5, -1)", tilt = "= btl(0, 1, -1)", size = "= bsz(0, 1, 0.5, WTB, -1)", color = "= tone(dleg(-1))", opacity = "= 1 - RLEGFRONT" }
-
-# z-fake (back copy)  z = zleg(-1): shin
-[[shape]]
-like = "part"
-frame = { at = "= bat(1, 2, 1, -1)", tilt = "= btl(1, 2, -1)", size = "= bsz(1, 2, 1, WS, -1)", color = "= tone(dleg(-1))", opacity = "= 1 - RLEGFRONT" }
-
-# z-fake (back copy)  z = zleg(-1): calf
-[[shape]]
-like = "part"
-frame = { at = "= bat(1, 2, 0.5, -1)", tilt = "= btl(1, 2, -1)", size = "= bsz(1, 2, 0.5, WSB, -1)", color = "= tone(dleg(-1))", opacity = "= 1 - RLEGFRONT" }
-
-# z-fake (back copy)  z = zleg(-1): foot
-[[shape]]
-like = "part"
-frame = { at = "= bat(3, 4, 1, -1)", tilt = "= btl(3, 4, -1)", size = "= bsz(3, 4, 1, WF, -1)", color = "= tone(dleg(-1))", opacity = "= 1 - RLEGFRONT" }
-
-# ---- THE LEFT LEG: a thigh and its thicker top, a shin and its calf, a foot.
-# z = zleg(1): thigh
-[[shape]]
-like = "part"
-frame = { at = "= bat(0, 1, 1, 1)", tilt = "= btl(0, 1, 1)", size = "= bsz(0, 1, 1, WT, 1)", color = "= tone(dleg(1))" }
-
-# z = zleg(1): its top
-[[shape]]
-like = "part"
-frame = { at = "= bat(0, 1, 0.5, 1)", tilt = "= btl(0, 1, 1)", size = "= bsz(0, 1, 0.5, WTB, 1)", color = "= tone(dleg(1))" }
-
-# z = zleg(1): shin
-[[shape]]
-like = "part"
-frame = { at = "= bat(1, 2, 1, 1)", tilt = "= btl(1, 2, 1)", size = "= bsz(1, 2, 1, WS, 1)", color = "= tone(dleg(1))" }
-
-# z = zleg(1): calf
-[[shape]]
-like = "part"
-frame = { at = "= bat(1, 2, 0.5, 1)", tilt = "= btl(1, 2, 1)", size = "= bsz(1, 2, 0.5, WSB, 1)", color = "= tone(dleg(1))" }
-
-# z = zleg(1): foot
-[[shape]]
-like = "part"
+like = "limb"
 id = "foot-l"
-frame = { at = "= bat(3, 4, 1, 1)", tilt = "= btl(3, 4, 1)", size = "= bsz(3, 4, 1, WF, 1)", color = "= tone(dleg(1))" }
+frame = { from = "= pt(LL[3])", to = "= pt(LL[4])", width = "= wd(LL[3], LL[4], 0.32, 0.26)", color = "= tone(rel(LL[0]))", z = "= mid(LL[3], LL[4])" }
 
-# ---- THE RIGHT LEG, the copy that stays: before the left leg while it is the nearer.
-# z-fake  z = zleg(-1): thigh
 [[shape]]
-like = "part"
-frame = { at = "= bat(0, 1, 1, -1)", tilt = "= btl(0, 1, -1)", size = "= bsz(0, 1, 1, WT, -1)", color = "= tone(dleg(-1))", opacity = "= RLEGFRONT" }
+like = "limb"
+swell = 3
+belly = 0.35
+frame = { from = "= pt(LR[0])", to = "= pt(LR[1])", width = "= wd(LR[0], LR[1], 0.56, 0.36)", color = "= tone(rel(LR[0]))", z = "= mid(LR[0], LR[1])" }
 
-# z-fake  z = zleg(-1): its top
 [[shape]]
-like = "part"
-frame = { at = "= bat(0, 1, 0.5, -1)", tilt = "= btl(0, 1, -1)", size = "= bsz(0, 1, 0.5, WTB, -1)", color = "= tone(dleg(-1))", opacity = "= RLEGFRONT" }
+like = "limb"
+swell = 3
+belly = 0.3
+frame = { from = "= pt(LR[1])", to = "= pt(LR[2])", width = "= wd(LR[1], LR[2], 0.36, 0.22)", color = "= tone(rel(LR[0]))", z = "= mid(LR[1], LR[2])" }
 
-# z-fake  z = zleg(-1): shin
 [[shape]]
-like = "part"
-frame = { at = "= bat(1, 2, 1, -1)", tilt = "= btl(1, 2, -1)", size = "= bsz(1, 2, 1, WS, -1)", color = "= tone(dleg(-1))", opacity = "= RLEGFRONT" }
-
-# z-fake  z = zleg(-1): calf
-[[shape]]
-like = "part"
-frame = { at = "= bat(1, 2, 0.5, -1)", tilt = "= btl(1, 2, -1)", size = "= bsz(1, 2, 0.5, WSB, -1)", color = "= tone(dleg(-1))", opacity = "= RLEGFRONT" }
-
-# z-fake  z = zleg(-1): foot
-[[shape]]
-like = "part"
+like = "limb"
 id = "foot-r"
-frame = { at = "= bat(3, 4, 1, -1)", tilt = "= btl(3, 4, -1)", size = "= bsz(3, 4, 1, WF, -1)", color = "= tone(dleg(-1))", opacity = "= RLEGFRONT" }
+frame = { from = "= pt(LR[3])", to = "= pt(LR[4])", width = "= wd(LR[3], LR[4], 0.32, 0.26)", color = "= tone(rel(LR[0]))", z = "= mid(LR[3], LR[4])" }
 
-# ---- THE TRUNK: a waist, a pelvis block, a neck and a chest block, each as wide as the view makes it, and on the
-# two blocks a front plate in the lit enamel, which crosses the block as it turns and is gone from behind.
-# z = ZWAIST
+# ---- THE PELVIS: five faces kept hidden, their union the block in its shade, and each face that is lit painted
+# over it.
 [[shape]]
-like = "part"
-color = "$joint"
-radius = "= 0.3 * S"
-frame = { at = "= trunk(0.4, 0, 4.72, 0)", size = "= [round(0.46, 0.36, thv(0)), 1.0 * S]" }
+like = "face"
+id = "pv0"
+hide = true
+frame = { through = "= face(PV, 0)" }
 
-# z = ZPELVIS
 [[shape]]
-like = "part"
+like = "face"
+id = "pv1"
+hide = true
+frame = { through = "= face(PV, 1)" }
+
+[[shape]]
+like = "face"
+id = "pv2"
+hide = true
+frame = { through = "= face(PV, 2)" }
+
+[[shape]]
+like = "face"
+id = "pv3"
+hide = true
+frame = { through = "= face(PV, 3)" }
+
+[[shape]]
+like = "face"
+id = "pv4"
+hide = true
+frame = { through = "= face(PV, 4)" }
+
+[[shape]]
+kind = "path"
 id = "pelvis"
-color = "$side"
-radius = "= 0.26 * S"
-frame = { at = "= trunk(0, -0.06, 3.95, 0)", size = "= [wide(0.64, 0.47, thv(0)), 0.92 * S]" }
+shadow = false
+op = "union"
+of = ["pv0", "pv1", "pv2", "pv3", "pv4"]
+radius = "= 0.22 * S"
+color = "= shade('$skin')"
+frame = { z = "= ZPELVIS" }
 
-# z = ZPELVIS + ZPLATE
 [[shape]]
-like = "part"
+like = "face"
 clip = "pelvis"
-radius = 0
-frame = { at = "= plateat(trunk(0, -0.06, 3.95, 0), 0.47, thv(0))", size = "= [platew(0.64, thv(0)), 1.2 * S]", opacity = "= if cos(thv(0)) > 0 then 1 else 0" }
+frame = { through = "= face(PV, 0)", opacity = "= faceshow(0, 0 - 0.4 * TW, FMP)", z = "= ZPELVIS + 0.001" }
 
-# z = ZNECK
 [[shape]]
-like = "part"
-color = "$side"
-radius = "= 0.1 * S"
-frame = { at = "= trunk(1, 0, 6.5, 0)", size = "= [0.36 * S, 0.7 * S]" }
+like = "face"
+clip = "pelvis"
+frame = { through = "= face(PV, 1)", opacity = "= faceshow(1, 0 - 0.4 * TW, FMP)", z = "= ZPELVIS + 0.001" }
 
-# z = ZCHEST
 [[shape]]
-like = "part"
+like = "face"
+clip = "pelvis"
+frame = { through = "= face(PV, 2)", opacity = "= faceshow(2, 0 - 0.4 * TW, FMP)", z = "= ZPELVIS + 0.001" }
+
+[[shape]]
+like = "face"
+clip = "pelvis"
+frame = { through = "= face(PV, 3)", opacity = "= faceshow(3, 0 - 0.4 * TW, FMP)", z = "= ZPELVIS + 0.001" }
+
+[[shape]]
+like = "face"
+clip = "pelvis"
+frame = { through = "= face(PV, 4)", opacity = "= faceshow(4, 0 - 0.4 * TW, FMP)", z = "= ZPELVIS + 0.001" }
+
+# ---- THE WAIST, in brass, between the blocks.
+[[shape]]
+like = "limb"
+color = "$joint"
+frame = { from = "= pt(PTOP)", to = "= pt(CBOT)", width = "= wd(PTOP, CBOT, 0.78, 0.66)", z = "= min(ZPELVIS, ZCHEST) - 0.01" }
+
+# ---- THE CHEST, as the pelvis.
+[[shape]]
+like = "face"
+id = "ch0"
+hide = true
+frame = { through = "= face(CH, 0)" }
+
+[[shape]]
+like = "face"
+id = "ch1"
+hide = true
+frame = { through = "= face(CH, 1)" }
+
+[[shape]]
+like = "face"
+id = "ch2"
+hide = true
+frame = { through = "= face(CH, 2)" }
+
+[[shape]]
+like = "face"
+id = "ch3"
+hide = true
+frame = { through = "= face(CH, 3)" }
+
+[[shape]]
+like = "face"
+id = "ch4"
+hide = true
+frame = { through = "= face(CH, 4)" }
+
+[[shape]]
+kind = "path"
 id = "chest"
-color = "$side"
+shadow = false
+op = "union"
+of = ["ch0", "ch1", "ch2", "ch3", "ch4"]
 radius = "= 0.3 * S"
-frame = { at = "= trunk(0.8, 0.08, 5.66, 1)", size = "= [wide(0.78, 0.54, thv(1)), 1.42 * S]" }
+color = "= shade('$skin')"
+frame = { z = "= ZCHEST" }
 
-# z = ZCHEST + ZPLATE
 [[shape]]
-like = "part"
+like = "face"
 clip = "chest"
-radius = 0
-frame = { at = "= plateat(trunk(0.8, 0.08, 5.66, 1), 0.54, thv(1))", size = "= [platew(0.78, thv(1)), 1.8 * S]", opacity = "= if cos(thv(1)) > 0 then 1 else 0" }
+frame = { through = "= face(CH, 0)", opacity = "= faceshow(0, TW, FMC)", z = "= ZCHEST + 0.001" }
 
-# ---- THE HEAD: an egg, a face plate that crosses it with the yaw and is gone from behind, and a nose.
-# z = ZHEAD
+[[shape]]
+like = "face"
+clip = "chest"
+frame = { through = "= face(CH, 1)", opacity = "= faceshow(1, TW, FMC)", z = "= ZCHEST + 0.001" }
+
+[[shape]]
+like = "face"
+clip = "chest"
+frame = { through = "= face(CH, 2)", opacity = "= faceshow(2, TW, FMC)", z = "= ZCHEST + 0.001" }
+
+[[shape]]
+like = "face"
+clip = "chest"
+frame = { through = "= face(CH, 3)", opacity = "= faceshow(3, TW, FMC)", z = "= ZCHEST + 0.001" }
+
+[[shape]]
+like = "face"
+clip = "chest"
+frame = { through = "= face(CH, 4)", opacity = "= faceshow(4, TW, FMC)", z = "= ZCHEST + 0.001" }
+
+# ---- THE NECK.
+[[shape]]
+like = "limb"
+frame = { from = "= pt(CTOP)", to = "= pt(HDOWN)", width = "= wd(CTOP, HDOWN, 0.4, 0.34)", z = "= ZHEAD - 0.4" }
+
+# ---- THE HEAD: an egg, a crescent of shade on its side away from the light, and a nose that casts its shade on it.
 [[shape]]
 kind = "disc"
 id = "head"
 shadow = false
-color = "$side"
-at = [0, 0]
-size = [10, 10]
-frame = { at = "= trunk(1.1, 0, 7.06, 0)", size = "= [round(0.43, 0.5, thv(0)), 1.14 * S]" }
-
-# z = ZHEAD + ZPLATE
-[[shape]]
-kind = "disc"
-clip = "head"
-shadow = false
 color = "$skin"
 at = [0, 0]
 size = [10, 10]
-frame = { at = "= trunk(1.1, 0.34, 7.01, 0)", size = "= [max(0.5, 0.74 * cos(thv(0)) * S), 0.9 * S]", opacity = "= if cos(thv(0)) > 0 then 1 else 0" }
+frame = { at = "= pt(HD)", size = "= [HW, 1.14 * S * kd(HD)]", z = "= ZHEAD" }
 
-# z = ZHEAD + ZNOSE
 [[shape]]
-like = "part"
-frame = { at = "= bat3(trunk(1.1, 0.42, 7.02, 0), trunk(1.1, 0.6, 6.95, 0), 1)", tilt = "= angle(trunk(1.1, 0.6, 6.95, 0) - trunk(1.1, 0.42, 7.02, 0))", size = "= [dist(trunk(1.1, 0.42, 7.02, 0), trunk(1.1, 0.6, 6.95, 0)) + 0.22 * S, 0.22 * S]", opacity = "= if cos(thv(0)) > -0.2 then 1 else 0" }
+kind = "disc"
+id = "head-lit"
+hide = true
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= HLIT", size = "= [HW * 1.08, 1.2 * S * kd(HD)]" }
 
-# ---- THE ARMS, the copies that stay: an upper arm and its thicker top, a forearm and its thicker top, a hand.
-# z-fake  z = zarm(1): upper arm
 [[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 1, 1)", tilt = "= btl(5, 6, 1)", size = "= bsz(5, 6, 1, WU, 1)", color = "= tone(darm(1))", opacity = "= armfront(1)" }
+kind = "path"
+shadow = false
+op = "subtract"
+of = ["head", "head-lit"]
+color = "= shade('$skin')"
+frame = { z = "= ZHEAD + 0.00001" }
 
-# z-fake  z = zarm(1): its top
 [[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 0.45, 1)", tilt = "= btl(5, 6, 1)", size = "= bsz(5, 6, 0.45, WUB, 1)", color = "= tone(darm(1))", opacity = "= armfront(1)" }
+kind = "path"
+shadow = false
+cast = "nose"
+onto = "head"
+reach = 5
+frame = { opacity = "= if dz(NT) > dz(HD) + 0.1 then 1 else 0", z = "= ZHEAD + 0.00002" }
 
-# z-fake  z = zarm(1): forearm
 [[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 1, 1)", tilt = "= btl(6, 7, 1)", size = "= bsz(6, 7, 1, WA, 1)", color = "= tone(darm(1))", opacity = "= armfront(1)" }
+like = "limb"
+id = "nose"
+frame = { from = "= pt(NB)", to = "= pt(NT)", width = "= wd(NB, NT, 0.24, 0.13)", z = "= ZHEAD + (dz(NT) - dz(HD)) - 0.0001" }
 
-# z-fake  z = zarm(1): its top
+# ---- THE ARMS: an upper arm, a forearm, a hand.
 [[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 0.5, 1)", tilt = "= btl(6, 7, 1)", size = "= bsz(6, 7, 0.5, WAB, 1)", color = "= tone(darm(1))", opacity = "= armfront(1)" }
+like = "limb"
+frame = { from = "= pt(AL[0])", to = "= pt(AL[1])", width = "= wd(AL[0], AL[1], 0.36, 0.27)", color = "= tone(rel(AL[0]))", z = "= mid(AL[0], AL[1])" }
 
-# z-fake  z = zarm(1): hand
 [[shape]]
-like = "part"
-frame = { at = "= bat(7, 8, 1, 1)", tilt = "= btl(7, 8, 1)", size = "= bsz(7, 8, 1, WH, 1)", color = "= tone(darm(1))", opacity = "= armfront(1)" }
+like = "limb"
+frame = { from = "= pt(AL[1])", to = "= pt(AL[2])", width = "= wd(AL[1], AL[2], 0.27, 0.2)", color = "= tone(rel(AL[0]))", z = "= mid(AL[1], AL[2])" }
 
-# z-fake  z = zarm(-1): upper arm
 [[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 1, -1)", tilt = "= btl(5, 6, -1)", size = "= bsz(5, 6, 1, WU, -1)", color = "= tone(darm(-1))", opacity = "= armfront(-1)" }
+like = "limb"
+frame = { from = "= pt(AL[2])", to = "= pt(AL[3])", width = "= wd(AL[2], AL[3], 0.25, 0.17)", color = "= tone(rel(AL[0]))", z = "= mid(AL[2], AL[3])" }
 
-# z-fake  z = zarm(-1): its top
 [[shape]]
-like = "part"
-frame = { at = "= bat(5, 6, 0.45, -1)", tilt = "= btl(5, 6, -1)", size = "= bsz(5, 6, 0.45, WUB, -1)", color = "= tone(darm(-1))", opacity = "= armfront(-1)" }
+like = "limb"
+frame = { from = "= pt(AR[0])", to = "= pt(AR[1])", width = "= wd(AR[0], AR[1], 0.36, 0.27)", color = "= tone(rel(AR[0]))", z = "= mid(AR[0], AR[1])" }
 
-# z-fake  z = zarm(-1): forearm
 [[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 1, -1)", tilt = "= btl(6, 7, -1)", size = "= bsz(6, 7, 1, WA, -1)", color = "= tone(darm(-1))", opacity = "= armfront(-1)" }
+like = "limb"
+frame = { from = "= pt(AR[1])", to = "= pt(AR[2])", width = "= wd(AR[1], AR[2], 0.27, 0.2)", color = "= tone(rel(AR[0]))", z = "= mid(AR[1], AR[2])" }
 
-# z-fake  z = zarm(-1): its top
 [[shape]]
-like = "part"
-frame = { at = "= bat(6, 7, 0.5, -1)", tilt = "= btl(6, 7, -1)", size = "= bsz(6, 7, 0.5, WAB, -1)", color = "= tone(darm(-1))", opacity = "= armfront(-1)" }
-
-# z-fake  z = zarm(-1): hand
-[[shape]]
-like = "part"
-frame = { at = "= bat(7, 8, 1, -1)", tilt = "= btl(7, 8, -1)", size = "= bsz(7, 8, 1, WH, -1)", color = "= tone(darm(-1))", opacity = "= armfront(-1)" }
+like = "limb"
+frame = { from = "= pt(AR[2])", to = "= pt(AR[3])", width = "= wd(AR[2], AR[3], 0.25, 0.17)", color = "= tone(rel(AR[0]))", z = "= mid(AR[2], AR[3])" }

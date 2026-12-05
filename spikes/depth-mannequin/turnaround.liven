@@ -1,8 +1,8 @@
 # The mannequin standing, at eight yaws all the way round, one a still, large: the sheet that says whether the
 # solid reads. 0 is facing the viewer, 90 its side facing the frame's right, 180 its back, 270 its other side.
-# Eight sprites of the one cast member stand in a row a frame apart, each with one key of its yaw, and the row
-# is moved a frame to the left each second, so second k shows the figure at yaw 45 k alone. Two frames a second
-# is all a sheet of stills needs.
+# Eight sprites of the one cast member stand in a row a frame apart, each at one yaw, and the row is moved a frame
+# to the left each second, so second k shows the figure at yaw 45 k alone. Two frames a second is all a sheet of
+# stills needs. A scene, lit from the manner's upper left, on a floor.
 
 size = [640, 900]
 fps = 2
@@ -10,6 +10,9 @@ end = 8
 
 [style]
 name = "neomod"
+
+[light]
+sky = "#d9cdb4"
 
 [stills]
 yaw_000 = 0.5
@@ -22,8 +25,27 @@ yaw_270 = 6.5
 yaw_315 = 7.5
 
 [[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#e8dcc2"
+at = [320, 380]
+size = [640, 760]
+
+[[shape]]
+kind = "rect"
+id = "floor"
+shadow = false
+radius = 0
+color = "#b98d5e"
+faces = "up"
+at = [320, 830]
+size = [640, 140]
+
+[[shape]]
 cast-member = "mannequin"
 each = 8
-at = "= [320 + i * 640, 850]"
-with = { tall = 760, yaw0 = [0, "= i * 45"] }
-frame = { at = "= [320 + (i - floor(t)) * 640, 850]" }
+floor = "floor"
+at = "= [320 + i * 640, 860]"
+with = { tall = 700, yaw = "= i * 45" }
+frame = { at = "= [320 + (i - floor(t)) * 640, 860]" }

@@ -84,65 +84,146 @@ How it got there, since the dead ends are findings:
 - **Third: the channels.** As lists of points read by `sum` and `item` a channel of four keys cost about 0.7 ms a formula, most of the whole. As five point params read by an `if` that works out only the stretch the time is in, the scene's reading fell from 51 s of CPU to 33 s.
 - A scratch movie of 200 shapes says a function call, built in or the file's own, costs on the order of 10 µs of CPU when the sweep is spread across the cores. That, times the calls above, is the cost.
 
+## Round 2
+
+Since round 1, five arcs landed that answer its Faked list: draw order in time (`frame.z`), a value of a frame worked out once (a `let` that reads `t` or a moving param is kept a frame), a limb's ends and widths and a path's points by formula with points in depth (`roty`, `rotx`), params moved in time (`[[go]]` with `params`), and a scene's own light (`[light]`, a limb's `lit`, `floor`, `shade`). Round 2 takes every round 1 fake out and rebuilds the figure on them, and takes on round 1's weak points.
+
+### What was built
+
+`props/mannequin.toml`, rewritten: 41 shapes (11 of them hidden outlines), 122 `frame` formulas, and a `bingo` block of 90 definitions.
+
+- **The skeleton is `let`s, posed once a frame.** Every joint is a `let` that reads the moving params, so the engine works it out once a frame for the sprite and every shape reads it. A joint is kept as four numbers, `[sx, sy, d, k]`: where it is drawn, its depth toward the viewer, and how much its nearness enlarges it.
+- **A camera with perspective.** The body is turned by its yaw, stood at its root `[x, 0, z]` in the world, looked at from `eye` heads up and `camera` heads away, pitched down 12°, and drawn smaller the farther it is. The root moves in the world, not in the frame, so a planted foot stays put however far the figure goes, and a figure walking toward the camera grows and comes down the floor. The world's origin is drawn at the sprite's place.
+- **Depth for order and tone is taken before the pitch.** Taken after it, the pitch pushes every lower point back, and the first draw put the hips behind the chest and toned both legs far in the front walk.
+- **Flesh is `limb`s by their ends**: a thigh, a shin, a foot, an upper arm, a forearm and a hand, each with a width at each joint scaled by its nearness, a swell on the thigh and shin, and `lit = 0.6`, so each is split along its bone into lit and shade by the light. A far limb (its root a third of a head behind the spine) takes the third tone, `shade('$skin', 1.25)`, whose shade side is a tone deeper again.
+- **The chest and pelvis are solids.** Each is eight corners, a ring at the top and one at the bottom, so a block can be deeper at the top than the bottom: the chest is 1.0 head deep at the shoulders and 0.73 at the waist, and the pelvis's seat goes back 0.6 behind its front. Its five faces (front, two sides, back, top) are hidden paths `through` their corners as drawn; their union, rounded, is the block in its shade tone; and over it each face that is lit is painted, clipped to the union. Of the side faces that show, the one turned most to the light is lit and the others are in shade, which is Neomod's rule for a block; the top is lit where it faces the light at all.
+- **The head** is an egg with a crescent of shade away from the light (the head less itself moved toward the light, by `op = "subtract"`), and a short nose that throws a cast shade on it (`cast`, `onto`, `reach`).
+- **Draw order is each shape's depth**, by `frame.z`: a limb's is its middle's, a block's its corners' mean plus a bias (the pelvis is put a quarter head forward so a thigh at rest is behind it and a thigh swung forward comes over its lower edge), the nose's the head's plus how far its tip is ahead.
+- **The contact shadow is the engine's**, `floor = "floor"` on the sprite.
+- **The walk** adds a hip sway over the planted foot (0.07 head) and a pelvis that counter-turns against the chest. **A turn is taken on the feet:** `march` takes the stride out of the step and leaves the lift, and `steps` adds whole steps to the phase, so the feet lift one after the other while the yaw goes round; the hip drop and the arm swing are held down while marching.
+- **What it does in time is params eased by `[[go]]`s**, each with its own curve: `x`, `z`, `yaw`, `walk`, `dist` (how far it has walked, moved in the same go as the root so the phase follows the distance), `steps` and `march`.
+
+### The three movies
+
+All three are scenes now, with `[light]` (the manner's upper left) and a floor.
+
+- `turnaround.liven`: eight stills, `yaw_000` to `yaw_315`.
+- `walk.liven`: twenty-four stills, eight phases each from the side, from three quarters and toward the viewer, each row a sprite walking on the spot.
+- `scene.liven`: 11.5 s at 30 fps, the same flat set, lit. The figure comes out from behind the wing in profile at z -3 and walks seven half strides to the middle (0 to 3.4 s); steps round to face the viewer (3.6 to 4.8 s); walks three half strides toward the camera to z 2.7 (5.2 to 7.6 s), growing from 0.86 to 1.07 of its size; and steps round the other way, two steps, to face the wall (8.2 to 9.8 s). Twelve stills.
+
+### What the sheets show
+
+Looked at: the index and each sheet at full size, three turnaround stills and four scene stills at full size.
+
+**Reads well**
+
+- **The blocks read as solids at every yaw.** In three quarters the lit side and the shaded front meet at a hard edge, which is Neomod's block and reads at once as a box turned. The chest deeper at the top and the pelvis's seat fix round 1's pole: the profile has a chest and a seat.
+- **Tone says near and far by itself.** The far leg and far arm in the third tone, the near ones lit, each limb with its shade strip: with no line anywhere, the side walk reads as clearly as round 1's best sheet, and now has a body.
+- **Toward the camera reads in the scene.** The figure grows and comes down the floor as it walks; the eight `front` stills of the walk sheet, on the spot, still look much alike, which is what a walk toward the viewer on the spot looks like.
+- **The front walk's thigh comes over the pelvis** as it swings forward, and goes back behind it, from the order alone.
+- **The stepped turns** read as a person stepping round, not a figure on a turntable.
+- **The feet stay planted**, read as numbers: `liven trace scene.liven man/foot-l --key from --every 0.0333` holds the left heel at x -492.97, y -95.12 from 1.47 to 1.73 s, to the hundredth of a pixel, and at each plant of the walk in and the walk toward.
+- **The contact shadow** sits under the feet and widens as they spread.
+
+**Weak**
+
+- **Front and back are the same tones.** The light comes from the viewer's side, so the back of a figure turned away is lit as its front was; which way it faces is told by the nose, the feet and the knees alone. It is right by the light, and Neomod accepts it, but a back view would read better with a seam or plate of its own.
+- **A planted foot swivels in a stepped turn.** The planted foot turns about the root with the body: the right heel slides 15 px while planted in the first turn (4.03 to 4.37 s). It reads as a stepping turn at speed; stepped through, the planted foot skates.
+- **The nose from the front** is a pale blob with a dark notch of cast shade beside it, which reads as a mark on the face more than a nose. In three quarters and profile it reads.
+- **Hairline seams** show between two lit faces of a block where they meet, as on the top edge of the chest, and a few corners of a block's outline stay sharp where a lit face reaches them.
+- **A hand is a bar** going on from the forearm.
+- **The pelvis reads as shorts**, a box, which suits a mannequin.
+
+### What it costs
+
+Release build, Apple M4 Max (16 cores), each figure the middle of three runs (`check`) or the agreement of three (`render`).
+
+| Measure | Round 2 | Round 1 | The set alone |
+|---|---|---|---|
+| `liven check turnaround.liven` (8 figures, 17 frames) | 0.20 s wall, 1.0 s CPU | 0.89 s wall, 6.8 s CPU | |
+| `liven check walk.liven` (3 figures, 49 frames) | 0.17 s wall, 1.0 s CPU | 0.50 s wall, 4.3 s CPU (1 figure) | |
+| `liven check scene.liven` | 0.31 s wall, 2.8 s CPU, 346 frames | 3.08 s wall, 33.0 s CPU, 301 frames | 0.04 s wall |
+| `liven render scene.liven` to H.264, Core Graphics | 1.71 s wall, 3.9 s CPU, 346 frames | 7.47 s wall, 40.0 s CPU, 301 frames | 1.19 s wall, 0.7 s CPU |
+| ms a frame, whole render | 4.9 | 24.8 | 3.4 |
+| `liven timing`, one picture | about 2 ms | | |
+
+So one mannequin now adds, in the scene:
+
+- **To reading the movie: 0.9 ms of wall and 8 ms of CPU a frame**, where round 1 took 10 ms and 110 ms: twelve times less wall, fourteen times less CPU. The skeleton kept a frame is most of it: round 1 worked the chain out once a formula, some 15,000 to 20,000 calls a frame, and now once a frame.
+- **To drawing: about 0.6 ms a frame** over the set (1.71 − 0.31 of reading − 1.19 of the set, over 346 frames), where round 1 added 10.8 ms. Most of a render is the H.264 encoding, which the set alone pays.
+- Under the GPU painter the same render took 3.1 s against Core Graphics' 1.7 s (the set alone 1.6 to 2.1 s), so for a movie written out, reading back from the GPU costs more than it saves here.
+
+### The answer so far
+
+Yes, on both counts. A bare mannequin on a skeleton in depth, in flat Neomod enamel, reads as one solid body turned at every yaw, walking from the side, from three quarters and toward the camera, and stepping round, on a flat set that looks deliberate. And it costs about a millisecond a frame to read and under one to draw, so a scene can hold several.
+
+### Questions for the user
+
+1. **The blocks.** Are flat-faced blocks with a rounded outline, lit on the side most turned to the light, the right body for a Neomod mannequin, or should the chest and pelvis be rounder (more faces, or an egg as the head is)?
+2. **Front against back.** Is a back that reads as lit as the front acceptable, or should the back carry a mark of its own (a seam down the spine, a darker back plate)?
+3. **Turning.** Is a marching turn enough, or should a turn plant one foot and pivot on it, with the planted foot held still in the world?
+4. **What next.** Is the question answered, so the spike graduates (the figure into a cast, the camera and the solid block into a brief), or is there another round to draw first, such as two figures passing each other, or a figure walking round a thing on the floor?
+
 ## Faked
 
-Each thing done by hand because the engine cannot do it, and what the engine would have to do instead. The first is to be taken out before the spike is judged.
+Each thing done by hand because the engine cannot do it, and what the engine would have to do instead.
 
-### 1. Draw order in time (marked `# z-fake` in the member)
+### Gone since round 1
 
-`z` is read when the movie is read and is no `frame` key, so draw order cannot change in time. The member is written so the fake comes out in one edit: every shape has one depth formula, named in the comment over it as `# z = …` (`zarm(sd)`, `zleg(sd)`, `ZCHEST` and so on, in the block under "DEPTH"), and only the shapes whose place changes are doubled.
+Round 1 faked eight things. Five are gone from the member, each answered by an arc that landed between the rounds:
 
-What is doubled, 15 shapes of the 45:
+- **Draw order in time** (round 1's fifteen doubled shapes): `frame.z`, from `liven-draw-order-in-time`. Every shape of the member takes its depth as its `z`, and the order is right within the sprite, which is all this member needs. A rigged figure, whose arm is a part, is sorted across its parts by the same arc, which round 1 asked for.
+- **No point in depth**: `[x, y, z]`, `roty`, `rotx`, from `liven-outlines-by-formula`.
+- **Nothing kept for a frame**: a `let` that reads `t` or a moving param is worked out once a frame for the sprite, from `liven-frame-once`. It is why reading fell fourteenfold.
+- **A limb by its ends, an outline by formula**: `frame.from`, `frame.to`, `frame.width` on a `limb` and `frame.through` on a path, from `liven-outlines-by-formula`. The taper is a limb's own two widths, not a second bar.
+- **A param in time**: `[[go]]` with `params`, from `liven-params-in-time`. The fifteen keyed point params and the easing written in the member are gone; each move has its own curve.
 
-- **Each arm against everything else of the body** (5 shapes an arm: upper arm, its top, forearm, its top, hand; 10 back copies in all). An arm is drawn before the trunk, the head and both legs while its shoulder is level with the spine or nearer, and behind all of them once its shoulder is a quarter head behind the spine. Each arm changes twice in a full turn. In a straight walk it never changes.
-- **The two legs against each other** (5 shapes: thigh, its top, shin, calf, foot; the right leg is the one doubled). The nearer leg is drawn before the farther. They change where the yaw passes 0 and 180.
+And the contact shadow, an ellipse drawn by hand in round 1 and not counted among its fakes, is the engine's `floor`, from `liven-scene-light`.
 
-To take it out when `z` is a `frame` key: delete the two blocks headed "THE ARMS BEHIND THE BODY" and "THE RIGHT LEG BEHIND THE LEFT" (15 shapes), and on each of the 15 shapes still marked `# z-fake` replace `opacity = "= …"` with `z = "= <the formula in its comment>"`. Give the other 15 shapes the `z` in their comments, and delete `armfront`, `armback` and `RLEGFRONT` from the block.
+The other three, the plate on a block, the floor's depth and the set's flats, are below in their round 2 shape.
 
-What the order has to be, so the engine work can be sized:
+### 1. A solid block is eleven shapes
 
-- **Within one group is enough for this member.** All 45 shapes are in the sprite's one group; the member has no parts. A `z` worked out in each frame among the shapes of one group draws it right.
-- **It will not be enough for a rigged or dressed figure.** As soon as an arm is a part (so a `[[go]]` can pose it, or a hand has a slot that holds a thing), the arm's shapes are in one group and the trunk's in another, and they must interleave: the arm's behind the trunk's in one frame and before them in the next, and a thing held in the hand's slot with the hand. Order would have to be worked out across the groups of one sprite, not inside each.
-- **The sprite among the movie's shapes.** Here the figure is always before the wall and behind the wing, so file order does. A figure that walks round a chair needs the sprite's own `z` in time among the movie's shapes.
+A chest or a pelvis is five hidden paths `through` its faces' corners, a path built by `op = "union"` of them for its outline in shade, rounded by its `radius`, and five more paths, one a face, painted over it, clipped to it, each shown by `frame.opacity` where the face is the lit one. Which face is lit is worked out in the member (`fsc`, `fmax`, `faceshow`): the camera's view of each face's normal, then the light. Neomod's second rule for a block, that while both faces still face the light the shade is a narrow strip at the far side, is not drawn. Where two lit faces meet, a hairline seam shows.
 
-Order that changes in time and is **not** drawn right in this round, with or without the fake:
+*The engine would need:* a solid, eight corners given by formula, painted by its faces as the light and the camera see them: its outline rounded, a face toward the camera lit or in shade by the manner's rule for a block, with no seam between two faces of one tone. That is one shape and one formula where this is eleven shapes and twenty-two formulas, and the narrow strip would be the engine's to draw once.
 
-- **A leg against the pelvis block.** The legs are always behind it. In the front view a thigh swinging forward should come over the block's lower edge; from behind it should not.
-- **A hand against a thigh** in the front and back views, when the arm swings back past the leg.
-- **The nose against the head** from behind. It is hidden by `opacity` once the head has turned past the side; with `z` in time it would simply be behind the head.
+### 2. The camera is the member's own, and the set is not in it
 
-### 2. No point in depth
+The perspective is written in the member (`cam1`, `cam2`): `project` draws a nearer point farther from a line, not smaller. And the set does not share the camera: the floor is a flat rect, the wall's foot, 6 heads behind the middle, was worked out by hand from the member's camera to stand at y 754, and a second figure, or a chair on the floor, would have to carry the same camera in its own formulas.
 
-Bingo's point is two numbers. A body point is carried as an X beside a point `[Z, Y]`, the turn about the vertical and the projection are written out by hand (`prj`, `prj2`), and depth is a separate number. *The engine would need:* a point of three, a rotation, and one projection that gives a place and a depth together.
+*The engine would need:* a scene's camera, stated once as its light is (an eye height, a pitch, a distance), which `project` reads to give a point its place and its scale, so a figure, a prop and the set's floor lines are drawn through one view.
 
-### 3. Nothing is kept for a frame
+### 3. A joint is four numbers in a list
 
-There is no value worked out once a frame and shared. Every one of the 195 formulas works out its channels, its joints and the view from the time alone, through a ladder of functions whose only purpose is to hand each value down as an argument so it is not worked out twice inside one formula. Reading another thing's place is no help: a read costs more than the sum and works the read thing's formula out again. *The engine would need:* a `let` kept for the frame (per sprite), or a reader whose answer is kept for the frame, so the skeleton is posed once and thirty shapes read it.
+A joint carries its place, its depth and its scale together, which is no point Bingo has, so it is a list of four read by `v[0]` to `v[3]`, through readers of the member's own (`pt`, `dz`, `kd`). It works; it is listed because the camera of item 2 would give the scale with the place.
 
-### 4. A limb cannot be moved by its ends, nor an outline by formula
+### 4. A head's crescent is a hidden disc subtracted
 
-A `frame` formula may set `at`, `size`, `tilt` and nine more keys, and not a `limb`'s `from`, `to` and `width` or a `path`'s `d`. So a bone's flesh is a `rect` with a large `radius`, placed by three formulas (its middle, its angle, its length) where two ends would do; the taper is a second, thicker bar over the top of each upper arm, forearm, thigh and shin, 8 of the 30 real shapes; and the chest, pelvis and head are a rounded rect and an ellipse where a real trunk has a waist and a head has a jaw. *The engine would need:* `frame.from`, `frame.to` and `frame.width` on a `limb`, which halves the limb shapes and cuts a bone to two formulas; and `frame.d`, or a `path` through named points, for a trunk that is one outline.
+The crescent of shade on the side of the head away from the light is the head less a hidden copy of it moved toward the light, by `op = "subtract"`. *The engine would need:* `lit` on a `disc`, as a limb has it: the side away from the light in shade, with a hard edge. Neomod's head rule ("A head has a crescent of shade at its side away from the light") would then be one key.
 
-### 5. A sprite cannot give a param a value in time
+### 5. A planted foot swivels in a turn
 
-`with = { phase = "= t / 2" }` is refused, and a pose or a `[[go]]` cannot set a param. So what the figure does in time is fifteen point params (`x0…x4`, `yaw0…yaw4`, `walk0…walk4`) and an easing written in the member, with one curve and five keys at most. Written as a list of points instead, as many keys as wanted, it cost four to ten times as much to read. *The engine would need:* a param that takes a formula of `t`, or a `[[go]]` that takes a sprite's params to values over a time with a curve, as it takes a pose.
+Planted feet are placed in the body's space, so while the yaw goes round a planted foot goes round the root with it, sliding 15 px in the first turn. *The member would need* the yaw at the moment the foot was set down, to hold the foot there in the world while the body turns over it. That moment is when the foot's phase crossed 0, which follows `dist` and `steps`, both eased by gos, so it cannot be found from the phase now; it is a value of an earlier moment, which `at_time` reads only at a time already known.
 
-### 6. A plate on a block is two shapes and a clip
+### 6. The set's flats
 
-The front plate of the chest, of the pelvis and of the head is a second shape clipped to the first, hidden by `opacity` once the block has turned its back. *The engine would need nothing new for this*; it is listed because it is three shapes and nine formulas that a solid with faces would give for nothing.
+As in round 1: the doorway is a dark rect on the wall, and the figure comes out from behind a wing flat drawn after it in the file. This is the set being flat on purpose.
 
-### 7. The floor's depth is not in the view
-
-The figure does not grow as it comes toward the viewer or move down the floor; its root is a place along the frame and nothing else. The small push of nearer points away from eye height is written into the projection by hand, up and down only. *The engine would need:* nothing if the member carries a depth channel and scales itself; but a sprite's formula cannot set its own group's `scale` from inside the member, so today it would be a `frame.scale` the movie writes on the sprite.
-
-### 8. The set's flats
-
-The "doorway" is a dark rect on the wall and the figure does not pass through it: it comes out from behind a wing flat drawn after it in the file. This is the set being flat on purpose, and file order does it. It is listed so nobody reads the still as a figure walking through an opening.
-
-### What fought the drawing, apart from the fakes
+### What fought the drawing in round 1, apart from the fakes
 
 - `liven check` prints a line a shape and no summary alone, 66 lines for the scene.
 - A template's `radius` reaches a `disc` that is `like` it, and is refused there; the two discs write their keys out.
 - A `line` takes no `at`.
 - A sheet draws a movie's one still at 360 px, so a turnaround of eight figures in one frame is unreadable on the index; the turnaround and the walk are a still a figure, at two frames a second, by moving a row of sprites a frame a second.
 - A rounded rect's `radius` is held to half its shorter side, which is what makes a bar of a `rect` with `radius = 9999`; that is relied on and nowhere said.
+
+### What fought the drawing in round 2
+
+- `n` may not name a `fn`'s parameter, since it is the count under `each`; the refusal says so.
+- `x()`, `y()` and `z()` take a point and not a list, so a joint of four numbers needs readers of its own.
+- A depth taken after the camera's pitch orders the parts wrong (see "What was built").
+- A path built by `op` takes no `frame.color`, so a block's outline is one tone and its lit faces are painted over it rather than the outline changing.
+- `liven check` still prints a line a shape: 41 a figure, 330 for the turnaround.
+- `liven trace` prints every 0.25 s unless `--every` says otherwise, so a plant is read with `--every 0.0333`.
+- Gos on one sprite that start together and ease different params run side by side, as they should.
