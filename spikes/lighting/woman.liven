@@ -1,0 +1,84 @@
+# A second face under the same light: the individual's woman, with no hat and no beard, so nothing of
+# `face.liven` carries over but the rule. The light is from the upper left; each shade is one bold shape with an
+# angle, in one flat deeper tone of her own skin.
+#
+# `none`: the face as approved. `swoop`: with no brim, the hair is what throws the shade: a wedge under the
+# fringe, thin at the left temple, carried round the parting and down the face's right side to the chin, one
+# sickle. `swoop_nose`: with the nose's shade, a small triangle to its right. `split`: the strong setting, the
+# face's whole right side from the nose's ridge. There is no `shine` still: her hair already wears the manner's
+# shine at its upper left, drawn by the rig, and that is the same light.
+#
+# FAKED as in `face.liven`: each shade is a path typed for this head, drawn over the finished face and clipped
+# to the skull, a veil of deep sienna at 0.26.
+
+size = [900, 900]
+fps = 2
+end = 4
+
+bingo = """
+fn page(tt, k) = if floor(tt) == k then 1 else 0
+"""
+
+[style]
+name = "neomod"
+
+[stills]
+none = 0.5
+swoop = 1.5
+swoop_nose = 2.5
+split = 3.5
+
+[template.shade]
+kind = "path"
+shadow = false
+box = [900, 900]
+at = [450, 450]
+size = [900, 900]
+color = "#5a2e14"
+opacity = 0.26
+clip = "eve/skull"
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f1e2c4"
+at = [450, 450]
+size = [900, 900]
+
+[[shape]]
+cast-member = "individual"
+id = "eve"
+with = { head = 43, head_w = 35, chin = 19, eye = 9.4, lash = 1, brow = 1.3, nose = 0.8, mouth_w = 9, blush = 0.5, neck = 10, neck_w = 11.5, ribs = 38, waist = 15, pelvis = 21, thigh = 45, shin = 42, foot = 10.4, foot_l = 31, arm = 34, fore = 28, hand = 20, shoulder = 21, chest = 19.5, waist_w = 14.5, hip = 12.5, thigh_w = 23.5, arm_w = 10.5, elbow_w = 8.4, wrist_w = 6, knee_w = 13, calf = 2.4, ankle_w = 8, bust = 3, bustline = 0.5, hairdo = "bob", lip = "#c63f4c", lip_w = 2, skirt = 1, sleeve = 0, shoe = "flat", shoes = "maroon", gown = "maroon", top = "rose", hair = "black", skin = "#c98d62", eyes = "bakelite", tilt = -4 }
+at = [456, 800]
+size = 2600
+
+# ---- `swoop`: the hair's shade under the fringe, round the parting and down the right side to the chin
+[group.swoop]
+at = [0, 0]
+frame = { opacity = "= max(page(t, 1), page(t, 2))" }
+
+[[shape]]
+in = "swoop"
+like = "shade"
+d = "M 262 372 C 350 350 440 315 505 275 C 592 314 628 398 634 462 L 660 462 L 660 720 L 470 720 L 470 696 C 530 670 580 610 596 540 C 600 480 590 410 562 362 C 550 340 540 328 528 318 C 460 345 360 372 262 380 Z"
+
+# ---- `swoop_nose`: the nose's shade, a small triangle to its right
+[group.nose]
+at = [0, 0]
+frame = { opacity = "= page(t, 2)" }
+
+[[shape]]
+in = "nose"
+like = "shade"
+d = "M 446 506 L 478 556 L 449 560 Z"
+
+# ---- `split`: the face's whole right side, from the nose's ridge
+[group.split]
+at = [0, 0]
+frame = { opacity = "= page(t, 3)" }
+
+[[shape]]
+in = "split"
+like = "shade"
+d = "M 262 372 C 350 350 440 315 505 275 C 592 314 628 398 634 462 L 660 462 L 660 720 L 440 720 L 444 560 L 452 556 L 446 352 C 380 368 320 376 262 380 Z"

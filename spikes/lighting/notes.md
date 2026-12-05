@@ -126,6 +126,54 @@ Bodies, props, floors and rooms: settled by the user's review of round 1. On ski
 4. The third tone as drawn in `third_*`: adopt it for a figure in depth, or stay with two tones?
 5. Is the sheet ready to graduate (a "Light" chapter in `docs/neomod.md`, the mannequin's tones, and the engine briefs from the Faked list), or does the face want a round on a second person, a woman with no hat and no beard, first?
 
+## After round 2
+
+The user's review of round 2 (2026-12-05):
+
+- 1, the face and its default: "So much better! I actually like `shine:swoop_nose`. I think that's the Neomod-style quirkiness I'm looking for! Yes, the stripes might be a little strong, but not by too much!"
+- 2, `split`: "as the stroing setting... sure."
+- 3, the shine on the hat: "Just a little quieter. Make this a knob we can tune."
+- 4, the third tone: "gimme the third tone".
+- 5, graduating: "This is almost ready. Let's do one more round for a woman with no hat and no beard, as you suggest, so we can be sure."
+
+Settled by these: a face's default light is the swoop, the nose's triangle and the shine (`shine` in `face.liven`); `split` is the strong setting; the shine's strength is one knob; a figure in depth has three tones.
+
+## Round 3
+
+Drawn 2026-12-05. Three changes, and one new movie.
+
+- **The shine is a knob.** `SHINE` in `face.liven`'s block, 0 to 1, is the opacity of the two bands in `black-shine`: 0.7 in round 2, 0.5 now. It is the one number to turn.
+- **The third tone is the mannequin's own.** `far_lit` and `far_shade` default to `#b3ab93` and `#857e69` (the shade edge a step lighter than round 2's `#7c7561`, which was nearly an outline). `turnaround.liven` is eight stills again, all in three tones, and the figures of `room.liven` and `distance.liven` take it; the two pulled figures of `distance.liven` have the third tone pulled toward the sky with the rest.
+- **`woman.liven`**, the second face: the individual's woman, in a bob, no hat and no beard. `none`; `swoop`; `swoop_nose`; `split`. With no brim, her hair is what throws the shade: a wedge under the fringe, thin at the left temple, carried round the parting and down the right side of the face to the chin, as one sickle. Her nose's triangle is smaller, as her nose is. There is no `shine` still, since the rig's bob already wears the manner's shine at its upper left.
+
+### What the round 3 sheet shows
+
+Looked at: the index, the woman's and the turnaround's sheets, and three stills at 900 px.
+
+- **The rule carries to a second face with nothing shared but the rule.** On her the swoop reads at once as the hair's shade and the turn of the cheek, and it is the same shape as his: thin at the left temple, deepest at the upper right, a point at the jaw. Nobody would call it a stripe or a glitch.
+- **It does not turn her homely.** The shade stays off the middle of the face: both eyes, the mouth and the blush on the lit cheek are untouched in `swoop` and `swoop_nose`. The face is rounder for it, not older.
+- **The nose's triangle works small.** On a button of a nose it is a tick of shade, and still plainly a triangle and a choice.
+- **`split` holds as the strong setting** on her too: a poster's face, one eye in shade. Half her smile goes into shade with it, which is the cost, as it was on him.
+- **The hat's shine at 0.5** is a glint and no longer two stripes. It reads as the same light as the rig's shine on her hair, which was drawn long before this spike: the manner already agreed with itself.
+- **Three tones on the mannequin** read in every view where a limb is behind the body, and the lighter shade edge no longer outlines the far limb.
+- Weak: on her the swoop's upper edge runs close under the fringe for its first third, where it is only a few pixels deep and reads as a thicker hairline rather than shade; it wants to start a little deeper. Her neck keeps the approved band and takes no shade of the light's, so the neck is the one place the two faces differ in kind.
+
+### The answer
+
+Yes. The plan reads as one light across a panel, a scene, a figure in depth, a room and two faces, with these changes to the brief's decisions:
+
+- [B02] and the first open question: a figure in depth has **three tones**. A far limb's lit side sits a little under the body's shade, and its shade side is one tone deeper.
+- [B07]: the light's shade on skin is **not a wash at an amount**. It is a few bold cut-paper shapes, each with an angle, in the skin's one deeper tone, hard-edged, never two deep: the **wedge** a brim or a fringe throws, carried round as the **swoop** down the side away from the light; the nose's **triangle**; and the **split** as the strong setting. The default is the swoop and the triangle. Soft is out.
+- [B08]: the contact shadow is one ellipse in the floor's deeper tone, leaning away from the light.
+- [B09] and the last open question: a lamp tones planes only, never a figure.
+- New: the **shine** answers the light on a face's hat or hair, and its strength is one knob.
+- The chest in shade when a figure faces away from the light stands.
+
+### Questions for the user
+
+1. Is the woman's face under the swoop and the triangle right, and is the spike ready to graduate?
+2. On graduating: the "Light" chapter of `docs/neomod.md`, the mannequin's tones handed to `spikes/depth-mannequin/`, and the engine briefs from the Faked list. One brief for the scene's light and a second for a face's shade from the skull's landmarks, or one for both?
+
 ## Faked
 
 Each thing done by hand because the engine cannot do it, and what the engine would have to do instead. This list is the material of the engine briefs of [B14].
@@ -155,6 +203,14 @@ Added in round 2:
 | The skin's deeper tone | A veil of `#5a2e14` at 0.26 over whatever is there, so it darkens hair and brows a little too (`face.liven`) | A shade drawn under the features in the skin's own `-shade`, worked out from the skin's color |
 | The shade's shapes | The wedge, the swoop, the triangle and the split are each a path typed for this head at this size and tilt | Shapes worked out from the skull's landmarks and the hat's fit line, which the rig already has, and the light's direction |
 | A still's choice of shapes | A group a still, shown by `frame.opacity` from the time | Nothing; a param of the use would choose |
+
+Added in round 3:
+
+| Fake | How it was done | What the engine would have to do |
+|---|---|---|
+| The shine's knob | A `let` in one movie's block, read by the bands' `frame.opacity` (`face.liven`) | The light's shine as an amount a scene or a use states, read by every shine in it |
+| A third tone at a distance | Two more hand-mixed hex a far figure (`distance.liven`) | The distance pull applied to every tone a member works out |
+| A second face's shapes | Typed again from scratch for her head (`woman.liven`); nothing of his carried over | The wedge and the swoop worked out from what stands over the forehead, a brim or a hairline, and from the skull |
 
 What fought the drawing, apart from the fakes:
 

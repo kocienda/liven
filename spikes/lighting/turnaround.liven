@@ -1,14 +1,14 @@
 # The depth mannequin's turnaround under one light from the upper left ([B02], [B06], [B08] of the lighting
 # brief), standing in a scene: a wall, a floor and its contact shadow. Eight yaws in two tones, `yaw_000` to
-# `yaw_315`: each solid lit with its shade on the side away from the light, a far limb whole in shade, the arm's
-# and the nose's cast shade. Then the four three-quarter views again with a third tone, `third_045` to
-# `third_315`: a far limb's own shade side one tone deeper, the brief's first open question.
+# `yaw_315`: each solid lit with its shade on the side away from the light, a far limb in the third tone, the arm's
+# and the nose's cast shade. The third tone, adopted after round 2, is the member's own now: a far limb's lit
+# side sits a little under the body's shade, and its own shade side is one tone deeper.
 #
-# Twelve sprites stand a frame apart and the row is moved a frame to the left each second.
+# Eight sprites stand a frame apart and the row is moved a frame to the left each second.
 
 size = [640, 900]
 fps = 2
-end = 12
+end = 8
 
 [style]
 name = "neomod"
@@ -22,10 +22,6 @@ yaw_180 = 4.5
 yaw_225 = 5.5
 yaw_270 = 6.5
 yaw_315 = 7.5
-third_045 = 8.5
-third_135 = 9.5
-third_225 = 10.5
-third_315 = 11.5
 
 # ---- the scene: a wall and a floor, its own and not the style's ground
 [[shape]]
@@ -58,10 +54,3 @@ each = 8
 at = "= [320 + i * 640, 850]"
 with = { tall = 740, yaw0 = [0, "= i * 45"] }
 frame = { at = "= [320 + (i - floor(t)) * 640, 850]" }
-
-[[shape]]
-cast-member = "mannequin"
-each = 4
-at = "= [320 + (i + 8) * 640, 850]"
-with = { tall = 740, yaw0 = [0, "= 45 + i * 90"], far_lit = "#b3ab93", far_shade = "#7c7561" }
-frame = { at = "= [320 + (i + 8 - floor(t)) * 640, 850]" }

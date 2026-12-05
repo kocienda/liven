@@ -7,7 +7,9 @@
 # a brim throws it under a light from the left. `swoop`: the wedge carried round and down the face's right side
 # to the beard, one sickle. `swoop_nose`: with the nose's shade, a clean triangle to its right, and the beard's
 # on the neck. `split`: the bold version, the face's whole right side from the nose's ridge in the shade.
-# `shine`: `swoop_nose` with the manner's own shine, two diagonal bands, on the hat's upper left.
+# `shine`: `swoop_nose` with the manner's own shine, two diagonal bands, on the hat's upper left, the still the
+# user chose as the default after round 2. How strong the shine is is ONE KNOB, `SHINE` in the block below, 0 to 1:
+# 0.7 in round 2, 0.5 now.
 #
 # FAKED: each shade is a shape drawn by hand over the finished face, in the frame's own pixels, clipped to the
 # skull or the neck. It is a veil of a deep sienna at 0.26, which gives the skin's deeper tone and can only
@@ -19,6 +21,8 @@ end = 6
 
 bingo = """
 fn page(tt, k) = if floor(tt) == k then 1 else 0
+# THE KNOB: how strong the shine on the hat is, 0 none to 1 the role's own color.
+let SHINE = 0.5
 """
 
 [style]
@@ -126,5 +130,5 @@ box = [900, 900]
 at = [450, 450]
 size = [900, 900]
 color = "black-shine"
-opacity = 0.7
+frame = { opacity = "= SHINE" }
 d = "M 268 24 H 304 L 262 210 H 246 Z M 322 24 H 336 L 290 236 H 276 Z"

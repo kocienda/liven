@@ -110,13 +110,13 @@ d = "M 0 690 H 1200 V 900 H 0 Z"
 in = "far"
 cast-member = "mannequin"
 at = [860, 478]
-with = { tall = 150, yaw0 = [0, 20], skin = "#d5e5e1", side = "#bbccc7", far_lit = "#bbccc7", far_shade = "#bbccc7", joint = "#c0c4a2", joint_shade = "#b0b596", floor_shade = "#c3bba6" }
+with = { tall = 150, yaw0 = [0, 20], skin = "#d5e5e1", side = "#bbccc7", far_lit = "#b6c8c3", far_shade = "#a2b3b0", joint = "#c0c4a2", joint_shade = "#b0b596", floor_shade = "#c3bba6" }
 
 [[shape]]
 in = "far"
 cast-member = "mannequin"
 at = [600, 610]
-with = { tall = 330, yaw0 = [0, 45], skin = "#e4e8dd", side = "#bcc2b4", far_lit = "#bcc2b4", far_shade = "#bcc2b4", joint = "#c4b47a", joint_shade = "#ac9e67", floor_shade = "#c2a47c" }
+with = { tall = 330, yaw0 = [0, 45], skin = "#e4e8dd", side = "#bcc2b4", far_lit = "#b5bbad", far_shade = "#959b90", joint = "#c4b47a", joint_shade = "#ac9e67", floor_shade = "#c2a47c" }
 
 [[shape]]
 in = "far"
