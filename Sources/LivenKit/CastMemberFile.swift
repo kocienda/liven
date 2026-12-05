@@ -394,9 +394,24 @@ enum CastMembers {
         var files: [String: [String: Any]] = [:]
         // For each cast member file that uses Bingo, its own `bingo` block, read once: a cast member's names are its own.
         var programs: [String: Bingo.Program] = [:]
+        // A block that reads the use's params (`$name`) is read for each use, with them filled in: the member's block
+        // as written, the params it reads, and each program it gave, by the member, the beats and the text it was
+        // read from.
+        var ownBlocks: [String: String] = [:]
+        var ownBlockParams: [String: [String]] = [:]
+        var ownPrograms: [String: Bingo.Program] = [:]
         // Each face set a member's `[face]` names, or the one a member that names none wears, read once.
         var faceSets: [String: FaceSet] = [:]
         var uses: [String: Int] = [:]
+        // What each shape entry of a cast member made, by the member, its form, the entry and the values of the params
+        // the entry names (`MadeKey`): a second use that gives those params the same values takes the first's work,
+        // so a sheet of one member used many times fills and works out only what each use's `with` changes.
+        var madeMemo: [MadeKey: [Made]] = [:]
+        // The same for each of its parts and each entry of its poses.
+        var partMemo: [MadeKey: (values: [String: Any], written: [String: Any])] = [:]
+        var poseMemo: [MadeKey: [String: Any]] = [:]
+        // The params each shape entry names with `$`, by member, form and entry, read once.
+        var namedParams: [String: [String]] = [:]
         // Each scene entry is a block of the output: a scene's shape its one entry, a use its cast member's shapes, label
         // and the places of its slots. A block whose `in` reaches a slot is drawn at that slot's place (`reorder`).
         var blocks: [Block] = []
@@ -444,7 +459,11 @@ enum CastMembers {
                 do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
                 try CastMemberFile.check(values, name: name)
                 files[name] = values
-                if BingoValues.uses(values) {
+                if let block = values["bingo"] as? String, Bingo.uncommented(block).contains("$") {
+                    ownBlocks[name] = block
+                    programs[name] = Bingo.Program()
+                }
+                if BingoValues.uses(values), ownBlocks[name] == nil {
                     programs[name] = try BingoValues.program(values, reserved: Set(beats.keys), file: "cast member `\(name)`")
                         .over(try env.sharedProgram(), leaving: Set(beats.keys))
                 }
@@ -514,6 +533,34 @@ enum CastMembers {
                     withRows[k] = word
                 }
             }
+            // A block that reads the use's params is the use's own: each `$name` filled as a formula's is, a number
+            // or a point as written and a word in quotes, so its `let`s and `fn`s are worked out for this use. Two
+            // uses with the same params read one program.
+            if let block = ownBlocks[name] {
+                let bare = Bingo.uncommented(block)
+                if ownBlockParams[name] == nil {
+                    let runs = MadeKey.runs(in: bare)
+                    ownBlockParams[name] = params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }.sorted()
+                }
+                let lines = try bare.components(separatedBy: "\n").enumerated().map { n, line -> String in
+                    guard line.contains("$") else { return line }
+                    let place = "cast member \(name): bingo, line \(n + 1)"
+                    return CastMembers.written(try Filler.fill(line, alone, formula: true, missing: { missing in
+                        LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                    }, bare: { k, v in Filler.refusedWord(place, line.trimmingCharacters(in: .whitespaces), k, v) }))
+                }
+                let text = lines.joined(separator: "\n")
+                let key = "\(name)\n\(beats.keys.sorted().joined(separator: ","))\n\(text)"
+                if ownPrograms[key] == nil {
+                    ownPrograms[key] = try BingoValues.program(["bingo": text], reserved: Set(beats.keys), file: "cast member `\(name)`")
+                        .over(try env.sharedProgram(), leaving: Set(beats.keys))
+                }
+                let program = ownPrograms[key]!
+                programs[name] = program
+                for k in lists.keys.sorted() where program.lets[k] != nil || program.functions[k] != nil {
+                    throw LivenError("cast member `\(name)`: its param `\(k)` is a list, read by its name, and `\(k)` is a `\(program.lets[k] != nil ? "let" : "fn")` the cast member reads")
+                }
+            }
             /// `any` with each `$name` filled from the params, and from `fields` over them, a row's winning.
             func filled(_ any: Any, at place: String, fields: [String: Filler.Value] = [:]) throws -> Any {
                 if let d = any as? [String: Any] {
@@ -532,6 +579,26 @@ enum CastMembers {
                 return try Filler.fill(s, both, drawn: Filler.drawn(place), missing: { missing in
                     LivenError("`\(place)` asks for `$\(missing)`, which is no field of the row and no param of the cast member `\(name)` (it has: \(both.keys.sorted().joined(separator: ", ")))")
                 }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
+            }
+            // What of this use an entry's work hangs on beside the params it names: the beats it reads. A use that
+            // hands the member a list is worked out whole, since a formula reads a list by its name alone.
+            let memoBeats = lists.isEmpty ? beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") : nil
+            let paramMarks = memoBeats == nil ? [:] : alone.mapValues { "\(MadeKey.mark($0.plain))\($0.word ? "w" : "")" }
+            /// The key the work on `values`, the entry `entry` of this member, is kept under; nil where it is not kept.
+            func memoKey(_ entry: String, _ values: [String: Any]) -> MadeKey? {
+                guard let memoBeats else { return nil }
+                let entry = "\(name)|\(entry)"
+                let names: [String]
+                if let known = namedParams[entry] {
+                    names = known
+                } else {
+                    let runs = MadeKey.runs(in: values)
+                    // The params the member's own block reads count for every entry: an entry that calls a `fn` or
+                    // reads a `let` of the block hangs on them though its own text names none.
+                    names = Set(params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }).union(ownBlockParams[name] ?? []).sorted()
+                    namedParams[entry] = names
+                }
+                return MadeKey(entry: entry, beats: memoBeats, params: names.map { "\($0)=\(paramMarks[$0] ?? "")" })
             }
 
             let group: String
@@ -654,6 +721,12 @@ enum CastMembers {
             var partTables: [(part: Part, values: [String: Any], written: [String: Any])] = []
             for p in parts {
                 let place = p.table.path
+                let memoKey = memoKey("part|\(p.name)", p.table.values)
+                if let memoKey, let known = partMemo[memoKey] {
+                    joints[p.name] = try CastMembers.joint(known.values, at: place)
+                    partTables.append((p, known.values, known.written))
+                    continue
+                }
                 try BingoValues.literal(p.table.values, at: place)
                 var d = try filled(p.table.values, at: place) as? [String: Any] ?? [:]
                 var w: [String: Any] = [:]
@@ -668,11 +741,12 @@ enum CastMembers {
                 }
                 joints[p.name] = try CastMembers.joint(d, at: place)
                 partTables.append((p, d, w))
+                if let memoKey { partMemo[memoKey] = (d, w) }
             }
             // The eyes of a face are a part: its shapes are written about the point between the eyes.
             if let face { joints["eyes"] = face.at }
             // The cast member's shapes, each `each` copied out where it stands.
-            var made: [(index: Int?, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
+            var made: [Made] = []
             let entries = try form.map { try file.table("form")?.table($0.name)?.tables("shape") ?? [] } ?? file.tables("shape")
             for (i, raw) in entries.enumerated() {
                 let place = "cast member \(name): \(form.map { "form.\($0.name)." } ?? "")shape[\(i)]"
@@ -688,6 +762,12 @@ enum CastMembers {
                     throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the movie that uses it")
                 }
                 for k in internalShapeKeys where values[k] != nil { throw LivenError("`\(place).\(k)` is not a key here") }
+                let memoKey = memoKey("shape|\(form?.name ?? "")|\(i)", values)
+                if let memoKey, let known = madeMemo[memoKey] {
+                    made += known
+                    continue
+                }
+                let madeBefore = made.count
                 if let part = values["in"] {
                     if form != nil { throw LivenError("`\(place).in`: a form has no parts; its shapes stand in the use") }
                     guard let part = part as? String, partNames.contains(part) else {
@@ -731,10 +811,11 @@ enum CastMembers {
                     made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))
                 }
                 if made.count > BingoValues.tablesCap { throw LivenError("cast member `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
+                if let memoKey { madeMemo[memoKey] = Array(made[madeBefore...]) }
             }
             // The cast member's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.
             // A shape whose `shed_below` is above the height the use is drawn at is left out of it.
-            var kept: [(index: Int?, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
+            var kept: [Made] = []
             var shed: [String: String] = [:]
             // Where each shape left out would have stood among those kept, which a face placed by it still stands at.
             var shedAt: [String: Int] = [:]
@@ -919,9 +1000,16 @@ enum CastMembers {
                     for key in t.values.keys.sorted() where key != "order" && form == nil && !posed(key).isEmpty {
                         let place = "\(t.path).\(key)"
                         let raw = t.values[key] as? [String: Any] ?? [:]
-                        try BingoValues.literal(raw, at: place)
-                        var v = try filled(raw, at: place) as? [String: Any] ?? [:]
-                        if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
+                        let memoKey = memoKey("pose|\(pose)|\(key)", raw)
+                        var v: [String: Any]
+                        if let memoKey, let known = poseMemo[memoKey] {
+                            v = known
+                        } else {
+                            try BingoValues.literal(raw, at: place)
+                            v = try filled(raw, at: place) as? [String: Any] ?? [:]
+                            if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
+                            if let memoKey { poseMemo[memoKey] = v }
+                        }
                         if let part = parts.first(where: { $0.name == key }) {
                             v = CastMembers.shifted(v, by: part.parent.flatMap { joints[$0] } ?? [0, 0], shape: false)
                         } else if let part = shapeParts[key] {
@@ -1020,9 +1108,60 @@ enum CastMembers {
             }
             blocks.append(block)
         }
+
         if !out.rigs.values.contains(where: \.isSlot) { return out }
         try CastMembers.reorder(&out, blocks: blocks, groups: groups)
         return out
+    }
+
+    /// What one shape entry of a cast member makes in a use: itself, or each copy of its `each`.
+    typealias Made = (index: Int?, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)
+
+    /// What a shape entry's work in a use hangs on: which entry of which member and form, the beats the use reads,
+    /// and the value of each param the entry names. Two uses with one key make the same shapes from the entry.
+    struct MadeKey: Hashable {
+        let entry: String
+        let beats: String
+        let params: [String]
+
+        /// Every run of name characters after a `$` in the strings of `any`, as the filler reads them: the names a
+        /// fill of it could ask for. `$$` is a `$` and names nothing.
+        static func runs(in any: Any) -> Set<String> {
+            var out = Set<String>()
+            func walk(_ any: Any) {
+                if let d = any as? [String: Any] { return d.values.forEach(walk) }
+                if let a = any as? [Any] { return a.forEach(walk) }
+                guard let s = any as? String, s.contains("$") else { return }
+                let chars = Array(s.unicodeScalars)
+                var i = 0
+                func starts(_ c: Unicode.Scalar) -> Bool { c == "_" || (c.isASCII && c.properties.isAlphabetic) }
+                func runs(_ c: Unicode.Scalar) -> Bool { starts(c) || (c.isASCII && c.properties.numericType != nil) }
+                while i < chars.count {
+                    guard chars[i] == "$", i + 1 < chars.count else { i += 1; continue }
+                    if chars[i + 1] == "$" { i += 2; continue }
+                    var end = i + 1
+                    while end < chars.count, runs(chars[end]) { end += 1 }
+                    if end > i + 1, starts(chars[i + 1]) { out.insert(String(String.UnicodeScalarView(chars[(i + 1)..<end]))) }
+                    i = max(end, i + 1)
+                }
+            }
+            walk(any)
+            return out
+        }
+
+        /// A value written so that two values with one mark are the same value of the same kind: a number by its
+        /// bits, a text by its length and itself, a list in order and a table by its keys in order.
+        static func mark(_ v: Any) -> String {
+            switch v {
+            case let b as Bool: return "b\(b)"
+            case let n as Int: return "i\(n)"
+            case let x as Double: return "d\(x.bitPattern)"
+            case let s as String: return "s\(s.utf8.count):\(s)"
+            case let a as [Any]: return "[" + a.map(mark).joined(separator: ",") + "]"
+            case let d as [String: Any]: return "{" + d.keys.sorted().map { "\(mark($0))=\(mark(d[$0]!))" }.joined(separator: ",") + "}"
+            default: return "?\(type(of: v)):\(v)"
+            }
+        }
     }
 
     /// How many times its written size a thing is drawn for the groups it is in: the product of the scales of the

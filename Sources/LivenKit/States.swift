@@ -124,10 +124,11 @@ extension Scene {
         // The things, by name, in the order a go moves them: groups as `groups` keeps them, then shapes in the file's order.
         var things: [Thing] = []
         var byName: [String: Int] = [:]
+        let groupIndex = Dictionary(groupNames.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
         func thing(_ key: String, at here: String) throws -> Int {
             if let k = byName[key] { return k }
             var made: Thing
-            if let i = groupNames.firstIndex(of: key) {
+            if let i = groupIndex[key] {
                 let g = groups[i], o = groupOrigins[i]
                 made = Thing(name: key, group: true, index: i, origin: o,
                              rest: Shown(picture: Picture(at: [g.x - o.x, g.y - o.y], size: nil, scale: [g.w, g.h], tilt: g.tilt, skew: [g.skewX, g.skewY], opacity: g.opacity), tint: Tint(), outline: nil))

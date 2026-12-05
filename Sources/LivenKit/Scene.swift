@@ -184,6 +184,8 @@ public final class Scene: Drawing {
         /// For a shape, whether the cast member file wrote it: one of a use's shapes or its label, never the scene's own,
         /// even where the scene holds it in one of the use's parts.
         var ofCastMember = false
+        /// Whether its pose is the same at every time (`Scene.restsThroughout`); set once the scene has built it.
+        var rests = false
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -319,6 +321,49 @@ public final class Scene: Drawing {
     /// What the sweep worked out, kept for `run(of:key:)`: per thing with a `frame` formula, its pose at each frame
     /// swept, nil where it was not in the frame. Under `storeLock`.
     var sweptPoses: [Target: [SweptPose?]] = [:]
+    /// A still formula's value (`Bingo.Kept.still`), by the formula kept (`Bingo.Kept.id`) and the `pose` and `place`
+    /// it was worked out from: with those three the same the value is too, at any time, on any thread and for any
+    /// thing that holds the formula, so it is not worked out again. A rig whose formulas read only its use's params
+    /// is worked out once for the whole movie, and once for every use that gives it the same params. Kept so for a
+    /// thing that rests throughout (`Actor.rests`), whose `pose` is one value, so the table holds one value for
+    /// each. Under `stillLock`.
+    var stillValues: [StillKey: Bingo.Value] = [:]
+    /// The same for a thing its acts move, whose `pose` may differ in every frame: its last value alone, by thing,
+    /// key and link, with the `pose` and `place` it came from. Under `stillLock`.
+    var lastStill: [LastKey: (pose: Bingo.Value, place: Bingo.Value?, value: Bingo.Value)] = [:]
+    let stillLock = NSLock()
+    struct LastKey: Hashable {
+        let thing: Target
+        let key: Int
+        let link: Int
+        let strict: Bool
+    }
+    struct StillKey: Hashable {
+        let kept: Int
+        /// The load's strict pass and a draw read a beat a host did not give differently, so each keeps its own.
+        let strict: Bool
+        let pose: Bits
+        let place: Bits?
+
+        /// A value by its bits, so it can be looked up: two values with the same bits are the same value.
+        struct Bits: Hashable {
+            let kind: UInt8
+            let a: UInt64, b: UInt64
+            let word: String?
+
+            init(_ value: Bingo.Value) {
+                switch value {
+                case .number(let d): kind = 0; a = d.bitPattern; b = 0; word = nil
+                case .point(let x, let y): kind = 1; a = x.bitPattern; b = y.bitPattern; word = nil
+                case .word(let s): kind = 2; a = 0; b = 0; word = s
+                }
+            }
+        }
+    }
+
+    /// The last layout worked out, with its time by its bits (`layout(at:)`). Under `layoutLock`.
+    var layoutKept: (t: UInt64, layout: SceneLayout)?
+    let layoutLock = NSLock()
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
@@ -912,6 +957,8 @@ public final class Scene: Drawing {
         var shapeRest: [Rest] = []
         var ids: [String: Int] = [:]
         var names = Set(groupNames)
+        // The keys a shape of each kind takes, made once a kind.
+        var kindKeys: [String: Set<String>] = [:]
         for (n, raw) in expanded.shapes.enumerated() {
             var s = raw
             if let like = try raw.string("like") {
@@ -921,7 +968,8 @@ public final class Scene: Drawing {
             let kind = try ShapeKinds.kind(try s.require("kind", try s.string("kind")))
             if s.has("fit") { throw LivenError("\(s.here("fit")): only a group can `fit`; a shape has its `size`") }
             if s.has("clock") { throw LivenError("\(s.here("clock")): a shape takes no `clock`; put it in a group of one, which runs everything inside on the clock") }
-            try s.only(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys)
+            if kindKeys[kind.name] == nil { kindKeys[kind.name] = Set(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys) }
+            try s.only(kindKeys[kind.name]!)
             if s.has("wobble-seed") || s.has("wobble-rank") { wobbleGiven[n] = (try s.string("wobble-seed"), try s.number("wobble-rank")) }
             let shape = try kind.make(s, env)
             let on = try readOn(s)
@@ -1343,14 +1391,16 @@ public final class Scene: Drawing {
         }
         // The simulated things, each told its index. A picture is one frame in a state, and simulates nothing.
         self.simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
-        for n in actors.indices { actors[n].target = .shape(n) }
-        for i in groups.indices { groups[i].target = .group(i) }
+        for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
+        for i in groups.indices { groups[i].target = .group(i); groups[i].rests = Scene.restsThroughout(groups[i]) }
         self.actors = actors
         self.groups = groups
-        hasMoments = (groups + actors).contains { a in
+        func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }
-        readsLater = (groups + actors).contains { a in a.frame.values.contains { $0.contains(where: \.readsLater) } }
+        func later(_ a: Actor) -> Bool { a.frame.values.contains { $0.contains(where: \.readsLater) } }
+        hasMoments = groups.contains(where: momentary) || actors.contains(where: momentary)
+        readsLater = groups.contains(where: later) || actors.contains(where: later)
         var named: [String: Target] = [:]
         for (id, n) in ids { named[id] = .shape(n) }
         for (i, name) in groupNames.enumerated() { named[name] = .group(i) }
@@ -1400,7 +1450,7 @@ public final class Scene: Drawing {
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
         // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that
         // waits for the bake, which a formula may read; a loop of reads is refused here all the same.
-        if (groups + actors).contains(where: { !$0.frame.isEmpty }) { try checkReads() }
+        if groups.contains(where: { !$0.frame.isEmpty }) || actors.contains(where: { !$0.frame.isEmpty }) { try checkReads() }
         try checkStability()
         try checkStepReads()
         try checkPhysicsReads()
@@ -1419,7 +1469,7 @@ public final class Scene: Drawing {
             while let g = up, d <= groups.count { d += 1; up = groups[g].parent }
             return d
         }
-        for i in groups.indices.sorted(by: { (depth($0), $0) < (depth($1), $1) }) where groups[i].echo != nil {
+        for i in groups.indices.filter({ groups[$0].echo != nil }).sorted(by: { (depth($0), $0) < (depth($1), $1) }) {
             guard let n = actors.indices.first(where: { isUnder($0, group: i) && !hidden(actors[$0]) }) else { continue }
             echoStarts[n, default: []].append(i)
         }
@@ -1934,7 +1984,22 @@ public final class Scene: Drawing {
             let given = value
             let got: Bingo.Value
             let slot = memo.map { MomentMemo.Key(thing: $0.1, key: keyIndex, link: k, t: t.bitPattern) }
-            if let memo, let slot, let known = memo.0.values[slot] {
+            let there = key == "at" ? given : place
+            let stillKey = kept.still && a.rests ? StillKey(kept: kept.id, strict: strict, pose: StillKey.Bits(given), place: there.map(StillKey.Bits.init)) : nil
+            let lastKey = kept.still && !a.rests ? a.target.map { LastKey(thing: $0, key: keyIndex, link: k, strict: strict) } : nil
+            var held: Bingo.Value?
+            if let stillKey {
+                stillLock.lock()
+                held = stillValues[stillKey]
+                stillLock.unlock()
+            } else if let lastKey {
+                stillLock.lock()
+                if let known = lastStill[lastKey], known.pose == given, known.place == there { held = known.value }
+                stillLock.unlock()
+            }
+            if let held {
+                got = held
+            } else if let memo, let slot, let known = memo.0.values[slot] {
                 got = known
             } else { do {
                 let read: (Bingo.Read) throws -> Bingo.Value = now
@@ -1948,6 +2013,15 @@ public final class Scene: Drawing {
                     return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
                 }, momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
                 if let memo, let slot { memo.0.values[slot] = got }
+                if let stillKey {
+                    stillLock.lock()
+                    stillValues[stillKey] = got
+                    stillLock.unlock()
+                } else if let lastKey {
+                    stillLock.lock()
+                    lastStill[lastKey] = (given, there, got)
+                    stillLock.unlock()
+                }
             } catch let failure as Bingo.Failure {
                 guard strict else { continue }
                 throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")

@@ -202,8 +202,23 @@ extension Scene {
 
     /// Where every shape and group stands at `t`.
     public func layout(at t: Double) -> SceneLayout {
+        // A movie read is the same at a time however often it is asked, once any simulation is worked out: the last
+        // layout is kept, so a host that asks again at the time it is showing pays for it once.
+        let settled = !needsBake
+        if settled {
+            layoutLock.lock()
+            let known = layoutKept
+            layoutLock.unlock()
+            if let known, known.t == t.bitPattern { return known.layout }
+        }
         // Every shape asks where the groups above it stand: each is worked out once (`PoseMemo`), as in a paint.
-        PoseMemo.during { measured(at: t) }
+        let layout = PoseMemo.during { measured(at: t) }
+        if settled {
+            layoutLock.lock()
+            layoutKept = (t.bitPattern, layout)
+            layoutLock.unlock()
+        }
+        return layout
     }
 
     private func measured(at t: Double) -> SceneLayout {
@@ -228,61 +243,98 @@ extension Scene {
 
         // The shapes first, since a group's outline is made from what of it is drawn.
         var shapeItems: [SceneLayout.Item] = []
+        // What each group hands down to everything in it, itself counted, worked out once a group and not once for
+        // each shape under it: whether it is hidden, locked or a copy, and the cast member's use it is or is in.
+        struct Handed { var hidden: Bool, locked: Bool, copied: Bool, use: Int? }
+        var handedDown = [Handed?](repeating: nil, count: groups.count)
+        func handed(_ i: Int) -> Handed {
+            if let known = handedDown[i] { return known }
+            let up = groups[i].parent.map(handed)
+            let h = Handed(hidden: groups[i].hide || up?.hidden == true, locked: groups[i].lock || up?.locked == true,
+                           copied: groups[i].copy != nil || up?.copied == true, use: groups[i].castMember != nil ? i : up?.use)
+            handedDown[i] = h
+            return h
+        }
+        shapeItems.reserveCapacity(actors.count)
         for a in actors {
             var outline: SceneLayout.Outline?
             var drawn = false
+            let up = a.parent.map(handed)
+            let hidden = a.hide || up?.hidden == true
             if let (p, _) = framePose(a, t) {
                 outline = self.outline(of: p)
-                drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
+                drawn = !hidden && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
             }
             // A shape the cast member file wrote is its use's, in a part of it or in the use itself; a scene's own shape is
             // the scene's, held in a part or a slot of a use or not.
-            var use = a.ofCastMember ? a.parent : nil
-            while let g = use, groups[g].castMember == nil { use = groups[g].parent }
             shapeItems.append(SceneLayout.Item(
-                kind: .shape(a.kind), address: a.address, parent: a.parent, use: use,
-                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(Scene.chainReadsPose)))
+                kind: .shape(a.kind), address: a.address, parent: a.parent, use: a.ofCastMember ? up?.use : nil,
+                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden, locked: a.lock || up?.locked == true, copy: a.copy,
+                copied: a.copy != nil || up?.copied == true, framed: a.frame.isEmpty ? [:] : a.frame.mapValues(Scene.chainReadsPose)))
         }
 
+        // Each group's own space, and the box in it about every drawn shape at any depth below the group: one walk
+        // up from each shape through the groups above it, so a movie of many groups costs each shape its depth and
+        // not the number of groups.
+        struct Reach {
+            var pose: Pose
+            var affine: CGAffineTransform?
+            var back = CGAffineTransform.identity
+            var c = 1.0, s = 0.0
+            var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
+            var drawn = false
+        }
+        var reaches: [Reach?] = groups.map { g in
+            guard let (p, _) = framePose(g, t) else { return nil }
+            var reach = Reach(pose: p, affine: Scene.similarity(p) ? nil : p.frameMatrix(group: true))
+            if let affine = reach.affine { reach.back = affine.inverted() }
+            let r = -p.tilt * .pi / 180
+            reach.c = cos(r); reach.s = sin(r)
+            return reach
+        }
+        let above = groups.map(\.parent)
+        for n in actors.indices where shapeItems[n].drawn {
+            let corners = shapeItems[n].outline!.corners
+            var up = shapeItems[n].parent
+            while let i = up {
+                up = above[i]
+                guard var reach = reaches[i] else { continue }
+                reaches[i] = nil
+                for q in corners {
+                    let lx: Double, ly: Double
+                    if reach.affine != nil {
+                        // An uneven group's outline is the box about what it draws in its own space, through its matrix.
+                        let l = CGPoint(x: q.x, y: q.y).applying(reach.back)
+                        lx = Double(l.x); ly = Double(l.y)
+                    } else {
+                        // Its corners taken into the group's turn.
+                        let dx = q.x - reach.pose.x, dy = q.y - reach.pose.y
+                        lx = dx * reach.c - dy * reach.s; ly = dx * reach.s + dy * reach.c
+                    }
+                    reach.lo = (min(reach.lo.x, lx), min(reach.lo.y, ly))
+                    reach.hi = (max(reach.hi.x, lx), max(reach.hi.y, ly))
+                }
+                reach.drawn = true
+                reaches[i] = reach
+            }
+        }
         for (i, g) in groups.enumerated() {
             var outline: SceneLayout.Outline?
             var drawn = false
             var origin: SceneLayout.Origin?
-            if let (p, _) = framePose(g, t) {
-                let affine = Scene.similarity(p) ? nil : p.frameMatrix(group: true)
-                origin = SceneLayout.Origin(x: p.x, y: p.y, scale: p.w, tilt: p.tilt, affine: affine)
-                // An uneven group's outline is the box about what it draws in its own space, through its matrix.
-                if let affine {
-                    var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
-                    let back = affine.inverted()
-                    for (n, a) in actors.enumerated() where shapeItems[n].drawn && within(a, i) {
-                        for q in shapeItems[n].outline!.corners {
-                            let l = CGPoint(x: q.x, y: q.y).applying(back)
-                            lo = (min(lo.x, Double(l.x)), min(lo.y, Double(l.y)))
-                            hi = (max(hi.x, Double(l.x)), max(hi.y, Double(l.y)))
-                        }
-                        drawn = true
-                    }
+            if let reach = reaches[i] {
+                let p = reach.pose, lo = reach.lo, hi = reach.hi
+                drawn = reach.drawn
+                origin = SceneLayout.Origin(x: p.x, y: p.y, scale: p.w, tilt: p.tilt, affine: reach.affine)
+                if let affine = reach.affine {
                     if drawn {
                         let m = CGAffineTransform(translationX: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2).concatenating(affine)
                         outline = SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: hi.x - lo.x, h: hi.y - lo.y, tilt: atan2(Double(m.b), Double(m.a)) * 180 / .pi, affine: m)
                     }
                     let kind: SceneLayout.Item.Kind = g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name)
                     items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
-                                                  hidden: hidden(g), locked: locked(g), framed: g.frame.mapValues(Scene.chainReadsPose)))
+                                                  hidden: handed(i).hidden, locked: handed(i).locked, framed: g.frame.mapValues(Scene.chainReadsPose)))
                     continue
-                }
-                // Every drawn shape at any depth below the group, its corners taken into the group's turn.
-                let r = -p.tilt * .pi / 180, c = cos(r), s = sin(r)
-                var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
-                for (n, a) in actors.enumerated() where shapeItems[n].drawn && within(a, i) {
-                    for q in shapeItems[n].outline!.corners {
-                        let dx = q.x - p.x, dy = q.y - p.y
-                        let lx = dx * c - dy * s, ly = dx * s + dy * c
-                        lo = (min(lo.x, lx), min(lo.y, ly))
-                        hi = (max(hi.x, lx), max(hi.y, ly))
-                    }
-                    drawn = true
                 }
                 if drawn {
                     let mx = (lo.x + hi.x) / 2, my = (lo.y + hi.y) / 2
@@ -294,7 +346,7 @@ extension Scene {
             }
             let kind: SceneLayout.Item.Kind = g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name)
             items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
-                                          hidden: hidden(g), locked: locked(g), copy: g.copy, copied: copied(g), framed: g.frame.mapValues(Scene.chainReadsPose)))
+                                          hidden: handed(i).hidden, locked: handed(i).locked, copy: g.copy, copied: handed(i).copied, framed: g.frame.mapValues(Scene.chainReadsPose)))
         }
         items += shapeItems
         return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame)

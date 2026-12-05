@@ -243,6 +243,9 @@ final class Document: NSDocument {
     /// The file in hand drawn, as a cast member or as a scene, read and checked whole but its simulation not yet worked
     /// out: an edit is saved on these checks, and the bake comes after, off the main thread.
     private func draw(_ file: SceneFile) throws -> LoadedScene {
+        // The edit a drag just previewed is the edit its release saves: the drawing made for the preview is the
+        // movie this text draws, so it is taken and not made again.
+        if let last = lastPreview, last.text == file.text { return LoadedScene(file: file, drawing: last.drawing) }
         if let castMember { return try CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get() }
         return try SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
     }
@@ -307,6 +310,8 @@ final class Document: NSDocument {
     private func adopt(_ loaded: LoadedScene) {
         scene = loaded
         failure = nil
+        cancelPreview()
+        lastPreview = nil
         drawPicture()
         version += 1
         others = ChangeDetector.read(watchedOthers)
@@ -496,18 +501,71 @@ final class Document: NSDocument {
         if version == before { copy.undo() }
     }
 
+    /// The previews asked for and not yet answered, counted, and the first of them still wanted: a preview asked for
+    /// before a cancel is dropped when it arrives.
+    private var previewsAsked = 0
+    private var previewsWantedFrom = 1
+    private var previewRunning = false
+    private var previewWaiting: (() -> Void)?
+    /// The last preview drawn as the movie in time: its text and its drawing, which `draw` takes where an edit saves
+    /// that very text.
+    private var lastPreview: (text: String, drawing: Drawing)?
+    private static let previewQueue = DispatchQueue(label: "com.kocienda.liven.preview", qos: .userInteractive)
+
     /// The edits made on a copy and drawn, unsaved: what a drag shows while it is under way, at `t`. A small
     /// simulation is baked as far as `t` first; a larger one is drawn unbaked, its simulated things where their acts
-    /// put them. Nil when they do not draw.
-    func preview(_ edit: Edit, at t: Double) -> LoadedScene? {
-        guard failure == nil, formReadOnly == nil, let held = scene?.file, let file = try? Editing.preview(placed(edit), on: held) else { return nil }
-        // In a state, the state's picture as the edit leaves it.
-        if let state { return try? SceneLoad.draw(file, with: options, picture: state).get() }
-        guard let drawn = try? draw(file) else { return nil }
-        if drawn.drawing.needsBake, Baking.previewBakes(drawn.drawing) {
-            do { try drawn.drawing.bake(through: t, progress: nil) } catch { return nil }
+    /// put them. It is read, drawn and measured off the main thread and handed to `show` on the main thread when it
+    /// is ready, so a drag in a movie that takes long to read never holds the window. One preview is drawn at a
+    /// time; while one is under way only the newest asked for waits, and one asked for before `cancelPreview` is
+    /// never shown. Nothing is shown where the edits do not draw.
+    func previewLater(_ edit: Edit, at t: Double, then show: @escaping (LoadedScene, CGImage?, SceneLayout?) -> Void) {
+        guard failure == nil, formReadOnly == nil, let held = scene?.file, let file = try? Editing.preview(placed(edit), on: held) else { return }
+        previewsAsked += 1
+        let asked = previewsAsked
+        let state = state, options = options, castMember = castMember, look = look
+        let work = { [weak self] in
+            Document.previewQueue.async {
+                var loaded: LoadedScene?
+                if let state {
+                    // In a state, the state's picture as the edit leaves it.
+                    loaded = try? SceneLoad.draw(file, with: options, picture: state).get()
+                } else if let castMember {
+                    loaded = try? CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get()
+                } else {
+                    loaded = try? SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
+                }
+                if let drawing = loaded?.drawing, drawing.needsBake, Baking.previewBakes(drawing) {
+                    do { try drawing.bake(through: t, progress: nil) } catch { loaded = nil }
+                }
+                let image = loaded.flatMap { try? $0.drawing.image(at: t, panels: []) }
+                let layout = (loaded?.drawing as? Scene)?.layout(at: t)
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.previewRunning = false
+                    if asked >= self.previewsWantedFrom, let loaded {
+                        if state == nil { self.lastPreview = (file.text, loaded.drawing) }
+                        show(loaded, image, layout)
+                    }
+                    if let next = self.previewWaiting {
+                        self.previewWaiting = nil
+                        self.previewRunning = true
+                        next()
+                    }
+                }
+            }
         }
-        return drawn
+        if previewRunning {
+            previewWaiting = work
+        } else {
+            previewRunning = true
+            work()
+        }
+    }
+
+    /// Every preview asked for so far is dropped: one under way is finished and not shown.
+    func cancelPreview() {
+        previewsWantedFrom = previewsAsked + 1
+        previewWaiting = nil
     }
 
     private func undo(_ step: UndoStep) {

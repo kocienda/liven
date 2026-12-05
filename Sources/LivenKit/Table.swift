@@ -94,6 +94,11 @@ public struct Table {
             throw LivenError("\(here(k)) is not a key here (known: \(known.sorted().joined(separator: ", ")))")
         }
     }
+
+    /// `only`, for a list of keys read many times: the same refusal, the keys looked up in a set.
+    func only(_ known: Set<String>) throws {
+        for k in values.keys where !known.contains(k) { try only(Array(known)) }
+    }
 }
 
 /// A file's `[template]` tables, which a shape takes with `like`, and a template may itself be `like` another.

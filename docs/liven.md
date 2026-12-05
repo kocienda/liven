@@ -2561,6 +2561,27 @@ at: `` `shape[3].frame.at` is `= …`: … at t = 2.03 s (frame 61) ``. So a
 movie that loads draws every frame. `t`, `pose` and the readers are refused
 outside `frame`, saying a formula that reads them is written under `frame`.
 
+A formula that reads no `t`, no other thing (`at`, `size`, `tilt`, `land`,
+`leave`, `along`, `heading`, `length`, `vel`, `hit`, `overlaps`) and no
+other moment (`ago`, `at_time`), itself or through a `let` or `fn` it
+reads, can change only when its `pose` or its `place` does. Liven works
+such a formula out once and keeps its value until one of the two changes.
+So a cast member whose `frame` formulas read only its params, a face whose
+mood is set by `with`, costs the same at any rate and any length, and a
+param given a formula of `t` makes just the formulas that read it run in
+each frame.
+
+A thing that rests throughout, one with no act but a plain `appear`, no
+`physics`, no `op` and no formula that reads the time, another thing or
+another moment, is worked out at the movie's first frame alone: nothing
+can change it, so that frame's values are its values at every frame, which
+is what `liven trace` prints for it. Uses of one cast member that give a
+shape's params the same values share that shape's work when the movie is
+read, whatever the other params are, so a sheet of the same figure used
+many times is read about as fast as its distinct poses are many. A use
+that hands its member a list is worked out whole. Neither changes a frame:
+they are how long a movie takes to read, not what it draws.
+
 A formula's value is read, not guessed from a picture: `liven bingo
 --eval` works one out and `liven trace` prints a thing's values down the
 movie's time (both under the commands, above); in the app the Property Inspector

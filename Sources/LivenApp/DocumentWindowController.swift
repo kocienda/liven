@@ -213,7 +213,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case pen
     }
     /// The edit the drag under way makes, drawn and not saved; saved when the mouse comes up.
-    private var pending: Edit?
+    /// A preview of it is drawn off the main thread (`Document.previewLater`); with no drag under way none is wanted,
+    /// so one still being drawn is not shown.
+    private var pending: Edit? { didSet { if pending == nil { doc.cancelPreview() } } }
     /// Where the press was, in scene pixels, and whether the mouse has since gone far enough from it to be a drag:
     /// a click that wobbles a pixel moves nothing, and so snaps nothing.
     private var pressedAt = CGPoint.zero
@@ -1537,10 +1539,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A drag of the path's points drawn at the playhead without saving, the points where the drag has them.
     private func previewPoints(_ edit: Edit, _ outline: PointEditing.Outline, _ target: PointEditing.Target) {
         pending = edit
-        guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
-        if let image = try? drawn.drawing.image(at: timeline.time(of: playhead), panels: []) {
-            canvas.image = image
-            canvas.onion = nil
+        doc.previewLater(edit, at: timeline.time(of: playhead)) { [weak self] _, image, _ in
+            guard let self, let image else { return }
+            self.canvas.image = image
+            self.canvas.onion = nil
         }
         canvas.points = (PointEditing.Target(address: target.address, outline: outline, transform: target.transform).framed, chosen)
     }
@@ -1665,13 +1667,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .success(let edit):
             pending = edit
             toasts.withdraw(.drag)
-            guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
-            let t = timeline.time(of: playhead)
-            if let image = try? drawn.drawing.image(at: t, panels: []) {
-                canvas.image = image
-                canvas.onion = nil
-            }
-            if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
+            showPreview(of: edit)
         }
     }
 
@@ -1835,17 +1831,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 dragRefusal = nil
                 toasts.withdraw(.drag)
             }
-            guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
-            let time = timeline.time(of: playhead)
-            if let image = try? drawn.drawing.image(at: time, panels: []) {
-                canvas.image = image
-                canvas.onion = nil
+            showPreview(of: edit) { [weak self] drawn in
+                guard let self else { return }
+                self.showTimelineParts(of: drawn.drawing, file: drawn.file)
+                if case .end? = self.markerDrag?.marker { self.timelineView.previewLength(drawn.drawing.until) }
+                // A pile's `until` and fade, moved, move its length.
+                if self.pile != nil, case .beat? = self.markerDrag?.marker { self.timelineView.previewLength(drawn.drawing.until) }
             }
-            if let scene = drawn.drawing as? Scene { show(selection, in: scene.layout(at: time)) }
-            showTimelineParts(of: drawn.drawing, file: drawn.file)
-            if case .end? = markerDrag?.marker { timelineView.previewLength(drawn.drawing.until) }
-            // A pile's `until` and fade, moved, move its length.
-            if pile != nil, case .beat? = markerDrag?.marker { timelineView.previewLength(drawn.drawing.until) }
         }
     }
 
@@ -3953,6 +3945,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let copy { doc.perform(edit, copying: copy) } else { doc.perform(edit, atRest: atRest) }
         // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
         if doc.version == before {
+            doc.cancelPreview()
             canvas.image = cache[playhead] ?? canvas.image
             showOnion()
             if cache[playhead] == nil { go(to: playhead) } else { showSelection() }
@@ -3962,13 +3955,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A change the inspector is in the middle of, drawn at the playhead and not saved.
     private func preview(_ edit: Edit) {
         pause()
-        guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
-        let t = timeline.time(of: playhead)
-        if let image = try? drawn.drawing.image(at: t, panels: []) {
-            canvas.image = image
-            canvas.onion = nil
+        showPreview(of: edit)
+    }
+
+    /// An edit under way drawn at the playhead without saving: read, drawn and measured off the main thread, and
+    /// shown when it is ready, the frame on the Stage and the selection where the edit puts it, then `also`. Nothing
+    /// is shown of an edit whose drag has ended or that has since been saved or refused.
+    private func showPreview(of edit: Edit, also: ((LoadedScene) -> Void)? = nil) {
+        doc.previewLater(edit, at: timeline.time(of: playhead)) { [weak self] drawn, image, moved in
+            guard let self else { return }
+            if let image {
+                self.canvas.image = image
+                self.canvas.onion = nil
+            }
+            if let moved { self.show(self.selection, in: moved) }
+            also?(drawn)
         }
-        if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
     }
 
     /// View ▸ Hide Property Inspector and Show Property Inspector: for every window, and kept for the next launch. The other windows

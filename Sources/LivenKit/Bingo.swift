@@ -784,6 +784,16 @@ public enum Bingo {
         let renames: [String: String]
         /// Set by a cast member's use, whose group holds the shapes its names read.
         var namespace: String?
+        /// Whether the formula's value hangs on nothing but the `pose` and the `place` it is given: it reads no `t`,
+        /// no other thing and no other moment, itself or through a `let` or `fn` it reads. Such a formula gives one
+        /// value for one `pose` and `place` at every time, so a frame may keep it (`Scene.stillValues`).
+        private(set) var still = false
+        /// A number of its own, given once when the formula is kept and carried by every copy of it: two things that
+        /// hold one formula kept once, as two uses of a cast member with the same params do, hold the same number,
+        /// and a still formula's value is kept under it (`Scene.stillValues`).
+        let id: Int
+        private static let ids = NSLock()
+        nonisolated(unsafe) private static var lastID = 0
 
         init(text: String, scope: Scope, path: String, renames: [String: String] = [:], namespace: String? = nil) throws {
             self.text = text
@@ -792,6 +802,13 @@ public enum Bingo {
             self.path = path
             self.renames = renames
             self.namespace = namespace
+            Kept.ids.lock()
+            Kept.lastID += 1
+            self.id = Kept.lastID
+            Kept.ids.unlock()
+            self.still = !readsAny { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.timed) }
+            self.readsPose = readsAny { names, _ in names.contains("pose") }
+            self.readsPlace = scope.program.lets["place"] == nil && readsAny { names, _ in names.contains("place") }
         }
 
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
@@ -800,6 +817,8 @@ public enum Bingo {
         /// itself, and every index around it, which the copy may read. A read inside `ago` or `at_time`'s formula,
         /// itself or through a `let` or `fn` read there, carries `moment`; a read in the moment's time does not.
         func reads() -> [Call] {
+            // A still formula makes no reader's call: every reader is among `Bingo.timed`.
+            if still { return [] }
             var out: [Call] = []
             var seen = Set<String>()
             /// `totals`: the `sum`s around `e`, outermost first, each its index and count. A `let`'s or a `fn`'s
@@ -857,17 +876,19 @@ public enum Bingo {
 
         /// Whether the formula reads `pose`, itself or through a `let` or `fn` it reads: a drag of the resting key
         /// moves what such a formula starts from [P09].
-        var readsPose: Bool { readsAny { names, _ in names.contains("pose") } }
+        private(set) var readsPose = false
 
         /// Whether the formula works anything out as of another moment, `ago` or `at_time`, itself or through a `let`
         /// or `fn` it reads.
-        var readsMoment: Bool { readsAny { _, calls in calls.contains("ago") || calls.contains("at_time") } }
+        var readsMoment: Bool { !still && readsAny { _, calls in calls.contains("ago") || calls.contains("at_time") } }
 
         /// Whether the formula's value at a moment may hang on the simulation after it: it reads `hit`, when two
         /// things first touch in the whole scene, or works something out as of a moment that may be later than its
         /// own, with `at_time` or an `ago` whose seconds are not a plain number of 0 or more; itself or through a `let`
         /// or `fn` it reads. A scene with such a formula bakes to its end whatever moment is asked for.
         var readsLater: Bool {
+            // A still formula calls neither `hit` nor a moment: both are among `Bingo.timed`.
+            if still { return false }
             let ownHit = scope.program.functions["hit"] != nil
             var seen = Set<String>()
             func later(_ e: Expression) -> Bool {
@@ -897,9 +918,7 @@ public enum Bingo {
 
         /// Whether the formula reads its thing's `place`, itself or through a `let` or `fn` it reads; a file's own
         /// `let place` is that `let`, not the thing's place.
-        var readsPlace: Bool {
-            scope.program.lets["place"] == nil && readsAny { names, _ in names.contains("place") }
-        }
+        private(set) var readsPlace = false
 
         /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads.
         private func readsAny(_ found: (Set<String>, Set<String>) -> Bool) -> Bool {

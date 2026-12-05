@@ -77,6 +77,173 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(p.y, 250, accuracy: 1e-9)
     }
 
+    func testAFormulaThatReadsNoTimeIsStill() throws {
+        let program = "bingo = \"\"\"\nlet lift = 50\nlet drift = t * 10\nfn up(k) = k * lift\nfn slide(k) = k * drift\n\"\"\"\n"
+        func still(_ formula: String, more: String = "") throws -> Bool {
+            let s = try scene(program + head + disc("id = \"a\"\nframe = { at = \"\(formula)\" }") + more)
+            return try XCTUnwrap(s.actors[0].frame["at"]?.first).still
+        }
+        XCTAssertTrue(try still("= pose + [0, 50]"), "`pose` is given, not read from the time")
+        XCTAssertTrue(try still("= place + [0, up(2)]"), "a `let` and a `fn` that read no time")
+        XCTAssertFalse(try still("= pose + [t, 0]"))
+        XCTAssertFalse(try still("= pose + [drift, 0]"), "`t` through a `let`")
+        XCTAssertFalse(try still("= pose + [slide(2), 0]"), "`t` through a `fn`'s `let`")
+        XCTAssertFalse(try still("= at('b') + [0, 50]", more: disc("id = \"b\"\nat = [500, 500]")), "another thing may move")
+        XCTAssertFalse(try still("= ago(0.1, pose)"), "another moment")
+    }
+
+    func testAStillFormulaIsWorkedOutOnceAndStillFollowsItsPose() throws {
+        // A still formula on a thing that a move carries: kept, and worked out again when the move changes `pose`.
+        let s = try scene(head + disc("move = { at = 1, dur = 1, to = [300, 200], ease = \"linear\" }\nframe = { at = \"= pose + [0, 50]\", tilt = \"= pose + 5\" }"))
+        XCTAssertEqual(Set(s.lastStill.keys.map(\.key)).count, 2, "each key's formula is kept, by its thing since a move carries it")
+        XCTAssertTrue(s.stillValues.isEmpty, "a thing a move carries keeps its last value alone, not one for every pose")
+        for (t, x) in [(0.5, 100.0), (1.5, 200), (1.25, 150), (2.5, 300), (0.0, 100)] {
+            let p = try pose(s, 0, t)
+            XCTAssertEqual(p.x, x, accuracy: 1e-9, "at \(t)")
+            XCTAssertEqual(p.y, 250, accuracy: 1e-9)
+            XCTAssertEqual(p.tilt, 5)
+        }
+        // One that reads the time is never kept.
+        let timed = try scene(head + disc("frame = { at = \"= pose + [t * 100, 0]\" }"))
+        XCTAssertTrue(timed.stillValues.isEmpty && timed.lastStill.isEmpty)
+        XCTAssertEqual(try pose(timed, 0, 1).x, 200, accuracy: 1e-9)
+        XCTAssertEqual(try pose(timed, 0, 2).x, 300, accuracy: 1e-9)
+    }
+
+    func testAThingThatRestsThroughoutIsSweptOnceAndReadsTheSameAtEveryFrame() throws {
+        // Three things with a formula: one that rests, one a move carries and one that reads the time.
+        let s = try scene(head + disc("id = \"rests\"\nframe = { at = \"= pose + [0, 50]\" }")
+            + disc("id = \"carried\"\nmove = { at = 1, dur = 1, to = [300, 200], ease = \"linear\" }\nframe = { at = \"= pose + [0, 50]\" }")
+            + disc("id = \"timed\"\nframe = { at = \"= pose + [t * 100, 0]\" }"))
+        XCTAssertEqual(s.actors.map(\.rests), [true, false, false])
+        let frames = 91
+        let rests = try XCTUnwrap(s.run(of: .named("rests"), key: "at"))
+        XCTAssertEqual(rests.values.count, frames, "a value at every frame, though it was worked out at one")
+        XCTAssertTrue(rests.values.allSatisfy { $0 == .point(100, 250) })
+        let carried = try XCTUnwrap(s.run(of: .named("carried"), key: "at"))
+        XCTAssertEqual(carried.values.count, frames)
+        XCTAssertEqual(carried.values[0], .point(100, 250))
+        XCTAssertEqual(carried.values[45], .point(200, 250), "halfway through its move")
+        XCTAssertEqual(carried.values[90], .point(300, 250))
+        let timed = try XCTUnwrap(s.run(of: .named("timed"), key: "at"))
+        XCTAssertEqual(timed.values[30], .point(200, 200))
+        XCTAssertEqual(timed.values[60], .point(300, 200))
+    }
+
+    func testAThingAnActMovesDoesNotRestThroughout() throws {
+        func rests(_ keys: String) throws -> Bool { try scene(head + disc(keys)).actors[0].rests }
+        XCTAssertTrue(try rests("frame = { at = \"= pose + [0, 50]\" }"))
+        XCTAssertTrue(try rests(""), "nothing moves it and it has no formula")
+        XCTAssertFalse(try rests("fly = { land = 1, from = [0, -50] }"))
+        XCTAssertFalse(try rests("move = { at = 1, to = [300, 200] }"))
+        XCTAssertFalse(try rests("exit = { at = 2 }"))
+        XCTAssertFalse(try rests("accent = { at = 1, by = [0, -20] }"))
+        XCTAssertFalse(try rests("frame = { at = \"= pose + [t, 0]\" }"))
+    }
+
+    func testUsesOfOneCastMemberShareTheirWorkAndKeepTheirOwnParams() throws {
+        // A member whose first shape reads `r`, whose second reads `lift` in a `frame` formula and whose third reads
+        // no param: three uses, two with the same params.
+        try Data("""
+        bingo = \"\"\"
+        fn twice(k) = k * 2
+        \"\"\"
+
+        [params]
+        r = 10
+        lift = 5
+
+        [[shape]]
+        kind = "disc"
+        color = "blue"
+        size = "= twice($r)"
+        at = [0, 0]
+
+        [[shape]]
+        kind = "disc"
+        color = "red"
+        size = 4
+        at = [20, 0]
+        frame = { at = "= pose + [0, twice($lift)]" }
+
+        [[shape]]
+        kind = "disc"
+        color = "gold"
+        size = 6
+        at = [40, 0]
+        """.utf8).write(to: scratch.appendingPathComponent("props/pin.toml"))
+        let at = scratch.appendingPathComponent("s.liven")
+        try Data("""
+        size = [1000, 1000]
+        end = 1
+
+        [[shape]]
+        cast-member = "pin"
+        at = [100, 100]
+
+        [[shape]]
+        cast-member = "pin"
+        at = [100, 300]
+        with = { r = 30, lift = 50 }
+
+        [[shape]]
+        cast-member = "pin"
+        at = [100, 500]
+
+        [[shape]]
+        cast-member = "pin"
+        at = [100, 700]
+        with = { lift = 50 }
+        """.utf8).write(to: at)
+        let s = try XCTUnwrap(try loadDrawing(scene: at) as? Scene)
+        XCTAssertEqual(s.actors.count, 12)
+        // Each use's shapes are its own: sized and lifted by its own params, standing at its own place.
+        let sizes = try (0..<4).map { try pose(s, $0 * 3, 0).w }
+        XCTAssertEqual(sizes, [20, 60, 20, 20])
+        let lifted = try (0..<4).map { try pose(s, $0 * 3 + 1, 0.5) }
+        XCTAssertEqual(lifted.map(\.x), [120, 120, 120, 120])
+        XCTAssertEqual(lifted.map(\.y), [110, 400, 510, 800])
+        XCTAssertEqual(try (0..<4).map { try pose(s, $0 * 3 + 2, 0).y }, [100, 300, 500, 700])
+        // The formula is kept once for the uses that give `lift` the same value, and once for each other value.
+        let kept = try (0..<4).map { try XCTUnwrap(s.actors[$0 * 3 + 1].frame["at"]?.first).id }
+        XCTAssertEqual(kept[0], kept[2], "the first and third use give the same params")
+        XCTAssertEqual(kept[1], kept[3], "the second and fourth give `lift` the same value, whatever `r` is")
+        XCTAssertNotEqual(kept[0], kept[1])
+        // A value is kept by its formula and the pose it read, so uses standing in one group's space would share one.
+        XCTAssertEqual(Set(s.stillValues.keys.map(\.kept)), Set(kept))
+    }
+
+    func testAUseThatHandsItsMemberAListIsWorkedOutWhole() throws {
+        try Data("""
+        [params]
+        rows = [{ w = 10 }]
+
+        [[shape]]
+        kind = "disc"
+        color = "blue"
+        each = "$rows"
+        size = "$w"
+        at = "= [i * 50, 0]"
+        """.utf8).write(to: scratch.appendingPathComponent("props/row.toml"))
+        let at = scratch.appendingPathComponent("s.liven")
+        try Data("""
+        size = [1000, 1000]
+        end = 1
+
+        [[shape]]
+        cast-member = "row"
+        at = [100, 100]
+        with = { rows = [{ w = 20 }, { w = 30 }] }
+
+        [[shape]]
+        cast-member = "row"
+        at = [100, 300]
+        with = { rows = [{ w = 40 }] }
+        """.utf8).write(to: at)
+        let s = try XCTUnwrap(try loadDrawing(scene: at) as? Scene)
+        XCTAssertEqual(try s.actors.indices.map { try pose(s, $0, 0).w }, [20, 30, 40])
+    }
+
     func testAGroupsFrameCarriesItsChildren() throws {
         let s = try scene(head + "\n[group.box]\nat = [500, 500]\nframe = { at = \"= pose + [0, t * 10]\" }\n" + disc("in = \"box\"\nat = [10, 0]"))
         let p = try pose(s, 0, 2)

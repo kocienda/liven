@@ -194,4 +194,65 @@ final class LayoutTests: XCTestCase {
         XCTAssertTrue(layout.items[0].outline!.contains(x: 101, y: 123))
         XCTAssertFalse(layout.items[0].outline!.contains(x: 104, y: 120))
     }
+
+    func testEveryGroupAboveAShapeIsOutlinedAboutItAndHandsDownWhatItSays() throws {
+        let s = try scene("""
+        size = [400, 400]
+        end = 2
+
+        [group.outer]
+        at = [100, 100]
+        lock = true
+
+        [group.inner]
+        in = "outer"
+        at = [50, 0]
+        tilt = 90
+
+        [group.hidden]
+        in = "outer"
+        at = [0, 50]
+        hide = true
+
+        [group.empty]
+        at = [300, 300]
+
+        [[shape]]
+        in = "inner"
+        kind = "rect"
+        color = "blue"
+        at = [10, 0]
+        size = [4, 2]
+
+        [[shape]]
+        in = "outer"
+        kind = "rect"
+        color = "blue"
+        at = [-20, 0]
+        size = [10, 10]
+        move = { at = 1, dur = 1, to = [-40, 0], ease = "linear" }
+
+        [[shape]]
+        in = "hidden"
+        kind = "rect"
+        color = "blue"
+        at = [0, 0]
+        size = [10, 10]
+        """)
+        let layout = s.layout(at: 0)
+        XCTAssertEqual(layout.items.map { $0.address?.description }, ["group.empty", "group.hidden", "group.inner", "group.outer", "shape[0]", "shape[1]", "shape[2]"])
+        // The inner group's box is about its one shape, in its own turn; the outer's about both drawn shapes below it,
+        // the turned one 2 by 4 as it stands in the frame.
+        assertOutline(layout.items[2].outline, 150, 110, 4, 2, 90)
+        assertOutline(layout.items[3].outline, 113, 103.5, 76, 17, 0)
+        XCTAssertNil(layout.items[1].outline, "nothing of a hidden group is drawn")
+        XCTAssertNil(layout.items[0].outline)
+        XCTAssertEqual(layout.items.map(\.drawn), [false, false, true, true, true, true, false])
+        XCTAssertEqual(layout.items.map(\.hidden), [false, true, false, false, false, false, true])
+        XCTAssertEqual(layout.items.map(\.locked), [false, true, true, true, true, true, true])
+        // Asked again at the same time it is the layout kept; at another time it is worked out there.
+        XCTAssertEqual(s.layout(at: 0).items.map(\.outline?.x), layout.items.map(\.outline?.x))
+        assertOutline(s.layout(at: 2).items[3].outline, 103, 103.5, 96, 17, 0)
+        assertOutline(s.layout(at: 0).items[3].outline, 113, 103.5, 76, 17, 0)
+    }
 }

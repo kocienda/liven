@@ -683,9 +683,14 @@ extension Scene {
         guard count > swept else { return }
         // Kept as they are worked out, so what the sweep finds is there to be looked at and never worked out again.
         var kept: [Target: [SweptPose?]] = [:]
+        // A thing no act moves, whose formulas are all still, has one pose for the whole movie: it is worked out at
+        // the first frame swept and stands for the rest, so a rig of still formulas is swept once and not once a
+        // frame.
+        let resting = Set(framed.filter { actor($0).rests })
         try MomentMemo.during(hasMoments) { for k in swept..<count {
             let at = Double(k) / fps
             for x in framed {
+                if k > swept, resting.contains(x) { continue }
                 do {
                     let p = try posed(actor(x), at, strict: true)?.0
                     kept[x, default: []].append(p.map(SweptPose.init))
@@ -694,9 +699,21 @@ extension Scene {
                 }
             }
         } }
+        for x in resting {
+            if let first = kept[x]?.first { kept[x] = Array(repeating: first, count: count - swept) }
+        }
         storeLock.lock()
         for (x, poses) in kept { sweptPoses[x, default: []].append(contentsOf: poses) }
         storeLock.unlock()
         swept = count
+    }
+
+    /// Whether a thing's pose is the same at every time: no act moves it, no simulation or outline of other shapes
+    /// places it, and each of its `frame` formulas is still (`Bingo.Kept.still`), so `posed` reads no time for it.
+    static func restsThroughout(_ a: Actor) -> Bool {
+        guard case .still = a.enter else { return false }
+        guard a.moves.isEmpty, a.accents.isEmpty, a.tuck == nil, a.exit == nil, a.simulation == nil else { return false }
+        if let path = a.shape as? PathShape, path.op != nil { return false }
+        return a.frame.values.allSatisfy { $0.allSatisfy(\.still) }
     }
 }
