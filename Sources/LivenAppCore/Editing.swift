@@ -15,6 +15,9 @@ public struct Edit {
     /// tables the edits change keys of. A key the edits add is not listed, since it may not be there yet.
     public let needs: [SceneFile.Address]
     public let make: (inout SceneFile) throws -> Void
+    /// For an edit that moves, sizes or turns the things it `needs` as a gesture on the Stage would: that gesture,
+    /// by which the Stage sets them down at once, before the edit is read.
+    public var gesture: Gesture?
 
     public init(_ name: String, needs: [SceneFile.Address] = [], make: @escaping (inout SceneFile) throws -> Void) {
         self.name = name

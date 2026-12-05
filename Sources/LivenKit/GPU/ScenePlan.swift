@@ -1,0 +1,567 @@
+import AppKit
+import IOSurface
+
+/// A scene's pictures as plans. The walk is `Scene.paint`'s, step for step, so the two painters make one picture:
+/// a change to what `paint` draws, or in what order, is made here too.
+///
+/// The ground, a card, a scrim, a light edge, a cell's light and every shape are planned as paint operations, a
+/// shape's with the style's shadow where it casts it and the way they reach the picture: as they are, or
+/// flattened first (`FramePlan.way`). What clips one is carried with it as masks, and a split shot's half as a
+/// scissor.
+extension Scene {
+    /// The frame at `t` painted onto a surface by the GPU painter, as the movie has it; nil under Core Graphics.
+    public func surface(at t: Double) throws -> IOSurface? { try surface(at: t, moved: [:]) }
+
+    /// The frame at `t` painted onto a surface by the GPU painter; nil under Core Graphics. Each thing `moved`
+    /// names by its address in the file stands where the affine, in the frame's space, takes it from where the
+    /// movie puts it, with everything in it: what the Stage shows of a gesture before its edit is read. What is
+    /// kept of the drawing stays kept, and only where it is set down changes. A thing placed `on` a moved one
+    /// stays where the movie has it: an anchor is resolved when the movie is read.
+    public func surface(at t: Double, moved: [SceneFile.Address: CGAffineTransform]) throws -> IOSurface? {
+        guard Painter.current == .gpu else { return nil }
+        return try MetalPainter.surface(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, moved: moved) }
+    }
+
+    /// The same frame as an image, by the GPU painter whatever the switch says.
+    public func image(at t: Double, moved: [SceneFile.Address: CGAffineTransform]) throws -> CGImage {
+        try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, moved: moved) }
+    }
+
+    /// The affine each shape takes from the things `moved` names: its own and every group's above it, the
+    /// innermost first. Nil where nothing is moved.
+    private func movedShapes(_ moved: [SceneFile.Address: CGAffineTransform]) -> [CGAffineTransform?]? {
+        if moved.isEmpty { return nil }
+        let facts = paintFacts
+        var out = [CGAffineTransform?](repeating: nil, count: actors.count)
+        var ofGroup = [CGAffineTransform?](repeating: nil, count: groups.count)
+        var any = false, anyGroup = false
+        for (address, m) in moved {
+            for n in facts.shapesAt[address] ?? [] { out[n] = m; any = true }
+            for i in facts.groupsAt[address] ?? [] { ofGroup[i] = m; anyGroup = true }
+        }
+        if anyGroup {
+            for n in out.indices {
+                var i = facts.shapeParent[n]
+                while i >= 0 {
+                    if let g = ofGroup[i] {
+                        out[n] = out[n]?.concatenating(g) ?? g
+                        any = true
+                    }
+                    i = facts.groupParent[i]
+                }
+            }
+        }
+        return any ? out : nil
+    }
+
+    /// The frame at `t`, `scale` times its size, as `image(at:scale:ground:)` draws it. With `store`, a shape
+    /// the store already holds is planned as stored: it is not posed and its kind is not asked for its marks.
+    func plan(at t: Double, scale: Double, ground: Bool, store: PaintStore? = nil, moved: [SceneFile.Address: CGAffineTransform] = [:]) throws -> FramePlan {
+        let px = scale == 1 ? (width: Int(env.width), height: Int(env.height)) : try pixels(scale: scale)
+        var plan = FramePlan(width: env.width, height: env.height, pixels: px)
+        // What `makeCanvas` scales a picture by; a picture at the frame's own size is not scaled.
+        if scale != 1 { plan.toPixels = CGAffineTransform(scaleX: Double(px.width) / env.width, y: Double(px.height) / env.height) }
+        if let store { plan.view = store.view(PaintStore.Config(plan), things: actors.count) }
+        let there = groundAlpha(t)
+        addGround(to: &plan, t, ground: ground, alpha: there)
+        try addShapes(to: &plan, t, ground: there, shadowScale: 1, scale: scale, outer: .identity, keeps: true, moved: movedShapes(moved))
+        addWindow(to: &plan, t)
+        return plan
+    }
+
+    /// A poster of panels, as `image(at:panels:)` draws it: the ground once at `t`, then each panel's shapes as
+    /// they stand at the panel's own time, under the panel's transform, none clipped to its panel.
+    func plan(at t: Double, panels: [Panel]) throws -> FramePlan {
+        let px = (width: Int(env.width), height: Int(env.height))
+        var plan = FramePlan(width: env.width, height: env.height, pixels: px)
+        addGround(to: &plan, t, ground: true, alpha: 1)
+        for panel in panels {
+            let outer = CGAffineTransform(translationX: env.width / 2, y: panel.to)
+                .scaledBy(x: panel.scale, y: panel.scale)
+                .translatedBy(x: -env.width / 2, y: -panel.from)
+            try addShapes(to: &plan, panel.t, ground: 1, shadowScale: panel.scale, scale: 1, outer: outer, keeps: false)
+        }
+        return plan
+    }
+
+    /// The ground, and with shots whatever `paintGround` draws in its place, as one item: the ground's own marks,
+    /// a scrim's and a card's, about the frame's middle. None where `paintGround` would draw nothing whatever the
+    /// moment.
+    private func addGround(to plan: inout FramePlan, _ t: Double, ground: Bool, alpha: Double) {
+        if env.shots == nil, !ground { return }
+        let W = env.width, H = env.height
+        var item = FramePlan.Item(source: .ground, transform: CGAffineTransform(translationX: W / 2, y: H / 2), route: .direct)
+        // A card is written in the frame and moved to stand about its middle, as the ground's marks do.
+        let middle = CGAffineTransform(translationX: -W / 2, y: -H / 2)
+        let frame = CGRect(x: 0, y: 0, width: W, height: H)
+        let whole = CGPath(rect: CGRect(x: -W / 2, y: -H / 2, width: W, height: H), transform: nil)
+        if let shots = env.shots {
+            let shot = shots.shots[shots.shot(at: t)]
+            switch shot.kind {
+            case .camera, .footage:
+                if env.cards { item.ops = cardOps(shot, in: frame, about: middle) }
+            case .graphic, .pip:
+                if ground { item.ops = groundOps(alpha: alpha) }
+            case .split:
+                guard let half = splitHalf(shot), let camera = Shots.cameraHalf(of: shot, width: W, height: H) else { break }
+                if env.cards {
+                    // The ground inside its half, as a clip cuts it, then the card on the other.
+                    let marks = ground ? groundOps(alpha: alpha) : []
+                    if !marks.isEmpty { item.ops = [.beginClip(CGPath(rect: half.applying(middle), transform: nil), rule: .winding)] + marks + [.endClip] }
+                    item.ops += cardOps(shot, in: camera, about: middle)
+                } else if ground {
+                    item.ops = groundOps(alpha: alpha)
+                    item.scissor = half.applying(plan.toPixels)
+                }
+            case .overlay:
+                if env.cards { item.ops = cardOps(shot, in: frame, about: middle) }
+                if let scrim = shot.scrim, scrim.opacity > 0 {
+                    item.ops.append(.fill(whole, rule: .winding, ink: .color(rgb(scrim.color, scrim.opacity)), box: CGSize(width: W, height: H)))
+                }
+            }
+        } else {
+            item.ops = groundOps(alpha: alpha)
+        }
+        plan.items.append(item)
+    }
+
+    /// A shot's card in `rect` as `paintCard` draws it, written in the frame and moved by `about`: inside the
+    /// rect, or a pip's window's `outline`, its ground, its rule inset from the rect's edge or along the
+    /// outline's own, and each line of type as its glyphs' outlines, set where `setLines` sets it.
+    func cardOps(_ shot: Shots.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil, about: CGAffineTransform) -> [PaintOp] {
+        let card = card(shot, in: rect, note: note)
+        var about = about
+        func moved(_ path: CGPath) -> CGPath { path.copy(using: &about) ?? path }
+        let box = rect.size
+        let rule = Fill.color(rgb(card.ink, 0.4))
+        var ops: [PaintOp] = [
+            .beginClip(moved(outline ?? CGPath(rect: rect, transform: nil)), rule: .winding),
+            .fill(moved(CGPath(rect: rect, transform: nil)), rule: .winding, ink: .color(rgb(card.fill)), box: box),
+        ]
+        if let outline {
+            // Half the rule's width falls inside the clip: a 3 px edge, as the full card's rule is.
+            ops.append(.stroke(moved(outline), StrokeStyle(width: 6), ink: rule, box: box, lineSpace: nil))
+        } else {
+            let inset = rect.insetBy(dx: 24, dy: 24)
+            if !inset.isNull, !inset.isEmpty { ops.append(.stroke(moved(CGPath(rect: inset, transform: nil)), StrokeStyle(width: 3), ink: rule, box: box, lineSpace: nil)) }
+        }
+        for set in laidLines(card.lines, ink: card.ink, centeredIn: rect, room: card.room, gap: card.gap) {
+            let glyphs = lineGlyphs(set.line, font: set.font, x0: set.x, y0: set.baseline, scale: set.fit).map {
+                PlacedGlyph(font: $0.font, glyph: $0.glyph, place: $0.place.concatenating(about))
+            }
+            let letters = glyphOutline(glyphs)
+            if !letters.isEmpty { ops.append(.fill(letters, rule: .winding, ink: .color(rgb(card.ink)), box: box)) }
+            ops += colorGlyphOps(glyphs)
+        }
+        ops.append(.endClip)
+        return ops
+    }
+
+    /// The style's ground at `alpha` as `drawGround` draws it, about the frame's middle: the frame filled in the
+    /// ground's color, or from it at the top to its `to` at the bottom, then its grid as one stroke over all its
+    /// lines or its dots as one fill over all its discs. Nothing where the style has no ground.
+    private func groundOps(alpha: Double) -> [PaintOp] {
+        let g = env.style.ground
+        if alpha <= 0 || g.pattern == "none" { return [] }
+        let W = env.width, H = env.height
+        let box = CGSize(width: W, height: H)
+        // Paths are written in the frame and moved to stand about its middle, where a gradient's box is.
+        let middle = CGAffineTransform(translationX: -W / 2, y: -H / 2)
+        let whole = CGPath(rect: CGRect(x: -W / 2, y: -H / 2, width: W, height: H), transform: nil)
+        var ops: [PaintOp] = []
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        if let to = g.to, let colors = CGGradient(colorsSpace: space, colors: [rgb(g.color, alpha), rgb(to, alpha)] as CFArray, locations: [0, 1]) {
+            let gradient = Gradient(stops: [Gradient.Stop(at: 0, color: g.color), Gradient.Stop(at: 1, color: to)], angle: 90)
+            ops.append(.fill(whole, rule: .winding, ink: .gradient(gradient, colors), box: box))
+        } else if g.to == nil {
+            ops.append(.fill(whole, rule: .winding, ink: .color(rgb(g.color, alpha)), box: box))
+        }
+        let ink = Fill.color(rgb(g.line, alpha * g.lineAlpha))
+        guard g.pitch > 0 else { return ops }
+        switch g.pattern {
+        case "grid":
+            let lines = CGMutablePath()
+            var x = g.pitch / 2
+            while x < W { lines.move(to: CGPoint(x: x, y: 0), transform: middle); lines.addLine(to: CGPoint(x: x, y: H), transform: middle); x += g.pitch }
+            var y = g.pitch / 2
+            while y < H { lines.move(to: CGPoint(x: 0, y: y), transform: middle); lines.addLine(to: CGPoint(x: W, y: y), transform: middle); y += g.pitch }
+            ops.append(.stroke(lines, StrokeStyle(width: g.lineWidth), ink: ink, box: box, lineSpace: nil))
+        case "dots":
+            let discs = CGMutablePath()
+            let r = max(g.lineWidth, 1) * 1.5
+            var y = g.pitch / 2
+            while y < H {
+                var x = g.pitch / 2
+                while x < W { discs.addEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r), transform: middle); x += g.pitch }
+                y += g.pitch
+            }
+            ops.append(.fill(discs, rule: .winding, ink: ink, box: box))
+        default:
+            break
+        }
+        return ops
+    }
+
+    /// A pip's window over its things, with the cards on.
+    private func addWindow(to plan: inout FramePlan, _ t: Double) {
+        guard env.cards, let shots = env.shots else { return }
+        let shot = shots.shots[shots.shot(at: t)]
+        guard let box = Shots.window(of: shot, width: env.width, height: env.height),
+              let path = Shots.windowPath(of: shot, width: env.width, height: env.height) else { return }
+        plan.items.append(FramePlan.Item(source: .window, ops: cardOps(shot, in: box, outline: path, about: .identity), route: .direct))
+    }
+
+    /// What a plan reads of every shape, none of which changes once the movie is read: worked out once and held
+    /// by the scene's store. A shape's item may be kept from the moment it has stopped in the frame, and every
+    /// shape whose outline or line it is drawn inside has: after that `RestPoses` holds its pose, its outline and
+    /// its lines' widths still. Never a kind that moves while it stands, and nothing where no rest poses are held.
+    var paintFacts: PaintStore.Facts {
+        paintStore.facts {
+            var facts = PaintStore.Facts(hidden: [], plain: [], from: [], top: [], tops: [])
+            facts.top = actors.map { a in
+                var top = -1, up = a.parent
+                while let i = up {
+                    top = i
+                    up = groups[i].parent
+                }
+                return top
+            }
+            facts.tops = Array(Set(facts.top.filter { $0 >= 0 })).sorted()
+            facts.hidden = actors.map { hidden($0) }
+            for (n, a) in actors.enumerated() { if let address = a.address { facts.shapesAt[address, default: []].append(n) } }
+            for (i, g) in groups.enumerated() { if let address = g.address { facts.groupsAt[address, default: []].append(i) } }
+            facts.shapeParent = actors.map { $0.parent ?? -1 }
+            facts.groupParent = groups.map { $0.parent ?? -1 }
+            facts.plain = actors.indices.map { echoStarts[$0] == nil && actors[$0].echo == nil && edgeStarts[$0] == nil && !(actors[$0].tuck?.light ?? false) }
+            facts.from = actors.indices.map { n in
+                let a = actors[n]
+                guard let rest = restPoses, let shape = a.shape, !shape.moves else { return .infinity }
+                var settle = rest.shapeFrame[n]
+                if let c = a.clip { settle = max(settle, rest.shapeFrame[c]) }
+                if let l = a.trace { settle = max(settle, rest.shapeFrame[l.0]) }
+                var up = a.parent
+                while let i = up {
+                    if let c = groups[i].clip { settle = max(settle, rest.shapeFrame[c]) }
+                    if let l = groups[i].trace { settle = max(settle, rest.shapeFrame[l.0]) }
+                    up = groups[i].parent
+                }
+                return settle < until ? settle : .infinity
+            }
+            return facts
+        }
+    }
+
+    /// The shapes as they stand at `t`, with their echoes, light edges and cells' lights, in `paint`'s order.
+    /// `outer` is a panel's transform, the identity for a whole frame. With `keeps`, an item of a shape that has
+    /// stopped says so (`FramePlan.Keep`), and one the plan's view of the store holds is planned as stored.
+    ///
+    /// A movie of many shapes is planned in chunks of its shapes across `Cores.workers`, each chunk as a paint
+    /// runs it, and the chunks' items joined in order: the plan one worker makes. The shapes are walked in the
+    /// order the frame draws them in (`drawOrder(at:)`), which is the array's unless a `frame.z` says otherwise.
+    ///
+    /// `moved` is the affine each shape under a thing the Stage is moving takes, in the frame's space: its marks,
+    /// its echoes and its light edge take it after their own transform, and so does its outline wherever it is
+    /// a mask. Such an item is not kept as it stands, and one already kept is set down moved.
+    private func addShapes(to plan: inout FramePlan, _ t: Double, ground: Double, shadowScale: Double, scale: Double, outer: CGAffineTransform, keeps: Bool, moved: [CGAffineTransform?]? = nil) throws {
+        let half = env.shots.flatMap { splitHalf($0.shots[$0.shot(at: t)]) }
+        let toPixels = outer.concatenating(plan.toPixels)
+        let scissor = half.map { $0.applying(toPixels) }
+        let facts = paintFacts
+        let view = keeps ? plan.view : nil
+        let shot = shotOf.isEmpty ? nil : env.shots.map { $0.shot(at: t) }
+        // Whether a shape that casts the style's shadow casts one over the ground as it stands at `t`.
+        let cast = frameShadow(ground: ground, shadowScale: shadowScale, scale: scale)
+        // The outermost groups that are not in the frame, each asked once: nothing in one stands. And the order
+        // the frame draws its shapes in: by a `frame.z` where one gives it, else the array's.
+        var absent = [Bool](repeating: false, count: groups.count)
+        var order: [Int]?
+        PoseMemo.during { FrameLetMemo.during(keepsFrames) { MomentMemo.during(hasMoments) {
+            for g in facts.tops { absent[g] = framePose(groups[g], t) == nil }
+            order = drawOrder(at: t)
+        } } }
+        // A frame in an order of its own starts each echo and light edge at its first shape drawn in that order,
+        // and a shape is plain there by those starts.
+        let place = order.map(Scene.places)
+        let starts = place.flatMap { echoGroups.isEmpty && edgedShapes.isEmpty ? nil : frameStarts(places: $0) }
+        let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts
+        func isPlain(_ n: Int) -> Bool {
+            starts == nil ? facts.plain[n] : echoAt[n] == nil && actors[n].echo == nil && edgeAt[n] == nil && !(actors[n].tuck?.light ?? false)
+        }
+        // Nothing before the last kept shape that hides everything under it is painted, so nothing before it
+        // in the frame's order is planned: the painter would leave it out.
+        var start = 0
+        for n in view?.covers ?? [] where (place?[n] ?? n) > start && !facts.hidden[n] && t > facts.from[n] {
+            if let shot, let k = shotOf[n], k != shot { continue }
+            if moved?[n] != nil { continue }
+            if let kept = view?.shapes[n], kept.cast == (actors[n].shadow && cast != nil) { start = place?[n] ?? n }
+        }
+
+        // Masks as they stand with their shapes moved, and whether any is.
+        func shifted(_ clips: [FramePlan.Mask]) -> (clips: [FramePlan.Mask], moved: Bool) {
+            guard let moved, clips.contains(where: { moved[$0.shape] != nil }) else { return (clips, false) }
+            return (clips.map { mask in
+                guard var m = moved[mask.shape], let path = mask.path.copy(using: &m) else { return mask }
+                var out = mask
+                out.path = path
+                return out
+            }, true)
+        }
+
+        func items(_ range: Range<Int>) throws -> [FramePlan.Item] {
+            var out: [FramePlan.Item] = []
+            let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
+            func addShape(_ source: FramePlan.Source, _ n: Int, at then: Double, fade: Double, castsShadow: Bool, keep: FramePlan.Keep? = nil) throws {
+                guard let s = try standing(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo) else { return }
+                let clips = shifted(s.clips), mine = moved?[n]
+                out.append(FramePlan.Item(source: source, transform: s.transform.concatenating(mine ?? .identity).concatenating(outer), ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: outer, scissor: scissor, route: s.layered ? .layered : .direct,
+                                          keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved))
+            }
+            func addEcho(_ echo: Echo, of owner: Actor, _ shapes: [Int]) throws {
+                let lt = owner.underClock ? ownTime(owner, t) : t
+                for j in stride(from: echo.count, through: 1, by: -1) {
+                    let fade = echo.fade ? Double(echo.count + 1 - j) / Double(echo.count + 1) : 1
+                    let back = Double(j) * echo.gap
+                    let then = owner.underClock ? sceneMoment(owner, local: lt - back, t: t, lt: lt) : t - back
+                    for n in shapes { try addShape(.echo(n, j), n, at: then, fade: fade, castsShadow: false) }
+                }
+            }
+            try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) { for spot in range {
+                let n = order?[spot] ?? spot
+                if facts.hidden[n] { continue }
+                if let shot, let k = shotOf[n], k != shot { continue }
+                let plain = isPlain(n)
+                if plain, facts.top[n] >= 0, absent[facts.top[n]] { continue }
+                if !plain {
+                    for i in echoAt[n] ?? [] {
+                        var shapes = actors.indices.filter { isUnder($0, group: i) && !facts.hidden[$0] }
+                        if let place { shapes.sort { place[$0] < place[$1] } }
+                        try addEcho(groups[i].echo!, of: groups[i], shapes)
+                    }
+                    if let echo = actors[n].echo { try addEcho(echo, of: actors[n], [n]) }
+                    for e in edgeAt[n] ?? [] {
+                        let stopped = keeps && t > facts.from[e]
+                        if stopped, let kept = view?.edges[e] {
+                            let clips = shifted(kept.clips)
+                            out.append(FramePlan.Item(source: .edge(e), clips: clips.clips, clipMoment: t, clipSpace: outer, scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[e], clipsMoved: clips.moved))
+                            continue
+                        }
+                        // The edge is moved in the frame, under a panel's transform as everything of the frame
+                        // is, and drawn inside what its shape is drawn inside.
+                        guard let edge = edgeOp(e, at: t, memo: memo), let clips = masks(of: actors[e], at: t, memo: memo) else { continue }
+                        let now = shifted(clips), mine = moved?[e]
+                        out.append(FramePlan.Item(source: .edge(e), transform: edge.shift.concatenating(mine ?? .identity).concatenating(outer), ops: [edge.op], clips: now.clips, clipMoment: t, clipSpace: outer, scissor: scissor, route: .direct,
+                                                  keep: stopped && mine == nil && !now.moved ? FramePlan.Keep(shape: e, edge: true, from: facts.from[e]) : nil, clipsMoved: now.moved))
+                    }
+                    if let light = light(actors[n], t) {
+                        // As `paintLight` draws it: a white line about the cell under a white glow, which is the
+                        // line's own shadow, with no offset.
+                        let lit = Float(0.9 * light.lit)
+                        let line = CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil)
+                        let glow = PaintShadow(dx: 0, dy: 0, blur: Scene.lightBlur * scale, color: SIMD4(lit, lit, lit, lit))
+                        out.append(FramePlan.Item(source: .light(n), transform: outer, ops: [.stroke(line, StrokeStyle(width: 3), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit)), box: light.rect.size, lineSpace: nil)],
+                                                  shadow: glow, scissor: scissor, route: .layered))
+                    }
+                }
+                let stopped = keeps && t > facts.from[n]
+                if stopped, let kept = view?.shapes[n] {
+                    // One made over another ground, with a shadow where there is none now or the other way
+                    // round, is not this frame's: the shape is planned afresh and not kept again.
+                    let shadow = actors[n].shadow ? cast : nil
+                    if kept.cast == (shadow != nil) {
+                        let clips = shifted(kept.clips)
+                        out.append(FramePlan.Item(source: .shape(n), shadow: shadow, clips: clips.clips, clipMoment: t, clipSpace: outer, scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[n], clipsMoved: clips.moved))
+                    } else {
+                        try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true)
+                    }
+                    continue
+                }
+                try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true, keep: stopped ? FramePlan.Keep(shape: n, from: facts.from[n]) : nil)
+            } } } }
+            return out
+        }
+
+        let split = actors.count >= RestPoses.parallelThreshold || Cores.ignoresFloors
+        let chunks: [Result<[FramePlan.Item], Error>] = Cores.chunks(actors.count - start, workers: split ? Cores.workers : 1) { range in
+            Result { try items(range.lowerBound + start ..< range.upperBound + start) }
+        }
+        for chunk in chunks { plan.items += try chunk.get() }
+    }
+
+    /// The style's shadow as a shape casts it over the ground at `ground`, in the picture's pixels, where Core
+    /// Graphics' offset counts up and the picture's counts down; nil where it casts none.
+    private func frameShadow(ground: Double, shadowScale: Double, scale: Double) -> PaintShadow? {
+        let shadow = env.style.shadow
+        guard shadow.alpha * ground > 0 else { return nil }
+        return PaintShadow(dx: 0, dy: -shadow.dy * shadowScale * scale, blur: abs(shadow.blur * shadowScale * scale), color: SIMD4(0, 0, 0, Float(min(shadow.alpha * ground, 1))))
+    }
+
+    /// How a shape stands in a plan: its kind's operations, the transform from its own space to the frame's, its
+    /// alpha, what it is drawn inside, the shadow it casts in the picture's pixels, and whether its marks are
+    /// flattened first.
+    private struct Standing {
+        var ops: [PaintOp] = []
+        var transform: CGAffineTransform = .identity
+        var opacity = 1.0
+        var clips: [FramePlan.Mask] = []
+        var shadow: PaintShadow?
+        var layered = false
+    }
+
+    /// What an actor is drawn inside at `t`, as `clip` narrows a context: each outline of its own `clip` and every
+    /// group's above it as it stands then, then each line of its own `trace` and every group's, the traced shape's
+    /// outline cut to what its `draw` has reached and stroked `trace_width` wide. Nil where `clip` answers false,
+    /// which leaves nothing of the actor to draw.
+    private func masks(of a: Actor, at t: Double, memo: WobbleMemo?) -> [FramePlan.Mask]? {
+        if a.clip == nil, a.trace == nil, a.parent == nil { return [] }
+        var outlines = a.clip.map { [$0] } ?? []
+        var lines = a.trace.map { [$0] } ?? []
+        var up = a.parent
+        while let i = up {
+            if let c = groups[i].clip { outlines.append(c) }
+            if let l = groups[i].trace { lines.append(l) }
+            up = groups[i].parent
+        }
+        var out: [FramePlan.Mask] = []
+        for n in outlines {
+            guard let (path, rule) = frameOutline(n, t, wobbled: true, memo: memo) else { return nil }
+            out.append(FramePlan.Mask(shape: n, path: path, rule: rule))
+        }
+        for (n, width) in lines {
+            let share = drawn(actors[n], t, pose: actors[n].frame["draw"] == nil ? nil : framePose(actors[n], t)?.0)
+            guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return nil }
+            if share < 1 {
+                guard let part = PathMeasure(path).trimmed(to: share) else { return nil }
+                path = part
+            }
+            let paint = (actors[n].shape as? Outlined)?.paint
+            let line = path.copy(strokingWithWidth: width, lineCap: paint?.cap ?? .round, lineJoin: paint?.join ?? .round, miterLimit: 10)
+            out.append(FramePlan.Mask(shape: n, width: width, path: line, rule: .winding))
+        }
+        return out
+    }
+
+    /// How a shape stands at `t`, by `paintShape`'s own rules: nil where `paintShape` draws nothing because the
+    /// shape is not posed, is dark, has typed nothing or stands inside a shape that is not in the frame, which is
+    /// no item at all. It stands as its kind's marks, with the style's shadow where it casts one: in the
+    /// picture's pixels, where Core Graphics' offset counts up and the picture's counts down, so a shadow written
+    /// as falling below falls down the picture. A kind that is not composited fades and casts for itself, in
+    /// its own marks.
+    private func standing(of a: Actor, at t: Double, toPixels: CGAffineTransform, ground: Double, shadowScale: Double, scale: Double, fade: Double, castsShadow: Bool, memo: WobbleMemo?) throws -> Standing? {
+        // Nothing stands in a group that is not in the frame, which is asked once a pass however many it holds.
+        if let i = a.parent, groupPose(i, t) == nil { return nil }
+        guard let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t), let shape = framedShape(a, posed) else { return nil }
+        var p = posed
+        if fade != 1 { p.alpha *= fade }
+        if a.blink != nil || a.parent != nil, dark(a, t) { return nil }
+        let shown = typed(a, t)
+        if shown == 0 { return nil }
+        guard let clips = masks(of: a, at: t, memo: memo) else { return nil }
+        // Nothing of it is drawn: an item with no marks.
+        guard p.alpha > 0 || !shape.composited else { return Standing(opacity: 0) }
+        let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale, memo: memo)
+        var m = p.isPlain
+            ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)
+            : p.frameMatrix(group: false)
+        let ops = try shape.ops(frame, env)
+        guard shape.composited else { return Standing(ops: ops, transform: m, clips: clips) }
+        if let word = shape as? Word, word.setAsType(frame) {
+            // Core Text sets a line of type with its baseline on a whole pixel of the picture, the next one
+            // down from where it was asked for, and a line that stands between two reads as another weight.
+            // Only an upright line: one that is turned is set where it stands.
+            let device = m.concatenating(toPixels)
+            if device.b == 0, device.c == 0, device.d > 0, toPixels.d > 0 {
+                let y = device.d * word.baseline(h: frame.h) + device.ty
+                m = m.concatenating(CGAffineTransform(translationX: 0, y: ((y - 1e-4).rounded(.up) - y) / toPixels.d))
+            }
+        }
+        let cast = a.shadow && castsShadow ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
+        return Standing(ops: ops, transform: m, opacity: p.alpha, clips: clips, shadow: cast, layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered)
+    }
+
+    /// Shape `n`'s light edge at `t` as one stroke, by `paintEdge`'s own rules: its outline as it stands in the
+    /// frame, cut to what its `draw` has revealed, in the palette's `edge` at the shape's alpha times the edge's
+    /// tone, with the shift in the frame the style's edge offset moves it by. Nil where `paintEdge` draws none.
+    private func edgeOp(_ n: Int, at t: Double, memo: WobbleMemo?) -> (op: PaintOp, shift: CGAffineTransform)? {
+        let a = actors[n]
+        guard let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t), typed(a, t) != 0 else { return nil }
+        let share = drawn(a, t, pose: p)
+        guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return nil }
+        if share < 1 {
+            guard let part = PathMeasure(path).trimmed(to: share) else { return nil }
+            path = part
+        }
+        let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
+        let lines = lineScale(a, p, t)
+        guard let color = try? env.style.color("edge", p.alpha * lines.tone) else { return nil }
+        let style = StrokeStyle(width: paint.fill == nil ? paint.width * lines.frame : lines.edge, cap: paint.cap, join: paint.join)
+        return (.stroke(path, style, ink: .color(color), box: .zero, lineSpace: nil), CGAffineTransform(translationX: lines.offset[0], y: lines.offset[1]))
+    }
+}
+
+extension Pile {
+    func surface(at t: Double) throws -> IOSurface? {
+        guard Painter.current == .gpu else { return nil }
+        return try MetalPainter.surface(store: paintStore) { try plan(at: t, scale: 1, ground: true) }
+    }
+
+    /// The pile's frame at `t` as `bitmap(at:scale:ground:)` draws it: the black it stands on, the tray, and each
+    /// window in the order they are drawn, its flat over its own shadow and its numeral inside its outline.
+    func plan(at t: Double, scale: Double, ground: Bool) throws -> FramePlan {
+        let W = env.width, H = env.height
+        let px = scale == 1 ? (width: Int(W), height: Int(H)) : try pixels(scale: scale)
+        var plan = FramePlan(width: W, height: H, pixels: px)
+        if scale != 1 { plan.toPixels = CGAffineTransform(scaleX: Double(px.width) / W, y: Double(px.height) / H) }
+        let box = CGSize(width: W, height: H)
+        if ground {
+            let whole = CGPath(rect: CGRect(x: 0, y: 0, width: W, height: H), transform: nil)
+            plan.items.append(FramePlan.Item(source: .ground, ops: [.fill(whole, rule: .winding, ink: .color(CGColor(gray: 0, alpha: 1)), box: box)], route: .direct))
+        }
+        let tray = trayOps(t)
+        if !tray.isEmpty { plan.items.append(FramePlan.Item(source: .tray, ops: tray, route: .direct)) }
+        let order = t < snap ? Array(wins.indices) : wins.indices.filter { wins[$0].slot == nil } + wins.indices.filter { wins[$0].slot != nil }
+        for i in order {
+            guard let p = pose(i, t) else { continue }
+            var inside: [PaintOp] = []
+            if let n = p.numeral, let k = wins[i].slot {
+                // A line AppKit draws in a top-down space stands with its top at the point given and its
+                // baseline the face's ascent below that.
+                let text = NSAttributedString(string: "\(k + 1)", attributes: [.font: numeralFont])
+                let size = text.size()
+                let glyphs = lineGlyphs(CTLineCreateWithAttributedString(text), font: numeralFont as CTFont,
+                                        x0: -Double(size.width) / 2 * n.scale, y0: p.bar / 2 + (Double(numeralFont.ascender) - Double(size.height) / 2) * n.scale, scale: n.scale)
+                let letters = glyphOutline(glyphs)
+                if !letters.isEmpty, let color = ink.copy(alpha: n.alpha) { inside.append(.fill(letters, rule: .winding, ink: .color(color), box: box)) }
+            }
+            // The window's shadow is written 14 px up Core Graphics' own space, which counts up the picture.
+            let shadow = PaintShadow(dx: 0, dy: -14 * scale, blur: 36 * scale, color: SIMD4(0, 0, 0, 0.5))
+            let m = CGAffineTransform(translationX: p.cx, y: p.cy).rotated(by: p.angle * .pi / 180).scaledBy(x: p.scale, y: p.scale)
+            plan.items.append(FramePlan.Item(source: .pile(i), transform: m, ops: Window.ops(w: p.w, h: p.h, radius: p.radius, bar: p.bar, fill: wins[i].color, shadow: shadow, inside: inside), opacity: p.alpha, route: .direct))
+        }
+        return plan
+    }
+
+    /// What `drawTray` draws at `t`: inside the opening, the ground's color and its lines, down and then across.
+    private func trayOps(_ t: Double) -> [PaintOp] {
+        let open = outCubic((t - (snap - 0.04)) / 0.3)
+        if open <= 0 { return [] }
+        let tx = tray[0], ty = tray[1], tw = tray[2], th = tray[3]
+        let h = th * open
+        let rect = CGRect(x: tx, y: ty + (th - h) / 2, width: tw, height: h)
+        let box = rect.size
+        let opening = CGPath(rect: rect, transform: nil)
+        let period = 36.0, thick = 1.5
+        let down = CGMutablePath(), across = CGMutablePath()
+        var x = tx + period / 2
+        while x < tx + tw { down.addRect(CGRect(x: x, y: ty, width: thick, height: th)); x += period }
+        var y = ty + period / 2
+        while y < ty + th { across.addRect(CGRect(x: tx, y: y, width: tw, height: thick)); y += period }
+        let line = Fill.color(rgb(env.style.ground.line))
+        return [
+            .beginClip(opening, rule: .winding),
+            .fill(opening, rule: .winding, ink: .color(rgb(env.style.ground.color)), box: box),
+            .fill(down, rule: .winding, ink: line, box: box),
+            .fill(across, rule: .winding, ink: line, box: box),
+            .endClip,
+        ]
+    }
+}

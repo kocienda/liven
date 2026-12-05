@@ -1,4 +1,5 @@
 import AppKit
+import IOSurface
 
 /// One group of a still: the scene as it stands at `t`, scaled about the frame's center line, with the height
 /// `from` of the scene set at the height `to` of the still. Several panels make a before-and-after poster.
@@ -30,6 +31,10 @@ public protocol Drawing {
     /// frame is transparent wherever nothing stands. At scale 1 with the ground it is `image(at:panels:)` with no
     /// panels.
     func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage
+    /// The frame at `t` as `image(at:panels:)` with no panels gives it, painted onto a surface the window server
+    /// reads as it is: BGRA, 8 bits, premultiplied, with the sRGB color space attached. Nil where the painter
+    /// makes no surface, which is Core Graphics, and the caller asks for the image.
+    func surface(at t: Double) throws -> IOSurface?
     func writeFrame(at t: Double, to url: URL) throws
     /// What `--guides` draws over the frame at `t`: each path's points and each move's track. None for a drawing
     /// with no paths of its own.
@@ -61,6 +66,7 @@ public extension Drawing {
     var fadeOut: (at: Double, dur: Double)? { nil }
     var poster: Double? { nil }
     var isStill: Bool { false }
+    func surface(at t: Double) throws -> IOSurface? { nil }
     func guides(at t: Double) -> Guides { Guides() }
     var needsBake: Bool { false }
     func bake(through: Double?, progress: ((Double) -> Bool)?) throws {}

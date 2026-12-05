@@ -7,6 +7,10 @@
 #                                       only when nothing differs
 #     ./check-looks --accept            draws the looks as the references, from a tree whose looks are right
 #     ./check-looks --only <name>…      only those looks, either way
+#     ./check-looks --painter gpu       the looks as the GPU painter paints them, against the same references, which
+#                                       stay Core Graphics' own: --accept is refused with it
+#     ./check-looks --sheets <dir>      also writes <name>.png for each look checked: its reference, how it draws
+#                                       now and where the two differ, side by side
 #
 # LIVEN_LOOKS  the references (default ~/Library/Caches/liven/looks): <name>.png and looks.json, the commit they were
 #              drawn from, which a check prints first

@@ -69,6 +69,15 @@ public struct Gradient: Equatable {
         return g
     }
 
+    /// A linear gradient's two ends across the box `w` by `h` about the origin: along the angle, from where the
+    /// box's first corner meets the line to where its last does.
+    func ends(w: Double, h: Double) -> (start: CGPoint, end: CGPoint) {
+        let r = angle * .pi / 180
+        let dx = cos(r), dy = sin(r)
+        let half = (w * abs(dx) + h * abs(dy)) / 2
+        return (CGPoint(x: -dx * half, y: -dy * half), CGPoint(x: dx * half, y: dy * half))
+    }
+
     /// Fills the clip with the gradient spread across the box `w` by `h` about the origin.
     func draw(_ ctx: CGContext, _ g: CGGradient, w: Double, h: Double) {
         let ends: CGGradientDrawingOptions = [.drawsBeforeStartLocation, .drawsAfterEndLocation]
@@ -79,17 +88,14 @@ public struct Gradient: Equatable {
             ctx.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 1, options: ends)
             ctx.restoreGState()
         } else {
-            // Along the angle, from where the box's first corner meets the line to where its last does.
-            let r = angle * .pi / 180
-            let dx = cos(r), dy = sin(r)
-            let half = (w * abs(dx) + h * abs(dy)) / 2
-            ctx.drawLinearGradient(g, start: CGPoint(x: -dx * half, y: -dy * half), end: CGPoint(x: dx * half, y: dy * half), options: ends)
+            let line = self.ends(w: w, h: h)
+            ctx.drawLinearGradient(g, start: line.start, end: line.end, options: ends)
         }
     }
 }
 
 /// What `color` and `stroke` take: a color, or a gradient spanning the shape's box.
-enum Fill {
+public enum Fill {
     case color(CGColor)
     case gradient(Gradient, CGGradient)
 

@@ -110,4 +110,20 @@ final class SceneLoadTests: XCTestCase {
         guard case .failure(let failure) = SceneLoad.load(url) else { return XCTFail("a broken file opened") }
         XCTAssertTrue(failure.description.hasPrefix("TOML, line 2:"), failure.description)
     }
+
+    func testPainterSetting() throws {
+        let name = "liven-painter-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = Settings(defaults)
+        XCTAssertEqual(settings.painter, .coreGraphics, "a missing key")
+        defaults.set("gpu", forKey: "Painter")
+        XCTAssertEqual(settings.painter, .gpu)
+        defaults.set("cg", forKey: "Painter")
+        XCTAssertEqual(settings.painter, .coreGraphics)
+        defaults.set("metal", forKey: "Painter")
+        XCTAssertEqual(settings.painter, .coreGraphics, "a word that names no painter")
+        settings.painter = .gpu
+        XCTAssertEqual(defaults.string(forKey: "Painter"), "gpu")
+    }
 }

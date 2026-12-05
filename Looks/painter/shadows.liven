@@ -1,0 +1,168 @@
+# The painter's shadows, in Neomod, which casts one hard shadow straight down, and drawn again in `tug`, whose
+# shadow is soft: under a fill; under a fill with a stroke, which cast one shadow; under a shape at half opacity,
+# and one in a half clear color, each over a stripe that shows through; under a gradient; under a path with a
+# hole; under a tilted shape and a shape in a stretched group; under a line; a shape that casts none; a shadow
+# cut by its shape's clip; a shape fading; and a shape past the frame's top whose shadow falls into it. The look
+# is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "neomod"
+
+# ---- the first row
+
+[[shape]]
+kind = "rect"
+color = "#e8632c"
+at = [140, 140]
+size = [170, 120]
+
+[[shape]]
+kind = "disc"                # a fill and a stroke: one shadow of both
+color = "#f2c230"
+stroke = "#1d2530"
+stroke_width = 14
+at = [370, 140]
+size = [150, 150]
+
+[[shape]]
+kind = "rect"                # the stripe the next two stand over
+radius = 0
+color = "#f4ead2"
+shadow = false
+at = [700, 150]
+size = [460, 40]
+
+[[shape]]
+kind = "rect"                # at half opacity: its shadow half as dark, and showing through it
+color = "#2f7dd1"
+opacity = 0.5
+at = [600, 140]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"                # a half clear color
+color = "#2f7dd180"
+at = [810, 140]
+size = [170, 120]
+
+[[shape]]
+kind = "star"                # a gradient with a clear end: the shadow as clear as the paint
+points = 5
+inner = 0.5
+color = { from = "#e8632c", to = "#e8632c00", angle = 90 }
+at = [1040, 140]
+size = [170, 170]
+
+[[shape]]
+kind = "disc"                # past the frame's top: only its shadow's edge falls in
+color = "#f2c230"
+at = [1200, -47]
+size = [100, 100]
+
+# ---- the second row
+
+[[shape]]
+kind = "path"                # a frame: the shadow shows through the hole
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+rule = "evenodd"
+color = "#3aa17e"
+at = [140, 380]
+size = [160, 160]
+
+[[shape]]
+kind = "rect"                # tilted: the shadow still falls straight down
+radius = 0
+color = "#c94f7c"
+at = [370, 380]
+size = [150, 110]
+tilt = 30
+
+[group.wide]
+at = [620, 380]
+scale = [1.6, 0.7]
+
+[[shape]]
+kind = "disc"                # stretched by its group: the shadow's offset is not
+in = "wide"
+color = "#f4ead2"
+at = [0, 0]
+size = [130, 130]
+
+[[shape]]
+kind = "line"
+from = [790, 320]
+to = [930, 440]
+stroke = "#f2c230"
+stroke_width = 22
+
+[[shape]]
+kind = "polygon"             # casts none
+sides = 6
+color = "#2f7dd1"
+shadow = false
+at = [1060, 380]
+size = [150, 150]
+
+# ---- the third row
+
+[[shape]]
+kind = "disc"
+id = "port"
+at = [150, 600]
+size = [150, 150]
+hide = true
+
+[[shape]]
+kind = "rect"                # inside a disc: its shadow is cut where it is
+radius = 0
+color = "#e8632c"
+at = [180, 590]
+size = [150, 90]
+clip = "port"
+
+[[shape]]
+kind = "rect"                # halfway through a fade, with a stroke: flattened, and its shadow fading with it
+color = "#3aa17e"
+stroke = "#f4ead2"
+stroke_width = 10
+at = [400, 600]
+size = [160, 110]
+move = { at = 0.5, dur = 1, opacity = 0, ease = "linear" }
+
+[[shape]]
+kind = "arc"
+angles = [200, 520]
+stroke = "#c94f7c"
+stroke_width = 26
+at = [640, 600]
+size = [150, 150]
+
+[[shape]]
+kind = "rect"                # small things close together: each shadow falls on the next
+color = "#f2c230"
+at = [860, 570]
+size = [120, 50]
+
+[[shape]]
+kind = "rect"
+color = "#2f7dd1"
+at = [880, 610]
+size = [120, 50]
+
+[[shape]]
+kind = "rect"
+color = "#c94f7c"
+at = [900, 650]
+size = [120, 50]
+
+[[shape]]
+kind = "disc"                # a ring
+fill = false
+stroke = "#f4ead2"
+stroke_width = 18
+at = [1110, 600]
+size = [140, 140]

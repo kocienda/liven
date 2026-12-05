@@ -151,6 +151,7 @@ public struct OpenOptions: Equatable {
 public struct Settings {
     static let stylesKey = "StylesFolder"
     static let inspectorKey = "InspectorHidden"
+    static let painterKey = "Painter"
 
     public let defaults: UserDefaults
 
@@ -173,6 +174,13 @@ public struct Settings {
     public var inspectorShown: Bool {
         get { !defaults.bool(forKey: Self.inspectorKey) }
         nonmutating set { defaults.set(!newValue, forKey: Self.inspectorKey) }
+    }
+
+    /// Which painter draws every picture in the app, `cg` or `gpu` under the key `Painter`: Core Graphics for a
+    /// missing key and for any other word. View ▸ Paint on the GPU sets it.
+    public var painter: Painter {
+        get { defaults.string(forKey: Self.painterKey).flatMap(Painter.init(rawValue:)) ?? .coreGraphics }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Self.painterKey) }
     }
 
     /// What the scene at `url` opens with now: the styles every window looks up, the bindings beside it, and the

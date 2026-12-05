@@ -558,6 +558,15 @@ enum FrameSurface {
         surface.unlock(options: [], seed: nil)
         guard ctx != nil else { return nil }
         if let name = space.copyPropertyList() { surface.setAttachment(name, forKey: kIOSurfaceColorSpace as String) }
+        return Self.image(on: surface)
+    }
+
+    /// An image of a surface already painted, BGRA and premultiplied: its pixels are the surface's, which is
+    /// attached to it.
+    static func image(on surface: IOSurface) -> CGImage? {
+        let width = surface.width, height = surface.height
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         // The image reads the surface's own memory, which stays where it is while the surface lives and is not
         // written again; the provider holds the surface for as long as the image does.
         let held = Unmanaged.passRetained(surface)

@@ -265,6 +265,8 @@ public final class Scene: Drawing {
     let shotOf: [Int?]
     /// When the last lit cell's shape is in, plus a breath: the cells' lights go out together from here.
     let allIn: Double?
+    /// What the GPU painter keeps of this scene between pictures.
+    let paintStore = PaintStore()
     /// A shape or a group, as a `frame` formula's reader finds it.
     enum Target: Hashable { case shape(Int), group(Int) }
     /// Every shape `id` (a cast member's as `<use>/<id>`) and every group's name, for a `frame` formula's readers.
@@ -400,7 +402,10 @@ public final class Scene: Drawing {
     var restPoses: RestPoses?
 
     /// Works every pose out as though none were kept: what a test compares the kept poses with.
-    func dropRestPoses() { restPoses = nil }
+    func dropRestPoses() {
+        restPoses = nil
+        paintStore.empty()
+    }
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
@@ -2503,25 +2508,35 @@ public final class Scene: Drawing {
             // that is not composited, which may cast its own.
             if drawnAlone(a) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
             defer { ShadowGate.leave() }
-            if let k = a.tuck, k.light, let allIn {
-                // The cell's light: up as its shape arrives, held, then down with every other cell's on one clock.
-                // The frame it is drawn in is fixed, so the camera under it must be still until it is out.
-                let arrive = k.at + a.index * k.stagger + k.dur
-                let lit = clamp((t - (arrive - 0.12)) / 0.12) * (1 - clamp((t - allIn) / Scene.glow))
-                if lit > 0 {
-                    let r = CGRect(x: k.cell[0] - 6, y: k.cell[1] - 6, width: k.cell[2] + 12, height: k.cell[3] + 12)
-                    ctx.saveGState()
-                    ctx.setShadow(offset: .zero, blur: 18 * scale, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9 * lit))
-                    ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: lit))
-                    ctx.setLineWidth(3)
-                    ctx.addPath(CGPath(roundedRect: r, cornerWidth: 12, cornerHeight: 12, transform: nil))
-                    ctx.strokePath()
-                    ctx.restoreGState()
-                }
-            }
+            if let light = light(a, t) { paintLight(ctx, light, scale: scale) }
             try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
         } } } }
     }
+
+    /// The light of an actor's cell at `t`, for a `tuck` with `light`: its rect in the frame and how lit it is, up as
+    /// its shape arrives, held, then down with every other cell's on one clock. Nil while it is dark. The frame it
+    /// is drawn in is fixed, so the camera under it must be still until it is out.
+    func light(_ a: Actor, _ t: Double) -> (rect: CGRect, lit: Double)? {
+        guard let k = a.tuck, k.light, let allIn else { return nil }
+        let arrive = k.at + a.index * k.stagger + k.dur
+        let lit = clamp((t - (arrive - 0.12)) / 0.12) * (1 - clamp((t - allIn) / Scene.glow))
+        guard lit > 0 else { return nil }
+        return (CGRect(x: k.cell[0] - 6, y: k.cell[1] - 6, width: k.cell[2] + 12, height: k.cell[3] + 12), lit)
+    }
+
+    /// A cell's light: a white rounded rect stroked 3 px, under a white glow.
+    func paintLight(_ ctx: CGContext, _ light: (rect: CGRect, lit: Double), scale: Double) {
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: Scene.lightBlur * scale, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9 * light.lit))
+        ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit))
+        ctx.setLineWidth(3)
+        ctx.addPath(CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil))
+        ctx.strokePath()
+        ctx.restoreGState()
+    }
+
+    /// The blur of a cell's light, in the picture's pixels at scale 1.
+    static let lightBlur = 18.0
 
     /// Shape `n`'s light edge at `t`: its outline as it stands in the frame, cut to what its `draw` has revealed,
     /// moved by the style's edge offset in the frame (the light comes from one side, however the thing is turned) and
@@ -2862,10 +2877,8 @@ public final class Scene: Drawing {
     /// footage shot's card says Footage under its name, with its note, before the first words. With `outline`, a
     /// pip's window, the card is clipped to that path and its rule is the path's own edge.
     func paintCard(_ ctx: CGContext, _ shot: Shots.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil) {
-        let style = env.style
-        let onSecond = style.ground.second != nil
-        let fill = (try? style.hex(style.ground.second ?? style.ground.color)) ?? style.ground.color
-        let ink = (try? style.hex(onSecond ? (style.label.second ?? style.label.color) : style.label.color)) ?? "#ffffff"
+        let card = card(shot, in: rect, note: note)
+        let fill = card.fill, ink = card.ink
         ctx.saveGState()
         defer { ctx.restoreGState() }
         if let outline {
@@ -2886,7 +2899,22 @@ public final class Scene: Drawing {
             ctx.setLineWidth(3)
             ctx.stroke(rect.insetBy(dx: 24, dy: 24))
         }
+        setLines(ctx, card.lines, ink: ink, centeredIn: rect, room: card.room, gap: card.gap)
+    }
 
+    /// What a shot's card in `rect` is made of, as `paintCard` says: its ground and its ink as hex, its lines of
+    /// type, each with its size, the room a line is fitted to and the gap between two.
+    struct Card {
+        var fill: String, ink: String
+        var lines: [(String, CGFloat)]
+        var room: Double, gap: Double
+    }
+
+    func card(_ shot: Shots.Shot, in rect: CGRect, note: Bool = false) -> Card {
+        let style = env.style
+        let onSecond = style.ground.second != nil
+        let fill = (try? style.hex(style.ground.second ?? style.ground.color)) ?? style.ground.color
+        let ink = (try? style.hex(onSecond ? (style.label.second ?? style.label.color) : style.label.color)) ?? "#ffffff"
         let m = min(rect.width, rect.height)
         var lines = [("\(shot.number) · \(shot.name.uppercased())", m / 14)]
         if shot.kind == .footage {
@@ -2899,7 +2927,7 @@ public final class Scene: Drawing {
             lines.append(("\u{201C}\(shot.firstWords)\u{201D}", m / 24))
         }
         lines.append((NarrationWords.time(shot.length), m / 24))
-        setLines(ctx, lines, ink: ink, centeredIn: rect, room: Double(rect.width) - 2 * (24 + m / 28), gap: m / 28)
+        return Card(fill: fill, ink: ink, lines: lines, room: Double(rect.width) - 2 * (24 + m / 28), gap: m / 28)
     }
 
     /// Lines of type, each `(text, size)`, in the style's face and `ink`, each centered on `rect`'s middle line and
@@ -2907,7 +2935,30 @@ public final class Scene: Drawing {
     /// long quote on a split's half, is set smaller to fit; each line's box is its ascent and descent, with `gap`
     /// between lines.
     func setLines(_ ctx: CGContext, _ lines: [(String, CGFloat)], ink: String, centeredIn rect: CGRect, room: Double, gap: Double) {
-        let set = lines.map { text, size -> (CTLine, Double, Double, Double, Double) in
+        ctx.textMatrix = .identity
+        for set in laidLines(lines, ink: ink, centeredIn: rect, room: room, gap: gap) {
+            ctx.saveGState()
+            // The canvas counts down from the top; type is set the right way up.
+            ctx.translateBy(x: set.x, y: set.baseline)
+            ctx.scaleBy(x: set.fit, y: -set.fit)
+            ctx.textPosition = .zero
+            CTLineDraw(set.line, ctx)
+            ctx.restoreGState()
+        }
+    }
+
+    /// A line `setLines` sets: where its origin stands, the left end of its baseline, and how many times its
+    /// size it is drawn to fit.
+    struct SetLine {
+        var line: CTLine
+        var font: CTFont
+        var x: Double, baseline: Double
+        var fit: Double
+    }
+
+    /// Where `setLines` sets each line: the one arithmetic both painters place a card's type by.
+    func laidLines(_ lines: [(String, CGFloat)], ink: String, centeredIn rect: CGRect, room: Double, gap: Double) -> [SetLine] {
+        let set = lines.map { text, size -> (CTLine, CTFont, Double, Double, Double, Double) in
             let font = env.type(size) as CTFont
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
                 NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -2916,22 +2967,17 @@ public final class Scene: Drawing {
             var ascent: CGFloat = 0, descent: CGFloat = 0
             let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
             let fit = width > room ? room / width : 1
-            return (line, width * fit, Double(ascent) * fit, Double(descent) * fit, fit)
+            return (line, font, width * fit, Double(ascent) * fit, Double(descent) * fit, fit)
         }
-        let total = set.reduce(0) { $0 + $1.2 + $1.3 } + gap * Double(set.count - 1)
+        let total = set.reduce(0) { $0 + $1.3 + $1.4 } + gap * Double(set.count - 1)
         var top = rect.midY - total / 2
-        ctx.textMatrix = .identity
-        for (line, width, ascent, descent, fit) in set {
+        var out: [SetLine] = []
+        for (line, font, width, ascent, descent, fit) in set {
             let baseline = top + ascent
-            ctx.saveGState()
-            // The canvas counts down from the top; type is set the right way up.
-            ctx.translateBy(x: rect.midX - width / 2, y: baseline)
-            ctx.scaleBy(x: fit, y: -fit)
-            ctx.textPosition = .zero
-            CTLineDraw(line, ctx)
-            ctx.restoreGState()
+            out.append(SetLine(line: line, font: font, x: rect.midX - width / 2, baseline: baseline, fit: fit))
             top = baseline + descent + gap
         }
+        return out
     }
 
     /// A split shot's half of the frame, on its side (`Shots.half(of:width:height:)`); nil for another kind.
@@ -2941,6 +2987,7 @@ public final class Scene: Drawing {
 
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
         if panels.isEmpty { return try image(at: t, scale: 1, ground: true) }
+        if Painter.current == .gpu { return try MetalPainter.picture(store: paintStore) { try plan(at: t, panels: panels) } }
         let ctx = try makeCanvas(env.width, env.height)
         paintGround(ctx, t, ground: true, alpha: 1)
         for panel in panels {
@@ -2958,6 +3005,7 @@ public final class Scene: Drawing {
     /// The frame at `t`, `scale` times its size. The ground a moment has is the ground as it stands then, partly
     /// clear if it is clearing; with `ground` false none is drawn, and the shapes keep the shadows they have.
     public func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage {
+        if Painter.current == .gpu { return try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: scale, ground: ground, store: paintStore) } }
         let ctx = try scale == 1 ? makeCanvas(env.width, env.height) : makeCanvas(env.width, env.height, pixels: pixels(scale: scale))
         let there = groundAlpha(t)
         paintGround(ctx, t, ground: ground, alpha: there)

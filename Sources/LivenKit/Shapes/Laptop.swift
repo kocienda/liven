@@ -81,4 +81,37 @@ struct Laptop: Shape {
         ctx.addPath(edge)
         ctx.fillPath()
     }
+
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let w = f.w, h = f.h
+        let box = CGSize(width: w, height: h)
+        let (top, hinge, lidHalf, _) = lidLines(w: w, h: h)
+        let bottom = h / 2
+        let lip = w * 0.02
+        let front = bottom - lip
+        let r = w * 0.03
+        let body = f.tint?.color?.flat ?? self.body
+        func fill(_ path: CGPath, _ color: CGColor) -> PaintOp { .fill(path, rule: .winding, ink: .color(color), box: box) }
+        var ops = [
+            fill(CGPath(roundedRect: CGRect(x: -lidHalf, y: top, width: 2 * lidHalf, height: hinge - top + r), cornerWidth: r, cornerHeight: r, transform: nil), body),
+            fill(CGPath(roundedRect: screenRect(w: w, h: h), cornerWidth: r * 0.3, cornerHeight: r * 0.3, transform: nil), screen),
+        ]
+        guard tip > 0 else { return ops }
+        func half(_ v: Double) -> Double { lidHalf + (w / 2 - lidHalf) * v }
+        func y(_ v: Double) -> Double { hinge + (front - hinge) * v }
+        func piece(_ u: Double, _ v0: Double, _ v1: Double, _ color: CGColor) -> PaintOp {
+            let p = CGMutablePath()
+            p.addLines(between: [CGPoint(x: -u * half(v0), y: y(v0)), CGPoint(x: u * half(v0), y: y(v0)), CGPoint(x: u * half(v1), y: y(v1)), CGPoint(x: -u * half(v1), y: y(v1))])
+            p.closeSubpath()
+            return fill(p, color)
+        }
+        ops.append(piece(1, 0, 1, body))
+        ops.append(piece(1, 0, 1, CGColor(gray: 0, alpha: 0.10)))
+        ops.append(piece(0.88, 0.10, 0.58, CGColor(gray: 0, alpha: 0.45)))
+        ops.append(piece(0.22, 0.68, 0.92, CGColor(gray: 0, alpha: 0.20)))
+        let edge = CGPath(roundedRect: CGRect(x: -w / 2, y: front - lip * 0.2, width: w, height: lip * 1.2), cornerWidth: lip * 0.6, cornerHeight: lip * 0.6, transform: nil)
+        ops.append(fill(edge, body))
+        ops.append(fill(edge, CGColor(gray: 0, alpha: 0.28)))
+        return ops
+    }
 }

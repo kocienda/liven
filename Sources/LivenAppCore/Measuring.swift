@@ -61,6 +61,39 @@ public enum Measuring {
         return nil
     }
 
+    /// The gesture on the Stage a typed place, width, height or angle equals, where it equals one: a move by how
+    /// far the number went, in the frame; a size of a box placed by its center, about that center; a turn of a
+    /// shape about its center. Nil for any other number, and wherever the thing's space, pivot or corner makes
+    /// the typed number something a gesture is not.
+    public static func gesture(_ measure: Measure, to value: Double, of address: SceneFile.Address, in layout: SceneLayout, file: SceneFile) -> Gesture? {
+        guard let i = layout.index(of: address), let outline = layout.items[i].outline, let now = reading(of: address, in: layout, file: file) else { return nil }
+        let item = layout.items[i]
+        let space: SceneLayout.Origin
+        if let p = item.parent {
+            guard let o = layout.items[p].origin else { return nil }
+            space = o
+        } else {
+            space = layout.origin
+        }
+        guard space.affine == nil else { return nil }
+        switch measure {
+        case .x, .y:
+            let d = (value - (measure == .x ? now.x : now.y)) * space.scale
+            let v = Handle.turned(measure == .x ? d : 0, measure == .y ? d : 0, by: space.tilt)
+            return .move(dx: v.x, dy: v.y)
+        case .angle:
+            guard item.origin == nil, outline.pivot == .zero, outline.affine == nil else { return nil }
+            return .turn(by: value - now.angle)
+        case .width, .height:
+            guard item.origin == nil, outline.affine == nil, outline.pivot == .zero, now.placeKey != "corner", case .pair(let w, let h) = now.size, w != 0, h != 0 else { return nil }
+            var o = outline
+            if measure == .width { o.w = outline.w * value / w } else { o.h = outline.h * value / h }
+            return .size(o)
+        case .scale, .fit, .size:
+            return nil
+        }
+    }
+
     /// What the file says of the thing's place, size and tilt in the keys that hold them at the layout's time; nil
     /// while it is in motion or not in the scene.
     public static func reading(of address: SceneFile.Address, in layout: SceneLayout, file: SceneFile) -> Reading? {

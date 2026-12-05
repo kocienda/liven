@@ -26,6 +26,12 @@ extension Figure {
         paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
         paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)
     }
+
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
+        let path = f.wobble.map { $0.displace(base) } ?? base
+        return paint.at(f).ops(path, f)
+    }
 }
 
 /// The point at `degrees` clockwise from 12 o'clock on the ellipse `w` by `h` about the origin, times `k`.

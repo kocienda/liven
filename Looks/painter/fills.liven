@@ -1,0 +1,203 @@
+# The painter's fills: every outlined kind filled in one flat color, in Tooled, which casts no shadow, so each is
+# painted alone with nothing under it. A rect, a disc and a square; paths with a hole by each fill rule and a
+# five-point star that crosses itself, filled by each; a union and a subtraction made by `op`; a polygon and a star
+# with soft corners; a limb, a pie and a chord; a square halfway to a diamond; a square at half opacity over a
+# disc; and a square halfway through a move, bent by the style's wobble. The look is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "tooled"
+
+# ---- the first row: the blocks, and paths with holes
+
+[[shape]]
+kind = "rect"
+color = "cobalt"
+at = [110, 120]
+size = [150, 110]
+
+[[shape]]
+kind = "disc"
+color = "barn"
+at = [290, 120]
+size = [130, 130]
+
+[[shape]]
+kind = "rect"
+radius = 0
+color = "sun"
+at = [460, 120]
+size = [120, 120]
+tilt = 12
+
+[[shape]]
+kind = "path"              # two squares wound the same way: the even-odd rule leaves the hole
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+rule = "evenodd"
+color = "leaf"
+at = [640, 120]
+size = [130, 130]
+
+[[shape]]
+kind = "path"              # the inner square wound the other way: the nonzero rule leaves the hole
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 V 70 H 70 V 30 Z"
+box = [100, 100]
+color = "peony"
+at = [810, 120]
+size = [130, 130]
+
+[[shape]]
+kind = "path"              # wound the same way and filled by the nonzero rule: no hole
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+color = "cream"
+at = [980, 120]
+size = [130, 130]
+
+[[shape]]
+kind = "path"              # a curve, closed
+d = "M 0 50 C 0 0 100 0 100 50 C 100 100 60 60 50 100 C 40 60 0 100 0 50 Z"
+box = [100, 100]
+color = "walnut"
+at = [1160, 120]
+size = [150, 130]
+
+# ---- the second row: a star that crosses itself, and outlines built by `op`
+
+[[shape]]
+kind = "path"              # nonzero: the star whole
+d = "M 50 0 L 79 90 L 2 35 L 98 35 L 21 90 Z"
+box = [100, 100]
+color = "sun"
+at = [110, 330]
+size = [160, 160]
+
+[[shape]]
+kind = "path"              # even-odd: its middle left open
+d = "M 50 0 L 79 90 L 2 35 L 98 35 L 21 90 Z"
+box = [100, 100]
+rule = "evenodd"
+color = "barn"
+at = [300, 330]
+size = [160, 160]
+
+[[shape]]
+kind = "rect"
+id = "union-a"
+radius = 0
+at = [480, 300]
+size = [110, 110]
+hide = true
+
+[[shape]]
+kind = "disc"
+id = "union-b"
+at = [540, 360]
+size = [120, 120]
+hide = true
+
+[[shape]]
+kind = "path"
+op = "union"
+of = ["union-a", "union-b"]
+color = "cobalt"
+
+[[shape]]
+kind = "rect"
+id = "cut-a"
+at = [740, 330]
+size = [150, 150]
+hide = true
+
+[[shape]]
+kind = "disc"
+id = "cut-b"
+at = [790, 290]
+size = [110, 110]
+hide = true
+
+[[shape]]
+kind = "path"
+op = "subtract"
+of = ["cut-a", "cut-b"]
+color = "leaf"
+
+[[shape]]
+kind = "polygon"
+sides = 5
+radius = 18
+color = "peony"
+at = [960, 330]
+size = [160, 160]
+
+[[shape]]
+kind = "star"
+points = 7
+inner = 0.55
+radius = 8
+color = "cream"
+at = [1160, 330]
+size = [170, 170]
+
+# ---- the third row: the figures, a morph, an opacity and a wobble
+
+[[shape]]
+kind = "limb"
+from = [80, 500]
+to = [150, 660]
+width = [70, 36]
+swell = [0, 18]
+belly = 0.3
+flat = "to"
+color = "walnut"
+
+[[shape]]
+kind = "arc"
+angles = [20, 250]
+close = "pie"
+color = "sun"
+at = [290, 580]
+size = [160, 160]
+
+[[shape]]
+kind = "arc"
+angles = [-80, 110]
+close = "chord"
+color = "barn"
+at = [460, 580]
+size = [150, 170]
+
+[[shape]]
+kind = "path"              # halfway from a square to a diamond at the look's moment
+id = "square-to-diamond"
+d = "M 0 0 H 100 V 100 H 0 Z"
+box = [100, 100]
+radius = 16
+color = "cobalt"
+at = [650, 580]
+size = [150, 150]
+move = { at = 0.5, dur = 1, d = "M 50 0 L 100 50 L 50 100 L 0 50 Z", ease = "linear" }
+
+[[shape]]
+kind = "disc"
+color = "leaf"
+at = [850, 560]
+size = [130, 130]
+
+[[shape]]
+kind = "rect"              # one mark at half opacity, over the disc
+color = "cream"
+opacity = 0.5
+at = [900, 610]
+size = [140, 110]
+
+[[shape]]
+kind = "rect"              # halfway through its move, its outline bent by the hand
+id = "moving-square"
+color = "peony"
+at = [1060, 560]
+size = [120, 120]
+move = { at = 0.5, dur = 1, to = [1180, 620], tilt = 30, ease = "linear" }

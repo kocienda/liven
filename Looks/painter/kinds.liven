@@ -1,0 +1,177 @@
+# The painter's other kinds, in Neomod, whose one hard shadow every one of them casts: a pill with each glyph
+# and with none, and one at half opacity; a page at rest and one halfway to a row; a mark in each state, the
+# live ones in their pulse; a wave in its loop; a window with a numeral and one without; a laptop; a symbol, and
+# one fading; a picture, upright and turned; and a disc that crosses with its echo behind it. The look is the
+# moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "neomod"
+
+# ---- pills
+
+[[shape]]
+kind = "pill"
+glyph = "session"
+word = "session"
+color = "#2f7dd1"
+at = [170, 70]
+size = [260, 72]
+
+[[shape]]
+kind = "pill"
+glyph = "commit"
+word = "commit 63de"
+color = "#e8632c"
+at = [490, 70]
+size = [320, 72]
+
+[[shape]]
+kind = "pill"
+word = "no glyph"
+color = "#3a8f5c"
+at = [800, 70]
+size = [240, 72]
+
+[[shape]]
+kind = "pill"
+glyph = "session"
+word = "half"
+color = "#2f7dd1"
+opacity = 0.5
+at = [1080, 70]
+size = [220, 72]
+
+# ---- pages
+
+[[shape]]
+kind = "page"
+color = "#f2c230"
+at = [130, 260]
+size = [170, 220]
+
+[[shape]]
+kind = "page"
+color = "#2f7dd1"
+at = [330, 260]
+size = [170, 220]
+tilt = -6
+move = { at = 0.5, dur = 1, to = [420, 260], size = [300, 80], morph = true }
+
+[[shape]]
+kind = "page"
+color = "#e8632c"
+at = [720, 260]
+size = [170, 220]
+move = { at = 0, dur = 0.6, to = [720, 260], size = [300, 80], morph = true }
+
+# ---- marks
+
+[[shape]]
+kind = "mark"
+state = "working"
+at = [960, 190]
+size = [110, 110]
+
+[[shape]]
+kind = "mark"
+state = "awaiting"
+at = [1080, 190]
+size = [110, 110]
+
+[[shape]]
+kind = "mark"
+state = "background"
+at = [1200, 190]
+size = [110, 110]
+
+[[shape]]
+kind = "mark"
+state = "done"
+at = [960, 320]
+size = [110, 110]
+
+[[shape]]
+kind = "mark"
+state = "idle"
+at = [1080, 320]
+size = [110, 110]
+
+[[shape]]
+kind = "mark"
+state = "error"
+at = [1200, 320]
+size = [110, 110]
+
+# ---- a wave, windows and a laptop
+
+[[shape]]
+kind = "wave"
+color = "#f4ead2"
+at = [90, 520]
+size = [110, 160]
+
+[[shape]]
+kind = "window"
+color = "#2f7dd1"
+numeral = "3"
+ink = "#f4ead2"
+at = [300, 540]
+size = [240, 190]
+
+[[shape]]
+kind = "window"
+color = "#e8632c"
+radius = 12
+tilt = 8
+at = [530, 540]
+size = [170, 130]
+
+[[shape]]
+kind = "laptop"
+color = "#b9c0c8"
+screen = "#1d2530"
+at = [760, 530]
+size = [260, 190]
+
+# ---- a symbol, a picture, and an echo
+
+[[shape]]
+kind = "symbol"
+name = "checkmark.circle.fill"
+color = "#f2c230"
+at = [960, 470]
+size = [110, 110]
+
+[[shape]]
+kind = "symbol"
+name = "bolt.fill"
+weight = "regular"
+color = "#f4ead2"
+opacity = 0.5
+at = [960, 610]
+size = [90, 110]
+
+[[shape]]
+kind = "picture"
+path = "picture.jpg"
+at = [1150, 480]
+size = 200
+
+[[shape]]
+kind = "picture"
+path = "picture.jpg"
+tilt = -10
+at = [1150, 630]
+size = 150
+
+[[shape]]
+kind = "disc"
+color = "#f2c230"
+shadow = false
+at = [60, 690]
+size = [36, 36]
+move = { at = 0, dur = 2, to = [700, 690], ease = "linear" }
+echo = { count = 6, gap = 0.05 }

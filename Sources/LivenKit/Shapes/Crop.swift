@@ -57,4 +57,32 @@ struct Crop: Shape {
         ctx.addPath(path)
         ctx.strokePath()
     }
+
+    /// `draw`'s marks: the ground's color in the card's outline over the card's own shadow, the capture's piece
+    /// inside the outline, and the hairline, each at the piece's alpha as `draw` sets it.
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let w = f.w, h = f.h
+        let need = max(f.gone - f.land, 0.001)
+        let rate = min(1, (span[1] - span[0]) / need)
+        let st = min(span[0] + max(f.t - f.land, 0) * rate, span[1])
+        guard let piece = try env.capture(st).cropping(to: CGRect(x: crop[0], y: crop[1], width: crop[2], height: crop[3])) else {
+            throw LivenError("the crop \(crop) is outside the capture's frame")
+        }
+        let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
+        let r = radius * w / f.restW
+        let path = CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
+        let box = rect.size
+        // Core Graphics counts a shadow's offset up the picture; the picture's pixels count down.
+        let cast = w / f.restW * f.scale
+        let shadow = PaintShadow(dx: 0, dy: 14 * cast, blur: 44 * cast, color: SIMD4(0, 0, 0, 0.6))
+        return [
+            .beginLayer(opacity: f.alpha, shadow: shadow),
+            .fill(path, rule: .winding, ink: .color(rgb(env.style.ground.color)), box: box),
+            .endLayer,
+            .beginClip(path, rule: .winding),
+            .image(piece, in: rect.standardized, tint: nil, opacity: f.alpha),
+            .endClip,
+            .stroke(path, StrokeStyle(width: 2), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.28 * f.alpha)), box: box, lineSpace: nil),
+        ]
+    }
 }

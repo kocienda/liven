@@ -1,0 +1,166 @@
+# The painter's type, in Neomod, where a line in one color is set as a line of type, and drawn again in Tooled,
+# where every line is painted from its outline: text at 240, 48 and 16 px in the style's face and in Plex Mono;
+# tracked; in each `case`; with a stroke, a gradient and a stroke alone; a line typing on, half typed; a line a
+# `draw` is writing, half written, with no stroke and with one; a line written by hand, half written; and a line
+# holding an emoji. The look is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "neomod"
+
+# ---- at 240 px
+
+[[shape]]
+kind = "text"
+text = "Rag8"
+color = "#f4ead2"
+at = [330, 150]
+size = [560, 240]
+
+[[shape]]
+kind = "text"
+text = "Mg"
+font = "IBM Plex Mono"
+color = "#f2c230"
+at = [960, 150]
+size = [400, 240]
+
+# ---- at 48 px
+
+[[shape]]
+kind = "text"
+text = "The quick brown fox"
+color = "#f4ead2"
+at = [330, 316]
+size = [560, 48]
+
+[[shape]]
+kind = "text"
+text = "jumps over 1234"
+font = "IBM Plex Mono"
+color = "#f2c230"
+at = [960, 316]
+size = [520, 48]
+
+# ---- at 16 px
+
+[[shape]]
+kind = "text"
+text = "Sixteen pixels: the quick brown fox jumps over the lazy dog."
+color = "#f4ead2"
+at = [330, 372]
+size = [560, 16]
+
+[[shape]]
+kind = "text"
+text = "let n = count(rows) - 1  // sixteen"
+font = "IBM Plex Mono"
+color = "#f2c230"
+at = [960, 372]
+size = [520, 16]
+
+# ---- tracked, and in each case
+
+[[shape]]
+kind = "text"
+text = "TRACKED"
+tracking = 240
+color = "#f4ead2"
+at = [200, 440]
+size = [320, 40]
+
+[[shape]]
+kind = "text"
+text = "upper case"
+case = "upper"
+color = "#e8632c"
+at = [520, 440]
+size = [300, 40]
+
+[[shape]]
+kind = "text"
+text = "title case here"
+case = "title"
+color = "#2f7dd1"
+at = [820, 440]
+size = [300, 40]
+
+[[shape]]
+kind = "text"
+text = "LOWER Case"
+case = "lower"
+color = "#f4ead2"
+at = [1110, 440]
+size = [260, 40]
+
+# ---- a stroke, a gradient, a stroke alone
+
+[[shape]]
+kind = "text"
+text = "Stroke"
+color = "#f2c230"
+stroke = "#1d2530"
+stroke_width = 4
+at = [210, 540]
+size = [340, 96]
+
+[[shape]]
+kind = "text"
+text = "Blend"
+color = { from = "#e8632c", to = "#2f7dd1", angle = 0 }
+at = [620, 540]
+size = [340, 96]
+
+[[shape]]
+kind = "text"
+text = "Line"
+fill = false
+stroke = "#f4ead2"
+stroke_width = 3
+at = [1020, 540]
+size = [300, 96]
+
+# ---- typing on, written by a draw, written by hand, and an emoji
+
+[[shape]]
+kind = "text"
+text = "typing on"
+color = "#f4ead2"
+at = [140, 650]
+size = [220, 44]
+type = { at = 0, dur = 2 }
+
+[[shape]]
+kind = "text"
+text = "drawn"
+color = "#f2c230"
+at = [390, 650]
+size = [200, 56]
+draw = { at = 0, dur = 2, ease = "linear" }
+
+[[shape]]
+kind = "text"
+text = "drawn"
+color = "#e8632c"
+stroke = "#f4ead2"
+stroke_width = 2
+at = [630, 650]
+size = [200, 56]
+draw = { at = 0, dur = 2, ease = "linear" }
+
+[[shape]]
+kind = "text"
+text = "hand"
+color = "#2f7dd1"
+at = [860, 650]
+size = [200, 56]
+draw = { at = 0, dur = 2, ease = "linear", pen = "hand" }
+
+[[shape]]
+kind = "text"
+text = "ok 🙂 go"
+color = "#f4ead2"
+at = [1110, 650]
+size = [240, 44]

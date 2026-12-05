@@ -120,4 +120,36 @@ struct Mark: Shape {
             }
         }
     }
+
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let s = f.w
+        let box = CGSize(width: f.w, height: f.h)
+        let phase: Double? = f.sinceLand.map { (Mark.birth + $0 / Mark.period).truncatingRemainder(dividingBy: 1) }
+        let own = Fill.color(rgb(ink))
+        func ring(_ r: Double) -> CGPath { CGPath(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r), transform: nil) }
+        func disc(_ r: Double) -> PaintOp { .fill(ring(r), rule: .winding, ink: own, box: box) }
+        func circle(_ r: Double, _ stroke: Double, _ ink: Fill) -> PaintOp { .stroke(ring(r), StrokeStyle(width: stroke, join: .round), ink: ink, box: box, lineSpace: nil) }
+        let b = live && phase != nil ? Mark.breath(phase!) : 1.0
+        let g = s * Mark.liveBox
+        var ops: [PaintOp]
+        switch state {
+        case .working, .awaiting: ops = [disc(g * 0.30 * b)]
+        case .background: ops = [.fill(diamond(g * 0.30 * b), rule: .winding, ink: own, box: box)]
+        case .done: ops = [disc(s * 0.24), circle(s * 0.38, s * 0.07, own)]
+        case .idle: ops = [disc(s * 0.13), circle(s * 0.36, s * 0.07, own)]
+        case .error: ops = [disc(s * 0.25), circle(s * 0.38, s * 0.07, own)]
+        }
+        if live, let p = phase, p >= Mark.birth {
+            let u = (p - Mark.birth) / (1 - Mark.birth)
+            let radius = g * lerp(0.295, 0.5, outCubic(u))
+            let stroke = g / 16 * (radius / (g * 0.5))
+            let shed = Fill.color(rgb(pulse, CGFloat(0.95 * (1 - u))))
+            if state == .background {
+                ops.append(.stroke(diamond(radius), StrokeStyle(width: stroke, join: .miter), ink: shed, box: box, lineSpace: nil))
+            } else {
+                ops.append(circle(radius, stroke, shed))
+            }
+        }
+        return ops
+    }
 }

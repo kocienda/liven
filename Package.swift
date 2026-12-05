@@ -2,8 +2,9 @@
 // Liven: motion graphics and stills drawn frame by frame from a scene file and a style file.
 //   Underling    a foundational framework for making apps: AI interactions, UI components and more, in AppKit; it
 //                imports nothing of Liven's
-//   LivenKit     the engine: scenes, shapes, acts, styles, PNG frames and ProRes 4444 movies with alpha (AppKit and
-//                Core Graphics only, nothing fetched to build)
+//   LivenKit     the engine: scenes, shapes, acts, styles, PNG frames and ProRes 4444 movies with alpha (Apple's
+//                frameworks alone, painting with Core Graphics or, behind `Painter`, with Metal; nothing fetched
+//                to build)
 //   liven        the command on top of it: render, still, check, shapes, transcribe and words, which make and read a
 //                scene's narration through Underling, and take, which copies a member of the library's cast beside a
 //                scene through LivenAppCore's copies

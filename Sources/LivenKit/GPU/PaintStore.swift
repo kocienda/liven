@@ -1,0 +1,289 @@
+import CoreGraphics
+import Foundation
+import Metal
+
+/// What the GPU painter keeps of one drawing between its pictures. A shape that has stopped is the same marks in
+/// every later picture, so its triangles are written once into an arena of vertices and its rows into a table of
+/// slots, and a later picture draws them where they lie: it copies the table, changes the few rows a frame alone
+/// decides (which cell of masks a row reads, how dark a shadow is over the ground at that moment) and names the
+/// arena's ranges in painter's order.
+///
+/// Everything kept is only ever a shortcut to the picture painted from nothing: `empty()` drops it all, and the
+/// next picture is the same bytes (`GPUFrameIndependenceTests`).
+///
+/// What is kept is kept for one size of picture (`Config`), since an outline is cut into triangles for the pixels
+/// it is drawn at. The store holds the last `setsMost` sizes asked.
+final class PaintStore {
+    /// The picture a set is kept for: its pixels and the scale from the frame's space to them.
+    struct Config: Hashable {
+        var width: Int, height: Int
+        var a: Double, d: Double
+
+        init(_ plan: FramePlan) {
+            width = plan.pixels.width
+            height = plan.pixels.height
+            a = Double(plan.toPixels.a)
+            d = Double(plan.toPixels.d)
+        }
+    }
+
+    /// A kept item's marks in the arena.
+    struct Marks {
+        /// Its calls, in order, over the arena's vertices, with no scissor and no page of masks: a frame's own.
+        var draws: [MetalPainter.Draw]
+        /// Its rows of the set's slot table.
+        var slots: Range<Int>
+        /// Each row that is a mark's shadow, with how solid its mark is: its color is the frame's shadow's
+        /// times that.
+        var casts: [(slot: Int, alpha: Float)]
+        /// The shadow's color the rows were written with.
+        var shadow: SIMD4<Float>
+        var triangles: Int
+    }
+
+    /// What is kept of one item.
+    struct Kept {
+        var keep: FramePlan.Keep
+        /// Whether it was made casting a shadow. One made without is not the item where the ground has come up
+        /// under it since, and the other way round.
+        var cast: Bool
+        /// Whether it hides everything painted before it (`FramePlan.covers`).
+        var covers: Bool
+        var clips: [FramePlan.Mask]
+        /// Its marks in the arena; nil for an item that is painted again in each picture from `item`: one
+        /// flattened in a layer, or painted in a gradient, whose ramp is a picture's own.
+        var marks: Marks?
+        /// The item as planned, for one with no marks in the arena.
+        var item: FramePlan.Item?
+    }
+
+    /// The masks a run of items is drawn inside: their shapes and, for a traced line, its width.
+    struct ClipKey: Hashable {
+        var shapes: [Int]
+        var widths: [Double?]
+    }
+
+    /// A kept cell of masks' coverage: where in which page it lies, and the rect of the picture it holds, all in
+    /// the picture's pixels.
+    struct ClipCell {
+        var texture: MTLTexture
+        var x: Int, y: Int
+        var rect: CGRect
+        /// Which filling of the set's pages it was given room in.
+        var filling = 0
+    }
+
+    /// Everything kept for one size of picture. Written only under the store's lock.
+    final class Set {
+        let config: Config
+        fileprivate(set) var arena: MTLBuffer?
+        /// How many vertices the arena holds.
+        fileprivate(set) var count = 0
+        fileprivate(set) var slots: [PaintSlot] = []
+        fileprivate(set) var shapes: [Kept?]
+        fileprivate(set) var edges: [Kept?]
+        /// The shapes whose kept items hide everything painted before them.
+        fileprivate(set) var covers: [Int] = []
+        /// The pages kept cells of masks lie in, each with where its next cell goes along its shelf.
+        fileprivate var clipPages: [(texture: MTLTexture, x: Int, y: Int, shelf: Int)] = []
+        fileprivate var clipCells: [ClipKey: ClipCell] = [:]
+        /// How many times the pages have been dropped and begun again.
+        fileprivate var filling = 0
+        fileprivate var used: UInt64 = 0
+
+        fileprivate init(config: Config, things: Int) {
+            self.config = config
+            shapes = Array(repeating: nil, count: things)
+            edges = Array(repeating: nil, count: things)
+        }
+    }
+
+    /// A set as it stood at one moment: what a plan was told is kept, which the painter then reads, so the two
+    /// agree whatever other pictures add or drop meanwhile.
+    struct View {
+        let set: Set
+        let shapes: [Kept?]
+        let edges: [Kept?]
+        let covers: [Int]
+
+        func kept(_ keep: FramePlan.Keep) -> Kept? {
+            let all = keep.edge ? edges : shapes
+            return keep.shape < all.count ? all[keep.shape] : nil
+        }
+    }
+
+    /// What a scene's plans read of every shape, worked out once: none of it changes after the movie is read.
+    struct Facts {
+        /// Hidden, itself or by a group above it.
+        var hidden: [Bool]
+        /// Nothing but the shape itself is planned at its place: no echo, no light edge, no cell's light.
+        var plain: [Bool]
+        /// The moment past which the shape's item may be kept (`FramePlan.Keep.from`); `+∞` for never.
+        var from: [Double]
+        /// The outermost group the shape is in, -1 for a shape in none; and each such group once.
+        var top: [Int]
+        var tops: [Int]
+        /// The shapes and the groups the file writes at each address: every copy of one written once.
+        var shapesAt: [SceneFile.Address: [Int]] = [:]
+        var groupsAt: [SceneFile.Address: [Int]] = [:]
+        /// The group each shape and each group is in, -1 for none.
+        var shapeParent: [Int] = []
+        var groupParent: [Int] = []
+    }
+
+    /// The most sizes of picture kept for at once; past it the one asked longest ago goes.
+    static let setsMost = 2
+    /// The most bytes of vertices a set keeps; past it the set is dropped whole and kept again from nothing.
+    static let arenaMost = 2 << 30
+
+    private let lock = NSLock()
+    private var sets: [Set] = []
+    private var uses: UInt64 = 0
+    private var facts: Facts?
+
+    /// The facts, from `make` the first time.
+    func facts(_ make: () -> Facts) -> Facts {
+        lock.lock()
+        defer { lock.unlock() }
+        if let facts { return facts }
+        let made = make()
+        facts = made
+        return made
+    }
+
+    /// What is kept for pictures of `config`, of a drawing of `things` shapes, as it stands now.
+    func view(_ config: Config, things: Int) -> View {
+        lock.lock()
+        defer { lock.unlock() }
+        uses += 1
+        let set: Set
+        if let found = sets.first(where: { $0.config == config && $0.shapes.count == things }) {
+            set = found
+        } else {
+            set = Set(config: config, things: things)
+            sets.append(set)
+            set.used = uses
+            if sets.count > Self.setsMost, let oldest = sets.min(by: { $0.used < $1.used }) { sets.removeAll { $0 === oldest } }
+        }
+        set.used = uses
+        return View(set: set, shapes: set.shapes, edges: set.edges, covers: set.covers)
+    }
+
+    /// Drops everything kept: the next picture is made from nothing.
+    func empty() {
+        lock.lock()
+        sets = []
+        facts = nil
+        lock.unlock()
+    }
+
+    /// Keeps an item in `set`, with its marks' `vertices` and `slots` where it has them, their calls and rows
+    /// counted from 0: what is now kept of it, with its calls and rows where they lie in the set. Where another
+    /// picture kept the item first, that one's is the answer and nothing is written. Nil where the set is full:
+    /// it is dropped from the store, and the item is painted as one not kept.
+    func keep(_ kept: Kept, vertices: [PaintVertex], slots: [PaintSlot], in set: Set, device: MTLDevice) throws -> Kept? {
+        lock.lock()
+        defer { lock.unlock() }
+        let n = kept.keep.shape
+        guard n < set.shapes.count else { return nil }
+        if let there = kept.keep.edge ? set.edges[n] : set.shapes[n] { return there }
+        var kept = kept
+        if var marks = kept.marks {
+            let stride = MemoryLayout<PaintVertex>.stride
+            let needed = set.count + vertices.count
+            if needed * stride > Self.arenaMost {
+                sets.removeAll { $0 === set }
+                return nil
+            }
+            if needed * stride > set.arena?.length ?? 0 {
+                var room = max(set.arena?.length ?? 0, 1 << 20)
+                while room < needed * stride { room *= 2 }
+                guard let grown = device.makeBuffer(length: room, options: .storageModeShared) else {
+                    throw LivenError("the GPU painter could not keep \(needed) vertices")
+                }
+                if let arena = set.arena, set.count > 0 { grown.contents().copyMemory(from: arena.contents(), byteCount: set.count * stride) }
+                // A picture being painted holds the arena it read, whose vertices stay where they were.
+                set.arena = grown
+            }
+            let first = set.count, row = set.slots.count
+            if let arena = set.arena, !vertices.isEmpty {
+                let to = (arena.contents() + first * stride).bindMemory(to: PaintVertex.self, capacity: vertices.count)
+                for (i, v) in vertices.enumerated() { to[i] = PaintVertex(x: v.x, y: v.y, slot: v.slot + UInt32(row)) }
+            }
+            set.count = needed
+            set.slots += slots
+            for i in marks.draws.indices { marks.draws[i].first += first }
+            marks.slots = row ..< row + slots.count
+            marks.casts = marks.casts.map { ($0.slot + row, $0.alpha) }
+            kept.marks = marks
+        }
+        if kept.keep.edge {
+            set.edges[n] = kept
+        } else {
+            set.shapes[n] = kept
+            if kept.covers { set.covers.append(n) }
+        }
+        return kept
+    }
+
+    /// The most bytes of masks' pages a set keeps; past it they are dropped whole and kept again from nothing,
+    /// so what is kept is what the pictures now painted read.
+    static let clipsMost = 1 << 30
+
+    /// The kept cell of the masks `key` names, where a picture that painted one has since been committed.
+    func clipCell(_ key: ClipKey, in set: Set) -> ClipCell? {
+        lock.lock()
+        defer { lock.unlock() }
+        return set.clipCells[key]
+    }
+
+    /// Room for a cell `w` by `h` in a page of `set`, `pageWidth` by `pageHeight`, all in the picture's pixels,
+    /// each `by` texels a side: the picture that takes it copies the cell's coverage there and then says so
+    /// with `publish`. Nil for a cell larger than a page.
+    func reserveClip(width w: Int, height h: Int, pageWidth: Int, pageHeight: Int, by: Int, in set: Set, device: MTLDevice) -> ClipCell? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard w <= pageWidth, h <= pageHeight else { return nil }
+        if var page = set.clipPages.last {
+            if page.x + w > pageWidth {
+                page.y += page.shelf
+                page.x = 0
+                page.shelf = 0
+            }
+            if page.y + h <= pageHeight {
+                let cell = ClipCell(texture: page.texture, x: page.x, y: page.y, rect: .zero, filling: set.filling)
+                page.x += w
+                page.shelf = max(page.shelf, h)
+                set.clipPages[set.clipPages.count - 1] = page
+                return cell
+            }
+        }
+        if (set.clipPages.count + 1) * pageWidth * by * pageHeight * by > Self.clipsMost, !set.clipPages.isEmpty {
+            // A picture being painted holds the pages it reads.
+            set.clipPages = []
+            set.clipCells = [:]
+            set.filling += 1
+        }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: pageWidth * by, height: pageHeight * by, mipmapped: false)
+        d.usage = .shaderRead
+        d.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: d) else { return nil }
+        set.clipPages.append((texture, w, 0, h))
+        return ClipCell(texture: texture, x: 0, y: 0, rect: .zero, filling: set.filling)
+    }
+
+    /// Says the cells are painted: a picture committed after this one reads them where they lie.
+    func publish(_ cells: [(key: ClipKey, cell: ClipCell)], in set: Set) {
+        if cells.isEmpty { return }
+        lock.lock()
+        defer { lock.unlock() }
+        for c in cells where c.cell.filling == set.filling && set.clipCells[c.key] == nil { set.clipCells[c.key] = c.cell }
+    }
+
+    /// The arena and the slot table of `set` as they stand: every item kept before now lies in both.
+    func frame(of set: Set) -> (arena: MTLBuffer?, slots: [PaintSlot]) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (set.arena, set.slots)
+    }
+}

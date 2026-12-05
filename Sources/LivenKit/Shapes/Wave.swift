@@ -64,4 +64,18 @@ struct Wave: Shape {
         }
         ctx.fillPath()
     }
+
+    /// The three bars as one fill.
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let h = f.h
+        let bar = h * Wave.barWidth, pitch = bar * (1 + Wave.gap)
+        let phase = f.sinceLand.map { ($0 / Wave.period).truncatingRemainder(dividingBy: 1) } ?? 0
+        let bars = CGMutablePath()
+        for i in 0..<3 {
+            let bh = h * Wave.scale(i, phase)
+            let r = min(h / 16, bar / 2)
+            bars.addPath(CGPath(roundedRect: CGRect(x: (Double(i) - 1) * pitch - bar / 2, y: -bh / 2, width: bar, height: bh), cornerWidth: r, cornerHeight: r, transform: nil))
+        }
+        return [.fill(bars, rule: .winding, ink: .color(f.tint?.color?.flat ?? ink), box: CGSize(width: f.w, height: f.h))]
+    }
 }

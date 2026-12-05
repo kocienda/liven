@@ -56,7 +56,7 @@ public struct LookRun {
     /// failed, where its pictures are. A failing look's pictures, `<name>.reference.png`, `<name>.now.png` and
     /// `<name>.diff.png` as far as they exist, are written into `out`. Gives the exit status: 0 when nothing failed, 1
     /// otherwise, and 1 with no references to check against.
-    public func check(only: [String] = [], out: URL, emit: (String) -> Void) throws -> Int32 {
+    public func check(only: [String] = [], out: URL, sheets: URL? = nil, emit: (String) -> Void) throws -> Int32 {
         let looks = try selected(only)
         guard let stamp = stamp() else {
             emit("no references at \(references.path): draw them with ./check-looks --accept from a tree whose looks are right")
@@ -65,7 +65,7 @@ public struct LookRun {
         emit("references: \(references.path), \(stamp.drawnFrom) on \(stamp.date)")
         var failed = 0
         for look in looks {
-            if let line = try checkOne(look, out: out) {
+            if let line = try checkOne(look, out: out, sheets: sheets) {
                 failed += 1
                 emit(line)
             } else {
@@ -80,7 +80,7 @@ public struct LookRun {
     }
 
     /// The `FAIL` line of a look that fails, its pictures written into `out`, or nil where it passes.
-    func checkOne(_ look: LookEntry, out: URL) throws -> String? {
+    func checkOne(_ look: LookEntry, out: URL, sheets: URL? = nil) throws -> String? {
         let name = look.name
         let now: CGImage
         do {
@@ -96,6 +96,11 @@ public struct LookRun {
         let referenceImage = try Self.read(file)
         let reference = try LookBitmap(referenceImage)
         let drawn = try LookBitmap(now)
+        if let sheets {
+            let diff = reference.width == drawn.width && reference.height == drawn.height ? LookComparison.diffPicture(reference, drawn, tolerance: tolerance).image : nil
+            try FileManager.default.createDirectory(at: sheets, withIntermediateDirectories: true)
+            try writePNG(try Self.sheet([referenceImage, now] + (diff.map { [$0] } ?? [])), to: sheets.appendingPathComponent("\(name).png"))
+        }
         switch LookComparison.compare(reference, drawn, tolerance: tolerance) {
         case .identical, .within:
             return nil
@@ -152,6 +157,25 @@ public struct LookRun {
     func write(_ image: CGImage, to out: URL, _ name: String, _ kind: String) throws {
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         try writePNG(image, to: out.appendingPathComponent("\(name).\(kind).png"))
+    }
+
+    /// Pictures side by side on one sheet, 16 px between, their tops level: a look's reference, how it draws now and
+    /// where the two differ, for looking at.
+    static func sheet(_ pictures: [CGImage]) throws -> CGImage {
+        let gap = 16
+        let width = pictures.reduce(0) { $0 + $1.width } + gap * max(0, pictures.count - 1)
+        let height = pictures.map(\.height).max() ?? 0
+        guard width > 0, height > 0, let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw LivenError("could not make a \(width) × \(height) sheet")
+        }
+        ctx.interpolationQuality = .none
+        var x = 0
+        for picture in pictures {
+            ctx.draw(picture, in: CGRect(x: x, y: height - picture.height, width: picture.width, height: picture.height))
+            x += picture.width + gap
+        }
+        guard let image = ctx.makeImage() else { throw LivenError("could not make a \(width) × \(height) sheet") }
+        return image
     }
 
     /// The picture as a PNG of it reads back: a PNG keeps straight alpha, so a partly clear picture is compared as its

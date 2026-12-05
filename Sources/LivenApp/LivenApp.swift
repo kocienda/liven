@@ -193,6 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ note: Notification) {
+        Painter.use(Settings().painter)
         NSApp.mainMenu = MainMenu.make()
         showAppearance()
         appearanceObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
@@ -621,6 +622,7 @@ enum MainMenu {
         }
         m.addItem(submenu(units))
         m.addItem(item("Onion Skin", #selector(DocumentWindowController.toggleOnionSkin(_:)), "o", [.command, .option]))
+        m.addItem(item("Paint on the GPU", #selector(DocumentWindowController.togglePainter(_:))))
         m.addItem(item("Show Invisibles", #selector(DocumentWindowController.toggleInvisibles(_:))))
         m.addItem(.separator())
         // The Stage's zoom, on Final Cut Pro's keys.

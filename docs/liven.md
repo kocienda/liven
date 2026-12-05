@@ -6909,6 +6909,17 @@ and exits 1. A new example gets an entry in `Looks/looks.toml`, or
 `swift test` fails naming it; the head of that file says how to choose its
 moment. `just looks` runs the check, and `just ci` runs the tests and then it.
 
+The engine has two painters, Core Graphics, the default, and the GPU painter,
+written in Metal, and a change to how something is drawn is checked under
+both: `./check-looks --painter gpu` draws every look with the GPU painter and
+compares each with the same references, which stay Core Graphics' own, so
+`--accept` is refused with it. `--sheets <dir>` also writes `<name>.png` for
+each look checked, its reference, how it draws now and where the two differ,
+side by side. A shape kind says how it is painted twice, in `draw`, which
+Core Graphics calls, and in `ops`, the marks the GPU painter paints, and a
+change to a kind is made in both until Core Graphics goes. `liven timing
+<movie> --painter gpu` says where a picture's time went.
+
 `./check-frames` is no longer a gate, and goes when Core Graphics does. It
 still says whether a change that leaves the painter alone moved a frame of a
 posted Short, byte for byte, in about a minute.

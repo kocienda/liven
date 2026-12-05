@@ -120,4 +120,10 @@ struct PathShape: Shape, Outlined {
         paint.fill(ctx, path, rule: rule, w: f.w, h: f.h)
         paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)
     }
+
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let base = f.path ?? outline(f.outline ?? data, w: f.w, h: f.h, geometry: f.geometry)
+        let path = f.wobble.map { $0.displace(base) } ?? base
+        return paint.at(f).ops(path, rule: rule, f)
+    }
 }

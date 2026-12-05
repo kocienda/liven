@@ -1,0 +1,152 @@
+# The painter's layers, in Tooled, which casts no shadow: things with more than one mark that fade, each
+# flattened before it does, so its fill does not show through its line. A filled and stroked rect at half
+# opacity over stripes; the same two marks at full opacity beside it; a disc with a wide line in a group that is
+# fading; a tube, a line with a core down it, at half opacity over a line; a gradient under a line, both at
+# three quarters; a filled and stroked star at half opacity inside a disc; and a shape halfway through a fade
+# with a light edge. The look is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "tooled"
+
+# ---- the stripes everything stands over
+
+[[shape]]
+kind = "line"
+from = [60, 200]
+to = [1220, 200]
+stroke = "cream"
+stroke_width = 30
+
+[[shape]]
+kind = "line"
+from = [60, 260]
+to = [1220, 260]
+stroke = "barn"
+stroke_width = 30
+
+[[shape]]
+kind = "line"
+from = [60, 500]
+to = [1220, 500]
+stroke = "leaf"
+stroke_width = 30
+
+[[shape]]
+kind = "line"
+from = [60, 560]
+to = [1220, 560]
+stroke = "sun"
+stroke_width = 30
+
+# ---- the first row
+
+[[shape]]
+kind = "rect"                # two marks at half opacity: one flat tone where the line crosses the fill
+color = "cobalt"
+stroke = "cream"
+stroke_width = 30
+opacity = 0.5
+at = [180, 230]
+size = [200, 170]
+
+[[shape]]
+kind = "rect"                # the same at full opacity
+color = "cobalt"
+stroke = "cream"
+stroke_width = 30
+at = [450, 230]
+size = [200, 170]
+
+[group.fading]
+at = [720, 230]
+opacity = 0.6
+
+[[shape]]
+kind = "disc"                # its group at 0.6
+in = "fading"
+color = "peony"
+stroke = "line"
+stroke_width = 24
+at = [0, 0]
+size = [180, 180]
+
+[[shape]]
+kind = "rect"                # and over it, in the same group, at half its own
+in = "fading"
+radius = 0
+color = "sun"
+stroke = "walnut"
+stroke_width = 12
+opacity = 0.5
+at = [60, 50]
+size = [120, 90]
+
+[[shape]]
+kind = "path"                # a tube at half opacity
+d = "M 0 100 C 20 -20 80 120 100 0"
+box = [100, 100]
+stroke = "line"
+stroke_width = 34
+core = "cream"
+core_width = 12
+opacity = 0.5
+at = [1010, 230]
+size = [300, 150]
+
+# ---- the second row
+
+[[shape]]
+kind = "rect"                # a gradient under a line
+color = { from = "sun", to = "barn", angle = 90 }
+stroke = "line"
+stroke_width = 20
+opacity = 0.75
+at = [180, 530]
+size = [200, 170]
+
+[[shape]]
+kind = "disc"
+id = "lens"
+at = [450, 530]
+size = [190, 190]
+hide = true
+
+[[shape]]
+kind = "star"                # flattened, then cut by a disc
+points = 5
+inner = 0.45
+color = "leaf"
+stroke = "cream"
+stroke_width = 16
+opacity = 0.5
+at = [470, 540]
+size = [230, 230]
+clip = "lens"
+
+[[shape]]
+kind = "polygon"             # halfway through its fade, with a light edge
+sides = 6
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [720, 530]
+size = [190, 190]
+move = { at = 0.5, dur = 1, opacity = 0.2, ease = "linear" }
+
+[[shape]]
+kind = "path"                # a frame with a hole and a dashed line, tilted
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+rule = "evenodd"
+color = "peony"
+stroke = "cream"
+stroke_width = 10
+dash = [24, 12]
+opacity = 0.6
+at = [1010, 530]
+size = [190, 190]
+tilt = 20

@@ -31,6 +31,7 @@ import AppKit
 import AVFoundation
 import LivenAppCore
 import LivenKit
+import os
 import QuartzCore
 import Underling
 import UniformTypeIdentifiers
@@ -216,6 +217,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A preview of it is drawn off the main thread (`Document.previewLater`); with no drag under way none is wanted,
     /// so one still being drawn is not shown.
     private var pending: Edit? { didSet { if pending == nil { doc.cancelPreview() } } }
+    /// The Stage's own answer to a gesture under the GPU painter: the frame painted again with the selection set
+    /// down where the gesture puts it, from what is kept of the drawing, before the gesture's edit has been read.
+    /// One is painted at a time on a queue of its own and only the newest gesture waits. `gestures` counts them,
+    /// so a preview read from an older gesture is not shown over a newer place; `liveEpoch` moves when the
+    /// override is done with, so a paint still under way then is not shown; `liveNudge` is how far the arrows
+    /// have moved the selection past the drawing shown.
+    private let liveQueue = DispatchQueue(label: "com.kocienda.liven.live", qos: .userInteractive)
+    private var gestures = 0
+    private var liveEpoch = 0
+    private var liveShown = false
+    private var liveBusy = false
+    private var liveNext: (work: () -> Void, id: OSSignpostID)?
+    private var liveNudge = (dx: 0.0, dy: 0.0)
+    private static let liveLog = OSLog(subsystem: "com.kocienda.liven", category: .pointsOfInterest)
     /// The arrows pressed while an edit settles, in pixels, which one nudge of their sum will move by once it lands.
     private var queuedNudge: (dx: Double, dy: Double)?
     /// Where the press was, in scene pixels, and whether the mouse has since gone far enough from it to be a drag:
@@ -668,6 +683,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         scheduler.reset()
         filling.removeAll()
         drawFailed = false
+        // The drawing an override stood over is replaced: what the arrows still owe is what waits its turn.
+        liveEpoch += 1
+        liveShown = false
+        liveNudge = queuedNudge ?? (0, 0)
         onion.removeAll()
         canvas.onion = nil
         stateDrawn = nil
@@ -1191,6 +1210,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         perform(edit)
     }
 
+    /// View ▸ Paint on the GPU, for the whole app: the setting, the process's painter, and every window's frames
+    /// drawn again by it.
+    @objc func togglePainter(_ sender: Any?) {
+        let painter: Painter = Settings().painter == .gpu ? .coreGraphics : .gpu
+        Settings().painter = painter
+        Painter.use(painter)
+        for window in NSApp.windows { (window.windowController as? DocumentWindowController)?.repaint() }
+    }
+
+    /// Drops every frame drawn and draws the one shown again.
+    private func repaint() {
+        guard drawing != nil else { return }
+        generation += 1
+        scheduler.reset()
+        filling.removeAll()
+        cache.removeAll()
+        onion.removeAll()
+        go(to: playhead, reveal: false)
+    }
+
     /// View ▸ Onion Skin: the ghosts around the playhead while paused, in this window.
     @objc func toggleOnionSkin(_ sender: Any?) {
         onionSkin.toggle()
@@ -1202,6 +1241,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A frame of the scene as the canvas shows it: drawn, and put on a surface the window server reads as it is
     /// (`FrameSurface`), all of it off the main thread.
     private static func frame(of drawing: Drawing, at t: Double) throws -> CGImage {
+        // The GPU painter paints onto the surface itself: nothing of the frame is copied through the CPU.
+        if let surface = try drawing.surface(at: t), let image = FrameSurface.image(on: surface) { return image }
         let image = try drawing.image(at: t, panels: [])
         return FrameSurface.surfaced(image) ?? image
     }
@@ -1720,12 +1761,74 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch Placing.edit(gesture, of: selection.addresses, in: layout, file: file) {
         case .failure(let refusal):
             pending = nil
+            endOverride()
             toasts.post(.refusal(refusal.message, key: .drag))
         case .success(let edit):
             pending = edit
             toasts.withdraw(.drag)
-            showPreview(of: edit)
+            let shown = showOverride(gesture, of: selection.addresses, from: layout)
+            showPreview(of: edit, gesture: shown ? gestures : nil)
         }
+    }
+
+    /// The frame at the playhead with the things at `addresses` set down where `gesture` puts them, painted from
+    /// what is kept and shown as soon as it is painted, with their outlines moved the same way at once. False
+    /// where the Stage has no such answer: under Core Graphics, with a state shown, for a drawing that is no
+    /// scene, and for a gesture `Placing.affine` gives nothing for.
+    @discardableResult
+    private func showOverride(_ gesture: Gesture, of addresses: [SceneFile.Address], from layout: SceneLayout) -> Bool {
+        guard Painter.current == .gpu, doc.state == nil, exporting == nil, let scene = drawing as? Scene,
+              let moved = Placing.affine(of: gesture, for: addresses, in: layout) else { return false }
+        gestures += 1
+        liveShown = true
+        let t = timeline.time(of: playhead), epoch = liveEpoch
+        let boxes: [SceneLayout.Outline] = selection.indices(in: layout).compactMap { i in
+            guard let outline = layout.items[i].outline else { return nil }
+            if case .size(let new) = gesture, addresses.count == 1 { return new }
+            return layout.items[i].address.flatMap { moved[$0] }.map { Placing.moved(outline, by: $0) } ?? outline
+        }
+        canvas.outlines = boxes
+        if canvas.handles != nil, boxes.count == 1 { canvas.handles = boxes[0] }
+        let id = OSSignpostID(log: Self.liveLog)
+        os_signpost(.begin, log: Self.liveLog, name: "LiveMove", signpostID: id)
+        let work = { [weak self] in
+            let image = autoreleasepool { (try? scene.surface(at: t, moved: moved)).flatMap { $0 }.flatMap(FrameSurface.image(on:)) }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let image, epoch == self.liveEpoch {
+                    self.canvas.image = image
+                    self.canvas.onion = nil
+                }
+                os_signpost(.end, log: Self.liveLog, name: "LiveMove", signpostID: id)
+                self.liveBusy = false
+                if let next = self.liveNext {
+                    self.liveNext = nil
+                    self.liveBusy = true
+                    self.liveQueue.async(execute: next.work)
+                }
+            }
+        }
+        if liveBusy {
+            // Only the newest gesture waits: the one it takes the place of is never painted.
+            if let dropped = liveNext { os_signpost(.end, log: Self.liveLog, name: "LiveMove", signpostID: dropped.id) }
+            liveNext = (work, id)
+        } else {
+            liveBusy = true
+            liveQueue.async(execute: work)
+        }
+        return true
+    }
+
+    /// An override that came to nothing, its gesture refused or its edit not saved: the frame as the drawing has
+    /// it is shown again, and a paint still under way is not.
+    private func endOverride() {
+        guard liveShown else { return }
+        liveShown = false
+        liveEpoch += 1
+        liveNudge = (0, 0)
+        if let image = cache[playhead] { canvas.image = image }
+        showOnion()
+        showSelection()
     }
 
     private func released(at p: CGPoint) {
@@ -1749,6 +1852,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         doc.perform(edit) { [self] saved in
             // A change that was not saved leaves the drawing as it was: put its frame back over the preview.
             guard !saved else { return }
+            liveShown = false
+            liveEpoch += 1
             canvas.image = cache[playhead] ?? canvas.image
             showOnion()
             showSelection()
@@ -2244,10 +2349,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if !doc.settling.mayRunNow {
             let waiting = queuedNudge
             queuedNudge = ((waiting?.dx ?? 0) + Double(dx) * step, (waiting?.dy ?? 0) + Double(dy) * step)
+            liveNudge = (liveNudge.dx + Double(dx) * step, liveNudge.dy + Double(dy) * step)
+            showOverride(.move(dx: liveNudge.dx, dy: liveNudge.dy), of: selection.addresses, from: layout)
             if waiting == nil { doc.whenSettled { [weak self] in self?.nudgeQueued() } }
             return true
         }
-        move(by: Double(dx) * step, Double(dy) * step, in: layout, file: file)
+        move(by: Double(dx) * step, Double(dy) * step, in: layout, file: file, shown: false)
         return true
     }
 
@@ -2256,15 +2363,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let sum = queuedNudge else { return }
         queuedNudge = nil
         guard !selection.isEmpty, let layout, let file = doc.shownFile else { return }
-        move(by: sum.dx, sum.dy, in: layout, file: file)
+        move(by: sum.dx, sum.dy, in: layout, file: file, shown: true)
     }
 
-    /// The selection moved by `dx` and `dy` pixels, saved at once as one Nudge.
-    private func move(by dx: Double, _ dy: Double, in layout: SceneLayout, file: SceneFile) {
+    /// The selection moved by `dx` and `dy` pixels, saved at once as one Nudge, and set down there on the Stage
+    /// at once unless it already is (`shown`: the arrows that waited showed their sum as they were pressed).
+    private func move(by dx: Double, _ dy: Double, in layout: SceneLayout, file: SceneFile, shown: Bool) {
         switch Placing.edit(.move(dx: dx, dy: dy), of: selection.addresses, in: layout, file: file) {
-        case .failure(let refusal): tell(.refusal(refusal.message))
+        case .failure(let refusal):
+            endOverride()
+            tell(.refusal(refusal.message))
         case .success(let edit):
-            doc.perform(edit)
+            if !shown {
+                liveNudge = (liveNudge.dx + dx, liveNudge.dy + dy)
+                showOverride(.move(dx: liveNudge.dx, dy: liveNudge.dy), of: selection.addresses, from: layout)
+            }
+            doc.perform(edit) { [weak self] saved in if !saved { self?.endOverride() } }
         }
     }
 
@@ -3183,6 +3297,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             item.state = UnderlingInvisibles.shown ? .on : .off
             return !doc.isCastMember
         }
+        if item.action == #selector(togglePainter(_:)) {
+            item.state = Painter.current == .gpu ? .on : .off
+            return true
+        }
         if item.action == #selector(toggleOnionSkin(_:)) {
             item.state = onionSkin ? .on : .off
             return drawing != nil && !isStill
@@ -4069,15 +4187,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A change the inspector is in the middle of, drawn at the playhead and not saved.
     private func preview(_ edit: Edit) {
         pause()
-        showPreview(of: edit)
+        var shown = false
+        if let gesture = edit.gesture, let layout { shown = showOverride(gesture, of: edit.needs, from: layout) }
+        showPreview(of: edit, gesture: shown ? gestures : nil)
     }
 
     /// An edit under way drawn at the playhead without saving: read, drawn and measured off the main thread, and
     /// shown when it is ready, the frame on the Stage and the selection where the edit puts it, then `also`. Nothing
     /// is shown of an edit whose drag has ended or that has since been saved or refused.
-    private func showPreview(of edit: Edit, also: ((LoadedScene) -> Void)? = nil) {
+    ///
+    /// `gesture` is the count of the gesture the Stage has already answered with an override, where it has: a
+    /// preview read from an older gesture than the newest is dropped, since the override shows a later place and
+    /// the older picture would throw the thing back under a moving pointer.
+    private func showPreview(of edit: Edit, gesture: Int? = nil, also: ((LoadedScene) -> Void)? = nil) {
         doc.previewLater(edit, at: timeline.time(of: playhead)) { [weak self] drawn, image, moved in
             guard let self else { return }
+            if let gesture, gesture != self.gestures { return also?(drawn) ?? () }
             if let image {
                 self.canvas.image = image
                 self.canvas.onion = nil

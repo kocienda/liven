@@ -61,4 +61,44 @@ struct Page: Shape {
             ctx.fillPath()
         }
     }
+
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        let w = f.w, h = f.h, row = f.morph
+        let box = CGSize(width: w, height: h)
+        let radius = lerp(22, h * 0.24, row)
+        let fold = min(w, h) * 0.26 * (1 - row)
+        let l = -w / 2, r = w / 2, t = -h / 2, b = h / 2
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: l + radius, y: t))
+        if fold > 1 {
+            path.addLine(to: CGPoint(x: r - fold, y: t))
+            path.addLine(to: CGPoint(x: r, y: t + fold))
+        } else {
+            path.addArc(tangent1End: CGPoint(x: r, y: t), tangent2End: CGPoint(x: r, y: b), radius: radius)
+        }
+        path.addArc(tangent1End: CGPoint(x: r, y: b), tangent2End: CGPoint(x: l, y: b), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: l, y: b), tangent2End: CGPoint(x: l, y: t), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: l, y: t), tangent2End: CGPoint(x: r, y: t), radius: radius)
+        path.closeSubpath()
+        var ops: [PaintOp] = [.fill(path, rule: .winding, ink: .color(f.tint?.color?.flat ?? fill), box: box)]
+        func closed(_ points: [CGPoint]) -> CGPath {
+            let p = CGMutablePath()
+            p.addLines(between: points)
+            p.closeSubpath()
+            return p
+        }
+        if fold > 1 {
+            ops.append(.fill(closed([CGPoint(x: r - fold, y: t), CGPoint(x: r - fold, y: t + fold), CGPoint(x: r, y: t + fold)]), rule: .winding, ink: .color(f.tint?.dark ?? dark), box: box))
+        }
+        if row > 0.5 {
+            let a = clamp((row - 0.5) / 0.5)
+            let ih = h * 0.56, iw = ih * 0.78, ix = l + h * 0.34, iy = -ih / 2, cut = iw * 0.34
+            let page = closed([CGPoint(x: ix, y: iy), CGPoint(x: ix + iw - cut, y: iy), CGPoint(x: ix + iw, y: iy + cut), CGPoint(x: ix + iw, y: iy + ih), CGPoint(x: ix, y: iy + ih)])
+            ops.append(.fill(page, rule: .winding, ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: a)), box: box))
+            let bh = h * 0.16, bx = ix + iw + h * 0.3
+            let bar = CGPath(roundedRect: CGRect(x: bx, y: -bh / 2, width: (r - h * 0.5 - bx) * 0.62, height: bh), cornerWidth: bh / 2, cornerHeight: bh / 2, transform: nil)
+            ops.append(.fill(bar, rule: .winding, ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: a * 0.9)), box: box))
+        }
+        return ops
+    }
 }

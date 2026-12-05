@@ -1,0 +1,234 @@
+# The painter's strokes, in Tooled, which casts no shadow: lines with each cap and corners with each join, a dash,
+# a tube with its core, a line and a curve half drawn, light edges, an open arc, a stroked limb, shapes filled and
+# stroked, and a box in a group stretched two ways, whose line keeps its width. The look is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "tooled"
+
+# ---- the first row: caps and joins
+
+[[shape]]
+kind = "line"
+from = [60, 70]
+to = [260, 70]
+stroke = "cream"
+stroke_width = 26
+cap = "butt"
+
+[[shape]]
+kind = "line"
+from = [60, 130]
+to = [260, 130]
+stroke = "cream"
+stroke_width = 26
+cap = "round"
+
+[[shape]]
+kind = "line"
+from = [60, 190]
+to = [260, 190]
+stroke = "cream"
+stroke_width = 26
+cap = "square"
+
+[[shape]]
+kind = "path"
+d = "M 0 100 L 50 0 L 100 100"
+box = [100, 100]
+stroke = "sun"
+stroke_width = 22
+cap = "butt"
+join = "miter"
+at = [420, 130]
+size = [150, 150]
+
+[[shape]]
+kind = "path"
+d = "M 0 100 L 50 0 L 100 100"
+box = [100, 100]
+stroke = "sun"
+stroke_width = 22
+cap = "butt"
+join = "round"
+at = [620, 130]
+size = [150, 150]
+
+[[shape]]
+kind = "path"
+d = "M 0 100 L 50 0 L 100 100"
+box = [100, 100]
+stroke = "sun"
+stroke_width = 22
+cap = "butt"
+join = "bevel"
+at = [820, 130]
+size = [150, 150]
+
+[[shape]]
+kind = "path"              # a miter past its limit, which is cut to a bevel
+d = "M 0 100 L 50 0 L 100 100"
+box = [100, 100]
+stroke = "barn"
+stroke_width = 14
+join = "miter"
+at = [1010, 130]
+size = [30, 190]
+
+[[shape]]
+kind = "path"              # a line that crosses itself
+d = "M 0 0 L 100 100 L 100 0 L 0 100"
+box = [100, 100]
+stroke = "leaf"
+stroke_width = 12
+at = [1160, 130]
+size = [150, 150]
+
+# ---- the second row: a dash, a tube, half-drawn lines and light edges
+
+[[shape]]
+kind = "line"
+from = [60, 290]
+to = [360, 290]
+stroke = "peony"
+stroke_width = 10
+cap = "butt"
+dash = [24, 12]
+
+[[shape]]
+kind = "disc"
+fill = false
+stroke = "peony"
+stroke_width = 8
+dash = [2, 18]
+at = [130, 400]
+size = [130, 130]
+
+[[shape]]
+kind = "line"              # a tube: the line, and its core down the middle
+from = [240, 340]
+to = [360, 460]
+stroke = "line"
+stroke_width = 30
+core = "barn"
+core_width = 18
+
+[[shape]]
+kind = "line"              # half drawn at the look's moment
+id = "half-line"
+from = [420, 290]
+to = [720, 290]
+stroke = "cobalt"
+stroke_width = 16
+draw = { at = 0.5, dur = 1, ease = "linear" }
+
+[[shape]]
+kind = "path"              # a curve half drawn
+id = "half-curve"
+d = "M 0 50 C 25 0 25 0 50 50 S 75 100 100 50"
+box = [100, 100]
+stroke = "sun"
+stroke_width = 12
+at = [570, 400]
+size = [300, 130]
+draw = { at = 0.5, dur = 1, ease = "linear" }
+
+[[shape]]
+kind = "rect"              # a filled shape's light edge falls beside it
+color = "leaf"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [860, 380]
+size = [170, 150]
+
+[[shape]]
+kind = "path"              # a line's light edge is as wide as the line
+d = "M 0 100 Q 50 -60 100 100"
+box = [100, 100]
+stroke = "line"
+stroke_width = 14
+edge = true
+at = [1090, 380]
+size = [200, 150]
+
+# ---- the third row: the figures, fills with strokes, and a stretched group
+
+[[shape]]
+kind = "arc"
+angles = [-120, 120]
+stroke = "cream"
+stroke_width = 14
+at = [130, 590]
+size = [150, 150]
+
+[[shape]]
+kind = "limb"
+from = [290, 545]
+to = [350, 680]
+width = [64, 34]
+swell = [14, 0]
+color = "walnut"
+stroke = "line"
+stroke_width = 6
+
+[[shape]]
+kind = "polygon"
+sides = 6
+radius = 10
+color = "sun"
+stroke = "line"
+stroke_width = 8
+join = "miter"
+at = [490, 590]
+size = [150, 150]
+
+[[shape]]
+kind = "star"
+points = 5
+inner = 0.5
+color = "barn"
+stroke = "cream"
+stroke_width = 5
+at = [680, 590]
+size = [160, 160]
+
+[[shape]]
+kind = "path"              # a hole, filled by the even-odd rule and stroked
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+rule = "evenodd"
+color = "cobalt"
+stroke = "line"
+stroke_width = 6
+at = [870, 590]
+size = [140, 140]
+
+[group.wide]               # stretched across and squeezed down: the outline follows, the line does not
+at = [1110, 590]
+scale = [1.6, 0.6]
+tilt = -8
+
+[[shape]]
+kind = "rect"
+in = "wide"
+radius = 20
+color = "peony"
+stroke = "line"
+stroke_width = 10
+join = "miter"
+at = [0, -70]
+size = [140, 140]
+
+[[shape]]
+kind = "disc"
+in = "wide"
+fill = false
+stroke = "cream"
+stroke_width = 10
+dash = [16, 10]
+cap = "butt"
+at = [0, 110]
+size = [130, 130]

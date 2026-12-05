@@ -1,0 +1,187 @@
+# The painter's gradients, in Tooled, which casts no shadow: a linear gradient at five angles, across a wide rect
+# and a tall one; a radial gradient on a disc, a wide rect and a star; three stops and four; a hard edge between
+# two stops at one place; a gradient the style names; a stop that is half clear, over a disc; a gradient at half
+# opacity; a gradient down a stroke, round a ring and along a dash; and a gradient in a tilted shape and in a
+# stretched group, which turn and stretch with them. The look is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "tooled"
+
+[style.gradient.dusk]
+stops = [[0, "cobalt"], [0.6, "peony"], [1, "sun"]]
+angle = 90
+
+# ---- the first row: a linear gradient by its angle
+
+[[shape]]
+kind = "rect"
+color = { from = "cobalt", to = "sun" }
+at = [120, 110]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"
+color = { from = "cobalt", to = "sun", angle = 45 }
+at = [320, 110]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"
+color = { from = "cobalt", to = "sun", angle = 90 }
+at = [520, 110]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"
+color = { from = "cobalt", to = "sun", angle = 180 }
+at = [720, 110]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"
+color = { from = "cobalt", to = "sun", angle = -60 }
+at = [920, 110]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"                # tall: the same angle runs corner to corner of its own box
+color = { from = "barn", to = "cream", angle = 45 }
+at = [1090, 110]
+size = [70, 160]
+
+[[shape]]
+kind = "rect"
+radius = 0
+color = { from = "leaf", to = "cream", angle = 30 }
+at = [1200, 110]
+size = [90, 90]
+tilt = 20
+
+# ---- the second row: radial gradients, and more stops than two
+
+[[shape]]
+kind = "disc"
+color = { from = "cream", to = "barn", radial = true }
+at = [110, 330]
+size = [160, 160]
+
+[[shape]]
+kind = "rect"                # wide: the last color is reached on an ellipse the box's shape
+color = { from = "sun", to = "cobalt", radial = true }
+at = [330, 330]
+size = [220, 120]
+
+[[shape]]
+kind = "star"
+points = 5
+inner = 0.5
+color = { stops = [[0, "cream"], [0.5, "sun"], [1, "barn"]], radial = true }
+at = [540, 330]
+size = [170, 170]
+
+[[shape]]
+kind = "rect"
+color = { stops = [[0, "barn"], [0.5, "cream"], [1, "cobalt"]] }
+at = [740, 330]
+size = [180, 120]
+
+[[shape]]
+kind = "rect"
+color = { stops = [[0, "leaf"], [0.25, "sun"], [0.75, "peony"], [1, "walnut"]], angle = 20 }
+at = [940, 330]
+size = [180, 120]
+
+[[shape]]
+kind = "rect"                # two stops at one place: a hard edge
+color = { stops = [[0, "cobalt"], [0.5, "cobalt"], [0.5, "cream"], [1, "cream"]], angle = 90 }
+at = [1150, 330]
+size = [180, 120]
+
+# ---- the third row: a named gradient, clear stops, opacity, strokes and a stretched group
+
+[[shape]]
+kind = "polygon"
+sides = 6
+radius = 10
+color = "dusk"
+at = [100, 570]
+size = [150, 150]
+
+[[shape]]
+kind = "disc"
+color = "leaf"
+at = [250, 540]
+size = [110, 110]
+
+[[shape]]
+kind = "rect"                # from solid to half clear, over the disc
+color = { from = "cream", to = "#f4ead280", angle = 0 }
+at = [300, 590]
+size = [170, 120]
+
+[[shape]]
+kind = "rect"                # the whole gradient at half opacity, over the disc
+color = { from = "barn", to = "sun", angle = 90 }
+opacity = 0.5
+at = [250, 660]
+size = [150, 60]
+
+[[shape]]
+kind = "line"
+from = [420, 500]
+to = [620, 500]
+stroke = { from = "cobalt", to = "sun" }
+stroke_width = 24
+
+[[shape]]
+kind = "disc"                # a ring: the gradient crosses the box, not the line
+fill = false
+stroke = { from = "barn", to = "cream", angle = 90 }
+stroke_width = 22
+at = [480, 610]
+size = [130, 130]
+
+[[shape]]
+kind = "path"
+d = "M 0 100 C 20 0 80 0 100 100"
+box = [100, 100]
+stroke = { stops = [[0, "leaf"], [0.5, "sun"], [1, "peony"]] }
+stroke_width = 14
+dash = [22, 10]
+cap = "butt"
+at = [650, 610]
+size = [170, 150]
+
+[[shape]]
+kind = "path"                # filled in one gradient and stroked in another
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+rule = "evenodd"
+color = { from = "cream", to = "peony", radial = true }
+stroke = { from = "line", to = "cobalt", angle = 90 }
+stroke_width = 8
+at = [850, 590]
+size = [150, 150]
+
+[group.wide]                 # stretched and tilted: the gradient goes with its shape
+at = [1110, 590]
+scale = [1.5, 0.7]
+tilt = -10
+
+[[shape]]
+kind = "rect"
+in = "wide"
+radius = 20
+color = { from = "cobalt", to = "cream", angle = 45 }
+at = [0, -60]
+size = [150, 130]
+
+[[shape]]
+kind = "disc"
+in = "wide"
+color = { from = "sun", to = "barn", radial = true }
+at = [0, 110]
+size = [130, 130]

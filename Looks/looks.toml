@@ -8,6 +8,71 @@
 # saying what the moment shows. Paths are relative to this folder. The keys are `name`, `movie` or `sheet`, `at` or
 # `state`, `style`, `styles`, `bind` and `cards`.
 
+# The GPU painter's own looks, one small movie a capability, each drawn at the moment its head comment names.
+
+# Every outlined kind in one flat fill, a morph halfway and a square bent mid-move.
+[[look]]
+name = "painter-fills"
+movie = "painter/fills.liven"
+at = 1
+
+# Caps, joins, a dash, a core, half-drawn lines, light edges and a line in a stretched group.
+[[look]]
+name = "painter-strokes"
+movie = "painter/strokes.liven"
+at = 1
+
+# Linear and radial gradients in fills and strokes, with clear stops, an opacity and a stretched group.
+[[look]]
+name = "painter-gradients"
+movie = "painter/gradients.liven"
+at = 1
+
+# Clips by a disc, a path with a hole and a group, one inside another, and shapes shown under a line.
+[[look]]
+name = "painter-clips"
+movie = "painter/clips.liven"
+at = 1
+
+# Things with more than one mark at an opacity, each flattened before it fades.
+[[look]]
+name = "painter-layers"
+movie = "painter/layers.liven"
+at = 1
+
+# Neomod's hard shadow under fills, lines, faded and flattened things, cut by a clip and falling in from the edge.
+[[look]]
+name = "painter-shadows"
+movie = "painter/shadows.liven"
+at = 1
+
+# The same things under the soft shadow of the Shorts' look.
+[[look]]
+name = "painter-shadows-soft"
+movie = "painter/shadows.liven"
+at = 1
+style = "tug"
+
+# Type at three sizes in two faces, tracked, cased, stroked, in a gradient, typing on, half drawn and half
+# written by hand, and a line with an emoji: each line in one color set as a line of type.
+[[look]]
+name = "painter-text"
+movie = "painter/text.liven"
+at = 1
+
+# The same lines in Tooled, where every one is painted from its outline.
+[[look]]
+name = "painter-text-outlined"
+movie = "painter/text.liven"
+at = 1
+style = "tooled"
+
+# The painter's other kinds: pills, pages, marks, a wave, windows, a laptop, symbols, pictures and an echo.
+[[look]]
+name = "painter-kinds"
+movie = "painter/kinds.liven"
+at = 1
+
 # The examples whose head comments name their still.
 
 # The three blocks stacked, the numeral and the check, on the Shorts' paper, whose style is in shorts/.

@@ -71,6 +71,9 @@ public protocol Shape {
     /// a small shape costs what it covers and not the whole frame.
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect?
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws
+    /// The marks `draw` makes at this moment, as paint operations in the shape's own space about its origin, for
+    /// a painter other than Core Graphics. The two describe one picture, and every kind writes both.
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp]
 }
 
 public extension Shape {
@@ -278,20 +281,27 @@ func wordGlyphs(_ string: String, shown: Int? = nil, font: NSFont, left: Double,
     let tw = wordLine(string, font: font, color: .white, kern: kern).width
     let line = wordLine(shown.map { String(string.prefix($0)) } ?? string, font: font, color: .white, kern: kern).line
     let x0 = wordStart(tw, left: left, right: right, align: align), y0 = Double(font.xHeight) / 2 + size * 0.02
+    return lineGlyphs(line, font: font as CTFont, x0: x0, y0: y0)
+}
+
+/// Every glyph of a line Core Text has set, in reading order, with its place when the line's origin stands at
+/// (`x0`, `y0`) of a top-down space and the line is drawn `scale` times its size. `font` is the line's own, for a
+/// run that names none.
+func lineGlyphs(_ line: CTLine, font: CTFont, x0: Double, y0: Double, scale: Double = 1) -> [PlacedGlyph] {
     var out: [PlacedGlyph] = []
     for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
         let count = CTRunGetGlyphCount(run)
         guard count > 0 else { continue }
         let attributes = CTRunGetAttributes(run) as NSDictionary
         // The run's own font: Core Text sets a character the face lacks in another.
-        let runFont = attributes[kCTFontAttributeName as String].map { $0 as! CTFont } ?? (font as CTFont)
+        let runFont = attributes[kCTFontAttributeName as String].map { $0 as! CTFont } ?? font
         var glyphs = [CGGlyph](repeating: 0, count: count)
         var places = [CGPoint](repeating: .zero, count: count)
         CTRunGetGlyphs(run, CFRange(location: 0, length: count), &glyphs)
         CTRunGetPositions(run, CFRange(location: 0, length: count), &places)
         for i in 0..<count {
             // A glyph's contours are y-up about its origin on the baseline; the space here is top-down.
-            let place = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: x0 + Double(places[i].x), ty: y0 - Double(places[i].y))
+            let place = CGAffineTransform(a: scale, b: 0, c: 0, d: -scale, tx: x0 + scale * Double(places[i].x), ty: y0 - scale * Double(places[i].y))
             out.append(PlacedGlyph(font: runFont, glyph: glyphs[i], place: place))
         }
     }

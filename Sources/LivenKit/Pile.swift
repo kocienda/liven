@@ -42,6 +42,8 @@ final class Pile: Drawing {
     }
 
     let env: Env
+    /// What the GPU painter keeps of the pile between pictures.
+    let paintStore = PaintStore()
     let until: Double
     let hold: Double
     let fade: Double
@@ -228,6 +230,9 @@ final class Pile: Drawing {
     }
 
     func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage {
+        if Painter.current == .gpu {
+            return try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: scale, ground: ground) }
+        }
         guard let image = try bitmap(at: t, scale: scale, ground: ground).cgImage else { throw LivenError("could not make the frame at t = \(t)") }
         return image
     }

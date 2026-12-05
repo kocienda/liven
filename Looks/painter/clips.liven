@@ -1,0 +1,235 @@
+# The painter's clips, in Tooled, which casts no shadow: a rect inside a hidden disc; stripes in a group inside a
+# path with a hole, by the even-odd rule; a shape with a clip of its own in a group that has one; a clip by a shape
+# that is drawn too; a gradient and a light edge inside a star; a shape at half opacity inside a tilted square; a
+# picture shown under a line half drawn, and one under a whole line through a group; and a clip that moves, its
+# outline bent by the style's wobble. The look is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[style]
+name = "tooled"
+
+# ---- the first row
+
+[[shape]]
+kind = "disc"                # hidden: only what it clips shows where it stands
+id = "porthole"
+at = [140, 150]
+size = [180, 180]
+hide = true
+
+[[shape]]
+kind = "rect"
+radius = 0
+color = "cobalt"
+stroke = "cream"
+stroke_width = 10
+at = [170, 170]
+size = [200, 160]
+tilt = 15
+clip = "porthole"
+
+[[shape]]
+kind = "path"                # a frame with a hole, wound one way: the even-odd rule keeps the hole clear
+id = "frame"
+d = "M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z"
+box = [100, 100]
+rule = "evenodd"
+at = [410, 150]
+size = [200, 200]
+hide = true
+
+[group.stripes]
+at = [410, 150]
+clip = "frame"
+
+[[shape]]
+kind = "line"
+in = "stripes"
+from = [-140, -80]
+to = [140, 40]
+stroke = "sun"
+stroke_width = 34
+
+[[shape]]
+kind = "line"
+in = "stripes"
+from = [-140, -20]
+to = [140, 100]
+stroke = "barn"
+stroke_width = 34
+
+[[shape]]
+kind = "line"
+in = "stripes"
+from = [-140, 40]
+to = [140, 160]
+stroke = "leaf"
+stroke_width = 34
+
+[[shape]]
+kind = "rect"                # the group's clip
+id = "window"
+radius = 24
+at = [680, 150]
+size = [220, 180]
+hide = true
+
+[[shape]]
+kind = "disc"                # one shape's own clip, inside the group's
+id = "spot"
+at = [740, 190]
+size = [190, 190]
+hide = true
+
+[group.nested]
+at = [680, 150]
+clip = "window"
+
+[[shape]]
+kind = "rect"
+in = "nested"
+radius = 0
+color = "walnut"
+at = [0, 0]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"                # inside both the window and the spot
+in = "nested"
+radius = 0
+color = "peony"
+at = [40, 20]
+size = [300, 300]
+clip = "spot"
+
+[[shape]]
+kind = "disc"                # a mask that is drawn too
+id = "moon"
+color = "cream"
+at = [960, 150]
+size = [190, 190]
+
+[[shape]]
+kind = "disc"
+color = "line"
+at = [1010, 120]
+size = [190, 190]
+clip = "moon"
+
+[[shape]]
+kind = "star"
+id = "cutter"
+points = 5
+inner = 0.5
+at = [1170, 150]
+size = [200, 200]
+hide = true
+
+[[shape]]
+kind = "rect"                # a gradient and a light edge, both inside the star
+radius = 0
+color = { from = "sun", to = "barn", angle = 90 }
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [1170, 170]
+size = [120, 120]
+clip = "cutter"
+
+# ---- the second row: opacity, lines and a moving clip
+
+[[shape]]
+kind = "rect"
+id = "diamond"
+radius = 0
+at = [140, 480]
+size = [150, 150]
+tilt = 45
+hide = true
+
+[[shape]]
+kind = "disc"
+color = "leaf"
+at = [140, 480]
+size = [150, 150]
+
+[[shape]]
+kind = "rect"                # at half opacity, inside the diamond, over the disc
+radius = 0
+color = "cream"
+opacity = 0.5
+at = [140, 520]
+size = [260, 120]
+clip = "diamond"
+
+[[shape]]
+kind = "path"                # half drawn at the look's moment: the picture shows under it so far
+id = "pen"
+d = "M 0 50 C 25 -30 25 -30 50 50 S 75 130 100 50"
+box = [100, 100]
+stroke_width = 10
+at = [420, 480]
+size = [280, 160]
+hide = true
+draw = { at = 0.5, dur = 1, ease = "linear" }
+
+[[shape]]
+kind = "rect"
+radius = 0
+color = { from = "cobalt", to = "sun" }
+at = [420, 480]
+size = [320, 240]
+trace = "pen"
+trace_width = 36
+
+[[shape]]
+kind = "path"                # a whole line with square ends, traced by a group
+id = "zigzag"
+d = "M 0 100 L 25 0 L 50 100 L 75 0 L 100 100"
+box = [100, 100]
+stroke_width = 10
+cap = "butt"
+join = "miter"
+at = [760, 480]
+size = [240, 160]
+hide = true
+
+[group.under-line]
+at = [760, 480]
+trace = "zigzag"
+trace_width = 22
+
+[[shape]]
+kind = "rect"
+in = "under-line"
+radius = 0
+color = "barn"
+at = [-60, 0]
+size = [120, 200]
+
+[[shape]]
+kind = "rect"
+in = "under-line"
+radius = 0
+color = "leaf"
+at = [60, 0]
+size = [120, 200]
+
+[[shape]]
+kind = "rect"                # halfway through its move, its outline bent by the hand, as what it clips is cut
+id = "sliding"
+at = [1020, 480]
+size = [160, 160]
+hide = true
+move = { at = 0.5, dur = 1, to = [1140, 500], tilt = 30, ease = "linear" }
+
+[[shape]]
+kind = "disc"
+color = "peony"
+stroke = "cream"
+stroke_width = 8
+at = [1100, 480]
+size = [230, 230]
+clip = "sliding"

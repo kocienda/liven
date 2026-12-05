@@ -73,7 +73,9 @@ import UniformTypeIdentifiers
     /// One number of the Arrange panes, set in the key that holds it at the playhead.
     func measure(_ measure: Measuring.Measure, _ value: Double) {
         guard let one, let layout else { return }
-        track(Measuring.set(measure, to: value, of: one, in: layout))
+        var edit = Measuring.set(measure, to: value, of: one, in: layout)
+        edit.gesture = file.flatMap { Measuring.gesture(measure, to: value, of: one, in: layout, file: $0) }
+        track(edit)
     }
 
     /// The formula one number of the Arrange panes is written as, or nil for a number.

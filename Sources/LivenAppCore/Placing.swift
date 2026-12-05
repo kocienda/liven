@@ -166,6 +166,57 @@ public enum Placing {
         return .success(edit)
     }
 
+    /// What a gesture does to each selected thing as it is drawn, as an affine in the frame's space: where the
+    /// Stage sets the thing down at once, before the gesture's edit has been read. A move is the same shift for
+    /// every one; a turn is about its box's center, as the edit turns it; a size takes its old box to its new one;
+    /// a skew leans a box that has no matrix of its own about its center. Nil where a thing cannot be dragged
+    /// (`refusal`), and for a skew of a box already placed by a matrix, which the edit's own preview shows.
+    public static func affine(of gesture: Gesture, for addresses: [SceneFile.Address], in layout: SceneLayout) -> [SceneFile.Address: CGAffineTransform]? {
+        // A box one unit a side, about its center, into the frame.
+        func unit(_ o: SceneLayout.Outline) -> CGAffineTransform {
+            let size = CGAffineTransform(scaleX: o.w, y: o.h)
+            if let m = o.affine { return size.concatenating(m) }
+            return size.concatenating(CGAffineTransform(rotationAngle: o.tilt * .pi / 180)).concatenating(CGAffineTransform(translationX: o.x, y: o.y))
+        }
+        func about(_ p: (x: Double, y: Double), _ m: CGAffineTransform) -> CGAffineTransform {
+            CGAffineTransform(translationX: -p.x, y: -p.y).concatenating(m).concatenating(CGAffineTransform(translationX: p.x, y: p.y))
+        }
+        var out: [SceneFile.Address: CGAffineTransform] = [:]
+        for address in addresses {
+            guard refusal(address, in: layout) == nil, let i = layout.index(of: address), let outline = layout.items[i].outline else { return nil }
+            switch gesture {
+            case .move(let dx, let dy):
+                out[address] = CGAffineTransform(translationX: dx, y: dy)
+            case .turn(let by):
+                out[address] = about(outline.frame(0, 0), CGAffineTransform(rotationAngle: by * .pi / 180))
+            case .size(let new):
+                guard outline.w != 0, outline.h != 0 else { return nil }
+                out[address] = unit(outline).inverted().concatenating(unit(new))
+            case .skew(let x):
+                guard outline.affine == nil else { return nil }
+                let turn = CGAffineTransform(rotationAngle: outline.tilt * .pi / 180)
+                let lean = CGAffineTransform(a: 1, b: 0, c: tan(x * .pi / 180), d: 1, tx: 0, ty: 0)
+                out[address] = about((outline.x, outline.y), turn.inverted().concatenating(lean).concatenating(turn))
+            }
+        }
+        return out
+    }
+
+    /// An outline as it stands under `m`, an affine in the frame's space: where the Stage draws a thing's box and
+    /// handles while it shows the thing moved. One that was only shifted and turned is still placed by its center
+    /// and tilt.
+    public static func moved(_ o: SceneLayout.Outline, by m: CGAffineTransform) -> SceneLayout.Outline {
+        let box = o.affine ?? CGAffineTransform(rotationAngle: o.tilt * .pi / 180).concatenating(CGAffineTransform(translationX: o.x, y: o.y))
+        let now = box.concatenating(m)
+        var out = o
+        out.x = Double(now.tx)
+        out.y = Double(now.ty)
+        out.tilt = atan2(Double(now.b), Double(now.a)) * 180 / .pi
+        let plain = o.affine == nil && abs(now.a - now.d) < 1e-9 && abs(now.b + now.c) < 1e-9 && abs(hypot(now.a, now.b) - 1) < 1e-9
+        out.affine = plain ? nil : now
+        return out
+    }
+
     /// Why the thing at `address` cannot be dragged now; nil when it can. A thing in motion here, or in a group that
     /// is, can be selected and not dragged: what holds its place is changing.
     public static func refusal(_ address: SceneFile.Address, in layout: SceneLayout) -> Refusal? {
