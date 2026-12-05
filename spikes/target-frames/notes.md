@@ -855,6 +855,51 @@ What fought in round 8, as the tools wanted:
 5. The types: are these eight the right ones, and the right strength? Which would you rename, drop or add?
 6. Next: a brief, then the scenes, as agreed? The pose that sets a param would go into that brief as engine work, with a `let` kept for a use.
 
+## After round 8
+
+The user's review of round 8 (2026-12-04):
+
+1. The hand: "This is much improved, and the hand at rest at the visual distance where we're seeing a full figure is really actually pretty okay. But if we zoom in on hands and look at, say, a fist, it doesn't look at all like a fist yet. And so we still need to refine what we're doing for hands. And I think if we do, then all states will wind up looking better. I want a detailed proposal about how we can get there from where we are. What do we need to improve? What are the elements that we need that we don't have?"
+2. Jobs: "Steve Jobs is in good shape now. Let's go with this. What I'd like to do now is actually try a couple of other famous people to see if the design really holds up. Let's do Abraham Lincoln and Napoleon Bonaparte."
+3. The seeded people are attractive and varied enough, and a seed should also draw a head's shape and a height: "Yes!"
+4. Caricature as an amount, with fullness given a smaller share of the push: "Yes!"
+5. The eight types and their strength: "Yes!"
+6. Next: "before we get to the brief, I want to do one more pass on hands to see what we can do. We're close."
+
+## Round 9
+
+Started 2026-12-04. Two more known people on the rig, Lincoln and Napoleon; a seed that draws a head's shape and a height; fullness with a smaller share of a caricature; and a proposal for the hand, then a pass on it.
+
+### What the round 9 sheet shows
+
+`individual.liven` has twelve stills: the ten of round 8, and `lincoln` (9.25 s) and `napoleon` (9.75 s). It ends at 10 s, with 310 uses, and checks in 12.1 s in the release build. The eight stills approved before round 8 are byte for byte unchanged.
+
+*Two more known people.* Each is a `with` of the general individual and nothing else.
+
+- **Lincoln holds.** A very long narrow face (`head` 47, `head_w` 33), high cheekbones over a long low jaw, lean (`full` -0.7), `age` 0.65, deep-set narrow eyes under heavy brows, a long broad nose, a wide mouth with a full lower lip, large ears and a mole; then a `curtain` beard, `tousled` hair, a `frock` coat, a `bow` tie and a `stovepipe` hat on long legs and arms. The bare head, with no beard and no hat, still points at him, and a caricature of 0.5 is more him.
+- **Napoleon came in three passes.** First a pleasant boy under a fringe, carried only by the hat and the coat. Then by measures: a compact broad face with a wide round chin, narrow eyes with a heavy upper lid at rest, low straight brows, a long nose with a bridge, a small thin mouth, `age` 0.32, pale skin, and a thin `forelock` on a hairline gone back at the temples. The bare head is now a mature stern man of his type; it points at him and is not unmistakable.
+- **The user's correction (2026-12-04):** "The hat needs to sit *on* Napoleon's head, not *hover above* it. And the canonical color for France is *blue* not *green*!!!!" with three pictures, kept in `reference/napoleon/`: our figure with the bicorne resting on top of his hair (`ours-hat-hovering.png`), an engraved portrait of him in the hat (`portrait-bicorne.jpg`), and a bicorne on a shop mannequin (`bicorne-on-mannequin.jpg`). What is taken from them: the head goes into the hat, whose edge crosses the forehead just above the brows and hides the hairline; the hat is about as tall as the face, a rounded crown behind a tall flap with the points drooping to the sides, and a cockade on its front.
+- **A hat is worn, as a rule of the rig.** Every hat is drawn in a box of its own on a fit line worked out from the skull, `hat_fit`, 0.2 of the way from the brow line to the crown by default, as wide as the head at the temples, its edge a shallow curve lower at the sides. The stovepipe moved down onto Lincoln's forehead by the same rule. Napoleon's coat is the dark blue of the guard, with red collar and cuffs, a white front and gold epaulets.
+- **Added to the rig, each general and off by default:** `hat` (`stovepipe`, `bicorne`, with `hat_color`, `hat_band`, `hat_eye`, `hat_trim`), the `curtain` beard, `mole`, `chin_mark`, the hairdos `forelock` and `tousled`, `coat` (`frock`, `cutaway`, with `front`, `facing`, `epaulets`), `tie`, the cut `breeches` with `hose`, the shoe `boot`, the pose `tuck`, and `stand`, which puts a figure's origin at its feet.
+- **What the rig lacks for a likeness, found on Napoleon:** a nose's profile (front on, an aquiline nose cannot be told from a long one), and a lid's weight as a measure of the person, since a heavy lid is now an expression's state and has to be carried into each mood.
+- Weak: the hats cover hair and do not clip it, and were looked at only over the two hairdos these men wear; the cutaway's white front over white breeches; `tuck` scales the hand to nothing; `stand` is right for the rest pose only; both standing figures were made smaller for the large hat cell.
+
+*The rig's three changes.* A seed draws a head's shape where the use left the default, and a height, up to 9 parts in 100 either way and mostly within 3, a woman 2.5 in 100 shorter; the `random` page's figures stand on one line by `stand = 1`. In a caricature, fullness has a share of 0.35 on a full face and is held under the second chin unless the person has one, the head's width is held, and the chin grows no wider than 0.84 of the jaw: the broad man at 1.5 is broader and squarer and no longer a box.
+
+### The hand: what the prototype found
+
+A prototype of a hand built in three dimensions was made outside the rig. It is kept in `reference/hand-prototype/` (our own work, kept there only so the round does not draw it): the member `props/hand3.toml`, its source `body.bingo`, the sheets `fa.liven` to `ff.liven` and their pictures in `final/`.
+
+- **The diagnosis holds.** Today's hand is a flat skeleton: every bone turns in the picture's plane, and a curl seen from the back is a finger drawn shorter and blunter. A fist is fingers folded in depth, and nothing flat says that.
+- **The model:** joints as points in the hand's own space (across the palm, along the fingers, out of its back); each finger a knuckle on an arc that cups as the hand closes, then three bones that bend toward the palm, the last following the middle one at two thirds; a thumb with a root that goes out, across and rolls; one view, a turn from back to thumb's edge to palm and a tip; everything drawn from the projected points and their depths. A word is thirteen numbers, with its own view.
+- **What it drew:** a fist that reads as a fist from its back (a scalloped crest of knuckles over the shaded faces of the first bones) and from the front (the thumb across the fingers with its nail, four curled fingers, the palm's hollow in the deeper tone); open to fist in six steps with the coupling holding; a staff truly between fingers and palm; a nail on each finger when the back shows; one hand turned through five views.
+- **What it did not:** the fist from the thumb's side; fingers are still capsules, with no webs; the hand at rest is busier than today's, which is the cleaner shape at a figure's size; a thumb partly in front and partly behind cannot be ordered as one piece; lines too heavy, and broken in the edge view.
+- **What it cost:** 56 shapes a hand against 47, and about 25 ms a distinct hand at load, 10 of them the member's block parsed again for each use and 15 the working out, since a `let` is worked out again at every read. On the sheet that would be about 11 s more.
+- **The tricks it needed,** each a tool the engine lacks: draw order by depth was faked with slots that each pick their bone by a number and with the thumb and the palm each drawn twice, one copy off; a shape that is off had to be made to cost nothing by two quirks of the evaluator; a line only where flesh lies under a bone was a stroke clipped to one hidden outline of every capsule.
+- **Found in the engine on the way:** an `if` whose taken branch is a word also works out the other branch (`Bingo.Context.sameKind`), which made nested word `if`s take minutes.
+
+The proposal made from this is in the session's answer to the review of round 8 and is summed up in `notes/liven-method.md`, point 29: four small engine tools first (a member's block parsed once and a `let` kept for a use; a draw order by a formula; a word `if` that works out one branch; a shape hidden by a formula), then the hand rebuilt on them with shaped segments, webs and a real thumb, then the rig's hand replaced, its detail shed by size so a full figure's hand stays as clean as today's.
+
 ## Faked
 
 Each was done by hand in round 1.

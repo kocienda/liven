@@ -21,7 +21,7 @@
 #
 # THE BONES. Three masses on a spine, each a part that turns on the one below:
 #
-#   hips ── waist ── chest ── neck ── head
+#   (ground ──) hips ── waist ── chest ── neck ── head
 #     │                │
 #     │                ├── arm-right ── forearm-right ── hand-right ── four fingers of three bones, a thumb of two
 #     │                └── side-left ── arm-left ── forearm-left ── hand-left ── the same
@@ -144,7 +144,24 @@
 # how far up the cheeks it reaches, 0 the lip, the chin and a strap along the jaw's line with the cheeks clear, 1
 # up to the eye line; `beard_color`. Either number at -1, as written, takes the word's own: stubble 0.3 and 0.3,
 # short 0.7 and 0.6, close 1 and 0.8, full 1 and 0.9. The lower lip shows through a beard denser than 0.6, and
-# the mouth is always drawn over it.
+# the mouth is always drawn over it. `curtain` is the chin curtain: the jaw's edge from the sideburn down,
+# widening, and the whole chin, with the lip, the mouth and the cheeks bare; its cover (0.5) is how high the
+# sideburn starts.
+#
+# A MOLE is one small round mark a tone deeper than the skin: `mole`, 0 for none and 1 for its size as a mole
+# is, at `mole_side` across (a share of the head's half width from the middle line, below 0 at our left) and
+# `mole_h` up (a share of `head` above the chin's line). As written it is off, and its place is beside the fold
+# from the nose at our left. `chin_mark`, 0 for none to 1, is the crease over the ball of a firm round chin: a
+# short arc between the mouth and the chin's foot, as wide as a fifth of the jaw. A seed never draws it.
+#
+# A HAT is worn: the head goes into it. Its lower edge crosses the head on a fit line worked out from the skull,
+# `hat_fit` of the way from the brow line up to the crown (0.2 as written, about a third of the way up the
+# forehead to the hairline; 0 is on the brows, more is further back on the head), and it is as wide inside as
+# the head is there, so it meets the head's sides. It covers the crown and all the hair above the line, whatever
+# the hairdo, and leaves the hair below it, the ears and the face. `hat` is `none`, `stovepipe` (a tall straight
+# crown on a narrow brim) or `bicorne` (the two-cornered hat worn side to side: a full round crown behind a tall
+# front flap, its points drooping past the ears, a cockade on the flap). `hat_color` is the hat's, `hat_band` a
+# stovepipe's ribbon or a cockade's outer ring, `hat_eye` the cockade's center and `hat_trim` its loop.
 #
 # THE MENU. Each feature is a shape word with its measures:
 #
@@ -163,11 +180,16 @@
 #                                                                painted
 #   ears         `small`, `large`, `none`                        `ear_y`, how far lower they sit
 #   hairdo       `short`, `side-part`, `crop`, `curly`,          `hair` its color, `shine` the strength of the light
-#                `receding`, `balding`, `bald`, `bob`, `long`,   on it, 0 for none
-#                `pony`, `bun`, `curls`
+#                `receding`, `balding`, `bald`, `forelock`,      on it, 0 for none
+#                `tousled`, `bob`, `long`, `pony`, `bun`,
+#                `curls`
 #   glasses      `none`, `round`, `square`, `heavy`              `frames` their color
 #   beard        `none`, `stubble`, `short`, `close`, `full`,    `beard_color` (`hair`: the hair's own),
-#                `mustache`, `goatee`                            `beard_density`, `beard_cover`
+#                `mustache`, `goatee`, `curtain`                 `beard_density`, `beard_cover`
+#   hat          `none`, `stovepipe`, `bicorne`                  `hat_fit`, `hat_color`, `hat_band`, `hat_eye`,
+#                                                                `hat_trim`
+#   mole         0, none, to 1                                   `mole_side`, `mole_h`, its place
+#   chin_mark    0, none, to 1                                   the crease over a round chin's ball
 #   blush        0 to 1, a cheek's blush
 #
 # THE EXPRESSION CONTROLS are the cast's face set's idea built from this member's own parts. Each part has STATES,
@@ -207,13 +229,24 @@
 # bare legs, one garment with one hem. `flesh` and `bones` are the two layers' opacities, and `face = 0` leaves
 # the features out, for a silhouette, which sets `shine = 0` and `marks = 0` too.
 #
-# SHOES. `shoe` is `oxford`, `flat` or `sneaker`, each built on the foot: `foot_l` its length and `foot`, the
-# ankle's height, its height. Standing, the feet turn out and show `toe_out` of their length, 0.7 as written.
+# A COAT. `coat` is `none`, `frock` or `cutaway`, worn over the top, and `top` is then the coat's color: the rib
+# cage, the waist and the sleeves are the coat. `front` is what shows in its opening, a shirt or a waistcoat, and
+# the color of a `shirt` collar worn under a coat. `frock` is closed down the chest, a V of the front at the
+# throat between two lapels, with a skirt from the waist to above the knee; `cutaway` is closed across the chest
+# and cut away below it over a waistcoat, its tails behind the legs. `facing` is the color of a `mock` collar
+# and of a cuff at each wrist (`top`, as written: the top's own color and no cuff). `tie` is `none` or `bow`, in
+# `tie_color`. `epaulets` is `none` or a color, a strap on each shoulder. Each is off as written.
+#
+# SHOES. `shoe` is `oxford`, `flat`, `sneaker` or `boot`, each built on the foot: `foot_l` its length and `foot`,
+# the ankle's height, its height. A `boot` is the oxford's foot with a leg in the shoe's color from under the knee
+# to the ankle, over whatever the shin wears. Standing, the feet turn out and show `toe_out` of their length, 0.7
+# as written.
 #
 # TROUSERS HAVE CONSTRUCTION, a few thin marks a tone deeper than the cloth: a fly, a pocket's mouth either
 # side, a seam down the outside of each leg, a hem that breaks on the shoe, folds behind a bent knee and at the
 # hip of a sit. `cut` chooses among `plain`, `jeans` (top-stitched in `stitch`, a stitched hem, a button) and
-# `slacks` (slant pockets and a pressed crease, no outside seam). `belt` is 1 for a belt with its `buckle` and 0
+# `slacks` (slant pockets and a pressed crease, no outside seam), or `breeches`, which end in a band under the
+# knee and leave the shin to a stocking in `hose`. `belt` is 1 for a belt with its `buckle` and 0
 # for the cloth's own waistband. `marks`, 0 to 1, is how strongly every mark of construction shows, on the
 # trousers and on a shoe; a figure drawn as one tone sets it to 0.
 #
@@ -240,32 +273,42 @@
 #                 `bold`
 #   type_amount   1. How much of the type; 0.5 is a hint of it, and it may run past 1
 #
+# STAND. `stand = 1` places a figure BY ITS FEET: the member's origin is then the ground under its standing foot
+# at rest, not the pit of its neck, so figures of any measures stand on one line at one `at`. It is worked out
+# from the figure's own lengths as they stand (`ground_y` in the bingo block) for the body at rest; a pose that
+# lifts or lowers the body (`sit`, `stride`) is not followed. As written it is 0, and the origin the neck's pit.
+#
 # THE RANDOMIZER. `seed` draws each measure INSIDE ITS RANGE AND NEARER ITS MIDDLE THAN ITS ENDS (the mean of
 # three even draws: two in three fall within a third of the way out, one measure in thirty passes 0.7), so a
 # seeded face is particular in a couple of measures and of the family in the rest. It draws the bone (`head`,
 # `forehead`, `head_w`, `temple`, `cheek`, `cheek_y`, `jaw_w`, `jaw_y`, `chin`, `chin_point`, `chin_l`), the
 # flesh (`full`), the skin (`age` and `freckles`, which most seeds leave at 0), the features (`eye`,
 # `eye_gap`, `eye_y`, `eye_deep`, `eye_slant`, `ridge`, `brow`, `brow_y`, `nose`, `nose_l`, `nose_w`,
-# `bridge`, `mouth_w`, `mouth_y`, `lip_up`, `lip_low`, `ear`, `ear_out`, `blush`) and the body. The body's
-# HEIGHT IS KEPT: the seed moves length between the legs and the trunk (`thigh`, `shin` against `ribs`,
-# `waist`, `pelvis`), so every seeded figure of one sex stands on one ground line under one neck; it draws the
-# neck, the arm, the hand, the foot's length and every girth (`shoulder`, `chest`, `waist_w`, `hip`, `neck_w`,
-# `arm_w`, `elbow_w`, `wrist_w`, `thigh_w`, `knee_w`, `calf`, `ankle_w`). Three draws are shared, as bodies
-# share them: broad or narrow (the face's width, the jaw, the flesh and the girths lean one way, a little),
-# long or short (the face, the neck, the arm), and the legs' share of the height.
+# `bridge`, `mouth_w`, `mouth_y`, `lip_up`, `lip_low`, `ear`, `ear_out`, `blush`) and the body. It draws
+# A HEIGHT: one draw scales the trunk's, the leg's and the arm's lengths together (`ribs`, `waist`, `pelvis`,
+# `thigh`, `shin`, `arm`, `fore`), up to 9 parts in 100 either way and mostly within 3, a believable adult
+# range, and a seeded woman is 2.5 in 100 shorter on average on top of her build's own; the head and the girths
+# are not scaled. It moves length between the legs and the trunk (`thigh`, `shin` against `ribs`, `waist`,
+# `pelvis`), and draws the neck, the arm, the hand, the foot's length and every girth (`shoulder`, `chest`,
+# `waist_w`, `hip`, `neck_w`, `arm_w`, `elbow_w`, `wrist_w`, `thigh_w`, `knee_w`, `calf`, `ankle_w`). Seeded
+# figures therefore differ in height: stand them on one line with `stand = 1`. Three draws are shared, as
+# bodies share them: broad or narrow (the face's width, the jaw, the flesh and the girths lean one way, a
+# little), long or short (the face, the neck, the arm), and the legs' share of the height.
 #   A DRAW IS AN OFFSET, added to the measure as the use writes it: `seed = 7, eye = 10` is seed 7 with larger
 # eyes. A WORD IS DRAWN ONLY WHERE THE USE LEFT IT AT THE MEMBER'S DEFAULT, and a word the use writes stands:
 # `skin` (eight, light to deep), `hair` (its color goes with a drawn skin, and grays with the seed's age),
-# `eyes`, `hairdo`, `eye_shape`, `brow_shape`, `nose_shape`, `lips`, `lip`, `glasses` (six in seven have none),
+# `eyes`, `head_shape` (four in ten keep the `egg`; a woman's list leans to the `heart`, a man's to the
+# `square`), `hairdo`, `eye_shape`, `brow_shape`, `nose_shape`, `lips`, `lip`, `glasses` (six in seven have none),
 # `beard` (seven men in ten have none; no woman has one unless the use writes it; a drawn stubble is the light
 # even shadow), `top`, `collar`, `sleeve`, `cut`, `trousers`, `shoe`, `shoes` and, for a woman, `skirt` and
 # `gown`. So a use cannot ask a seed for the default word itself (a `short` haircut, a `red` top): it is the
-# one that means "draw". `head_shape`, `ears`, the frames and the beard's color are never drawn.
+# one that means "draw". `ears`, the frames, the beard's color, a hat, a coat, a tie and a mole are never
+# drawn, and a seed never draws the `forelock`, the `tousled` hair, the `curtain`, `breeches` or a `boot`.
 #   `sex = "woman"` adds the woman's offsets to every measure (the sheet's woman less the man: a narrower chin
 # and shoulders, a smaller rib cage, wider hips, slighter limbs, a longer neck, larger eyes with a lash, a
 # painted lip, a blush) and, with no seed, gives the words left at their defaults the sheet's woman's: a
 # `bob`, a painted lip, a `flat` in maroon. Under a seed her words are drawn from a woman's lists. A woman
-# stands 4.6 shorter than a man from the neck down, so her feet are 4.6 higher at one `at`.
+# stands 4.6 shorter than a man from the neck down, so her feet are 4.6 higher at one `at` unless both `stand`.
 #
 # CARICATURE. Each measure is pushed away from the rig's average: m + caricature x share x (m - average). THE
 # AVERAGE IS THE MEMBER'S DEFAULT for the measure (for a woman, the default plus her offset): the table of
@@ -275,6 +318,12 @@
 # stands on the ground. A measure that a shape word multiplies (`head_shape`, `brow_shape`) is pushed as it
 # is drawn, factor and all. A caricature moves no word and no color. The member as written IS the average,
 # so a caricature of the plain man is the plain man.
+#   Three holds keep a caricature a face. FULLNESS HAS A SMALLER SHARE, 0.35, where the face is full (a lean
+# face's leanness keeps its whole share), and a caricature brings no second chin to a face that has none: a
+# fullness under 0.45, where the second chin starts, is held under it. THE HEAD STAYS IN ITS FRAME: above 0,
+# `head_w` is held so the widest of the head's three widths, with the flesh on it, is no more than 19.4 from the
+# middle line (the plain head's is 17.5). And THE CHIN grows no wider than 0.84 of the jaw's corners unless the
+# person's own already is. So a broad full face grows broader, fuller and squarer and is never a box.
 #
 # PERSONALITY. A `type` is drawing convention and what people read into a face, never a claim about people:
 # viewers agree, quickly and often wrongly, on how WELL-MEANING a face seems (a rest that leans to a smile:
@@ -313,7 +362,8 @@
 # every bone true, for measuring, and `show` holds our right hand out level. `stride` and `sit` turn the legs to
 # the side under a trunk that stays open to us, show both feet from the side at their full length, flip our left
 # one to point with our right, and give a skirt the shape it takes there; they bring in the folds of the cloth,
-# and `sit` the weight. A pose cannot set a hand's word: the movie gives `left = "cupped"` beside `sit`.
+# and `sit` the weight. A pose cannot set a hand's word: the movie gives `left = "cupped"` beside `sit`. `tuck` is
+# the rest with our left hand (the figure's right) tucked into the front of a coat at the foot of the chest.
 about = "a person built on a skeleton: measures as params, flesh as limbs on the bones, hands of jointed fingers, its own eyes and mouth; posable at every joint"
 category = "people"
 label = "individual"
@@ -560,12 +610,14 @@ fn earx(K, Z) = mix(x(Z), x(K), 0.6) + 0.3
 # A beard (`beard`) is a PRESET of the beard's rig: whether it grows on the jaw, how far it grows past it, how far
 # under the nose its line runs, its density (`btone`) and its cover (`bcover`), each of the last two overridden
 # by `beard_density` and `beard_cover` where a use gives one from 0 up; and whether it is a goatee, the same
-# beard in a band the mouth's width, or a mustache, a brush alone. `1` is read as `full`.
-fn bjaw(sh) = if sh == 'full' then 1 else if sh == '1' then 1 else if sh == 'close' then 1 else if sh == 'short' then 1 else if sh == 'stubble' then 1 else 0
-fn bgrow(sh) = if sh == 'full' then 2.6 else if sh == '1' then 2.6 else if sh == 'close' then 0.5 else 0
+# beard in a band the mouth's width, or a mustache, a brush alone, or a chin curtain (`bcurt`), which grows on
+# the jaw and the chin and leaves the lip and the mouth bare. `1` is read as `full`.
+fn bjaw(sh) = if sh == 'full' then 1 else if sh == '1' then 1 else if sh == 'close' then 1 else if sh == 'short' then 1 else if sh == 'stubble' then 1 else if sh == 'curtain' then 1 else 0
+fn bgrow(sh) = if sh == 'full' then 2.6 else if sh == '1' then 2.6 else if sh == 'close' then 0.5 else if sh == 'curtain' then 1.5 else 0
+fn bcurt(sh) = if sh == 'curtain' then 1 else 0
 fn bdeep(sh) = if sh == 'full' then 0.7 else if sh == '1' then 0.7 else if sh == 'stubble' then 1.1 else 1.4
 fn btone(sh) = if sh == 'stubble' then 0.3 else if sh == 'short' then 0.7 else 1
-fn bcover(sh) = if sh == 'stubble' then 0.3 else if sh == 'short' then 0.6 else if sh == 'close' then 0.8 else 0.9
+fn bcover(sh) = if sh == 'stubble' then 0.3 else if sh == 'short' then 0.6 else if sh == 'close' then 0.8 else if sh == 'curtain' then 0.5 else 0.9
 fn bden(sh, d) = if d < 0 then btone(sh) else d
 # A beard's one tone: the hair's color `bc` laid on the skin `sk` by the density `d`. Thin hair on skin reads
 # cooler and grayer than the hair itself, so at a low density the hair's color is taken toward a cool gray, `gy`
@@ -619,6 +671,11 @@ fn tick(w, h, k) = join(' M ', r2(120 - w), ' ', r2(120 - h - k), ' H ', r2(120 
 fn marks(K, Z, J, C, top) = join(dots(K, 0.75), tick(x(K), y(K), 0.13), dots(Z, 0.75), tick(x(Z), y(Z), 0.13), dots(J, 0.75), tick(x(J), y(J), 0.13), dot([0, 0 - y(C)], 0.75), dot([0, top], 0.75))
 fn lines(K, C, top, he, hn, hm) = join(tick(x(K) + 3, he, 0.1), tick(x(K) * 0.5, hn, 0.1), tick(x(K) * 0.62, hm, 0.1), ' M 119.9 ', r2(120 - top - 2), ' H 120.1 V ', r2(122 + y(C)), ' H 119.9 Z')
 fn bare(Z, J, he, c, pm, hp, hmu, nw) = join('M ', pr(bup(Z, J, he, c)), ' L ', pr(bds(Z, J, he, c)), ' C ', pr(bd1(Z, J, he, c)), ' ', pr(bd2(J, pm, bhp(hp, hmu, c), c)), ' ', pr([pm, bhp(hp, hmu, c)]), ' C ', pr([pm - 0.4, bhp(hp, hmu, c) + 0.5 * (hmu - bhp(hp, hmu, c))]), ' ', pr([nw + 1.4, hmu - 0.7]), ' ', pr([nw, hmu]), ' L ', pl([nw, hmu]), ' C ', pl([nw + 1.4, hmu - 0.7]), ' ', pl([pm - 0.4, bhp(hp, hmu, c) + 0.5 * (hmu - bhp(hp, hmu, c))]), ' ', pl([pm, bhp(hp, hmu, c)]), ' C ', pl(bd2(J, pm, bhp(hp, hmu, c), c)), ' ', pl(bd1(Z, J, he, c)), ' ', pl(bds(Z, J, he, c)), ' L ', pl(bup(Z, J, he, c)), ' Z')
+# A CHIN CURTAIN's bare face: everything above a line that comes down from the sideburn, `bw` in from the
+# cheekbone, to just under the mouth's corner (`pm` out, at the mouth's height `hm`), and dips under the lower lip
+# to `hl`, so the lip, the mouth and the cheeks are bare and the hair is the jaw's edge, widening down it, and the
+# whole chin. The cover is how high the sideburn starts.
+fn barec(Z, J, he, c, pm, hm, hl, bw) = join('M ', pr(bup(Z, J, he, c)), ' L ', pr(bds(Z, J, he, c) - [bw, 0]), ' C ', pr([x(Z) - bw - 0.4, y(J) + 5]), ' ', pr([pm + 3.2, hm + 3.4]), ' ', pr([pm + 0.3, hm - 0.8]), ' C ', pr([pm - 1.2, hl]), ' ', pl([pm - 1.2, hl]), ' ', pl([pm + 0.3, hm - 0.8]), ' C ', pl([pm + 3.2, hm + 3.4]), ' ', pl([x(Z) - bw - 0.4, y(J) + 5]), ' ', pl(bds(Z, J, he, c) - [bw, 0]), ' L ', pl(bup(Z, J, he, c)), ' Z')
 
 # Glasses (`glasses`): whether worn, whether the lens is round, the corner of a square one, and the frame's weight.
 fn gon(sh) = if sh == 'none' then 0 else 1
@@ -753,18 +810,37 @@ fn tmo(ty, c) = if c > 4 then 0 else if ty == 'warm' then p5(c, 0.1, 0.04, 0, 0,
 # measure a shape word multiplies (the jaw, the chin, the cheekbones and the temples by `head_shape`, the brow's
 # weight by `brow_shape`) is worked out WITH its word's factor and handed back without it, so a caricature
 # pushes what is drawn: a `heavy` brow written light is still a heavy brow, and grows heavier.
+# The head's shape word is drawn by a seed as the other words are, where the use left it `egg`: four in ten keep
+# the egg, and a woman's list leans to the heart where a man's leans to the square.
+let head_shape_x = if rig == 0 then '$head_shape' else if sd == 0 then '$head_shape' else if '$head_shape' != 'egg' then '$head_shape' else if sw == 1 then w5(ru(88), 'egg', 0.4, 'round', 0.57, 'long', 0.72, 'heart', 0.93, 'square') else w5(ru(88), 'egg', 0.4, 'round', 0.56, 'long', 0.72, 'square', 0.91, 'heart')
 let head_x = if rig == 0 then ($head) else fx(($head), -1, rg(dm(1, gL, 0.3), 2.2, 2.2), 0.6 * aF - 0.4 * aB, 44, 1, 39, 49)
 let forehead_x = if rig == 0 then ($forehead) else fx(($forehead), 0, rg(dr(2), 1.2, 2), 2 * aB, 0, 1, -3, 5)
-let head_w_x = if rig == 0 then ($head_w) else fx(($head_w), 0, 1.4 * dm(3, gB, 0.5), 0.5 * aB + 0.5 * aR - 0.6 * aS, 35, 1, 30, 40)
-let temple_x = if rig == 0 then ($temple) else fx(($temple) * crw('$head_shape'), 0, 0.05 * dr(4), 0.04 * aB, 1, 1, 0.88, 1.14) / crw('$head_shape')
-let cheek_x = if rig == 0 then ($cheek) else fx(($cheek) * zpre('$head_shape'), 0, rg(dr(5), 0.06, 0.07), 0.03 * aB + 0.04 * aR, 0.885, 1, 0.78, 1.04) / zpre('$head_shape')
+# A CARICATURE KEEPS THE HEAD IN ITS FRAME: it pushes a head's shape, not its size. Under a caricature above 0 the
+# head's width is held so the widest of its three widths (the temples, the cheekbones, the jaw's corners, with
+# the flesh on them) is no more than `held_w` from the middle line, and the chin grows no wider than 0.84 of the
+# jaw's corners unless the person's own chin already is: a broad face grows broader and squarer, never a box
+# wider than its window.
+let cari = if ($caricature) > 0 then 1 else 0
+let held_w = 19.4
+let head_w_r = fx(($head_w), 0, 1.4 * dm(3, gB, 0.5), 0.5 * aB + 0.5 * aR - 0.6 * aS, 35, 1, 30, 40)
+let head_m = max(max(crw(head_shape_x) * temple_x, cheek_x * zpre(head_shape_x)), jaw_w_x * jpre(head_shape_x))
+let head_w_x = if rig == 0 then ($head_w) else if cari == 0 then head_w_r else min(head_w_r, 2 * (held_w - 1.9 * max(full_x, 0)) / head_m)
+let temple_x = if rig == 0 then ($temple) else fx(($temple) * crw(head_shape_x), 0, 0.05 * dr(4), 0.04 * aB, 1, 1, 0.88, 1.14) / crw(head_shape_x)
+let cheek_x = if rig == 0 then ($cheek) else fx(($cheek) * zpre(head_shape_x), 0, rg(dr(5), 0.06, 0.07), 0.03 * aB + 0.04 * aR, 0.885, 1, 0.78, 1.04) / zpre(head_shape_x)
 let cheek_y_x = if rig == 0 then ($cheek_y) else fx(($cheek_y), 0, rg(dr(6), 0.04, 0.05), 0.04 * aS, 0.33, 1, 0.26, 0.42)
-let jaw_w_x = if rig == 0 then ($jaw_w) else fx(($jaw_w) * jpre('$head_shape'), 0, rg(dm(7, gB, 0.3), 0.08, 0.1), 0.07 * aF + 0.04 * aR + 0.06 * aQ - 0.05 * aS, 0.67, 1, 0.5, 0.9) / jpre('$head_shape')
+let jaw_w_x = if rig == 0 then ($jaw_w) else fx(($jaw_w) * jpre(head_shape_x), 0, rg(dm(7, gB, 0.3), 0.08, 0.1), 0.07 * aF + 0.04 * aR + 0.06 * aQ - 0.05 * aS, 0.67, 1, 0.5, 0.9) / jpre(head_shape_x)
 let jaw_y_x = if rig == 0 then ($jaw_y) else fx(($jaw_y), 0, rg(dr(8), 0.04, 0.05), 0 - 0.02 * aF - 0.02 * aQ, 0.16, 1, 0.1, 0.23)
-let chin_x = if rig == 0 then ($chin) else fx(($chin) * chw('$head_shape'), -5, rg(dm(9, gB, 0.2), 5, 5), 2.5 * aF - 2 * aB + 2 * aR + 3 * aQ - 2.5 * aS, 24, 1, 14, 36) / chw('$head_shape')
-let chin_point_x = if rig == 0 then ($chin_point) else fx(($chin_point) + ptpre('$head_shape'), 0, 0.6 * dr(10), 0.35 * aS - 0.1 * aR - 0.6 * aQ - 0.15 * aB, 0, 1, -1, 1) - ptpre('$head_shape')
+let chin_r = fx(($chin) * chw(head_shape_x), -5, rg(dm(9, gB, 0.2), 5, 5), 2.5 * aF - 2 * aB + 2 * aR + 3 * aQ - 2.5 * aS, 24, 1, 14, 36)
+let chin_b = ($chin) * chw(head_shape_x) + ($vary) * rg(dm(9, gB, 0.2), 5, 5) + 2.5 * aF - 2 * aB + 2 * aR + 3 * aQ - 2.5 * aS - 5 * sw
+let chin_x = if rig == 0 then ($chin) else (if cari == 0 then chin_r else min(chin_r, max(chin_b, 0.84 * head_w_x * jaw_w_x * jpre(head_shape_x)))) / chw(head_shape_x)
+let chin_point_x = if rig == 0 then ($chin_point) else fx(($chin_point) + ptpre(head_shape_x), 0, 0.6 * dr(10), 0.35 * aS - 0.1 * aR - 0.6 * aQ - 0.15 * aB, 0, 1, -1, 1) - ptpre(head_shape_x)
 let chin_l_x = if rig == 0 then ($chin_l) else fx(($chin_l), 0, rg(dr(11), 1.1, 1.8), aF - 0.9 * aB + 0.8 * aS, 0, 1, -2, 3)
-let full_x = if rig == 0 then ($full) else fx(($full), 0, 0.5 * dm(12, gB, 0.45), 0.3 * aB + 0.3 * aR - 0.25 * aS, 0, 1, -1, 1)
+# FULLNESS HAS A SMALLER SHARE OF A CARICATURE, 0.35 where the face is full (a lean face's leanness keeps its
+# whole share), and a caricature brings no second chin to a face that has none: a fullness under 0.45, where the
+# second chin starts, is held under it. `full_b` is the fullness before the caricature.
+let full_b = ($full) + ($vary) * 0.5 * dm(12, gB, 0.45) + 0.3 * aB + 0.3 * aR - 0.25 * aS
+let full_r = fx(($full), 0, 0.5 * dm(12, gB, 0.45), 0.3 * aB + 0.3 * aR - 0.25 * aS, 0, if full_b < 0 then 1 else 0.35, -1, 1)
+let full_x = if rig == 0 then ($full) else if full_b < 0.45 then min(full_r, 0.44) else full_r
 let age_x = if rig == 0 then ($age) else fz(($age), 0, r1(dr(13), 0.2, 1.1), 0, 1)
 let freckles_x = if rig == 0 then ($freckles) else fz(($freckles), 0, r1(dr(14), 0.35, 1.4), 0, 1)
 let eye_x = if rig == 0 then ($eye) else fx(($eye), 0.6, rg(dr(15), 0.9, 1), 0.8 * aB - 0.6 * aF, 8.8, 1, 7.2, 10.8)
@@ -791,17 +867,27 @@ let lash_x = if rig == 0 then ($lash) else fz(($lash), 1, 0, 0, 1)
 
 # THE BODY'S. A seed keeps the height and draws its shares: `gG` moves length between the legs and the trunk,
 # so every seeded figure of one sex stands on one line under one neck. The girths lean on `gB`.
+#   A SEED DRAWS A HEIGHT TOO. `gH` is its draw and `hf` the share of length it adds to every bone that sets a
+# figure's height or goes with it, the trunk's three, the leg's two and the arm's two: up to 9 parts in 100
+# either way and mostly much less (two in three within 3), and a seeded woman 2.5 in 100 less on average, on top
+# of her build's 4.6. The head and the girths are not scaled, so a tall figure is more heads high and a little
+# leaner, a short one fewer and a little stockier.
+let gH = dr(904)
+let hf = if sd == 0 then 0 else 0.09 * gH - 0.025 * sw
 let neck_x = if rig == 0 then ($neck) else fx(($neck), 2, 1.1 * dm(40, gL, 0.4), 0 - aF, 8, 0.5, 4, 14)
 let neck_w_x = if rig == 0 then ($neck_w) else fx(($neck_w), -3.5, 1.6 * dm(41, gB, 0.7), 1.5 * aF, 15, 0.5, 9, 22)
-let ribs_x = if rig == 0 then ($ribs) else fz(($ribs), -5, 0 - 1.5 * gG, 34, 48)
-let waist_x = if rig == 0 then ($waist) else fz(($waist), 1, 0 - 0.5 * gG, 10, 18)
-let pelvis_x = if rig == 0 then ($pelvis) else fz(($pelvis), 1, 0 - 0.5 * gG, 16, 24)
-let thigh_x = if rig == 0 then ($thigh) else fz(($thigh), 0, 1.4 * gG + 0.6 * dr(43), 38, 52)
-let shin_x = if rig == 0 then ($shin) else fz(($shin), 0, 1.1 * gG - 0.6 * dr(43), 36, 50)
+let ribs_x = if rig == 0 then ($ribs) else fz(($ribs), -5, 43 * hf - 1.5 * gG, 30, 50)
+let waist_x = if rig == 0 then ($waist) else fz(($waist), 1, 14 * hf - 0.5 * gG, 10, 18)
+let pelvis_x = if rig == 0 then ($pelvis) else fz(($pelvis), 1, 20 * hf - 0.5 * gG, 16, 24)
+let thigh_x = if rig == 0 then ($thigh) else fz(($thigh), 0, 45 * hf + 1.4 * gG + 0.6 * dr(43), 34, 56)
+let shin_x = if rig == 0 then ($shin) else fz(($shin), 0, 42 * hf + 1.1 * gG - 0.6 * dr(43), 32, 54)
 let foot_x = if rig == 0 then ($foot) else fz(($foot), -1.6, 0, 8, 14)
 let foot_l_x = if rig == 0 then ($foot_l) else fz(($foot_l), -3, 1.2 * dr(44), 27, 38)
-let arm_x = if rig == 0 then ($arm) else fx(($arm), -2, dm(45, gL, 0.5), 0, 36, 0.5, 30, 41)
-let fore_x = if rig == 0 then ($fore) else fx(($fore), -2, 0.9 * dm(45, gL, 0.5), 0, 30, 0.5, 25, 35)
+let arm_x = if rig == 0 then ($arm) else fx(($arm), -2, 36 * hf + dm(45, gL, 0.5), 0, 36, 0.5, 28, 44)
+let fore_x = if rig == 0 then ($fore) else fx(($fore), -2, 30 * hf + 0.9 * dm(45, gL, 0.5), 0, 30, 0.5, 23, 38)
+# WHERE THE FEET ARE: the ground under the standing foot at rest, below the pit of the neck. `stand = 1` puts
+# the member's origin there (the part `ground`, below), so figures of any height are placed by their feet.
+let ground_y = ribs_x + waist_x + pelvis_x + thigh_x + shin_x + foot_x - 0.087 * hip_x - 0.0014 * thigh_x - 0.0006 * shin_x
 let hand_x = if rig == 0 then ($hand) else fz(($hand), -2.5, 0.7 * dr(46), 18, 26)
 let shoulder_x = if rig == 0 then ($shoulder) else fx(($shoulder), -2.5, 1.5 * dm(47, gB, 0.6), aF, 23.5, 0.5, 18, 29)
 let chest_x = if rig == 0 then ($chest) else fx(($chest), -2, 1.7 * dm(48, gB, 0.8), 0.8 * aF, 21.5, 0.5, 17, 28)
@@ -996,6 +1082,33 @@ beard_color = "hair"
 # the beard's rig: its density and its cover, each 0 to 1, or -1 for the beard's word's own
 beard_density = -1
 beard_cover = -1
+# a mole (0 none, 1 as a mole is) and its place: across, a share of the head's half width, below 0 at our left;
+# up, a share of the head above the chin's line
+mole = 0
+mole_side = -0.4
+mole_h = 0.27
+# the chin's mark, the crease over the ball of a firm round chin: 0 none, to 1
+chin_mark = 0
+# a hat (`none`, `stovepipe`, `bicorne`), its color and its band's
+hat = "none"
+hat_color = "#1d1b18"
+hat_band = "#3a3835"
+# where a hat's edge crosses the head, a share of the way from the brow line up to the crown; a cockade's center
+# and the loop that holds it
+hat_fit = 0.2
+hat_eye = "#2c4f93"
+hat_trim = "#d2a85c"
+# a coat over the top (`none`, `frock`, `cutaway`): `top` is then the coat's color, `front` what shows in its
+# opening (a shirt, a waistcoat) and the shirt collar's color under a coat, and `facing` the color of a standing
+# collar and the cuffs (`top`: the coat's own, and no cuff); a tie at the throat (`none`, `bow`) and its color;
+# and the stockings under a pair of `breeches`
+coat = "none"
+front = "#f4f1ea"
+facing = "top"
+tie = "none"
+tie_color = "#1d1b18"
+epaulets = "none"
+hose = "#f4f1ea"
 # the layers
 flesh = 1
 bones = 0
@@ -1014,6 +1127,8 @@ sex = "man"
 caricature = 0
 type = "none"
 type_amount = 1
+# 1 to place the figure by its feet: the origin is then the ground under the standing foot, not the neck's pit
+stand = 0
 
 # ---- templates
 
@@ -1090,7 +1205,7 @@ kind = "path"              # from the chin's line to the crown and from temple t
 shadow = false
 box = [200, 200]
 at = "= [0, 0 - neck_x - (head_x + forehead_x) * 0.5]"
-size = "= [2 * head_w_x * crw('$head_shape') * temple_x, 2 * (head_x + forehead_x)]"
+size = "= [2 * head_w_x * crw(head_shape_x) * temple_x, 2 * (head_x + forehead_x)]"
 color = "= hair_x"
 opacity = "$flesh"
 
@@ -1144,13 +1259,13 @@ d = "M 122.2 234 C 121.4 231 121.6 227.6 122.6 225.4 C 123.6 224.4 125 224.8 125
 
 [template.oxford]
 like = "shoe"
-opacity = "= $flesh * eq(shoe_x, 'oxford')"
+opacity = "= $flesh * max(eq(shoe_x, 'oxford'), eq(shoe_x, 'boot'))"
 d = "M 122.4 232.4 C 121.6 229 121.8 224 123.2 220.6 C 124.8 218.4 128 218.2 131.5 218.4 C 135.5 218.6 137.6 220.6 140 223 C 143.6 226 149 226.6 153 228.2 C 156.4 229.6 158 231 158 232.4 Z"
 
 [template.oxford-sole]
 like = "shoe"
 color = "$sole"
-opacity = "= $flesh * eq(shoe_x, 'oxford')"
+opacity = "= $flesh * max(eq(shoe_x, 'oxford'), eq(shoe_x, 'boot'))"
 d = "M 121.8 232.2 H 158.4 C 158.6 233 158.4 234 157.6 234 H 137 L 136.2 233.2 H 131 L 130.2 234 H 122.2 C 121.6 234 121.6 233 121.8 232.2 Z"
 
 [template.oxford-cap]      # the toe cap's seam
@@ -1179,8 +1294,9 @@ d = "M 121.4 230.6 H 150.6 C 150.4 229 151 227.6 152 226.9 C 155.6 227.8 158.4 2
 # THE LEG's calves are pieces of their own over the shin, as the forearm's belly is, so a full calf is a curve
 # and not a corner at the knee.
 
-[template.shin-skin]       # the bare shin, to the ankle
+[template.shin-skin]       # the bare shin, to the ankle; under a pair of `breeches`, the stocking, in `hose`
 like = "skin"
+color = "= if cut_x == 'breeches' then '$hose' else skin_x"
 from = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x]"
 to = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x + shin_x]"
 width = "= [knee_w_x - 2, ankle_w_x - 2.6]"
@@ -1190,6 +1306,7 @@ flat = "to"
 
 [template.calf-skin]       # the calf, high on the shin's outside
 like = "skin"
+color = "= if cut_x == 'breeches' then '$hose' else skin_x"
 from = "= [hip_x + calf_x * 0.55, ribs_x + waist_x + pelvis_x + thigh_x + shin_x * 0.16]"
 to = "= [hip_x + calf_x * 0.2, ribs_x + waist_x + pelvis_x + thigh_x + shin_x * 0.66]"
 width = "= [knee_w_x - 3.2, knee_w_x * 0.4 + ankle_w_x * 0.6 - 2.6]"
@@ -1199,13 +1316,37 @@ belly = 0.3
 [template.shin]            # the trouser leg below the knee, to its hem
 like = "flesh"
 color = "= trousers_x"
-opacity = "= $flesh * (1 - skirt_x)"
+opacity = "= $flesh * (1 - skirt_x) * (1 - eq(cut_x, 'breeches'))"
 from = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x]"
 to = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x + shin_x + 1.5]"
 width = "= [knee_w_x, ankle_w_x + 4.6]"
 swell = [0.5, 0.3]
 belly = 0.36
 flat = "to"
+
+# BREECHES AND BOOTS. `cut = "breeches"` ends the trouser leg in a band just below the knee and leaves the shin
+# to the stocking, the bare shin's own flesh in `hose`. `shoe = "boot"` is a tall boot: the oxford's foot with no
+# toe cap, and a leg in the shoe's color from under the knee to the ankle, over whatever the shin wears.
+
+[template.knee-band]       # breeches: the leg's end, a band below the knee
+like = "flesh"
+color = "= trousers_x"
+opacity = "= $flesh * (1 - skirt_x) * eq(cut_x, 'breeches')"
+from = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x]"
+to = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x + shin_x * 0.13]"
+width = "= [knee_w_x, knee_w_x - 1.4]"
+flat = "to"
+
+[template.boot-leg]        # a boot's leg, from under the knee to the ankle
+like = "flesh"
+color = "= shoes_x"
+opacity = "= $flesh * eq(shoe_x, 'boot')"
+from = "= [hip_x + 0.4, ribs_x + waist_x + pelvis_x + thigh_x + shin_x * 0.15]"
+to = "= [hip_x, ribs_x + waist_x + pelvis_x + thigh_x + shin_x + 1.5]"
+width = "= [knee_w_x + 1.2, ankle_w_x + 3.6]"
+swell = [0.8, 0.3]
+belly = 0.3
+flat = "both"
 
 # TROUSERS HAVE CONSTRUCTION: the few marks that say a pair of trousers, each a thin line a tone deeper than the
 # cloth, shown as strongly as `marks`. Every cut has a fly, a pocket's mouth either side, a seam down the
@@ -1244,7 +1385,7 @@ to = "= [hip_x + knee_w_x * 0.5 - 1.7, ribs_x + waist_x + pelvis_x + thigh_x]"
 
 [template.seam-shin]       # and below it, to the hem
 like = "mark"
-opacity = "= $flesh * $marks * 0.45 * (1 - skirt_x) * (1 - eq(cut_x, 'slacks'))"
+opacity = "= $flesh * $marks * 0.45 * (1 - skirt_x) * (1 - eq(cut_x, 'slacks')) * (1 - eq(cut_x, 'breeches'))"
 width = [0.5, 0.5]
 from = "= [hip_x + knee_w_x * 0.5 - 1.7, ribs_x + waist_x + pelvis_x + thigh_x]"
 to = "= [hip_x + ankle_w_x * 0.5 + 0.9, ribs_x + waist_x + pelvis_x + thigh_x + shin_x + 1.5]"
@@ -1267,6 +1408,7 @@ width = [0.7, 0.7]
 
 [template.hem-break]       # the hem's break on the shoe: one fold over the instep
 like = "mark"
+opacity = "= $flesh * $marks * (1 - skirt_x) * (1 - eq(cut_x, 'breeches')) * (1 - eq(shoe_x, 'boot'))"
 from = "= [hip_x + ankle_w_x * 0.5 + 1.7, ribs_x + waist_x + pelvis_x + thigh_x + shin_x - 3.6]"
 to = "= [hip_x - 1.2, ribs_x + waist_x + pelvis_x + thigh_x + shin_x - 1.8]"
 width = [1, 0.2]
@@ -1293,7 +1435,7 @@ belly = 0.55
 [template.calf]            # the calf in the trouser leg
 like = "flesh"
 color = "= trousers_x"
-opacity = "= $flesh * (1 - skirt_x)"
+opacity = "= $flesh * (1 - skirt_x) * (1 - eq(cut_x, 'breeches'))"
 from = "= [hip_x + calf_x * 0.55, ribs_x + waist_x + pelvis_x + thigh_x + shin_x * 0.16]"
 to = "= [hip_x + calf_x * 0.2, ribs_x + waist_x + pelvis_x + thigh_x + shin_x * 0.66]"
 width = "= [knee_w_x - 1.2, knee_w_x * 0.4 + ankle_w_x * 0.6 + 1.4]"
@@ -1398,6 +1540,23 @@ swell = [0.6, 0.4]
 belly = 0.3
 flat = "to"
 
+[template.cuff]            # a sleeve's cuff in the coat's `facing`, where that is a color of its own
+like = "flesh"
+color = "= if '$facing' == 'top' then top_x else '$facing'"
+opacity = "= $flesh * sleeve_x * (1 - eq('$facing', 'top'))"
+from = "= [shoulder_x, arm_x + fore_x - 2.6]"
+to = "= [shoulder_x, 2 + arm_x + fore_x]"
+width = "= [wrist_w_x * 0.8 + elbow_w_x * 0.2 + 2.6, wrist_w_x + 2.6]"
+flat = "both"
+
+[template.epaulet]         # a shoulder's epaulet, where `epaulets` is a color: a strap along the shoulder's top, wider
+like = "flesh"             # at its outer end; it lies on the rib cage's own part, so it does not swing with the arm
+color = "= if '$epaulets' == 'none' then top_x else '$epaulets'"
+opacity = "= $flesh * (1 - eq('$epaulets', 'none'))"
+from = "= [shoulder_x - 7.5, 0.4]"
+to = "= [shoulder_x + 2.6, 3.4]"
+width = [3, 5.4]
+
 [template.trapezius]       # the slope from the neck to the shoulder's round
 like = "flesh"
 color = "= top_x"
@@ -1463,8 +1622,13 @@ belly = 0.4
 
 # ---- the parts, each at its joint. The tilts written here are the rest pose.
 
+[group.ground]             # STAND: where `stand` is 1 the whole figure is lifted so its origin is the ground under its
+joint = [0, 0]             # standing foot at rest (`ground_y`), and a use's `at` is where it stands
+frame = { at = "= pose - [0, ($stand) * ground_y]" }
+
 [group.hips]               # the pelvis, which carries everything: our left hip up, the weight on that leg
 joint = "= [0, ribs_x + waist_x + pelvis_x]"
+in = "ground"
 tilt = 5
 
 [group.roll]               # WEIGHT: the pelvis rolled back under a settled trunk, about the hip joints' line: it carries
@@ -1796,6 +1960,7 @@ arm-right = { tilt = 0 }
 forearm-right = { tilt = 0 }
 hand-right = { tilt = 0 }
 skirt = { d = "M 55 41 L 145 41 C 151 62 162 92 170 113 C 148 122 52 122 30 113 C 38 92 49 62 55 41 Z" }
+coat-skirt = { d = "M 53 40 L 147 40 C 152 62 158 96 160 124 C 138 130 62 130 40 124 C 42 96 48 62 53 40 Z" }
 
 [pose.show]               # our right arm straight out level from a square body, the hand turned thumb up: how a
 hips = { tilt = 0 }        # model sheet shows a hand large
@@ -1877,6 +2042,11 @@ arm-left = { tilt = 4 }
 forearm-left = { tilt = 82 }
 hand-left = { tilt = 6 }
 
+[pose.tuck]                # our left hand (the figure's right) tucked into the front of a coat at the foot of the chest,
+arm-left = { tilt = -12 }  # the elbow out; the rest of the body as it rests. The hand is hidden, not drawn inside
+forearm-left = { tilt = 104 }
+hand-left = { scale = [0.01, 0.01] }
+
 # `stride` is a walk toward our right, seen three quarters: the trunk upright and open to us, the legs crossing
 # under it as a walker's do from the side. Our left leg is the near one and leads, nearly straight, its heel down
 # and its toe up; our right is behind, its knee bent, pushing off its toe, its heel up. Both feet are seen from
@@ -1905,6 +2075,7 @@ arm-left = { tilt = -17 }
 forearm-left = { tilt = 12 }
 hand-left = { tilt = 4 }
 skirt = { d = "M 55 41 L 145 41 C 150 62 158 92 164 110 C 140 121 56 124 30 116 C 40 92 49 62 55 41 Z" }
+coat-skirt = { d = "M 53 40 L 147 40 C 152 62 160 96 166 120 C 142 130 58 132 32 124 C 40 96 47 62 53 40 Z" }
 
 # `sit` is seated turned three quarters to our right, the trunk upright and open to us: both thighs go forward
 # as a lap, the far one a little higher, the shins stand side by side and the feet are planted flat, seen from
@@ -1943,6 +2114,10 @@ arm-right = { tilt = -22 }
 forearm-right = { tilt = -118 }
 hand-right = { tilt = 12, scale = [-1, 1] }
 skirt = { d = "M 55 41 L 145 41 C 165 44 190 52 204 61 C 209 72 210 90 207 101 C 170 104 120 100 84 95 C 66 90 52 80 50 70 C 50 60 52 50 55 41 Z" }
+coat-skirt = { d = "M 53 40 L 147 40 C 163 44 180 51 190 59 C 195 70 196 88 193 101 C 160 105 116 102 82 97 C 64 92 50 82 48 70 C 48 60 50 50 53 40 Z" }
+coat-line = { opacity = 0 }
+coat-tails = { opacity = 0 }
+coat-fronts = { opacity = 0 }
 
 # ---- hair behind the head
 
@@ -1994,6 +2169,21 @@ frame = { opacity = "= pose * $flesh * min(1, 1.6 * $weight)" }
 from = "= [0 - hip_x - thigh_w_x * 0.4 - (thigh_w_x * 0.2 + 4) * $weight, ribs_x + waist_x + pelvis_x + thigh_w_x * 0.5 + 1.5 * $weight + 1.2]"
 to = "= [hip_x + thigh_x * 0.5, ribs_x + waist_x + pelvis_x + thigh_w_x * 0.5 + 1.5 * $weight + 2.6]"
 width = [4.2, 7]
+
+# ---- a cutaway coat's tails, behind the legs (see A COAT, below), in the skirt's box
+
+[[shape]]
+id = "coat-tails"
+in = "hips"
+kind = "path"
+shadow = false
+box = [200, 200]
+at = "= [0, ribs_x + waist_x + 0.6 * (pelvis_x + thigh_x)]"
+size = "= [2 * (2 * hip_x + thigh_w_x), 2 * (pelvis_x + thigh_x)]"
+color = "= mix(top_x, 'black', 0.12)"
+opacity = 1
+frame = { opacity = "= pose * $flesh * eq('$coat', 'cutaway')" }
+d = "M 46 42 L 154 42 C 162 66 168 98 166 128 C 152 135 130 133 114 122 L 100 92 L 86 122 C 70 133 48 135 34 128 C 32 98 38 66 46 42 Z"
 
 # ---- the legs: a shoe, the shin over it, the thigh over the knee; our left in its mirror, then our right
 
@@ -2066,6 +2256,14 @@ like = "hem-break"
 [[shape]]
 in = "shin-left"
 like = "hem-thread"
+
+[[shape]]
+in = "shin-left"
+like = "knee-band"
+
+[[shape]]
+in = "shin-left"
+like = "boot-leg"
 
 [[shape]]
 id = "thigh-left"
@@ -2163,6 +2361,14 @@ like = "hem-break"
 [[shape]]
 in = "shin-right"
 like = "hem-thread"
+
+[[shape]]
+in = "shin-right"
+like = "knee-band"
+
+[[shape]]
+in = "shin-right"
+like = "boot-leg"
 
 [[shape]]
 id = "thigh-right"
@@ -2364,6 +2570,136 @@ to = "= [hip_x - 2, ribs_x + waist_x + pelvis_x + 2]"
 swell = [1.2, -1.2]
 width = [0.3, 1.1]
 
+# A COAT (`coat`) is worn over the top, and `top` is then the coat's color: the rib cage, the waist and the
+# sleeves are the coat. What a coat adds is its skirt and its opening, in `front`, the color of the shirt or the
+# waistcoat under it. `frock` is closed down the chest: a V of the front at the throat between two lapels, and a
+# skirt that hangs from the waist to above the knee, one piece over the thighs with the line where it closes.
+# `cutaway` is closed down the chest, its two edges falling straight to the foot of the ribs and parting there
+# over the waist to the hips: between them the front shows as a waistcoat, with a level hem just under the
+# waistband, notched at the middle into two points, and the coat's tails hang behind the legs. A pose that moves the legs far gives the frock's skirt its own `d`, as it does a skirt's.
+
+[[shape]]
+id = "coat-skirt"
+in = "hips"
+kind = "path"
+shadow = false
+box = [200, 200]
+at = "= [0, ribs_x + waist_x + 0.6 * (pelvis_x + thigh_x)]"
+size = "= [2 * (2 * hip_x + thigh_w_x), 2 * (pelvis_x + thigh_x)]"
+color = "= top_x"
+opacity = "= $flesh * eq('$coat', 'frock')"
+d = "M 53 40 L 147 40 C 153 62 161 96 164 123 C 141 130 60 129 38 122 C 41 96 47 62 53 40 Z"
+
+[[shape]]                  # the line where the frock closes
+id = "coat-line"
+in = "hips"
+kind = "limb"
+shadow = false
+color = "= mix(top_x, '#ffffff', 0.14)"
+opacity = 1
+frame = { opacity = "= pose * $flesh * $marks * eq('$coat', 'frock')" }
+from = "= [1, ribs_x + waist_x + 1]"
+to = "= [2.4, ribs_x + waist_x + 0.82 * (pelvis_x + thigh_x)]"
+width = [0.6, 0.6]
+
+[[shape]]                  # the front in the coat's opening, on the rib cage: a frock's V (a cutaway is closed here)
+in = "chest"
+like = "flesh"
+color = "$front"
+opacity = "= $flesh * (1 - eq('$coat', 'none'))"
+from = "= [0, if '$coat' == 'cutaway' then ribs_x - 0.4 else 1.5]"
+to = "= [0, if '$coat' == 'cutaway' then ribs_x + 0.4 else ribs_x * 0.36]"
+width = "= if '$coat' == 'cutaway' then [0.4, 0.4] else [neck_w_x + 4, 0.8]"
+flat = "from"
+
+[[shape]]                  # cutaway: the waistcoat on the waist, between the coat's two edges as they part
+in = "waist"
+like = "flesh"
+color = "$front"
+opacity = "= $flesh * eq('$coat', 'cutaway')"
+from = "= [0, ribs_x - 0.3]"
+to = "= [0, ribs_x + waist_x]"
+width = "= [0.5 * (1.2 * hip_x + 0.6 * thigh_w_x - 3.6), 1.2 * hip_x + 0.6 * thigh_w_x - 3.6]"
+flat = "both"
+
+[[shape]]                  # and its foot, over the waistband: a level hem
+in = "roll"
+like = "flesh"
+color = "$front"
+opacity = "= $flesh * eq('$coat', 'cutaway')"
+from = "= [0, ribs_x + waist_x - 0.4]"
+to = "= [0, ribs_x + waist_x + 4.6]"
+width = "= [1.2 * hip_x + 0.6 * thigh_w_x - 3.6, 1.2 * hip_x + 0.6 * thigh_w_x - 3.6]"
+flat = "both"
+
+[[shape]]                  # the hem's line, a tone under the waistcoat, so a white one shows over white breeches
+in = "roll"
+like = "flesh"
+color = "= mix('$front', 'black', 0.3)"
+opacity = "= $flesh * $marks * eq('$coat', 'cutaway')"
+from = "= [0 - 0.6 * hip_x - 0.3 * thigh_w_x + 1.8, ribs_x + waist_x + 4.6]"
+to = "= [0.6 * hip_x + 0.3 * thigh_w_x - 1.8, ribs_x + waist_x + 4.6]"
+width = [0.7, 0.7]
+flat = "both"
+
+[[shape]]                  # the notch that parts the hem into its two points: its edge, and the trousers in it
+in = "roll"
+like = "flesh"
+color = "= mix('$front', 'black', 0.3)"
+opacity = "= $flesh * $marks * eq('$coat', 'cutaway')"
+from = "= [0, ribs_x + waist_x + 0.9]"
+to = "= [0, ribs_x + waist_x + 4.9]"
+width = [0.3, 6.2]
+flat = "both"
+
+[[shape]]
+in = "roll"
+like = "flesh"
+color = "= trousers_x"
+opacity = "= $flesh * eq('$coat', 'cutaway')"
+from = "= [0, ribs_x + waist_x + 1.9]"
+to = "= [0, ribs_x + waist_x + 4.95]"
+width = [0.2, 5]
+flat = "both"
+
+[[shape]]                  # cutaway: the coat's two fronts, swept back from the waist over the hips
+id = "coat-fronts"
+in = "hips"
+kind = "path"
+shadow = false
+box = [200, 200]
+at = "= [0, ribs_x + waist_x + 0.6 * (pelvis_x + thigh_x)]"
+size = "= [2 * (2 * hip_x + thigh_w_x), 2 * (pelvis_x + thigh_x)]"
+color = "= top_x"
+opacity = 1
+frame = { opacity = "= pose * $flesh * eq('$coat', 'cutaway')" }
+d = "M 126 40 L 149 40 C 157 60 164 86 165 110 C 153 94 138 66 126 40 Z M 74 40 L 51 40 C 43 60 36 86 35 110 C 47 94 62 66 74 40 Z"
+
+[[shape]]                  # a frock's lapels, each side of the V: a tone lighter than the coat
+in = "chest"
+like = "flesh"
+color = "= mix(top_x, '#ffffff', 0.08)"
+opacity = "= $flesh * eq('$coat', 'frock')"
+from = "= [neck_w_x * 0.5 + 3.4, 1.2]"
+to = "= [0.9, ribs_x * 0.38]"
+width = [3.4, 0.8]
+
+[[shape]]
+in = "side-left"
+like = "flesh"
+color = "= mix(top_x, '#ffffff', 0.08)"
+opacity = "= $flesh * eq('$coat', 'frock')"
+from = "= [neck_w_x * 0.5 + 3.4, 1.2]"
+to = "= [0.9, ribs_x * 0.38]"
+width = [3.4, 0.8]
+
+[[shape]]                  # the coat's buttons: down a frock's front, or across a cutaway's chest
+in = "chest"
+like = "cut"
+color = "$buckle"
+opacity = "= $flesh * $marks * (1 - eq('$coat', 'none'))"
+d = "= if '$coat' == 'cutaway' then 'M 116.5 129 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z M 121.5 129 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z M 116.5 134 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z M 121.5 134 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z' else 'M 121.8 141 a 0.9 0.9 0 1 0 1.8 0 a 0.9 0.9 0 1 0 -1.8 0 Z M 121.8 149 a 0.9 0.9 0 1 0 1.8 0 a 0.9 0.9 0 1 0 -1.8 0 Z M 121.8 157 a 0.9 0.9 0 1 0 1.8 0 a 0.9 0.9 0 1 0 -1.8 0 Z'"
+
 # ---- the neck: a thick column whose foot is the shirt's round neck, and the chin's shade on it
 
 [[shape]]
@@ -2393,7 +2729,7 @@ flat = "both"
 in = "neck"
 kind = "limb"
 shadow = false
-color = "= top_x"
+color = "= if '$facing' == 'top' then top_x else '$facing'"
 opacity = "= $flesh * eq(collar_x, 'mock')"
 from = [0, -2.6]
 to = "= [0, 0 - neck_x * 0.5 - 2]"
@@ -2404,7 +2740,7 @@ flat = "to"
 in = "neck"
 kind = "limb"
 shadow = false
-color = "= mix(top_x, '#ffffff', 0.13)"
+color = "= mix(if '$facing' == 'top' then top_x else '$facing', '#ffffff', 0.13)"
 opacity = "= $flesh * eq(collar_x, 'mock')"
 from = "= [0, 0.6 - neck_x * 0.5]"
 to = "= [0, 0 - neck_x * 0.5 - 2]"
@@ -2415,7 +2751,7 @@ flat = "both"
 in = "neck"
 kind = "limb"
 shadow = false
-color = "= mix(top_x, '#ffffff', 0.22)"
+color = "= if '$coat' == 'none' then mix(top_x, '#ffffff', 0.22) else '$front'"
 opacity = "= $flesh * eq(collar_x, 'shirt')"
 from = [1.4, 3.4]
 to = "= [neck_w_x * 0.5 + 1.4, 0 - neck_x * 0.4]"
@@ -2425,11 +2761,18 @@ width = [1.4, 4.4]
 in = "neck"
 kind = "limb"
 shadow = false
-color = "= mix(top_x, '#ffffff', 0.22)"
+color = "= if '$coat' == 'none' then mix(top_x, '#ffffff', 0.22) else '$front'"
 opacity = "= $flesh * eq(collar_x, 'shirt')"
 from = [-1.4, 3.4]
 to = "= [0 - neck_w_x * 0.5 - 1.4, 0 - neck_x * 0.4]"
 width = [1.4, 4.4]
+
+[[shape]]                  # a tie (`tie`): `bow`, two wings and a knot at the throat, in `tie_color`
+in = "neck"
+like = "cut"
+color = "$tie_color"
+opacity = "= $flesh * eq('$tie', 'bow')"
+d = "M 119.5 122.4 L 113.6 119.4 C 113 121.4 113 123.6 113.6 125.6 Z M 120.5 122.4 L 126.4 119.4 C 127 121.4 127 123.6 126.4 125.6 Z M 118.8 121.2 H 121.2 V 123.7 H 118.8 Z"
 
 # ---- the head: ears, the skull with its jaw, the face, the hair
 
@@ -2439,7 +2782,7 @@ kind = "disc"
 shadow = false
 opacity = "= $flesh * min(1, earsz('$ears'))"
 color = "= skin_x"
-at = "= [earx(sK(head_x, head_w_x, '$head_shape', temple_x), sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x, full_x)) + 0.5 * ear_out_x, eyey(neck_x, head_x, eye_y_x) + 2.6 + $ear_y]"
+at = "= [earx(sK(head_x, head_w_x, head_shape_x, temple_x), sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x)) + 0.5 * ear_out_x, eyey(neck_x, head_x, eye_y_x) + 2.6 + $ear_y]"
 size = "= [(4.4 + ear_out_x) * ear_x * max(0.5, earsz('$ears')), 7.6 * ear_x * max(0.5, earsz('$ears'))]"
 frame = { at = "= pose - [max(0 - ($turn), 0) * head_w_x * 0.07, 0]" }
 
@@ -2449,7 +2792,7 @@ kind = "disc"
 shadow = false
 opacity = "= $flesh * min(1, earsz('$ears'))"
 color = "= skin_x"
-at = "= [earx(sK(head_x, head_w_x, '$head_shape', temple_x), sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x, full_x)) + 0.5 * ear_out_x, eyey(neck_x, head_x, eye_y_x) + 2.6 + $ear_y]"
+at = "= [earx(sK(head_x, head_w_x, head_shape_x, temple_x), sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x)) + 0.5 * ear_out_x, eyey(neck_x, head_x, eye_y_x) + 2.6 + $ear_y]"
 size = "= [(4.4 + ear_out_x) * ear_x * max(0.5, earsz('$ears')), 7.6 * ear_x * max(0.5, earsz('$ears'))]"
 frame = { at = "= pose - [max(($turn), 0) * head_w_x * 0.07, 0]" }
 
@@ -2464,14 +2807,14 @@ shadow = false
 color = "= skin_x"
 opacity = "= $flesh * smooth(0.45, 0.8, full_x)"
 at = "= [0, 0.2 - neck_x + chin_l_x]"
-size = "= [chin_x * chw('$head_shape') * 0.62 + 2 * full_x, 3.4 + 1.8 * full_x]"
+size = "= [chin_x * chw(head_shape_x) * 0.62 + 2 * full_x, 3.4 + 1.8 * full_x]"
 
 [[shape]]
 id = "skull"
 in = "head"
 like = "head-cut"
 color = "= skin_x"
-d = "= skull(sK(head_x, head_w_x, '$head_shape', temple_x), sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, '$head_shape', jaw_w_x, jaw_y_x, full_x, age_x), sC(chin_x, '$head_shape', chin_l_x, full_x), spt('$head_shape', chin_point_x, full_x), head_x + forehead_x, stn(full_x, age_x))"
+d = "= skull(sK(head_x, head_w_x, head_shape_x, temple_x), sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, full_x, age_x), sC(chin_x, head_shape_x, chin_l_x, full_x), spt(head_shape_x, chin_point_x, full_x), head_x + forehead_x, stn(full_x, age_x))"
 
 # A BEARD is hair on the jaw's own shape, and it is ONE RIG of four settings: where it grows (`beard`, a word),
 # how far up the cheeks (`beard_cover`, 0 to 1), how thick (`beard_density`, 0 to 1) and its color
@@ -2490,7 +2833,7 @@ id = "beard-mass"
 in = "head"
 like = "head-cut"
 hide = true
-d = "= skull(sK(head_x, head_w_x, '$head_shape', temple_x), grown(sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x, full_x), bgrow(beard_x)), grown(sJ(head_x, head_w_x, '$head_shape', jaw_w_x, jaw_y_x, full_x, age_x), bgrow(beard_x)), sC(chin_x, '$head_shape', chin_l_x, full_x) + [0.6, 0.55] * bgrow(beard_x), spt('$head_shape', chin_point_x, full_x), head_x + forehead_x, stn(full_x, age_x))"
+d = "= skull(sK(head_x, head_w_x, head_shape_x, temple_x), grown(sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x), bgrow(beard_x) * (1 - 0.8 * bcurt(beard_x))), grown(sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, full_x, age_x), bgrow(beard_x)), sC(chin_x, head_shape_x, chin_l_x, full_x) + [0.6, 0.55] * bgrow(beard_x), spt(head_shape_x, chin_point_x, full_x), head_x + forehead_x, stn(full_x, age_x))"
 
 [[shape]]                  # the beard: a band from its top line down, cut by the mass; a goatee's is the mouth's width
 id = "beard"
@@ -2501,7 +2844,7 @@ radius = "= (mouth_w_x * lipw(lips_x) * 0.5 + 2.2) * bgoat(beard_x)"
 clip = "beard-mass"
 color = "= bcol(skin_x, if '$beard_color' == 'hair' then hair_x else '$beard_color', '#74808a', bden(beard_x, beard_density_x))"
 opacity = "= $flesh * max(bjaw(beard_x), bgoat(beard_x))"
-at = "= [0, 31 - neck_x - (if bgoat(beard_x) > 0 then hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x - 0.6 else max(bdhs(sJ(head_x, head_w_x, '$head_shape', jaw_w_x, jaw_y_x, full_x, age_x), 1 + head_x * eye_y_x, bcov(beard_x, beard_cover_x)), hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x - 0.4))]"
+at = "= [0, 31 - neck_x - (if bgoat(beard_x) > 0 then hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x - 0.6 else max(bdhs(sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, full_x, age_x), 1 + head_x * eye_y_x, bcov(beard_x, beard_cover_x)), hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x - 0.4))]"
 size = "= [if bgoat(beard_x) > 0 then mouth_w_x * lipw(lips_x) + 4.4 else head_w_x + 16, 60]"
 
 [[shape]]                  # the bare face, laid back over it in the skin
@@ -2510,7 +2853,7 @@ like = "head-cut"
 clip = "skull"
 color = "= skin_x"
 opacity = "= $flesh * max(bjaw(beard_x), bgoat(beard_x))"
-d = "= bare(sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, '$head_shape', jaw_w_x, jaw_y_x, full_x, age_x), 1 + head_x * eye_y_x, bcov(beard_x, beard_cover_x), mouth_w_x * lipw(lips_x) * 0.5 + 1.5, 2.2 + head_x * mouth_y_x, hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x - bdeep(beard_x), 1 + 1.1 * nose_x * nose_w_x)"
+d = "= if bcurt(beard_x) > 0 then barec(sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, full_x, age_x), 1 + head_x * eye_y_x, bcov(beard_x, beard_cover_x), mouth_w_x * lipw(lips_x) * 0.5 + 1.5, 1 + head_x * mouth_y_x, head_x * mouth_y_x - 2 - 1.2 * lip_low_x, 2.6) else bare(sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, full_x, age_x), 1 + head_x * eye_y_x, bcov(beard_x, beard_cover_x), mouth_w_x * lipw(lips_x) * 0.5 + 1.5, 2.2 + head_x * mouth_y_x, hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x - bdeep(beard_x), 1 + 1.1 * nose_x * nose_w_x)"
 
 [[shape]]                  # a mustache: a brush over the lip
 in = "features"
@@ -2529,7 +2872,7 @@ in = "features"
 kind = "disc"
 shadow = false
 color = "= mix(skin_x, lipc(skin_x, lip_x, '#832326'), 0.3)"
-opacity = "= $flesh * $face * max(bjaw(beard_x), bgoat(beard_x)) * (if bden(beard_x, beard_density_x) > 0.6 then 1 else 0)"
+opacity = "= $flesh * $face * max(bjaw(beard_x), bgoat(beard_x)) * (1 - bcurt(beard_x)) * (if bden(beard_x, beard_density_x) > 0.6 then 1 else 0)"
 at = "= [0, mouthy(neck_x, head_x, mouth_y_x) + 1.5]"
 size = "= [mouth_w_x * 0.6, 2]"
 
@@ -2548,7 +2891,7 @@ stroke = "= mix(skin_x, '$deep', 0.2)"
 stroke_width = 0.5
 opacity = "= $flesh * smooth(0.45, 0.8, full_x)"
 at = "= [0, 0.8 - neck_x + chin_l_x - 2.6]"
-size = "= [chin_x * chw('$head_shape') * 0.7 + 2 * full_x, 5.2]"
+size = "= [chin_x * chw(head_shape_x) * 0.7 + 2 * full_x, 5.2]"
 
 [[shape]]                  # the hollow under our right cheekbone, then our left
 in = "features"
@@ -2556,8 +2899,8 @@ kind = "limb"
 shadow = false
 color = "$deep"
 opacity = "= 0.075 * $flesh * $face * clamp(0 - full_x, 0, 1)"
-from = "= [head_w_x * 0.5 * cheek_x * zpre('$head_shape') - 2.2, 2 - neck_x - head_x * cheek_y_x]"
-to = "= [head_w_x * 0.5 * cheek_x * zpre('$head_shape') - 5.2, 7 - neck_x - head_x * cheek_y_x]"
+from = "= [head_w_x * 0.5 * cheek_x * zpre(head_shape_x) - 2.2, 2 - neck_x - head_x * cheek_y_x]"
+to = "= [head_w_x * 0.5 * cheek_x * zpre(head_shape_x) - 5.2, 7 - neck_x - head_x * cheek_y_x]"
 width = [2.6, 0.8]
 
 [[shape]]
@@ -2566,8 +2909,8 @@ kind = "limb"
 shadow = false
 color = "$deep"
 opacity = "= 0.075 * $flesh * $face * clamp(0 - full_x, 0, 1)"
-from = "= [head_w_x * 0.5 * cheek_x * zpre('$head_shape') - 2.2, 2 - neck_x - head_x * cheek_y_x]"
-to = "= [head_w_x * 0.5 * cheek_x * zpre('$head_shape') - 5.2, 7 - neck_x - head_x * cheek_y_x]"
+from = "= [head_w_x * 0.5 * cheek_x * zpre(head_shape_x) - 2.2, 2 - neck_x - head_x * cheek_y_x]"
+to = "= [head_w_x * 0.5 * cheek_x * zpre(head_shape_x) - 5.2, 7 - neck_x - head_x * cheek_y_x]"
 width = [2.6, 0.8]
 
 # THE SKIN'S TEXTURE. `age`, 0 to 1, brings the lines of a face in order and sparingly (`aged` in the bingo
@@ -2612,6 +2955,26 @@ color = "= mix(skin_x, '$deep', 0.36)"
 opacity = "= $flesh * $face * freckles_x"
 d = "M 122.9 119.2 h 0.7 v 0.7 h -0.7 Z M 125.4 120.4 h 0.7 v 0.7 h -0.7 Z M 127.7 119 h 0.7 v 0.7 h -0.7 Z M 130 120.2 h 0.6 v 0.6 h -0.6 Z M 126.5 122 h 0.6 v 0.6 h -0.6 Z M 129 122.4 h 0.6 v 0.6 h -0.6 Z M 124.2 121.8 h 0.6 v 0.6 h -0.6 Z M 120.4 118.4 h 0.6 v 0.6 h -0.6 Z M 118.6 119.6 h 0.6 v 0.6 h -0.6 Z M 116.2 119 h 0.7 v 0.7 h -0.7 Z M 113.8 120.5 h 0.7 v 0.7 h -0.7 Z M 111.4 119.3 h 0.7 v 0.7 h -0.7 Z M 109.5 120.8 h 0.6 v 0.6 h -0.6 Z M 112.8 122.3 h 0.6 v 0.6 h -0.6 Z M 110.6 122.6 h 0.6 v 0.6 h -0.6 Z M 115.2 122 h 0.6 v 0.6 h -0.6 Z"
 radius = 0.3
+
+[[shape]]                  # a mole: one small round mark a tone deeper than the skin, `mole` its size (0 none, 1 as a
+in = "features"            # mole is), at `mole_side` of the head's half width from the middle (below 0 at our left)
+kind = "disc"              # and `mole_h` of the head above the chin's line
+like = "feature"
+opacity = "= $flesh * $face * min(1, 4 * ($mole))"
+color = "= mix(skin_x, '$deep', 0.5)"
+at = "= [($mole_side) * head_w_x * 0.5, 0 - neck_x - head_x * ($mole_h)]"
+size = "= [max(0.2, 1.5 * ($mole)), max(0.2, 1.5 * ($mole))]"
+
+[[shape]]                  # the chin's mark (`chin_mark`, 0 none to 1): the crease over the ball of a firm round chin,
+in = "features"            # a short arc between the mouth and the chin's foot, a tone under the skin
+kind = "arc"
+like = "feature"
+angles = [-48, 48]
+stroke = "= mix(skin_x, '$deep', 0.24)"
+stroke_width = "= 0.35 + 0.3 * ($chin_mark)"
+opacity = "= $flesh * $face * min(1, 3 * ($chin_mark))"
+at = "= [0, mouthy(neck_x, head_x, mouth_y_x) + 0.8 * head_x * mouth_y_x]"
+size = "= [0.2 * head_w_x * jaw_w_x, 0.74 * head_x * mouth_y_x]"
 
 [[shape]]                  # a blush on each cheek, where `blush` is above 0
 in = "features"
@@ -3255,6 +3618,98 @@ like = "hair-light"
 opacity = "= $flesh * max(eq(hairdo_x, 'pony'), eq(hairdo_x, 'bun'))"
 d = "M 62 58 C 78 48 122 48 138 58 C 120 52 80 52 62 58 Z"
 
+[[shape]]                  # forelock: thin and close to the skull, gone well back at each temple over a high broad
+in = "head"                # brow, one thin lock left to fall to the middle of it, and a short sideburn before each ear
+like = "hair"
+opacity = "= $flesh * eq(hairdo_x, 'forelock')"
+d = "M 50 119 C 46 104 45 88 50 73 C 56 57 75 47 100 47 C 125 47 144 57 150 73 C 155 88 154 104 150 119 L 146.5 118 C 146.5 110 144.5 102 141.5 96 C 141.5 88 141 80 139 73 C 136 65 129 60 120 60 C 114 60 109 60.5 105.5 61.5 C 105 68 102.5 76 97 82.5 C 97.5 75 97.5 68 96.5 61.5 C 91 60.3 86 60 80 60 C 71 60 64 65 61 73 C 59 80 58.5 88 58.5 96 C 55.5 102 53.5 110 53.5 118 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq(hairdo_x, 'forelock')"
+d = "M 72 54 C 88 49.5 112 49.5 128 54 C 114 52.5 86 52.5 72 54 Z"
+
+[[shape]]                  # tousled: thick and a little unruly, parted at our right and pushed across, full over the ears
+in = "head"
+like = "hair"
+opacity = "= $flesh * eq(hairdo_x, 'tousled')"
+d = "M 49 113 C 43 100 41 84 45 69 C 47 60 53 54 60 51 C 62 44 72 39 82 41 C 90 35 104 34 114 38 C 126 36 138 41 142 48 C 151 52 156 62 155 74 C 157 88 155 102 151 113 L 146 110 C 148 100 147 91 144 84 C 143 78 140 72 136 68 C 126 77 110 81 96 80 C 88 84 78 85 70 82 C 66 84 61 84 58 82 C 55 91 56 102 54 110 Z"
+
+[[shape]]
+in = "head"
+like = "hair-light"
+opacity = "= $flesh * eq(hairdo_x, 'tousled')"
+d = "M 134 50 C 116 42 86 44 64 56 C 56 62 53 70 55 77 C 64 64 92 55 118 58 C 126 60 132 63 136 68 C 138 62 137 55 134 50 Z"
+
+# A HAT (`hat`) is WORN: the head goes into it. Every hat has a FIT LINE, where its lower edge crosses the head,
+# worked out from the skull: `hat_fit` of the way from the brow line up to the crown (0.2 as written, about a
+# third of the way up the forehead to the hairline). A hat is drawn in a box of its own (`[template.hat]`): 200
+# square, its middle on the fit line at the head's middle line, and the head's half width at the temples 50 of
+# it, so the head's sides stand at 50 and 150 whatever the skull's measures; 100 of it up is nine tenths of the
+# head's own length, so a long head wears a tall hat. Its edge meets the head a touch outside its sides, over the hair there, and is a shallow curve, lower
+# at the sides than at the middle, as a band round a ball reads. It is drawn over the hair, and its body is wide
+# and tall enough to cover every hairdo above the line, so no top or lock shows above or through it; the hair
+# below the line, the ears and the face stay. `stovepipe` is a tall straight crown, a touch wider at its top, on
+# a narrow brim; `bicorne` is the two-cornered hat worn side to side: a full round crown behind a tall front
+# flap, its two points drooping past the ears, a cockade on the flap. `hat_color` is the hat's; `hat_band` the
+# ribbon round a stovepipe's foot or a cockade's outer ring; `hat_eye` the cockade's center, with a pale ring
+# between; `hat_trim` the loop and button that hold the cockade.
+
+[template.hat]
+kind = "path"
+shadow = false
+box = [200, 200]
+at = "= [0, 0 - neck_x - head_x * (eye_y_x + 0.13) - ($hat_fit) * (head_x * (0.87 - eye_y_x) + forehead_x)]"
+size = "= [2 * head_w_x * crw(head_shape_x) * temple_x, 1.8 * (head_x + forehead_x)]"
+color = "$hat_color"
+opacity = "= $flesh * (1 - eq('$hat', 'none'))"
+
+[[shape]]                  # the hat's body: a bicorne's crown and flap as one outline, or a stovepipe's crown and brim
+in = "head"
+like = "hat"
+d = "= if '$hat' == 'bicorne' then 'M 4 119 C 8 100 22 68 44 48 C 52 28 78 14 100 14 C 122 14 148 28 156 48 C 178 68 192 100 196 119 C 186 114.5 170 108.5 156 104.5 C 138 100 120 99 100 99 C 80 99 62 100 44 104.5 C 30 108.5 14 114.5 4 119 Z' else 'M 41 93 C 40 62 39 32 37 5 C 58 0 142 0 163 5 C 161 32 160 62 159 93 C 168 94.5 176 97 181 100 C 182 103.5 180 106.5 176 106.5 C 150 99 50 99 24 106.5 C 20 106.5 18 103.5 19 100 C 24 97 32 94.5 41 93 Z'"
+
+[[shape]]                  # the second tone: the bicorne's crown where it rises behind the flap, the stovepipe's top plane
+in = "head"
+like = "hat"
+color = "= mix('$hat_color', '#ffffff', 0.12)"
+d = "= if '$hat' == 'bicorne' then 'M 44 48 C 52 28 78 14 100 14 C 122 14 148 28 156 48 C 140 33 118 25 100 25 C 82 25 60 33 44 48 Z' else 'M 37 5 C 58 0 142 0 163 5 C 142 9 58 9 37 5 Z'"
+
+[[shape]]                  # the flap's own edge, a thin light along its top, or nothing
+in = "head"
+like = "hat"
+color = "= mix('$hat_color', '#ffffff', 0.06)"
+opacity = "= $flesh * eq('$hat', 'bicorne')"
+d = "M 6 116 C 11 99 24 69 45 50 C 62 35 84 27 100 27 C 116 27 138 35 155 50 C 176 69 189 99 194 116 C 185 98 172 70 153 53 C 137 39 115 31 100 31 C 85 31 63 39 47 53 C 28 70 15 98 6 116 Z"
+
+[[shape]]                  # its band: the ribbon round a stovepipe's foot, or a cockade's outer ring
+in = "head"
+like = "hat"
+color = "$hat_band"
+d = "= if '$hat' == 'bicorne' then 'M 113 58 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0 Z' else 'M 41.3 84 C 68 89.5 132 89.5 158.7 84 L 159 93 C 132 98 68 98 41 93 Z'"
+
+[[shape]]                  # a cockade's pale ring and its center
+in = "head"
+like = "hat"
+color = "#f4f1ea"
+opacity = "= $flesh * eq('$hat', 'bicorne')"
+d = "M 116.8 58 a 7.2 7.2 0 1 0 14.4 0 a 7.2 7.2 0 1 0 -14.4 0 Z"
+
+[[shape]]
+in = "head"
+like = "hat"
+color = "$hat_eye"
+opacity = "= $flesh * eq('$hat', 'bicorne')"
+d = "M 120.2 58 a 3.8 3.8 0 1 0 7.6 0 a 3.8 3.8 0 1 0 -7.6 0 Z"
+
+[[shape]]                  # the loop that holds it, down from the flap's edge over the cockade to its button
+in = "head"
+like = "hat"
+color = "$hat_trim"
+opacity = "= $flesh * eq('$hat', 'bicorne')"
+d = "M 122.8 33 L 125.2 33 L 125.2 50 L 122.8 50 Z M 121.8 50.5 a 2.2 2.2 0 1 0 4.4 0 a 2.2 2.2 0 1 0 -4.4 0 Z"
+
 # ---- our left arm, in the mirror: its shadow on the shirt, skin, sleeves, then the hand
 
 [[shape]]
@@ -3305,6 +3760,14 @@ like = "fore-sleeve"
 [[shape]]
 in = "forearm-left"
 like = "fore-sleeve-belly"
+
+[[shape]]
+in = "forearm-left"
+like = "cuff"
+
+[[shape]]
+in = "side-left"
+like = "epaulet"
 
 # THE HAND: flesh on the bones, then one skin. The palm, the thumb and each finger are an outline worked out from
 # the bones' points and hidden; the skin is their union, one outline in one tone. Fingers that lie together are
@@ -3442,6 +3905,14 @@ like = "fore-sleeve"
 in = "forearm-right"
 like = "fore-sleeve-belly"
 
+[[shape]]
+in = "forearm-right"
+like = "cuff"
+
+[[shape]]
+in = "chest"
+like = "epaulet"
+
 # THE HAND: flesh on the bones, then one skin. The palm, the thumb and each finger are an outline worked out from
 # the bones' points and hidden; the skin is their union, one outline in one tone. Fingers that lie together are
 # parted by a thin line a little deeper than the skin, never by a gap or a darker knuckle. What a hand holds
@@ -3535,7 +4006,7 @@ in = "head"                # narrower than the face it carries
 like = "head-cut"
 color = "$bone"
 opacity = "$bones"
-d = "= skull(grown(sK(head_x, head_w_x, '$head_shape', temple_x), -1.6), grown(sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x + 0.06, 0), -0.8), grown(sJ(head_x, head_w_x, '$head_shape', jaw_w_x, jaw_y_x, 0, 0), -4.4), sC(chin_x, '$head_shape', chin_l_x, 0) + [-4, -1.4], spt('$head_shape', chin_point_x, 0), head_x + forehead_x - 1.6, 0.26)"
+d = "= skull(grown(sK(head_x, head_w_x, head_shape_x, temple_x), -1.6), grown(sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x + 0.06, 0), -0.8), grown(sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, 0, 0), -4.4), sC(chin_x, head_shape_x, chin_l_x, 0) + [-4, -1.4], spt(head_shape_x, chin_point_x, 0), head_x + forehead_x - 1.6, 0.26)"
 
 [[shape]]
 in = "head"
@@ -3584,14 +4055,14 @@ in = "head"
 like = "head-cut"
 color = "navy"
 opacity = "$landmarks"
-d = "= lines(sK(head_x, head_w_x, '$head_shape', temple_x), sC(chin_x, '$head_shape', chin_l_x, full_x), head_x + forehead_x, 1 + head_x * eye_y_x, hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x, 1 + head_x * mouth_y_x)"
+d = "= lines(sK(head_x, head_w_x, head_shape_x, temple_x), sC(chin_x, head_shape_x, chin_l_x, full_x), head_x + forehead_x, 1 + head_x * eye_y_x, hnose(head_x, eye_y_x, mouth_y_x) - 0.9 * nose_x, 1 + head_x * mouth_y_x)"
 
 [[shape]]
 in = "head"
 like = "head-cut"
 color = "red"
 opacity = "$landmarks"
-d = "= marks(sK(head_x, head_w_x, '$head_shape', temple_x), sZ(head_x, head_w_x, '$head_shape', cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, '$head_shape', jaw_w_x, jaw_y_x, full_x, age_x), sC(chin_x, '$head_shape', chin_l_x, full_x), head_x + forehead_x)"
+d = "= marks(sK(head_x, head_w_x, head_shape_x, temple_x), sZ(head_x, head_w_x, head_shape_x, cheek_x, cheek_y_x, full_x), sJ(head_x, head_w_x, head_shape_x, jaw_w_x, jaw_y_x, full_x, age_x), sC(chin_x, head_shape_x, chin_l_x, full_x), head_x + forehead_x)"
 
 [[shape]]                  # the spine: the neck's run
 in = "neck"

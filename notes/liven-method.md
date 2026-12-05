@@ -4,7 +4,7 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 
 ## Where the work stands
 
-Updated 2026-12-04, after round 8 of the target frames spike was drawn and before its review. This section is the place to pick the work up from.
+Updated 2026-12-04, after the review of round 8 and with round 9 drawn. This section is the place to pick the work up from.
 
 ### Done
 
@@ -18,7 +18,7 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 - Its movies: `delphi.liven`, `pythia.liven`, `demo.liven`, `map.liven` and `individual.liven`.
 - Its cast members, in `props/`: `individual.toml` (the build and the face rig, about 3,000 lines), `demo-jobs.toml`, `pythia-priestess.toml`, `pythia-tripod.toml`, and the map's `map-rose.toml`, `map-serpent.toml` and `map-whale.toml`.
 - Its sheets: `out/r1/index.png` to `out/r6/index.png`. The individual's own sheet is `out/r6/individual.png`, with four stills: `sheet` (the bodies and poses), `hands_faces` (the hand words, the man's moods, six people from the menu), `faces` (one woman through the moods, parts by amount, a blend, turn and tilt) and `jobs`. The rounds' sheets are untracked: draw one again with `liven spike target-frames`, or a still with `liven still spikes/target-frames/individual.liven --still <name>`.
-- `spike.toml` says round 8, which is drawn (`out/r8/`) and waits for review. The individual's stills are now ten: `sheet`, `hands_faces`, `faces`, `jobs`, `body`, `structure`, `bone`, `features`, `random` and `caricature`. A round is drawn with `liven spike target-frames` after `swift build -c release --product liven`; the release build loads the sheet in about a third of the debug build's time. The map is drawn to `notes/liven-cartography.md`, whose rule keys its comments cite.
+- `spike.toml` says round 9, which is drawn (`out/r9/`). The individual's stills are now twelve: `sheet`, `hands_faces`, `faces`, `jobs`, `body`, `structure`, `bone`, `features`, `random`, `caricature`, `lincoln` and `napoleon`. A round is drawn with `liven spike target-frames` after `swift build -c release --product liven`; the release build loads the sheet in about a third of the debug build's time. The map is drawn to `notes/liven-cartography.md`, whose rule keys its comments cite.
 - Round 1's `demo.liven`, with the larger head of Jobs the user praised, is in git at `a690f1ee`: `git show a690f1ee:spikes/target-frames/demo.liven`.
 
 ### What the rounds settled
@@ -53,10 +53,12 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 
 28. **Round 8 is drawn and not yet reviewed.** Its findings and six questions are in the spike's notes, "Round 8". In short: the engine now lets a member's `bingo` block read its `$params` (a `fn` takes 32 parameters), merged with the performance session's shared expansion, and the sheet of 282 uses checks in 9.7 s; a pose or a `[[go]]` that sets a param was not built, since it needs a way to name a member's shapes by position and a move that carries a limb's `width` first; the hand is bones, flesh and one skin; Jobs's forehead is down; `seed` draws a whole person; `caricature` is an amount and `type` is one of eight personalities, all through one layer of effective measures in the member's block.
 
+29. **The review of round 8, and round 9.** Jobs is accepted ("Steve Jobs is in good shape now. Let's go with this."). The randomizer, caricature as an amount and the eight types are accepted ("Yes!"), and a seed now also draws a head's shape and a height. Lincoln and Napoleon were added as `with`s to test the design: Lincoln holds, bare head included; Napoleon's bare head points at him without being unmistakable, and wants a nose's profile and a lid's weight as measures. The user's correction: a hat sits on the head, never above it, and France's coat is blue; a hat is now worn on a fit line worked out from the skull. The hand: "much improved", "pretty okay" at a figure's distance, but "if we zoom in on hands and look at, say, a fist, it doesn't look at all like a fist yet", and one more pass on hands comes before the brief. A prototype (`spikes/target-frames/reference/hand-prototype/`) showed why and how: the hand's skeleton is flat, and a hand built from joints in three dimensions with one view, segments drawn in depth order, two tones, lines where one segment lies over another and nails draws a fist that reads from its back and its front. It costs 25 ms a hand and leans on tricks until the engine has four small tools: a member's block parsed once and a `let` kept for a use; a draw order by a formula; a word `if` that works out one branch; a shape hidden by a formula. The proposal is those tools, then the hand rebuilt on them with shaped segments, webs and a real thumb, then the rig's hand replaced, with its detail shed by size. It waits for the user's go-ahead. All of it is in the spike's notes, "Round 9".
+
 ### Next
 
-1. **The review of round 8** (point 28): the user's answers to the six questions in the spike's notes.
-2. **Then what the review asks of the individual,** and the pose that sets a param as engine work in the brief that follows.
+1. **The hand, on the user's go-ahead** (point 29): the four engine tools, the hand rebuilt on them, the rig's hand replaced.
+2. **Then a brief,** with the pose that sets a param, a nose's profile and a lid's weight in it.
 3. Then the scenes again, with the approved individual and desaturated backgrounds: `demo.liven` with Jobs on the new build, `pythia.liven`, `delphi.liven`. The user expects a brief before the work goes back into the scenes.
 4. When the spike is answered, it graduates: its rules into a world chapter of `docs/neomod.md`, `notes/liven-cartography.md` with them, its drawings into the cast, and its Faked list and "What fought" lists into the briefs for sub-projects 1 to 5.
 
