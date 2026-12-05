@@ -1,0 +1,198 @@
+# A room with a window as its light and a lamp as a second ([B04], [B05], [B09] of the lighting brief).
+# `daylight`: the window in the left wall is the scene's light, from the upper left. It lays a flat lighter tone
+# across the back wall as far as it reaches and a patch on the floor; the wall the window is in, and the far end
+# of the back wall, are a tone dimmer, and nothing is dark. The figure, the plant and the sideboard each have their
+# shade on the right and a contact shadow in the floor's deeper tone leaning right. `lamp_on`: the lamp on the
+# sideboard lit, a second light: it tints the wall near it in two flat steps with hard edges, and the sideboard's
+# top under it; its own shade is a lamp's gradient, as the manner has it.
+#
+# FAKED: every plane's tone, both steps of the lamp's tint, the patch on the floor and every contact shadow but
+# the mannequin's are shapes drawn by hand in hand-picked hex.
+
+size = [1440, 900]
+fps = 2
+end = 2
+
+[style]
+name = "neomod"
+
+[stills]
+daylight = 0.5
+lamp_on = 1.5
+
+[template.flat]
+kind = "path"
+shadow = false
+box = [1440, 900]
+at = [720, 450]
+size = [1440, 900]
+
+# ---- the room's planes
+[[shape]]                  # the back wall, away from the window: a tone dimmer, never dark
+id = "back-wall"
+like = "flat"
+color = "#e2c493"
+d = "M 220 0 H 1440 V 620 H 220 Z"
+
+[[shape]]                  # the daylight on the back wall, as far as it reaches: a flat lighter tone, a hard edge
+like = "flat"
+color = "#f3deb4"
+d = "M 220 0 H 1010 L 800 620 H 220 Z"
+
+[[shape]]                  # the left wall, which the window is in: it faces away from its own light
+like = "flat"
+color = "#d6b684"
+d = "M 0 0 H 220 V 620 L 0 770 Z"
+
+[[shape]]                  # the floor
+like = "flat"
+color = "#d9a56c"
+d = "M 220 620 H 1440 V 900 H 0 V 770 Z"
+
+[[shape]]                  # the skirting
+like = "flat"
+color = "#fbf3e0"
+d = "M 220 604 H 1440 V 620 H 220 Z"
+
+[[shape]]
+like = "flat"
+color = "#e9dcc0"
+d = "M 0 748 L 220 604 V 620 L 0 770 Z"
+
+# ---- the window in the left wall, seen at a slant
+[[shape]]
+like = "flat"
+color = "#fbf3e0"
+d = "M 40 120 L 180 170 V 480 L 40 540 Z"
+
+[[shape]]
+like = "flat"
+color = "#bfe6ee"
+d = "M 54 142 L 103 159 V 495 L 54 517 Z M 117 164 L 166 181 V 468 L 117 489 Z"
+
+# ---- the daylight on the floor: a flat lighter tone of the floor
+[[shape]]
+like = "flat"
+color = "#efc48c"
+d = "M 400 650 H 800 L 1040 820 H 500 Z"
+
+# ---- the lamp's light, a second light: two flat steps on the wall near it
+[group.lamplight]
+at = [0, 0]
+frame = { opacity = "= if t >= 1 then 1 else 0" }
+
+[[shape]]
+in = "lamplight"
+kind = "disc"
+shadow = false
+clip = "back-wall"
+color = "#ecd2a0"
+at = [1210, 400]
+size = 500
+
+[[shape]]
+in = "lamplight"
+kind = "disc"
+shadow = false
+clip = "back-wall"
+color = "#f8e6ba"
+at = [1210, 400]
+size = 290
+
+# ---- the plant by the window
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#b98049"
+at = [345, 702]
+size = [200, 30]
+
+[[shape]]
+cast-member = "plant-scene"
+at = [300, 551]
+size = 320
+
+# ---- the sideboard: its contact shadow, its legs, its body with its shade on the right
+[[shape]]
+like = "flat"
+color = "#b98049"
+d = "M 1040 668 H 1400 L 1420 684 H 1060 Z"
+
+[[shape]]
+like = "flat"
+color = "black"
+d = "M 1040 630 H 1052 V 672 H 1040 Z M 1348 630 H 1360 V 672 H 1348 Z"
+
+[[shape]]
+id = "sideboard"
+like = "flat"
+color = "maroon"
+radius = 6
+d = "M 1020 480 H 1380 V 640 H 1020 Z"
+
+[[shape]]
+like = "flat"
+clip = "sideboard"
+color = "maroon-shade"
+d = "M 1330 480 H 1380 V 640 H 1330 Z M 1020 618 H 1380 V 640 H 1020 Z"
+
+[[shape]]                  # the doors' line and knobs
+like = "flat"
+color = "maroon-shade"
+d = "M 1196 500 H 1202 V 620 H 1196 Z"
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [1180, 556]
+size = 10
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [1218, 556]
+size = 10
+
+[[shape]]                  # the lamp's light on the sideboard's top
+in = "lamplight"
+like = "flat"
+clip = "sideboard"
+color = "#74305a"
+d = "M 1110 480 H 1310 L 1290 500 H 1130 Z"
+
+# ---- the lamp: a foot, a stem, and a shade that is cloth by day
+[[shape]]
+like = "flat"
+color = "brass"
+d = "M 1178 468 H 1242 V 480 H 1178 Z M 1205 420 H 1215 V 470 H 1205 Z"
+
+[[shape]]
+like = "flat"
+color = "brass-shade"
+d = "M 1228 468 H 1242 V 480 H 1228 Z M 1212 420 H 1215 V 470 H 1212 Z"
+
+[[shape]]
+id = "lampshade"
+like = "flat"
+color = "cream"
+d = "M 1172 340 H 1248 L 1274 424 H 1146 Z"
+
+[[shape]]
+like = "flat"
+clip = "lampshade"
+color = "cream-shade"
+d = "M 1226 340 H 1248 L 1274 424 H 1250 Z"
+
+[[shape]]                  # the shade lit: a lamp, and so a gradient
+in = "lamplight"
+like = "flat"
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+d = "M 1172 340 H 1248 L 1274 424 H 1146 Z"
+
+# ---- the figure, standing in the daylight
+[[shape]]
+cast-member = "mannequin"
+at = [680, 790]
+with = { tall = 520, yaw0 = [0, 330], floor_shade = "#b98049" }

@@ -47,6 +47,8 @@ The user's words, from the reviews of rounds 8 and 9 of the target frames spike 
 
 **[B03] The hand's flesh is shaped, not capsules.** Fingers that taper with pads and a round tip; webs between the fingers; a thumb with its ball and a broad last joint; a palm with its two pads and its heel; knuckles as bumps in the outline that grow with the bend; a nail on each finger when the back shows. This is what [F03] lacks, and it is the user's point from round 7: flesh between the bones and the skin.
 
+*Light is now governed by `briefs/liven-lighting-plan-brief.md` (2026-12-05). [B04] and [B05] below are replaced by its [B04], [B06], [B07] and [B08]; [B06] stands and reads that plan's light. This brief is to be revised once round 2 of `spikes/depth-mannequin/` has been judged, since the hand and the body will build on that skeleton in depth.*
+
 **[B04] A figure has a light: one direction and one amount.** A surface turned from it takes the deeper tone, and a thing that stands over the skin casts a soft shade on it: a brim on a forehead, hair on a brow, a nose on a lip, a lower lip on a chin, a chin on a neck, a sleeve on a wrist. The hand and the face read the same light. This is what [F05] and [F06] ask for, and it is one thing, not a shade drawn for each case.
 
 **[B05] The light is subtle, and its amount is low by default.** The user: "We just need to be subtle about the effects, eh? This is art, not science." The rule of [F08] becomes: no shade that is not the light's. The people on the sheet's approved pages must stay as attractive as they are, which is the test of the default; a person may ask for more, as an older lean face does.

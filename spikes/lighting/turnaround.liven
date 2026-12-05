@@ -1,0 +1,67 @@
+# The depth mannequin's turnaround under one light from the upper left ([B02], [B06], [B08] of the lighting
+# brief), standing in a scene: a wall, a floor and its contact shadow. Eight yaws in two tones, `yaw_000` to
+# `yaw_315`: each solid lit with its shade on the side away from the light, a far limb whole in shade, the arm's
+# and the nose's cast shade. Then the four three-quarter views again with a third tone, `third_045` to
+# `third_315`: a far limb's own shade side one tone deeper, the brief's first open question.
+#
+# Twelve sprites stand a frame apart and the row is moved a frame to the left each second.
+
+size = [640, 900]
+fps = 2
+end = 12
+
+[style]
+name = "neomod"
+
+[stills]
+yaw_000 = 0.5
+yaw_045 = 1.5
+yaw_090 = 2.5
+yaw_135 = 3.5
+yaw_180 = 4.5
+yaw_225 = 5.5
+yaw_270 = 6.5
+yaw_315 = 7.5
+third_045 = 8.5
+third_135 = 9.5
+third_225 = 10.5
+third_315 = 11.5
+
+# ---- the scene: a wall and a floor, its own and not the style's ground
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#62a9c6"
+at = [320, 450]
+size = [640, 900]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#e0b07a"
+at = [320, 835]
+size = [640, 130]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ead2"
+at = [320, 764]
+size = [640, 12]
+
+[[shape]]
+cast-member = "mannequin"
+each = 8
+at = "= [320 + i * 640, 850]"
+with = { tall = 740, yaw0 = [0, "= i * 45"] }
+frame = { at = "= [320 + (i - floor(t)) * 640, 850]" }
+
+[[shape]]
+cast-member = "mannequin"
+each = 4
+at = "= [320 + (i + 8) * 640, 850]"
+with = { tall = 740, yaw0 = [0, "= 45 + i * 90"], far_shade = "#948c76" }
+frame = { at = "= [320 + (i + 8 - floor(t)) * 640, 850]" }

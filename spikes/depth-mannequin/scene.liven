@@ -1,0 +1,203 @@
+# The mannequin on a flat set. The set is flats, as a stage's: a back wall (the ground), a floor, a window and a
+# sideboard painted flat on the wall, a doorway, and at the left a wing flat that stands in front of everything.
+# The mannequin comes out from behind the wing by the doorway in profile, walks two and a half strides to the
+# middle, stops with its feet together, turns to face the viewer, holds, turns round the other way to face the
+# wall, and holds. Everything it does is the three channels of its `with`: where its root is, which way it faces
+# and how much it walks. A stride is 3.8 heads, at 700 px tall 354.67 px, so two and a half are 886.67 px and the
+# walk ends on a half stride, one foot planted under the body and the other set down beside it.
+
+size = [1920, 1080]
+fps = 30
+end = 10
+
+[style]
+name = "neomod"
+
+[style.ground]
+use = "second"
+
+[stills]
+entering = 1.0
+mid_walk = 1.9
+stopping = 3.15
+toward_a = 3.9
+toward_b = 4.2
+toward_c = 4.5
+front = 5.6
+away_a = 6.85
+away_b = 7.3
+away_c = 7.75
+back = 9.2
+
+# ---- the floor, and the skirting where it meets the wall.
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#2f4f5a"
+at = [960, 955]
+size = [1920, 250]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood"
+at = [960, 823]
+size = [1920, 14]
+
+# ---- the doorway: a dark opening in the wall and its frame.
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "plate"
+at = [420, 440]
+size = [380, 780]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood-shade"
+at = [420, 455]
+size = [324, 750]
+
+# ---- a window: a putty frame, navy glass and its two bands of shine.
+[[shape]]
+kind = "rect"
+radius = 10
+color = "plate"
+at = [1230, 290]
+size = [360, 300]
+
+[[shape]]
+kind = "rect"
+id = "glass"
+shadow = false
+radius = 4
+color = "hood"
+at = [1230, 290]
+size = [320, 260]
+
+[[shape]]
+kind = "line"
+clip = "glass"
+shadow = false
+stroke = "hood-shine"
+stroke_width = 22
+cap = "round"
+opacity = 0.5
+from = [1090, 310]
+to = [1210, 190]
+
+[[shape]]
+kind = "line"
+clip = "glass"
+shadow = false
+stroke = "hood-shine"
+stroke_width = 10
+cap = "round"
+opacity = 0.5
+from = [1155, 300]
+to = [1235, 220]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "plate"
+at = [1230, 290]
+size = [12, 260]
+
+# ---- a sideboard against the wall, with a lamp on it.
+[[shape]]
+kind = "rect"
+radius = 0
+color = "black"
+at = [1480, 805]
+size = [14, 60]
+
+[[shape]]
+kind = "rect"
+radius = 0
+color = "black"
+at = [1820, 805]
+size = [14, 60]
+
+[[shape]]
+kind = "rect"
+radius = 12
+color = "maroon"
+at = [1650, 690]
+size = [420, 190]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 6
+color = "maroon-shade"
+at = [1550, 692]
+size = [170, 140]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 6
+color = "maroon-shade"
+at = [1750, 692]
+size = [170, 140]
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [1617, 692]
+size = 16
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "brass"
+at = [1683, 692]
+size = 16
+
+[[shape]]
+kind = "rect"
+radius = 0
+color = "brass"
+at = [1740, 550]
+size = [12, 100]
+
+[[shape]]
+kind = "path"
+color = "orange"
+box = [140, 90]
+d = "M 30 0 L 110 0 L 140 90 L 0 90 Z"
+radius = 8
+at = [1740, 470]
+size = [140, 90]
+
+# ---- the mannequin.
+[[shape]]
+cast-member = "mannequin"
+id = "man"
+at = [0, 960]
+with = { tall = 700, x0 = [-0.6, 20], x1 = [3.4, 906.67], walk0 = [-0.6, 0], walk1 = [-0.3, 1], walk2 = [3.0, 1], walk3 = [3.4, 0], yaw0 = [3.6, 90], yaw1 = [4.8, 0], yaw2 = [6.4, 0], yaw3 = [8.2, -180] }
+
+# ---- the wing flat, in front of everything: what the mannequin comes out from behind.
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood"
+at = [115, 540]
+size = [230, 1080]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "hood-shade"
+at = [222, 540]
+size = [16, 1080]

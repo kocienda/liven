@@ -1,0 +1,152 @@
+# One prop three ways ([B03], [B04], [B08] of the lighting brief). `panel`: the built-in potted plant as it is
+# today, on the style's ground with the style's hard shadow straight down. `scene`: the same drawing in a scene
+# that states a light from the upper left, the manner's own: no panel shadow, a contact shadow on the floor in the
+# floor's own deeper tone, leaning away from the light. `scene_light_right`: the scene says the light comes from
+# the upper right, so the plant's shade side and its contact shadow change sides.
+#
+# Each still is a page: a group a frame wide, the row moved a frame to the left each second.
+
+size = [900, 900]
+fps = 2
+end = 3
+
+[style]
+name = "neomod"
+
+[stills]
+panel = 0.5
+scene = 1.5
+scene_light_right = 2.5
+
+[template.flat]            # a flat of a scene, in its page's coordinates
+kind = "path"
+shadow = false
+box = [900, 900]
+at = [450, 450]
+size = [900, 900]
+
+# ---- the panel
+[group.panel]
+at = [0, 0]
+frame = { at = "= [(0 - floor(t)) * 900, 0]" }
+
+[[shape]]
+in = "panel"
+cast-member = "potted-plant"
+at = [450, 450]
+size = 520
+
+# ---- the scene, lit from the upper left
+[group.scene]
+at = [900, 0]
+frame = { at = "= [(1 - floor(t)) * 900, 0]" }
+
+[[shape]]                  # the wall, the scene's own
+in = "scene"
+like = "flat"
+color = "#f1e2c4"
+d = "M 0 0 H 900 V 900 H 0 Z"
+
+[[shape]]                  # the floor
+in = "scene"
+like = "flat"
+color = "#dba56c"
+d = "M 0 640 H 900 V 900 H 0 Z"
+
+[[shape]]                  # the skirting
+in = "scene"
+like = "flat"
+color = "#fbf3e0"
+d = "M 0 622 H 900 V 640 H 0 Z"
+
+[[shape]]                  # the window the light comes from
+in = "scene"
+like = "flat"
+color = "#fbf3e0"
+d = "M 40 150 H 240 V 450 H 40 Z"
+
+[[shape]]
+in = "scene"
+like = "flat"
+color = "#bfe6ee"
+d = "M 56 166 H 132 V 434 H 56 Z M 148 166 H 224 V 434 H 148 Z"
+
+[[shape]]                  # the daylight it lays on the floor, a flat lighter tone of the floor
+in = "scene"
+like = "flat"
+color = "#efc088"
+d = "M 70 640 H 250 L 360 900 H 110 Z"
+
+[[shape]]                  # the contact shadow: the floor's own deeper tone, leaning away from the light
+in = "scene"
+kind = "disc"
+shadow = false
+color = "#b98049"
+at = [520, 704]
+size = [330, 50]
+
+[[shape]]
+in = "scene"
+cast-member = "plant-scene"
+at = [450, 453]
+size = 520
+
+# ---- the scene again, lit from the upper right
+[group.right]
+at = [1800, 0]
+frame = { at = "= [(2 - floor(t)) * 900, 0]" }
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "#f1e2c4"
+d = "M 0 0 H 900 V 900 H 0 Z"
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "#dba56c"
+d = "M 0 640 H 900 V 900 H 0 Z"
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "#fbf3e0"
+d = "M 0 622 H 900 V 640 H 0 Z"
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "#fbf3e0"
+d = "M 660 150 H 860 V 450 H 660 Z"
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "#bfe6ee"
+d = "M 676 166 H 752 V 434 H 676 Z M 768 166 H 844 V 434 H 768 Z"
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "#efc088"
+d = "M 650 640 H 830 L 790 900 H 540 Z"
+
+[[shape]]
+in = "right"
+kind = "disc"
+shadow = false
+color = "#b98049"
+at = [380, 704]
+size = [330, 50]
+
+[group.flipped]            # FAKED: the plant mirrored, which is how its shade side changes sides
+in = "right"
+at = [450, 453]
+scale = [-1, 1]
+
+[[shape]]
+in = "flipped"
+cast-member = "plant-scene"
+at = [0, 0]
+size = 520

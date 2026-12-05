@@ -1,0 +1,29 @@
+# The mannequin standing, at eight yaws all the way round, one a still, large: the sheet that says whether the
+# solid reads. 0 is facing the viewer, 90 its side facing the frame's right, 180 its back, 270 its other side.
+# Eight sprites of the one cast member stand in a row a frame apart, each with one key of its yaw, and the row
+# is moved a frame to the left each second, so second k shows the figure at yaw 45 k alone. Two frames a second
+# is all a sheet of stills needs.
+
+size = [640, 900]
+fps = 2
+end = 8
+
+[style]
+name = "neomod"
+
+[stills]
+yaw_000 = 0.5
+yaw_045 = 1.5
+yaw_090 = 2.5
+yaw_135 = 3.5
+yaw_180 = 4.5
+yaw_225 = 5.5
+yaw_270 = 6.5
+yaw_315 = 7.5
+
+[[shape]]
+cast-member = "mannequin"
+each = 8
+at = "= [320 + i * 640, 850]"
+with = { tall = 760, yaw0 = [0, "= i * 45"] }
+frame = { at = "= [320 + (i - floor(t)) * 640, 850]" }

@@ -1,0 +1,125 @@
+# One figure near, in the middle distance and far, under one light ([B02] of the lighting brief: tone has two
+# causes, facing and distance, never mixed up). `facing_only`: the three figures in the same two tones, so only
+# their size says how far they are. `with_distance`: the middle and far figures, their contact shadows and the
+# floor under them pulled toward the scene's sky and grayed, by 0.3 and 0.55; the shade side stays where the light
+# puts it at every distance.
+#
+# FAKED: every pulled color is a hex worked out by hand toward the sky's `#b9dfea`.
+
+size = [1200, 900]
+fps = 2
+end = 2
+
+[style]
+name = "neomod"
+
+[stills]
+facing_only = 0.5
+with_distance = 1.5
+
+[template.flat]
+kind = "path"
+shadow = false
+box = [1200, 900]
+at = [600, 450]
+size = [1200, 900]
+
+# ---- facing only
+[group.plain]
+at = [0, 0]
+frame = { at = "= [(0 - floor(t)) * 1200, 0]" }
+
+[[shape]]                  # the sky
+in = "plain"
+like = "flat"
+color = "#9fd3e6"
+d = "M 0 0 H 1200 V 900 H 0 Z"
+
+[[shape]]                  # far hills
+in = "plain"
+like = "flat"
+color = "#5f9a78"
+d = "M 0 430 C 160 330 300 350 430 400 C 560 330 760 300 900 380 C 1010 340 1120 350 1200 400 V 440 H 0 Z"
+
+[[shape]]                  # the ground, one tone to the horizon
+in = "plain"
+like = "flat"
+color = "#e0b07a"
+d = "M 0 430 H 1200 V 900 H 0 Z"
+
+[[shape]]
+in = "plain"
+cast-member = "mannequin"
+at = [860, 478]
+with = { tall = 150, yaw0 = [0, 20] }
+
+[[shape]]
+in = "plain"
+cast-member = "mannequin"
+at = [600, 610]
+with = { tall = 330, yaw0 = [0, 45] }
+
+[[shape]]
+in = "plain"
+cast-member = "mannequin"
+at = [280, 850]
+with = { tall = 700, yaw0 = [0, 315] }
+
+# ---- with distance
+[group.far]
+at = [1200, 0]
+frame = { at = "= [(1 - floor(t)) * 1200, 0]" }
+
+[[shape]]
+in = "far"
+like = "flat"
+color = "#9fd3e6"
+d = "M 0 0 H 1200 V 900 H 0 Z"
+
+[[shape]]                  # the sky paler toward the horizon, a flat band
+in = "far"
+like = "flat"
+color = "#b9dfea"
+d = "M 0 300 H 1200 V 440 H 0 Z"
+
+[[shape]]                  # far hills, most of the way to the sky
+in = "far"
+like = "flat"
+color = "#9cc8c4"
+d = "M 0 430 C 160 330 300 350 430 400 C 560 330 760 300 900 380 C 1010 340 1120 350 1200 400 V 440 H 0 Z"
+
+[[shape]]                  # the ground in three flat bands, paler and grayer as it goes back
+in = "far"
+like = "flat"
+color = "#d5c7ac"
+d = "M 0 430 H 1200 V 900 H 0 Z"
+
+[[shape]]
+in = "far"
+like = "flat"
+color = "#dcbe95"
+d = "M 0 520 H 1200 V 900 H 0 Z"
+
+[[shape]]
+in = "far"
+like = "flat"
+color = "#e0b07a"
+d = "M 0 690 H 1200 V 900 H 0 Z"
+
+[[shape]]
+in = "far"
+cast-member = "mannequin"
+at = [860, 478]
+with = { tall = 150, yaw0 = [0, 20], skin = "#d5e5e1", side = "#bbccc7", far_lit = "#bbccc7", far_shade = "#bbccc7", joint = "#c0c4a2", joint_shade = "#b0b596", floor_shade = "#c3bba6" }
+
+[[shape]]
+in = "far"
+cast-member = "mannequin"
+at = [600, 610]
+with = { tall = 330, yaw0 = [0, 45], skin = "#e4e8dd", side = "#bcc2b4", far_lit = "#bcc2b4", far_shade = "#bcc2b4", joint = "#c4b47a", joint_shade = "#ac9e67", floor_shade = "#c2a47c" }
+
+[[shape]]
+in = "far"
+cast-member = "mannequin"
+at = [280, 850]
+with = { tall = 700, yaw0 = [0, 315] }
