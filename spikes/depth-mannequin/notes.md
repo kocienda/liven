@@ -164,6 +164,15 @@ Yes, on both counts. A bare mannequin on a skeleton in depth, in flat Neomod ena
 3. **Turning.** Is a marching turn enough, or should a turn plant one foot and pivot on it, with the planted foot held still in the world?
 4. **What next.** Is the question answered, so the spike graduates (the figure into a cast, the camera and the solid block into a brief), or is there another round to draw first, such as two figures passing each other, or a figure walking round a thing on the floor?
 
+### The review of round 2 (2026-12-05)
+
+The user's answers, in their words where it matters:
+
+1. **Stop refining the mannequin.** "Why are we still using this very lo-fi mannequin? When do we start seeing what a real individual would look like? I don't want to refine the mannequin very much, given that we have much nicer designs on tap." The mannequin answered its question, that a skeleton in depth with flat Neomod flesh reads and is cheap. Round 3 puts a real individual, the target-frames individual (`spikes/target-frames/props/individual.toml`), on the depth skeleton. The blocks are not refined further.
+2. **The back has a mark of its own, and so does every part that has a front and a back.** "Back should have a mark of its own. What else should?" Round 3 gives each part a front and a back that differ, so a figure turned away reads as turned away without a face: the head (face and nose against the back of the hair, the ears seen from behind, glasses' temples), the garment (a placket, buttons or a neckline against a plain back with a yoke seam or a collar's band), trousers (a fly against back pockets and a yoke), shoes (a toe against a heel and heel counter), hands (the palm against the knuckles and nails), the knees against the backs of the knees.
+3. **The most natural turn.** "I want the more natural option... If there's something even more natural, that's what I want." Neither marching on the spot nor one planted pivot is how a person turns. A person turns from the top down and steps round under it: the eyes and head lead, the shoulders follow, then the hips, and the feet come last in two or three steps; the planted foot pivots on its ball and is held still in the world while the other steps out toward the new direction and the first closes to it. A turn out of a walk is not a stop and then a turn: the path curves into it. Round 3 draws that: the head, chest and hips each with their own yaw, lagging one another, and footsteps planned in the world, each foot set down at a place and a heading and held there until it lifts.
+4. **One more round, then graduate into a cast.** "I do want this to graduate into a cast, but I think we need one more round before we do that." Round 3 is that round.
+
 ## Faked
 
 Each thing done by hand because the engine cannot do it, and what the engine would have to do instead.

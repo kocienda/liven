@@ -4,7 +4,7 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 
 ## Where the work stands
 
-Updated 2026-12-04, after the review of round 8 and with round 9 drawn. This section is the place to pick the work up from.
+Updated 2026-12-04, after the review of round 8 and with round 9 drawn, and on 2026-12-05 with the depth mannequin spike's round 2 reviewed ("The depth mannequin spike", below). This section is the place to pick the work up from.
 
 ### Done
 
@@ -59,8 +59,24 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 
 1. **The hand, on the user's go-ahead** (point 29): the four engine tools, the hand rebuilt on them, the rig's hand replaced.
 2. **Then a brief,** with the pose that sets a param, a nose's profile and a lid's weight in it.
-3. Then the scenes again, with the approved individual and desaturated backgrounds: `demo.liven` with Jobs on the new build, `pythia.liven`, `delphi.liven`. The user expects a brief before the work goes back into the scenes.
-4. When the spike is answered, it graduates: its rules into a world chapter of `docs/neomod.md`, `notes/liven-cartography.md` with them, its drawings into the cast, and its Faked list and "What fought" lists into the briefs for sub-projects 1 to 5.
+3. **The depth mannequin spike's round 3** ("The depth mannequin spike", above): the individual on the skeleton in depth, then its graduation into a cast. It may change how the hand pass is done, since the hand prototype was already a hand in depth.
+4. Then the scenes again, with the approved individual and desaturated backgrounds: `demo.liven` with Jobs on the new build, `pythia.liven`, `delphi.liven`. The user expects a brief before the work goes back into the scenes.
+5. When the spike is answered, it graduates: its rules into a world chapter of `docs/neomod.md`, `notes/liven-cartography.md` with them, its drawings into the cast, and its Faked list and "What fought" lists into the briefs for sub-projects 1 to 5.
+
+### The depth mannequin spike
+
+`spikes/depth-mannequin/` asks whether a figure built on a skeleton in depth, seen through one camera, with flat Neomod flesh, reads as it walks in, turns toward the viewer and turns away on a flat set, and what a frame of it costs. Everything is in its `notes.md`: each round, the user's review of round 2, and the Faked list. Read it first.
+
+- **Round 1** (committed `e707e91f`) was a bare mannequin that faked eight things the engine lacked. Its Faked list became five arcs that have all landed: `liven-draw-order-in-time` (`frame.z`), `liven-frame-once` (a `let` kept once a frame), `liven-outlines-by-formula` (points in depth, a limb by its ends, a path `through` points by formula), `liven-params-in-time` (`[[go]]` with `params`) and `liven-scene-light` (`[light]`, a limb's `lit`, `floor`, `shade`).
+- **Round 2** (committed `7193039f`) rebuilt the mannequin on those arcs with no engine fakes. The answer was yes on both counts: it reads as one solid body at every yaw, walking from the side, from three quarters and toward the camera, on a flat set; and it costs 0.9 ms a frame to read and about 0.6 ms to draw (round 1: 10 ms and 10.8 ms). What carries it, and what round 3 keeps: the skeleton as `let`s that read the moving params, so it is posed once a frame; a camera with perspective written in the member (eye height, pitch, distance), so the root moves in the world and the figure grows as it comes toward the camera; depth for order and tone taken before the camera's pitch; flesh as `limb`s with `lit`; draw order by `frame.z` from depth; the third tone for a far limb; `floor` for the contact shadow; and what the figure does in time as params eased by `[[go]]`s, with `dist` moved beside the root so a planted foot holds still to the hundredth of a pixel.
+- **The user's review of round 2 (2026-12-05):**
+  1. *Stop refining the mannequin.* "Why are we still using this very lo-fi mannequin? When do we start seeing what a real individual would look like? I don't want to refine the mannequin very much, given that we have much nicer designs on tap." Round 3 puts the target-frames individual on the depth skeleton.
+  2. *Every part with a front and a back shows which it is.* "Back should have a mark of its own. What else should?" The head (face against the back of the hair, ears from behind, glasses' temples), the garment (placket or neckline against a plain back with a yoke or collar band), trousers (fly against back pockets), shoes (toe against heel), hands (palm against knuckles and nails), knees against the backs of the knees.
+  3. *The most natural turn,* more natural than marching on the spot or one planted pivot: a person turns from the top down, the head leading, then the shoulders, then the hips, and the feet step round last in two or three steps, the planted foot pivoting on its ball and held still in the world; a turn out of a walk curves the path rather than stopping first.
+  4. *One more round, then it graduates into a cast.*
+- **Round 3's direction:** the target-frames individual (`spikes/target-frames/props/individual.toml`, about 4,400 lines, drawn flat with a head `turn` that only slides the features) rebuilt on the depth mannequin's skeleton and camera. One known, approved person is the first subject: Jobs, whose `with` is `[template.jobs]` in `spikes/target-frames/individual.liven` (turtleneck, jeans, sneakers, glasses). The individual's proportions (five or six heads, a larger head), measures and look come across; its head becomes a skull in depth whose features stand on it and show by facing, so the face turns all the way round, and the hair, ears and glasses read from the back. The garment, trousers and shoes are worn over the limbs in depth. Each part with a front and a back shows it (point 2), and turns are the natural turn (point 3): separate yaws for head, chest and hips that lag one another, and footsteps placed in the world. The three movies stay: the turnaround, the walk sheet and the scene, with the scene's turns redone. The cost is measured again as in round 2. The mannequin's blocks are not refined further; its `props/mannequin.toml` stays as the reference for the skeleton and camera.
+- **A tension with decision 3** ("Body angles are front, side and back. Three-quarter is for an individual's head only, since every body angle multiplies the drawing across the whole cast"): a skeleton in depth draws every angle from one rig, so the cost that decision guarded against goes away. It is for the user to confirm when round 3 is reviewed.
+- **After round 3, it graduates:** the individual in depth into a cast, and the camera, a solid with faces, a disc's `lit` and anything else on its Faked list into a brief.
 
 ### How the rounds have been drawn
 
