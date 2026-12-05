@@ -1,0 +1,155 @@
+import Foundation
+
+/// The stretches of a movie's time in which its picture may change, and the quiet spans between them.
+///
+/// A **stir** is a closed stretch of the movie's time in which something may change the picture: an act running,
+/// a cut, a ground clearing, a cell lighting. Two times `a ≤ b` show the same picture, and the same layout, exactly
+/// when no stir meets the closed stretch `[a, b]`; a time inside a stir shares its picture with no other time, and a
+/// stir's two ends are its own, since an act's value at its ends may already differ from outside it. Every gap
+/// between stirs is a **quiet span**, numbered by how many stirs lie wholly before it.
+///
+/// What is kept across a quiet span (a frame's picture, a layout) is only ever a shortcut to the frame drawn alone,
+/// never a different picture, so the rules that find the stirs are conservative: a thing whose change in time cannot
+/// be read off its acts stirs the whole movie, and then no two times share.
+struct ChangeSpans {
+    /// Every time its own span: what a scene holds until `init` has worked its spans out.
+    static let unknown = ChangeSpans(stirs: [], whole: true)
+
+    /// The stirs, merged where they touch or overlap and sorted; empty for a movie in which nothing changes.
+    let stirs: [ClosedRange<Double>]
+    /// True where something stirs the whole movie: no time shares a picture with another.
+    let whole: Bool
+
+    /// The stirs given, in any order, merged; a stretch with a bound that is not a number stirs the whole movie.
+    init(stirs given: [ClosedRange<Double>], whole: Bool) {
+        if whole || given.contains(where: { $0.lowerBound.isNaN || $0.upperBound.isNaN }) {
+            self.stirs = []
+            self.whole = true
+            return
+        }
+        var merged: [ClosedRange<Double>] = []
+        for s in given.sorted(by: { ($0.lowerBound, $0.upperBound) < ($1.lowerBound, $1.upperBound) }) {
+            if let last = merged.last, s.lowerBound <= last.upperBound {
+                merged[merged.count - 1] = last.lowerBound...max(last.upperBound, s.upperBound)
+            } else {
+                merged.append(s)
+            }
+        }
+        // A stir that covers every time leaves no quiet span.
+        if merged.contains(where: { $0.lowerBound == -.infinity && $0.upperBound == .infinity }) {
+            self.stirs = []
+            self.whole = true
+            return
+        }
+        self.stirs = merged
+        self.whole = false
+    }
+
+    /// The quiet span `t` is in: the number of stirs wholly before it, or nil inside a stir or where `whole`.
+    func span(at t: Double) -> Int? {
+        guard !whole, !t.isNaN else { return nil }
+        // The first stir whose upper bound is at or past `t`: every stir before it lies wholly before `t`.
+        var lo = 0, hi = stirs.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if stirs[mid].upperBound < t { lo = mid + 1 } else { hi = mid }
+        }
+        if lo < stirs.count, stirs[lo].lowerBound <= t { return nil }
+        return lo
+    }
+
+    /// For each frame `0 ..< count` at `fps`, the first frame of its span: a frame and the one before it share a
+    /// span where both have one and it is the same. A frame inside a stir is its own.
+    func frameKeys(fps: Double, count: Int) -> [Int] {
+        guard count > 0 else { return [] }
+        guard !whole, fps > 0 else { return Array(0..<count) }
+        var keys = [Int](repeating: 0, count: count)
+        var before = span(at: 0)
+        for f in 1..<count {
+            let now = span(at: Double(f) / fps)
+            keys[f] = now != nil && now == before ? keys[f - 1] : f
+            before = now
+        }
+        return keys
+    }
+}
+
+extension Scene {
+    /// A thing's own stirs in the movie's time: each act's stretch, taken out through the clocks above it, each end
+    /// pushed one frame later in a style whose hand bends what moves. A path built by `op` stands where its operands'
+    /// outlines are in the frame, so it stirs too wherever an operand, or a group above one, does. Nil where it stirs
+    /// the whole movie: a `frame` formula that is not still, a simulation, a shape kind that moves while it stands,
+    /// an echo, a move along another shape, or a clock above it whose times do not map back to the movie's.
+    func stirs(of a: Actor) -> [ClosedRange<Double>]? {
+        guard var own = actStirs(of: a) else { return nil }
+        // The read refuses an operand built, however far down, from the path it builds, so this walk ends.
+        for m in a.operands {
+            guard let operand = stirs(of: actors[m]) else { return nil }
+            own += operand
+            var up = actors[m].parent, steps = 0
+            while let g = up, steps <= groups.count {
+                guard let above = actStirs(of: groups[g]) else { return nil }
+                own += above
+                up = groups[g].parent
+                steps += 1
+            }
+        }
+        return own
+    }
+
+    /// A thing's stirs from its own acts alone, or nil where it stirs the whole movie.
+    private func actStirs(of a: Actor) -> [ClosedRange<Double>]? {
+        if a.frame.values.contains(where: { $0.contains(where: { !$0.still }) }) { return nil }
+        if a.simulation != nil { return nil }
+        if a.shape?.moves == true { return nil }
+        if a.echo != nil { return nil }
+        if a.moves.contains(where: { if case .shape = $0.along { return true } else { return false } }) { return nil }
+        // Every clock it runs under: a group's own clock runs what is inside it, never the group itself.
+        var up = a.parent, steps = 0
+        while let i = up, steps <= groups.count {
+            if let c = groups[i].clock {
+                guard c.formula == nil, c.speed != 0, c.mode == .once || c.mode == .hold else { return nil }
+            }
+            up = groups[i].parent
+            steps += 1
+        }
+        var acts = Scene.actList(a)
+        guard !acts.isEmpty else { return [] }
+        // An appearance draws nothing until `dur · 0.3` past its `at`, as nothing is drawn before it: its picture first
+        // changes there. It is always the first act `actList` gives.
+        if case .appear(let e) = a.enter, acts[0].name == "appear" {
+            let a0 = acts[0]
+            acts[0] = SceneSchedule.Act(name: a0.name, move: a0.move, address: a0.address, start: e.at + e.dur * 0.3, end: a0.end, dark: a0.dark, named: a0.named, state: a0.state)
+        }
+        let map = timeMap(above: a.parent)
+        if map.formula { return nil }
+        let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
+        return acts.map { act in
+            let m = map.map.map { Scene.mapped(act, $0) } ?? act
+            let lo = min(m.start, m.end), hi = max(m.start, m.end)
+            return lo...(hi + push)
+        }
+    }
+
+    /// The scene's stirs: every shape's and group's own, hidden or not (a hidden shape still clips or traces another),
+    /// and the scene's own: each shot's cut, a ground clearing and a cell's light.
+    func makeChangeSpans() -> ChangeSpans {
+        var all: [ClosedRange<Double>] = []
+        for a in groups + actors {
+            guard let own = stirs(of: a) else { return ChangeSpans(stirs: [], whole: true) }
+            all += own
+        }
+        if let shots = env.shots {
+            // A cut changes the ground, the card, the split's half and which things are drawn.
+            for s in shots.shots { all.append(s.start...s.start) }
+        }
+        if let clearAt { all.append(clearAt...(clearAt + env.style.motion.clear)) }
+        for a in actors {
+            guard let k = a.tuck, k.light else { continue }
+            let arrive = k.at + a.index * k.stagger + k.dur
+            all.append((arrive - 0.12)...arrive)
+        }
+        if let allIn { all.append(allIn...(allIn + Scene.glow)) }
+        return ChangeSpans(stirs: all, whole: false)
+    }
+}

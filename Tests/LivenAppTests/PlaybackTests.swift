@@ -169,4 +169,46 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(c.toFill(playhead: 9, size: 10, busy: [], count: 2), [2, 3])
         XCTAssertEqual(FrameCache<Int>(limit: 5, frames: 10).toFill(playhead: 0, size: 10, busy: [], count: 4), [])
     }
+
+    func testFramesOfOneSpanShareOnePicture() {
+        var c = FrameCache<String>(limit: 100, frames: 6, keys: [0, 0, 0, 3, 4, 4])
+        XCTAssertEqual(c.key(1), 0)
+        XCTAssertEqual(c.key(5), 4)
+        c.insert("first", bytes: 10, frame: 1, playhead: 0)
+        XCTAssertEqual(c[0], "first")
+        XCTAssertEqual(c[1], "first")
+        XCTAssertEqual(c[2], "first")
+        XCTAssertNil(c[3])
+        XCTAssertEqual(c.held, [0])
+        // From the playhead, the keys not yet held, each once: never a frame inside a span.
+        XCTAssertEqual(c.toFill(playhead: 0, size: 10, busy: [], count: 10), [3, 4])
+        XCTAssertEqual(c.nextToFill(playhead: 0, size: 10), 3)
+        // A frame being drawn holds its key out of the fill.
+        let empty = FrameCache<String>(limit: 100, frames: 6, keys: [0, 0, 0, 3, 4, 4])
+        XCTAssertEqual(empty.toFill(playhead: 0, size: 10, busy: [2], count: 10), [3, 4])
+        XCTAssertEqual(empty.toFill(playhead: 0, size: 10, busy: [5], count: 10), [0, 3])
+    }
+
+    func testKeysOfTheWrongCountAreIgnored() {
+        let c = FrameCache<String>(limit: 100, frames: 6, keys: [0, 0])
+        XCTAssertEqual(c.key(1), 1)
+        XCTAssertEqual(c.toFill(playhead: 0, size: 10, busy: [], count: 3), [0, 1, 2])
+    }
+
+    func testTheSpanThePlayheadStandsInIsNeverTheFirstToGo() {
+        // Frames 0 to 7 are one span; the playhead stands at frame 6, past its first frame.
+        var c = FrameCache<String>(limit: 20, frames: 10, keys: [0, 0, 0, 0, 0, 0, 0, 0, 8, 9])
+        c.insert("span", bytes: 10, frame: 0, playhead: 6)
+        c.insert("eight", bytes: 10, frame: 8, playhead: 6)
+        // Full: the next picture lets go of the one farthest ahead, frame 9's being farther than 8's, and never the
+        // span the playhead is in, though its first frame is behind it.
+        XCTAssertFalse(c.insert("nine", bytes: 10, frame: 9, playhead: 6))
+        XCTAssertEqual(c.held, [0, 8])
+        c.removeAll()
+        c.insert("nine", bytes: 10, frame: 9, playhead: 6)
+        c.insert("span", bytes: 10, frame: 3, playhead: 6)
+        XCTAssertTrue(c.insert("eight", bytes: 10, frame: 8, playhead: 6))
+        XCTAssertEqual(c.held, [0, 8])
+        XCTAssertEqual(c[6], "span")
+    }
 }

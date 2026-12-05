@@ -678,7 +678,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showMotionCompletion()
         if let drawing {
             timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
-            cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames)
+            // One picture a quiet span: the frames that share a key share the picture drawn for it.
+            cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames, keys: drawing.frameKeys)
             canvas.sceneSize = CGSize(width: drawing.env.width, height: drawing.env.height)
             message.isHidden = true
             if let layout { selection.resolve(in: layout) } else { selection = Selection() }
@@ -1052,7 +1053,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.image = image
             scheduler.satisfied()
             pump()
-        } else if let next = scheduler.want(playhead) {
+        } else if let next = scheduler.want(cache.key(playhead)) {
             draw(next)
         }
     }
@@ -1092,7 +1093,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 canvas.image = image
                 scheduler.satisfied()
             }
-            if f == playhead { storyboardPane.frameDrawn() }
+            if f == cache.key(playhead) { storyboardPane.frameDrawn() }
         case .failure(let error):
             drawFailed = true
             pause()
@@ -1188,7 +1189,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .success(let image):
             cache.insert(image, bytes: image.bytesPerRow * image.height, frame: f, playhead: playhead)
             if show, stateImage == nil { canvas.image = image }
-            if f == playhead { storyboardPane.frameDrawn() }
+            if f == cache.key(playhead) { storyboardPane.frameDrawn() }
         case .failure(let error):
             drawFailed = true
             pause()

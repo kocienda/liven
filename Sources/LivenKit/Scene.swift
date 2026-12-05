@@ -361,9 +361,26 @@ public final class Scene: Drawing {
         }
     }
 
-    /// The last layout worked out, with its time by its bits (`layout(at:)`). Under `layoutLock`.
-    var layoutKept: (t: UInt64, layout: SceneLayout)?
+    /// The last layout worked out, with the quiet span it holds for (`changeSpans`) and its time by its bits, which
+    /// alone says when it holds for a time inside a stir (`layout(at:)`). Under `layoutLock`.
+    var layoutKept: (span: Int?, t: UInt64, layout: SceneLayout)?
+    /// How many layouts have been worked out rather than kept. Under `layoutLock`.
+    var layoutMeasures = 0
     let layoutLock = NSLock()
+
+    /// The stretches of the movie in which its picture may change, and the quiet spans between (`ChangeSpans`). Set
+    /// once at the end of `init` and never written after, so it is read from any thread with no lock; not `lazy`,
+    /// which is not safe to read from several threads.
+    private(set) var changeSpans = ChangeSpans.unknown
+    /// For each frame, the first frame of its quiet span, or itself where it shares with no other
+    /// (`ChangeSpans.frameKeys`); set beside `changeSpans`.
+    public private(set) var frameKeys: [Int] = []
+    /// Every shape's and group's pose from the moment it has stopped (`RestPoses`), which the posing readers answer
+    /// from. Set once at the end of `init` and never written after but by `dropRestPoses()`, for tests.
+    var restPoses: RestPoses?
+
+    /// Works every pose out as though none were kept: what a test compares the kept poses with.
+    func dropRestPoses() { restPoses = nil }
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
@@ -1536,6 +1553,10 @@ public final class Scene: Drawing {
                 }
             }
         }
+        changeSpans = makeChangeSpans()
+        frameKeys = changeSpans.frameKeys(fps: env.fps, count: frames)
+        // Last, once everything a pose reads is in place: what has stopped is posed once, across the cores.
+        restPoses = RestPoses.make(for: self, workers: Cores.performance)
     }
 
     /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for
@@ -1629,7 +1650,8 @@ public final class Scene: Drawing {
 
     /// Where an actor is at `t`, and how long it has been at rest; nil while it is not in the frame.
     func pose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
-        try? posed(a, t, strict: false)
+        if let kept = restPoses?.local(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
+        return try? posed(a, t, strict: false)
     }
 
     /// Where an actor is at `t`, its acts worked out and then its `frame` formulas. Strict is the load's sweep, which
@@ -2042,6 +2064,8 @@ public final class Scene: Drawing {
     /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in
     /// the frame. A morphing path's is its outline now, and a boolean path's what its operands make.
     func frameOutline(_ n: Int, _ t: Double, wobbled: Bool = false, memo: WobbleMemo? = nil) -> (path: CGPath, rule: CGPathFillRule)? {
+        // What has stopped keeps its outline, unless a hand bends it now.
+        if let kept = restPoses?.outline(n, t), !wobbled || (wobble(n, at: t, memo: memo)?.amplitude ?? 0) == 0 { return kept }
         guard actors[n].shape is Outlined, let (p, _) = framePose(actors[n], t), let outlined = framedShape(actors[n], p) as? Outlined else { return nil }
         var rule = CGPathFillRule.winding
         var path = p.path ?? outlined.outline(w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry)
@@ -2070,6 +2094,7 @@ public final class Scene: Drawing {
     /// An untilted group adds without rotating and an unscaled one without multiplying, which keeps the arithmetic
     /// of the same shapes placed one by one.
     func framePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
+        if let kept = restPoses?.inFrame(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
         guard let (l, since) = pose(a, t) else { return nil }
         guard let i = a.parent else { return (l, since) }
         guard let (g, groupSince) = groupPose(i, t) else { return nil }
@@ -2473,6 +2498,7 @@ public final class Scene: Drawing {
     /// A tall thing's parts are small for its height, and its lines are already fine for it: a person 416 px tall
     /// drawn at 96 has a head 30 px across, which the lines of a thing 96 px tall would block up.
     func lineScale(_ a: Actor, _ p: Pose, _ t: Double) -> LineScale {
+        if let kept = restPoses?.lines(a, t) { return kept }
         let d = env.style.drawing
         guard let g = a.parent, let lines = groups[g].lines else {
             return LineScale(frame: 1, handed: 1, geometry: 1, edge: d.edge, offset: d.edgeOffset, tone: d.edgeTone)
@@ -2768,6 +2794,8 @@ public final class Scene: Drawing {
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
         if let shots = env.shots { out.append(shots.summaryLine) }
         if let line = env.referral?.summary { out.append(line) }
+        // How many distinct pictures the movie shows: after the shots and the referral, whose places are read.
+        if !isStill { out.append("pictures: \(Set(frameKeys).count) in \(frames) frames") }
         if !beats.isEmpty {
             let cued = Set(env.cuedBeats)
             out.append("markers: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))\(cued.contains($0.key) ? " (cued)" : "")" }.joined(separator: ", "))

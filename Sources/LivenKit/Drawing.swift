@@ -51,6 +51,10 @@ public protocol Drawing {
     var storyboard: Storyboard? { get }
     /// Each sprite's face, for a sprite whose cast member has one (`Faces.swift`); none for any other drawing.
     var faces: [FaceListing] { get }
+    /// For each frame `0 ..< frames`, the first frame of the quiet span it is in, where every frame shows the same
+    /// picture; itself for a frame that shares its picture with no other (`ChangeSpans`). Every frame its own for a
+    /// drawing that cannot say.
+    var frameKeys: [Int] { get }
 }
 
 public extension Drawing {
@@ -66,6 +70,7 @@ public extension Drawing {
     var shots: Shots? { nil }
     var storyboard: Storyboard? { nil }
     var faces: [FaceListing] { [] }
+    var frameKeys: [Int] { Array(0..<frames) }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The frame numbers a writer draws: `frames` clamped to the drawing's, or every frame where nil.
     func stretch(_ frames: Range<Int>?) -> Range<Int> {

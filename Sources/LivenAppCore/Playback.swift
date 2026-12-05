@@ -62,19 +62,35 @@ public struct PlayClock: Equatable {
 
 /// Drawn frames kept around the playhead, bounded by bytes. Distance is counted forward from the playhead and wraps
 /// at the end, so the frames just behind it, which a playing scene reaches last, are the first to go.
+///
+/// Frames that show one picture share one entry: each frame has a key, the first frame of its quiet span (the
+/// drawing's `frameKeys`), and the cache holds a picture under its key. The span the playhead stands in is never the
+/// first to go, wherever its first frame is.
 public struct FrameCache<Image> {
     /// The most bytes the frames held may take together.
     public let limit: Int
     public let frames: Int
+    /// Each frame's key; nil where each frame is its own.
+    private let keys: [Int]?
     private var entries: [Int: (image: Image, bytes: Int)] = [:]
     public private(set) var bytes = 0
 
-    public init(limit: Int, frames: Int) {
+    /// `keys` has an entry a frame, the first frame of the frame's span; any other count is ignored, as is nil,
+    /// and each frame is then its own.
+    public init(limit: Int, frames: Int, keys: [Int]? = nil) {
         self.limit = limit
         self.frames = max(frames, 1)
+        self.keys = keys?.count == self.frames ? keys : nil
     }
 
-    public subscript(f: Int) -> Image? { entries[f]?.image }
+    /// The key frame `f` is held under: the first frame of its span.
+    public func key(_ f: Int) -> Int {
+        guard let keys else { return f }
+        return keys[min(max(f, 0), frames - 1)]
+    }
+
+    public subscript(f: Int) -> Image? { entries[key(f)]?.image }
+    /// The keys held.
     public var held: Set<Int> { Set(entries.keys) }
 
     /// How far ahead of `playhead` frame `f` comes, playing forward and wrapping at the end.
@@ -82,55 +98,57 @@ public struct FrameCache<Image> {
         ((f - playhead) % frames + frames) % frames
     }
 
+    /// How far ahead of `playhead` the picture held under key `k` comes: none for the playhead's own span.
+    private func distance(_ k: Int, from playhead: Int) -> Int {
+        k == key(playhead) ? 0 : ahead(k, of: playhead)
+    }
+
     private func farthest(from playhead: Int) -> Int? {
-        entries.keys.max { ahead($0, of: playhead) < ahead($1, of: playhead) }
+        entries.keys.max { distance($0, from: playhead) < distance($1, from: playhead) }
     }
 
     /// Keeps `image` as frame `f` if it fits, letting go of the frames farthest ahead of `playhead` to make room.
-    /// A frame that would itself be the farthest is not kept. Answers whether it was.
+    /// A frame that would itself be the farthest is not kept. Answers whether it was. It is kept under `f`'s key.
     @discardableResult
     public mutating func insert(_ image: Image, bytes size: Int, frame f: Int, playhead: Int) -> Bool {
-        if entries[f] != nil { return true }
+        let k = key(f)
+        if entries[k] != nil { return true }
         guard size <= limit else { return false }
         while bytes + size > limit {
-            guard let far = farthest(from: playhead), ahead(far, of: playhead) > ahead(f, of: playhead) else { return false }
+            guard let far = farthest(from: playhead), distance(far, from: playhead) > distance(k, from: playhead) else { return false }
             bytes -= entries.removeValue(forKey: far)!.bytes
         }
-        entries[f] = (image, size)
+        entries[k] = (image, size)
         bytes += size
         return true
     }
 
-    /// The next frame worth drawing before it is asked for: the nearest ahead of `playhead` not held, while there is
-    /// room for one more of `size` bytes or a frame held is farther ahead than it. None when the cache is as good as
-    /// it can be.
+    /// The next key worth drawing before it is asked for: that of the nearest frame ahead of `playhead` whose key is
+    /// not held, while there is room for one more of `size` bytes or a picture held is farther ahead than it. None
+    /// when the cache is as good as it can be.
     public func nextToFill(playhead: Int, size: Int) -> Int? {
-        guard size <= limit else { return nil }
-        let far = farthest(from: playhead).map { ahead($0, of: playhead) } ?? -1
-        for d in 0..<frames {
-            let f = (playhead + d) % frames
-            guard entries[f] == nil else { continue }
-            return bytes + size <= limit || d < far ? f : nil
-        }
-        return nil
+        toFill(playhead: playhead, size: size, busy: [], count: 1).first
     }
 
-    /// Up to `count` frames worth drawing at once before they are asked for: the nearest ahead of `playhead` that
-    /// are neither held nor in `busy`, the frames already being drawn, each while there is room for it beside
-    /// those or a frame held is farther ahead than it. With no `busy` and a `count` of 1 it is `nextToFill`.
+    /// Up to `count` keys worth drawing at once before they are asked for: those of the nearest frames ahead of
+    /// `playhead` whose keys are neither held, nor chosen already, nor in `busy`, the frames already being drawn
+    /// (taken to their keys), each while there is room for it beside those or a picture held is farther ahead than
+    /// it. With no `busy` and a `count` of 1 it is `nextToFill`.
     public func toFill(playhead: Int, size: Int, busy: Set<Int>, count: Int) -> [Int] {
         guard size <= limit, count > 0 else { return [] }
-        let far = farthest(from: playhead).map { ahead($0, of: playhead) } ?? -1
+        let far = farthest(from: playhead).map { distance($0, from: playhead) } ?? -1
+        let drawing = Set(busy.map(key))
         var out: [Int] = [], coming = 0
+        var seen = Set<Int>()
         for d in 0..<frames {
-            let f = (playhead + d) % frames
-            guard entries[f] == nil else { continue }
-            if busy.contains(f) {
+            let k = key((playhead + d) % frames)
+            guard entries[k] == nil, seen.insert(k).inserted else { continue }
+            if drawing.contains(k) {
                 coming += size
                 continue
             }
             guard bytes + coming + size <= limit || d < far else { break }
-            out.append(f)
+            out.append(k)
             coming += size
             if out.count == count { break }
         }

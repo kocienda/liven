@@ -162,6 +162,11 @@ public struct SceneLayout {
         public var framed: [String: Bool] = [:]
     }
 
+    /// The same layout, said of another time: what a quiet span's kept layout is for each time in it.
+    func at(time t: Double) -> SceneLayout {
+        SceneLayout(width: width, height: height, time: t, items: items, origin: origin)
+    }
+
     /// The item the scene file writes at `address`.
     public func index(of address: SceneFile.Address) -> Int? { items.firstIndex { $0.address == address } }
 
@@ -202,26 +207,34 @@ extension Scene {
 
     /// Where every shape and group stands at `t`.
     public func layout(at t: Double) -> SceneLayout {
-        // A movie read is the same at a time however often it is asked, once any simulation is worked out: the last
-        // layout is kept, so a host that asks again at the time it is showing pays for it once.
+        // A movie read is the same at a time however often it is asked, once any simulation is worked out, and the
+        // same at every time of one quiet span: the last layout is kept, so a host that asks again anywhere in the
+        // span it is showing pays for it once. A time inside a stir shares its layout with no other time.
         let settled = !needsBake
+        let span = changeSpans.span(at: t)
         if settled {
             layoutLock.lock()
             let known = layoutKept
             layoutLock.unlock()
-            if let known, known.t == t.bitPattern { return known.layout }
+            if let known {
+                if known.t == t.bitPattern { return known.layout }
+                if let span, known.span == span { return known.layout.at(time: t) }
+            }
         }
         // Every shape asks where the groups above it stand: each is worked out once (`PoseMemo`), as in a paint.
         let layout = PoseMemo.during { measured(at: t) }
         if settled {
             layoutLock.lock()
-            layoutKept = (t.bitPattern, layout)
+            layoutKept = (span, t.bitPattern, layout)
             layoutLock.unlock()
         }
         return layout
     }
 
     private func measured(at t: Double) -> SceneLayout {
+        layoutLock.lock()
+        layoutMeasures += 1
+        layoutLock.unlock()
         var items: [SceneLayout.Item] = []
 
         // A cast member drawn alone: its shapes are the file's, in no group a file writes, measured from the cast member's origin.

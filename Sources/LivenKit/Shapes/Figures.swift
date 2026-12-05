@@ -142,7 +142,7 @@ struct LimbShape: Figure, TwoEnded {
     func outline(w: Double, h: Double) -> CGPath {
         let k = thickness > 0 ? h / thickness : 1
         let r0 = width[0] / 2 * k, r1 = width[1] / 2 * k
-        let x0 = -w / 2, x1 = w / 2, xb = x0 + w * belly
+        let x0 = -w / 2, x1 = w / 2
         let p = CGMutablePath()
         /// One side from `a` through `m` to `b`: two cubics that meet smoothly at `m`, straight where the three
         /// are in line.
