@@ -696,21 +696,36 @@ extension Scene {
         let first = swept
         // Read once here and carried into every worker, which never reads its own thread's switch.
         let keeps = keepsFrames
-        /// The rows of the frames `frames`: a resting thing posed only at the first frame swept.
-        func sweep(_ frames: Range<Int>, into kept: inout [Row]) throws {
+        /// The poses of `things` at frame `k`, in one pass: a time-reading `let` is worked out once for a use at this
+        /// moment, and a thing's pose, a reader's answer and an outline's measure once for the pass. A resting thing
+        /// past the first frame is left to `sweep`.
+        func pose(_ things: ArraySlice<Target>, at k: Int, into row: inout Row) throws {
+            let at = Double(k) / fps
+            try PoseMemo.fresh { try FrameLetMemo.during(keeps) { for x in things {
+                if k > first, resting.contains(x) { continue }
+                do {
+                    row[x] = .some(try posed(actor(x), at, strict: true))
+                } catch let e as LivenError {
+                    throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
+                }
+            } } }
+        }
+        /// The rows of the frames `frames`: a resting thing posed only at the first frame swept, its one pose standing
+        /// in every later row with the time at rest `posed` gives at that row's time (its enter is `still`, so it has
+        /// been at rest since its own time began). `base` is the first frame's row where another call made it.
+        func sweep(_ frames: Range<Int>, base: Row?, into kept: inout [Row]) throws {
             for k in frames {
                 let at = Double(k) / fps
                 var row = Row(minimumCapacity: framed.count)
-                // Each frame is a pass of its own: a time-reading `let` is worked out once for a use at this moment,
-                // and a thing's pose, a reader's answer and an outline's measure once for the frame.
-                try PoseMemo.fresh { try FrameLetMemo.during(keeps) { for x in framed {
-                    if k > first, resting.contains(x) { continue }
-                    do {
-                        row[x] = .some(try posed(actor(x), at, strict: true))
-                    } catch let e as LivenError {
-                        throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
+                // Each frame is a pass of its own.
+                try pose(framed[...], at: k, into: &row)
+                if k > first, let base = base ?? kept.first {
+                    for x in resting {
+                        guard let pose = base[x] else { continue }
+                        let a = actor(x)
+                        row[x] = .some(pose.map { ($0.0, $0.1 == nil ? nil : ownTime(a, at)) })
                     }
-                } } }
+                }
                 kept.append(row)
             }
         }
@@ -720,23 +735,28 @@ extension Scene {
         let split = simulation == nil && !hasMoments && workers > 1
             && ((count - swept) * framed.count >= Scene.sweepFloor || Cores.ignoresFloors)
         if split {
-            let chunks = Cores.chunks(count - swept, workers: workers) { range -> Result<[Row], Error> in
-                var kept: [Row] = []
-                return Result { try sweep((range.lowerBound + first)..<(range.upperBound + first), into: &kept); return kept }
+            // The first frame is swept before the rest, so every chunk has the resting things' poses to stand in its
+            // rows: its things split across the workers, each part a pass of its own, and each part stopped at its own
+            // first failure, so the earliest part's is the first thing's in the order one thread meets them.
+            let parts = Cores.chunks(framed.count, workers: workers) { range -> Result<Row, Error> in
+                var row = Row(minimumCapacity: range.count)
+                return Result { try pose(framed[range], at: first, into: &row); return row }
+            }
+            var row = Row(minimumCapacity: framed.count)
+            for part in parts { row.merge(try part.get()) { a, _ in a } }
+            kept.append(row)
+            let base = kept[0]
+            let chunks = Cores.chunks(count - first - 1, workers: workers) { range -> Result<[Row], Error> in
+                var rows: [Row] = []
+                return Result {
+                    try sweep((range.lowerBound + first + 1)..<(range.upperBound + first + 1), base: base, into: &rows)
+                    return rows
+                }
             }
             // Each chunk stopped at its own first failure, so the earliest chunk's is the earliest frame's.
             for chunk in chunks { kept.append(contentsOf: try chunk.get()) }
         } else {
-            try MomentMemo.during(hasMoments) { try sweep(swept..<count, into: &kept) }
-        }
-        // A resting thing's one pose stands in every row, with the time at rest `posed` gives at that row's time: its
-        // enter is `still`, so it has been at rest since its own time began.
-        for x in resting {
-            guard let pose = kept.first?[x] else { continue }
-            let a = actor(x)
-            for k in kept.indices.dropFirst() {
-                kept[k][x] = .some(pose.map { ($0.0, $0.1 == nil ? nil : ownTime(a, Double(first + k) / fps)) })
-            }
+            try MomentMemo.during(hasMoments) { try sweep(swept..<count, base: nil, into: &kept) }
         }
         // Each frame's draw order, from the poses just kept: a `frame.z` is worked out once, in the sweep.
         let rows = kept.map { row in

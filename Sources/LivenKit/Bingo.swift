@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import os
 
 /// Bingo, the arithmetic a value may be written in: a string that starts with `=` is an expression, worked out when
 /// the file is read. It has numbers, points (`[x, y]`) and words (`'accent'`), `+ - * /`, unary minus, parentheses,
@@ -213,18 +214,31 @@ public enum Bingo {
         public static func < (a: Symbol, b: Symbol) -> Bool { a.text < b.text }
         public var description: String { text }
 
-        /// Every text interned so far, by its number.
+        /// Every text interned so far, in sixteen stripes each under a lock of its own, the stripe chosen by the
+        /// text's hash before any lock is taken, so the expansion's workers, which intern every name of every program
+        /// they read, wait on one another only where two ask one stripe at once. A symbol's number is its place in its
+        /// stripe times sixteen plus the stripe's, so no two texts share one.
         private final class Table: @unchecked Sendable {
-            let lock = NSLock()
-            var ids: [String: Symbol] = [:]
+            /// A text with its hash, worked out once, so a stripe's table hashes an `Int` under its lock.
+            struct Key: Hashable {
+                let text: String
+                let hash: Int
+                static func == (a: Key, b: Key) -> Bool { a.hash == b.hash && a.text == b.text }
+                func hash(into hasher: inout Hasher) { hasher.combine(hash) }
+            }
+            static let count = 16
+            let stripes: [OSAllocatedUnfairLock<[Key: Symbol]>] = (0 ..< count).map { _ in OSAllocatedUnfairLock(initialState: [:]) }
 
             func intern(_ text: String) -> Symbol {
-                lock.lock()
-                defer { lock.unlock() }
-                if let found = ids[text] { return found }
-                let made = Symbol(id: ids.count, text: text)
-                ids[text] = made
-                return made
+                let hash = text.hashValue
+                let key = Key(text: text, hash: hash)
+                let n = Int(UInt(bitPattern: hash) % UInt(Table.count))
+                return stripes[n].withLockUnchecked { ids in
+                    if let found = ids[key] { return found }
+                    let made = Symbol(id: ids.count * Table.count + n, text: text)
+                    ids[key] = made
+                    return made
+                }
             }
         }
         private static let table = Table()

@@ -1,4 +1,6 @@
 import XCTest
+import ImageIO
+import UniformTypeIdentifiers
 @testable import LivenKit
 
 /// A movie's load split across the cores gives what one core gives: the cast member uses expanded on many workers
@@ -42,27 +44,6 @@ final class LoadSplitTests: XCTestCase {
             }
         }
         return (refusal(1), refusal(8))
-    }
-
-    func assertSame(_ one: Scene, _ many: Scene, _ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        XCTAssertEqual(one.env.sources, many.env.sources, "\(name): sources", file: file, line: line)
-        XCTAssertEqual(one.rigNotes, many.rigNotes, "\(name): rig notes", file: file, line: line)
-        XCTAssertEqual(one.namingNotes, many.namingNotes, "\(name): naming notes", file: file, line: line)
-        XCTAssertEqual(one.frames, many.frames, "\(name): frames", file: file, line: line)
-        let fps = one.env.fps
-        for f in stride(from: 0, to: one.frames, by: 12) {
-            let t = Double(f) / fps
-            let a = one.layout(at: t), b = many.layout(at: t)
-            XCTAssertEqual(a.items.count, b.items.count, "\(name): frame \(f)", file: file, line: line)
-            for (x, y) in zip(a.items, b.items) {
-                XCTAssertEqual(x.address, y.address, "\(name): frame \(f)", file: file, line: line)
-                XCTAssertEqual(x.outline, y.outline, "\(name): frame \(f)", file: file, line: line)
-                XCTAssertEqual(x.drawn, y.drawn, "\(name): frame \(f)", file: file, line: line)
-            }
-            let ia = try XCTUnwrap(one.image(at: t, panels: []).dataProvider?.data) as Data
-            let ib = try XCTUnwrap(many.image(at: t, panels: []).dataProvider?.data) as Data
-            XCTAssertEqual(ia, ib, "\(name): frame \(f)", file: file, line: line)
-        }
     }
 
     func testEveryExampleLoadsTheSameWithOneWorkerAndMany() throws {
@@ -200,6 +181,49 @@ final class LoadSplitTests: XCTestCase {
         assertSameRefusal(try movie((0..<10).map { $0 == 3 ? use("nudged") : use("dot") }, "shared-behave"), saying: "broken.bingo")
     }
 
+    /// A shape of each movie refused by its kind's make: the 3rd's refusal is the movie's however many workers build
+    /// them, and an `id` repeated by the 2nd shape still wins over a make refusal at the 5th.
+    func testABrokenShapeRefusesTheSameWithOneWorkerAndMany() throws {
+        let head = "size = [800, 800]\nfps = 10\nend = 1\n"
+        func disc(_ k: Int, _ keys: String = "") -> String { "\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [\(30 + k * 60), 400]\n\(keys)" }
+        func missing(_ name: String) -> String { "\n[[shape]]\nkind = \"picture\"\npath = \"\(name).png\"\nsize = [20, 20]\nat = [10, 10]\n" }
+        try write(head + (0..<10).map { k in k == 2 ? missing("third") : k == 6 ? missing("seventh") : disc(k) }.joined(), "made.liven")
+        let made = refusals(scratch.appendingPathComponent("made.liven"))
+        XCTAssertTrue(made.one.contains("third.png"), made.one)
+        XCTAssertEqual(made.one, made.many)
+        try write(head + (0..<10).map { k in k == 0 || k == 1 ? disc(k, "id = \"twin\"\n") : k == 4 ? missing("fifth") : disc(k) }.joined(), "twin.liven")
+        let twin = refusals(scratch.appendingPathComponent("twin.liven"))
+        XCTAssertTrue(twin.one.contains("`twin` is already a group's name or another shape's `id`"), twin.one)
+        XCTAssertEqual(twin.one, twin.many)
+    }
+
+    /// A PNG of one flat color, `side` pixels square.
+    func png(_ name: String, red: CGFloat, side: Int) throws {
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(red: red, green: 0.2, blue: 0.4, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        let image = try XCTUnwrap(ctx.makeImage())
+        let out = try XCTUnwrap(CGImageDestinationCreateWithURL(scratch.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(out, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(out))
+    }
+
+    func testPicturesKeepTheirSourcesOrder() throws {
+        var movie = "size = [800, 800]\nfps = 10\nend = 1\n"
+        for k in 0..<12 {
+            if k % 2 == 0 {
+                try png("p\(k).png", red: CGFloat(k) / 12, side: 8 + k)
+                movie += "\n[[shape]]\nkind = \"picture\"\npath = \"p\(k).png\"\nsize = [40, 40]\nat = [\(30 + k * 60), 400]\n"
+            } else {
+                movie += "\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [\(30 + k * 60), 300]\n"
+            }
+        }
+        try write(movie, "pictures.liven")
+        let (one, many) = try both(scratch.appendingPathComponent("pictures.liven"))
+        try assertSame(one, many, "pictures")
+        XCTAssertEqual(one.env.sources.map(\.lastPathComponent).filter { $0.hasSuffix(".png") }, (0..<12).filter { $0 % 2 == 0 }.map { "p\($0).png" })
+    }
+
     func testSweptPosesAreTheSame() throws {
         let ladder = try FrameKeepingTests.writeLadder(into: scratch)
         let readers = scratch.appendingPathComponent("readers.liven")
@@ -221,6 +245,45 @@ final class LoadSplitTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Things whose formulas are still, posed once at the first frame and standing in every later row, among
+    /// things that move: each row's poses and times at rest are the same on one worker and on many, the first
+    /// frame split by thing and the rest by frame.
+    func testRestingThingsStandTheSameInEveryRow() throws {
+        var movie = "size = [800, 800]\nfps = 10\nend = 4\n"
+        for k in 0..<16 {
+            movie += "\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [\(30 + k * 45), 400]\n"
+            movie += k % 3 == 0 ? "frame.at = \"= pose + [0, 40 * t]\"\n" : "frame.at = \"= pose + [0, \(k)]\"\n"
+        }
+        try write(movie, "resting.liven")
+        let (one, many) = try both(scratch.appendingPathComponent("resting.liven"))
+        let (a, b) = (one.sweptFrames, many.sweptFrames)
+        XCTAssertEqual(a.count, 41)
+        XCTAssertEqual(a.count, b.count)
+        XCTAssertTrue(one.actors.contains(where: \.rests))
+        for (k, (p, q)) in zip(a, b).enumerated() {
+            XCTAssertEqual(Set(p.poses.keys), Set(q.poses.keys), "frame \(k)")
+            for (x, u) in p.poses {
+                let v = q.poses[x] ?? nil
+                XCTAssertEqual(u.map { [$0.0.x, $0.0.y, $0.0.w, $0.0.h, $0.0.tilt, $0.0.alpha] }, v.map { [$0.0.x, $0.0.y, $0.0.w, $0.0.h, $0.0.tilt, $0.0.alpha] }, "\(x) at frame \(k)")
+                XCTAssertEqual(u.map { $0.1 }, v.map { $0.1 }, "\(x)'s time at rest at frame \(k)")
+            }
+        }
+    }
+
+    /// Two things that fail at the first frame: the one a single thread meets first is named, though the first
+    /// frame's things are split across the workers.
+    func testAFirstFrameFailureNamesTheSameThing() throws {
+        var movie = "size = [800, 800]\nfps = 10\nend = 2\n"
+        for k in 0..<12 {
+            movie += "\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = 20\nat = [\(30 + k * 60), 400]\n"
+            movie += [3, 9].contains(k) ? "frame.at = \"= if t >= 0 then item('nolist\(k)', 0) else pose\"\n" : "frame.at = \"= pose + [0, t]\"\n"
+        }
+        try write(movie, "first.liven")
+        let (one, many) = refusals(scratch.appendingPathComponent("first.liven"))
+        XCTAssertTrue(one.contains("nolist3") && one.contains("(frame 0)"), one)
+        XCTAssertEqual(one, many)
     }
 
     func testALateFormulaFailureNamesTheSameFrame() throws {

@@ -84,6 +84,10 @@ final class Document: NSDocument {
     /// The document's reads and edits, one turn at a time; a gesture that builds an edit from what is shown runs
     /// through `whenSettled`, so it is built from the movie the turns before it left.
     let settling = Settling()
+    /// The last load's cast member work, handed to every scene load the document makes, its open, each reload and
+    /// edit, its previews and its state pictures, so a load after an edit takes what the edit did not touch. An
+    /// export loads afresh, as the command does. It holds one load's work and no more (`LoadMemory`).
+    let loadMemory = LoadMemory()
     /// Whether a turn is in flight or waiting.
     var isSettling: Bool { settling.isSettling }
 
@@ -269,10 +273,10 @@ final class Document: NSDocument {
         castMember?.behaviors = options.behaviors
         castMember?.bingo = options.bingo
         scriptCommitted = scriptFile.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        let options = options, castMember = castMember, look = look, state = state
+        let options = options, castMember = castMember, look = look, state = state, memory = loadMemory
         Settling.offMain { [weak self] in
-            let result = castMember.map { CastMemberDocument.open(url, in: $0, look: look, bake: .later) } ?? SceneLoad.open(url, with: options, bake: .later, cards: true)
-            let pictures = (try? result.get()).map { StatePictures.draw(state, from: $0, options: options, castMember: castMember != nil) }
+            let result = castMember.map { CastMemberDocument.open(url, in: $0, look: look, bake: .later) } ?? SceneLoad.open(url, with: options, bake: .later, cards: true, memory: memory)
+            let pictures = (try? result.get()).map { StatePictures.draw(state, from: $0, options: options, castMember: castMember != nil, memory: memory) }
             DispatchQueue.main.async {
                 self?.landLoad(result, pictures: pictures, at: url)
                 landed()
@@ -311,18 +315,19 @@ final class Document: NSDocument {
         var castMember: CastMemberDocument.Setting?
         var look: CastMemberDocument.Look
         var options: OpenOptions
+        var memory: LoadMemory
 
         func draw(_ file: SceneFile) throws -> LoadedScene {
             // The edit a drag just previewed is the edit its release saves: the drawing made for the preview is the
             // movie this text draws, so it is taken and not made again.
             if let last = lastPreview, last.text == file.text { return LoadedScene(file: file, drawing: last.drawing) }
             if let castMember { return try CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get() }
-            return try SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
+            return try SceneLoad.draw(file, with: options, bake: .later, cards: true, memory: memory).get()
         }
     }
 
     private var drawer: Drawer {
-        Drawer(lastPreview: lastPreview, castMember: castMember, look: look, options: options)
+        Drawer(lastPreview: lastPreview, castMember: castMember, look: look, options: options, memory: loadMemory)
     }
 
     /// The chosen state's pictures of the file an edit saved, drawn on the edit's thread; nil where nothing was saved.
@@ -331,7 +336,7 @@ final class Document: NSDocument {
         switch result {
         case .saved(let file, _), .reapplied(let file, _):
             return StatePictures.draw(state, from: LoadedScene(file: file, drawing: drawn.drawing), options: drawer.options,
-                                      castMember: drawer.castMember != nil)
+                                      castMember: drawer.castMember != nil, memory: drawer.memory)
         default:
             return nil
         }
@@ -355,9 +360,9 @@ final class Document: NSDocument {
                 then()
                 return landed()
             }
-            let loaded = self.scene, options = self.options
+            let loaded = self.scene, options = self.options, memory = self.loadMemory
             Settling.offMain { [weak self] in
-                let pictures = StatePictures.draw(next, from: loaded, options: options, castMember: false)
+                let pictures = StatePictures.draw(next, from: loaded, options: options, castMember: false, memory: memory)
                 DispatchQueue.main.async {
                     self?.take(pictures)
                     then()
@@ -370,7 +375,7 @@ final class Document: NSDocument {
     /// The chosen state's picture drawn from the scene in hand; a state gone from the file, or one whose picture
     /// does not draw, leaves the canvas on Rest.
     private func drawPicture() {
-        take(StatePictures.draw(state, from: scene, options: options, castMember: isCastMember))
+        take(StatePictures.draw(state, from: scene, options: options, castMember: isCastMember, memory: loadMemory))
     }
 
     private func take(_ pictures: StatePictures) {
@@ -388,12 +393,12 @@ final class Document: NSDocument {
 
         /// `state`'s pictures from `loaded`; Rest, with no pictures, for a state gone from the file, one whose
         /// picture does not draw, and a cast member, which has no states.
-        static func draw(_ state: String?, from loaded: LoadedScene?, options: OpenOptions, castMember: Bool) -> StatePictures {
+        static func draw(_ state: String?, from loaded: LoadedScene?, options: OpenOptions, castMember: Bool, memory: LoadMemory? = nil) -> StatePictures {
             guard !castMember, let file = loaded?.file, let state = StateChoice.resolved(state, in: file) else { return StatePictures() }
             let places = (loaded?.drawing as? Scene).map { StateEditing.places(of: $0, in: file) } ?? [:]
             let applied = StateEditing.shown(file, in: state, places: places)
-            guard let drawn = try? SceneLoad.draw(file, with: options, picture: state).get(),
-                  let hand = try? SceneLoad.draw(applied, with: options, picture: "rest").get() else { return StatePictures() }
+            guard let drawn = try? SceneLoad.draw(file, with: options, picture: state, memory: memory).get(),
+                  let hand = try? SceneLoad.draw(applied, with: options, picture: "rest", memory: memory).get() else { return StatePictures() }
             return StatePictures(state: state, picture: drawn.drawing, shown: hand)
         }
     }
@@ -684,17 +689,17 @@ final class Document: NSDocument {
         guard failure == nil, formReadOnly == nil, let held = scene?.file, let file = try? Editing.preview(placed(edit), on: held) else { return }
         previewsAsked += 1
         let asked = previewsAsked
-        let state = state, options = options, castMember = castMember, look = look
+        let state = state, options = options, castMember = castMember, look = look, memory = loadMemory
         let work = { [weak self] in
             Document.previewQueue.async {
                 var loaded: LoadedScene?
                 if let state {
                     // In a state, the state's picture as the edit leaves it.
-                    loaded = try? SceneLoad.draw(file, with: options, picture: state).get()
+                    loaded = try? SceneLoad.draw(file, with: options, picture: state, memory: memory).get()
                 } else if let castMember {
                     loaded = try? CastMemberDocument.draw(file, in: castMember, look: look, bake: .later).get()
                 } else {
-                    loaded = try? SceneLoad.draw(file, with: options, bake: .later, cards: true).get()
+                    loaded = try? SceneLoad.draw(file, with: options, bake: .later, cards: true, memory: memory).get()
                 }
                 if let drawing = loaded?.drawing, drawing.needsBake, Baking.previewBakes(drawing) {
                     do { try drawing.bake(through: t, progress: nil) } catch { loaded = nil }

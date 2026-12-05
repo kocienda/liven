@@ -539,6 +539,9 @@ struct Word: Shape, Outlined {
 /// `CastMembers.expand` writes its path out in full before the shape is made.
 struct Picture: Shape {
     let image: CGImage
+    /// The file it was read from, which `Scene.init` adds to the movie's sources at the shape's place among them:
+    /// shapes are made on several threads, so a shape writes nothing of the `Env`.
+    let url: URL
 
     init(_ t: Table, _ env: Env) throws {
         let path = try t.require("path", try t.string("path"))
@@ -549,7 +552,7 @@ struct Picture: Shape {
             throw LivenError("cannot read the picture \(places.map(\.path).joined(separator: ", "))")
         }
         image = img
-        env.sources.append(url)
+        self.url = url
     }
 
     var aspect: Double? { Double(image.height) / Double(image.width) }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// A cast member file read for what a library needs to know of it without drawing it: that it is one, the params it
 /// declares, the pictures it names, which are copied with it, and its note.
@@ -457,11 +458,21 @@ enum CastMembers {
         // as written and the params it reads; each program it gave is kept in `memos`, by the member, the beats and
         // the text it was read from.
         var readOwnBlocks: [String: String] = [:]
+        // Each such block with its comments taken out, once a member rather than once a use.
+        var readOwnBare: [String: String] = [:]
         var readOwnBlockParams: [String: [String]] = [:]
         var uses: [String: Int] = [:]
+        // Each member text read, numbered, and the name every key of a member's work is built from, `<name>@<id>`.
+        // A load handed a memory takes the last load's work where the two read the same context, its member texts
+        // numbered as that load numbered them, so a text both read keys the same work.
+        let context = env.memory.map { _ in LoadContext(env: env) }
+        let behind = context.flatMap { env.memory?.take($0) }
+        var textIDs = behind.map { TextIDs(continuing: $0.textIDs) } ?? TextIDs()
+        var readTexts: Set<String> = []
+        var readKeys: [String: String] = [:]
         // What each shape entry, part and pose entry of a cast member made, by `MadeKey`, the params each entry
         // names, each own block's program and each face set, shared by every use and kept by the first to make it.
-        let memos = ExpandMemos()
+        let memos = ExpandMemos(behind: behind?.memos)
         // The prelude, in entry order on this thread: each use's own keys checked, its cast member's file read and
         // checked once, the sources it reads recorded, and its group numbered among the uses of its member. It
         // stops at its first refusal, which is thrown once every entry before it is merged.
@@ -507,11 +518,14 @@ enum CastMembers {
                     do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
                     try CastMemberFile.check(values, name: name)
                     readFiles[name] = values
-                    if let block = values["bingo"] as? String, Bingo.uncommented(block).contains("$") {
+                    readKeys[name] = "\(name)@\(textIDs.id(text))"
+                    readTexts.insert(text)
+                    if let block = values["bingo"] as? String, case let bare = Bingo.uncommented(block), bare.contains("$") {
                         readOwnBlocks[name] = block
+                        readOwnBare[name] = bare
                         readPrograms[name] = Bingo.Program()
                         // The params the block reads, which count toward every entry's `MadeKey`.
-                        let runs = MadeKey.runs(in: Bingo.uncommented(block))
+                        let runs = MadeKey.runs(in: bare)
                         let params = (try? Table(values, path: "cast member \(name):").table("params"))?.values ?? [:]
                         readOwnBlockParams[name] = params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }.sorted()
                     }
@@ -536,13 +550,18 @@ enum CastMembers {
                 break
             }
         }
-        let files = readFiles, programs = readPrograms, ownBlocks = readOwnBlocks, ownBlockParams = readOwnBlockParams
-
+        let files = readFiles, programs = readPrograms, ownBlocks = readOwnBlocks, ownBare = readOwnBare, ownBlockParams = readOwnBlockParams, memberKeys = readKeys
+        // Handed to the memory by the load once the whole load has succeeded, never by a load that throws.
+        if let memory = env.memory, let context {
+            env.pendingMemory = PendingMemory(memory: memory, work: LoadMemory.Held(context: context, memos: memos, textIDs: textIDs.pruned(to: readTexts)))
+        }
         /// What one use makes, on whichever thread runs it: everything the walk wrote into the expansion for the use,
         /// written into the use's own record, which the merge lays into the expansion in entry order. It reads what
         /// the prelude read and writes nothing any other use reads, but through `memos`.
         func body(_ p: Prepared, into out: inout UseExpansion) throws {
             let use = p.use, name = p.name, beats = p.beats, labeled = p.labeled
+            // The member as every key of its work names it: its name and its text's id.
+            let keyName = memberKeys[name]!
             /// The shared names, asked for here: listed among the sources where the merge reaches this point.
             func shared() throws -> Bingo.Program {
                 let program = try sharedResult.get()
@@ -683,14 +702,14 @@ enum CastMembers {
             // A block that reads the use's params is the use's own: each `$name` filled as a formula's is, a number
             // or a point as written and a word in quotes, so its `let`s and `fn`s are worked out for this use. Two
             // uses with the same params read one program.
-            var programKey = name
+            var programKey = keyName
             if let block = ownBlocks[name] {
-                let bare = Bingo.uncommented(block)
+                let bare = ownBare[name]!
                 // Read once for the member as a template, kept in `memos`, each use's values filled into the parsed
                 // tree; where the template cannot give what the filled text gives, the text is filled and read for
                 // the use, as it always was, so every refusal of a slip in it is the text's.
                 let beatNames = beats.keys.sorted().joined(separator: ",")
-                let templateKey = "\(name)\n\(beatNames)"
+                let templateKey = "\(keyName)\n\(beatNames)"
                 let template: Bingo.Template?
                 if let known = memos.template(templateKey) {
                     out.sources.append(.shared)
@@ -715,7 +734,7 @@ enum CastMembers {
                         }, bare: { k, v in Filler.refusedWord(place, line.trimmingCharacters(in: .whitespaces), k, v) }))
                     }
                     let text = lines.joined(separator: "\n")
-                    let key = "text\n\(name)\n\(beatNames)\n\(text)"
+                    let key = "text\n\(keyName)\n\(beatNames)\n\(text)"
                     if let known = memos.ownProgram(key) {
                         // Another use made it, reading the shared names, which this use reads too.
                         out.sources.append(.shared)
@@ -766,10 +785,13 @@ enum CastMembers {
             let memoBeats = lists.isEmpty ? beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") + "\n" + lightMark : nil
             // A param that moves is marked as moving, not by a value: uses that move the same params share the work.
             let paramMarks = memoBeats == nil ? [:] : alone.mapValues { $0.live != nil ? "~" : "\(MadeKey.mark($0.plain))\($0.word ? "w" : "")" }
+            // Each param's part of a key, written once a use rather than once an entry.
+            var paramParts: [String: String] = [:]
+            for (k, mark) in paramMarks { paramParts[k] = "\(k)=\(mark)" }
             /// The key the work on `values`, the entry `entry` of this member, is kept under; nil where it is not kept.
             func memoKey(_ entry: String, _ values: [String: Any]) -> MadeKey? {
                 guard let memoBeats else { return nil }
-                let entry = "\(name)|\(entry)"
+                let entry = "\(keyName)|\(entry)"
                 let names: [String]
                 if let known = memos.namedParams(entry) {
                     names = known
@@ -780,7 +802,7 @@ enum CastMembers {
                     names = Set(params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }).union(ownBlockParams[name] ?? []).sorted()
                     memos.keep(namedParams: names, for: entry)
                 }
-                return MadeKey(entry: entry, beats: memoBeats, params: names.map { "\($0)=\(paramMarks[$0] ?? "")" })
+                return MadeKey(entry: entry, beats: memoBeats, params: names.map { paramParts[$0] ?? "\($0)=" })
             }
 
             let group: String
@@ -1581,56 +1603,117 @@ enum CastMembers {
     /// What uses of cast members share: each entry's work by `MadeKey`, with the sources it read, the params each
     /// entry names, each own block's program and each face set. A hit gives what the work would give, so whichever
     /// use does it first is kept, and two that do it at once keep the first; the work itself is done outside the lock.
+    /// Each memo is striped (`Striped`), and every key's hash is worked out before any stripe is locked, so the
+    /// expansion's workers wait on one another only where two ask one stripe at once.
+    ///
+    /// A load handed a memory reads through to the last load's memos (`behind`) where its own has nothing under a
+    /// key, and keeps what it found as its own, so its memos end holding exactly the work it used. The face sets are
+    /// never read through: they are read from files the load's context does not hold.
     final class ExpandMemos {
-        private let lock = NSLock()
-        private var made: [MadeKey: (made: [Made], sources: [SourceEvent])] = [:]
-        private var parts: [MadeKey: (values: [String: Any], written: [String: Any], sources: [SourceEvent])] = [:]
-        private var poses: [MadeKey: [String: Any]] = [:]
-        private var named: [String: [String]] = [:]
-        private var programs: [String: Bingo.Program] = [:]
-        private var faceSets: [String: FaceSet] = [:]
-        private var templates: [String: Bingo.Template?] = [:]
-        private var kept: [String: Bingo.Scope] = [:]
+        private let made = Striped<MadeKey, (made: [Made], sources: [SourceEvent])>()
+        private let parts = Striped<MadeKey, (values: [String: Any], written: [String: Any], sources: [SourceEvent])>()
+        private let poses = Striped<MadeKey, [String: Any]>()
+        private let named = Striped<HashedKey, [String]>()
+        private let programs = Striped<HashedKey, Bingo.Program>()
+        private let faceSets = Striped<HashedKey, FaceSet>()
+        private let templates = Striped<HashedKey, Bingo.Template?>()
+        private let kept = Striped<HashedKey, Bingo.Scope>()
+        /// The last load's memos, read where these have nothing; dropped once this load is kept, so memos never chain.
+        private var behind: ExpandMemos?
+        private let carriedCount = OSAllocatedUnfairLock(initialState: 0)
 
-        private func get<K, V>(_ memo: ReferenceWritableKeyPath<ExpandMemos, [K: V]>, _ key: K) -> V? {
-            lock.lock()
-            defer { lock.unlock() }
-            return self[keyPath: memo][key]
+        init(behind: ExpandMemos? = nil) {
+            self.behind = behind
         }
+
+        /// The value under `key` in `own`, else in `old`, kept in `own` and counted as carried.
+        private func look<K, V>(_ own: Striped<K, V>, _ old: Striped<K, V>?, _ key: K) -> V? {
+            if let value = own.get(key) { return value }
+            guard let old, let value = old.get(key) else { return nil }
+            let (kept, first) = own.keepFirst(key, value)
+            if first { carriedCount.withLock { $0 += 1 } }
+            return kept
+        }
+
+        /// Forget the memos behind, once no load will read through these again.
+        func leaveBehind() { behind = nil }
+
+        /// How many entries the carried memos hold: all but the face sets.
+        var count: Int { made.count + parts.count + poses.count + named.count + programs.count + templates.count + kept.count }
+
+        /// How many entries were found behind and kept here.
+        var carried: Int { carriedCount.withLock { $0 } }
+
+        func made(_ key: MadeKey) -> (made: [Made], sources: [SourceEvent])? { look(made, behind?.made, key) }
+        func keep(made: [Made], sources: [SourceEvent], for key: MadeKey) { self.made.keep(key, (made, sources)) }
+        func part(_ key: MadeKey) -> (values: [String: Any], written: [String: Any], sources: [SourceEvent])? { look(parts, behind?.parts, key) }
+        func keep(part values: [String: Any], written: [String: Any], sources: [SourceEvent], for key: MadeKey) {
+            parts.keep(key, (values, written, sources))
+        }
+        func pose(_ key: MadeKey) -> [String: Any]? { look(poses, behind?.poses, key) }
+        func keep(pose: [String: Any], for key: MadeKey) { poses.keep(key, pose) }
+        func namedParams(_ entry: String) -> [String]? { look(named, behind?.named, HashedKey(entry)) }
+        func keep(namedParams: [String], for entry: String) { named.keep(HashedKey(entry), namedParams) }
+        func ownProgram(_ key: String) -> Bingo.Program? { look(programs, behind?.programs, HashedKey(key)) }
+        func keep(ownProgram: Bingo.Program, for key: String) -> Bingo.Program { programs.keep(HashedKey(key), ownProgram) }
+        func faceSet(_ name: String) -> FaceSet? { faceSets.get(HashedKey(name)) }
+        func keep(faceSet: FaceSet, for name: String) -> FaceSet { faceSets.keep(HashedKey(name), faceSet) }
+        /// A member's block read as a template, by the member and its beats' names: nil kept where it cannot be one.
+        func template(_ key: String) -> Bingo.Template?? { look(templates, behind?.templates, HashedKey(key)) }
+        func keep(template: Bingo.Template?, for key: String) -> Bingo.Template? { templates.keep(HashedKey(key), template) }
+        /// The `let`s kept for a use (`Bingo.Scope.keepingLets()`), by the program's key (its key among the own
+        /// programs, or the member's name and text id for a block that reads no param) and the beats' values, since
+        /// two uses in two shots read one program with their own markers' times.
+        /// The scope is kept whole, so the token of its time-reading `let`s (`FrameLets`) is shared with its table.
+        func kept(_ key: String) -> Bingo.Scope? { look(kept, behind?.kept, HashedKey(key)) }
+        func keep(kept: Bingo.Scope, for key: String) { self.kept.keep(HashedKey(key), kept) }
+    }
+
+    /// A string key carrying its hash, worked out once when it is made, so a dictionary that holds it hashes an
+    /// `Int` and never the text: some keys of the memos hold a whole filled `bingo` block.
+    struct HashedKey: Hashable {
+        let text: String
+        let hash: Int
+
+        init(_ text: String) {
+            self.text = text
+            hash = text.hashValue
+        }
+
+        static func == (a: HashedKey, b: HashedKey) -> Bool { a.hash == b.hash && a.text == b.text }
+        func hash(into hasher: inout Hasher) { hasher.combine(hash) }
+    }
+
+    /// A dictionary in sixteen stripes, each under a lock of its own, the stripe chosen by the key's hash before any
+    /// lock is taken. Its keys are meant to carry their hash (`MadeKey`, `HashedKey`), so nothing is hashed under a
+    /// lock but an `Int`.
+    final class Striped<K: Hashable, V>: @unchecked Sendable {
+        private static var count: Int { 16 }
+        private let stripes: [OSAllocatedUnfairLock<[K: V]>] = (0 ..< Striped.count).map { _ in OSAllocatedUnfairLock(initialState: [:]) }
+
+        private func stripe(_ key: K) -> OSAllocatedUnfairLock<[K: V]> {
+            stripes[Int(UInt(bitPattern: key.hashValue) % UInt(Striped.count))]
+        }
+
+        func get(_ key: K) -> V? {
+            stripe(key).withLockUnchecked { $0[key] }
+        }
+
+        /// How many keys it holds, across its stripes.
+        var count: Int { stripes.reduce(0) { sum, stripe in sum + stripe.withLockUnchecked { $0.count } } }
 
         /// The value kept under `key`: `value`, unless another was kept first.
         @discardableResult
-        private func keep<K, V>(_ memo: ReferenceWritableKeyPath<ExpandMemos, [K: V]>, _ key: K, _ value: V) -> V {
-            lock.lock()
-            defer { lock.unlock() }
-            if let kept = self[keyPath: memo][key] { return kept }
-            self[keyPath: memo][key] = value
-            return value
-        }
+        func keep(_ key: K, _ value: V) -> V { keepFirst(key, value).value }
 
-        func made(_ key: MadeKey) -> (made: [Made], sources: [SourceEvent])? { get(\.made, key) }
-        func keep(made: [Made], sources: [SourceEvent], for key: MadeKey) { keep(\.made, key, (made, sources)) }
-        func part(_ key: MadeKey) -> (values: [String: Any], written: [String: Any], sources: [SourceEvent])? { get(\.parts, key) }
-        func keep(part values: [String: Any], written: [String: Any], sources: [SourceEvent], for key: MadeKey) {
-            keep(\.parts, key, (values, written, sources))
+        /// The value kept under `key`, and whether it is `value`, kept by this call.
+        func keepFirst(_ key: K, _ value: V) -> (value: V, first: Bool) {
+            stripe(key).withLockUnchecked { table in
+                if let kept = table[key] { return (kept, false) }
+                table[key] = value
+                return (value, true)
+            }
         }
-        func pose(_ key: MadeKey) -> [String: Any]? { get(\.poses, key) }
-        func keep(pose: [String: Any], for key: MadeKey) { keep(\.poses, key, pose) }
-        func namedParams(_ entry: String) -> [String]? { get(\.named, entry) }
-        func keep(namedParams: [String], for entry: String) { keep(\.named, entry, namedParams) }
-        func ownProgram(_ key: String) -> Bingo.Program? { get(\.programs, key) }
-        func keep(ownProgram: Bingo.Program, for key: String) -> Bingo.Program { keep(\.programs, key, ownProgram) }
-        func faceSet(_ name: String) -> FaceSet? { get(\.faceSets, name) }
-        func keep(faceSet: FaceSet, for name: String) -> FaceSet { keep(\.faceSets, name, faceSet) }
-        /// A member's block read as a template, by the member and its beats' names: nil kept where it cannot be one.
-        func template(_ key: String) -> Bingo.Template?? { get(\.templates, key) }
-        func keep(template: Bingo.Template?, for key: String) -> Bingo.Template? { keep(\.templates, key, template) }
-        /// The `let`s kept for a use (`Bingo.Scope.keepingLets()`), by the program's key (its key among the own
-        /// programs, or the member's name for a block that reads no param) and the beats' values, since two uses in
-        /// two shots read one program with their own markers' times.
-        /// The scope is kept whole, so the token of its time-reading `let`s (`FrameLets`) is shared with its table.
-        func kept(_ key: String) -> Bingo.Scope? { get(\.kept, key) }
-        func keep(kept: Bingo.Scope, for key: String) { keep(\.kept, key, kept) }
     }
     /// The key a made shape carries in place of its values where a `hide` formula left it out, holding the formula's
     /// place; no file can write it, since it begins with a space.
@@ -1645,6 +1728,25 @@ enum CastMembers {
         let entry: String
         let beats: String
         let params: [String]
+        /// The three fields' hash, worked out once when the key is made, so a memo hashes it under its lock as an
+        /// `Int` alone.
+        let hash: Int
+
+        init(entry: String, beats: String, params: [String]) {
+            self.entry = entry
+            self.beats = beats
+            self.params = params
+            var hasher = Hasher()
+            hasher.combine(entry)
+            hasher.combine(beats)
+            hasher.combine(params)
+            hash = hasher.finalize()
+        }
+
+        static func == (a: MadeKey, b: MadeKey) -> Bool {
+            a.hash == b.hash && a.entry == b.entry && a.beats == b.beats && a.params == b.params
+        }
+        func hash(into hasher: inout Hasher) { hasher.combine(hash) }
 
         /// Every run of name characters after a `$` in the strings of `any`, as the filler reads them: the names a
         /// fill of it could ask for. `$$` is a `$` and names nothing.

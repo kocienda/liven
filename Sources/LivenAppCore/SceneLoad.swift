@@ -40,7 +40,8 @@ public enum SceneLoad {
     /// one from its place or its `params` (`CastMemberFile.isCastMember`).
     /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
     /// `cards` draws a movie's camera shots as cards, as the Stage shows them and an export does not.
-    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
+    /// `memory` is the caller's `LoadMemory`, the last load's cast member work, which a load after an edit takes.
+    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) -> Result<LoadedScene, LoadFailure> {
         do {
             // The file is held in today's names (`Upgrade`), with what was renamed and its text as read; the disk
             // is untouched until the user says so (`Upgrading`).
@@ -51,7 +52,7 @@ public enum SceneLoad {
                 report = try Upgrade.apply(&read)
                 file = read
             }
-            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: lenient, bake: bake, cards: cards)
+            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: lenient, bake: bake, cards: cards, memory: memory)
             return .success(LoadedScene(file: file, drawing: drawing).upgraded(report, asRead: asRead))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -61,15 +62,15 @@ public enum SceneLoad {
     /// The scene at `url` as the app opens it: leniently, as `liven check` does, so a cell the bindings do not name
     /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
     /// not read refuses the open, in its own words.
-    public static func open(_ url: URL, with options: OpenOptions, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
-        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, bake: bake, cards: cards) }
+    public static func open(_ url: URL, with options: OpenOptions, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) -> Result<LoadedScene, LoadFailure> {
+        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, bake: bake, cards: cards, memory: memory) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
     /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
     /// With a `picture`, the scene as it stands in that state, with no timing. A cast member file is drawn standing alone,
     /// as `liven check` draws one, in the built-in look or the style it is given; it has no states for a `picture`.
-    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) -> Result<LoadedScene, LoadFailure> {
+    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the movie has no file to be drawn from")) }
         do {
             if CastMemberFile.isCastMember(url) {
@@ -77,7 +78,7 @@ public enum SceneLoad {
                 let drawing = try loadDrawing(castMember: url, text: file.text, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bake: bake)
                 return .success(LoadedScene(file: file, drawing: drawing))
             }
-            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake, cards: cards)
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake, cards: cards, memory: memory)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))

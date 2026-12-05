@@ -140,6 +140,10 @@ public final class Env {
     /// place of the file of that name. Its shapes then take the cast member file's own addresses, and a time that names
     /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.
     var alone: (name: String, text: String)?
+    /// The memory a load was handed (`loadDrawing(…, memory:)`), whose work its cast members' expansion may take.
+    var memory: LoadMemory?
+    /// The expansion's work, handed to `memory` once the whole load has succeeded.
+    var pendingMemory: PendingMemory?
     /// For a cast member drawn alone, the beats its times name that nothing supplied, each read as 0.
     public var missingBeats: Set<String> {
         lock.lock()

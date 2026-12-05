@@ -447,6 +447,8 @@ public final class Scene: Drawing {
     }
 
     static let glow = 0.3
+    /// The shapes a load builds below which it builds them on the calling thread alone.
+    static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
@@ -1144,10 +1146,24 @@ public final class Scene: Drawing {
         var shapeRest: [Rest] = []
         var ids: [String: Int] = [:]
         var names = Set(groupNames)
-        // The keys a shape of each kind takes, made once a kind.
-        var kindKeys: [String: Set<String>] = [:]
+        // The keys a shape of each kind takes, made once a kind before the shapes are built across the cores.
+        let kindKeys = Dictionary(ShapeKinds.all.map { ($0.name, Set(Scene.shapeKeys + $0.keys + CastMembers.internalShapeKeys)) }, uniquingKeysWith: { a, _ in a })
         var shadeDepths: [Int: Double] = [:]
-        for (n, raw) in expanded.shapes.enumerated() {
+        /// A shape read from its entry and made, which writes nothing and so runs on any thread: what the serial
+        /// pass below places, in entry order.
+        struct Built {
+            let s: Table
+            let kind: ShapeKind
+            let wobble: (name: String?, rank: Double?)?
+            let parent: Int?
+            let light: SceneLight?
+            let shadeDepth: Double?
+            let pulled: Pull?
+            /// Nil for a shape made in the serial pass: see `build`.
+            let shape: Shape?
+        }
+        func build(_ n: Int) throws -> Built {
+            let raw = expanded.shapes[n]
             var s = raw
             if let like = try raw.string("like") {
                 let base = try Templates.resolve(like, in: templates) { LivenError("\(raw.here("like")) names the template `\(like)`, which `[template]` does not have") }
@@ -1156,12 +1172,12 @@ public final class Scene: Drawing {
             let kind = try ShapeKinds.kind(try s.require("kind", try s.string("kind")))
             if s.has("fit") { throw LivenError("\(s.here("fit")): only a group can `fit`; a shape has its `size`") }
             if s.has("clock") { throw LivenError("\(s.here("clock")): a shape takes no `clock`; put it in a group of one, which runs everything inside on the clock") }
-            if kindKeys[kind.name] == nil { kindKeys[kind.name] = Set(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys) }
-            try s.only(kindKeys[kind.name]!)
-            if s.has("wobble-seed") || s.has("wobble-rank") { wobbleGiven[n] = (try s.string("wobble-seed"), try s.number("wobble-rank")) }
+            try s.only(kindKeys[kind.name] ?? Set(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys))
+            let wobble = s.has("wobble-seed") || s.has("wobble-rank") ? (name: try s.string("wobble-seed"), rank: try s.number("wobble-rank")) : nil
             // Its group, and so its shot and its light, before it is made: what is made under a light reads it.
             let parent = try group(s)
             let light = env.light(ofShot: shot(under: parent))
+            var shadeDepth: Double?
             // A lit limb's shade side is its color's shade at the light's amount where it names none, worked out
             // here because a shape is made from its table alone.
             if kind.name == "limb", s.has("lit"), !s.has("shade"), s.values["fill"] as? Bool != false {
@@ -1171,7 +1187,7 @@ public final class Scene: Drawing {
                     var values = s.values
                     values["shade"] = try Shade.of(color, depth: amount, style: env.style)
                     s = Table(values, path: s.path, written: s.written)
-                    shadeDepths[n] = amount
+                    shadeDepth = amount
                 }
             }
             // A cast shade is its receiver's color's shade at the light's amount where it gives no color of its own.
@@ -1206,7 +1222,25 @@ public final class Scene: Drawing {
             }
             // A far shape is made in its pulled style, so every color it resolves, its defaults too, is pulled.
             let pulled = pull(in: parent, light: light)
-            let shape = try reading(pulled) { try kind.make(s, env) }
+            // That swaps the `Env`'s look, and a crop notes in the `Env` the cells the bindings lack, so those two
+            // are made in the serial pass; every other kind reads the `Env` and writes nothing.
+            let shape = pulled == nil && kind.name != "crop" ? try kind.make(s, env) : nil
+            return Built(s: s, kind: kind, wobble: wobble, parent: parent, light: light, shadeDepth: shadeDepth, pulled: pulled, shape: shape)
+        }
+        // Every lazy of the `Env` a shape's make reads, made on this thread before the split.
+        _ = env.fontCatalog
+        let workers = Cores.workers
+        let split = workers > 1 && (expanded.shapes.count >= Scene.buildFloor || Cores.ignoresFloors) ? workers : 1
+        let built = Cores.each(expanded.shapes.count, workers: split) { n in Result { try build(n) } }
+        // The serial pass, in entry order: a shape's build refusal is thrown at its own place, before its own checks
+        // and after every earlier shape's, so the first refusal and the sources' order are one thread's.
+        for (n, raw) in expanded.shapes.enumerated() {
+            let b = try built[n].get()
+            let s = b.s, kind = b.kind, parent = b.parent, light = b.light, pulled = b.pulled
+            if let wobble = b.wobble { wobbleGiven[n] = wobble }
+            if let depth = b.shadeDepth { shadeDepths[n] = depth }
+            let shape = try b.shape ?? reading(pulled) { try kind.make(s, env) }
+            if let picture = shape as? LivenKit.Picture { env.sources.append(picture.url) }
             let on = try readOn(s)
             if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
 

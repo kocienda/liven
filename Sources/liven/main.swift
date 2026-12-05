@@ -204,6 +204,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven spike --list [--spikes <dir>]
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
        liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy>] [--style …] [--bind …] [--data …] [--words …]
+       liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
        --painter cg|gpu says who paints, Core Graphics (the default) or the GPU, for still, render, sheet, storyboard, spike, looks, export-shots and timing
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
@@ -251,7 +252,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (["still", "render", "sheet", "storyboard", "spike", "looks", "export-shots", "timing"].contains(command) ? ["--painter"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
-    + (command == "looks" ? ["--accept", "--list"] : [])
+    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -906,8 +907,31 @@ do {
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
     // `--cards` draws a movie's camera shots as placeholder cards; a member drawn alone has no shots.
     if isCastMember, options["--cards"] != nil { fail("--cards is for a movie with shots: a cast member has none", code: 2) }
+    // `timing --load` reads the movie's load in place of the one load every other command makes: cold, after an
+    // edit of one use's param with the load's memory, and after the same edit with none. Its frames, if asked, are
+    // painted from the last of the three.
+    let loadReading = command == "timing" && options["--load"] != nil
+    if loadReading, isCastMember { fail("--load is for a movie: a cast member drawn alone is loaded with no memory", code: 2) }
+    func timedLoads() throws -> Drawing {
+        guard let text = try? String(contentsOf: sceneURL, encoding: .utf8) else { fail("\(positional[0]) is not there to read") }
+        let edit = try LoadReading.edit(text)
+        // The caller's memory, handed to the cold load and the warm one after it; the last load has none.
+        let memory = LoadMemory()
+        func load(_ text: String, _ label: String, _ note: String?, memory: LoadMemory? = nil) throws -> Drawing {
+            let wall = DispatchTime.now().uptimeNanoseconds, cpu = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+            let drawing = try loadDrawing(text: text, at: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, bake: .whole, memory: memory)
+            let wallMS = Double(DispatchTime.now().uptimeNanoseconds - wall) / 1_000_000
+            let cpuMS = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - cpu) / 1_000_000
+            print(LoadReading.line(label, wall: wallMS, processor: cpuMS, note: note.map { memory == nil ? $0 : "\($0); \(memory!.carried) entries taken from the memory" }))
+            return drawing
+        }
+        _ = try load(text, "cold", nil, memory: memory)
+        _ = try load(edit.text, "warm", edit.what, memory: memory)
+        return try load(edit.text, "cold", edit.what)
+    }
     let drawing: Drawing = isCastMember
         ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, bake: command == "still" ? .later : .whole)
+        : loadReading ? try timedLoads()
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
     switch command {
     case "check":
@@ -939,7 +963,8 @@ do {
             guard ends.count == 2, let a = ends[0], let b = ends[1], a >= 0, a <= b else { fail("--frames is <a>..<b>, two frame numbers, not `\(range)`", code: 2) }
             times += (a...b).map { Double($0) / drawing.env.fps }
         }
-        if times.isEmpty { times = [0] }
+        // A load reading paints only the moments asked for.
+        if times.isEmpty, !loadReading { times = [0] }
         let text = options["--repeat"]?.last ?? "1"
         guard let repeats = Int(text), repeats >= 1 else { fail("--repeat is a whole number of pictures, 1 or more, not `\(text)`", code: 2) }
         // With --moved, each moment is painted once more with the movie's first sprite set down that far away,

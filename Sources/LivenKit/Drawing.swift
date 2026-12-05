@@ -122,9 +122,9 @@ public extension Drawing {
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces. `bingo` is a library's
 /// `bingo/` folder, whose shared `let` and `fn` lines are read after those of `bingo/` beside the scene file, and
 /// `behaviors` a library's behaviors folder, looked in after `behaviors/` beside the scene file and before the built-ins.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) throws -> Drawing {
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards, memory: memory)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its cast members, pictures and `.json`-ness are
@@ -133,8 +133,10 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// `bake` is how far a simulation is worked out before it returns: all of it by default. `data` stands in for the
 /// scene's own `[data]` and the `<scene>.data.json` beside it, name by name. `words` is a words file that stands in
 /// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration. `cards`
-/// draws a movie's camera shots as placeholder cards where the camera's picture will go.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false) throws -> Drawing {
+/// draws a movie's camera shots as placeholder cards where the camera's picture will go. `memory` is the caller's
+/// memory of its last load: a load whose context is the same takes the cast member work that load made, and a load that
+/// succeeds leaves its own work there in its place (`LoadMemory`).
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) throws -> Drawing {
     let referred = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url)
     var values = referred.values
     // A movie's shots are read first, so their cues land on the words with the beats', and every time is then
@@ -157,6 +159,7 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     env.styles = styles
     env.light = lights.movie
     env.shotLights = lights.shots
+    env.memory = memory
     env.sources = [url] + (referred.referral?.files ?? []) + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
     env.referral = referred.referral
     env.referredFolders = referred.referral?.folders ?? []
@@ -175,13 +178,20 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     // A font file carried beside the scene or in the library is registered before anything is drawn, so a style's
     // face may be one of them.
     _ = env.fontCatalog
+    let drawing: Drawing
     switch try t.string("choreography") ?? "movie" {
-    case "movie": return try Scene(t, env, picture: picture, bake: bake)
+    case "movie": drawing = try Scene(t, env, picture: picture, bake: bake)
     case "pile":
         if picture != nil { throw LivenError("a pile has no states: it is drawn at a time, not in a state") }
-        return try Pile(t, env)
+        drawing = try Pile(t, env)
     case let other: throw LivenError("no choreography `\(other)` (there are: movie, pile)")
     }
+    // The load succeeded: its cast members' work becomes the memory's.
+    if let pending = env.pendingMemory {
+        pending.memory.keep(pending.work)
+        env.pendingMemory = nil
+    }
+    return drawing
 }
 
 /// How a scene's words are read, where a beat asks for them: the file handed in, which must read, or else the

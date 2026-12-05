@@ -7356,6 +7356,15 @@ Core Graphics calls, and in `ops`, the marks the GPU painter paints, and a
 change to a kind is made in both until Core Graphics goes. `liven timing
 <movie> --painter gpu` says where a picture's time went.
 
+`liven timing <movie> --load` says how long the movie takes to read, which is
+what opening it and every edit in the app wait on. It prints three lines, each
+with wall and processor time: a cold load; a warm load after one use's first
+number param is raised by 1 (or the first shape's `at` x, where no use has
+one), handed what the cold load worked out, as the app's window hands each
+load of its movie the one before it; and a cold load of the same edit. The
+warm line says how many cast member entries it took from the memory. `--at`
+and `--frames` still paint pictures, from the last load.
+
 `./check-frames` is no longer a gate, and goes when Core Graphics does. It
 still says whether a change that leaves the painter alone moved a frame of a
 posted Short, byte for byte, in about a minute.

@@ -84,7 +84,7 @@ fi
 # The split: the longest test first, each into the shard that holds the least so far.
 rm -f "$work"/shard-*.log "$work"/shard-*.plan "$work"/shard-*.status
 awk -v n="$shards" -v out="$work" '
-    FNR == NR { kept[$1] = $2; next }
+    FILENAME == ARGV[1] { kept[$1] = $2; next }
     { w = ($1 in kept) ? kept[$1] : 0.05; print w, $1 }
 ' "$times" "$work/chosen.txt" | sort -k1,1 -rn | awk -v n="$shards" -v out="$work" '
     { m = 0; for (i = 1; i < n; i++) if (load[i] < load[m]) m = i; load[m] += $1; print $2 > (out "/shard-" m ".plan") }
@@ -119,7 +119,7 @@ i=0
 while [ "$i" -lt "$shards" ]; do
     plan="$work/shard-$i.plan"; log="$work/shard-$i.log"
     planned=$(wc -l < "$plan" | tr -d ' ')
-    ended=$(grep -c -E "^Test Case '.*' (passed|failed) \(" "$log" || true)
+    ended=$(grep -c -E "^Test Case '.*' (passed|failed|skipped) \(" "$log" || true)
     failed=$(grep -c -E "^Test Case '.*' failed \(" "$log" || true)
     secs=$(awk -F'[()]' '/^Test Case .* (passed|failed) \(/ { split($2, a, " "); s += a[1] } END { printf "%.0f", s }' "$log")
     line="check-tests: shard $i  $ended of $planned tests  ${secs}s"
@@ -140,8 +140,15 @@ done
 # from the two mixed would split the next full run unevenly.
 if [ -z "$filter" ]; then
     cat "$work"/shard-*.log | sed -n -E "s/^Test Case '-\[([^ ]+) ([^]]+)\]' passed \(([0-9.]+) seconds\).*/\1\/\2 \3/p" > "$work/ran.txt"
-    awk 'FNR == NR { new[$1] = $2; next } !($1 in new) { print } END { for (t in new) print t, new[t] }' \
+    awk 'FILENAME == ARGV[1] { new[$1] = $2; next } !($1 in new) { print } END { for (t in new) print t, new[t] }' \
         "$work/ran.txt" "$times" | sort > "$work/times.next" && mv "$work/times.next" "$times"
+fi
+
+# Every chosen test ran, whatever the shards say of themselves: a split that planned fewer is no green run.
+all_ended=$(cat "$work"/shard-*.log 2>/dev/null | grep -c -E "^Test Case '.*' (passed|failed|skipped) \(" || true)
+if [ "$all_ended" -lt "$count" ]; then
+    echo "check-tests: $all_ended of $count tests ran" >&2
+    red=1
 fi
 
 wall=$(( $(date +%s) - started ))
