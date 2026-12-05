@@ -26,6 +26,36 @@ final class ArrangingTests: XCTestCase {
 
     // MARK: delete
 
+    /// Arrange and a row's drag move an entry in the file; a thing with a `z` is still drawn where its `z` puts it,
+    /// and the app says so, naming it by its `id`, its group's name or its address.
+    func testTheDepthNoteNamesAThingWithAZ() throws {
+        let text = """
+        [group.stack]
+        at = [0, 0]
+        z = 2
+
+        [[shape]]
+        kind = "disc"
+        id = "plain"
+
+        [[shape]]
+        kind = "disc"
+        id = "back"
+        z = 1
+
+        [[shape]]
+        kind = "disc"
+        frame = { z = "= t" }
+        """
+        let file = try SceneFile(text: text)
+        XCTAssertNil(Arranging.depthNote(["shape[0]"], in: file), "no `z`, so the file's order is the draw order")
+        XCTAssertEqual(Arranging.depthNote(["shape[0]", "shape[1]"], in: file),
+                       "`back` is drawn in front or behind by its `z`: its entry moved in the file, and its `z` still decides where it is drawn")
+        XCTAssertTrue(try XCTUnwrap(Arranging.depthNote(["shape[2]"], in: file)).hasPrefix("`shape[2]` is drawn"), "a `frame.z`, and no id")
+        XCTAssertTrue(try XCTUnwrap(Arranging.depthNote(["group.stack"], in: file)).hasPrefix("`stack` is drawn"))
+        XCTAssertNil(Arranging.depthNote(["shape[0]", "shape[3]", "group.cable"], in: try SceneFile(text: original)), "chirp writes no `z`")
+    }
+
     func testDeleteRemovesTheShapesWithTheirNotes() throws {
         let text = try made(try Arranging.delete(["shape[12]"]).get(), on: original)
         XCTAssertFalse(text.contains("# the cursor:"))

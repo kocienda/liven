@@ -1,9 +1,10 @@
 // Draw order by dragging a row of the timeline's names column up or down among its siblings. The rows stand in the
-// file's order, which is the draw order, the first drawn first and under the rest; so a row dropped among its
-// siblings moves its `[[shape]]` entry to stand there, and a group's row moves every entry of the group, at any
-// depth, together, keeping their order. A row moves only among the rows of its own group: a thing goes into or out of
-// a group by its `in`. A locked row does not move. The move is one edit and one undo step, made of moves of single
-// entries as Arrange's are, so the comments between entries stay where they were.
+// file's order, which is the draw order unless a `z` says otherwise, the first drawn first and under the rest; so a
+// row dropped among its siblings moves its `[[shape]]` entry to stand there, and a group's row moves every entry of
+// the group, at any depth, together, keeping their order; a thing that gives a `z` is still drawn where its `z` puts
+// it, which the app says (`Arranging.depthNote`). A row moves only among the rows of its own group: a thing goes into
+// or out of a group by its `in`. A locked row does not move. The move is one edit and one undo step, made of moves of
+// single entries as Arrange's are, so the comments between entries stay where they were.
 
 import LivenKit
 

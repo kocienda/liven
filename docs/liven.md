@@ -674,15 +674,29 @@ painted, the default), is how much of a shape or a group shows at rest; a
 group's multiplies its shapes', so a shape at 0.5 in a group at 0.5 shows at
 a quarter, and every fade an act gives multiplies with it.
 
-`z` puts a shape in its place among its own group's shapes: a number, or a
-formula worked out when the movie is read, as `index` is. The shapes of one
-group (those in no group are one group) are drawn in order of `z`, larger in
-front, a shape with none counting as 0 and equal ones in the file's order,
-and they keep the places their group's shapes hold among the others, so no
-other shape moves. It moves nothing else: a shape it moves keeps the
-`index` its place in the file gave, so its `stagger` is what it was. It is
-not a `frame` key, so the order does not change in time; a cast member's
-shape may take it from a param, `z = "= $thumb_front * 2 - 1"`.
+`z` puts a thing in front of or behind the things beside it: a number, or a
+formula worked out when the movie is read, as `index` is, larger in front. A
+shape, a group, a sprite and a part of a cast member take it; a slot does
+not. Things are ordered within a *stack*: the top level, each group of the
+movie, each sprite, and each part that gives a `z`. A part that gives none,
+and a slot, belong to the stack above them, so the shapes of a sprite sort
+across its parts: a hand drawn in the arm's part goes in front of the body
+by its own `z`. A group, a sprite or a part with a `z` is placed whole, as
+one run of its shapes, with its own order inside it kept. In a sprite or a
+part everything takes part, a thing with no `z` counting as 0; at the top
+level and in a movie's group every shape takes part, and a group takes part
+only when it gives a `z`, a group with none keeping the places its shapes
+hold. Equal ones keep the file's order, and the things a stack sorts fill
+the places its things held among the others, so nothing outside it moves.
+Where nothing gives a `z`, the file's order is the draw order. A shape a
+`z` moves keeps the `index` its place in the file gave, so its `stagger`
+is what it was, and its `clip`, `trace`, `op` and wobble are the file's
+too. A cast member's shape may take it from a param,
+`z = "= $thumb_front * 2 - 1"`; to change the order in time, give the
+thing a `frame.z` ("In each frame: frame"). A thing held in a sprite's
+slot goes with the part the slot is in: to send an arm and what its hand
+holds behind the body together, write the `z` on the arm's part; to move
+the held thing alone, write it on the held thing.
 
 `echo` on a shape, a group or a sprite draws the thing's earlier selves
 behind it, a trail: `echo = { count = 6, gap = 0.04, fade = true }`, each key
@@ -1161,7 +1175,9 @@ group's space: a screen that lights up after its phone has landed is a child
 with an `appear`.
 
 Shapes stay one `[[shape]]` list and are drawn in file order, unless a
-shape's `z` says otherwise, whichever group each is in; a group is named by its children and does not hold them.
+`z` or a `frame.z` says otherwise, whichever group each is in; a group is
+named by its children and does not hold them, and a group that gives a `z`
+is drawn as one run of its shapes where its `z` puts it.
 A group may be `in` another, and then scales multiply and tilts add down
 the chain.
 
@@ -2539,8 +2555,8 @@ out anew in every frame is written under `frame`, below.
 A `[[shape]]`, a sprite or a group may carry `frame`, a table of
 formulas worked out in every frame: `at`, `size`, `tilt` and `opacity`,
 and beside them `scale`, `skew`, `color`, `stroke`, `stroke_width`,
-`radius`, `draw` and `text` where the thing's kind has them (the table
-below). A group is sized by `scale`, so its `frame` takes no `size`. Each
+`radius`, `draw` and `text` where the thing's kind has them, and `z` (the
+table below). A group is sized by `scale`, so its `frame` takes no `size`. Each
 formula gives the key's value in that frame, after every act, so it
 decides the thing's place, size, angle, opacity or paint outright; a
 group's carries its children with it. A value under `frame` must be a
@@ -2570,6 +2586,7 @@ frame a move that reached the same value draws:
 | `radius` | `rect`, `polygon`, `star`, `path` | a number of px, held to 0 and up, in place of its `radius` | its `radius` as written | `radius = "= pose + 10 * t"` |
 | `draw` | a kind with an outline | the share of its outline drawn, held from 0 to 1, in place of what its `draw` acts reveal | the share its `draw` acts have revealed; 1 with none | `draw = "= t / 2"` |
 | `text` | `text` | a word, or a number written as Bingo writes it, set as the line in this frame | the `text` as written | `text = "= format(t * 1000, 'count')"` |
+| `z` | every shape and group | a number: its place in front of or behind the things beside it in this frame, larger in front, ordered as the written `z` is | its `z` as written, else 0 | `z = "= if t < 1 then 1 else -1"` |
 
 A word for `color` or `stroke` that names no color is refused when the
 movie is read; so is a key the thing's kind does not have, naming the kind

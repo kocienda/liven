@@ -158,6 +158,10 @@ public final class Scene: Drawing {
         var pivot: Pivot? = nil
         /// Which copy it is of its own `each`; nil for a thing written once. Every copy has its written entry's address.
         var copy: SceneLayout.Copy? = nil
+        /// Its written `z`, its place among the things beside it; nil for none, which counts as 0.
+        var z: Double? = nil
+        /// A shape's place in the file before any `z` sorted it, which breaks a tie of `z` in every frame; 0 for a group.
+        var rank = 0
         /// Its `frame` formulas by key, each key a chain worked out in order in each frame after its acts, every
         /// link given the value the link before it gave as `pose`; empty for a thing with none.
         var frame: [String: [Bingo.Kept]] = [:]
@@ -290,6 +294,11 @@ public final class Scene: Drawing {
     /// before the first shape, not hidden, of the group or cast member use it is directly in, or before itself when it is in
     /// none, so no edge lies over a neighboring part.
     private(set) var edgeStarts: [Int: [Int]] = [:]
+    /// The groups with an echo, outermost first, and the edged shapes not hidden, in the file's order: what
+    /// `echoStarts` and `edgeStarts` are built from, kept so a frame that orders its shapes by a `frame.z` can build
+    /// them again in its own order (`frameStarts`).
+    private(set) var echoGroups: [Int] = []
+    private(set) var edgedShapes: [Int] = []
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]
@@ -324,6 +333,9 @@ public final class Scene: Drawing {
     let bakeLock = NSLock()
     /// How many frames, from the first, the `frame` formulas have been worked out at when the scene was read.
     var swept = 0
+    /// The movie's draw order as it changes in time: its stacks (`DrawOrder`), kept only where some member's
+    /// `frame.z` sorts a stack again in each frame; nil for a movie whose order is its array's at every time.
+    var depthOrder: DrawOrder?
     /// What the sweep worked out, frame `k` at index `k`: each thing with a `frame` formula's whole pose in its
     /// group's space and its time at rest, as `posed` gave it, nil where it was not in the frame. Read by `pose` at a
     /// swept frame's time, so the picture works no formula out a second time, and by `run(of:key:)`. Under
@@ -394,7 +406,7 @@ public final class Scene: Drawing {
     /// The keys every shape takes, beside its kind's own.
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -920,8 +932,8 @@ public final class Scene: Drawing {
                 expanded.diagramShapes = Set(expanded.diagramShapes.compactMap { to[$0] })
             }
         }
-        // A shape's `z` puts it in its place among its own group's shapes.
-        try CastMembers.sortByZ(&expanded)
+        // A `z` puts a shape, a use, a part or a group in its place among the things beside it (`DrawOrder`).
+        try CastMembers.sortByZ(&expanded, groups: ownGroups, templates: templates)
         leftOut = out
         expandedFaces = expanded.faces
         let leftOutGroups = Set(out.keys)
@@ -1321,6 +1333,7 @@ public final class Scene: Drawing {
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
             groups[groups.count - 1].rig = groupRigs[i]
+            groups[groups.count - 1].z = try r.table.number("z")
             // A part is the cast member file's to name.
             if groupRigs[i] != nil { continue }
             // A cast member's use with no `id` is named for its cast member and its count, `phone#1`; drawn alone it is written nowhere.
@@ -1364,6 +1377,8 @@ public final class Scene: Drawing {
                 hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
             try Scene.checkFramedText(actors[actors.count - 1], s)
             actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
+            actors[actors.count - 1].z = try s.number("z")
+            actors[actors.count - 1].rank = expanded.ranks.isEmpty ? n : expanded.ranks[n]
             // A cast member's shapes are the cast member file's to name, and take no `id` in the scene.
             if r.address != nil, !actors[actors.count - 1].ofCastMember, first(r) {
                 if let id = try s.string("id") {
@@ -1373,6 +1388,8 @@ public final class Scene: Drawing {
                 }
             }
         }
+        // One actor a shape, in order: the ranks copied across stand beside the shapes they were made for.
+        assert(actors.count == expanded.shapes.count)
         // A scene with no shapes yet is its ground alone, which is where a new one in the app starts.
         // The states' gos become moves of the things they change, among each thing's own by start; only then is
         // each morph paired with the outline before it and each change of paint with the paint before it.
@@ -1539,6 +1556,14 @@ public final class Scene: Drawing {
         try checkStepReads()
         try checkPhysicsReads()
         if let simulation { anchors = simulation.things.map(springAnchors) }
+        // The draw order in time, built before the sweep, which keeps each frame's order on its row.
+        let order = DrawOrder(
+            shapes: actors.map { DrawOrder.ShapeInput(group: $0.parent, writtenZ: $0.z, framed: $0.frame["z"] != nil, rank: $0.rank) },
+            groups: groups.map { g in
+                let role: DrawOrder.Role = g.castMember != nil ? .use : g.rig.map { $0.isSlot ? .slot : .part } ?? .movie
+                return DrawOrder.GroupInput(parent: g.parent, role: role, writtenZ: g.z, framed: g.frame["z"] != nil)
+            })
+        depthOrder = order.isLive ? order : nil
         if simulation == nil {
             try sweepFrames(through: until)
         } else {
@@ -1553,12 +1578,14 @@ public final class Scene: Drawing {
             while let g = up, d <= groups.count { d += 1; up = groups[g].parent }
             return d
         }
-        for i in groups.indices.filter({ groups[$0].echo != nil }).sorted(by: { (depth($0), $0) < (depth($1), $1) }) {
+        echoGroups = groups.indices.filter({ groups[$0].echo != nil }).sorted(by: { (depth($0), $0) < (depth($1), $1) })
+        edgedShapes = actors.indices.filter { (actors[$0].shape as? Outlined)?.paint.edge == true && !hidden(actors[$0]) }
+        for i in echoGroups {
             guard let n = actors.indices.first(where: { isUnder($0, group: i) && !hidden(actors[$0]) }) else { continue }
             echoStarts[n, default: []].append(i)
         }
-        for (e, a) in actors.enumerated() where (a.shape as? Outlined)?.paint.edge == true && !hidden(a) {
-            let start = a.parent.flatMap { g in actors.indices.first { isUnder($0, group: g) && !hidden(actors[$0]) } } ?? e
+        for e in edgedShapes {
+            let start = actors[e].parent.flatMap { g in actors.indices.first { isUnder($0, group: g) && !hidden(actors[$0]) } } ?? e
             edgeStarts[start, default: []].append(e)
         }
         if env.style.drawing.wobble > 0 {
@@ -1740,6 +1767,32 @@ public final class Scene: Drawing {
         }
         guard let memo = PoseMemo.current else { return fetch() }
         return memo.row(of: ObjectIdentifier(self), frame: k, fetch: fetch)
+    }
+
+    /// The actors' indices in the order they are drawn at `t`, nil where that is the array's order: always nil for a
+    /// movie with no `frame.z`. At a frame the load swept it is the order kept on the sweep's row, worked out once;
+    /// at any other time it is worked out from each live member's pose, which reads what is kept.
+    func drawOrder(at t: Double) -> [Int]? {
+        guard let depthOrder else { return nil }
+        if keepsFrames, let row = sweptRow(t) { return row.order }
+        return depthOrder.frameOrder { thing in
+            Scene.depth(pose(actor(Scene.target(thing)), t)?.0)
+        }
+    }
+
+    /// A `DrawOrder` member as the scene's thing.
+    static func target(_ thing: DrawOrder.Thing) -> Target {
+        switch thing {
+        case .shape(let n): return .shape(n)
+        case .group(let i): return .group(i)
+        }
+    }
+
+    /// A pose's `frame.z`: its place in the frame's draw order, nil where it has none (or the thing is not in the
+    /// frame), which counts as its written `z`.
+    static func depth(_ p: Pose?) -> Double? {
+        guard case .number(let d)? = p?.framed["z"], d.isFinite else { return nil }
+        return d
     }
 
     /// Where an actor is at `t`, its acts worked out and then its `frame` formulas. Strict is the load's sweep, which
@@ -2060,6 +2113,9 @@ public final class Scene: Drawing {
             case ("text", .number):
                 p.text = value.text
                 p.framed[key] = .word(value.text)
+            // A place in the draw order: one that is not finite keeps the written `z`, so the order is always a sort.
+            case ("z", .number(let d)):
+                if d.isFinite { p.framed[key] = value }
             default: p.framed[key] = value
             }
         }
@@ -2368,6 +2424,39 @@ public final class Scene: Drawing {
         return 1 - clamp((t - clearAt) / env.style.motion.clear)
     }
 
+    /// Each shape's place in a frame's order: the inverse of the permutation `drawOrder` gives.
+    static func places(_ order: [Int]) -> [Int] {
+        var place = [Int](repeating: 0, count: order.count)
+        for (k, n) in order.enumerated() { place[n] = k }
+        return place
+    }
+
+    /// `echoStarts` and `edgeStarts` for a frame drawn in `order`: each echo group before the shape under it, not
+    /// hidden, drawn first, outermost first, and each edged shape's edge before the first such shape of its group, or
+    /// before itself in none, the edges at one start in the frame's order.
+    func frameStarts(_ order: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]]) {
+        frameStarts(places: Scene.places(order))
+    }
+
+    func frameStarts(places place: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]]) {
+        // Worked out once a group: a Tooled cast edges most of its shapes, and they share a few groups.
+        var firsts: [Int: Int?] = [:]
+        func first(under g: Int) -> Int? {
+            if let known = firsts[g] { return known }
+            let n = actors.indices.filter { isUnder($0, group: g) && !hidden(actors[$0]) }.min { place[$0] < place[$1] }
+            firsts[g] = .some(n)
+            return n
+        }
+        var echo: [Int: [Int]] = [:], edge: [Int: [Int]] = [:]
+        for i in echoGroups {
+            if let n = first(under: i) { echo[n, default: []].append(i) }
+        }
+        for e in edgedShapes.sorted(by: { place[$0] < place[$1] }) {
+            edge[actors[e].parent.flatMap(first(under:)) ?? e, default: []].append(e)
+        }
+        return (echo, edge)
+    }
+
     /// The shapes as they stand at `t`, over whatever is already in `ctx`. `ground` is how much of the ground is
     /// still there (the shadows go with it); `shadowScale` is for a still that draws the scene smaller. `scale` is
     /// how many times its size the whole frame is drawn: `ctx` is already scaled by it, and since a shadow's
@@ -2383,18 +2472,29 @@ public final class Scene: Drawing {
             ctx.clip(to: half)
         }
         defer { if half != nil { ctx.restoreGState() } }
-        try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
+        try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) {
+          // The order the frame draws its shapes in: by a `frame.z` where one gives it, else the array's.
+          let order = drawOrder(at: t)
+          // A frame in an order of its own starts each echo and light edge at its first shape drawn in that order.
+          let place = order.flatMap { o in echoGroups.isEmpty && edgedShapes.isEmpty ? nil : Scene.places(o) }
+          let starts = place.map { frameStarts(places: $0) }
+          let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts
+          for k in actors.indices {
+            let n = order?[k] ?? k
+            let a = actors[n]
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
             // A thing in a movie's shot is drawn only in the shot's stretch: a cut is hard.
             if let k = shotOf.isEmpty ? nil : shotOf[n], let shots = env.shots, k != shots.shot(at: t) { continue }
             // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
-            for i in echoStarts[n] ?? [] {
-                try paintEcho(ctx, groups[i].echo!, of: groups[i], actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
+            for i in echoAt[n] ?? [] {
+                var shapes = actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }
+                if let place { shapes.sort { place[$0] < place[$1] } }
+                try paintEcho(ctx, groups[i].echo!, of: groups[i], shapes, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
             }
             if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo) }
             // The light edges of its group's shapes, each behind every shape of the group.
-            for e in edgeStarts[n] ?? [] {
+            for e in edgeAt[n] ?? [] {
                 ShadowGate.enterBeside()
                 defer { ShadowGate.leave() }
                 paintEdge(ctx, e, at: t, memo: memo)

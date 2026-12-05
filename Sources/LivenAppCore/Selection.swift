@@ -115,14 +115,17 @@ public struct Selection: Equatable {
 
     // MARK: the rules
 
-    /// The topmost drawn shape under a point: shapes come after groups in a layout and are drawn in order, so the
-    /// last one whose outline holds the point.
+    /// The topmost drawn shape under a point: the last one drawn whose outline holds the point, in the frame's own
+    /// order where a `frame.z` gives one (`SceneLayout.drawOrder`), else in the layout's, where shapes come after
+    /// groups and are drawn in order.
     public static func topmost(x: Double, y: Double, in layout: SceneLayout) -> Int? {
-        layout.items.indices.reversed().first { i in
+        func hit(_ i: Int) -> Bool {
             let item = layout.items[i]
             guard case .shape = item.kind, item.drawn, !item.locked, let o = item.outline else { return false }
             return o.contains(x: x, y: y)
         }
+        if let order = layout.drawOrder { return order.reversed().first(where: hit) }
+        return layout.items.indices.reversed().first(where: hit)
     }
 
     /// What a click at a point selects with `scope` gone into, and the level it is at: from the shape under the point

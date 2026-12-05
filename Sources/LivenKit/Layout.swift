@@ -13,6 +13,9 @@ public struct SceneLayout {
     /// Where the `at` of a thing in no group is measured from. The frame's own corner for a scene; for a cast member drawn
     /// alone, where the cast member's origin stands in the frame, since its shapes are written in the cast member's space.
     public let origin: Origin
+    /// The order the frame at `time` draws its shapes in, as indices into `items`, back to front: given where a
+    /// `frame.z` puts the shapes in an order of their own, nil where they are drawn in the order of `items`.
+    public let drawOrder: [Int]?
 
     /// Which copy a thing is of its own `each`: `index` from 0, of `count`. Every copy keeps the address of the
     /// entry the file writes, so an edit to one is an edit to all.
@@ -164,7 +167,7 @@ public struct SceneLayout {
 
     /// The same layout, said of another time: what a quiet span's kept layout is for each time in it.
     func at(time t: Double) -> SceneLayout {
-        SceneLayout(width: width, height: height, time: t, items: items, origin: origin)
+        SceneLayout(width: width, height: height, time: t, items: items, origin: origin, drawOrder: drawOrder)
     }
 
     /// The item the scene file writes at `address`.
@@ -251,7 +254,7 @@ extension Scene {
                     outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(Scene.chainReadsPose)))
             }
             let g = groups[use]
-            return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt))
+            return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt), drawOrder: drawOrder(at: t))
         }
 
         // The shapes first, since a group's outline is made from what of it is drawn.
@@ -361,8 +364,10 @@ extension Scene {
             items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
                                           hidden: handed(i).hidden, locked: handed(i).locked, copy: g.copy, copied: handed(i).copied, framed: g.frame.mapValues(Scene.chainReadsPose)))
         }
+        // The shape items follow the groups', so an actor's item is its index past them.
+        let base = items.count
         items += shapeItems
-        return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame)
+        return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame, drawOrder: drawOrder(at: t)?.map { base + $0 })
     }
 
     /// Whether an actor is in the group `g`, at any depth.

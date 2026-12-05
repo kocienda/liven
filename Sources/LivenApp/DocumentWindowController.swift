@@ -1997,12 +1997,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .failure(let refusal):
             tell(.refusal(refusal.message))
         case .success(let (edit, moved)):
+            let note = Arranging.depthNote([row.address], in: file)
             doc.perform(edit) { [self] saved in
                 guard saved else { return }
                 selection = Selection([moved], scope: row.parent)
                 part = nil
                 if let layout { selection.resolve(in: layout) }
                 showSelection()
+                if let note { tell(.note(note)) }
             }
         }
     }
@@ -2356,11 +2358,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let file = doc.scene?.file else { return }
         if refusedInState(.order) { return }
         if let refusal = Hiding.refusal(changing: selection.addresses, in: file) { return tell(.refusal(refusal.message)) }
-        run(Arranging.arrange(order, selection.addresses, in: file))
+        run(Arranging.arrange(order, selection.addresses, in: file), note: Arranging.depthNote(selection.addresses, in: file))
     }
 
-    /// A command's edit saved, and the selection on the entries where the command put them.
-    private func run(_ result: Result<(Edit, [SceneFile.Address]), Placing.Refusal>) {
+    /// A command's edit saved, and the selection on the entries where the command put them; `note`, where given, told
+    /// once it is saved.
+    private func run(_ result: Result<(Edit, [SceneFile.Address]), Placing.Refusal>, note: String? = nil) {
         guard !selection.isEmpty else { return }
         pause()
         switch result {
@@ -2374,6 +2377,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 part = nil
                 if let layout { selection.resolve(in: layout) }
                 showSelection()
+                if let note { tell(.note(note)) }
             }
         }
     }

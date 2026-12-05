@@ -1,8 +1,9 @@
 // The commands that take whole `[[shape]]` entries: Delete, which removes them with their notes; Duplicate, which
 // copies them, as written, to the end of the file, where they draw over everything; and Arrange, which moves them in
-// the file, since the order of the entries is the order they are drawn in. A cast member's use is one entry and is taken
-// like a shape. A group is a table and its shapes are entries spread through the file, so these commands take no
-// group; with one selected they are not offered.
+// the file, since the order of the entries is the order they are drawn in unless a `z` says otherwise: a thing that
+// gives a `z`, or a `frame.z`, is drawn in front or behind by it whatever its place in the file, and Arrange says so
+// (`depthNote`). A cast member's use is one entry and is taken like a shape. A group is a table and its shapes are
+// entries spread through the file, so these commands take no group; with one selected they are not offered.
 //
 // Each returns the edit, made through the one edit path, and where the selected entries are in the file it makes,
 // so the selection follows them.
@@ -10,6 +11,25 @@
 import LivenKit
 
 public enum Arranging {
+    /// What the app says when a thing it moves in the file gives a `z` or a `frame.z`, the first of `addresses` that
+    /// does, named by its `id`, its group's name or its address: its entry moved, and its `z` still decides where it
+    /// is drawn. Nil when none gives one.
+    public static func depthNote(_ addresses: [SceneFile.Address], in file: SceneFile) -> String? {
+        for a in addresses {
+            let own = file.value(at: SceneFile.Address(a.steps + [.key("z")])) != nil
+            let framed = file.value(at: SceneFile.Address(a.steps + [.key("frame"), .key("z")])) != nil
+            guard own || framed else { continue }
+            var name = a.description
+            if let id = (file.value(at: a) as? [String: Any])?["id"] as? String {
+                name = id
+            } else if a.steps.count == 2, case .key("group") = a.steps[0], case .key(let g) = a.steps[1] {
+                name = g
+            }
+            return "`\(name)` is drawn in front or behind by its `z`: its entry moved in the file, and its `z` still decides where it is drawn"
+        }
+        return nil
+    }
+
     /// Arrange's four commands.
     public enum Order: CaseIterable {
         case bringForward, sendBackward, bringToFront, sendToBack

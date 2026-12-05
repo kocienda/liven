@@ -56,6 +56,23 @@ final class SelectionTests: XCTestCase {
         XCTAssertEqual(s.addresses, ["shape[8]"])       // the dark page, over the window
     }
 
+    /// Where a `frame.z` reorders the frame, a click takes the shape drawn on top at the playhead: the red disc in
+    /// front before 1 s, the blue one after.
+    func testAClickTakesTheShapeOnTopInTheFrame() throws {
+        func disc(_ color: String, _ more: String) -> String {
+            "\n[[shape]]\nkind = \"disc\"\ncolor = \"\(color)\"\nsize = 100\nat = [200, 200]\nshadow = false\n\(more)\n"
+        }
+        let text = "size = [400, 400]\nfps = 30\nend = 2\n" + disc("#ff0000", "frame = { z = \"= if t < 1 then 1 else -1\" }") + disc("#0000ff", "")
+        let scene = try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/chirp.toml")) as? Scene)
+        let red = try XCTUnwrap(scene.layout(at: 0.5).index(of: "shape[0]"))
+        let blue = try XCTUnwrap(scene.layout(at: 0.5).index(of: "shape[1]"))
+        XCTAssertEqual(Selection.topmost(x: 200, y: 200, in: scene.layout(at: 0.5)), red)
+        XCTAssertEqual(Selection.topmost(x: 200, y: 200, in: scene.layout(at: 1.5)), blue)
+        var s = Selection()
+        s.click(x: 200, y: 200, shift: false, in: scene.layout(at: 0.5))
+        XCTAssertEqual(s, Selection(["shape[0]"]))
+    }
+
     func testShiftAddsAndTakesAwayAndAnEmptyClickClears() throws {
         let layout = try chirp()
         var s = Selection()

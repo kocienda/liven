@@ -76,9 +76,12 @@ public struct RunKeys: Equatable {
 /// again: the picture draws a swept frame from it (`Scene.pose`) and a run reads it.
 final class SweptFrame {
     let poses: [Scene.Target: (Scene.Pose, Double?)?]
+    /// The actors' indices in the order the frame draws them, nil where that is the array's order.
+    let order: [Int]?
 
-    init(_ poses: [Scene.Target: (Scene.Pose, Double?)?]) {
+    init(_ poses: [Scene.Target: (Scene.Pose, Double?)?], order: [Int]? = nil) {
         self.poses = poses
+        self.order = order
     }
 }
 

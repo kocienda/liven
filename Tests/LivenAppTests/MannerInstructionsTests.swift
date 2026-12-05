@@ -34,6 +34,9 @@ final class MannerInstructionsTests: XCTestCase {
         // A shape's `z`, its place among its group's shapes, joined the keys every shape takes after the goldens were
         // taken.
         ("opacity, index, z, shadow,", "opacity, index, shadow,"),
+        // A group's `z`, its place among the things beside it, joined the keys a group takes after the goldens were
+        // taken.
+        ("echo, behave, clock, z;", "echo, behave, clock;"),
         // The app took Director's words: a prop is a cast member and its use a sprite, the canvas the Stage, a beat a
         // marker, Shared the External Cast, and the assistant is told the older words it may still be given.
         (" " + ClaudeCode.olderWords, ""),

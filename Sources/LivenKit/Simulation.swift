@@ -738,7 +738,10 @@ extension Scene {
                 kept[k][x] = .some(pose.map { ($0.0, $0.1 == nil ? nil : ownTime(a, Double(first + k) / fps)) })
             }
         }
-        let rows = kept.map(SweptFrame.init)
+        // Each frame's draw order, from the poses just kept: a `frame.z` is worked out once, in the sweep.
+        let rows = kept.map { row in
+            SweptFrame(row, order: depthOrder?.frameOrder { thing in Scene.depth(row[Scene.target(thing)]??.0) })
+        }
         storeLock.lock()
         sweptFrames.append(contentsOf: rows)
         storeLock.unlock()

@@ -284,7 +284,9 @@ import LivenKit
             }
         }
         let behaviors = BehaviorsList(ctx)
-        return [PaneStack("In Each Frame", [behaviors, AddBehavior(ctx, behaviors)] + rows + values)]
+        // A thing with a `z` is drawn where its `z` puts it, not where its entry stands in the file.
+        let order: [NSView] = Arranging.depthNote([one], in: file) == nil ? [] : [PlainRow("Order") { "By its z, not its place in the file" }]
+        return [PaneStack("In Each Frame", [behaviors, AddBehavior(ctx, behaviors)] + rows + values + order)]
     }
 }
 

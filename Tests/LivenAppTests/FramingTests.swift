@@ -18,10 +18,11 @@ final class FramingTests: XCTestCase {
     }
 
     func testTheKeysAndTheirWords() {
-        XCTAssertEqual(Framing.keys(group: true), ["at", "tilt", "opacity", "scale", "skew"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "text").map(Framing.label), ["Position", "Size", "Angle", "Opacity", "Scale", "Skew", "Color", "Stroke", "Stroke Width", "Drawn", "Text"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw"])
+        // `z` was appended to the keys after these lists were written, so it ends each one.
+        XCTAssertEqual(Framing.keys(group: true), ["at", "tilt", "opacity", "scale", "skew", "z"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "text").map(Framing.label), ["Position", "Size", "Angle", "Opacity", "Scale", "Skew", "Color", "Stroke", "Stroke Width", "Drawn", "Text", "Depth"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z"])
     }
 
     func testTheFormulasAreListedInOrderAndFromATemplate() throws {

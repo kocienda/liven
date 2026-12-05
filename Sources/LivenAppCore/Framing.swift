@@ -35,6 +35,7 @@ public enum Framing {
         case "radius": return "Radius"
         case "draw": return "Drawn"
         case "text": return "Text"
+        case "z": return "Depth"
         default: return key
         }
     }

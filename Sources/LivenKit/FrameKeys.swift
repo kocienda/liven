@@ -36,7 +36,7 @@ struct FrameKey {
 }
 
 extension Scene {
-    /// Every `frame` key, in the order they are worked out: the four a formula first set, then the eight beside
+    /// Every `frame` key, in the order they are worked out: the four a formula first set, then the nine beside
     /// them, appended so the index a `MomentMemo` keeps a key's values under stays put.
     static let frameKeyTable: [FrameKey] = [
         FrameKey(name: "at", value: .point, group: true) { _, _ in true },
@@ -53,6 +53,8 @@ extension Scene {
         // A share of an outline: every kind the paint keys paint gives one.
         FrameKey(name: "draw", value: .number, group: false) { _, keys in keys.contains("stroke") },
         FrameKey(name: "text", value: .wordOrNumber, group: false) { kind, _ in kind == "text" },
+        // A thing's place among the things beside it in this frame, larger in front (`DrawOrder`).
+        FrameKey(name: "z", value: .number, group: true) { _, _ in true },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -97,6 +99,7 @@ extension Scene {
         case "radius": return .number(Scene.writtenRadius(a.shape))
         case "draw": return .number(drawn(a, t))
         case "text": return .word((a.shape as? Word)?.text ?? "")
+        case "z": return .number(a.z ?? 0)
         default: return .number(0)
         }
     }

@@ -322,6 +322,9 @@ enum CastMembers {
         var lines: [String: CastMemberFile.Lines] = [:]
         /// Beside each of `shapes`, the cast member's form it is a shape of; nil for the full form and the scene's own.
         var forms: [String?] = []
+        /// Beside each of `shapes`, its place before `sortByZ` put the shapes in their draw order: the file's order,
+        /// by which equal `z` is broken in every frame as at the load.
+        var ranks: [Int] = []
         /// Each use's face, for a use whose cast member has one.
         var faces: [UseFace] = []
         /// Each use's head, for a use whose cast member has the part `head`.

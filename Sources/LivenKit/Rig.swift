@@ -225,54 +225,81 @@ extension CastMembers {
         out.diagramShapes = Set(order.indices.filter { diagram.contains(order[$0]) })
     }
 
-    /// The output with the shapes of each group, by their `in` (those in none one group), put in order of their
-    /// `z` among the places that group's shapes hold, larger in front, none counting as 0 and equal ones in the
-    /// file's order; a group none of whose shapes gives `z` is left as it stands. A shape the sort moves that has no
-    /// `index` is given its place before the sort, so a `stagger` reads what it read.
-    static func sortByZ(_ out: inout Expanded) throws {
-        var places: [String: [Int]] = [:], groupOrder: [String] = []
-        var z: [Double?] = []
+    /// The output with its shapes put in their draw order by the written `z` of each shape, use, part and group, the
+    /// stacks and their rules `DrawOrder`'s: larger in front, none counting as 0, equal ones in the file's order, a
+    /// use's shapes sorted across its parts and a stack none of whose members gives a `z` left as it stands. A shape
+    /// the sort moves that has no `index` is given its place before the sort, so a `stagger` reads what it read; and
+    /// `ranks` is set to each shape's place before the sort.
+    ///
+    /// `groups` are the movie's own groups as written, and `templates` its `[template]` table, through which a
+    /// movie's shape with `like` gives its `z` and `frame.z` as the shape loop will read them.
+    static func sortByZ(_ out: inout Expanded, groups: [String: [String: Any]] = [:], templates: Table? = nil) throws {
+        out.ranks = Array(out.shapes.indices)
+        func gives(_ values: [String: Any]) -> Bool { (values["frame"] as? [String: Any])?["z"] != nil }
+        // Every group by name, its parent and its role, with any name an `in` gives that none holds as a movie group.
+        var names: [String] = []
+        var index: [String: Int] = [:]
+        var inputs: [DrawOrder.GroupInput] = []
+        func add(_ name: String) -> Int {
+            if let i = index[name] { return i }
+            index[name] = names.count
+            names.append(name)
+            let role: DrawOrder.Role = out.castMembers[name] != nil ? .use : out.rigs[name].map { $0.isSlot ? .slot : .part } ?? .movie
+            inputs.append(DrawOrder.GroupInput(parent: nil, role: role, writtenZ: nil, framed: false))
+            return names.count - 1
+        }
+        for name in Set(out.groups.keys).union(groups.keys).sorted() { _ = add(name) }
+        for name in names {
+            let i = index[name]!
+            let values: [String: Any]
+            let where_: String
+            if let t = out.groups[name] {
+                values = t.values
+                where_ = t.here("z")
+            } else {
+                values = groups[name] ?? [:]
+                where_ = "`group.\(name).z`"
+            }
+            if let up = values["in"] as? String { inputs[i].parent = add(up) }
+            if inputs[i].role == .slot { continue }
+            if let v = values["z"] {
+                guard let d = Table.double(v), d.isFinite else {
+                    throw LivenError("\(where_) is a group's place among the things beside it, a number: larger is drawn in front")
+                }
+                inputs[i].writtenZ = d
+            }
+            inputs[i].framed = gives(values)
+        }
+        var shapes: [DrawOrder.ShapeInput] = []
         for (n, s) in out.shapes.enumerated() {
+            var values = s.values
+            if let like = values["like"] as? String, let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) {
+                values = deepMerge(base, values)
+            }
             var value: Double?
-            if let v = s.values["z"] {
+            if let v = values["z"] {
                 guard let d = Table.double(v), d.isFinite else {
                     throw LivenError("\(s.here("z")) is a shape's place among its group's shapes, a number: larger is drawn in front" + s.note("z"))
                 }
                 value = d
             }
-            z.append(value)
-            let key = s.values["in"] as? String ?? ""
-            if places[key] == nil { groupOrder.append(key) }
-            places[key, default: []].append(n)
+            shapes.append(DrawOrder.ShapeInput(group: (values["in"] as? String).map(add), writtenZ: value, framed: gives(values), rank: n))
         }
-        var order = Array(out.shapes.indices)
-        var moved = false
-        for key in groupOrder {
-            let held = places[key]!
-            guard held.contains(where: { z[$0] != nil }) else { continue }
-            let sorted = held.enumerated().sorted { a, b in
-                let za = z[a.element] ?? 0, zb = z[b.element] ?? 0
-                return za != zb ? za < zb : a.offset < b.offset
-            }.map(\.element)
-            for (place, n) in zip(held, sorted) where place != n {
-                order[place] = n
-                moved = true
-            }
-        }
-        guard moved else { return }
-        var shapes: [Table] = []
+        guard let order = DrawOrder(shapes: shapes, groups: inputs).loadOrder() else { return }
+        var sorted: [Table] = []
         for (place, n) in order.enumerated() {
             let s = out.shapes[n]
             if place != n, s.values["index"] == nil {
                 var values = s.values
                 values["index"] = Double(n)
-                shapes.append(Table(values, path: s.path, written: s.written))
+                sorted.append(Table(values, path: s.path, written: s.written))
             } else {
-                shapes.append(s)
+                sorted.append(s)
             }
         }
         let taken = out.takenShapes, diagram = out.diagramShapes
-        out.shapes = shapes
+        out.shapes = sorted
+        out.ranks = order
         out.indices = order.map { out.indices[$0] }
         out.copies = order.map { out.copies[$0] }
         out.forms = order.map { out.forms[$0] }
