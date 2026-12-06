@@ -986,6 +986,82 @@ A finger's list costs about 0.35 ms and a hand works out five, under 2 ms of the
 2. `HFIT`: the new hand is scaled so that it is as long at rest as today's, which makes an open hand about a sixth longer than today's open hand. Is that the match you meant, or should the open hands match and the hand at rest hang shorter?
 3. The poses that flip a hand: turn them over truly by a pose's params, as `hold` needs, and show both ways on a sheet?
 
+### The user's answers (2026-12-05)
+
+The port as it stopped is committed as `b4bff17cf2`.
+
+1. **Both.** The drawing is finished in this round at today's cost, and the engine's cost of a resting sprite with many shapes moved by formula is briefed beside it, as an arc of its own. The sheet's 3.0 s ([B11]) is restored by that arc, not by the member.
+2. **`HFIT` stays at 1.17**: "this looks fine to me as is now". The hand at rest matches today's, and an open hand is about a sixth longer than today's open hand.
+3. **Yes**: the poses that flip a hand turn it over truly by a pose's params, and a sheet shows each such pose both ways, flipped as in round 9 and turned by its params.
+
+### Finishing the round (2026-12-05)
+
+Everything below is in the working tree, uncommitted. The member is `props/individual.toml`; a hand is now 69 shapes.
+
+**1. The poses turn a hand over by params.** No pose mirrors a hand any more. A mirror is not a turn (it shows the same silhouette with its depth reversed), so each pose gives the turn that is true for the word it is written for, added to the word's own view:
+
+| Pose | Params | Why |
+|---|---|---|
+| `show`, `point` | no turn | an arm held out level shows the hand as its word is seen; a turn of 180 put `thumb` thumb down |
+| `hold` | `right_turn = 90` | `grip` is seen from its thumb's edge, where a staff is end on; 90 turns it to its palm, the staff across it |
+| `greet`, `think`, `stride`, `sit` | `right_turn = 180` | a raised hand shows its palm |
+| `present` | `right_turn = 180, left_turn = 180` | both palms |
+
+What a hand holds once rode the mirror, so taking the mirror out flipped it. Two new parts, `held-side-right` and `held-side-left`, hold the slots and are what those poses now mirror; what a movie puts in a slot stays where the movie drew it. The slot's thing sorts between the palm and the fingers by itself, so the staff is held: this fell out of the work.
+
+Two edits to `individual.liven`, said plainly because they are the movie's and not the member's: the staff in `holding` moved from y −5 to −0.6, onto the palm; and the hands page's `grip` cell, which is in `show`, takes `right_turn = 90` in its go so the staff is seen across the palm.
+
+`pose-hands.liven` shows the eight poses' hands large, mirrored as in round 9 above and turned by params below; `pose-figures.liven` the whole figures the same way.
+
+**2. The light in a tilted hand.** A bone's tone is now the scene's light turned into the hand's own space by the hand's angle in the frame. The hand's `let`s stay kept: `lit` reads no light and stays in each finger's list, and the angle is applied only where a color is set (`toneq_r`, `lineq_r` and the left's).
+
+The angle comes from a param, `right_lean` or `left_lean`, which a pose that raises a hand states beside its tilts (read off the drawn pose with `liven bingo --eval "tilt('ground')"`). This is a fake, and it is in the list below. The true form, each color reading `tilt('ground')` itself, draws the same pictures and is right for any tilt a movie gives, but a formula that reads another thing is not still, so all 110 color formulas of a figure were worked out at every frame: the sheet loaded in 63 s. A hand a pose leaves hanging is left unsaid, since a param a pose sets is also read in each frame.
+
+Under the sheet's straight-on light nothing changes. `hand-light.liven` shows a fist and an open hand hanging, level and raised under a side light: the level fist takes other tones than the hanging one, and the raised fist's back goes deep, which is right.
+
+**3. The twelve stills against round 9's.** Run with the light's first form; the last change of form was not run through the comparison again, since the sheet's light is straight on and the form makes no difference there. Seven differ and five pass (`faces`, `structure`, `bone`, `features`, `caricature`). All seven pairs were opened side by side with their difference pictures, and `hands_faces` and `body` at full size.
+
+- **Every difference lies in a hand**, with one exception.
+- **The exception: the staff on `sheet`'s `hold` figure moved**, by the movie edit above. Nothing else outside a hand moved on any page.
+- `jobs`, thinking: the hand at the chin differs as a hand; it lies under the chin in both rounds, so that is not new.
+- `napoleon`, `tuck`: the tucked hand, drawn at a hundredth of its size, differs by a few pixels at the coat's front.
+
+**4. The mends.**
+
+- **The triangle of ground between thumb and first finger, mid-close from the thumb's edge:** mended. A patch (`wbt-right`, `wbt-left`) fills it from the thumb's base to the first finger's, in the thumb's tone, and joins the hand's outline.
+- **The two sharp points where the thumb's web meets the palm in the fist from the thumb's side:** mended. On the palm's side the web takes the palm's tone and lies just over the palm, under the fingers.
+- **A staff held:** fell out of the work (item 1).
+- **The cleanups of `point` and the views past the edge: did not fall out, and were not done.** `hand-mends.liven`'s "past the edge" and "three quarter" fists still show the darker under-plane as a hard block.
+
+**5. The header.** THE HANDS is rewritten for the hand in depth: the thirteen settings, the words as presets and how each is seen, the eight things a pose or a go may set for each hand, the poses' turns, and what a hand holds. The line that said a pose cannot set a hand now says it cannot set a hand's word.
+
+**6. The costs.** Release build from main, 2026-12-05; wall, then processor.
+
+| | round 9's hand | the port, `b4bff17cf2` | finished |
+|---|---|---|---|
+| The sheet: load, cold | 2.5 s, 16.4 s | 7.7 s, 34.9 s | 12.4 s, 85.1 s |
+| The sheet: load after one edit, warm | 1.9 s, 9.4 s | 7.0 s, 27.3 s | 11.4 s, 74.9 s |
+| One figure at rest: load | 124 ms, 120 ms | 140 ms, 162 ms | 144 ms, 166 ms |
+| One figure at rest: a picture, Core Graphics | 1.8 to 1.9 ms | 4.8 to 5.9 ms | 3.6 to 4.2 ms |
+| One figure at rest: a picture, GPU | 1.3 to 1.7 ms | 1.8 to 2.1 ms | 1.5 to 2.2 ms, with frames at 5 to 7 |
+| One figure, both hands moving by a go: load | refused | 348 ms, 1.8 s | 346 ms, 1.94 s |
+| The same: a picture, Core Graphics | | 8.7 to 10.3 ms | 8.8 to 10.2 ms |
+| The same: a picture, GPU | | 5.1 to 5.8 ms | 2.4 to 3.8 ms |
+
+The sheet is 4.7 s slower than the port. One figure is not: the rise is the sheet's 49 posed figures, whose hands now read params a pose sets, and such a formula is worked out at every frame though the param moves for a tenth of a second. Readings on the way: the turns alone 10.9 s; every pose stating both hands' angles 14.4 s; only the raised hands' 12.4 s.
+
+**The brief.** `briefs/liven-resting-sprite-load-brief.md`, one arc, recorded as entry 1 of the cycle *Load of resting sprites*, not committed and not opened. Its measure is the sheet at or under 3.0 s with the member unchanged. It carries three costs: a standing shape's, a still formula's, and formulas worked out at every frame for a reason that does not change (a read of a thing that rests; a param that has stopped moving). The third was found here.
+
+**Sheets.** `out/r10/` was redrawn by `liven spike target-frames`, nine movies. Opened: `index.png`; `individual.png`; and at full size, drawn as stills beside the round, `pose-hands`, `pose-figures`, `hand-light` and `hand-mends`, whose own sheets in `out/r10/` are thumbnails and were opened only as that (`pose-hands.png` and `hand-mends.png`; `pose-figures.png` and `hand-light.png` in `out/r10/` were not opened). **Not opened: `delphi.png`, `demo.png`, `map.png`, `pythia.png`**, seen only on the index; none of them uses the individual.
+
+**Questions for the user.**
+
+1. `show` and `point` take no turn, so `open` in `show` is seen from its back, thumb down, where round 9's mirror showed it thumb up. Is the back right for showing, or should `show` turn an open hand to its palm (which would put `thumb` wrong unless the movie says)?
+2. The light's angle is stated by each pose by hand. Keep that until the arc lands and then read the angle truly, as the brief's [B06] says?
+3. The sheet at 12.4 s until the arc: acceptable for the spike meanwhile?
+4. The views past the edge and `point`'s cleanups: a round of their own in `hand-in-depth`, or left?
+5. Is the hand approved in the individual, so `hand-in-depth` can close?
+
 ## Faked
 
 Each was done by hand in round 1.
@@ -1045,9 +1121,11 @@ Added in round 4:
 | Fake | How it was done | What the engine would have to do |
 |---|---|---|
 | A hand's and a face's pose | Params (`right`, `left`, `mood`, `look_x`), since a pose cannot set a param; so a `[[go]]` cannot change them (`individual`) | A pose that sets params, or poses that compose: a body's, a hand's, a face's |
-| A hand turned over | `scale = [-1, 1]` on the hand in the pose (`individual`) | A turn of the forearm |
+| A hand turned over | `scale = [-1, 1]` on the hand in the pose (`individual`); no longer faked from round 10, where a pose's params turn the hand in depth | A turn of the forearm |
 | Foreshortening | A part's `scale`, with its child scaled back (`individual`) | A limb with a length toward the viewer |
 | A held thing on another build | The slot's `at` refuses a formula, so the woman's staff is offset by hand (`individual`) | A slot placed by a formula |
+| A hand's light by its angle | Each pose states its raised hand's angle in the frame as a param, `right_lean`, read off the drawn pose by hand; a tilt a movie gives is not seen (`individual`) | A read of a resting thing that costs nothing at load, so each color reads the hand's angle itself |
+| What a hand holds, unmirrored | A part at the wrist, `held-side-right`, that the poses mirror in the hand's place (`individual`) | A slot whose side does not ride its hand's turn |
 | An arm behind the trunk | Not possible: a pose cannot change draw order (`individual`) | Draw order by pose |
 | A second still of other content | A group appearing at 1 s over a cover (`individual`) | Nothing; two movies would do |
 | A mark's size by zoom | `frame.scale` formulas of the zoom on each mark, and a use's `frame.scale` replaces the scale its `size` gave, so the factor is carried by hand (`map`) | A key for how far a thing's size follows its group's scale; `frame.scale` on a use relative to its sized scale |

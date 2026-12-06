@@ -1,0 +1,235 @@
+# One light on a hand however its arm turns it: a fist and an open hand hanging, held level and raised, under the light of the hand's own spike, from above and a little left. The tones are the frame's, not the hand's own.
+size = [1926, 484]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+# The light of the hand's own spike: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+light = 0.5
+
+[template.name]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "hood"
+size = 18
+
+[template.window]
+kind = "rect"
+shadow = false
+radius = 16
+color = "plate"
+size = [300, 330]
+
+[template.man]
+cast-member = "individual"
+with = { skin = "#e3a57c" }
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1926, 484]
+
+[[shape]]
+like = "window"
+id = "w-1"
+at = [168, 195]
+
+[[shape]]
+like = "man"
+id = "hand-1"
+clip = "w-1"
+with = { right = "fist" }
+at = [-77.7, -636.1]
+size = 2600
+
+[[go]]
+use = "hand-1"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [168, 386]
+
+[[shape]]
+like = "name"
+text = "hanging"
+size = 11
+tracking = 120
+at = [168, 410]
+
+[[shape]]
+like = "window"
+id = "w-2"
+at = [486, 195]
+
+[[shape]]
+like = "man"
+id = "hand-2"
+clip = "w-2"
+with = { right = "fist" }
+at = [-547.0, 143.0]
+size = 2600
+
+[[go]]
+use = "hand-2"
+to = "show"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [486, 386]
+
+[[shape]]
+like = "name"
+text = "held level"
+size = 11
+tracking = 120
+at = [486, 410]
+
+[[shape]]
+like = "window"
+id = "w-3"
+at = [804, 195]
+
+[[shape]]
+like = "man"
+id = "hand-3"
+clip = "w-3"
+with = { right = "fist" }
+at = [159.3, 341.7]
+size = 2600
+
+[[go]]
+use = "hand-3"
+to = "greet"
+at = 0
+dur = 0.05
+params = { right_turn = 0 }
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [804, 386]
+
+[[shape]]
+like = "name"
+text = "raised"
+size = 11
+tracking = 120
+at = [804, 410]
+
+[[shape]]
+like = "window"
+id = "w-4"
+at = [1122, 195]
+
+[[shape]]
+like = "man"
+id = "hand-4"
+clip = "w-4"
+with = { right = "open" }
+at = [900.0, -700.5]
+size = 2600
+
+[[go]]
+use = "hand-4"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "open"
+at = [1122, 386]
+
+[[shape]]
+like = "name"
+text = "hanging"
+size = 11
+tracking = 120
+at = [1122, 410]
+
+[[shape]]
+like = "window"
+id = "w-5"
+at = [1440, 195]
+
+[[shape]]
+like = "man"
+id = "hand-5"
+clip = "w-5"
+with = { right = "open" }
+at = [345.5, 131.4]
+size = 2600
+
+[[go]]
+use = "hand-5"
+to = "show"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "open"
+at = [1440, 386]
+
+[[shape]]
+like = "name"
+text = "held level"
+size = 11
+tracking = 120
+at = [1440, 410]
+
+[[shape]]
+like = "window"
+id = "w-6"
+at = [1758, 195]
+
+[[shape]]
+like = "man"
+id = "hand-6"
+clip = "w-6"
+with = { right = "open" }
+at = [1120.2, 403.6]
+size = 2600
+
+[[go]]
+use = "hand-6"
+to = "greet"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "open"
+at = [1758, 386]
+
+[[shape]]
+like = "name"
+text = "raised, its palm"
+size = 11
+tracking = 120
+at = [1758, 410]

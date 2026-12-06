@@ -1,0 +1,422 @@
+# The two mends carried from the hand's own spike, each hand hanging: above, a hand closing seen from its thumb's edge, where a triangle of ground showed between the thumb and the first finger from 0.4 to 0.8; below, the fist from its thumb's side and round to its palm, where the thumb's web met the palm in two sharp points past the edge.
+size = [1926, 958]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+mends = 0.5
+
+[template.name]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "hood"
+size = 18
+
+[template.window]
+kind = "rect"
+shadow = false
+radius = 16
+color = "plate"
+size = [300, 360]
+
+[template.man]
+cast-member = "individual"
+with = { skin = "#e3a57c" }
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1926, 958]
+
+[[shape]]
+like = "window"
+id = "w-1"
+at = [168, 210]
+
+[[shape]]
+like = "man"
+id = "hand-1"
+clip = "w-1"
+with = { right = "open", right_to = "fist", right_blend = 0.3, right_turn = 85.5, right_tip = -16.5 }
+at = [-88.4, -801.4]
+size = 3000
+
+[[go]]
+use = "hand-1"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "0.3"
+at = [168, 416]
+
+[[shape]]
+like = "name"
+text = "closing, thumb's edge"
+size = 11
+tracking = 120
+at = [168, 440]
+
+[[shape]]
+like = "window"
+id = "w-2"
+at = [486, 210]
+
+[[shape]]
+like = "man"
+id = "hand-2"
+clip = "w-2"
+with = { right = "open", right_to = "fist", right_blend = 0.4, right_turn = 84, right_tip = -22 }
+at = [236.2, -792.2]
+size = 3000
+
+[[go]]
+use = "hand-2"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "0.4"
+at = [486, 416]
+
+[[shape]]
+like = "name"
+text = "closing, thumb's edge"
+size = 11
+tracking = 120
+at = [486, 440]
+
+[[shape]]
+like = "window"
+id = "w-3"
+at = [804, 210]
+
+[[shape]]
+like = "man"
+id = "hand-3"
+clip = "w-3"
+with = { right = "open", right_to = "fist", right_blend = 0.5, right_turn = 82.5, right_tip = -27.5 }
+at = [556.1, -785.7]
+size = 3000
+
+[[go]]
+use = "hand-3"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "0.5"
+at = [804, 416]
+
+[[shape]]
+like = "name"
+text = "closing, thumb's edge"
+size = 11
+tracking = 120
+at = [804, 440]
+
+[[shape]]
+like = "window"
+id = "w-4"
+at = [1122, 210]
+
+[[shape]]
+like = "man"
+id = "hand-4"
+clip = "w-4"
+with = { right = "open", right_to = "fist", right_blend = 0.6, right_turn = 81, right_tip = -33 }
+at = [871.8, -782.2]
+size = 3000
+
+[[go]]
+use = "hand-4"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "0.6"
+at = [1122, 416]
+
+[[shape]]
+like = "name"
+text = "closing, thumb's edge"
+size = 11
+tracking = 120
+at = [1122, 440]
+
+[[shape]]
+like = "window"
+id = "w-5"
+at = [1440, 210]
+
+[[shape]]
+like = "man"
+id = "hand-5"
+clip = "w-5"
+with = { right = "open", right_to = "fist", right_blend = 0.7, right_turn = 79.5, right_tip = -38.5 }
+at = [1191.7, -778.2]
+size = 3000
+
+[[go]]
+use = "hand-5"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "0.7"
+at = [1440, 416]
+
+[[shape]]
+like = "name"
+text = "closing, thumb's edge"
+size = 11
+tracking = 120
+at = [1440, 440]
+
+[[shape]]
+like = "window"
+id = "w-6"
+at = [1758, 210]
+
+[[shape]]
+like = "man"
+id = "hand-6"
+clip = "w-6"
+with = { right = "open", right_to = "fist", right_blend = 0.8, right_turn = 78, right_tip = -44 }
+at = [1511.4, -773.9]
+size = 3000
+
+[[go]]
+use = "hand-6"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "0.8"
+at = [1758, 416]
+
+[[shape]]
+like = "name"
+text = "closing, thumb's edge"
+size = 11
+tracking = 120
+at = [1758, 440]
+
+[[shape]]
+like = "window"
+id = "w-7"
+at = [168, 654]
+
+[[shape]]
+like = "man"
+id = "hand-7"
+clip = "w-7"
+with = { right = "fist", right_turn = 75, right_tip = -55 }
+at = [-79.2, -320.7]
+size = 3000
+
+[[go]]
+use = "hand-7"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [168, 860]
+
+[[shape]]
+like = "name"
+text = "thumb's side, edge on"
+size = 11
+tracking = 120
+at = [168, 884]
+
+[[shape]]
+like = "window"
+id = "w-8"
+at = [486, 654]
+
+[[shape]]
+like = "man"
+id = "hand-8"
+clip = "w-8"
+with = { right = "fist", right_turn = 90, right_tip = -55 }
+at = [225.1, -321.8]
+size = 3000
+
+[[go]]
+use = "hand-8"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [486, 860]
+
+[[shape]]
+like = "name"
+text = "past the edge"
+size = 11
+tracking = 120
+at = [486, 884]
+
+[[shape]]
+like = "window"
+id = "w-9"
+at = [804, 654]
+
+[[shape]]
+like = "man"
+id = "hand-9"
+clip = "w-9"
+with = { right = "fist", right_turn = 60, right_tip = -35 }
+at = [554.8, -312.2]
+size = 3000
+
+[[go]]
+use = "hand-9"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [804, 860]
+
+[[shape]]
+like = "name"
+text = "three quarter"
+size = 11
+tracking = 120
+at = [804, 884]
+
+[[shape]]
+like = "window"
+id = "w-10"
+at = [1122, 654]
+
+[[shape]]
+like = "man"
+id = "hand-10"
+clip = "w-10"
+with = { right = "fist", right_turn = 120, right_tip = -25 }
+at = [843.2, -303.8]
+size = 3000
+
+[[go]]
+use = "hand-10"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [1122, 860]
+
+[[shape]]
+like = "name"
+text = "toward the palm"
+size = 11
+tracking = 120
+at = [1122, 884]
+
+[[shape]]
+like = "window"
+id = "w-11"
+at = [1440, 654]
+
+[[shape]]
+like = "man"
+id = "hand-11"
+clip = "w-11"
+with = { right = "fist", right_turn = 165, right_tip = -55 }
+at = [1144.3, -321.7]
+size = 3000
+
+[[go]]
+use = "hand-11"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "fist"
+at = [1440, 860]
+
+[[shape]]
+like = "name"
+text = "its palm"
+size = 11
+tracking = 120
+at = [1440, 884]
+
+[[shape]]
+like = "window"
+id = "w-12"
+at = [1758, 654]
+
+[[shape]]
+like = "man"
+id = "hand-12"
+clip = "w-12"
+with = { right = "open", right_turn = 180 }
+at = [1426.7, -379.3]
+size = 3000
+
+[[go]]
+use = "hand-12"
+to = "square"
+at = 0
+dur = 0.05
+
+
+[[shape]]
+like = "name"
+text = "open"
+at = [1758, 860]
+
+[[shape]]
+like = "name"
+text = "its palm"
+size = 11
+tracking = 120
+at = [1758, 884]

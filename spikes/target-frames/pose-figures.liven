@@ -1,0 +1,345 @@
+# The same poses on whole figures: above, the hand mirrored as round 9's poses did it; below, as the pose's params turn it.
+size = [1920, 1270]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+figures = 0.5
+
+[template.name]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "hood"
+size = 20
+
+[template.window]
+kind = "rect"
+shadow = false
+radius = 16
+color = "plate"
+size = [220, 330]
+
+[template.man]
+cast-member = "individual"
+with = { skin = "#e3a57c" }
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [1920, 1270]
+
+[[shape]]
+like = "name"
+text = "mirrored, as in round 9"
+at = [960, 46]
+
+[[shape]]
+like = "name"
+text = "turned over by the pose's params"
+at = [960, 640]
+
+[state.mirrored]
+"m-show/hand-right" = { scale = [-1, 1], tilt = -8 }
+"m-show/held-side-right" = { scale = [1, 1] }
+"m-point/hand-right" = { scale = [-1, 1], tilt = 4 }
+"m-point/held-side-right" = { scale = [1, 1] }
+"m-hold/hand-right" = { scale = [-1, 1], tilt = 37 }
+"m-hold/held-side-right" = { scale = [1, 1] }
+"m-greet/hand-right" = { scale = [-1, 1], tilt = 14 }
+"m-greet/held-side-right" = { scale = [1, 1] }
+"m-present/hand-right" = { scale = [-1, 1], tilt = -8 }
+"m-present/held-side-right" = { scale = [1, 1] }
+"m-think/hand-right" = { scale = [-1, 1], tilt = -12 }
+"m-think/held-side-right" = { scale = [1, 1] }
+"m-stride/hand-right" = { scale = [-1, 1], tilt = 4 }
+"m-stride/held-side-right" = { scale = [1, 1] }
+"m-sit/hand-right" = { scale = [-1, 1], tilt = 12 }
+"m-sit/held-side-right" = { scale = [1, 1] }
+
+[[shape]]
+like = "man"
+id = "m-show"
+with = { right = "open", left = "relaxed" }
+at = [105, 150]
+size = 380
+
+[[go]]
+use = "m-show"
+to = "show"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-show"
+with = { right = "open", left = "relaxed" }
+at = [105, 745]
+size = 380
+
+[[go]]
+use = "t-show"
+to = "show"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "show"
+at = [120, 1215]
+
+[[shape]]
+like = "man"
+id = "m-point"
+with = { right = "point", left = "relaxed" }
+at = [343, 150]
+size = 380
+
+[[go]]
+use = "m-point"
+to = "point"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-point"
+with = { right = "point", left = "relaxed" }
+at = [343, 745]
+size = 380
+
+[[go]]
+use = "t-point"
+to = "point"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "point"
+at = [358, 1215]
+
+[[shape]]
+like = "man"
+id = "m-hold"
+with = { right = "grip", left = "relaxed" }
+at = [581, 150]
+size = 380
+
+[[shape]]                  # the staff, in the gripping hand's slot
+in = "m-hold/held-right"
+kind = "rect"
+shadow = false
+radius = 1.4
+color = "bakelite"
+at = [66, -0.6]
+size = [184, 4.6]
+
+[[go]]
+use = "m-hold"
+to = "hold"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-hold"
+with = { right = "grip", left = "relaxed" }
+at = [581, 745]
+size = 380
+
+[[shape]]                  # the staff, in the gripping hand's slot
+in = "t-hold/held-right"
+kind = "rect"
+shadow = false
+radius = 1.4
+color = "bakelite"
+at = [66, -0.6]
+size = [184, 4.6]
+
+[[go]]
+use = "t-hold"
+to = "hold"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "hold"
+at = [596, 1215]
+
+[[shape]]
+like = "man"
+id = "m-greet"
+with = { right = "open", left = "relaxed" }
+at = [819, 150]
+size = 380
+
+[[go]]
+use = "m-greet"
+to = "greet"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-greet"
+with = { right = "open", left = "relaxed" }
+at = [819, 745]
+size = 380
+
+[[go]]
+use = "t-greet"
+to = "greet"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "greet"
+at = [834, 1215]
+
+[[shape]]
+like = "man"
+id = "m-present"
+with = { right = "open", left = "open" }
+at = [1057, 150]
+size = 380
+
+[[go]]
+use = "m-present"
+to = "present"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-present"
+with = { right = "open", left = "open" }
+at = [1057, 745]
+size = 380
+
+[[go]]
+use = "t-present"
+to = "present"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "present"
+at = [1072, 1215]
+
+[[shape]]
+like = "man"
+id = "m-think"
+with = { right = "point", left = "relaxed" }
+at = [1315, 150]
+size = 380
+
+[[go]]
+use = "m-think"
+to = "think"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-think"
+with = { right = "point", left = "relaxed" }
+at = [1315, 745]
+size = 380
+
+[[go]]
+use = "t-think"
+to = "think"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "think"
+at = [1330, 1215]
+
+[[shape]]
+like = "man"
+id = "m-stride"
+with = { right = "relaxed", left = "relaxed" }
+at = [1553, 150]
+size = 380
+
+[[go]]
+use = "m-stride"
+to = "stride"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-stride"
+with = { right = "relaxed", left = "relaxed" }
+at = [1553, 745]
+size = 380
+
+[[go]]
+use = "t-stride"
+to = "stride"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "stride"
+at = [1568, 1215]
+
+[[shape]]
+like = "man"
+id = "m-sit"
+with = { right = "open", left = "cupped" }
+at = [1771, 150]
+size = 380
+
+[[go]]
+use = "m-sit"
+to = "sit"
+at = 0
+dur = 0.05
+params = { right_turn = 0, left_turn = 0 }
+
+[[shape]]
+like = "man"
+id = "t-sit"
+with = { right = "open", left = "cupped" }
+at = [1771, 745]
+size = 380
+
+[[go]]
+use = "t-sit"
+to = "sit"
+at = 0
+dur = 0.05
+
+[[shape]]
+like = "name"
+text = "sit"
+at = [1786, 1215]
+
+[[go]]
+to = "mirrored"
+at = 0.1
+dur = 0.05

@@ -284,13 +284,13 @@ with = { right = "grip", mood = "grin", look_x = -0.5, top = "green", gown = "na
 at = [1440, 127]
 size = 430
 
-[[shape]]                  # the staff, in the gripping hand's slot: the palm behind it, the fingers in front
+[[shape]]                  # the staff, in the gripping hand's slot, across the palm: the palm behind it, the fingers in front
 in = "holding/held-right"
 kind = "rect"
 shadow = false
 radius = 1.4
 color = "bakelite"
-at = [66, -5]
+at = [66, -0.6]
 size = [184, 4.6]
 
 [[go]]
@@ -570,6 +570,7 @@ use = "hand-grip"
 to = "show"
 at = 0
 dur = 0.1
+params = { right_turn = 90 }   # `grip` is seen from the thumb's edge, where a staff is end on: turned to its palm
 
 [[shape]]
 in = "page"
