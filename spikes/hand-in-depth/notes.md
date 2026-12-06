@@ -259,3 +259,34 @@ Pictures: `out/r3/index.png`, each sheet at full size in `out/r3/full/`. The new
 1. Do turn 135 and 180 read as a fist now?
 2. The palm's sharp point beside the thumb at turn 135: round it, or leave it?
 3. What is next for the hand: the hand beside today's cast hand at a figure's sizes, a staff held and redrawn, and the point's and past-edge cleanups are the things not yet reached. Or is the hand ready to graduate once the two arcs land and its costs are read again?
+
+## The review of round 3 (2026-12-05)
+
+The user's answers, in the order of the questions:
+
+1. Turn 135 and 180: "not sure where the thumbs have gone here." The fingers part, but the thumb does not read. In both views it lies across the top, behind the first bones, its nail toward us; it is drawn, and is not seen as a thumb.
+2. The palm's point beside the thumb at turn 135: "this looks fine as is".
+3. What is next: go on with item 3 of the Next section of `notes/liven-method.md`, "`hand-in-depth`, round 2 and on: the flesh". The user will wait for the two engine arcs, check them, and compact the session before the next round is drawn here.
+
+## Round 4: the direction
+
+What item 3 names that the rounds have not shown: the thumb where the fist is seen from the palm's side; the fist from the thumb's side; a hand at rest as clean as today's at a figure's size, beside today's; the heights at which finger lines, nails and creases are shed, written as `shed_below`; open to fist and a turn of the wrist, in time, again; and the costs read again once the two arcs have landed. Rounds go on until the user approves a fist up close and the hand at rest at a figure's size.
+
+## The two arcs, landed (2026-12-05)
+
+`liven-bingo-reads` (`9898abab`) and `liven-union-clip` (`bb3eda99`) are on main. Read again on main's release build, with round 3's hand:
+
+| | round 3, before | after the arcs |
+|---|---|---|
+| a hundred distinct hands, load | 1.20 s wall, 10.3 s processor | 0.52 to 0.53 s wall, 3.1 s processor |
+| a hundred alike, load | (round 2: 0.48 s, 2.7 s) | 0.40 to 0.43 s wall, 1.9 s processor |
+| a moving picture, one hand, GPU painter | 8.5 to 13.4 ms | 4.0 to 4.6 ms |
+| a moving picture, two hands, GPU painter | 15.8 to 17.2 ms | 7.2 to 7.8 ms |
+| a moving picture, one hand, Core Graphics | about 10 ms | 9.7 to 9.9 ms |
+| a moving picture, two hands, Core Graphics | 17.5 to 18.3 ms | 17.4 to 17.6 ms |
+
+Under the GPU painter the turning hand paints 2 clips in 1 page where it painted 33 in 9, and its plan is 0.4 ms where it was 3.5. `grip-point-thumb` drawn under the GPU painter looks as it does under Core Graphics.
+
+Core Graphics is unchanged, by the arc's own finding: it tried clipping to the operands and to a shared mask there, both were slower than the combined outline, and it left Core Graphics as it was. That departs from the brief's [B03], which asked for both painters. So the hand's moving picture is fast only where the GPU painter paints.
+
+Still open, named by the clip arc for a brief of its own: the GPU's own 2 ms a hand, which is the painter's supersampled, multisampled target and not a wait.
