@@ -342,3 +342,11 @@ Nothing moved but by the run. The frames at 7 ms under the GPU painter are the G
 4. One shedding height, 50 (a figure under about 530): right, or should the finger lines stay to a smaller size, as today's do at 480?
 5. The longer thumb in the other words: any that look wrong to you?
 6. The triangle of ground mid-close: mend it next round, with the web's two sharp points?
+
+## The review of round 4 (2026-12-05)
+
+The user: "We're all good here. I approve this spike." Round 4 is committed as `dc434673fd`. That approves the fist up close and the hand at rest at a figure's size, which is what item 3 of `notes/liven-method.md` ran its rounds for, and the six questions above are answered by it: the member stands as round 4 leaves it, with one shedding height of 50.
+
+The spike stays open until item 4 is done, as that item says: `target-frames`, round 10, puts this hand in `props/individual.toml`, and `hand-in-depth` closes then.
+
+**Carried to item 4, known and not mended here:** the triangle of ground between the thumb and the first finger mid-close, seen from the thumb's edge; the two sharp points where the thumb's web meets the palm in the fist from the thumb's side; the new hand at rest drawing about a seventh shorter than today's at the same figure; a staff held, redrawn; the point's and the past-edge views' cleanups.
