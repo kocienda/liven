@@ -83,7 +83,17 @@ let L4 = polar(0.25 * len([x(light_from), y(light_from)]), angle([x(light_from),
 let LZ = z(light_from)
 fn lit(as, ad) = LZ - ad * dot(as, L4) / max(0.25, sqrt(max(0, 1 - ad * ad)))
 fn tone(l) = shade('$skin', 0.5 * (1 - smooth(0.2, 0.5, l)))
-let LINE = shade('$skin', 0.75)
+let LINE = shade('$skin', 0.65)
+# The line's width. A bone's line is the same limb under it, wider by this.
+let LW = 1.3
+# A line is cut square at its joints, so a straight finger has no line across it; round a bent joint the line
+# is a disc at the joint under both its bones, which shows only where the bend opens on its outside.
+# A PAD: a bone swells on its palm side. ps is the way its palm side faces in the picture, four times over;
+# the swell is on the left or the right of the bone as the view puts it, and none when the palm side is
+# toward us or away.
+fn crs2(a, b) = x(a) * y(b) - y(a) * x(b)
+fn pad(A, B, ps, amt) = pad2(crs2(unit(B - A), ps) * 0.25 * amt)
+fn pad2(c) = [max(0, 0 - c), max(0, c)]
 
 # ---- A FINGER. Its knuckle Ks on the palm's arc; Us the way it points when straight and Ws the way it curls,
 # toward the palm; its three bones turn in that one plane, so the chain is worked out flat (v1, v2, v3: along U
@@ -92,11 +102,12 @@ let LINE = shade('$skin', 0.75)
 #   0 to 3  its four joints, the knuckle first      4  its three bones' depths, each from the knuckle's
 #   5  its three bones' tones      6  its nail's six points      7  how far the nail's back is turned to us
 #   8  its knuckle's bend          9  how flat its knuckle's bump is drawn
+#   10  its three bones' pads, each a swell
 fn fin(f) = fin1(f, fa1n(f), fa2n(f), kx(f))
 fn fin1(f, a1, a2, X0) = fin2(f, a1, a2, X0, fspn(f, a1), pv(X0 * (1 - 0.05 * CLO), ky(f), kz(f, CLO)))
 fn fin2(f, a1, a2, X0, s, Ks) = fin3(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, EX * sin(s) + EY * cos(s), EZ * -1 - EX * (0.035 * X0), [x(DXY) * sin(s) + y(DXY) * cos(s), 0 - DZ - 0.035 * X0 * x(DXY)], EX * cos(s) - EY * sin(s), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
 fn fin3(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)])
-fn fin4(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone(a1, Us, Ws, dv), ftone(a12, Us, Ws, dv), ftone(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce(a1)]
+fn fin4(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone(a1, Us, Ws, dv), ftone(a12, Us, Ws, dv), ftone(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce(a1), [pad(J0, J1, Ws * cos(a1) - Us * sin(a1), 0.5), pad(J1, J2, Ws * cos(a12) - Us * sin(a12), 0.4), pad(J2, J3, Ws * cos(a3) - Us * sin(a3), 0.9)]]
 fn ftone(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
 let F0 = fin(0)
 let F1 = fin(1)
@@ -121,20 +132,20 @@ let RS = if x(DXY) > 0 then 1 else 0
 fn rank(f) = if RS == 1 then f else 3 - f
 let HS = if HOLD < 0.5 then 0 else if DZ >= 0 then 1 else -1
 fn fz(f, b, q) = if HS == 0 then rank(f) * 4 + q * 0.1 else if b == 0 then HS * 20 + rank(f) else rank(f) * 4 + q * 0.1 - HS * 20
-fn nz(f) = rank(f) * 4 + 1.9 - HS * 20
+fn nz(f) = rank(f) * 4 + LW - HS * 20
 let PZ = if DZ >= 0 then 50 else -50
 
 # ---- THE THUMB. Its root Cs on the wrist's thumb side, and three turns: out from the first finger in the palm's
 # plane (ab), across the palm about the forearm's axis (op), which also rolls it so that it bends across the
 # palm (r), and its two joints' bend (t1, t2). U is the way its first bone points, W the way it bends, X its
 # cross axis. Its first bone carries the ball of the thumb and the web to the first finger. Its list holds what
-# a finger's does in places 0 to 7, then: 8 its depths' two numbers (dv), 9 the web's five points.
-fn tra(b) = if b == 0 then 8.2 + 1.5 * clamp(OP / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 6.6 else 5.2
+# a finger's does in places 0 to 7, then: 8 its depths' two numbers (dv), 9 the web's five points, 10 its bones' pads.
+fn tra(b) = if b == 0 then 8.2 + 1.5 * clamp(OP / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 7.0 else 5.6
 let TUX = 0 - sin(AB) * cos(OP)
 let TUZ = 0 - sin(AB) * sin(OP)
 fn thm(Cs, Us, Ud, W0s, W0d, Ns, Nd, r) = thm2(Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [4.6, 0], polar(3.5, T1), polar(2.3, T1 + T2))
 fn thm2(Cs, Us, Ws, dv, Xs, v1, v2, v3) = thm3(Us, Ws, dv, Xs, Cs, Cs + pj(Us, Ws, v1), Cs + pj(Us, Ws, v1 + v2), Cs + pj(Us, Ws, v1 + v2 + v3), [dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)])
-fn thm3(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone(0, Us, Ws, dv), ttone(T1, Us, Ws, dv), ttone(T1 + T2, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1 + T2) - Ws * cos(T1 + T2), Xs, 1.35), x(dv) * sin(T1 + T2) - y(dv) * cos(T1 + T2), dv, webp(J0, J1, pv(-4.8, 8.8 - 2.2 * clamp(OP / 90, 0, 1), -0.4), pv(-2.7, 2.2, 0))]
+fn thm3(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone(0, Us, Ws, dv), ttone(T1, Us, Ws, dv), ttone(T1 + T2, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1 + T2) - Ws * cos(T1 + T2), Xs, 1.35), x(dv) * sin(T1 + T2) - y(dv) * cos(T1 + T2), dv, webp(J0, J1, pv(-4.8, 8.8 - 2.2 * clamp(OP / 90, 0, 1), -0.4), pv(-2.7, 2.2, 0)), [pad(J0, J1, Ws, 0.9), pad(J1, J2, Ws * cos(T1) - Us * sin(T1), 0.3), pad(J2, J3, Ws * cos(T1 + T2) - Us * sin(T1 + T2), 0.7)]]
 fn ttone(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an))
 let TH = thm(pv(-4.2, 2.2, -1), pv(TUX, cos(AB), TUZ), pd(TUX, cos(AB), TUZ), pv(cos(AB) * cos(OP), sin(AB), cos(AB) * sin(OP)), pd(cos(AB) * cos(OP), sin(AB), cos(AB) * sin(OP)), pv(sin(OP), 0, 0 - cos(OP)), pd(sin(OP), 0, 0 - cos(OP)), 30 + 0.8 * OP)
 let TON = if pd(-4.2, 2.2, -1) + (4.6 + 1.75 * cos(T1)) * x(TH[8]) + 1.75 * sin(T1) * y(TH[8]) > pd(-3.3, 9 + 3 * CLO, -3.5 * CLO) then 1 else 0
@@ -143,6 +154,10 @@ let TZ = if TON == 1 then 100 else -100
 # M is the middle of that curve.
 fn webp(A, B, Kw, C0) = web2(A, B, Kw, C0, B * 0.25 + Kw * 0.25 + ((B + Kw) * 0.5 + ((A + C0) * 0.5 - (B + Kw) * 0.5) * 0.42) * 0.5)
 fn web2(A, B, Kw, C0, M) = [O + B, O + M, O + Kw, O + (if dist(Kw, A) < dist(B, A) then A else C0), O + (if dist(Kw, A) < dist(B, A) then C0 else A)]
+# The web between two fingers, A and B their lists: from knuckle to knuckle and down between the first bones,
+# its lower edge a curve.
+fn webf(A, B) = wbf2(A[0], B[0], mix(A[0], A[1], 0.45), mix(B[0], B[1], 0.45))
+fn wbf2(Ka, Kb, Da, Db) = [O + Ka, O + Kb, O + Db, O + (Da + Db) * 0.25 + (Ka + Kb) * 0.25, O + Da]
 
 # ---- THE PALM: the flesh on the four bones from the wrist to the knuckles, each knuckle a soft bump that grows
 # with its finger's bend, the wrist, and the pad of the heel on the little finger's side. Its line is the
@@ -250,7 +265,7 @@ shadow = false
 hide = true
 color = "#000000"
 op = "union"
-of = ["arma", "armb", "th0", "web", "th1", "th2", "m0", "m1", "m2", "m3", "kn0", "kn1", "kn2", "kn3", "wr", "heel", "f00", "f01", "f02", "f10", "f11", "f12", "f20", "f21", "f22", "f30", "f31", "f32"]
+of = ["arma", "armb", "th0", "web", "th1", "th2", "m0", "m1", "m2", "m3", "kn0", "kn1", "kn2", "kn3", "wr", "heel", "f00", "f01", "f02", "f10", "f11", "f12", "f20", "f21", "f22", "f30", "f31", "f32", "wb0", "wb1", "wb2"]
 
 # ---- the forearm and the sleeve.
 [[shape]]
@@ -275,12 +290,12 @@ frame = { from = "= pv(7 * AFX, 0.6 + 7 * AFY, 7 * AFZ)", to = "= pv(14 * AFX, 0
 [[shape]]
 like = "under"
 flat = "both"
-frame = { from = "= TH[0]", to = "= TH[1]", width = "= [2 * tra(0) + 1.9, 2 * tra(1) + 1.9]", z = "= TZ + TH[4][0] * 0.1 - 0.001" }
+frame = { from = "= TH[0]", to = "= TH[1]", swell = "= TH[10][0]", width = "= [2 * tra(0) + LW, 2 * tra(1) + LW]", z = "= TZ + TH[4][0] * 0.1 - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "th0"
-frame = { from = "= TH[0]", to = "= TH[1]", width = "= [2 * tra(0), 2 * tra(1)]", color = "= tone(TH[5][0])", z = "= TZ + TH[4][0] * 0.1" }
+frame = { from = "= TH[0]", to = "= TH[1]", width = "= [2 * tra(0), 2 * tra(1)]", swell = "= TH[10][0]", color = "= tone(TH[5][0])", z = "= TZ + TH[4][0] * 0.1" }
 
 [[shape]]
 like = "patch"
@@ -292,26 +307,26 @@ frame = { through = "= TH[9]", color = "= tone(TH[5][0])", z = "= TZ + TH[4][0] 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * tra(1) + 1.9, 2 * tra(2) + 1.9]"
-frame = { from = "= TH[1]", to = "= TH[2]", z = "= TZ + TH[4][1] * 0.1 - 0.001" }
+width = "= [2 * tra(1) + LW, 2 * tra(2) + LW]"
+frame = { from = "= TH[1]", to = "= TH[2]", swell = "= TH[10][1]", z = "= TZ + TH[4][1] * 0.1 - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "th1"
 width = "= [2 * tra(1), 2 * tra(2)]"
-frame = { from = "= TH[1]", to = "= TH[2]", color = "= tone(TH[5][1])", z = "= TZ + TH[4][1] * 0.1" }
+frame = { from = "= TH[1]", to = "= TH[2]", color = "= tone(TH[5][1])", swell = "= TH[10][1]", z = "= TZ + TH[4][1] * 0.1" }
 
 [[shape]]
 like = "under"
 flat = "from"
-width = "= [2 * tra(2) + 1.9, 2 * tra(3) + 1.9]"
-frame = { from = "= TH[2]", to = "= TH[3]", z = "= TZ + TH[4][2] * 0.1 - 0.001" }
+width = "= [2 * tra(2) + LW, 2 * tra(3) + LW]"
+frame = { from = "= TH[2]", to = "= TH[3]", swell = "= TH[10][2]", z = "= TZ + TH[4][2] * 0.1 - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "th2"
 width = "= [2 * tra(2), 2 * tra(3)]"
-frame = { from = "= TH[2]", to = "= TH[3]", color = "= tone(TH[5][2])", z = "= TZ + TH[4][2] * 0.1" }
+frame = { from = "= TH[2]", to = "= TH[3]", color = "= tone(TH[5][2])", swell = "= TH[10][2]", z = "= TZ + TH[4][2] * 0.1" }
 
 [[shape]]
 like = "nail"
@@ -323,30 +338,30 @@ frame = { through = "= TH[6]", opacity = "= if TH[7] < 0.22 then 0 else 1", z = 
 like = "round"
 color = "= LINE"
 clip = "sil"
-frame = { through = "= kn(F0[0], pc(0), kr(0, F0[9]) + 0.95, kr(0, F0[9]) * abs(F0[9]) + 0.95)", opacity = "= if F0[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+frame = { through = "= kn(F0[0], pc(0), kr(0, F0[9]) + LW * 0.5, kr(0, F0[9]) * abs(F0[9]) + LW * 0.5)", opacity = "= if F0[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "round"
 color = "= LINE"
 clip = "sil"
-frame = { through = "= kn(F1[0], pc(1), kr(1, F1[9]) + 0.95, kr(1, F1[9]) * abs(F1[9]) + 0.95)", opacity = "= if F1[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+frame = { through = "= kn(F1[0], pc(1), kr(1, F1[9]) + LW * 0.5, kr(1, F1[9]) * abs(F1[9]) + LW * 0.5)", opacity = "= if F1[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "round"
 color = "= LINE"
 clip = "sil"
-frame = { through = "= kn(F2[0], pc(2), kr(2, F2[9]) + 0.95, kr(2, F2[9]) * abs(F2[9]) + 0.95)", opacity = "= if F2[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+frame = { through = "= kn(F2[0], pc(2), kr(2, F2[9]) + LW * 0.5, kr(2, F2[9]) * abs(F2[9]) + LW * 0.5)", opacity = "= if F2[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "round"
 color = "= LINE"
 clip = "sil"
-frame = { through = "= kn(F3[0], pc(3), kr(3, F3[9]) + 0.95, kr(3, F3[9]) * abs(F3[9]) + 0.95)", opacity = "= if F3[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+frame = { through = "= kn(F3[0], pc(3), kr(3, F3[9]) + LW * 0.5, kr(3, F3[9]) * abs(F3[9]) + LW * 0.5)", opacity = "= if F3[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "under"
 flat = "both"
-width = [17.9, 19.1]
+width = "= [16 + LW, 17.2 + LW]"
 frame = { from = "= pv(-2.7, 2.2, 0)", to = "= pv(-5 * (1 - 0.05 * CLO), 11.5, 0)", opacity = "= PEON", z = "= PZ - 1" }
 
 [[shape]]
@@ -421,38 +436,38 @@ frame = { through = "= crs(pv(-4.6, 8.9, -2), pv(-0.6, 7.2, -2.3), pv(-1, 1.8, -
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(0) * rk(0) + 1.9, 2 * fr(0) * rk(1) + 1.9]"
-frame = { from = "= F0[0]", to = "= F0[1]", z = "= fz(0, 0, F0[4][0]) - 0.001" }
+width = "= [2 * fr(0) * rk(0) + LW, 2 * fr(0) * rk(1) + LW]"
+frame = { from = "= F0[0]", to = "= F0[1]", swell = "= F0[10][0]", z = "= fz(0, 0, F0[4][0]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f00"
 width = "= [2 * fr(0) * rk(0), 2 * fr(0) * rk(1)]"
-frame = { from = "= F0[0]", to = "= F0[1]", color = "= tone(F0[5][0])", z = "= fz(0, 0, F0[4][0])" }
+frame = { from = "= F0[0]", to = "= F0[1]", color = "= tone(F0[5][0])", swell = "= F0[10][0]", z = "= fz(0, 0, F0[4][0])" }
 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(0) * rk(1) + 1.9, 2 * fr(0) * rk(2) + 1.9]"
-frame = { from = "= F0[1]", to = "= F0[2]", z = "= fz(0, 1, F0[4][1]) - 0.001" }
+width = "= [2 * fr(0) * rk(1) + LW, 2 * fr(0) * rk(2) + LW]"
+frame = { from = "= F0[1]", to = "= F0[2]", swell = "= F0[10][1]", z = "= fz(0, 1, F0[4][1]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f01"
 width = "= [2 * fr(0) * rk(1), 2 * fr(0) * rk(2)]"
-frame = { from = "= F0[1]", to = "= F0[2]", color = "= tone(F0[5][1])", z = "= fz(0, 1, F0[4][1])" }
+frame = { from = "= F0[1]", to = "= F0[2]", color = "= tone(F0[5][1])", swell = "= F0[10][1]", z = "= fz(0, 1, F0[4][1])" }
 
 [[shape]]
 like = "under"
 flat = "from"
-width = "= [2 * fr(0) * rk(2) + 1.9, 2 * fr(0) * rk(3) + 1.9]"
-frame = { from = "= F0[2]", to = "= F0[3]", z = "= fz(0, 2, F0[4][2]) - 0.001" }
+width = "= [2 * fr(0) * rk(2) + LW, 2 * fr(0) * rk(3) + LW]"
+frame = { from = "= F0[2]", to = "= F0[3]", swell = "= F0[10][2]", z = "= fz(0, 2, F0[4][2]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f02"
 width = "= [2 * fr(0) * rk(2), 2 * fr(0) * rk(3)]"
-frame = { from = "= F0[2]", to = "= F0[3]", color = "= tone(F0[5][2])", z = "= fz(0, 2, F0[4][2])" }
+frame = { from = "= F0[2]", to = "= F0[3]", color = "= tone(F0[5][2])", swell = "= F0[10][2]", z = "= fz(0, 2, F0[4][2])" }
 
 [[shape]]
 like = "nail"
@@ -462,38 +477,38 @@ frame = { through = "= F0[6]", opacity = "= if F0[7] < 0.22 then 0 else 1", z = 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(1) * rk(0) + 1.9, 2 * fr(1) * rk(1) + 1.9]"
-frame = { from = "= F1[0]", to = "= F1[1]", z = "= fz(1, 0, F1[4][0]) - 0.001" }
+width = "= [2 * fr(1) * rk(0) + LW, 2 * fr(1) * rk(1) + LW]"
+frame = { from = "= F1[0]", to = "= F1[1]", swell = "= F1[10][0]", z = "= fz(1, 0, F1[4][0]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f10"
 width = "= [2 * fr(1) * rk(0), 2 * fr(1) * rk(1)]"
-frame = { from = "= F1[0]", to = "= F1[1]", color = "= tone(F1[5][0])", z = "= fz(1, 0, F1[4][0])" }
+frame = { from = "= F1[0]", to = "= F1[1]", color = "= tone(F1[5][0])", swell = "= F1[10][0]", z = "= fz(1, 0, F1[4][0])" }
 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(1) * rk(1) + 1.9, 2 * fr(1) * rk(2) + 1.9]"
-frame = { from = "= F1[1]", to = "= F1[2]", z = "= fz(1, 1, F1[4][1]) - 0.001" }
+width = "= [2 * fr(1) * rk(1) + LW, 2 * fr(1) * rk(2) + LW]"
+frame = { from = "= F1[1]", to = "= F1[2]", swell = "= F1[10][1]", z = "= fz(1, 1, F1[4][1]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f11"
 width = "= [2 * fr(1) * rk(1), 2 * fr(1) * rk(2)]"
-frame = { from = "= F1[1]", to = "= F1[2]", color = "= tone(F1[5][1])", z = "= fz(1, 1, F1[4][1])" }
+frame = { from = "= F1[1]", to = "= F1[2]", color = "= tone(F1[5][1])", swell = "= F1[10][1]", z = "= fz(1, 1, F1[4][1])" }
 
 [[shape]]
 like = "under"
 flat = "from"
-width = "= [2 * fr(1) * rk(2) + 1.9, 2 * fr(1) * rk(3) + 1.9]"
-frame = { from = "= F1[2]", to = "= F1[3]", z = "= fz(1, 2, F1[4][2]) - 0.001" }
+width = "= [2 * fr(1) * rk(2) + LW, 2 * fr(1) * rk(3) + LW]"
+frame = { from = "= F1[2]", to = "= F1[3]", swell = "= F1[10][2]", z = "= fz(1, 2, F1[4][2]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f12"
 width = "= [2 * fr(1) * rk(2), 2 * fr(1) * rk(3)]"
-frame = { from = "= F1[2]", to = "= F1[3]", color = "= tone(F1[5][2])", z = "= fz(1, 2, F1[4][2])" }
+frame = { from = "= F1[2]", to = "= F1[3]", color = "= tone(F1[5][2])", swell = "= F1[10][2]", z = "= fz(1, 2, F1[4][2])" }
 
 [[shape]]
 like = "nail"
@@ -503,38 +518,38 @@ frame = { through = "= F1[6]", opacity = "= if F1[7] < 0.22 then 0 else 1", z = 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(2) * rk(0) + 1.9, 2 * fr(2) * rk(1) + 1.9]"
-frame = { from = "= F2[0]", to = "= F2[1]", z = "= fz(2, 0, F2[4][0]) - 0.001" }
+width = "= [2 * fr(2) * rk(0) + LW, 2 * fr(2) * rk(1) + LW]"
+frame = { from = "= F2[0]", to = "= F2[1]", swell = "= F2[10][0]", z = "= fz(2, 0, F2[4][0]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f20"
 width = "= [2 * fr(2) * rk(0), 2 * fr(2) * rk(1)]"
-frame = { from = "= F2[0]", to = "= F2[1]", color = "= tone(F2[5][0])", z = "= fz(2, 0, F2[4][0])" }
+frame = { from = "= F2[0]", to = "= F2[1]", color = "= tone(F2[5][0])", swell = "= F2[10][0]", z = "= fz(2, 0, F2[4][0])" }
 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(2) * rk(1) + 1.9, 2 * fr(2) * rk(2) + 1.9]"
-frame = { from = "= F2[1]", to = "= F2[2]", z = "= fz(2, 1, F2[4][1]) - 0.001" }
+width = "= [2 * fr(2) * rk(1) + LW, 2 * fr(2) * rk(2) + LW]"
+frame = { from = "= F2[1]", to = "= F2[2]", swell = "= F2[10][1]", z = "= fz(2, 1, F2[4][1]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f21"
 width = "= [2 * fr(2) * rk(1), 2 * fr(2) * rk(2)]"
-frame = { from = "= F2[1]", to = "= F2[2]", color = "= tone(F2[5][1])", z = "= fz(2, 1, F2[4][1])" }
+frame = { from = "= F2[1]", to = "= F2[2]", color = "= tone(F2[5][1])", swell = "= F2[10][1]", z = "= fz(2, 1, F2[4][1])" }
 
 [[shape]]
 like = "under"
 flat = "from"
-width = "= [2 * fr(2) * rk(2) + 1.9, 2 * fr(2) * rk(3) + 1.9]"
-frame = { from = "= F2[2]", to = "= F2[3]", z = "= fz(2, 2, F2[4][2]) - 0.001" }
+width = "= [2 * fr(2) * rk(2) + LW, 2 * fr(2) * rk(3) + LW]"
+frame = { from = "= F2[2]", to = "= F2[3]", swell = "= F2[10][2]", z = "= fz(2, 2, F2[4][2]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f22"
 width = "= [2 * fr(2) * rk(2), 2 * fr(2) * rk(3)]"
-frame = { from = "= F2[2]", to = "= F2[3]", color = "= tone(F2[5][2])", z = "= fz(2, 2, F2[4][2])" }
+frame = { from = "= F2[2]", to = "= F2[3]", color = "= tone(F2[5][2])", swell = "= F2[10][2]", z = "= fz(2, 2, F2[4][2])" }
 
 [[shape]]
 like = "nail"
@@ -544,42 +559,115 @@ frame = { through = "= F2[6]", opacity = "= if F2[7] < 0.22 then 0 else 1", z = 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(3) * rk(0) + 1.9, 2 * fr(3) * rk(1) + 1.9]"
-frame = { from = "= F3[0]", to = "= F3[1]", z = "= fz(3, 0, F3[4][0]) - 0.001" }
+width = "= [2 * fr(3) * rk(0) + LW, 2 * fr(3) * rk(1) + LW]"
+frame = { from = "= F3[0]", to = "= F3[1]", swell = "= F3[10][0]", z = "= fz(3, 0, F3[4][0]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f30"
 width = "= [2 * fr(3) * rk(0), 2 * fr(3) * rk(1)]"
-frame = { from = "= F3[0]", to = "= F3[1]", color = "= tone(F3[5][0])", z = "= fz(3, 0, F3[4][0])" }
+frame = { from = "= F3[0]", to = "= F3[1]", color = "= tone(F3[5][0])", swell = "= F3[10][0]", z = "= fz(3, 0, F3[4][0])" }
 
 [[shape]]
 like = "under"
 flat = "both"
-width = "= [2 * fr(3) * rk(1) + 1.9, 2 * fr(3) * rk(2) + 1.9]"
-frame = { from = "= F3[1]", to = "= F3[2]", z = "= fz(3, 1, F3[4][1]) - 0.001" }
+width = "= [2 * fr(3) * rk(1) + LW, 2 * fr(3) * rk(2) + LW]"
+frame = { from = "= F3[1]", to = "= F3[2]", swell = "= F3[10][1]", z = "= fz(3, 1, F3[4][1]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f31"
 width = "= [2 * fr(3) * rk(1), 2 * fr(3) * rk(2)]"
-frame = { from = "= F3[1]", to = "= F3[2]", color = "= tone(F3[5][1])", z = "= fz(3, 1, F3[4][1])" }
+frame = { from = "= F3[1]", to = "= F3[2]", color = "= tone(F3[5][1])", swell = "= F3[10][1]", z = "= fz(3, 1, F3[4][1])" }
 
 [[shape]]
 like = "under"
 flat = "from"
-width = "= [2 * fr(3) * rk(2) + 1.9, 2 * fr(3) * rk(3) + 1.9]"
-frame = { from = "= F3[2]", to = "= F3[3]", z = "= fz(3, 2, F3[4][2]) - 0.001" }
+width = "= [2 * fr(3) * rk(2) + LW, 2 * fr(3) * rk(3) + LW]"
+frame = { from = "= F3[2]", to = "= F3[3]", swell = "= F3[10][2]", z = "= fz(3, 2, F3[4][2]) - 0.001" }
 
 [[shape]]
 like = "bone"
 id = "f32"
 width = "= [2 * fr(3) * rk(2), 2 * fr(3) * rk(3)]"
-frame = { from = "= F3[2]", to = "= F3[3]", color = "= tone(F3[5][2])", z = "= fz(3, 2, F3[4][2])" }
+frame = { from = "= F3[2]", to = "= F3[3]", color = "= tone(F3[5][2])", swell = "= F3[10][2]", z = "= fz(3, 2, F3[4][2])" }
 
 [[shape]]
 like = "nail"
 frame = { through = "= F3[6]", opacity = "= if F3[7] < 0.22 then 0 else 1", z = "= nz(3)" }
+
+# ---- the lines round the joints: a disc at each, under both its bones.
+[[shape]]
+like = "under"
+width = "= [2 * tra(1) + LW, 2 * tra(1) + LW]"
+frame = { from = "= TH[1]", to = "= TH[1] + [0, 0.01]", z = "= TZ + min(TH[4][0], TH[4][1]) * 0.1 - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * tra(2) + LW, 2 * tra(2) + LW]"
+frame = { from = "= TH[2]", to = "= TH[2] + [0, 0.01]", z = "= TZ + min(TH[4][1], TH[4][2]) * 0.1 - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(0) * rk(1) + LW, 2 * fr(0) * rk(1) + LW]"
+frame = { from = "= F0[1]", to = "= F0[1] + [0, 0.01]", z = "= min(fz(0, 0, F0[4][0]), fz(0, 1, F0[4][1])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(0) * rk(2) + LW, 2 * fr(0) * rk(2) + LW]"
+frame = { from = "= F0[2]", to = "= F0[2] + [0, 0.01]", z = "= min(fz(0, 1, F0[4][1]), fz(0, 2, F0[4][2])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(1) * rk(1) + LW, 2 * fr(1) * rk(1) + LW]"
+frame = { from = "= F1[1]", to = "= F1[1] + [0, 0.01]", z = "= min(fz(1, 0, F1[4][0]), fz(1, 1, F1[4][1])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(1) * rk(2) + LW, 2 * fr(1) * rk(2) + LW]"
+frame = { from = "= F1[2]", to = "= F1[2] + [0, 0.01]", z = "= min(fz(1, 1, F1[4][1]), fz(1, 2, F1[4][2])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(2) * rk(1) + LW, 2 * fr(2) * rk(1) + LW]"
+frame = { from = "= F2[1]", to = "= F2[1] + [0, 0.01]", z = "= min(fz(2, 0, F2[4][0]), fz(2, 1, F2[4][1])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(2) * rk(2) + LW, 2 * fr(2) * rk(2) + LW]"
+frame = { from = "= F2[2]", to = "= F2[2] + [0, 0.01]", z = "= min(fz(2, 1, F2[4][1]), fz(2, 2, F2[4][2])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(3) * rk(1) + LW, 2 * fr(3) * rk(1) + LW]"
+frame = { from = "= F3[1]", to = "= F3[1] + [0, 0.01]", z = "= min(fz(3, 0, F3[4][0]), fz(3, 1, F3[4][1])) - 0.002" }
+
+[[shape]]
+like = "under"
+width = "= [2 * fr(3) * rk(2) + LW, 2 * fr(3) * rk(2) + LW]"
+frame = { from = "= F3[2]", to = "= F3[2] + [0, 0.01]", z = "= min(fz(3, 1, F3[4][1]), fz(3, 2, F3[4][2])) - 0.002" }
+
+# ---- the webs between the fingers, each just under the farther of its two first bones.
+[[shape]]
+like = "patch"
+id = "wb0"
+through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
+joins = ["corner", "corner", "corner", "smooth", "corner"]
+frame = { through = "= webf(F0, F1)", color = "= tone(F0[5][0])", z = "= min(fz(0, 0, F0[4][0]), fz(1, 0, F1[4][0])) - 0.002" }
+
+[[shape]]
+like = "patch"
+id = "wb1"
+through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
+joins = ["corner", "corner", "corner", "smooth", "corner"]
+frame = { through = "= webf(F1, F2)", color = "= tone(F1[5][0])", z = "= min(fz(1, 0, F1[4][0]), fz(2, 0, F2[4][0])) - 0.002" }
+
+[[shape]]
+like = "patch"
+id = "wb2"
+through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
+joins = ["corner", "corner", "corner", "smooth", "corner"]
+frame = { through = "= webf(F2, F3)", color = "= tone(F2[5][0])", z = "= min(fz(2, 0, F2[4][0]), fz(3, 0, F3[4][0])) - 0.002" }
 
 # ---- what is held: a staff across the palm, between the fingers' first bones and their far ones. With `held`
 # 0 it is not drawn, and stands as the place of what a movie puts in the slot `held`: the movie's thing reads

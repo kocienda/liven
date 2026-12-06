@@ -158,3 +158,65 @@ The sheet of the individual still checks in 3.0 s; the hand is not in it yet.
 2. **What is held is placed by reading a shape.** A slot's `at` takes no formula, so the slot `held` stands at the wrist and the movie's thing reads its ends from the member's undrawn `staff`. The engine would have to let a slot's place be a formula.
 3. **A forearm that is not drawn is a hair wide.** `sil` names the forearm's limbs, a thing left out by `hide` cannot be named, and a limb's width may not be 0, so with `arm = 0` they are 0.001 times their width at opacity 0. The engine would have to let an `of` skip a thing that is left out.
 4. **The light of the sheets is stated to match the prototype's.** See "The light" above; it is a choice for the user, written here so it is not taken for the manner's.
+
+## The review of round 1 (2026-12-05)
+
+The user's answers, in the order of the questions:
+
+1. The six sheets read as well as the prototype's pictures: "yes!"
+2. The load: the user asked for the options, which were given in the session: an engine arc that works out a block's reads once (recommended, briefed once round 2 is drawn, so it is sized against the hand as it will be), a measurement on the sheet at round 10, or thinning the member (not recommended). Not yet decided. A sample of the individual's sheet loading the same day showed none of its 3.0 s in that analysis, so the cost is new with this hand.
+3. The light: "The light in these spike demos is great!" Read as: the sheets keep the light they state, and a hand follows the light its scene states. The fist on a panel with no light stated stays as found, and Faked 4 is no longer a fake but the sheets' own light.
+4. The strips in time: "good enough now to move ahead."
+
+## Round 2: the direction
+
+The flesh ([B03]), on the moving hand. In this order, and what is not reached is said at the review:
+
+1. **Lines that do not break, and lighter.** A bone's line is cut square at its joints, so a bent joint leaves a wedge with no line on the outside of the bend: the dashes of the edge view. Each line is carried past its joint by what the bend opens. The line goes from 1.9 to 1.3 and a little lighter.
+2. **Pads.** Each bone swells on its palm side, most at the fingertip, by a limb's `swell`, on whichever side of the bone the view puts the palm.
+3. **Webs** between the fingers: a patch from knuckle to knuckle, down between the first bones.
+4. **The thumb**: its ball as a swell of its first bone, and a broader last joint.
+5. **New sheets**: a large fist from five sides; the hand at rest at a figure's sizes.
+6. The six sheets and the two strips again, and the costs again.
+
+## Round 2: what was found (2026-12-05)
+
+Pictures: `out/r2/index.png`, each sheet at full size in `out/r2/full/`.
+
+**What changed in the member.** `props/hand.toml` went from 59 shapes to 72: a disc under each of the ten joints, and three webs. Every bone and its line take a `swell` for the pad.
+
+**Lines.** Works. The first try carried each square-cut line past its joint, and the square corner stuck out on the inside of the bend as a zigzag (the grip). A disc at the joint under both its bones is right: it shows only where the bend opens, so a straight finger has no line across it and a bent one has its line all the way round. The dashes of round 1's edge view and grip are gone. At 1.3 and a lighter tone the lines no longer shout.
+
+**Pads.** In, and nearly invisible. The swell is on the bone's palm side and is largest when the finger is seen from its edge, but at these amounts (0.4 to 0.9 of a quarter) it reads only as a slightly fuller fingertip in the edge views. It wants either more, or a different drawing of the pad (a second, shorter limb on the palm side). Not settled.
+
+**Webs.** In, and they change little: between fingers that lie side by side the gap they fill is a sliver. They would matter in a spread hand seen large, which no sheet shows.
+
+**The thumb.** The broader last joint reads. The ball as a swell of the first bone does not show from the back, and from the palm the heel already carries it.
+
+**`fist-five-sides`** (new). Turn 0, 45 and 90 read as a fist with no help. Turn 135 and 180, the palm's side, do not: the curled fingers are one dark mass, a wedge of the palm's shade pokes out beside the thumb at 135, and the thumb lies across in a way that is hard to read at 180. This is the weakest thing in the round.
+
+**`rest-at-sizes`** (new). The hand reads whole down to ×1 and as a hand down to ×0.6. At ×0.35 and ×0.2 the nails, the lines and the far fingers are specks; that is where the lines, nails, creases, joint discs and webs would be shed ([B10]). It is not yet drawn beside today's cast hand.
+
+**The six sheets and two strips.** All still read as round 1's, with the lines mended. Closing and turning hold together through every frame.
+
+**Costs**, release build, same movies as round 1:
+
+| | round 1 | round 2 |
+|---|---|---|
+| a hundred distinct hands, load | 0.79 s wall, 6.0 s processor | 1.06 s wall, 8.9 s processor |
+| a hundred alike, load | 0.42 s, 2.0 s | 0.48 s, 2.7 s |
+| a moving picture, one hand | 6.5 ms | 7.5 to 8 ms |
+| a moving picture, two hands | 14 ms | 17.5 ms |
+
+Thirteen shapes cost about a fifth more of everything. The flesh so far has bought the mended lines and little else that shows, so the pads and webs are not yet worth their share.
+
+**Not reached.** The hand beside today's cast hand; a staff held, redrawn (`held` is as round 1's, with the new lines); the point and past-edge cleanups.
+
+**Questions for the review.**
+
+1. Are the lighter, unbroken lines right, or too faint now?
+2. The pads barely show. Push them (more swell, or a pad drawn as its own limb), or leave the finger as a plain taper?
+3. The webs cost three shapes and show almost nowhere. Keep them for a spread hand, or drop them?
+4. The fist from the palm's side (turn 135 and 180) is the weak view. Is it worth round 3, or is a fist never shown from there?
+5. Shedding below about ×0.5: lines, nails, creases, joint discs and webs go. Does that match what `rest-at-sizes` shows you?
+6. The load, still open from round 1: the engine arc, or measure on the sheet first?

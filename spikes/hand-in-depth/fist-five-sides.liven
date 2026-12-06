@@ -1,0 +1,143 @@
+# A large fist from five sides, a quarter turn of an eighth at a time, to judge the flesh from each.
+size = [2740, 900]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [1370, 450]
+size = [2740, 900]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [278, 410]
+size = [526, 780]
+
+[[shape]]
+cast-member = "hand"
+clip = "w0"
+at = [278, 150]
+scale = 7
+with = { px = 7, lean = 0, hand = "fist", turn = 0 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "TURN 0"
+color = "#2b3a4a"
+at = [278, 850]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [824, 410]
+size = [526, 780]
+
+[[shape]]
+cast-member = "hand"
+clip = "w1"
+at = [824, 150]
+scale = 7
+with = { px = 7, lean = 0, hand = "fist", turn = 45 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "TURN 45"
+color = "#2b3a4a"
+at = [824, 850]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1370, 410]
+size = [526, 780]
+
+[[shape]]
+cast-member = "hand"
+clip = "w2"
+at = [1370, 150]
+scale = 7
+with = { px = 7, lean = 0, hand = "fist", turn = 90 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "TURN 90"
+color = "#2b3a4a"
+at = [1370, 850]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w3"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1916, 410]
+size = [526, 780]
+
+[[shape]]
+cast-member = "hand"
+clip = "w3"
+at = [1916, 150]
+scale = 7
+with = { px = 7, lean = 0, hand = "fist", turn = 135 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "TURN 135"
+color = "#2b3a4a"
+at = [1916, 850]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w4"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [2462, 410]
+size = [526, 780]
+
+[[shape]]
+cast-member = "hand"
+clip = "w4"
+at = [2462, 150]
+scale = 7
+with = { px = 7, lean = 0, hand = "fist", turn = 180 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "TURN 180"
+color = "#2b3a4a"
+at = [2462, 850]
+size = 22
+

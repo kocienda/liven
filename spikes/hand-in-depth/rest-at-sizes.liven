@@ -1,0 +1,121 @@
+# The hand at rest at the sizes a figure carries it, largest to smallest, to see where its parts stop reading.
+size = [1900, 700]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#d9d3bd"
+at = [950, 350]
+size = [1900, 700]
+
+[[shape]]
+cast-member = "hand"
+at = [300, 60]
+scale = 4
+with = { px = 4, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×4"
+color = "#2b3a4a"
+at = [300, 640]
+size = 22
+
+[[shape]]
+cast-member = "hand"
+at = [760, 120]
+scale = 2.5
+with = { px = 2.5, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×2.5"
+color = "#2b3a4a"
+at = [760, 640]
+size = 22
+
+[[shape]]
+cast-member = "hand"
+at = [1090, 180]
+scale = 1.5
+with = { px = 1.5, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×1.5"
+color = "#2b3a4a"
+at = [1090, 640]
+size = 22
+
+[[shape]]
+cast-member = "hand"
+at = [1320, 220]
+scale = 1
+with = { px = 1, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×1"
+color = "#2b3a4a"
+at = [1320, 640]
+size = 22
+
+[[shape]]
+cast-member = "hand"
+at = [1500, 250]
+scale = 0.6
+with = { px = 0.6, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×0.6"
+color = "#2b3a4a"
+at = [1500, 640]
+size = 22
+
+[[shape]]
+cast-member = "hand"
+at = [1640, 270]
+scale = 0.35
+with = { px = 0.35, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×0.35"
+color = "#2b3a4a"
+at = [1640, 640]
+size = 22
+
+[[shape]]
+cast-member = "hand"
+at = [1760, 282]
+scale = 0.2
+with = { px = 0.2, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "×0.2"
+color = "#2b3a4a"
+at = [1760, 640]
+size = 22
+
