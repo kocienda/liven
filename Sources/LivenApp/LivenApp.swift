@@ -114,7 +114,7 @@ final class LivenDocumentController: NSDocumentController {
         }
     }
 
-    /// The panel that asks for a scene when the app has no document open, the launch's or an activation's: up
+    /// The panel that asks for a scene when the app has no document open, the launch's or a Dock reopen's: up
     /// until it is answered, so it is never asked twice, and closed if a scene opens some other way meanwhile, from
     /// the Finder or Open Recent.
     private(set) weak var askingPanel: NSOpenPanel?
@@ -228,6 +228,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Launched with no file to open: it asks for a scene to open (File ▸ New is beside it, under its own panel).
+    /// AppKit calls this only for a launch with nothing to open, never for one from a document the Finder opens, so
+    /// a double-clicked file opens with no panel before it, as any Mac document app's does.
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -252,7 +254,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lookedForDrafts = false
 
     /// A click on the Dock icon, the app already active or not: with no document open it asks for a scene, whatever
-    /// other window (Settings, About) is showing; with one, AppKit brings a minimized window back as usual.
+    /// other window (Settings, About) is showing; with one, AppKit brings a minimized window back as usual. These
+    /// two, the launch and the Dock's reopen, are the only times the app asks unprompted, as the Mac's convention
+    /// has it: being made active (by the app switcher, by a document opened from the Finder, or by anything else)
+    /// never shows a panel, since an activation cannot know a document is on its way.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         guard Self.hasDocument else {
             askForScene()
@@ -261,27 +266,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return !hasVisibleWindows
     }
 
-    /// Made active, or unhidden, with no document open, by the Dock, the app switcher, another app or anything
-    /// else: it asks for a scene to open, as a launch with nothing to open does. Asked a turn later, so a document
-    /// being restored or opened from the Finder is counted.
-    func applicationDidBecomeActive(_ note: Notification) { askSoonIfEmpty() }
-
-    func applicationDidUnhide(_ note: Notification) { askSoonIfEmpty() }
-
-    private func askSoonIfEmpty() {
-        DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated {
-                guard NSApp.isActive, !NSApp.isHidden, !Self.hasDocument else { return }
-                self?.askForScene()
-            }
-        }
-    }
-
     /// Whether any document is open: a scene or a cast member, shown, minimized or behind another.
     private static var hasDocument: Bool { !NSDocumentController.shared.documents.isEmpty }
 
     /// The open panel with its New Document button, unless it, or any other panel run modally, is already up:
-    /// activation and a reopen can both ask at once.
+    /// a launch and a reopen can both ask at once.
     private func askForScene() {
         (NSDocumentController.shared as? LivenDocumentController)?.askForScene()
     }
