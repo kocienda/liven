@@ -1,0 +1,66 @@
+<!-- tug-brief: f5535396 -->
+# The mesh kind
+
+**Purpose:** An individual's head is drawn from the front only, and nothing in Liven can be turned to any angle and still be the same thing. This piece adds the third kind of object, a mesh painted in tone steps, so a head can be built once and spun.
+
+It is the fifth piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-skeleton-and-forms-brief.md`.
+
+---
+
+## Purpose {#purpose}
+
+The user, 2026-12-06: "I definitely want heads on individuals to be fully 3D objects I can spin to arbitrary angles and poses", and "We use the mesh for the skull, painted in tone steps". Earlier, 2026-12-05: "We must be able to turn heads smoothly at every angle."
+
+---
+
+## Evidence {#evidence}
+
+**[F01] The flat head is one view.** — `notes/liven-method.md`, "Where the pieces do not join": the individual draws the front; its `turn` slides the features and past about 1 they hang off the skull, with nothing clipped and nothing foreshortened; squeezing the head by a scale "is a card turning, not a head". No side and no back of a head is drawn. **(read from the notes, which tested it)**
+
+**[F02] A head built from discs and rings in formulas was refused.** — Round 3 of the depth mannequin: a disc for the skull, a face as a ring through twelve points, features shown by facing. The user: "The head and nose for these figures is *terrible*." **(read from the notes)**
+
+**[F03] The approved head is measures on a skull.** — The flat individual's outline comes from a skull's landmarks (`head`, `head_w`, `forehead`, `temple`, `cheek`, `jaw_w`, `chin` and the rest), with a `head_shape` of five presets, a seed, a caricature and types; its eyes, brows, nose, mouth, ears, hair, glasses and beard are each approved from the front, and its expressions are fifteen moods with states for eyes, brows and mouth. The method's item 7 names the depths a front view never needed: the brow ridge, the nose's profile, the chin, the back of the skull. **(read from the notes)**
+
+**[F04] A face's light is one shade.** — `notes/liven-method.md`, "Decisions the two days changed": no shade that is not the light's, and on a face the light's one shade is the swoop. `Shade` is the one rule of a color's deeper tones, a named `-shade` or a step in OKLab (`CLAUDE.md`). **(read from the notes and `CLAUDE.md`)**
+
+**[F05] The painter has no surface.** — The direction's [F01]: no depth and no normal reaches a fragment, and a paint is a color, a gradient or an image. **(verified by reading)**
+
+---
+
+## Decisions {#decisions}
+
+**[B01] A mesh is the engine's third kind.** The direction's [B02] and [B10]. A surface of triangles with a normal at each point, placed by a transform or a joint, drawn through the camera with the depth buffer settling what hides what.
+
+**[B02] A mesh is painted in tone steps.** A fragment's tone is a step of how its surface is turned to the light: the role's color, its shade, and the third tone for what is far, by `Shade`'s rule and `docs/neomod.md`, "Light". No gradient across a surface and no line at its edge; the edge is the surface's own silhouette. On a face the step between lit and shade is the swoop ([F04]).
+
+**[B03] A mesh is made from what a member writes, as rings.** A member states a form as cross-sections along an axis, each a ring of measures, and the engine lofts the surface between them. A skull's landmarks ([F03]) are such measures, so a seed, a caricature and a type shape the mesh as they shape the flat outline, and every point on the surface has an address, along and around. Nothing is imported.
+
+**[B04] Flat art is laid on a surface.** An eye, a brow, a mouth, a mole and a hairline are flat drawings, as approved ([F03]), given a place on the surface by its address. They follow the surface as it turns, narrow toward its edge, pass behind it and are hidden when they face away. An expression moves them as it does today.
+
+**[B05] The engine piece is this arc; the head is the spike that follows.** This arc lands the kind, its paint and art on a surface, proved on a plain form. The head itself, Jobs first, is drawing, and is the spike `individual-in-depth` of `notes/liven-method.md`, "Next", items 6 to 8, whose test stands: at heading 0 the mesh draws Jobs as the flat rig does.
+
+**[B06] The checks.** A lofted egg with two flat eyes and a mouth on it, turned through eight headings and tipped, under a side light: as fixed-pixel painter tests and as one look in Neomod. A turning mesh cuts no new triangle, read from `PaintTiming`. The reading on the target movie goes into `spikes/engine-in-depth/README.md`. `./check-looks` with 0 differing among the existing looks.
+
+---
+
+## Open Questions {#open-questions}
+
+- **Whether rings can make a nose, an ear and a jaw.** A loft suits a skull, a neck and a nose's ridge. An ear and the undercut of a jaw may want a second form joined on, or a ring that is not convex. The spike's first head settles what [B03] must grow.
+- **Hair.** Thirteen hairdos are approved from the front as flat shapes. Whether hair is a mesh over the skull, flat art on the skull's surface, or both by hairdo, is a drawing question for the spike.
+- **How fine flat art must be cut to follow a surface.** Art laid on a curve is bent at its triangles' corners, so it must be cut finer than on a plane. The first eye on the egg gives the figure.
+- **Whether the step's edge needs its own smoothing.** Multisampling smooths a silhouette and not a step worked in the fragment. A step taken across one pixel's width should serve; it wants a look.
+
+---
+
+## Non-goals {#non-goals}
+
+- **Importing a modelled mesh.** The direction's non-goals.
+- **A textured or smoothly shaded surface.** [B02].
+- **Sculpting in the app.** A mesh is written, as everything in a member is.
+- **The head itself.** [B05].
+
+---
+
+## Exit {#exit}
+
+**An arc.** Its first steps, in order: a mesh in the engine and its place in a plan; the tone step in the fragment shader, from the light and `Shade`; the loft from rings, read from a member's file; flat art on a surface by its address; the egg, its tests, its look and the reading. Then the spike.

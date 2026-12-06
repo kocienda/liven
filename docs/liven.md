@@ -191,16 +191,17 @@ shadow. It is carried so a movie that names it draws as it did, and the
 examples drawn for that dark ground name it. It is loaded by name and never
 offered (`Style.withheld`): neither the app's style pop-up nor New lists it.
 
-`tooled` is Tooled, Liven's drawing manner (`docs/tooled.md`), in its one
-look: a plain dark hide ground, `#594831`, on which every thing reads as a
-bold, bright piece of hide, with cream names and a dim light edge. It
-carries the manner's palette (`hide`, `line`, `edge`, `letter` and its eight
-paints, with the common role names mapped onto them so a movie written for
-another look draws in its colors), its `[drawing]` table, no shadow and IBM
-Plex Serif Bold, and names no `twin`. It was first named `carved`, and once
-had a night look, `tooled-night`, first `carved-night`; a movie that still
-names any of the three draws in `tooled`, unless the styles folder has a
-file of the old name.
+`tooled` is Tooled, the tooled-leather manner Liven drew in before Neomod,
+retired on 2026-12-06 and kept as the preset `Presets/tooled/`
+(`Presets/tooled/docs/tooled.md`): a plain dark hide ground, `#594831`, its
+palette, its `[drawing]` table, no shadow, IBM Plex Serif Bold and the
+built-in cast drawn in it. The engine no longer carries it: a library that
+installs the preset (Settings, General, Add Preset…) holds it in its
+`styles/` and offers it as any other style folder, and a movie that names
+`tooled` where no library holds it is drawn in `neomod` with the note any
+missing style gets. It was first named `carved`, and once had a night
+look, `tooled-night`, first `carved-night`; a movie that still names any
+of the three is read as `tooled`.
 
 `neomod` is Neomod (`docs/neomod.md`), in its one look: the slate blue
 enamel of a 1950s console panel, `#5f7b86`, plain, on which every thing
@@ -215,12 +216,10 @@ in it, and its cast and its manner are what a style with none of its own
 falls back to. A movie that still names `default`, the look Neomod replaced,
 takes that path and is drawn in `neomod` with the note.
 
-`liven`, Neomod and Tooled are style folders (below, "Style folders")
-carried in the engine: `liven/` holds the old look alone, withheld;
+`liven` and Neomod are style folders (below, "Style folders")
+carried in the engine: `liven/` holds the old look alone, withheld, and
 `neomod/` holds Neomod's one look, its manner, its starter and the built-in
-cast drawn in Neomod, first in the fallback chain;
-and `tooled/` holds Tooled's one look, its manner and the built-in cast drawn
-in Tooled, second in the chain.
+cast drawn in Neomod, the whole of the fallback chain.
 `tug` is the engine's own values and is no folder.
 
 `twin` is a top-level key any style may carry: the name of its other half,
@@ -233,7 +232,7 @@ key and draws nothing by it.
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient), second, second_line, use
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `neomod`'s own roles that neither Tooled's palette nor `tug`'s shared roles have
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Neomod's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then the roles of Tooled's, retired, that Neomod lacks
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -455,7 +454,7 @@ draws it on both.
 A style's name is looked up in this order: a path ending `.toml`; the
 styles folder's `<name>.toml`; its folder `<name>/` (or, for
 `<name>-night`, that folder's `style-night.toml`); the folders the engine
-carries; a former name (`carved`, `tooled-night`, `carved-night`); and last `tug`.
+carries; a former name (`carved`, `tooled-night`, `carved-night`), read as `tooled` there; and last `tug`.
 So a flat file of a name wins over a folder of it, and a library's folder
 over a carried one. A style a movie names that is found nowhere does not
 stop the movie: it is drawn in the fallback look, the folder that holds
@@ -467,10 +466,9 @@ that is found nowhere is refused.
 
 **Its cast.** A sprite's cast member is looked for in `props/` beside the movie,
 then in the `props/` of the folder the movie's style comes from, then in
-the cast the engine falls back to: `neomod`'s, then `tooled`'s, the first
-that has the name. Both carry the same built-in members, so a movie in a
-style with no cast of its own draws Neomod's, and a movie in `tooled`
-draws Tooled's from its own folder; a style folder's own member
+the cast the engine falls back to, `neomod`'s. A movie in a
+style with no cast of its own draws Neomod's, and a movie in a style folder
+with a cast, as the Tooled preset's is, draws that; a style folder's own member
 of a name is drawn in its place, and switching the movie's style switches
 the cast it draws from. The External Cast is not read by the engine: a member of
 the External Cast is taken beside the movie first (`liven take`, "Insert in Movie"),
@@ -479,7 +477,7 @@ so its members should take the same params.
 
 **Its label.** `[label]` says how a member's name is drawn under a sprite with
 `label = true` ("Cast members"). Left out, it is the rule Liven has always drawn
-by, which Tooled's look files write out:
+by, which the Tooled preset's look writes out:
 
 ```toml
 [label]
@@ -518,7 +516,7 @@ to, the manner of the folder the fallback cast is drawn from, which today is
 Neomod's: so a movie in `liven` or `tug` is told Neomod's manner and draws
 Neomod's members, the two falling back together. A member is drawn alone on that manner's
 folder's day and night looks, or on its one look where it has one, as
-Tooled does. `starter.toml` is the cast member New Cast Member… writes,
+Neomod does. `starter.toml` is the cast member New Cast Member… writes,
 with `{{name}}` wherever the new member's name goes; a folder with none
 takes the fallback's.
 
@@ -1719,7 +1717,7 @@ at = 6
   added to whatever its pose gives it; either key may be left out. `by` is in
   the member's own px, so it scales with the sprite.
 
-The built-in sets, `neomod`'s and `tooled`'s, name the same states and the
+The built-in set, `neomod`'s, and the Tooled preset's name the same states and the
 same expressions, so a movie that changes its style keeps its faces:
 
 | Part | States, the neutral first |
@@ -1838,13 +1836,12 @@ style's cast and then the built-in cast members ("Style folders"); the first of 
 name wins, so a `props/clock.toml` beside the movie stands in for the
 built-in `clock`.
 
-**The built-in cast members.** Liven carries a cast of its own, drawn twice: the
-cast members' files in the `props/` of the carried style folders `neomod/` and
-`tooled/` (`Sources/LivenKit/Styles/neomod/props/` and
-`Sources/LivenKit/Styles/tooled/props/`), found by style as any style's
-cast is, `neomod`'s first in the fallback chain, drawn in the Neomod
-manner (`docs/neomod.md`) and the Tooled manner (`docs/tooled.md`) with
-the same names ("The built-in cast's contract", below):
+**The built-in cast members.** Liven carries a cast of its own: the
+cast members' files in the `props/` of the carried style folder `neomod/`
+(`Sources/LivenKit/Styles/neomod/props/`), found by style as any style's
+cast is, the fallback chain's one folder, drawn in the Neomod
+manner (`docs/neomod.md`). The Tooled preset carries the same names drawn in
+the Tooled manner ("The built-in cast's contract", below):
 everyday things, people in five pairs of a man and a woman and five drawn as
 neither, one at each age, each wearing one color through its clothes' param and
 taking its skin through a `skin` param, members built from them and hands in
@@ -1863,20 +1860,20 @@ longer required ("A cast member's sizes"; each manner's "Sizes" says which
 members need a small form). The glyphs are the examples a new sign or emoji
 is made from.
 
-A thing drawn in Tooled's colors draws in any style: a built-in member, a
+A thing drawn in Neomod's colors draws in any style: a built-in member, a
 cast member of your own, a copy of a built-in you have changed, or a shape in the
-movie. Tooled's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
-`sun`, `leaf`, `peony`, `cream`, `walnut`, `coal`) stand under every style's
+movie. Neomod's roles, its enamels, caps, lights, shades and shines and its
+`letter`, `cream` and `ink`, stand under every style's
 palette, beside the style's own rather than in it: a role the style lacks is
-read from Tooled's, and a role the style does define wins. The borrowed
-`letter` and `edge` are the night's on a dark ground and the day's on a
-light one. After Tooled's come the roles of the chain's other folders that
-neither Tooled's palette nor `tug`'s shared roles already have, today
-`neomod`'s own enamels, caps, lights, shades and shines, so a member drawn in
-the Neomod manner loads in any look too. They have one value on any ground, so
-on a dark ground a dark one such as `hood` sinks into it. Tooled's three skin roles, `skin`,
+read from Neomod's, and a role the style does define wins. On a light ground
+the borrowed `letter` is Neomod's `line` and `edge` its `cream`. Under
+Neomod's come the roles of Tooled's palette that Neomod lacks (`hide`,
+`line`, `edge`, `cobalt`, `barn`, `sun`, `leaf`, `peony`, `walnut`, `coal`,
+`Style.formerRoles`), so a member drawn in the Tooled manner before it was
+retired still loads in any look. They have one value on any ground, so
+on a dark ground a dark one such as `hood` sinks into it. Neomod's three skin roles, `skin`,
 `skin-gray` and `skin-yellow`, are among those laid under, so a person drawn
-in any manner loads in any look; a style's own, as Neomod's are, wins. A color neither the style nor those
+in any manner loads in any look; a style's own wins. A color neither the style nor those
 palettes have is refused as ever.
 
 **A member's name.** A cast member may carry a top-level `label`, the word it is
@@ -2170,7 +2167,7 @@ part of its kind's list, but a part it has takes its name from the list; a
 brow, a lid or a mouth that a pose morphs by `d` may be a shape's `id` rather
 than a part. Nothing in the engine holds a member to the names: they are the
 cast's convention, and each manner's rules for drawing a rigged member are in
-its own text (`docs/tooled.md`, `docs/neomod.md`).
+its own text (`docs/neomod.md`, and the Tooled preset's `Presets/tooled/docs/tooled.md`).
 
 A part that no kind's list names takes a plain word for the thing it is: a
 clock's `hour` and `minute`, a lock's `shackle`, a robot's `antenna`, a code
@@ -2213,9 +2210,9 @@ member plays the same in both styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare
 limb are painted, `skin` by default. Every style offers two tones and no other,
-`skin-gray` and `skin-yellow`, its own values or Tooled's beneath it, and `skin` is the
+`skin-gray` and `skin-yellow`, its own values or Neomod's beneath it, and `skin` is the
 one a person takes unless a sprite says otherwise: the gray in `neomod`, the
-yellow in `tooled`. A sprite asks for the other by name, as
+yellow in the Tooled preset's `tooled`. A sprite asks for the other by name, as
 `with = { skin = "skin-gray" }`, and a movie changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
 
@@ -2634,7 +2631,7 @@ lists; a spring of its own bounce or a bezier has no spelling in a formula.
 `format` writes its digits with a comma for thousands and a point for
 decimals whatever the Mac's region, so a movie draws the same frames on every
 machine; a negative number starts with `-`, and one that rounds to zero has
-no sign. A color `mix` reads its roles in the movie's style, Tooled's under
+no sign. A color `mix` reads its roles in the movie's style, Neomod's under
 its own; where no movie is read (`liven bingo --eval` without `--scene`) two
 hex colors still mix and a role is refused.
 
@@ -4177,7 +4174,7 @@ the three with `fill = false`, and no `stroke` is stroked in the style's
 these keys a `rect` and a `disc` draw exactly as they always have: filled, with
 no outline.
 
-Three more keys draw the Tooled manner's lines (`docs/tooled.md`):
+Three more keys draw the Tooled manner's lines (`Presets/tooled/docs/tooled.md`):
 
 | Key | Is | Default |
 |---|---|---|
@@ -4194,8 +4191,8 @@ the shape's cap and join, clipped as the shape is, faded with it and cut to
 what its `draw` has revealed. Each edge in a group or sprite is drawn just
 before that group's first shape, so no edge lies over a neighboring part,
 and the light falls from one side however the thing is turned. An `edge`
-is drawn in the role `edge`: the style's own, or Tooled's under it, the
-day's on a light ground and the night's on a dark one. A `core` needs a stroke
+is drawn in the role `edge`: the style's own, or the one laid under it
+(Neomod's `cream` on a light ground). A `core` needs a stroke
 (`liven check` refuses one on a shape with none), and a `core_width` at or
 above the stroke's.
 
@@ -5214,7 +5211,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     movie's length under it, the style as a pop-up of the styles folder's
-    styles (`default · built-in`, `neomod · built-in` and `tooled · built-in`
+    styles (`neomod · built-in`
     first, each where
     the folder has no file of that
     name, then each look of every style folder in it; `liven`, the old
@@ -6032,7 +6029,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     movie's style, size and markers with that sprite's `with`, at the center of
     the frame with none of the sprite's own acts; opened from "Internal Cast",
     with the movie's first sprite of it. Opened from "External Cast" or the Finder
-    it stands alone: its params' defaults, Tooled's one ground, a frame
+    it stands alone: its params' defaults, Neomod's one ground, a frame
     fitted to its shapes. A time naming a marker nothing there supplies reads
     as 0, and a toast says which markers.
   - *Params.* With nothing selected the Property Inspector shows Params: each name
@@ -6072,7 +6069,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Day and Night, and each form.* The cast member's Property Inspector has a View section
     with Form, Full, Small or Mark, and Light, Day or Night, where there are
     two grounds to choose between. A cast member opened alone is drawn in the
-    fallback manner's folder, today Tooled, on its one ground `tooled`, with
+    fallback manner's folder, today Neomod, on its one ground `neomod`, with
     no Light to choose; a manner whose folder has a day and a night look
     gets both. One opened from a movie whose style names a twin switches
     between that style and its twin, as View, "Switch to Night" (⌥⌘N) and
@@ -6091,12 +6088,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     day and its night where it has both, look and fix. It is told nothing of motion: asked for the member to
     move, it says a movie is where a member moves and draws it at rest. It
     checks the cast member with `liven check` and draws it with `liven still
-    --style tooled`, which its window shows as Check and Draw
+    --style neomod`, which its window shows as Check and Draw
     cast member. Over a starter from New Cast Member it rewrites the starter's comments to
     say what the member is.
 - **New Cast Member.** File, "New Cast Member…", or the plus at the head of "Internal Cast"
   or "External Cast" in the panel, asks for a name and writes a starter cast member in
-  the Tooled manner as `props/<name>.toml` in that part, beside the movie
+  the movie's manner, Neomod's by default, as `props/<name>.toml` in that part, beside the movie
   in front from the File menu or into the External Cast where no saved movie is in
   front, then opens it as a cast member's window. The starter is a tag on a cord,
   one small thing drawn every way the manner draws, each way said in a
@@ -7208,16 +7205,16 @@ liven still <movie> --at 1 --guides --out /tmp/points.png
 `liven sheet` draws members of the built-in cast together as one picture, each on its style's ground with its name under it, so a member is judged beside the others and not alone: siblings that look alike, one idea drawn three ways across the styles, a member too small beside its neighbors. It reads the style folders of the tree its `liven` was built from (`Sources/LivenKit/Styles/`), not the bundle a build copied beside it, and says which folder it read; a `liven` whose tree is gone reads its bundle's.
 
 ```bash
-swift run liven sheet --style tooled --out /tmp/tooled.png                              # every member
-swift run liven sheet --style default --category animals --out /tmp/animals.png         # one category
-swift run liven sheet --style default,tooled,neomod horse tree crowd --out /tmp/three.png  # each in each style
+swift run liven sheet --style neomod --out /tmp/neomod.png                              # every member
+swift run liven sheet --style neomod --category animals --out /tmp/animals.png          # one category
+swift run liven sheet --style tug,neomod horse tree crowd --out /tmp/two.png              # each in each style
 swift run liven sheet --style neomod --category tech --sizes --out /tmp/tech-sizes.png  # the sizes view
 swift run liven sheet --faces --style neomod --out /tmp/neomod-faces.png                # a style's face set
 ```
 
 `--style` names a style, or several joined by commas, each drawn in the order given: a member's cells stand side by side, one a style, so one idea is seen in each. Members are named after the options, or `--category <word>` draws every member whose `category` is that word, or, with neither, every member the styles' casts hold, by category in the Cast panel's order and by name within one. A name a style's cast lacks, or a category no member has, is refused. Each member is drawn as one sprite `--size` px tall (160 unless given), at that size wherever it fits its cell, so the members keep their sizes beside one another. `--columns <n>` sets how many members stand across. A member that cannot be drawn is named on the sheet and in what the command prints, and the command exits 1.
 
-`--faces` draws one style's face set ("A person's face") in the place of the cast: a column a member, the people `adult`, `kid`, `elder`, `lady` and the emoji `face` unless members are named, and in `tooled` `gent` and `grandpa` too; a row for each state of each part, set over the neutral face; then a row for each expression. Each cell is the member's head drawn large, so a state is judged on every head that wears it. It takes one `--style` and none of `--category`, `--size`, `--sizes` and `--columns`.
+`--faces` draws one style's face set ("A person's face") in the place of the cast: a column a member, the people `adult`, `kid`, `elder`, `lady` and the emoji `face` unless members are named,; a row for each state of each part, set over the neutral face; then a row for each expression. Each cell is the member's head drawn large, so a state is judged on every head that wears it. It takes one `--style` and none of `--category`, `--size`, `--sizes` and `--columns`.
 
 `--sizes` asks what each member's smaller forms ("A cast member's sizes", above) are for. Each member is drawn four times: its full form as a sprite 48 px tall beside its small form at 48, and its small form at 24 beside its mark at 24. Each cell draws the form it is headed with, whatever the height would choose, with the lines and the shed shapes of a sprite of that height; it is drawn at 2×, the pixels of a Retina screen, and each pixel enlarged whole with no smoothing, so the sheet shows what a screen would. A form the member does not have is left plainly empty.
 

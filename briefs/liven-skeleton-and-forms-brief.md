@@ -1,0 +1,83 @@
+<!-- tug-brief: fb11eb64 -->
+# A skeleton and forms
+
+**Purpose:** A figure in depth is posed today by a block of formulas in its own file, which carries its own camera and costs far more to read than the arithmetic in it. This piece makes a skeleton and the solid forms on it the engine's own, so a member states its joints and what it does, and the engine works out where everything lands.
+
+It is the fourth piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-camera-and-sets-brief.md`.
+
+---
+
+## Purpose {#purpose}
+
+The user, 2026-12-06: "the foreground objects that carry the action in a scene are fully 3D", and of the kinds: "Worked outlines for the limbs might be right. we should decide on these different buckets for objects... This should be a built-in part of the engine."
+
+The depth mannequin proved the figure (`notes/liven-method.md`, "The depth mannequin spike"): a skeleton in depth through one camera, with flat flesh, reads as one solid body at every angle. It proved it in formulas.
+
+---
+
+## Evidence {#evidence}
+
+**[F01] The skeleton is formulas in the member.** — `notes/liven-method.md`, "The inventory": every joint is a `let`, kept as `[sx, sy, depth, scale]` and read by `pt`, `dz` and `kd`; the member's block of 152 definitions holds the camera, the route, the feet, the legs, the arms and the trunk's joints; a joint as four numbers and the member's own camera are both on that spike's Faked list. **(read from the notes)**
+
+**[F02] Its cost.** — The direction's [F04]: 2.9 ms of wall and 29 ms of processor time to read a frame of one individual on a route, about 1 ms to draw it. **(read from the notes, not measured again)**
+
+**[F03] What already reads as a solid.** — A `limb` by its two ends with `lit`, order by `frame.z` from depth, the third tone for a far limb and `floor` for the contact shadow, all approved (`notes/liven-method.md`, "The figure in depth"). A limb is already a form drawn by its outline. **(read from the notes)**
+
+**[F04] What the spike could not say.** — Still open in the Faked lists: a mass that is wide and deep, drawn as a limb whose width is worked out; a mark that knows its part's front from its back, shown by a test written on each mark; a route as eight point params, because a `let` that reads a list is never kept; a member that sits on another; a slot placed by a formula. **(read from the notes)**
+
+**[F05] A rig's joint is two numbers and a pose is flat tilts.** — The direction's [F09], and `notes/liven-method.md`: the flat individual's poses "are tables of flat tilts. What a pose is on a skeleton in depth has not been asked." **(verified for the joint; the poses read from the notes)**
+
+**[F06] The approved hand is built of limbs and paths through points.** — `spikes/hand-in-depth/`, approved at round 4 and carried into the individual at round 10, with its bones' capsules as `limb`s and its nails and webs as paths `through` points, its turn, tip and curl read under `frame`. **(read from the notes and the other session's report)**
+
+---
+
+## Decisions {#decisions}
+
+**[B01] A skeleton is the engine's.** Joints, each with a parent and a place at rest in depth; a pose as a turn at each joint; the engine works out every joint in the world once a frame. A reach of two bones to a target, for a leg to a planted foot and an arm to a thing held, and a look toward a point, for a head and for eyes, are the engine's too.
+
+**[B02] A member states joints in depth and a pose states turns.** A rig's part may give its joint three numbers and a pose may turn a part about any axis. A member whose joints have two numbers is flat and reads as today ([F05]), so every rigged member of Neomod's cast is unchanged.
+
+**[B03] Forms are drawn by the outline the camera sees.** Three to begin with: a *limb* between two joints, round about each end, which today's `limb` becomes with its ends in the world; a *ball*; and a *block*, a mass with a width and a depth of its own, for a chest, a pelvis and a shoe ([F04]). The engine works each outline out from the camera; a member gives measures and never a projection.
+
+**[B04] The kinds an individual is made of.**
+
+| Part | Kind |
+|---|---|
+| Limbs, neck, trunk, feet | Forms |
+| Hands | Forms and outlines as approved ([F06]), riding the wrist |
+| Head, hair, ears | Mesh, by `briefs/liven-mesh-kind-brief.md` |
+| A garment's marks, a shoe's toe, a pocket | Flat, laid on the form they belong to |
+| What is held, a chair, a table | Each its own kind, by what the scene needs of it |
+
+**[B05] A form knows its front from its back, and its lit side from its shade.** A flat mark laid on a form says which side it is on and is shown when that side faces the camera. A form's two tones split away from the light as a limb's `lit` does, with the third tone for what is far, by `docs/neomod.md`, "Light".
+
+**[B06] A route is a thing.** A path on a floor that a figure is carried along by one number, with its heading read from it, in place of eight point params ([F04]).
+
+**[B07] The approved hand is carried, never rebuilt.** Its files and formulas stand as they are; what changes is what it rides. The rule is `notes/liven-method.md`'s: approved work is carried forward as its own files.
+
+**[B08] Bingo drives, and reads back.** A formula moves a joint's turn, a route's number or a reach's target, and may read a joint's place in the world or on the frame. The values a formula can hold gain a turn and a transform beside the point in depth it has.
+
+**[B09] The checks.** The depth mannequin's scene written again on the engine's skeleton, as a fixture under `Tests/LivenKitTests/Fixtures/` and never a path into `spikes/`: a planted heel that holds the floor as round 3's did, to 0.3 px; a frame read at or under round 2's 0.9 ms with round 3's route and turn in it; the turnaround at eight headings as a look. `./check-looks` with 0 differing among the existing looks.
+
+---
+
+## Open Questions {#open-questions}
+
+- **Whether a block's outline is good enough for a trunk.** Round 3's trunk was two limbs whose width followed the heading, and its seams were the session's own complaint. Whether a block reads as a chest at three quarters is a drawing question, and one round of the individual's spike on this piece settles it.
+- **What a pose is in depth.** `sit` and `present` are needed first (`notes/liven-method.md`, "Next", item 10). Whether a flat pose's tilts carry over as turns about one axis, with the rest added, wants one pose written both ways.
+- **Whether one member may hold another.** A hand as a member of its own inside the individual is refused today ([F04]). The individual is one file of 4,425 lines; whether that is lifted here or left is the user's call on how large this piece is.
+
+---
+
+## Non-goals {#non-goals}
+
+- **The head.** The next piece.
+- **Physics on a skeleton.** No ragdoll, no cloth.
+- **Motion capture or imported animation.**
+- **Putting the flat cast on skeletons in depth.** The direction's non-goals.
+
+---
+
+## Exit {#exit}
+
+**An arc.** Its first steps, in order: the skeleton, the reach and the look in the engine, tested by numbers; a rig's joints and poses in depth, flat rigs unchanged; the three forms and their outlines; fronts, backs and tones; the route; Bingo's turn and transform and its readers of a joint; the fixture, the looks and the reading. The spike `individual-in-depth` of the method's item 6 opens on it afterward.

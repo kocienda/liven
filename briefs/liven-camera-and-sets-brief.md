@@ -1,0 +1,76 @@
+<!-- tug-brief: a0374b73 -->
+# A camera and sets
+
+**Purpose:** A movie has no camera and no place. A zoom is a group's scale moved by hand, each shot arranges loose props on a flat ground, and a figure that walks toward the viewer has nothing to size it. This piece lets a movie state a camera and a set, and place every thing in one world.
+
+It is the third piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-painter-in-depth-brief.md`.
+
+---
+
+## Purpose {#purpose}
+
+The user, 2026-12-06: "We need better cameras and lighting", and of the Last Supper: "There are individuals and objects on the table. The background has none of that complexity—it's created from basically simple planes." The secondary things and the background "are definitely *placed* in a 3D space even [if] they have no depth of their own."
+
+This is sub-projects 1 and 2 of `notes/liven-method.md`, "Camera and depth" and "Sets".
+
+---
+
+## Evidence {#evidence}
+
+**[F01] There is no camera and no place.** — `notes/liven-method.md`, "What was found": in `docs/liven.md` "camera" only ever means the speaker's footage, a zoom is a group's scale animated by hand, and a place's props are arranged from scratch in each shot. **(read from the notes; `docs/liven.md` was not searched again)**
+
+**[F02] What the spikes had to fake.** — The direction's [F05]: a camera, detail by zoom, names and marks that hold their size, canted planes and things on them, a backdrop, a figure sized by depth, the camera written in the member with the set outside it, and the set's flats. **(read from the notes)**
+
+**[F03] What a camera must give, from the depth mannequin.** — `notes/liven-method.md`, "The depth mannequin spike" and "How it joins back": a projection gives a place and a scale; depth for order and tone is taken before the camera's pitch; the root moves in the world and the figure grows as it comes toward the camera. **(read from the notes)**
+
+**[F04] A scene's light is stated once, and a shot's lies over it.** — `SceneLight` reads `[light]` and `[shot.<name>.light]`, "fixed for the movie and read before any formula, a shot's keys over the movie's" (`CLAUDE.md`). Its direction, `floor`'s contact shadow, a path's `cast` and `distance`'s pull toward the sky are all worked in the frame today. **(read from `CLAUDE.md`)**
+
+**[F05] `camera` is already a word in a movie.** — It is a shot's kind, the speaker filmed, which draws nothing, and `--cards` draws "the camera's cards". **(read from `CLAUDE.md`)**
+
+**[F06] A box set is five planes.** — `notes/liven-method.md`, "The box set": a back wall facing the viewer, two side walls and a ceiling canted to one vanishing point, a floor, and what is drawn on a canted plane narrowing with it. **(read from the notes)**
+
+---
+
+## Decisions {#decisions}
+
+**[B01] A camera is stated once, as the light is.** A movie's camera, and a shot's own over it: where it stands, what it looks at, and its lens. A movie that states none is flat, by the direction's [B04]. A camera's place, target and lens are moved in time by the means everything else is: acts, a `[[go]]`, a `frame` formula.
+
+**[B02] Every thing has a place in the world.** A thing that says nothing stands on the picture plane where it is drawn today. A thing may say where it stands in depth, and which way its plane faces.
+
+**[B03] A flat thing is a card or a billboard.** The direction's [B02]. A card is fixed in the world and narrows with its plane, and what is drawn on it narrows too: a poster, a hanging, a ruled ceiling. A billboard stands on the floor at a place and turns to face the camera about the upright axis, so a member of the flat cast can walk toward the viewer and grow without ever being seen edge on.
+
+**[B04] A set is a cast member of planes, marks and views.** As sub-project 2 has it, built on the cast member's file and not a new format: its planes, each a card with its drawing; named marks where a sprite stands; and named views a camera goes to. A shot says which set and which view; a sprite stands on a mark.
+
+**[B05] Size, order and distance come from the world.** A sprite on a floor is sized by how deep it stands. What is in front is the painter's to settle. A thing's pull toward the sky, which `distance` states by hand today, comes from how far it is from the camera where the set asks for it; a written `distance` still wins.
+
+**[B06] A label and a mark may hold their size.** A thing can say it is placed in the world and drawn at one size on screen, which is the Faked lists' "names and marks that hold their size".
+
+**[B07] The light is the world's.** `[light]`'s direction is a direction in the world; a contact shadow lies on the floor plane; a cast shade is the caster's outline carried along the light onto the plane that receives it. The rules of `docs/neomod.md`, "Light", are unchanged, and a flat movie's light reads as it does today.
+
+**[B08] The Stage shows it and picks through it.** `SceneLayout` gives each thing's outline as the camera sees it, so selection and the canvas's outlines are right under a camera. Gestures that move a thing in depth are not in this piece.
+
+**[B09] The checks.** A box set of five planes with a ruled ceiling, a billboard walking from the back wall to the front, and a camera push, added to `Examples/` in Neomod and to `Looks/looks.toml`; `./check-looks` with 0 differing among the existing looks; `docs/liven.md` gains the camera, the world and sets; the target movie's reading goes into `spikes/engine-in-depth/README.md`.
+
+---
+
+## Open Questions {#open-questions}
+
+- **What the camera's table is called.** `camera` is a shot's kind ([F05]). A table `[camera]` does not collide in the file, since one is a key and the other a value, but a `camera` shot with a `[shot.<name>.camera]` reads oddly. The user's word settles the name.
+- **How a place in depth is written.** A third number on `at`, or a key of its own. The first is the smaller change; whether three numbers on `at` break a reader that counts two is settled by reading `at`'s readers.
+- **How Bingo reads the world.** `at` answers in the frame today. Whether a formula needs a thing's place in the world, and the camera's, as readers of their own is settled by writing the box set's example.
+- **Whether a set's detail by zoom is the cast's forms by size.** A close view shows what a far one leaves out; `shed_below` and `[form.<name>]` choose by drawn height already, and under a camera the drawn height changes in time. Whether a form may change during a shot, or is chosen once a shot, wants a look at a push through a door.
+
+---
+
+## Non-goals {#non-goals}
+
+- **Solid things.** Skeletons, forms and meshes are the next two pieces; here everything placed is flat.
+- **Maps.** Sub-project 5 of the method.
+- **Editing depth by gesture on the Stage.** [B08].
+- **Depth of field, a lens's blur or distortion.** The direction's non-goals.
+
+---
+
+## Exit {#exit}
+
+**An arc.** Its first steps, in order: the camera read as the light is, a flat movie unchanged; a thing's place in the world, cards and billboards; size, order and distance from the world; the light in the world, with `floor` and `cast`; a set as a cast member with marks and views; the layout under a camera; the example, the looks, the reference and the reading.

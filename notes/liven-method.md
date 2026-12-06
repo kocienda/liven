@@ -75,6 +75,17 @@ The user's answers that shape it: the hand prototype "looks great! We need to pi
 12. **`target-frames`: the scenes again,** with the individual and desaturated backgrounds: `demo.liven` with Jobs, `pythia.liven`, `delphi.liven`. Then that spike graduates: its rules into the world chapter of `docs/neomod.md`, `notes/liven-cartography.md` with them, and what is left of its Faked list into the briefs for sub-projects 1, 2 and 5.
 
 
+### The cut over to an engine in depth (2026-12-06)
+
+The user's decision, 2026-12-06: "I want to run that one arc I have queued up, then I want to cut over to this engine work." The arc is `liven-resting-sprite-load`. The engine work is the cycle "Engine in depth" (`dcc8ff01`), written from `briefs/liven-engine-in-depth-brief.md`, which holds what its pieces share. This changes the list above:
+
+- **Item 9, the camera's brief, is these briefs, and they run before item 6.** In order: `liven-engine-module`, `liven-painter-in-depth`, `liven-camera-and-sets`, `liven-skeleton-and-forms`, `liven-mesh-kind`, with `liven-bingo-compiled` beside them.
+- **Item 6's mount is built on the engine's camera and skeleton,** never on a camera and a skeleton merged into the member. The spike `individual-in-depth` opens after `liven-skeleton-and-forms` lands.
+- **Item 7's head is a mesh,** painted in tone steps, with its features laid on its surface. The user: "I definitely want heads on individuals to be fully 3D objects I can spin to arbitrary angles and poses."
+- **What has depth is decided by what carries the action.** The foreground is solid; secondary things and the background are flat and placed in one world. An object is one of three kinds the engine has built in: flat, form or mesh.
+- **The world's axes are x right, y up, z toward the viewer.** The user: "make y go up now."
+- **Not yet said:** whether item 5 (the swoop) and the hand's round on views past the edge go before the cut over, beside it or after.
+
 ### The depth mannequin spike
 
 `spikes/depth-mannequin/` asks whether a figure built on a skeleton in depth, seen through one camera, with flat Neomod flesh, reads as it walks in, turns toward the viewer and turns away on a flat set, and what a frame of it costs. Everything is in its `notes.md`: each round, the user's review of round 2, and the Faked list. Read it first.
@@ -362,7 +373,7 @@ Settled with Ken on 2026-12-04.
 
 1. **Grow Neomod, not a third manner.** The name `liven` is already the old dark look, and Neomod is the default with a full cast. "The Liven style" becomes a world chapter of `docs/neomod.md`.
 2. **Neomod grows up.** Its "few large blocks, no line" was settled for objects and types at small sizes. It must grow to carry a likeness at head-and-shoulders size and a room that reads as a room. How it grows is the first spike's question, not a doubt about whether it can.
-3. **Body angles are front, side and back.** Three-quarter is for an individual's head only, since every body angle multiplies the drawing across the whole cast. *Amended 2026-12-05, by the depth mannequin spike:* this holds for the cast's flat people. An individual's body is posed by a skeleton in depth and stands at any angle from one rig, at no cost in drawing. What is still drawn view by view, and so still multiplies, is the head: front, three-quarter, profile and back.
+3. **Body angles are front, side and back.** Three-quarter is for an individual's head only, since every body angle multiplies the drawing across the whole cast. *Amended 2026-12-05, by the depth mannequin spike:* this holds for the cast's flat people. An individual's body is posed by a skeleton in depth and stands at any angle from one rig, at no cost in drawing. What is still drawn view by view, and so still multiplies, is the head: front, three-quarter, profile and back. *Amended again 2026-12-06:* an individual's head is a mesh that turns to any angle, and no view of it is drawn; see "The cut over to an engine in depth".
 4. **Characters speak in bubbles.** They are never lip-synced to the take. The narrator is the voice, and the characters are the comic.
 5. **Map data is imported.** It is never fetched to build and never carried in the engine, except one world map in the built-in cast.
 6. **An interior is a box of a few flat planes in simple perspective.** See the next section.

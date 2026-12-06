@@ -124,7 +124,7 @@ final class ReferringTests: XCTestCase {
 
     // MARK: The References section and taken values
 
-    let show = "size = [800, 600]\nfps = 24\n\n[style]\nname = \"tooled\"\n\n[data]\nscores = [1, 2, 3]\n\n[template.maya]\nprop = \"badge\"\nwith = { color = \"green\" }\n"
+    let show = "size = [800, 600]\nfps = 24\n\n[style]\nname = \"neomod\"\n\n[data]\nscores = [1, 2, 3]\n\n[template.maya]\nprop = \"badge\"\nwith = { color = \"green\" }\n"
 
     /// A series: the shared file, and a shot one folder down that refers to it.
     func series(_ shot: String = "") throws -> (scene: URL, file: SceneFile, drawing: Drawing) {
@@ -205,10 +205,10 @@ final class ReferringTests: XCTestCase {
 
     func testTheStyleShownIsTheTakenOneAndChoosingItWritesTheScenesOwn() throws {
         let (_, file, drawing) = try series()
-        XCTAssertEqual(Styling.current(in: file, drawing: drawing), "tooled", "the referred file's style, not the default")
+        XCTAssertEqual(Styling.current(in: file, drawing: drawing), "neomod", "the referred file's style, not the default")
         XCTAssertEqual(Styling.current(in: file), "tug", "with no drawing, only what the file writes is read")
-        let chosen = try applied(Styling.choose("tooled", taken: true), to: file.text)
-        XCTAssertEqual(chosen.value(at: "style.name") as? String, "tooled", "a taken style chosen is written as the movie's own")
+        let chosen = try applied(Styling.choose("neomod", taken: true), to: file.text)
+        XCTAssertEqual(chosen.value(at: "style.name") as? String, "neomod", "a taken style chosen is written as the movie's own")
     }
 
     func testADataListFromAReferredFileSaysWhere() throws {
