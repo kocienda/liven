@@ -911,6 +911,81 @@ The user's review of round 9 (2026-12-04):
 
 A note on round 5's rule "no shade on the skin": it was made when shade was patches painted on a face. What is asked now is a light, one direction and one amount for a figure, with shade worked out from the structure. The rule becomes: no shade that is not the light's.
 
+## Round 10
+
+Started 2026-12-05. The hand in depth, approved in `spikes/hand-in-depth/` at its round 4, replaces the rig's hand in `props/individual.toml`: item 4 of the Next list in `notes/liven-method.md`, and the last row of the exit table in `briefs/liven-individual-up-close-brief.md`.
+
+**The round is stopped at its cost, as its direction said to.** With the new hand in, the individual's sheet loads in 7.7 s where it loaded in 2.5 s. The brief's [B11] holds the sheet to its time, so nothing past the measuring was done. What is in, what is not, the numbers and where the time goes are below. The hand was not thinned.
+
+### What is in the member
+
+`props/individual.toml` in the working tree is the port as far as it got, 5,211 lines where it was 4,425. It loads, draws and moves; it is not finished and not reviewed.
+
+- **The hand is carried in, not redrawn.** Its block and its shapes are `spikes/hand-in-depth/props/hand.toml`'s own text, put through a scratch transform that renames and does not retype: the seven words' numbers, the measures, the chains of joints, the tones and lines, the order by `z`, the outline the lines clip to. It is written twice, `_r` for our right hand and `_l` for our left, the same formulas word for word; what both share (the words, the measures, the nail, the webs, the knuckle, the tones) is written once.
+- **Out:** the FLAT hand's block (143 lines), the 28 parts `r-i1` to `l-t2`, the templates `hand-flesh`, `hand-skin` and `hand-line`, the flesh, `mitt-*`, `skin-*`, `over-*` and line shapes, and the old bones' shapes. The hand's own forearm, sleeve and staff did not come across: the rig has its own arm, and a held thing is the slot's.
+- **Kept by name:** `right`, `left`, `right_to`, `right_blend`, `right_curl`, `right_spread`, `right_thumb` and the `left_` five; the slots `held-right` and `held-left` at their typed place, less their `after`, since the skin they stood after is gone; `bones = 1`, which draws the new joints.
+- **Added:** `right_turn`, `right_tip`, `left_turn` and `left_tip`, each added to its word's own view.
+- **Read under `frame`.** A go that eases `right_blend`, `right_turn`, `left_curl`, `left_turn` and `left_tip` on one sprite closes one hand to a fist while it turns over and curls and turns the other, in time. Looked at as a strip of six frames; nothing was refused.
+- **Built to be mounted.** Everything a hand draws is in `hand-form-right` or `hand-form-left`, a part at the wrist inside `hand-right` or `hand-left`, which scales the hand's picture to the figure. A hand's view is one `let`, `VIEW_r` or `VIEW_l`, and everything reads its turn and tip from there. Handedness is a sign, `SG_r = 1` and `SG_l = -1`, in the two axes that cross the picture; `hand-form-left` is flipped back out of the mirror `side-left`, so the left hand is drawn true. `hand-right` and `hand-left` each give a `z`, so a hand's bones sort among themselves and the hand is placed whole among the body's parts.
+- **Sized to the figure.** The hand's picture is 100 long and is scaled by `hand` / 100, times `HFIT` = 1.17, since a slack hand's fingers curl toward the palm and show shorter than they are. At that factor the new hand at rest is as long as today's to within a few parts in a hundred, judged by eye on one crop of both at a figure 1,600 tall; it was not measured, and an open hand is then about a sixth longer than today's open hand.
+- **Shedding, in the figure's heights:** `shed_below = 530` on the lines, the joints' discs, the knuckles' ridge, the palm's edge, the creases and the nails, 38 of a hand's 68 shapes. The flesh and the webs are never shed, so the outline is kept at every size. (`hand-in-depth`'s round 4 wrote 46 of 72; counted again, its member sheds the same 38, and the 46 was a miscount.)
+
+Found on the way: a part's shapes written with `frame.from` and `frame.to` are read in the part's own space, from its joint, where a static `from` is read in the member's; the individual has a `dot` of its own, so the hand multiplies two points by `dt`; a template that is `like` another must come after it in the file.
+
+### What is not in
+
+- **The poses that flip a hand** (`show`, `point`, `hold`, `greet`, `present`, `think`, `stride`, `sit`) still say `scale = [-1, 1]`. A hand with a palm can be turned over truly by a pose's params, and `hold` needs it, since the word `grip` is seen from the thumb's edge, where a staff across the palm is end on. The sheet that draws those poses both ways, which the brief asks for, is not drawn.
+- **The twelve stills are not compared.** Round 9's twelve are drawn at full size as references (scratch, `/tmp/hid/r10/refs/`), and the comparison is one command; it was not run, and no still of the new member has been looked at. So nothing is known yet about what moved outside a hand.
+- **The light in a turned hand.** A tone is worked out from the scene's light in the hand's own space, and the hand's part is tilted by the arm. As written the light is taken as the frame's, which is right only for a hand that hangs straight. Under the sheet's light, which is straight on, every bone takes one tone, so it does not show there. Reading the hand's tilt with `tilt()` or `at()` would end the keeping of every `let` that reads it, so the way to do it is not settled.
+- **The two mends** carried from `hand-in-depth` (the triangle of ground mid-close, the web's two sharp points) are not started. A staff held, and the cleanups of `point` and the views past the edge, are not reached.
+- **The member's header** still describes the FLAT hand (THE HANDS, and the lines on what a pose cannot set).
+- **`hand-in-depth` is open**, and stays so.
+
+### The cost
+
+Release build from main, 2026-12-05.
+
+| | round 9's hand | the hand in depth |
+|---|---|---|
+| The sheet, 310 uses: load, cold | 2.5 s wall, 16.4 s processor | 7.7 s wall, 34.9 s processor |
+| The sheet: load after one edit, warm | 1.9 s, 9.4 s | 7.0 s, 27.3 s |
+| One figure at rest: load | 124 ms, 120 ms | 140 ms, 162 ms |
+| One figure at rest: a picture, Core Graphics | 1.8 to 1.9 ms | 4.8 to 5.9 ms |
+| One figure at rest: a picture, GPU | 1.3 to 1.7 ms | 1.8 to 2.1 ms |
+| One figure, both hands moving by a go: load | refused: a param could not move | 348 ms, 1.8 s |
+| The same: a picture, Core Graphics | | 8.7 to 10.3 ms |
+| The same: a picture, GPU | | 5.1 to 5.8 ms, with frames at 7 to 10 |
+
+The sheet is 5.2 s over its time, and 18.5 s of processor time over: 30 ms for each of its 620 hands, which is what `hand-in-depth` read for a hand alone (31 ms distinct, 23 ms shed). So it was to be expected, and the summary of round 4 should have said so.
+
+**Where the 30 ms goes.** It is not the hand's arithmetic. Read on a hundred hands of `hand-in-depth`'s own member:
+
+| a hundred distinct hands, load | processor |
+|---|---|
+| as approved | 3.27 s |
+| each finger's list worked out eight times, not once | 4.25 s |
+| with no `frame.color` | 2.80 s |
+| and no `frame.z` | 2.40 s |
+| with no formula at all, 72 shapes that stand still | 1.25 s |
+
+A finger's list costs about 0.35 ms and a hand works out five, under 2 ms of the 31; they are kept, as designed. A shape that only stands there costs about 0.17 ms of load, 12 ms a hand; each `frame` formula adds about 0.06 ms, 20 ms a hand over some 350 formulas. A sample of the sheet's load says the same: 55 parts in 100 of the workers' time is `CastMembers.expand` and 45 the sweep's first pose, and what is on top is dictionary look-ups, hashing, string comparison, retain and release, and tokenizing, not `sin` and `cos`.
+
+**What follows.** The member cannot win this back without drawing less, which the direction forbids. A hand under 530 already sheds 38 of 68 shapes and still costs 23 ms. The cost is the engine's price for a shape and for a formula in a sprite at rest, and the old hand hid it by being 47 shapes with no formula. Three ways on, for the user:
+
+1. **An engine arc first**: the load of a resting sprite with many shapes moved by formula. Then round 10 is finished on it.
+2. **Finish the round at this cost** and judge the hand on the stills, with the sheet at 7.7 s. One figure costs 16 ms more to load, and a scene holds a few figures, not 310.
+3. **Both**: finish the drawing now, and brief the engine's cost beside it.
+
+### Sheets
+
+`out/r10/` was drawn by `liven spike target-frames --round` before the port, so its five sheets and its index show round 9's hand. **None of them was opened.** Opened this round, all scratch: one crop of both hands at rest, new and old, and one strip of six frames of the hands moving.
+
+### Questions for the user
+
+1. Which of the three ways on?
+2. `HFIT`: the new hand is scaled so that it is as long at rest as today's, which makes an open hand about a sixth longer than today's open hand. Is that the match you meant, or should the open hands match and the hand at rest hang shorter?
+3. The poses that flip a hand: turn them over truly by a pose's params, as `hold` needs, and show both ways on a sheet?
+
 ## Faked
 
 Each was done by hand in round 1.
