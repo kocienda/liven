@@ -7372,7 +7372,12 @@ with wall and processor time: a cold load; a warm load after one use's first
 number param is raised by 1 (or the first shape's `at` x, where no use has
 one), handed what the cold load worked out, as the app's window hands each
 load of its movie the one before it; and a cold load of the same edit. The
-warm line says how many cast member entries it took from the memory. `--at`
+warm line says how many cast member entries it took from the memory. Under
+each line is a line of the load's phases, each with its wall and then its
+processor milliseconds: `expand`, the file read and its cast members
+expanded; `build`, the shapes built and placed and the checks made; `sweep`,
+the `frame` formulas worked out across the movie, or its simulation baked;
+and `rest`, what has stopped posed once. `--at`
 and `--frames` still paint pictures, from the last load.
 
 `swift test` also holds `Examples/chirp.toml` to the movie it restates. The

@@ -907,11 +907,15 @@ do {
         // The caller's memory, handed to the cold load and the warm one after it; the last load has none.
         let memory = LoadMemory()
         func load(_ text: String, _ label: String, _ note: String?, memory: LoadMemory? = nil) throws -> Drawing {
+            let phases = LoadPhases()
             let wall = DispatchTime.now().uptimeNanoseconds, cpu = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
-            let drawing = try loadDrawing(text: text, at: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, bake: .whole, memory: memory)
+            let drawing = try LoadPhases.during(phases) {
+                try loadDrawing(text: text, at: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, bake: .whole, memory: memory)
+            }
             let wallMS = Double(DispatchTime.now().uptimeNanoseconds - wall) / 1_000_000
             let cpuMS = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - cpu) / 1_000_000
             print(LoadReading.line(label, wall: wallMS, processor: cpuMS, note: note.map { memory == nil ? $0 : "\($0); \(memory!.carried) entries taken from the memory" }))
+            if let line = LoadReading.line(phases: phases.phases) { print(line) }
             return drawing
         }
         _ = try load(text, "cold", nil, memory: memory)

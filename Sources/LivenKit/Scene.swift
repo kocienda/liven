@@ -312,6 +312,9 @@ public final class Scene: Drawing {
     /// Whether this load keeps what a frame has worked out for that frame (`FrameKeeping`), read on the loading
     /// thread when the scene is made: a time-reading `let` is worked out once for a use at each moment in a pass.
     let keepsFrames = FrameKeeping.isOn
+    /// Whether this load works its `frame` formulas out as flat programs where it can (`BingoCompiling`), read on the
+    /// loading thread when the scene is made, as `keepsFrames` is.
+    let compiles = BingoCompiling.isOn
     /// True when any `frame` formula reads `hit` or a moment that may lie later than its own (`Bingo.Kept.readsLater`):
     /// a frame of such a scene hangs on the whole simulation, so a bake asked for through a moment bakes to the end.
     let readsLater: Bool
@@ -373,53 +376,44 @@ public final class Scene: Drawing {
     /// swept frame's time, so the picture works no formula out a second time, and by `run(of:key:)`. Under
     /// `storeLock`.
     var sweptFrames: [SweptFrame] = []
-    /// A still formula's value (`Bingo.Kept.still`), by the formula kept (`Bingo.Kept.id`) and the `pose` and `place`
-    /// it was worked out from: with those three the same the value is too, at any time, on any thread and for any
-    /// thing that holds the formula, so it is not worked out again. A rig whose formulas read only its use's params
-    /// is worked out once for the whole movie, and once for every use that gives it the same params. Kept so for a
-    /// thing that rests throughout (`Actor.rests`), whose `pose` is one value, so the table holds one value for
-    /// each. Under `stillLock`.
-    var stillValues: [StillKey: Bingo.Value] = [:]
-    /// The same for a thing its acts move, whose `pose` may differ in every frame: its last value alone, by thing,
-    /// key and link, with the `pose` and `place` it came from. Under `stillLock`.
-    var lastStill: [LastKey: (pose: Bingo.Value, place: Bingo.Value?, value: Bingo.Value)] = [:]
-    let stillLock = NSLock()
-    struct LastKey: Hashable {
-        let thing: Target
-        let key: Int
-        let link: Int
-        let strict: Bool
-    }
-    struct StillKey: Hashable {
-        let kept: Int
-        /// The load's strict pass and a draw read a beat a host did not give differently, so each keeps its own.
-        let strict: Bool
-        let pose: Bits
-        let place: Bits?
+    /// Each formula's value that outlives a pass, by its stamp (`ValueStamp`, `StampedKey`): worked out once for the
+    /// whole movie or for a quiet span of what it reads, at any time in it, on any thread. A still formula
+    /// (`Bingo.Kept.still`) of a thing that rests throughout (`Actor.rests`) is kept by the formula
+    /// (`Bingo.Kept.id`) and the `pose` and `place` it was worked out from, for every thing that holds the formula:
+    /// a rig whose formulas read only its use's params is worked out once for the whole movie, and once for every
+    /// use that gives it the same params. Any other is kept by its thing, key and link, its last value for the stamp
+    /// with the `pose` and `place` it read. In sixteen stripes, each under a lock of its own.
+    let stamped = CastMembers.Striped<StampedKey, Stamped>()
+    /// Each `let` kept for a moment whose value outlives a pass, by its stamp (`FrameLetMemo.StampedKey`).
+    let stampedLets = FrameLetMemo.Store()
+    /// The stirs of each formula that is neither still nor each moment's own, by thing, key and link, and of each
+    /// `let` a use keeps for a moment (`makeValueSpans`); a formula with no entry has no stirs. Nil until every
+    /// thing's stirs are known, before which nothing but a still formula outlives a pass.
+    private(set) var valueSpans: [ValueKey: ChangeSpans]? = nil
+    private(set) var letSpans: [LetSpansKey: LetStamps] = [:]
 
-        /// A value by its bits, so it can be looked up: two values with the same bits are the same value.
-        struct Bits: Hashable {
-            let kind: UInt8
-            let a: UInt64, b: UInt64, c: UInt64
-            let word: String?
+    /// A value by its bits, so it can be looked up: two values with the same bits are the same value.
+    struct Bits: Hashable {
+        let kind: UInt8
+        let a: UInt64, b: UInt64, c: UInt64
+        let word: String?
 
-            init(_ value: Bingo.Value) {
-                switch value {
-                case .number(let d): kind = 0; a = d.bitPattern; b = 0; c = 0; word = nil
-                case .point(let x, let y): kind = 1; a = x.bitPattern; b = y.bitPattern; c = 0; word = nil
-                case .word(let s): kind = 2; a = 0; b = 0; c = 0; word = s
-                case .point3(let x, let y, let z): kind = 3; a = x.bitPattern; b = y.bitPattern; c = z.bitPattern; word = nil
-                case .list(let parts): kind = 4; a = UInt64(parts.count); b = 0; c = 0; word = Bits.canonical(parts)
-                }
+        init(_ value: Bingo.Value) {
+            switch value {
+            case .number(let d): kind = 0; a = d.bitPattern; b = 0; c = 0; word = nil
+            case .point(let x, let y): kind = 1; a = x.bitPattern; b = y.bitPattern; c = 0; word = nil
+            case .word(let s): kind = 2; a = 0; b = 0; c = 0; word = s
+            case .point3(let x, let y, let z): kind = 3; a = x.bitPattern; b = y.bitPattern; c = z.bitPattern; word = nil
+            case .list(let parts): kind = 4; a = UInt64(parts.count); b = 0; c = 0; word = Bits.canonical(parts)
             }
+        }
 
-            /// A list's parts by their bits, as one text: two lists with the same text are the same list.
-            static func canonical(_ parts: [Bingo.Value]) -> String {
-                "[" + parts.map { v in
-                    let bits = Bits(v)
-                    return "\(bits.kind):\(bits.a):\(bits.b):\(bits.c):\(bits.word.map { "\($0.count):\($0)" } ?? "-")"
-                }.joined(separator: ",") + "]"
-            }
+        /// A list's parts by their bits, as one text: two lists with the same text are the same list.
+        static func canonical(_ parts: [Bingo.Value]) -> String {
+            "[" + parts.map { v in
+                let bits = Bits(v)
+                return "\(bits.kind):\(bits.a):\(bits.b):\(bits.c):\(bits.word.map { "\($0.count):\($0)" } ?? "-")"
+            }.joined(separator: ",") + "]"
         }
     }
 
@@ -1011,6 +1005,7 @@ public final class Scene: Drawing {
         }
         // A `z` puts a shape, a use, a part or a group in its place among the things beside it (`DrawOrder`).
         try CastMembers.sortByZ(&expanded, groups: ownGroups, templates: templates)
+        LoadPhases.current?.mark("expand")
         leftOut = out
         expandedFaces = expanded.faces
         let leftOutGroups = Set(out.keys)
@@ -1761,6 +1756,21 @@ public final class Scene: Drawing {
             for i in groups.indices { groups[i].paramUse = nearest(i) }
             for n in actors.indices { actors[n].paramUse = nearest(actors[n].parent) }
         }
+        // Each formula of a thing that does not rest is given its routine in its program's flat form, once, here: a
+        // resting thing works each formula out once, which the tree does as well.
+        if compiles {
+            let resting = BingoCompiling.isForced
+            func link(_ a: inout Actor) {
+                guard !a.frame.isEmpty, resting || !a.rests else { return }
+                for (key, chain) in a.frame {
+                    var linked = chain
+                    for k in linked.indices { linked[k].flat = Bingo.Compiled.link(for: linked[k]) }
+                    a.frame[key] = linked
+                }
+            }
+            for n in actors.indices { link(&actors[n]) }
+            for i in groups.indices { link(&groups[i]) }
+        }
         self.paramTracks = tracks
         self.actors = actors
         self.groups = groups
@@ -1815,6 +1825,7 @@ public final class Scene: Drawing {
             shotOf = []
         }
         try checkClockFormulas()
+        LoadPhases.current?.mark("build")
 
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
         // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that
@@ -1830,6 +1841,13 @@ public final class Scene: Drawing {
         clipOnly = try clipOnlyUnions()
         // Each thing's stirs, worked out once now every read is known, for the change spans and the rest poses.
         thingStirs = workThingStirs()
+        // What each formula's value and each kept `let`'s is stamped by, from those stirs.
+        if keepsFrames {
+            let made = makeValueSpans()
+            valueSpans = made.values
+            letSpans = made.lets.compactMapValues { [stampedLets] spans in spans.isEmpty ? nil : LetStamps(spans: spans, store: stampedLets) }
+            for (key, stamps) in letSpans { stamps.place(key) }
+        }
         if let simulation { anchors = simulation.things.map(springAnchors) }
         // The draw order in time, built before the sweep, which keeps each frame's order on its row.
         let order = DrawOrder(
@@ -1848,6 +1866,7 @@ public final class Scene: Drawing {
             case .later: break
             }
         }
+        LoadPhases.current?.mark("sweep")
         func depth(_ i: Int) -> Int {
             var d = 0, up = groups[i].parent
             while let g = up, d <= groups.count { d += 1; up = groups[g].parent }
@@ -1928,6 +1947,7 @@ public final class Scene: Drawing {
         frameKeys = changeSpans.frameKeys(fps: env.fps, count: frames)
         // Last, once everything a pose reads is in place: what has stopped is posed once, across the cores.
         restPoses = RestPoses.make(for: self, workers: Cores.workers)
+        LoadPhases.current?.mark("rest")
     }
 
     /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for
@@ -2493,17 +2513,23 @@ public final class Scene: Drawing {
             let got: Bingo.Value
             let slot = memo.map { MomentMemo.Key(thing: $0.1, key: keyIndex, link: k, t: t.bitPattern) }
             let there = key == "at" ? given : place
-            let stillKey = kept.still && a.rests ? StillKey(kept: kept.id, strict: strict, pose: StillKey.Bits(given), place: there.map(StillKey.Bits.init)) : nil
-            let lastKey = kept.still && !a.rests ? a.target.map { LastKey(thing: $0, key: keyIndex, link: k, strict: strict) } : nil
+            // A value that outlives the pass is kept in the scene under its stamp; any other in the pass's memo.
+            var stampedKey: StampedKey?
+            if kept.still && a.rests {
+                stampedKey = StampedKey(kept: kept.id, owner: .shared(pose: Bits(given), place: there.map(Bits.init)), stamp: .whole, strict: strict, moment: false)
+            } else if let x = a.target {
+                let stamp = stamp(of: kept, thing: x, key: keyIndex, link: k, at: t)
+                if stamp.outlivesPass {
+                    stampedKey = StampedKey(kept: kept.id, owner: .thing(x, key: keyIndex, link: k), stamp: stamp, strict: strict, moment: !now && kept.readsThings)
+                }
+            }
             var held: Bingo.Value?
-            if let stillKey {
-                stillLock.lock()
-                held = stillValues[stillKey]
-                stillLock.unlock()
-            } else if let lastKey {
-                stillLock.lock()
-                if let known = lastStill[lastKey], known.pose == given, known.place == there { held = known.value }
-                stillLock.unlock()
+            if let stampedKey, let known = stamped.get(stampedKey) {
+                if case .shared = stampedKey.owner {
+                    held = known.value
+                } else if (!kept.readsPose || known.pose == given) && (!kept.readsPlace || known.place == there) {
+                    held = known.value
+                }
             }
             if let held {
                 got = held
@@ -2516,24 +2542,42 @@ public final class Scene: Drawing {
                     : { try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
                 // A formula that reads a param its use moves is given the param's value in this frame, and in a moment.
                 let moves = !kept.params.isEmpty
-                got = try kept.evaluate(t: lt, pose: given, place: key == "at" ? given : place, read: read, strict: strict,
-                                        param: moves ? paramResolver(for: a, at: t, strict: strict) : nil, use: moves ? a.paramUse ?? -1 : -1, moment: { w in
-                    let u = clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w
-                    let readsPlace = kept.readsPlace
-                    let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
-                    let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
-                    return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
-                }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
-                momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
+                let use = moves ? a.paramUse ?? -1 : -1
+                // A `let` it reads that hangs only on those params is stamped at the scene's time, which the params'
+                // stretches are in, through the pass's memo for the length of this formula alone; under a clock, by
+                // the moment alone.
+                let stamps = use >= 0 && !a.underClock && !letSpans.isEmpty
+                    ? kept.scope.frameLets.flatMap { letSpans[LetSpansKey(lets: ObjectIdentifier($0), use: use)] } : nil
+                let letMemo = stamps == nil ? nil : FrameLetMemo.current
+                let outer = letMemo.map { ($0.stamps, $0.stampTime, $0.stampLocal) }
+                if let letMemo {
+                    letMemo.stamps = stamps
+                    letMemo.stampTime = t
+                    letMemo.stampLocal = lt.bitPattern
+                }
+                defer { if let letMemo, let outer { (letMemo.stamps, letMemo.stampTime, letMemo.stampLocal) = outer } }
+                let param = moves ? paramResolver(for: a, at: t, strict: strict) : nil
+                // A formula with a routine is worked out flat where the flat program can, and on the tree where it yields.
+                if let flat = kept.flat, let v = flat.run(kept, t: lt, pose: given, place: there, strict: strict, use: use, param: param) {
+                    got = v
+                } else {
+                    got = try kept.evaluate(t: lt, pose: given, place: there, read: read, strict: strict,
+                                            param: param, use: use, moment: { w in
+                        let u = clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w
+                        let readsPlace = kept.readsPlace
+                        let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
+                        let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
+                        return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
+                    }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
+                    momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
+                }
                 if let memo, let slot { memo.0.values[slot] = got }
-                if let stillKey {
-                    stillLock.lock()
-                    stillValues[stillKey] = got
-                    stillLock.unlock()
-                } else if let lastKey {
-                    stillLock.lock()
-                    lastStill[lastKey] = (given, there, got)
-                    stillLock.unlock()
+                if let stampedKey {
+                    if case .shared = stampedKey.owner {
+                        stamped.set(stampedKey, (nil, nil, got))
+                    } else {
+                        stamped.set(stampedKey, (kept.readsPose ? given : nil, kept.readsPlace ? there : nil, got))
+                    }
                 }
             } catch let failure as Bingo.Failure {
                 guard strict else { continue }

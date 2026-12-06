@@ -1,0 +1,158 @@
+about = "twenty beads strung between the first and last points of a route, which the member takes as one list"
+
+bingo = """
+# The route's two ends, read off the list once.
+let a = item(route, 0)
+let b = item(route, count(route) - 1)
+# What the beads are strung on.
+let span = b - a
+let mid = (a + b) / 2
+let reach = sqrt(x(span) * x(span) + y(span) * y(span))
+# How far the string sags, by how far along it the use has gone.
+let sag = reach * $u / 40
+fn bead(k) = mid + span * (k / 19 - 0.5) + [0, sag * sin(180 * k / 19)]
+"""
+
+[params]
+route = [[0, 0], [40, 10], [80, -10], [120, 20], [160, 0], [200, 15], [240, -5], [280, 0]]
+u = 0
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(0)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(1)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(2)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(3)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(4)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(5)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(6)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(7)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(8)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(9)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(10)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(11)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(12)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(13)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(14)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(15)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(16)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(17)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(18)" }
+
+[[shape]]
+kind = "disc"
+color = "blue"
+size = 8
+at = [0, 0]
+frame = { at = "= bead(19)" }

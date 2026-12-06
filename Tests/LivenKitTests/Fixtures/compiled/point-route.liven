@@ -1,0 +1,40 @@
+# `list-route.liven`'s twin, its member taking the route as eight point params: two uses with one route and one with another, each strung
+# farther along as its `u` is eased over one second of the two.
+
+size = [800, 600]
+fps = 30
+end = 2
+
+[[shape]]
+cast-member = "point-route"
+id = "one"
+at = [100, 150]
+
+[[shape]]
+cast-member = "point-route"
+id = "two"
+at = [100, 300]
+
+[[shape]]
+cast-member = "point-route"
+id = "three"
+at = [100, 450]
+with = { r7 = [300, 60] }
+
+[[go]]
+use = "one"
+at = 0.5
+dur = 1
+params = { u = 12 }
+
+[[go]]
+use = "two"
+at = 0.5
+dur = 1
+params = { u = 20 }
+
+[[go]]
+use = "three"
+at = 0.5
+dur = 1
+params = { u = 12 }

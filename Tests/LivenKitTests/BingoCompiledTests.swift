@@ -1,0 +1,392 @@
+import XCTest
+@testable import LivenKit
+
+/// A `frame` formula worked out as a flat program (`Bingo.Compiled`) gives exactly what the tree gives, value for
+/// value and refusal for refusal: every example and every member of the built-in cast swept both ways, a table of
+/// formulas of every kind worked out both ways over a grid of inputs, and the cases where the flat program yields.
+final class BingoCompiledTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    var scratch: URL!
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-compiled-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    // MARK: - Helpers
+
+    /// A value as text exact to the bit.
+    static func bits(_ v: Bingo.Value) -> String {
+        switch v {
+        case .number(let d): return "n\(d.bitPattern)"
+        case .point(let x, let y): return "p\(x.bitPattern),\(y.bitPattern)"
+        case .point3(let x, let y, let z): return "q\(x.bitPattern),\(y.bitPattern),\(z.bitPattern)"
+        case .word(let s): return "w'\(s)'"
+        case .list(let parts): return "[" + parts.map(bits).joined(separator: ";") + "]"
+        }
+    }
+
+    /// Every swept pose, its formulas' values among it, exact to the bit.
+    static func sweep(_ s: Scene) -> [Scene.Target: [String]] {
+        s.sweptPoseView().mapValues { poses in
+            poses.map { p in
+                guard let p else { return "-" }
+                let framed = p.framed.keys.sorted().map { "\($0)=\(bits(p.framed[$0]!))" }.joined(separator: " ")
+                return "\([p.x, p.y, p.w, p.h, p.tilt, p.alpha].map(\.bitPattern)) \(framed)"
+            }
+        }
+    }
+
+    /// The sweep of a load made four ways, flat and on the tree, with frames kept and withheld: each the same as the
+    /// tree's with nothing kept. The number of things compared.
+    @discardableResult
+    func assertFourWays(_ name: String, _ load: @escaping () throws -> Scene, file: StaticString = #filePath, line: UInt = #line) throws -> Int {
+        let reference = Self.sweep(try FrameKeeping.withheld { try BingoCompiling.withheld(load) })
+        let ways: [(String, () throws -> Scene)] = [
+            ("flat, kept", { try BingoCompiling.forced(load) }),
+            ("flat, withheld", { try FrameKeeping.withheld { try BingoCompiling.forced(load) } }),
+            ("tree, kept", { try BingoCompiling.withheld(load) }),
+        ]
+        for (way, make) in ways {
+            let s = try make()
+            let got = Self.sweep(s)
+            XCTAssertEqual(Set(got.keys), Set(reference.keys), "\(name), \(way)", file: file, line: line)
+            for (x, poses) in reference where got[x] != poses {
+                XCTFail("\(name), \(way): \(x) differs", file: file, line: line)
+                break
+            }
+        }
+        return reference.count
+    }
+
+    /// `movie` written into the scratch folder with each member of `props` beside it, loaded.
+    func load(_ movie: String, props: [String: String] = [:]) throws -> Scene {
+        for (name, text) in props { try Data(text.utf8).write(to: scratch.appendingPathComponent("props/\(name).toml")) }
+        let url = scratch.appendingPathComponent("movie.liven")
+        try Data(movie.utf8).write(to: url)
+        return try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+    }
+
+    /// The refusal a load of `movie` gives, as text, flat and on the tree.
+    func refusals(_ movie: String, props: [String: String] = [:]) -> (flat: String, tree: String) {
+        func refusal(_ make: () throws -> Drawing) -> String {
+            do { _ = try make(); return "no refusal" } catch { return "\(error)" }
+        }
+        let url = scratch.appendingPathComponent("movie.liven")
+        do {
+            for (name, text) in props { try Data(text.utf8).write(to: scratch.appendingPathComponent("props/\(name).toml")) }
+            try Data(movie.utf8).write(to: url)
+        } catch {
+            return ("\(error)", "")
+        }
+        return (refusal { try BingoCompiling.forced { try loadDrawing(scene: url) } },
+                refusal { try BingoCompiling.withheld { try loadDrawing(scene: url) } })
+    }
+
+    /// A formula kept in a scope of `block`'s program with its kept `let`s, as a use's is, and its routine.
+    func kept(_ text: String, _ block: String, each: (i: Int, n: Int)? = (2, 5), live: Set<String> = []) throws -> (kept: Bingo.Kept, link: Bingo.Compiled.Link?) {
+        var scope = Bingo.Scope(program: try Bingo.Program(parsing: block), beats: ["beat": 1.25], frame: (1920, 1080))
+        scope.each = each
+        scope = scope.keepingLets()
+        scope.liveParams = live
+        let kept = try Bingo.Kept(text: text, scope: scope, path: "test")
+        return (kept, Bingo.Compiled.link(for: kept))
+    }
+
+    // MARK: - Movies
+
+    func testEveryExampleIsTheSameFlatOrOnTheTree() throws {
+        var compared = 0
+        for name in ChangeSpanTests.sweep {
+            let url = package.appendingPathComponent("Examples").appendingPathComponent(name)
+            compared += try assertFourWays(name) { try XCTUnwrap(try loadDrawing(scene: url) as? Scene, name) }
+        }
+        XCTAssertGreaterThan(compared, 0)
+    }
+
+    func testTheBuiltInCastIsTheSame() throws {
+        try requireCarried("neomod")
+        for (folder, look) in [(try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }), "neomod"), (try TooledPreset.folder, TooledPreset.name)] {
+            for name in folder.members {
+                let url = try XCTUnwrap(folder.member(name))
+                try assertFourWays("\(folder.name)/\(name)") { try loadDrawing(castMember: url, style: look) }
+            }
+        }
+    }
+
+    func testTheFigureIsTheSame() throws {
+        // The figure's first ten frames, as its whole sixty take minutes to sweep four ways in a debug build.
+        let fixture = package.appendingPathComponent("Tests/LivenKitTests/Fixtures/compiled")
+        let text = try String(contentsOf: fixture.appendingPathComponent("figure.liven"), encoding: .utf8)
+        try FileManager.default.removeItem(at: scratch.appendingPathComponent("props"))
+        try FileManager.default.copyItem(at: fixture.appendingPathComponent("props"), to: scratch.appendingPathComponent("props"))
+        let url = scratch.appendingPathComponent("figure.liven")
+        try Data(text.replacingOccurrences(of: "end = 1.95", with: "end = 0.3").utf8).write(to: url)
+        let compared = try assertFourWays("figure") { try XCTUnwrap(try loadDrawing(scene: url) as? Scene) }
+        XCTAssertGreaterThan(compared, 0)
+        // The figure moves, so its formulas have routines without forcing, and most run with no tree instruction.
+        let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let tally = s.flatTally()
+        XCTAssertGreaterThan(tally.flat, tally.partial + tally.tree)
+    }
+
+    // MARK: - Formulas
+
+    /// A block every formula of the table may read: a kept `let`, one of the moment, one of the pose, `fn`s that
+    /// give one value, several and a word.
+    static let block = """
+    let kept = 3 * beat
+    let moving = t * 2 + kept
+    let posed = pose * 2
+    let parts = four(t)
+    fn four(a) = [a, a + 1, [a, 2], [a, 1, 0]]
+    fn twice(a) = a * 2
+    fn sided(a, b) = if a > b then a - b else b - a
+    fn tone(f) = mix('#ff0000', '#0000ff', clamp(f, 0, 1))
+    """
+
+    func testEveryKindOfExpression() throws {
+        let formulas: [(text: String, flat: Bool)] = [
+            ("= 4.5", true), ("= kept", true), ("= moving", true), ("= posed", true), ("= parts[2]", true), ("= parts[3]", true),
+            ("= twice(t)", true), ("= sided(t, 1)", true), ("= t", true), ("= pose", true), ("= pi", true), ("= i + n", true),
+            ("= frame_w / frame_h", true), ("= beat", true), ("= light_amount", true), ("= 'accent'", true),
+            ("= [t, 2]", true), ("= [t, 2, 3]", true), ("= [t, 'a']", true), ("= [1, 2, 3, 4][1]", true), ("= -t", true), ("= -[t, 1]", true),
+            ("= t + 1", true), ("= t - 1", true), ("= t * 3", true), ("= t / 7", true), ("= [t, 1] * 2", true), ("= 2 * [t, 1]", true),
+            ("= [t, 1] / 2", true), ("= [t, 1, 2] + [1, 1, 1]", true), ("= [t, 1] - [1, t]", true),
+            ("= t < 1", true), ("= t <= 1", true), ("= t > 1", true), ("= t >= 1", true), ("= t == 0", true), ("= t != 0", true),
+            ("= 'a' == 'a'", true), ("= if t > 1 then 1 else 2", true), ("= if t > 1 then 'a' else 'b'", true),
+            ("= if t > 100 then 1 / 0 else 2", true), ("= sum(k, 3, k * t)", true), ("= 2 * sum(k, 3, k * t) + 1", true), ("= ago(1, t)", false),
+            ("= sin(t * 40)", true), ("= cos(t * 40)", true), ("= abs(-t)", true), ("= round(t * 1.5)", true), ("= floor(t)", true),
+            ("= ceil(t)", true), ("= fract(t * 1.3)", true), ("= sqrt(t * t)", true), ("= exp(t)", true), ("= sign(t - 1)", true),
+            ("= min(t, 1, 0.5)", true), ("= max(t, 1, 0.5)", true), ("= clamp(t, 0.2, 0.9)", true), ("= remap(t, 0, 2, 10, 20)", true),
+            ("= pulse(t, 0.3, 1)", true), ("= polar(t, 30)", true), ("= turn(t)", true), ("= mix(1, 3, t)", true),
+            ("= mix([0, 0], [4, 2], t)", true), ("= mix([0, 0, 1], [4, 2, 0], t)", true), ("= len([t, 2])", true), ("= len([t, 2, 1])", true),
+            ("= x([t, 2])", true), ("= y([t, 2, 9])", true), ("= z([t, 2, 9])", true), ("= rotx([t, 2, 1], 33)", true),
+            ("= roty([t, 2, 1], 33)", true), ("= rotz([t, 2, 1], 33)", true), ("= project([t, 2, 1])", true), ("= project([t, 2, 1], 0.1)", true),
+            ("= smooth(0, 2, t)", true), ("= pow(t, 1.5)", true), ("= mod(t * 7, 3)", true), ("= mod(-t * 7, 3)", true),
+            ("= dist([t, 1], [3, 4])", true), ("= dist([t, 1, 2], [3, 4, 5])", true), ("= dot([t, 1], [3, 4])", true),
+            ("= dot([t, 1, 2], [3, 4, 5])", true), ("= angle([t, -1])", true), ("= unit([t, 1])", true), ("= unit([t, 1, 2])", true),
+            ("= rand(t, 2)", true), ("= noise(t * 3)", true), ("= spread(0, 10)", true), ("= stagger(2)", true), ("= grid(3, 10)", true),
+            ("= ease('out-cubic', t / 2)", true), ("= format(t * 1000, 'count')", true), ("= join('a', t)", true), ("= tone(t / 2)", true),
+            ("= mix('#ff0000', '#00ff00', t / 3)", true), ("= shade('#336699', 1)", true),
+        ]
+        for (text, flat) in formulas {
+            let (kept, link) = try kept(text, Self.block)
+            if !flat { XCTAssertNil(link, text); continue }
+            let routine = try XCTUnwrap(link, text)
+            var ranFlat = 0
+            for t in [0.0, 0.37, 1.5, 2.25] {
+                for pose in [Bingo.Value.point(3, -4), .number(0.5)] {
+                    let tree = Result { try kept.evaluate(t: t, pose: pose, place: nil, read: Bingo.Compiled.noRead, strict: true) }
+                    guard let got = routine.run(kept, t: t, pose: pose, place: nil, strict: true, use: -1, param: nil) else { continue }
+                    ranFlat += 1
+                    switch tree {
+                    case .success(let v): XCTAssertEqual(Self.bits(got), Self.bits(v), "\(text) at \(t), pose \(pose)")
+                    case .failure(let e): XCTFail("\(text) at \(t), pose \(pose): flat gave \(got), the tree refused: \(e)")
+                    }
+                }
+            }
+            XCTAssertGreaterThan(ranFlat, 0, "\(text) never ran flat")
+        }
+        // `-$p` against a literal: a moving param's value read through the frame, negated, is the literal's negation.
+        let (minus, link) = try kept("= -$p * 2", "", live: ["p"])
+        let got = try XCTUnwrap(link?.run(minus, t: 0, pose: .number(0), place: nil, strict: true, use: 0, param: { _ in .number(3.7) }))
+        let literal = try Bingo.evaluate("= -3.7 * 2", in: Bingo.Scope())
+        XCTAssertEqual(Self.bits(got), Self.bits(literal))
+    }
+
+    static let refusing = """
+    size = [400, 200]
+    fps = 10
+    end = 2
+    bingo = '''
+    fn part(p, k) = p[k]
+    '''
+
+    [[shape]]
+    kind = "rect"
+    id = "box"
+    size = [10, 10]
+    at = [300, 20]
+    fly = { land = 1.5, from = [-280, 0] }
+    """
+
+    func testARefusalIsTheTreesWord() throws {
+        for formula in ["= pose / (t - t)", "= part(pose, 9)", "= pose + t", "= pose + nowhere", "= if t > 0.5 then pose / 0 else pose"] {
+            let movie = Self.refusing + "\nframe = { at = \"\(formula)\" }\n"
+            let (flat, tree) = refusals(movie)
+            XCTAssertNotEqual(tree, "no refusal", formula)
+            XCTAssertEqual(flat, tree, formula)
+        }
+    }
+
+    func testAFlatFormulaAllocatesNoValue() throws {
+        let (_, link) = try kept("= sided(moving, 1) * 2 + sin(t * 30) - kept", Self.block)
+        let routine = try XCTUnwrap(link).routine
+        XCTAssertFalse(routine.holdsTree)
+        for op in routine.code {
+            switch op {
+            case .tree, .list, .boxed: XCTFail("\(op) works a value out on the tree or makes one")
+            default: break
+            }
+        }
+    }
+
+    func testARowEnteredTwiceYields() throws {
+        let (kept, link) = try kept("= moving + 1", Self.block)
+        let l = try XCTUnwrap(link)
+        let row = Bingo.Compiled.Row(l.compiled)
+        let frame = Bingo.Compiled.Frame(t: 0.5, pose: .number(0), place: nil, strict: true, use: -1, param: nil, memo: nil)
+        row.running = true
+        XCTAssertNil(row.run(l.routine, kept, frame))
+        row.running = false
+        let tree = try kept.evaluate(t: 0.5, pose: .number(0), read: Bingo.Compiled.noRead, strict: true)
+        XCTAssertEqual(Self.bits(try XCTUnwrap(row.run(l.routine, kept, frame))), Self.bits(tree))
+    }
+
+    func testAFnThatReadsAWordIsOnTheTree() throws {
+        let movie = """
+        size = [400, 200]
+        fps = 10
+        end = 2
+        bingo = '''
+        fn tone(f) = mix('teal', '#204060', f)
+        '''
+
+        [[shape]]
+        kind = "rect"
+        id = "box"
+        size = [10, 10]
+        at = [300, 20]
+        fly = { land = 1.5, from = [-280, 0] }
+        frame = { color = "= tone(clamp(t / 2, 0, 1))", tilt = "= t * 30" }
+        """
+        try assertFourWays("tone") { try self.load(movie) }
+        let s = try load(movie)
+        let swept = try XCTUnwrap(Self.sweep(s).values.first)
+        XCTAssertTrue(swept.contains { $0.contains("color=w'#") }, "the color is a word in hex")
+    }
+
+    // MARK: - A member's uses
+
+    /// A member whose block reads three params, `u` among them moved by some uses, with `let`s, a `fn` and a quoted
+    /// hole, and three shapes moved by `frame` formulas over them.
+    static let stick = """
+    params = { a = 1, b = 1, u = 0, label = "x" }
+    bingo = '''
+    let reach = $a * 2 + $b
+    let step = $u * reach
+    let lean = if $a > 3 then step / 2 else step
+    let tag = '$label'
+    fn arm(k) = [k * $a, k * $b]
+    '''
+
+    [[shape]]
+    kind = "disc"
+    id = "head"
+    size = [10, 10]
+    at = [0, 0]
+    frame = { at = "= pose + [step, lean]" }
+
+    [[shape]]
+    kind = "disc"
+    id = "hand"
+    size = [6, 6]
+    at = [20, 0]
+    frame = { at = "= pose + arm(lean / 10)" }
+
+    [[shape]]
+    kind = "rect"
+    id = "foot"
+    size = [8, 4]
+    at = [0, 30]
+    frame = { tilt = "= reach + $u + (if tag == 'x' then 0 else 1)" }
+    """
+
+    /// The text of use `k` of the stick, its params its own, and a go of its `u` where it `moves`.
+    static func stickUse(_ k: Int, moves: Bool) -> String {
+        var text = """
+
+        [[shape]]
+        cast-member = "stick"
+        id = "s\(k)"
+        at = [\(40 * k), 100]
+        with = { a = \(k), b = \(9 - k), u = \(Double(k) / 2), label = "\(k % 2 == 0 ? "x" : "y")" }
+
+        """
+        if moves {
+            text += """
+
+            [[go]]
+            use = "s\(k)"
+            at = 0.2
+            dur = 0.6
+            params = { u = \(k + 3) }
+
+            """
+        }
+        return text
+    }
+
+    static let stickHead = """
+    size = [400, 200]
+    fps = 10
+    end = 1
+
+    """
+
+    /// Each use's three shapes' swept poses, by the use's id, exact.
+    func stickPoses(_ s: Scene, _ k: Int) throws -> [String] {
+        let view = Self.sweep(s)
+        return try ["head", "hand", "foot"].map { id in
+            let target = try XCTUnwrap(s.named["s\(k)/\(id)"], "s\(k)/\(id)")
+            return (view[target] ?? []).joined(separator: "|")
+        }
+    }
+
+    func testUsesTogetherEqualEachUseAlone() throws {
+        let moving: Set<Int> = [1, 4, 7]
+        let together = Self.stickHead + (1...8).map { Self.stickUse($0, moves: moving.contains($0)) }.joined()
+        for way in ["kept", "withheld"] {
+            let make = { try self.load(together, props: ["stick": Self.stick]) }
+            let s = way == "kept" ? try make() : try FrameKeeping.withheld { try BingoCompiling.withheld(make) }
+            for k in 1...8 {
+                let alone = try load(Self.stickHead + Self.stickUse(k, moves: moving.contains(k)), props: ["stick": Self.stick])
+                XCTAssertEqual(try stickPoses(s, k), try stickPoses(alone, k), "s\(k), \(way)")
+            }
+        }
+        // The uses differ: their params give each its own poses.
+        let s = try load(together, props: ["stick": Self.stick])
+        XCTAssertNotEqual(try stickPoses(s, 2), try stickPoses(s, 3))
+        XCTAssertNotEqual(try stickPoses(s, 4), try stickPoses(s, 5))
+    }
+
+    func testAUseRefusedIsRefusedAsOneThreadWould() throws {
+        // Uses 3 and 5 make the kept `let` divide by zero, 3 to -inf and 5 to inf; 3 is the first a single thread meets.
+        let member = Self.stick.replacingOccurrences(of: "let reach = $a * 2 + $b", with: "let reach = ($a - 4) / ($a * $b - 6) + $b")
+        let bs: [Int: String] = [3: "2", 5: "1.2"]
+        var movie = Self.stickHead
+        for k in 1...6 {
+            let use = Self.stickUse(k, moves: k == 2)
+            movie += bs[k].map { use.replacingOccurrences(of: "b = \(9 - k)", with: "b = \($0)") } ?? use
+        }
+        for (name, text) in ["stick": member] { try Data(text.utf8).write(to: scratch.appendingPathComponent("props/\(name).toml")) }
+        let url = scratch.appendingPathComponent("movie.liven")
+        try Data(movie.utf8).write(to: url)
+        func refusal(_ workers: Int) -> String {
+            do {
+                _ = try Cores.splitting(workers: workers, ignoringFloors: true) { try loadDrawing(scene: url) }
+                return "no refusal"
+            } catch {
+                return "\(error)"
+            }
+        }
+        let one = refusal(1)
+        XCTAssertTrue(one.contains("gives -inf"), one)
+        XCTAssertEqual(refusal(8), one)
+    }
+}

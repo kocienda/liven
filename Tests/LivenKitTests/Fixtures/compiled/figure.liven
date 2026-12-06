@@ -1,0 +1,35 @@
+# One figure in depth walking a route, with no set: the moving figure the tests of how a formula is worked out
+# read. `props/figure.toml` is the individual in depth, a skeleton of `let`s that read one moving param, `u`, how far
+# along the route he is; the two gos here move it as the walk in and the turn away do, in sixty frames.
+
+size = [1920, 1080]
+fps = 30
+end = 1.95
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#9fb3b8"
+
+[[shape]]
+cast-member = "figure"
+id = "man"
+at = [960, 900]
+with = { tall = 560, x = -411, z = -120, yaw = 90, u = 0.5, r0 = [-1, 0], r1 = [6, 0], r2 = [3, -90], r3 = [2, 0], r4 = [-3, 0], r5 = [-3, -180], r6 = [3, 0], r7 = [-1, 0] }
+
+# ---- in: eleven half strides, the last three round the curve and two toward the camera, to a stand.
+[[go]]
+use = "man"
+at = 0
+dur = 1
+ease = [0.25, 0.1, 0.7, 0.9]
+params = { u = 13 }
+
+# ---- round to face the wall and away: the head first, then three steps round, then three half strides off.
+[[go]]
+use = "man"
+at = 1
+dur = 0.95
+ease = [0.5, 0.15, 0.7, 0.9]
+params = { u = 21.5 }

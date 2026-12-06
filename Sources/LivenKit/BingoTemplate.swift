@@ -17,6 +17,9 @@ extension Bingo {
         let holedFunctions: Set<String>
         /// The params a bare hole names, each exactly.
         let bareHoles: Set<String>
+        /// The memo of each formula's inputs given to every program filled with the same holes made numbers: those
+        /// programs share one table of reaches, so a formula of the member is joined once for them all.
+        private let families = InputsFamilies()
 
         /// `block` (the member's block as written) read as a template, its `$name`s holes for `params` (the member's
         /// params' names); `reserved` are the scene's beats, `file` names the member in a refusal and `shared` is the
@@ -130,7 +133,10 @@ extension Bingo {
             if failed { return nil }
             // Filling changed only holed bodies, each bare hole not `live` made a number and each quoted one a
             // literal, neither of which is a name: so what each definition reads is the template's, less those holes.
-            out.reaches = program.reaches?.removing(Set(numbers.keys.map { "$" + $0 }))
+            let gone = Set(numbers.keys.map { "$" + $0 })
+            out.reaches = program.reaches?.removing(gone)
+            out.carryInputs(from: program, less: gone)
+            if out.reaches != nil { out.inputsMemo = families.memo(for: gone) }
             return out
         }
 

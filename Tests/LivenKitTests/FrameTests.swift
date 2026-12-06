@@ -95,8 +95,9 @@ final class FrameTests: XCTestCase {
     func testAStillFormulaIsWorkedOutOnceAndStillFollowsItsPose() throws {
         // A still formula on a thing that a move carries: kept, and worked out again when the move changes `pose`.
         let s = try scene(head + disc("move = { at = 1, dur = 1, to = [300, 200], ease = \"linear\" }\nframe = { at = \"= pose + [0, 50]\", tilt = \"= pose + 5\" }"))
-        XCTAssertEqual(Set(s.lastStill.keys.map(\.key)).count, 2, "each key's formula is kept, by its thing since a move carries it")
-        XCTAssertTrue(s.stillValues.isEmpty, "a thing a move carries keeps its last value alone, not one for every pose")
+        let owners = s.stamped.keys.map(\.owner)
+        XCTAssertEqual(Set(owners.compactMap { if case .thing(_, let key, _) = $0 { return key } else { return nil } }).count, 2, "each key's formula is kept, by its thing since a move carries it")
+        XCTAssertFalse(owners.contains { if case .shared = $0 { return true } else { return false } }, "a thing a move carries keeps its last value alone, not one for every pose")
         for (t, x) in [(0.5, 100.0), (1.5, 200), (1.25, 150), (2.5, 300), (0.0, 100)] {
             let p = try pose(s, 0, t)
             XCTAssertEqual(p.x, x, accuracy: 1e-9, "at \(t)")
@@ -105,7 +106,7 @@ final class FrameTests: XCTestCase {
         }
         // One that reads the time is never kept.
         let timed = try scene(head + disc("frame = { at = \"= pose + [t * 100, 0]\" }"))
-        XCTAssertTrue(timed.stillValues.isEmpty && timed.lastStill.isEmpty)
+        XCTAssertTrue(timed.stamped.keys.isEmpty)
         XCTAssertEqual(try pose(timed, 0, 1).x, 200, accuracy: 1e-9)
         XCTAssertEqual(try pose(timed, 0, 2).x, 300, accuracy: 1e-9)
     }
@@ -210,7 +211,7 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(kept[1], kept[3], "the second and fourth give `lift` the same value, whatever `r` is")
         XCTAssertNotEqual(kept[0], kept[1])
         // A value is kept by its formula and the pose it read, so uses standing in one group's space would share one.
-        XCTAssertEqual(Set(s.stillValues.keys.map(\.kept)), Set(kept))
+        XCTAssertEqual(Set(s.stamped.keys.filter { if case .shared = $0.owner { return true } else { return false } }.map(\.kept)), Set(kept))
     }
 
     func testAUseThatHandsItsMemberAListIsWorkedOutWhole() throws {

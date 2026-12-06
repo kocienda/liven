@@ -197,7 +197,7 @@ What these bought the flat individual: `liven check` on SHEET (310 uses, twelve 
 
 **What the engine was found to do.** From both notes' "What fought" lists and today's tests.
 
-- A `let` that reads a list function (`column`, `item`) is never kept, and everything downstream of it loses its keeping too: the movie draws, a hundred times slower, and nothing says so. Open.
+- A `let` that reads a list function (`column`, `item`) is never kept, and everything downstream of it loses its keeping too: the movie draws, a hundred times slower, and nothing says so. Mended: such a `let` is kept as one over the beats is, and a route handed in as one list sweeps at what eight point params cost.
 - A moving param is read under `frame` alone. A key read once (a part's `tilt`, a path's `d`) refuses one, so the hand's settings and every word are fixed for a use. Confirmed today: a go on `right_curl` or `right_blend` is refused, with a clear message.
 - `hide` by formula is worked out when the movie is read. A thing shown and hidden in time is `frame.opacity`.
 - A path built by `op` takes one written color and no `frame.color`.

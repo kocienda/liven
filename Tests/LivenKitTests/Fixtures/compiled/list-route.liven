@@ -1,0 +1,40 @@
+# Three uses of one member that takes its route as a list: two with one route and one with another, each strung
+# farther along as its `u` is eased over one second of the two.
+
+size = [800, 600]
+fps = 30
+end = 2
+
+[[shape]]
+cast-member = "route"
+id = "one"
+at = [100, 150]
+
+[[shape]]
+cast-member = "route"
+id = "two"
+at = [100, 300]
+
+[[shape]]
+cast-member = "route"
+id = "three"
+at = [100, 450]
+with = { route = [[0, 0], [40, 10], [80, -10], [120, 20], [160, 0], [200, 15], [240, -5], [300, 60]] }
+
+[[go]]
+use = "one"
+at = 0.5
+dur = 1
+params = { u = 12 }
+
+[[go]]
+use = "two"
+at = 0.5
+dur = 1
+params = { u = 20 }
+
+[[go]]
+use = "three"
+at = 0.5
+dur = 1
+params = { u = 12 }

@@ -42,4 +42,12 @@ public enum LoadReading {
     public static func line(_ label: String, wall: Double, processor: Double, note: String?) -> String {
         "load \(label) \(Int(wall.rounded())) ms wall, \(Int(processor.rounded())) ms processor" + (note.map { " (\($0))" } ?? "")
     }
+
+    /// The line under a load's line, its phases in order, each `name wall / processor` in whole milliseconds:
+    /// `  expand 768 / 5,210   build 794 / 3,120   sweep 439 / 6,800   rest 344 / 2,316`. Nil where the load marked
+    /// no phase, as a pile's does.
+    public static func line(phases: [LoadPhases.Phase]) -> String? {
+        if phases.isEmpty { return nil }
+        return "  " + phases.map { "\($0.name) \(Bingo.formatted($0.wall, "count")) / \(Bingo.formatted($0.processor, "count"))" }.joined(separator: "   ")
+    }
 }

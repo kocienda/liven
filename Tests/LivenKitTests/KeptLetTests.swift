@@ -172,7 +172,9 @@ final class KeptLetTests: XCTestCase {
 
     func testKeepableNames() throws {
         let names = try program().keepable(beats: ["drop"], frame: true)
-        XCTAssertEqual(Set(names), ["quarter", "wide", "late", "both", "summed", "word", "seeded", "wrong"])
+        // `many` reads a list by its name, which is fixed for a scope as a beat is, so it is named; this scope has
+        // no such list, so it is left out when the values are worked out, as `wrong` is.
+        XCTAssertEqual(Set(names), ["quarter", "wide", "late", "both", "summed", "word", "seeded", "wrong", "many"])
         for (after, before) in [("both", "late"), ("both", "quarter"), ("summed", "late"), ("seeded", "late")] {
             XCTAssertLessThan(try XCTUnwrap(names.firstIndex(of: before)), try XCTUnwrap(names.firstIndex(of: after)), "\(before) before \(after)")
         }

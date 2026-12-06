@@ -728,7 +728,14 @@ public enum Bingo {
         /// What each `let` and `fn` reads in all, itself and through every definition it reaches (`DefinitionReads.swift`),
         /// made once when the program is finished and read by every formula kept in it; nil until then, and again
         /// once a definition is set, so a program read before it is finished is walked as it stands.
-        var reaches: Reaches? = nil
+        var reaches: Reaches? = nil { didSet { letInputs = nil; inputsMemo = nil } }
+        /// What each `let` reads in all (`Bingo.Inputs`), by name: made where `reaches` is made (`keepInputs`),
+        /// carried where it is carried (`carryInputs`) and dropped wherever it is set.
+        var letInputs: [String: Inputs]? = nil
+        /// What each formula kept in the program reads (`inputs(of:)`), shared by every program whose table of
+        /// reaches is this one's: made where `reaches` is made, given by a template to every program it fills with the
+        /// same holes left (`Template.program(for:)`), and dropped wherever `reaches` is set. Nil where there is none.
+        var inputsMemo: InputsMemo? = nil
 
         static func index<T>(_ table: [String: T]) -> [Symbol: T] {
             var out: [Symbol: T] = Dictionary(minimumCapacity: table.count)
@@ -912,30 +919,31 @@ public enum Bingo {
     /// What a name may mean where a value is worked out [P06]: the file's block, `i` and `n` under an `each`, the
     /// scene's beats, the frame's size, and for a cast member drawn alone a beat its host did not supply (`missing`).
     public struct Scope {
-        public var program: Program { didSet { kept = [:]; frameLets = nil } }
+        public var program: Program { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         public var each: (i: Int, n: Int)?
-        public var beats: [String: Double] { didSet { kept = [:]; frameLets = nil; beatIndex = Program.index(beats) } }
+        public var beats: [String: Double] { didSet { kept = [:]; frameLets = nil; keptToken = nil; beatIndex = Program.index(beats) } }
         /// `beats` by symbol.
         private(set) var beatIndex: [Symbol: Double]
-        public var frame: (w: Double, h: Double)? { didSet { kept = [:]; frameLets = nil } }
+        public var frame: (w: Double, h: Double)? { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// A name nothing else gives, asked last; nil where it means nothing here.
         public var missing: ((String) -> Double?)?
         /// The frame a formula under `frame` is worked out in: its time, the acts' value for its key, and how the
         /// readers reach other things. Nil when the file is read, where `t`, `pose` and the readers are refused.
         var now: Now? = nil
         /// The lists the list functions read, by name: the scene's data, or a cast member's list params. A list is never a
-        /// value; only `count`, `item`, `total`, `most`, `least` and `column` read one.
-        public var lists: [String: DataList] = [:]
+        /// value; only `count`, `item`, `total`, `most`, `least` and `column` read one. A kept `let` may read one, so
+        /// setting them drops what was kept.
+        public var lists: [String: DataList] = [:] { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// The style a color word is read in, as a paint key reads it: a role of its palette, with the underlay's under it.
         /// Nil where no scene is read, where `mix` takes hex colors alone.
-        public var style: Style? = nil { didSet { kept = [:]; frameLets = nil } }
+        public var style: Style? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// A movie's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
-        public var shots: [String: Double]? = nil { didSet { kept = [:]; frameLets = nil } }
+        public var shots: [String: Double]? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// The light its formulas read, a scene's; nil on a panel, where the manner's fixed light is read
         /// (`SceneLight.panel(style:)`).
-        public var light: SceneLight? = nil { didSet { kept = [:]; frameLets = nil } }
+        public var light: SceneLight? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// A use's own `shine`, which `light_shine` reads before its light's; nil for every other scope.
-        public var shine: Double? = nil { didSet { kept = [:]; frameLets = nil } }
+        public var shine: Double? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// The light this scope's formulas read: its own, or the manner's fixed light.
         var lightRead: SceneLight { light ?? SceneLight.panel(style: style ?? Style()) }
         /// The value one of the light's names gives here.
@@ -956,6 +964,10 @@ public enum Bingo {
         /// otherwise only what a kept `let` may (`Program.frameKeepable`); their values are kept for a pass under this
         /// token (`FrameLetMemo`). Dropped with `kept`, so a scope with no token keeps nothing for a moment.
         var frameLets: FrameLets? = nil
+        /// The token every scope holding this very `kept` table carries, made by `keepingLets()` with it and dropped
+        /// with it: the scopes that share one read the same program, beats, frame, lists, light and kept values, so
+        /// their formulas share one flat program (`Bingo.Compiled`), made once and held by the token.
+        var keptToken: KeptToken? = nil
         /// The params of a cast member's use that move in time, by name: a formula of the use reads each as the hole
         /// `$name`, a name whose value the frame gives (`Now.param`). Never an input of `kept`, which reads no such
         /// name; empty everywhere else.
@@ -1116,27 +1128,33 @@ public enum Bingo {
         let renames: [String: String]
         /// Set by a cast member's use, whose group holds the shapes its names read.
         var namespace: String?
+        /// What the formula reads in all, itself and through every `let` and `fn` it reaches, joined once from the
+        /// program's table when it is kept; each answer below is read off it.
+        private(set) var inputs = Inputs()
+        /// Its routine in its program's flat form (`Bingo.Compiled`), given when the scene is made to the formulas of
+        /// a thing that does not rest; nil for one worked out on the tree alone.
+        var flat: Compiled.Link? = nil
         /// Whether the formula's value hangs on nothing but the `pose` and the `place` it is given: it reads no `t`,
         /// no other thing and no other moment, itself or through a `let` or `fn` it reads. Such a formula gives one
-        /// value for one `pose` and `place` at every time, so a frame may keep it (`Scene.stillValues`).
-        private(set) var still = false
+        /// value for one `pose` and `place` at every time, so it is kept for the whole movie (`Scene.stamped`).
+        var still: Bool { inputs.still }
         /// Whether the formula reads `t`, another thing or another moment, itself or through a `let` or `fn` it reads.
-        private(set) var readsTime = false
+        var readsTime: Bool { inputs.timed }
         /// Whether the formula reads the clock: `t`, or a call of `Bingo.clocked`, itself or through a `let` or `fn` it
         /// reads. Such a formula may change at any time, whatever else stands still.
-        private(set) var readsClock = false
+        var readsClock: Bool { inputs.clock }
         /// Whether the formula reads another thing's pose: a call of the five readers, which no `fn` replaces, or of an
         /// outline reader the program does not define itself, itself or through a `let` or `fn` it reads. Without
         /// `readsClock`, such a formula changes only where what it reads, or a group above it or above the reader,
         /// stirs (`Scene.stirs(of:)`). A formula that `readsTime` with neither calls only a file's own `along`,
         /// `heading` or `length`, whose bodies it reaches, and reads neither.
-        private(set) var readsThings = false
+        var readsThings: Bool { inputs.things }
         /// The params of its use that move in time which it reads, as `$name`, itself or through a `let` or `fn` it
         /// reads; by name, the `$` dropped. A formula that reads one is not `still`, but changes only as they do.
-        private(set) var params: Set<String> = []
+        var params: Set<String> { inputs.params }
         /// A number of its own, given once when the formula is kept and carried by every copy of it: two things that
         /// hold one formula kept once, as two uses of a cast member with the same params do, hold the same number,
-        /// and a still formula's value is kept under it (`Scene.stillValues`).
+        /// and a formula's value is kept under it (`Scene.stamped`).
         let id: Int
         private static let ids = NSLock()
         nonisolated(unsafe) private static var lastID = 0
@@ -1152,25 +1170,9 @@ public enum Bingo {
             Kept.lastID += 1
             self.id = Kept.lastID
             Kept.ids.unlock()
-            // Everything it reads, itself and through every `let` and `fn` it reaches, joined once from the
-            // program's table; each answer below is read off that one pair of sets.
-            let reach = scope.program.reach(of: expression)
-            self.readsTime = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.timed)
-            self.readsClock = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.clocked)
-            self.readsThings = Kept.callsThings(reach.calls, program: scope.program)
-            var params = Set<String>()
-            for s in reach.names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
-            self.params = params
-            self.still = !readsTime && params.isEmpty
-            self.readsPose = reach.names.contains("pose")
-            self.readsPlace = scope.program.lets["place"] == nil && reach.names.contains("place")
-            self.callsMoment = reach.calls.contains("ago") || reach.calls.contains("at_time")
-            self.callsReaders = !reach.calls.isDisjoint(with: Kept.readerNames)
             // Only a call of `hit` the file does not define, or a moment, can make it read later; the walk decides
             // only for those, once, rather than at each read.
-            if !still && (callsMoment || (reach.calls.contains("hit") && scope.program.functions["hit"] == nil)) {
-                self.readsLater = walkedLater()
-            }
+            self.inputs = scope.program.inputs(of: expression)
         }
 
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
@@ -1242,66 +1244,32 @@ public enum Bingo {
             return out
         }
 
-        /// Whether `calls` hold a reader of another thing's pose: one of the five readers, or an outline reader
-        /// `program` does not define itself.
-        private static func callsThings(_ calls: Set<String>, program: Program) -> Bool {
-            !calls.isDisjoint(with: Bingo.readers) || calls.contains { Bingo.outlineReaders.contains($0) && program.functions[$0] == nil }
-        }
-
         /// Whether the formula reads `pose`, itself or through a `let` or `fn` it reads: a drag of the resting key
         /// moves what such a formula starts from [P09].
-        private(set) var readsPose = false
+        var readsPose: Bool { inputs.pose }
 
         /// Whether the formula works anything out as of another moment, `ago` or `at_time`, itself or through a `let`
         /// or `fn` it reads.
-        var readsMoment: Bool { !still && callsMoment }
-        /// Whether it calls `ago` or `at_time`, itself or through a `let` or `fn` it reads.
-        private var callsMoment = false
+        var readsMoment: Bool { !still && inputs.moment }
         /// Whether it calls any name `reads()` gives a call for, itself or through a `let` or `fn` it reads.
-        private(set) var callsReaders = false
-        /// Every name `reads()` gives a call for: the readers of a pose, of an outline and of a pair, and `vel`.
-        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(["vel"])
+        var callsReaders: Bool { inputs.readers }
 
         /// Whether the formula's value at a moment may hang on the simulation after it: it reads `hit`, when two
         /// things first touch in the whole scene, or works something out as of a moment that may be later than its
         /// own, with `at_time` or an `ago` whose seconds are not a plain number of 0 or more; itself or through a `let`
         /// or `fn` it reads. A scene with such a formula bakes to its end whatever moment is asked for.
-        private(set) var readsLater = false
+        var readsLater: Bool { inputs.later }
 
         /// `readsLater` by a walk of the formula and every `let` and `fn` it reaches.
         func walkedLater() -> Bool {
             // A still formula calls neither `hit` nor a moment: both are among `Bingo.timed`.
             if still { return false }
-            let ownHit = scope.program.functions["hit"] != nil
-            var seen = Set<String>()
-            func later(_ e: Expression) -> Bool {
-                let found = e.contains { x in
-                    switch x.kind {
-                    case .call(let f, _): return f.name == "hit" && !ownHit
-                    case .moment(back: false, _, _): return true
-                    case .moment(back: true, let when, _):
-                        if case .number(let s) = when.kind, s >= 0 { return false }
-                        return true
-                    default: return false
-                    }
-                }
-                if found { return true }
-                var names = Set<String>(), calls = Set<String>()
-                e.references(names: &names, calls: &calls)
-                for s in names where scope.program.lets[s] != nil && seen.insert("let " + s).inserted {
-                    if later(scope.program.lets[s]!.body) { return true }
-                }
-                for f in calls where scope.program.functions[f] != nil && seen.insert("fn " + f).inserted {
-                    if later(scope.program.functions[f]!.body) { return true }
-                }
-                return false
-            }
-            return later(expression)
+            return scope.program.walkedLater(expression)
         }
 
         /// Whether the formula reads its thing's `place`, itself or through a `let` or `fn` it reads; a file's own
         /// `let place` is that `let`, not the thing's place.
-        private(set) var readsPlace = false
+        var readsPlace: Bool { inputs.place }
 
         /// What a kept formula reads, as the formula answers it: whether it is still, reads time, `pose`, `place` or
         /// another moment, and the params moving in time that it reads.
@@ -1336,13 +1304,13 @@ public enum Bingo {
             let still = !time && params.isEmpty
             return Answers(still: still, readsTime: time,
                            readsClock: walkedReads { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.clocked) },
-                           readsThings: walkedReads { _, calls in Kept.callsThings(calls, program: scope.program) },
+                           readsThings: walkedReads { _, calls in Inputs.callsThings(calls, program: scope.program) },
                            params: params,
                            readsPose: walkedReads { names, _ in names.contains("pose") },
                            readsPlace: scope.program.lets["place"] == nil && walkedReads { names, _ in names.contains("place") },
                            readsMoment: !still && walkedReads { _, calls in calls.contains("ago") || calls.contains("at_time") },
                            readsLater: !still && walkedLater(),
-                           callsReaders: walkedReads { _, calls in !calls.isDisjoint(with: Kept.readerNames) })
+                           callsReaders: walkedReads { _, calls in !calls.isDisjoint(with: Inputs.readerNames) })
         }
 
         /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads: the walk of
@@ -1375,7 +1343,7 @@ public enum Bingo {
         /// with none, it is `u`.
         /// `param` gives a moving param's value in this frame and `use` the use group it is of (`Now.param`, `Now.use`);
         /// `momentParam` gives a moment's, at the moment's time, nil where it has none.
-        func evaluate(t: Double, pose: Value?, place: Value? = nil, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
+        func evaluate(expression e: Expression? = nil, t: Double, pose: Value?, place: Value? = nil, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
                       param: ((Symbol) throws -> Value)? = nil, use: Int = -1,
                       moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value], place: Value?))? = nil,
                       momentParam: ((Double) -> ((Symbol) throws -> Value)?)? = nil,
@@ -1398,7 +1366,7 @@ public enum Bingo {
             var s = scope
             s.now = frame(t, pose, read, names, place, param)
             if !strict, s.missing != nil { s.missing = { _ in 0 } }
-            return try Bingo.evaluate(expression, in: s)
+            return try Bingo.evaluate(e ?? expression, in: s)
         }
     }
 
@@ -1675,6 +1643,8 @@ public enum Bingo {
                 // stand in for a `let` the kept value read, works every `let` out at its read.
                 var frameKey: FrameLetMemo.Key?
                 var memo: FrameLetMemo?
+                var stampedKey: FrameLetMemo.StampedKey?
+                var store: FrameLetMemo.Store?
                 if scope.now?.names.isEmpty ?? true {
                     if let v = scope.kept[symbol] { return v }
                     // One that reads the time besides was worked out once for this moment in the pass, if it was.
@@ -1682,6 +1652,20 @@ public enum Bingo {
                         let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: now.t.bitPattern, strict: now.strict, use: now.use)
                         if let v = current.values[key] { return v }
                         current.hold(lets)
+                        // Not yet in this pass: it may have been worked out in another, for the same stamp, where the
+                        // scene stamps this scope's `let`s for this use at this very time (`LetStamps`), as it does
+                        // for the frame it draws and never for a moment made from it.
+                        if let stamps = current.stamps, stamps.lets == ObjectIdentifier(lets), stamps.use == now.use,
+                           now.t.bitPattern == current.stampLocal, let spans = stamps.spans[symbol],
+                           case let stamp = spans.stamp(at: current.stampTime), stamp.outlivesPass {
+                            let slot = FrameLetMemo.StampedKey(lets: ObjectIdentifier(lets), name: symbol, use: now.use, stamp: stamp, strict: now.strict)
+                            if let known = stamps.store.get(slot) {
+                                current.values[key] = known.value
+                                return known.value
+                            }
+                            stampedKey = slot
+                            store = stamps.store
+                        }
                         frameKey = key
                         memo = current
                     }
@@ -1694,6 +1678,7 @@ public enum Bingo {
                 do {
                     let v = try inside(entry, from: stack.count, locals: []) { try $0.value(l.body) }
                     if let frameKey, let memo { memo.values[frameKey] = v }
+                    if let stampedKey, let store, let lets = scope.frameLets { store.set(stampedKey, (lets, v)) }
                     return v
                 } catch let f as Failure {
                     throw Failure(offset: offset, expected: "in `let \(s)` (\(Program.line(l.line, in: l.source))): \(f)")
@@ -2192,11 +2177,6 @@ public enum Bingo {
         return (a, b)
     }
 
-    /// A point of two or three parts, as the parts say.
-    private static func point(_ p: [Double]) -> Value {
-        p.count == 2 ? .point(p[0], p[1]) : .point3(p[0], p[1], p[2])
-    }
-
     /// The point in three dimensions and the angle of a turn's call.
     private static func turning(_ values: [Value]) throws -> (x: Double, y: Double, z: Double, a: Double) {
         guard values.count == 2, case .point3(let x, let y, let z) = values[0], case .number(let a) = values[1] else {
@@ -2232,6 +2212,67 @@ public enum Bingo {
     /// An angle in degrees, as `tilt` and `spin` turn, its cosine and sine exact at every quarter turn.
     static func cosine(_ degrees: Double) -> Double { __cospi(degrees / 180) }
     static func sine(_ degrees: Double) -> Double { __sinpi(degrees / 180) }
+
+    // The numeric bodies of the built-ins the flat program calls natively (`Bingo.Compiled`): each is the one body,
+    // called by its `functions` entry and by the flat program, so the two give the same bits.
+
+    static func polarPoint(_ r: Double, _ angle: Double) -> (x: Double, y: Double) { (r * cosine(angle), r * sine(angle)) }
+    static func turned(_ f: Double) -> Double { f * 360 }
+    static func absolute(_ x: Double) -> Double { Swift.abs(x) }
+    static func nearest(_ x: Double) -> Double { x.rounded() }
+    static func below(_ x: Double) -> Double { x.rounded(.down) }
+    static func above(_ x: Double) -> Double { x.rounded(.up) }
+    static func fraction(_ x: Double) -> Double { x - x.rounded(.down) }
+    static func root(_ x: Double) -> Double { x.squareRoot() }
+    static func exponential(_ x: Double) -> Double { Foundation.exp(x) }
+    static func signum(_ x: Double) -> Double { x > 0 ? 1 : x < 0 ? -1 : 0 }
+    static func remapped(_ x: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double { c + (x - a) / (b - a) * (d - c) }
+    static func pulsed(_ x: Double, _ start: Double, _ length: Double) -> Double { x >= start && x < start + length ? 1 : 0 }
+    static func clamped(_ x: Double, _ lo: Double, _ hi: Double) -> Double { Swift.min(Swift.max(x, lo), hi) }
+    /// The lesser of a running least and the next value, as a sequence's `min()` keeps its first least.
+    static func least(_ sofar: Double, _ next: Double) -> Double { next < sofar ? next : sofar }
+    /// The greater of a running greatest and the next value, as a sequence's `max()` keeps its last greatest.
+    static func greatest(_ sofar: Double, _ next: Double) -> Double { sofar < next ? next : sofar }
+    static func power(_ a: Double, _ b: Double) -> Double { Foundation.pow(a, b) }
+    /// `a mod b` with the sign of `b`, for a `b` that is not 0.
+    static func modulo(_ a: Double, _ b: Double) -> Double {
+        var r = fmod(a, b)
+        if r != 0, (r < 0) != (b < 0) { r += b }
+        return r == 0 ? 0 : r
+    }
+    static func len2(_ x: Double, _ y: Double) -> Double { hypot(x, y) }
+    static func len3(_ x: Double, _ y: Double, _ z: Double) -> Double { (x * x + y * y + z * z).squareRoot() }
+    static func dist2(_ ax: Double, _ ay: Double, _ bx: Double, _ by: Double) -> Double { hypot(ax - bx, ay - by) }
+    static func dist3(_ ax: Double, _ ay: Double, _ az: Double, _ bx: Double, _ by: Double, _ bz: Double) -> Double {
+        (0 + (ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz)).squareRoot()
+    }
+    static func dot2(_ ax: Double, _ ay: Double, _ bx: Double, _ by: Double) -> Double { 0 + ax * bx + ay * by }
+    static func dot3(_ ax: Double, _ ay: Double, _ az: Double, _ bx: Double, _ by: Double, _ bz: Double) -> Double { 0 + ax * bx + ay * by + az * bz }
+    static func unit2(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
+        let l = (0 + x * x + y * y).squareRoot()
+        return l == 0 ? (0, 0) : (x / l, y / l)
+    }
+    static func unit3(_ x: Double, _ y: Double, _ z: Double) -> (x: Double, y: Double, z: Double) {
+        let l = (0 + x * x + y * y + z * z).squareRoot()
+        return l == 0 ? (0, 0, 0) : (x / l, y / l, z / l)
+    }
+    static func rotatedX(_ x: Double, _ y: Double, _ z: Double, _ a: Double) -> (x: Double, y: Double, z: Double) {
+        let c = cosine(a), s = sine(a)
+        return (x, y * c - z * s, y * s + z * c)
+    }
+    static func rotatedY(_ x: Double, _ y: Double, _ z: Double, _ a: Double) -> (x: Double, y: Double, z: Double) {
+        let c = cosine(a), s = sine(a)
+        return (x * c + z * s, y, -x * s + z * c)
+    }
+    static func rotatedZ(_ x: Double, _ y: Double, _ z: Double, _ a: Double) -> (x: Double, y: Double, z: Double) {
+        let c = cosine(a), s = sine(a)
+        return (x * c - y * s, x * s + y * c, z)
+    }
+    /// A point in depth laid on the frame, its y turned over and, with a `lift`, a nearer point drawn farther from y = 0.
+    static func projected(_ x: Double, _ y: Double, _ z: Double, lift: Double?) -> (x: Double, y: Double) {
+        guard let lift else { return (x, -y) }
+        return (x, -y * (1 + lift * z))
+    }
 
     /// `a + (b − a)·f`, for two numbers, two points or two points in three dimensions.
     static func mix(_ a: Value, _ b: Value, _ f: Double) -> Value? {
@@ -2341,10 +2382,10 @@ public enum Bingo {
         let list: [(String, Function)] = [
             ("polar", Function(signature: "polar(r, angle)", gives: "the point `[r·cos angle, r·sin angle]`; angle in degrees, 90 points down") { v, _ in
                 let n = try numbers(v, 2, "two numbers")
-                return .point(n[0] * cosine(n[1]), n[0] * sine(n[1]))
+                let p = polarPoint(n[0], n[1]); return .point(p.x, p.y)
             }),
             ("turn", Function(signature: "turn(f)", gives: "the angle of a fraction of a turn, `f × 360`") { v, _ in
-                .number(try numbers(v, 1, "one number")[0] * 360)
+                .number(turned(try numbers(v, 1, "one number")[0]))
             }),
             ("spread", Function(signature: "spread(a, b)", gives: "runs from `a` to `b` over the `n` copies of an `each`; numbers or points") { v, scope in
                 let (i, n) = try each("spread", scope)
@@ -2407,27 +2448,27 @@ public enum Bingo {
             ("column", Function(signature: "column(rows, 'field')", gives: "the list of one field of every row, for the other list functions") { _, _ in throw Refusal(text: "takes rows and a field's name in quotes") }),
             one("sin", "the sine of an angle in degrees") { sine($0) },
             one("cos", "the cosine of an angle in degrees") { cosine($0) },
-            one("abs", "the number without its sign") { Swift.abs($0) },
-            one("round", "the nearest whole number, halves away from zero") { $0.rounded() },
-            one("floor", "the whole number at or below") { $0.rounded(.down) },
-            one("ceil", "the whole number at or above") { $0.rounded(.up) },
-            one("fract", "the part of a number past the whole number at or below it, `x − floor(x)`, from 0 up to 1") { $0 - $0.rounded(.down) },
+            one("abs", "the number without its sign") { absolute($0) },
+            one("round", "the nearest whole number, halves away from zero") { nearest($0) },
+            one("floor", "the whole number at or below") { below($0) },
+            one("ceil", "the whole number at or above") { above($0) },
+            one("fract", "the part of a number past the whole number at or below it, `x − floor(x)`, from 0 up to 1") { fraction($0) },
             ("remap", Function(signature: "remap(x, a, b, c, d)", gives: "`x` carried from the range `a…b` to `c…d`, not held to it") { v, _ in
                 let n = try numbers(v, 5, "five numbers")
                 guard n[1] != n[2] else { throw Refusal(text: "takes a range `a…b` with two ends, not one: `a` and `b` are both \(CastMembers.written(n[1]))") }
-                return .number(n[3] + (n[0] - n[1]) / (n[2] - n[1]) * (n[4] - n[3]))
+                return .number(remapped(n[0], n[1], n[2], n[3], n[4]))
             }),
             ("pulse", Function(signature: "pulse(x, start, length)", gives: "1 from `start` up to but not at `start + length`, 0 elsewhere") { v, _ in
                 let n = try numbers(v, 3, "three numbers")
                 guard n[2] >= 0 else { throw Refusal(text: "takes a length from 0 up, not \(CastMembers.written(n[2]))") }
-                return .number(n[0] >= n[1] && n[0] < n[1] + n[2] ? 1 : 0)
+                return .number(pulsed(n[0], n[1], n[2]))
             }),
             one("sqrt", "the square root of a number from 0 up") { x in
                 guard x >= 0 else { throw Refusal(text: "takes a number from 0 up, not \(CastMembers.written(x))") }
-                return x.squareRoot()
+                return root(x)
             },
-            one("exp", "e to the power of a number") { Foundation.exp($0) },
-            one("sign", "-1, 0 or 1, as the number is below, at or above 0") { $0 > 0 ? 1 : $0 < 0 ? -1 : 0 },
+            one("exp", "e to the power of a number") { exponential($0) },
+            one("sign", "-1, 0 or 1, as the number is below, at or above 0") { signum($0) },
             ("x", Function(signature: "x(p)", gives: "a point's x, in two dimensions or three") { v, _ in .number(try anyPoint(v)[0]) }),
             ("y", Function(signature: "y(p)", gives: "a point's y, in two dimensions or three") { v, _ in .number(try anyPoint(v)[1]) }),
             ("z", Function(signature: "z(p)", gives: "a point in three dimensions' z, larger nearer the viewer") { v, _ in
@@ -2436,26 +2477,23 @@ public enum Bingo {
             }),
             ("rotx", Function(signature: "rotx(p, a)", gives: "a point in three dimensions turned `a` degrees about x, counter-clockwise seen from x's tip: its top tipped toward the viewer") { v, _ in
                 let p = try turning(v)
-                let c = cosine(p.a), s = sine(p.a)
-                return .point3(p.x, p.y * c - p.z * s, p.y * s + p.z * c)
+                let r = rotatedX(p.x, p.y, p.z, p.a); return .point3(r.x, r.y, r.z)
             }),
             ("roty", Function(signature: "roty(p, a)", gives: "a point in three dimensions turned `a` degrees about y, counter-clockwise seen from above: a point in front going to the frame's right") { v, _ in
                 let p = try turning(v)
-                let c = cosine(p.a), s = sine(p.a)
-                return .point3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c)
+                let r = rotatedY(p.x, p.y, p.z, p.a); return .point3(r.x, r.y, r.z)
             }),
             ("rotz", Function(signature: "rotz(p, a)", gives: "a point in three dimensions turned `a` degrees about z, counter-clockwise in the frame, against `tilt`") { v, _ in
                 let p = try turning(v)
-                let c = cosine(p.a), s = sine(p.a)
-                return .point3(p.x * c - p.y * s, p.x * s + p.y * c, p.z)
+                let r = rotatedZ(p.x, p.y, p.z, p.a); return .point3(r.x, r.y, r.z)
             }),
             ("project", Function(signature: "project(p, lift)", gives: "a point in three dimensions laid on the frame, where y runs down, as `[x, −y]`; a `lift` draws a nearer point farther from y = 0, `[x, −y·(1 + lift·z)]`") { v, _ in
                 guard (v.count == 1 || v.count == 2), case .point3(let x, let y, let z) = v[0] else {
                     throw Refusal(text: "takes a point in three dimensions and perhaps a lift, not \(described(v))")
                 }
-                guard v.count == 2 else { return .point(x, -y) }
+                guard v.count == 2 else { let p = projected(x, y, z, lift: nil); return .point(p.x, p.y) }
                 guard case .number(let lift) = v[1] else { throw Refusal(text: "takes a number for its lift, not \(v[1].kind)") }
-                return .point(x, -y * (1 + lift * z))
+                let p = projected(x, y, z, lift: lift); return .point(p.x, p.y)
             }),
             ("angle", Function(signature: "angle(p)", gives: "a point's direction in degrees, 0 to the right and 90 down; `polar(len(p), angle(p))` is `p`") { v, _ in
                 let p = try points(v, 1, "one point")[0]
@@ -2463,12 +2501,12 @@ public enum Bingo {
             }),
             ("unit", Function(signature: "unit(p)", gives: "the point of length 1 in a point's direction, `[0, 0]` for `[0, 0]`") { v, _ in
                 let p = try anyPoint(v)
-                let l = p.reduce(0) { $0 + $1 * $1 }.squareRoot()
-                return point(l == 0 ? p.map { _ in 0 } : p.map { $0 / l })
+                if p.count == 2 { let u = unit2(p[0], p[1]); return .point(u.x, u.y) }
+                let u = unit3(p[0], p[1], p[2]); return .point3(u.x, u.y, u.z)
             }),
             ("dot", Function(signature: "dot(a, b)", gives: "two points' dot product, `ax·bx + ay·by` (`+ az·bz` in three dimensions)") { v, _ in
                 let (a, b) = try twoPoints(v)
-                return .number(zip(a, b).reduce(0) { $0 + $1.0 * $1.1 })
+                return .number(a.count == 2 ? dot2(a[0], a[1], b[0], b[1]) : dot3(a[0], a[1], a[2], b[0], b[1], b[2]))
             }),
             ("facing", Function(signature: "facing(n)", gives: "how squarely a face whose normal is `n` is turned to the light: `dot(unit(n), light_from)`, from -1 to 1; `n` is a point in depth, or a point of the frame, whose y runs down, read as `[x, −y, 0]`") { v, scope in
                 guard v.count == 1 else { throw Refusal(text: "takes one point, a face's normal, not \(described(v))") }
@@ -2485,7 +2523,7 @@ public enum Bingo {
             }),
             ("dist", Function(signature: "dist(a, b)", gives: "the distance between two points, `len(a - b)`") { v, _ in
                 let (a, b) = try twoPoints(v)
-                return .number(a.count == 2 ? hypot(a[0] - b[0], a[1] - b[1]) : zip(a, b).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot())
+                return .number(a.count == 2 ? dist2(a[0], a[1], b[0], b[1]) : dist3(a[0], a[1], a[2], b[0], b[1], b[2]))
             }),
             ("smooth", Function(signature: "smooth(lo, hi, x)", gives: "0 below `lo`, 1 above `hi`, eased between") { v, _ in
                 let n = try numbers(v, 3, "three numbers")
@@ -2494,25 +2532,23 @@ public enum Bingo {
             ("mod", Function(signature: "mod(a, b)", gives: "the remainder of `a / b`, with the sign of `b`") { v, _ in
                 let n = try numbers(v, 2, "two numbers")
                 guard n[1] != 0 else { throw Refusal(text: "takes a `b` that is not 0") }
-                var r = fmod(n[0], n[1])
-                if r != 0, (r < 0) != (n[1] < 0) { r += n[1] }
-                return .number(r == 0 ? 0 : r)
+                return .number(modulo(n[0], n[1]))
             }),
             ("pow", Function(signature: "pow(a, b)", gives: "`a` to the power `b`") { v, _ in
                 let n = try numbers(v, 2, "two numbers")
-                return .number(Foundation.pow(n[0], n[1]))
+                return .number(power(n[0], n[1]))
             }),
             ("len", Function(signature: "len(p)", gives: "a point's length, its distance from [0, 0]") { v, _ in
                 let p = try anyPoint(v)
-                return .number(p.count == 2 ? hypot(p[0], p[1]) : (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).squareRoot())
+                return .number(p.count == 2 ? len2(p[0], p[1]) : len3(p[0], p[1], p[2]))
             }),
             ("min", Function(signature: "min(a, b, …)", gives: "the least of two or more numbers") { v, _ in
                 guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
-                return .number(try numbers(v, nil, "two or more numbers").min()!)
+                let n = try numbers(v, nil, "two or more numbers"); return .number(n.dropFirst().reduce(n[0], least))
             }),
             ("max", Function(signature: "max(a, b, …)", gives: "the greatest of two or more numbers") { v, _ in
                 guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
-                return .number(try numbers(v, nil, "two or more numbers").max()!)
+                let n = try numbers(v, nil, "two or more numbers"); return .number(n.dropFirst().reduce(n[0], greatest))
             }),
             ("mix", Function(signature: "mix(a, b, f)", gives: "`a + (b − a)·f`, for two numbers or two points; for two colors, a role or hex each, the color `f` of the way from `a` to `b`, as a word in hex") { v, scope in
                 if v.count == 3, case .number(let f) = v[2] {
@@ -2575,7 +2611,7 @@ public enum Bingo {
             }),
             ("clamp", Function(signature: "clamp(x, lo, hi)", gives: "`x`, held from `lo` to `hi`") { v, _ in
                 let n = try numbers(v, 3, "three numbers")
-                return .number(Swift.min(Swift.max(n[0], n[1]), n[2]))
+                return .number(clamped(n[0], n[1], n[2]))
             }),
         ]
         return Dictionary(uniqueKeysWithValues: list)

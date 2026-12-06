@@ -101,6 +101,25 @@ public struct DataList: Equatable {
     /// How many items or rows.
     public var count: Int { kind == .rows ? rows.count : items.count }
 
+    /// The list's whole text, exact: its kind, its fields in order, and each item or cell, a number as its bit
+    /// pattern, a point as two and a word as its length and its text. Two lists have one mark only where a formula
+    /// reads the same of both, so it keys what is kept of a list's reads; no hash stands in for it.
+    var mark: String {
+        func text(_ item: Item) -> String {
+            switch item {
+            case .number(let x): return "n\(x.bitPattern)"
+            case .point(let x, let y): return "p\(x.bitPattern),\(y.bitPattern)"
+            case .word(let s): return "w\(s.utf8.count):\(s)"
+            }
+        }
+        var out = "\(kind?.rawValue ?? "none")|\(fields.count)"
+        for f in fields { out += "|\(f.utf8.count):\(f)" }
+        out += "|\(count)"
+        for item in items { out += "|" + text(item) }
+        for row in rows { for f in fields { out += "|" + text(row[f]!) } }
+        return out
+    }
+
     /// The list a cast member param's default is the sample of, which makes the param a list param: a non-empty list of
     /// rows, words or points. Nil for any other default, an array of numbers among them, which is a point or a size.
     public static func sample(_ value: Any?) -> DataList? {

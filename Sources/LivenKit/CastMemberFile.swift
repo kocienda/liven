@@ -413,6 +413,8 @@ enum CastMembers {
     static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:],
                        diagrams: [Table] = [], goParams: [String: [GoParams]] = [:]) throws -> Expanded {
         let sceneBeats = beats
+        // The exact text of each list of the movie's data a use takes by name, made once a load.
+        let dataMarks = OSAllocatedUnfairLock(initialState: [String: String]())
         var out = Expanded()
         var shapes = shapes
         var copies = copies.isEmpty ? shapes.map { _ in nil } : copies
@@ -637,6 +639,7 @@ enum CastMembers {
             // A list param, its default a sample list of rows, words or points, takes the scene's data by name or a
             // list written in place, of the sample's kind; the cast member reads it by the param's name.
             var lists: [String: DataList] = [:]
+            var listMarks: [String: String] = [:]
             for (k, sample) in try file.table("params")?.values ?? [:] {
                 guard let kind = listKind(sample) else { continue }
                 let place = with?.values[k] != nil ? with!.here(k) : "`cast member \(name): params.\(k)`"
@@ -650,6 +653,12 @@ enum CastMembers {
                     }
                     list = found
                     named = " names `\(s)`,"
+                    listMarks[k] = dataMarks.withLock { marks in
+                        if let mark = marks[s] { return mark }
+                        let mark = found.mark
+                        marks[s] = mark
+                        return mark
+                    }
                 } else {
                     list = try DataList(array: params[k] as Any, path: path)
                     named = " is"
@@ -873,8 +882,12 @@ enum CastMembers {
                 scope.light = useLight
                 scope.shine = useShine
                 // Its `let`s that cannot change are worked out once for the uses that read this program with these
-                // beats, after every input they read is set.
+                // beats and these lists, after every input they read is set. A list is keyed by its whole text and
+                // never by its name in the movie's data: the kept tables are carried to the next load, whose data
+                // may have changed under the same name.
+                let listsMark = lists.keys.sorted().map { "\($0.utf8.count):\($0)=\(listMarks[$0] ?? lists[$0]!.mark)" }.joined(separator: "\n")
                 let keptKey = programKey + "\n" + beats.keys.sorted().map { "\($0)=\(beats[$0]!.bitPattern)" }.joined(separator: ",") + "\n" + lightMark
+                    + (lists.isEmpty ? "" : "\nlists\n" + listsMark)
                 if let table = memos.kept(keptKey) {
                     scope = scope.keeping(table)
                 } else {
@@ -1701,6 +1714,14 @@ enum CastMembers {
 
         /// How many keys it holds, across its stripes.
         var count: Int { stripes.reduce(0) { sum, stripe in sum + stripe.withLockUnchecked { $0.count } } }
+
+        /// Every key it holds, across its stripes, in no order.
+        var keys: [K] { stripes.flatMap { stripe in stripe.withLockUnchecked { Array($0.keys) } } }
+
+        /// `value` kept under `key`, in the place of any kept before.
+        func set(_ key: K, _ value: V) {
+            stripe(key).withLockUnchecked { $0[key] = value }
+        }
 
         /// The value kept under `key`: `value`, unless another was kept first.
         @discardableResult

@@ -6,10 +6,13 @@ extension Bingo.Program {
     struct Reach: Equatable {
         var names = Set<String>()
         var calls = Set<String>()
+        /// The lists read by name (`Program.listNames`), a `let` that stands for one among them.
+        var lists = Set<String>()
 
         mutating func join(_ other: Reach) {
             names.formUnion(other.names)
             calls.formUnion(other.calls)
+            lists.formUnion(other.lists)
         }
     }
 
@@ -40,11 +43,13 @@ extension Bingo.Program {
         for l in lets.values {
             var r = Reach()
             l.body.references(names: &r.names, calls: &r.calls)
+            listNames(in: l.body, into: &r.lists)
             own[.let(l.name)] = r
         }
         for f in functions.values {
             var r = Reach()
             f.body.references(names: &r.names, calls: &r.calls)
+            listNames(in: f.body, into: &r.lists)
             own[.fn(f.name)] = r
         }
         func next(_ r: Reach) -> [Node] {
@@ -91,6 +96,8 @@ extension Bingo.Program {
             }
         }
         reaches = out
+        keepInputs()
+        inputsMemo = InputsMemo()
     }
 
     /// What `e` reads in all: its own names and calls joined with the reach of each definition among them, from the
@@ -98,6 +105,7 @@ extension Bingo.Program {
     func reach(of e: Bingo.Expression) -> Reach {
         var r = Reach()
         e.references(names: &r.names, calls: &r.calls)
+        listNames(in: e, into: &r.lists)
         if let reaches {
             let first = r
             for s in first.names { if let more = reaches.lets[s] { r.join(more) } }
@@ -110,12 +118,14 @@ extension Bingo.Program {
             for s in here.names where lets[s] != nil && seen.insert("let " + s).inserted {
                 var more = Reach()
                 lets[s]!.body.references(names: &more.names, calls: &more.calls)
+                listNames(in: lets[s]!.body, into: &more.lists)
                 r.join(more)
                 queue.append(more)
             }
             for f in here.calls where functions[f] != nil && seen.insert("fn " + f).inserted {
                 var more = Reach()
                 functions[f]!.body.references(names: &more.names, calls: &more.calls)
+                listNames(in: functions[f]!.body, into: &more.lists)
                 r.join(more)
                 queue.append(more)
             }

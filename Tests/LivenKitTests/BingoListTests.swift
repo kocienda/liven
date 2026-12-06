@@ -79,7 +79,7 @@ final class BingoListTests: XCTestCase {
     }
 
     func testAListsStillKeyIsItsParts() {
-        typealias Bits = Scene.StillKey.Bits
+        typealias Bits = Scene.Bits
         XCTAssertEqual(Bits(.list([.point(1, 2), .word("a")])), Bits(.list([.point(1, 2), .word("a")])))
         XCTAssertNotEqual(Bits(.list([.point(1, 2), .word("a")])), Bits(.list([.point(1, 2), .word("b")])))
         XCTAssertNotEqual(Bits(.list([.number(1)])), Bits(.list([.list([.number(1)])])))

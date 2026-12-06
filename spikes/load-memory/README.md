@@ -272,3 +272,233 @@ The cold load is 3.5 s, not 3.0. The sweep no longer works out a resting hand af
 | The twelve stills against the base | | equal | equal |
 
 The pictures meet their target and the warm load sits at 3.0 s. The cold load does not, for the reasons above.
+
+## Bingo compiled
+
+A figure in depth is thousands of formulas, and the work here is on what one costs to work out: each is a tree walked with boxed values, its names looked up in dictionaries, in a copy of its scope. Two movies are the measure. The sheet is `spikes/target-frames/individual.liven`, as above. The moving figure is `spikes/depth-mannequin/scene.liven`: one individual in depth on a route, 391 frames, every formula of his reading the one param the movie moves. A frame painted at a swept frame's time works no formula out, so a moving figure's formula cost is the load's sweep, and "a frame of the moving figure" below is the sweep's time over the movie's 391 frames.
+
+`liven timing <movie> --load` now prints, under each load's line, the load's phases, each its wall and then its processor milliseconds: `expand`, from the load's start through the cast members' expansion and its sort by `z`; `build`, the shapes built and placed, the states read and the checks made; `sweep`, the reads checked and the `frame` formulas swept; `rest`, the change spans and the rest poses. A phase's processor time is the process's, so it counts the workers.
+
+The pictures are held to references drawn before any change to the engine, with a release `liven` built on `3b7f559e`, outside the tree in `~/Library/Caches/liven/bingo-compiled-stills/base/`: the sheet's twelve named stills, and the moving figure's movie at 0, 2, 4 and 6 s.
+
+### Before, 2026-12-06, on `3b7f559e`
+
+Three runs of `liven timing spikes/target-frames/individual.liven --load`:
+
+| Load | Wall, median (runs) | Processor, median (runs) |
+|---|---|---|
+| cold | 3,580 ms (3,638, 3,580, 3,540) | 17,915 ms (18,490, 17,915, 17,813) |
+| after the edit, warm (88,954 entries taken) | 3,028 ms (3,028, 3,008, 3,033) | 12,505 ms (12,505, 12,419, 12,544) |
+| after the edit, cold | 3,572 ms (3,585, 3,543, 3,572) | 17,607 ms (17,903, 17,571, 17,607) |
+
+Three runs of `liven timing spikes/depth-mannequin/scene.liven --load`; its edit is `shape[18].with.tall`:
+
+| Load | Wall, median (runs) | Processor, median (runs) |
+|---|---|---|
+| cold | 548 ms (550, 542, 548) | 4,979 ms (5,062, 4,979, 4,978) |
+| after the edit, warm (90 entries taken) | 500 ms (509, 500, 500) | 4,931 ms (4,960, 4,931, 4,885) |
+| after the edit, cold | 509 ms (509, 511, 507) | 4,983 ms (4,983, 5,018, 4,973) |
+
+The cold load's phases, the median of the three runs, wall and then processor milliseconds:
+
+| Movie | `expand` | `build` | `sweep` | `rest` |
+|---|---|---|---|---|
+| the sheet | 769 / 7,192 | 1,008 / 2,170 | 1,043 / 3,345 | 688 / 5,149 |
+| the moving figure | 54 / 51 | 2 / 2 | 485 / 4,917 | 8 / 8 |
+
+So a frame of the moving figure is 1.24 ms of wall time and 12.6 ms of processor time, and its load is nothing else: 99 in 100 of its processor time is the sweep. The sheet's processor time is in three places, the expansion, the rest poses and the sweep, and its `build` is a second of wall time on one thread. The process's peak footprint over `liven check`, by `/usr/bin/time -l`, is 2.92 GB for the sheet and 87 MB for the moving figure.
+
+A sample of each movie's whole cold load (`liven check <movie> >/dev/null & pid=$!; sample $pid 30 1 -file …; wait $pid`), counted by site where each is outermost. The moving figure, its twelve sweep workers together, 4,533 samples:
+
+| Site | Samples | In 100 |
+|---|---|---|
+| `Scene.runChain`, every formula worked out | 4,148 | 92 |
+| — the tree walked, `Bingo.evaluate` and `Bingo.Context` under it | 2,325 | 51 |
+| — — of that, a `let` kept for the frame found again: `FrameLetMemo.current` (160) and the dictionary's `find` under `Context.name` (160) | 320 | 7 |
+| — a formula's scope copied and destroyed for each formula worked out (`Bingo.Kept.evaluate`, inlined): `init with copy of Style` 820, `destroy of Bingo.Scope` 368, the slow release 185, `destroy of SimulationStore?` 160, `init with take of Bingo.Scope` 128, and smaller | 1,728 | 38 |
+| — `runChain`'s own look-ups: `MomentMemo.current`, `FormulaCount`, itself | 70 | 2 |
+| a list function, `Context.listCall` and `Context.list` | 0 | 0 |
+| elsewhere in the sweep: the pose's `map` 259, `Scene.given` 116, and smaller | 385 | 8 |
+
+Across the moving figure's threads the top of the stack is `swift_retain` (849), `swift_release` (758), `swift_bridgeObjectRelease` (200), `_platform_memmove` (172), `Bingo.Context.value` (165) and the dictionary's `find` (115); `sin` and `cos` hold one sample between them on a worker.
+
+The sheet, its workers together under `Cores.perform`, 16,237 samples, and 1,651 on the main thread that are not a wait on them, 17,888 busy samples in all:
+
+| Site | Samples | In 100 |
+|---|---|---|
+| `CastMembers.expand` on the workers | 6,643 | 37 |
+| — a kept formula made, `Bingo.Kept.init` (`Program.reach(of:)` 656 of it) | 1,233 | 7 |
+| — `memoKey` | 624 | 3 |
+| — `Scope.keepingLets` | 309 | 2 |
+| — `Template.program(for:)` | 251 | 1 |
+| the rest poses on the workers, `RestPoses` (`Scene.runChain` 2,086 of it) | 5,022 | 28 |
+| the sweep on the workers (`Scene.runChain` 2,704 of it) | 3,144 | 18 |
+| `Scene.runChain` wherever it is | 4,790 | 27 |
+| — the tree walked | 2,059 | 12 |
+| — a formula's scope copied and destroyed | 1,261 | 7 |
+| — the lock on the still values' table taken slowly, `_pthread_mutex_firstfit_lock_slow` 921, and released, 131 | 1,052 | 6 |
+| — `FormulaCount`, `MomentMemo.current`, the table's `setValue` | 146 | 1 |
+| a list function | 0 | 0 |
+
+A count patched into `runChain` for one run and taken out after it says how many formulas each sweep works out, and how many of those read no clock and no thing and had every param they read outside its gos at that time:
+
+| Movie | Worked out | Of those, nothing they read stirring | Distinct formula and thing among them |
+|---|---|---|---|
+| the sheet | 122,907 | 99,347 | 98,972 |
+| the moving figure | 130,472 | 1,128 | 362 |
+
+On the sheet nearly every such formula is worked out once, as it must be: 375 in 122,907, 0.3 in 100, are a formula worked out again with nothing it reads changed. On the moving figure it is at most 766 in 130,472, 0.6 in 100. The sweep no longer works out what has stopped, so what a stamp can still save a formula is small; what it replaces, the lock and the look-ups, is not.
+
+The member the tests read, `Tests/LivenKitTests/Fixtures/compiled/props/figure.toml`, a copy of the moving individual, counted by its text against the line between flat and tree: 98 `let`s, every one a number, a point, a point in depth or a list of a fixed shape, and flat; 54 `fn`s, 53 flat and one, `tone`, that takes a color word and gives one through `shade`; 424 `frame` formulas, 371 flat and 53, every `color` and `stroke`, a word at the top, worked out on the tree with the numbers they are given read from `let`s. No reader, no moment, no `sum`, no list function and no data list is in it.
+
+Each step's share, the samples at the sites it addresses over the reading's samples, and the rule: a step under 5 in 100 of both readings is withdrawn.
+
+| Step | The moving figure | The sheet | |
+|---|---|---|---|
+| a `let` that reads a list kept | 0 | 0 | runs: neither movie reads a list, and its measure is its own fixture's |
+| what each value reads, and a value worked out once for a stamp: `runChain`'s own work and the lock, the frame's kept `let`s found again, and the formulas worked out with nothing stirring | 9 in 100 (70 + 320 + 14 of 4,533) | 7 in 100 (1,198 + 11 + 6 of 17,888) | both run |
+| the flat program: the tree walked, less the kept `let`s found again, and the scope copied | 82 in 100 (2,005 + 1,728) | 19 in 100 (2,059 + 1,261) | runs |
+| rows across a member's uses: `Kept.init`, `Program.reach(of:)`, `Template.program(for:)`, `keepingLets`, `memoKey` | 0 | 14 in 100 (2,417) | runs |
+
+Outside working formulas out are 8 in 100 of the moving figure's samples and about 60 in 100 of the sheet's, so not more than half of both, and the work goes on as laid out. Two things the sample names that no step was written for: a formula's scope is copied whole for each formula worked out, a `Style` with it, which is two fifths of the moving figure's frame; and the one lock on the still values' table is 6 in 100 of the sheet's load.
+
+The targets, set from this reading:
+
+| Measure | Read | Target |
+|---|---|---|
+| A frame of the moving figure, processor time | 12.6 ms (the sweep's 4,917 ms over 391 frames) | at or under 6.3 ms |
+| A frame of the moving figure, wall time | 1.24 ms | read beside it |
+| The sheet's load, cold | 3,580 ms wall, 17,915 ms processor | no more of either |
+| The sheet's peak footprint | 2.92 GB | at or under 3.21 GB |
+| The sixteen stills against the base | | equal |
+
+### A `let` that reads a list is kept
+
+A `let` that calls a list function on a list read by its name (`item(route, 0)`, `count(route)`, `most(column(rows, 'score'))`) is kept as a `let` over the beats is, and every `let` that reads it with it; a use's kept table is keyed by its lists' whole text beside its program, beats and light. Neither target movie reads a list, so neither moves. Cold loads, the median of three runs of `liven timing <movie> --load`, and the cold load's `sweep`, wall and then processor milliseconds:
+
+| Movie | Wall | Processor | `sweep` |
+|---|---|---|---|
+| the sheet | 3,539 ms (3,539, 3,511, 3,553) | 17,366 ms (17,255, 17,366, 17,539) | 1,030 / 3,245 |
+| the moving figure | 542 ms (542, 534, 551) | 4,917 ms (4,855, 4,917, 4,964) | 478 / 4,858 |
+
+The change's own measure is a fixture, `Tests/LivenKitTests/Fixtures/compiled/list-route.liven`: three uses of a member that reads its route's two ends off a list in two `let`s, builds four more on them and strings twenty beads by them, 61 frames; and `point-route.liven`, the same member written with eight point params, which sweeps to the same poses bit for bit.
+
+| Movie | Wall | Processor | `sweep` |
+|---|---|---|---|
+| the list route, before (the walk refusing a list function) | 54 ms (54, 52, 54) | 123 ms (120, 139, 123) | 14 / 85 |
+| the list route | 45 ms (44, 45, 45) | 78 ms (77, 78, 79) | 7 / 43 |
+| the point route | 43 ms (43, 43, 44) | 71 ms (70, 71, 73) | 6 / 36 |
+
+So a route handed in as one list now costs what eight point params cost, within a tenth, where its sweep cost more than twice as much.
+
+### A value is worked out once for a stamp
+
+Each `frame` formula's value, and each `let` a use keeps for a moment, is kept by a stamp that is a function of the time alone: the whole movie for a value that reads nothing that moves; the quiet span of what it reads (the params' gos, the things it reads and the groups above them and above the reader) for one that does; each moment's own inside a stir, for a value that reads the clock, and for one whose stirs leave no quiet span between the movie's start and its last frame. Values that outlive a pass are kept in the scene in sixteen stripes in place of the one lock the still values were kept under. Cold loads, the median of three runs of `liven timing <movie> --load`, and the cold load's `sweep`, wall and then processor milliseconds:
+
+| Movie | Wall | Processor | `sweep` |
+|---|---|---|---|
+| the sheet | 3,583 ms (3,597, 3,583, 3,570) | 17,118 ms (17,349, 17,118, 16,992) | 1,121 / 3,243 |
+| the moving figure | 538 ms (535, 541, 538) | 4,943 ms (4,905, 4,943, 4,948) | 476 / 4,881 |
+
+The sheet's peak footprint over `liven check` is 3.04 GB, against 2.92 GB before: the values kept for each thing's spans.
+
+Neither movie moves, as the tally above said it would not: the sheet's formulas are nearly all still, and kept as they were, and every formula of the moving figure reads the one param its gos move from its first frame to its last, so no value of it has a quiet span inside the movie. A first form of the stamp handed each formula's frame a closure for its `let`s, which cost the moving figure a tenth of its sweep (5,410 ms of processor time) with nothing kept for it; the stamps are now set on the pass's memo around each formula, and a value with no quiet span inside the movie asks for none, which brought it back.
+
+### A frame formula is worked out as a flat program
+
+Each `frame` formula of a thing that does not rest is given, when the movie is read, a routine in its program's flat form: a list of instructions over numbered registers, worked out with no scope copied, no context made and no name looked up. The scopes that share one table of kept `let`s share one flat program, made once for them, with each kept `let`'s value, the beats, the frame's size and the light folded in. A `let` kept for a moment is held in the pass's row of the use under its time, and any other `let` is worked out once a run. The arithmetic is the tree's own: its operators, the numeric bodies the built-ins share with their table entries, and every other built-in called boxed as the tree calls it. At anything it cannot do exactly, a sum, a list function, a beat a host did not give, a value not finite or a refusal, it yields and the formula is worked out on the tree, which gives today's value or today's words. A thing that rests throughout works each formula out once and keeps its formulas on the tree. Cold loads, the median of three runs of `liven timing <movie> --load`, and the cold load's phases, wall and then processor milliseconds:
+
+| Movie | Wall | Processor | `expand` | `build` | `sweep` | `rest` |
+|---|---|---|---|---|---|---|
+| the sheet | 3,461 ms (3,438, 3,490, 3,461) | 16,958 ms (16,768, 17,007, 16,958) | 728 / 6,839 | 1,016 / 2,128 | 1,002 / 3,015 | 645 / 4,907 |
+| the moving figure | 238 ms (224, 246, 238) | 1,673 ms (1,634, 1,673, 1,690) | 52 / 50 | 3 / 3 | 177 / 1,616 | 3 / 3 |
+
+So a frame of the moving figure is 4.1 ms of processor time and 0.45 ms of wall time, against 12.6 ms and 1.24 ms before the arc: under the target of 6.3 ms. The sheet's load is below Step 1's reading in both measures, and its peak footprint over `liven check` is 2.88 GB, against 2.92 GB before the arc and 3.04 GB after the stamps.
+
+Of the 362 `frame` formulas of the moving figure's fixture, `Tests/LivenKitTests/Fixtures/compiled/figure.liven`, 362 run with no `tree` instruction they reach, none with one, and none have no routine: its `color` and `stroke` formulas, a word at the top, call `mix` and `shade` boxed rather than on the tree.
+
+### A member's uses share what each formula reads
+
+The sheet's figures rest, so none of them runs a flat program, and what its reading gave this step is the expansion's work done again for each of its 310 uses. The largest piece is each formula's reach, joined into what it reads, for every use: the same for every use whose program the member's template filled with the same holes made numbers, since those programs share one table of reaches. A template now keeps one memo of each formula's inputs for each set of holes it fills, and every program it fills with that set carries it, so a formula of a member is joined once for its uses. Cold loads of the sheet, the median of three runs of `liven timing <movie> --load`, and its phases, wall and then processor milliseconds; the machine's load average stood near 25 through these runs, so they read high beside the step before:
+
+| Movie | Wall | Processor | `expand` | `build` | `sweep` | `rest` |
+|---|---|---|---|---|---|---|
+| the sheet | 3,479 ms (3,479, 3,510, 3,437) | 16,961 ms (17,050, 16,961, 16,283) | 675 / 6,212 | 1,027 / 2,145 | 1,033 / 3,312 | 667 / 5,167 |
+| the moving figure | 250 ms (277, 248, 250) | 1,821 ms (1,911, 1,816, 1,821) | 54 / 52 | 3 / 3 | 189 / 1,763 | 3 / 3 |
+
+The sheet's `expand` phase fell from 6,839 to 6,212 ms of processor time and from 728 to 675 ms of wall time. The moving figure has one use and gains nothing; three more runs of it on the same machine read its sweep at 1,536, 1,629 and 1,665 ms of processor time, against 1,616 ms after the flat program, so the six runs above and these are the machine's load and not a change. The sheet's peak footprint over `liven check` is 2.96 GB. What is left of the expansion, by a sample of its first three seconds: each shape's values read once, worked out on the tree for each use (`BingoValues.evaluate`, about a fifth of the expansion's samples) and filled from its params (`filled`, about a sixth); the entry keys, about a twelfth; and each use's kept `let`s, which differ by use. The first frame of the sweep keeps its split by thing: this change touches the expansion alone.
+
+### The end, 2026-12-06, on `d79b3971`
+
+The sixteen stills, drawn again with this build into `~/Library/Caches/liven/bingo-compiled-stills/end/`, compare equal with their references in `base/` by `liven looks` under the standard tolerance, from a scratch set outside the tree (`individual-hands_faces` is checked as `individual-hands-faces`, since a look's name takes no `_`). `./check-looks` passes, 57 looks with none differing. No file under `spikes/target-frames/`, `spikes/depth-mannequin/` or `spikes/hand-in-depth/` changed, and `docs/liven.md` changed only in its paragraph on `liven timing --load`.
+
+Three runs of `liven timing spikes/target-frames/individual.liven --load`, with a release build; the machine's load average stood between 11 and 20:
+
+| Load | Wall, median (runs) | Processor, median (runs) |
+|---|---|---|
+| cold | 3,478 ms (3,447, 3,478, 3,484) | 16,714 ms (16,476, 16,714, 16,808) |
+| after the edit, warm (88,954 entries taken) | 2,968 ms (2,919, 2,968, 3,053) | 11,893 ms (11,755, 11,893, 12,202) |
+| after the edit, cold | 3,463 ms (3,463, 3,445, 3,586) | 16,185 ms (16,185, 16,073, 16,852) |
+
+Three runs of `liven timing spikes/depth-mannequin/scene.liven --load`:
+
+| Load | Wall, median (runs) | Processor, median (runs) |
+|---|---|---|
+| cold | 255 ms (255, 268, 245) | 1,795 ms (1,843, 1,793, 1,795) |
+| after the edit, warm (90 entries taken) | 208 ms (209, 205, 208) | 1,716 ms (1,793, 1,716, 1,704) |
+| after the edit, cold | 213 ms (211, 213, 226) | 1,784 ms (1,770, 1,784, 1,891) |
+
+The cold load's phases, the median of the three runs, wall and then processor milliseconds:
+
+| Movie | `expand` | `build` | `sweep` | `rest` |
+|---|---|---|---|---|
+| the sheet | 683 / 6,052 | 1,010 / 2,106 | 1,033 / 3,311 | 665 / 5,015 |
+| the moving figure | 55 / 53 | 3 / 3 | 193 / 1,736 | 3 / 3 |
+
+The list route, `Tests/LivenKitTests/Fixtures/compiled/list-route.liven`, cold, three runs: 40 ms of wall time (40, 40, 41) and 58 ms of processor time (57, 58, 58), its sweep 4 / 24; the point route beside it, 39 ms (40, 39, 39) and 53 ms (56, 51, 53), its sweep 4 / 19.
+
+The process's peak footprint over `liven check`, by `/usr/bin/time -l`, is 2.91 GB for the sheet and 88 MB for the moving figure.
+
+A sample of each movie's whole cold load, `liven check` stopped as it starts and let go once `sample` is attached, so the expansion is in it. The machine's load made the sampler count threads waiting to run as busy, so the sheet's busy samples are about twice its processor milliseconds; the shares below are of the busy samples, and the counts are not to be set beside Step 1's. The moving figure, 3,862 busy samples:
+
+| Site | Samples | In 100 |
+|---|---|---|
+| the sweep, `Scene.sweepFrames` | 2,933 | 76 |
+| `Scene.runChain`, every formula worked out | 1,934 | 50 |
+| — a formula's scope copied and destroyed: `init with copy of Style` 542, the slow release 275, `destroy of SimulationStore?` 267, `init with take of Bingo.Scope` 86 | 1,170 | 30 |
+| — the flat program run, `Bingo.Compiled.Row.exec` | 398 | 10 |
+| — `runChain`'s own look-ups: `FrameLetMemo.current` 123, `MomentMemo.current` 48, `FormulaCount` 44 | 215 | 6 |
+| — the tree walked, `Bingo.evaluate` | 0 | 0 |
+| a list function | 0 | 0 |
+
+The sheet, 30,121 busy samples:
+
+| Site | Samples | In 100 |
+|---|---|---|
+| `CastMembers.expand` | 7,036 | 23 |
+| — each shape's values worked out on the tree for each use, `BingoValues.evaluate` | 1,262 | 4 |
+| — filled from its params, `filled` | 993 | 3 |
+| — `memoKey` 757, `keepingLets` 362, `Template.program(for:)` 315, `Program.reach(of:)` 29, `Bingo.Kept.init` 0 | 1,463 | 5 |
+| the rest poses, `RestPoses` | 14,663 | 49 |
+| the sweep, `Scene.sweepFrames` | 7,577 | 25 |
+| `Scene.runChain` wherever it is | 10,115 | 34 |
+| — the tree walked, `Bingo.evaluate` | 5,312 | 18 |
+| — a formula's scope copied and destroyed | 2,450 | 8 |
+| — the stripes' locks taken slowly, `_os_unfair_lock_lock_slow` | 813 | 3 |
+| — the flat program run | 373 | 1 |
+| the lock on a table taken slowly, `_pthread_mutex_firstfit_lock_slow`, wherever it is | 588 | 2 |
+| a list function | 0 | 0 |
+
+### Where the targets stand
+
+| Measure | When the work began | Reached | Target |
+|---|---|---|---|
+| The sheet's cold load, wall | 3,580 ms | 3,478 ms | no more: met |
+| The sheet's cold load, processor | 17,915 ms | 16,714 ms | no more: met |
+| A frame of the moving figure, processor | 12.6 ms (4,917 ms over 391 frames) | 4.4 ms (1,736 ms over 391) | at or under 6.3 ms: met |
+| A frame of the moving figure, wall | 1.24 ms (485 ms over 391) | 0.49 ms (193 ms over 391) | read beside it: 0.4 of what it was |
+| The list route's sweep, processor, against the point route's | 85 ms against 36 ms, 2.4 times | 24 ms against 19 ms, 1.3 times | within three times: met |
+| The sheet's peak footprint | 2.92 GB | 2.91 GB | at or under 3.21 GB: met |
+| The sixteen stills against the base | the references, drawn on `3b7f559e` | equal | equal: met |
+
+Every target is met. What stands in the way of more is in the samples. On the moving figure the flat program is a tenth of the load and the scope each formula is worked out in, copied and destroyed whole with its `Style` and its simulation store, is three tenths: the next frame's cost is that copy, which the flat program does not need. On the sheet, whose figures rest, the formulas are worked out once each on the tree, and the load's processor time is still in the rest poses, about half, and the expansion, about a quarter, as the resting sprite's load left it.

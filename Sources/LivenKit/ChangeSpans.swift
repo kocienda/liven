@@ -58,6 +58,13 @@ struct ChangeSpans {
         return lo
     }
 
+    /// Whether some time from `lo` to `hi` lies in a quiet span: at either end, or just past a stir that ends
+    /// before `hi`, since the stirs are merged and the next begins strictly later.
+    func quiet(from lo: Double, to hi: Double) -> Bool {
+        guard !whole else { return false }
+        return span(at: lo) != nil || span(at: hi) != nil || stirs.contains { $0.upperBound >= lo && $0.upperBound < hi }
+    }
+
     /// For each frame `0 ..< count` at `fps`, the first frame of its span: a frame and the one before it share a
     /// span where both have one and it is the same. A frame inside a stir is its own.
     func frameKeys(fps: Double, count: Int) -> [Int] {
@@ -133,44 +140,19 @@ extension Scene {
 
     /// A thing's stirs from its own acts alone, or nil where it stirs the whole movie.
     private func actStirs(of a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
-        // A formula that reads the clock stirs the whole movie; one that reads params its use's gos ease, while each
-        // of those gos runs; one that reads other things, where each thing it reads, a group above that thing or a
-        // group above the reader stirs, since a reader answers in the reader's group's space from the read thing's
-        // pose in the frame.
         let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
         var eased: [ClosedRange<Double>] = []
         var readsThings = false
         for chain in a.frame.values {
             for kept in chain where !kept.still {
-                if kept.readsClock { return nil }
+                guard let own = formulaStirs(kept, of: a, push: push) else { return nil }
+                eased += own
                 if kept.readsThings { readsThings = true }
-                if kept.params.isEmpty { continue }
-                guard let use = a.paramUse, let tracks = paramTracks[use] else { return nil }
-                for p in kept.params {
-                    guard let track = tracks[p], track.formula == nil else { return nil }
-                    eased += track.segments.map { $0.scene.lowerBound...($0.scene.upperBound + push) }
-                }
             }
         }
         if readsThings {
-            guard let x = a.target else { return nil }
-            func above(_ start: Int?) -> Bool {
-                var up = start, steps = 0
-                while let g = up, steps <= groups.count {
-                    guard let s = stirs(of: groups[g], memo: &memo, path: &path) else { return false }
-                    eased += s
-                    up = groups[g].parent
-                    steps += 1
-                }
-                return true
-            }
-            guard above(a.parent) else { return nil }
-            var seen = Set<Target>()
-            for y in frameReadEdges[x] ?? [] where seen.insert(y).inserted {
-                guard let s = stirs(of: actor(y), memo: &memo, path: &path) else { return nil }
-                eased += s
-                guard above(actor(y).parent) else { return nil }
-            }
+            guard let read = readStirs(of: a, memo: &memo, path: &path) else { return nil }
+            eased += read
         }
         if a.simulation != nil { return nil }
         if a.shape?.moves == true { return nil }
@@ -200,6 +182,105 @@ extension Scene {
             let lo = min(m.start, m.end), hi = max(m.start, m.end)
             return lo...(hi + push)
         }
+    }
+
+    /// The stirs of what one formula of `a` reads beside other things, or nil where it stirs the whole movie: a
+    /// formula that reads the clock stirs the whole movie; one that reads params its use's gos ease, while each of
+    /// those gos runs, each end `push` later; a param a `with` formula gives, or one with no track, the whole movie.
+    /// What a thing's stirs and a value's stamp both read, so the two cannot drift.
+    func formulaStirs(_ kept: Bingo.Kept, of a: Actor, push: Double) -> [ClosedRange<Double>]? {
+        if kept.readsClock { return nil }
+        if kept.params.isEmpty { return [] }
+        guard let use = a.paramUse, let tracks = paramTracks[use] else { return nil }
+        var eased: [ClosedRange<Double>] = []
+        for p in kept.params {
+            guard let track = tracks[p], track.formula == nil else { return nil }
+            eased += track.segments.map { $0.scene.lowerBound...($0.scene.upperBound + push) }
+        }
+        return eased
+    }
+
+    /// The stirs of the other things `a`'s formulas read, or nil where they stir the whole movie: where each thing
+    /// it reads, a group above that thing or a group above the reader stirs, since a reader answers in the reader's
+    /// group's space from the read thing's pose in the frame.
+    func readStirs(of a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
+        guard let x = a.target else { return nil }
+        var eased: [ClosedRange<Double>] = []
+        func above(_ start: Int?) -> Bool {
+            var up = start, steps = 0
+            while let g = up, steps <= groups.count {
+                guard let s = stirs(of: groups[g], memo: &memo, path: &path) else { return false }
+                eased += s
+                up = groups[g].parent
+                steps += 1
+            }
+            return true
+        }
+        guard above(a.parent) else { return nil }
+        var seen = Set<Target>()
+        for y in frameReadEdges[x] ?? [] where seen.insert(y).inserted {
+            guard let s = stirs(of: actor(y), memo: &memo, path: &path) else { return nil }
+            eased += s
+            guard above(actor(y).parent) else { return nil }
+        }
+        return eased
+    }
+
+    /// The table a value's stamp is read from (`valueSpans`, `letSpans`), made once every thing's stirs are known:
+    /// for each formula of each framed thing that is not still and reads no clock, its stirs as `formulaStirs` and
+    /// `readStirs` give them, with no push, since the frame a bending hand adds is the picture's and no value's; and
+    /// for each `let` kept for a moment that a use's formulas read, the stirs of the params it reads. A formula under
+    /// a clock stirs the whole movie. A formula with no stirs has no entry. One whose stirs leave no quiet span
+    /// between the movie's start and its last frame is each moment's own, and such a `let` has no entry: nothing in
+    /// the movie would be kept by them, and each would be asked at every frame.
+    func makeValueSpans() -> (values: [ValueKey: ChangeSpans], lets: [LetSpansKey: [Bingo.Symbol: ChangeSpans]]) {
+        var values: [ValueKey: ChangeSpans] = [:]
+        var lets: [LetSpansKey: [Bingo.Symbol: ChangeSpans]] = [:]
+        let last = max(until, Double(max(frames - 1, 0)) / env.fps)
+        var memo: [Target: [ClosedRange<Double>]?] = [:]
+        var path = Set<Target>()
+        for a in groups + actors where !a.frame.isEmpty {
+            guard let x = a.target else { continue }
+            var read: [ClosedRange<Double>]??
+            for (key, chain) in a.frame {
+                guard let keyIndex = Scene.frameKeys.firstIndex(of: key) else { continue }
+                for (k, kept) in chain.enumerated() where !kept.still && !kept.readsClock {
+                    var stirs = a.underClock ? nil : formulaStirs(kept, of: a, push: 0)
+                    if stirs != nil, kept.readsThings {
+                        if read == nil { read = .some(readStirs(of: a, memo: &memo, path: &path)) }
+                        stirs = read!.map { stirs! + $0 }
+                    }
+                    var spans = ChangeSpans(stirs: stirs ?? [], whole: stirs == nil)
+                    if !spans.stirs.isEmpty, !spans.quiet(from: 0, to: last) { spans = ChangeSpans(stirs: [], whole: true) }
+                    if spans.whole || !spans.stirs.isEmpty { values[ValueKey(thing: x, key: keyIndex, link: k)] = spans }
+                }
+            }
+            guard let use = a.paramUse, let tracks = paramTracks[use] else { continue }
+            for chain in a.frame.values {
+                for kept in chain where !kept.params.isEmpty {
+                    guard let token = kept.scope.frameLets else { continue }
+                    let slot = LetSpansKey(lets: ObjectIdentifier(token), use: use)
+                    guard lets[slot] == nil else { continue }
+                    var table: [Bingo.Symbol: ChangeSpans] = [:]
+                    for name in token.names {
+                        // Only a `let` whose value hangs on nothing but the use's moving params is kept past a pass.
+                        guard let inputs = kept.scope.program.inputs(ofLet: name.text),
+                              !inputs.clock, !inputs.things, !inputs.moment, !inputs.later, !inputs.pose, !inputs.place, !inputs.copy else { continue }
+                        var stirs: [ClosedRange<Double>]? = []
+                        for p in inputs.params {
+                            guard let track = tracks[p], track.formula == nil else { stirs = nil; break }
+                            stirs! += track.segments.map(\.scene)
+                        }
+                        guard let stirs else { continue }
+                        let spans = ChangeSpans(stirs: stirs, whole: false)
+                        guard spans.stirs.isEmpty || spans.quiet(from: 0, to: last) else { continue }
+                        table[name] = spans
+                    }
+                    lets[slot] = table
+                }
+            }
+        }
+        return (values, lets)
     }
 
     /// The scene's stirs: every shape's and group's own, hidden or not (a hidden shape still clips or traces another),

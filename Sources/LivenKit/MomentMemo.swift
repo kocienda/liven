@@ -73,6 +73,13 @@ final class FrameLetMemo {
     var values: [Key: Bingo.Value] = [:]
     /// Every token a key was made from, held for the pass so none is freed and its identifier given to another.
     private var tokens: [ObjectIdentifier: FrameLets] = [:]
+    /// The stamps of the `let`s of the formula being worked out now, its scene's time and its own (`LetStamps`):
+    /// set by the scene around one formula and put back after it.
+    var stamps: LetStamps?
+    var stampTime: Double = 0
+    var stampLocal: UInt64 = 0
+    /// Each use's row of the flat program in the pass (`Bingo.Compiled.Row`), by the program, the use and strictness.
+    var flatRows: [Bingo.Compiled.RowKey: Bingo.Compiled.Row] = [:]
 
     func hold(_ lets: FrameLets) {
         let id = ObjectIdentifier(lets)

@@ -1,0 +1,888 @@
+about = "the individual on a skeleton in depth, cast as one man everybody knows: he stands, walks a route, steps round and turns, seen through one camera"
+category = "people"
+
+# THE INDIVIDUAL IN DEPTH, ROUND 3. The target-frames individual's measures and look (`spikes/target-frames/props/
+# individual.toml`, cast by its `[template.jobs]`) on the depth mannequin's skeleton and camera (`mannequin.toml`,
+# beside this file, which stays as the reference for both).
+#
+# SPACES. The measures are the individual's own units: this man stands 234 from the floor to the crown. The body's
+# space has x to the figure's left, y DOWN with the floor at 0, and z out of its front. The world is the same
+# space; the camera stands `eye` above the floor, `camera` in front of the world's origin, and looks down `pitch`
+# degrees. The world's origin is drawn at the sprite's own place.
+#
+# THE ROUTE. Where the figure goes is a route on the floor: up to eight stretches, `r0` to `r7`, from `[x, z]`
+# facing `yaw`. A stretch is `[len, turn]`: `len` half strides long, turning `turn` degrees over its length. A
+# stretch travels, a straight walk or a curve where it turns; one written with a NEGATIVE `len` stays where it is
+# for that long, a stand or a turn on the feet where it turns; `[0, 0]` is no stretch. `u` is how far along the route the figure is, in half strides, and it is the ONE thing a movie moves
+# in time. Everything else follows from it:
+#
+#   - the root's place and the hips' heading are the route's at `u`;
+#   - the chest's heading is the route's a little ahead of `u`, and the head's farther ahead, so in a curve or a
+#     turn the head goes first, then the shoulders, then the hips;
+#   - a foot is set down once a stride, the right at every even half stride of `u` and the left at every odd one,
+#     at the route's place and heading THERE, and stays at that spot on the floor until it lifts. So a planted
+#     foot never slides or swivels, a turn is taken in steps, and where the route stands for a half stride or
+#     more the feet come together.
+#
+# A movie stops `u` only where the route stands (`go = 0`, `turn = 0`), a half stride or more inside it.
+# `tread = 1` holds the root at the origin while the floor passes under it, for a walk drawn on the spot.
+#
+# HOW IT IS WRITTEN. The skeleton is `let`s that read `u`, so each is worked out once a frame. A joint is a list
+# [sx, sy, depth, scale]. The flesh is `limb`s from joint to joint, and the trunk's two masses are limbs whose
+# width is worked out from a width and a depth by the heading. The head is a skull in depth: the hair is the
+# skull, the face is a patch on its front whose edge is the hairline, a ring of points on the skull, and each
+# feature stands at a point of the skull and is shown while that point faces the camera. Each part with a front
+# and a back has a mark for each, shown by which way the part faces. Draw order is `frame.z`, from depth.
+
+bingo = """
+# ---- the measures, in the individual's units, and the camera.
+let FOOT = $foot
+let L1 = $thigh
+let L2 = $shin
+let HIPY = $foot + $shin + $thigh
+let PELY = HIPY + $pelvis
+let WAIY = PELY + $waist
+let SHY = WAIY + $ribs
+let CHINY = SHY + $neck
+let TOP = CHINY + $head
+let SJY = SHY - 8
+let SHX = $shoulder
+let S = $tall / TOP
+let D = $camera
+let EYE = $eye
+let PITCH = $pitch
+let HS = $stride / 2
+let ST = $hip - 1
+let DUTY = 0.6
+let LIFT = 10
+let BOB = 6.5
+let SWAYW = 2.2
+let ARM = 17
+let TWIST = 8
+let LEAN = 3
+let TOEL = $foot_l * 0.75
+let HEELL = $foot_l * 0.25
+# The depth past which a limb is far, behind the body, and takes the third tone.
+let FARD = -9
+# How far each foot is turned out from its heading, in degrees.
+let TOEOUT = 9
+
+# ---- the camera, as the mannequin's: a world point to [sx, sy, depth, scale], the depth taken before the pitch.
+fn cam2(v, wz) = [x(v) * D / (D - z(v)) * S, y(v) * D / (D - z(v)) * S - OY, wz, D / (D - z(v))]
+fn cam1(w) = cam2(rotx(w + [0, EYE, 0], PITCH), z(w))
+let O = rotx([0, EYE, 0], PITCH)
+let OY = y(O) * D / (D - z(O)) * S
+fn pt(v) = [v[0], v[1]]
+fn kd(v) = v[3]
+fn dz(v) = v[2]
+
+# ---- the route: its place [x, z] and its heading at uu half strides along it.
+# Where each stretch starts along the route, and the heading it starts at.
+let B1 = abs(x($r0))
+let B2 = B1 + abs(x($r1))
+let B3 = B2 + abs(x($r2))
+let B4 = B3 + abs(x($r3))
+let B5 = B4 + abs(x($r4))
+let B6 = B5 + abs(x($r5))
+let B7 = B6 + abs(x($r6))
+let H1 = $yaw + y($r0)
+let H2 = H1 + y($r1)
+let H3 = H2 + y($r2)
+let H4 = H3 + y($r3)
+let H5 = H4 + y($r4)
+let H6 = H5 + y($r5)
+let H7 = H6 + y($r6)
+# How far into a stretch uu is, as a share of it and in half strides.
+fn sf(uu, b, a) = clamp((uu - b) / max(abs(x(a)), 0.0001), 0, 1)
+fn hdg(uu) = $yaw + y($r0) * sf(uu, 0, $r0) + y($r1) * sf(uu, B1, $r1) + y($r2) * sf(uu, B2, $r2) + y($r3) * sf(uu, B3, $r3) + y($r4) * sf(uu, B4, $r4) + y($r5) * sf(uu, B5, $r5) + y($r6) * sf(uu, B6, $r6) + y($r7) * sf(uu, B7, $r7)
+# How far a stretch that travels has carried the root: a straight line, or an arc where it turns.
+fn dsp(H, T, L, s) = if T == 0 then [sin(H), cos(H)] * (s * HS) else [cos(H) - cos(H + T * s / L), sin(H + T * s / L) - sin(H)] * (L * HS * 180 / (T * pi))
+fn seg(uu, b, a, h) = if x(a) > 0 then dsp(h, y(a), x(a), x(a) * sf(uu, b, a)) else [0, 0]
+fn pos(uu) = [$x, $z] + seg(uu, 0, $r0, $yaw) + seg(uu, B1, $r1, H1) + seg(uu, B2, $r2, H2) + seg(uu, B3, $r3, H3) + seg(uu, B4, $r4, H4) + seg(uu, B5, $r5, H5) + seg(uu, B6, $r6, H6) + seg(uu, B7, $r7, H7)
+
+# ---- where the figure is, once a frame. G is how much it is walking here and GT how much it is turning.
+let U = $u
+let PH = U / 2
+let P0 = pos(U)
+let YH = hdg(U)
+let G = clamp(dist(pos(U + 1), pos(U - 1)) / (2 * HS), 0, 1)
+let GT = clamp(abs(hdg(U + 1) - hdg(U - 1)) / 60, 0, 1)
+let W = G
+let W2 = max(G, GT)
+let SWING = sin(360 * (PH + 0.05))
+let TW = TWIST * SWING * W
+# The chest looks ahead along the route and the head farther: the head leads a turn, the hips come last.
+let YC = YH + clamp((hdg(U + 0.9 * $lead) + hdg(U + 0.4 * $lead)) / 2 - YH, -32, 32) + TW
+let YD = YH + clamp((hdg(U + 1.8 * $lead) + hdg(U + 1.1 * $lead)) / 2 - YH, -68, 68) + $look
+let YP = YH - 0.4 * TW
+let HYV = HIPY - 0.3 * W - BOB * W * (0.5 - 0.5 * cos(720 * PH))
+let BOBY = HIPY - HYV
+# The hips go over the planted foot.
+let SWAY = -SWAYW * W2 * cos(360 * PH)
+let PC = [x(P0), 0, y(P0)]
+let TR = PC * $tread
+fn vw(w) = cam1(w - TR)
+# A point of the hips', the chest's and the head's own space, each turned by its own heading.
+fn vp(b) = vw(roty(b, YP) + PC)
+fn vc(b) = vw(roty(b + [SWAY * 0.3, 0, 0], YC) + PC)
+fn vd(b) = vw(roty(b + [SWAY * 0.2, 0, 0], YD) + PC)
+
+# ---- the feet. A foot's phase q runs 0 to 1 a stride: planted to DUTY, in the air after. Its plant is at the
+# route's place at c, a whole half stride, and its next one a stride on. A foot is [x, z, heading, lift, pitch].
+fn plant(c, sd) = pos(c) + [cos(hdg(c)), -sin(hdg(c))] * (sd * ST)
+fn swf(q) = if q < DUTY then 0 else (q - DUTY) / (1 - DUTY)
+fn foot3(A, B, ha, hb, f) = [mix(x(A), x(B), smooth(0, 1, f)), mix(y(A), y(B), smooth(0, 1, f)), mix(ha, hb, smooth(0, 1, f)), LIFT * sin(180 * f) * clamp((dist(A, B) + abs(hb - ha) * 0.4) / 30, 0, 1), 24 * sin(360 * f) * clamp(dist(A, B) / (2 * HS), 0, 1)]
+fn foot2(c, sd, f) = foot3(plant(c, sd), plant(c + 2, sd), hdg(c), hdg(c + 2), f)
+fn foot(off, sd) = foot2(U - 2 * (fract(PH + off) - 0.3), sd, swf(fract(PH + off)))
+let FR = foot(0.3, -1)
+let FL = foot(0.8, 1)
+
+# ---- the legs, in depth. The ankle is held to the leg's reach and the toe stays where it was planted, so the
+# heel rises as the body passes. The knee bends toward the mean of the hips' heading and the foot's.
+fn dir3(a) = [sin(a), 0, cos(a)]
+fn lat3(a) = [cos(a), 0, -sin(a)]
+fn hj(sd) = roty([sd * $hip + SWAY, -HYV, 0], YP) + PC
+fn clampA(H, A) = H + unit(A - H) * min(dist(A, H), L1 + L2 - 0.05)
+fn knee3(H, uu, al, pr) = H + uu * al + pr * sqrt(max(0, L1 * L1 - al * al))
+fn knee2(H, uu, dl, f) = knee3(H, uu, (L1 * L1 + dl * dl - L2 * L2) / (2 * dl), unit(f - uu * dot(f, uu)))
+fn knee(H, A, f) = knee2(H, unit(A - H), dist(A, H), f)
+# A leg's joints as drawn: 0 the hip, 1 the knee, 2 the ankle, 3 and 4 the shoe's heel and toe, 5 and 6 the sole's,
+# 7 the front of the knee, 8 its back, 9 the heel's back, 10 to 13 the ends of two laces.
+fn legD(H, K, AJ, SO, T, kf, fw, lt) = [vw(H), vw(K), vw(AJ), vw(SO - unit(T - SO) * (HEELL - 4) + [0, -5, 0]), vw(T + [0, -4, 0] - unit(T - SO) * 3.5), vw(SO - unit(T - SO) * (HEELL - 1.5) + [0, -1.3, 0]), vw(T + [0, -1.3, 0] - unit(T - SO) * 1.3), vw(K + kf * ($knee_w * 0.45)), vw(K - kf * ($knee_w * 0.45)), vw(SO - unit(T - SO) * (HEELL + 0.6) + [0, -6, 0]), vw(SO + fw * 6 + lt * 3.4 + [0, -9.6, 0]), vw(SO + fw * 6 - lt * 3.4 + [0, -9.6, 0]), vw(SO + fw * 11 + lt * 3.2 + [0, -8.2, 0]), vw(SO + fw * 11 - lt * 3.2 + [0, -8.2, 0])]
+fn legC(H, T, AJ, kf, fw, lt) = legD(H, knee(H, AJ, kf), AJ, AJ + [0, FOOT, 0], T, kf, fw, lt)
+fn legB(H, AS, fw, p, kf, lt) = legC(H, AS + fw * (TOEL * cos(p)) + [0, TOEL * sin(p), 0], clampA(H, AS + [0, -FOOT, 0]), kf, fw, lt)
+fn legA(sd, F) = legB(hj(sd), [F[0], -F[3], F[1]], dir3(F[2] + sd * TOEOUT), F[4], dir3((YP + F[2]) / 2 + sd * TOEOUT * 0.5), lat3(F[2] + sd * TOEOUT))
+let LL = legA(1, FL)
+let LR = legA(-1, FR)
+# How squarely each knee and each foot faces the camera: 1 its front, -1 its back.
+let KFL = cos((YP + FL[2]) / 2)
+let KFR = cos((YP + FR[2]) / 2)
+let FFL = cos(FL[2])
+let FFR = cos(FR[2])
+
+# ---- the arms, in the chest's space, each worked in its own plane as [z, height up] and stood at its shoulder.
+# Joints 0 the shoulder, 1 the elbow, 2 the wrist, 3 the hand's tip, 4 and 5 the thumb.
+fn down(a) = [sin(a), -cos(a)]
+fn L3(p, xx) = [xx, -y(p), x(p)]
+fn armA(sd) = -sd * ARM * SWING * W
+fn armB(sd) = armA(sd) + 8 + W * (8 + 12 * max(0, -sd * SWING))
+fn elb(sd) = [LEAN * W, SJY - BOBY] + down(armA(sd)) * $arm
+fn armJ(sd, E, a2) = [vc(L3([LEAN * W, SJY - BOBY], sd * SHX)), vc(L3(E, sd * (SHX + 3.2))), vc(L3(E + down(a2) * $fore, sd * (SHX + 3.4))), vc(L3(E + down(a2) * ($fore + $hand), sd * (SHX + 2.6))), vc(L3(E + down(a2) * ($fore + 3), sd * (SHX + 2.6))), vc(L3(E + down(a2) * ($fore + 4) + down(a2 + 32) * 10.5, sd * (SHX + 1.2)))]
+let AL = armJ(1, elb(1), armB(1))
+let AR = armJ(-1, elb(-1), armB(-1))
+# A point of a hand: al along it from the wrist and off across it, toward the thumb.
+fn hp(sd, al, off) = vc(L3(elb(sd) + down(armB(sd)) * ($fore + al) + [cos(armB(sd)), sin(armB(sd))] * off, sd * (SHX + 3.2)))
+# How squarely the back of each hand faces the camera: 1 its back, -1 its palm.
+let HNL = -sin(YC)
+let HNR = sin(YC)
+fn handw(hn, flat, edge) = edge + (flat - edge) * abs(hn)
+
+# ---- the trunk: the chest and the hips as joints on the middle line, and points of their surfaces. A mass that
+# is wx wide and wz deep shows this wide at a heading.
+fn ew(wx, wz, a) = sqrt(wx * wx * cos(a) * cos(a) + wz * wz * sin(a) * sin(a))
+let CT = vc([0, BOBY - SHY + 8, LEAN * W])
+let CB = vc([0, BOBY - PELY - 3, LEAN * W * 0.4])
+let PT = vp([SWAY, BOBY - PELY - 9, 0])
+let PB = vp([SWAY, BOBY - HIPY - 8, 0])
+let NK0 = vc([0, BOBY - SHY + 1, LEAN * W - 2])
+let NK1 = vd([0, BOBY - CHINY - 9, LEAN * W - 3])
+let TRL = vc([SHX - 2.5, BOBY - SJY - 1.2, LEAN * W - 1])
+let TRR = vc([2.5 - SHX, BOBY - SJY - 1.2, LEAN * W - 1])
+# A point on the chest's surface at lx across and hy high, its front (sgn 1) or its back (-1); and the hips'.
+fn csf(lx, hy, sgn) = vc([lx, BOBY - hy, LEAN * W * 0.8 + sgn * 12 * sqrt(max(0, 1 - lx * lx / ($chest * $chest)))])
+fn psf(lx, hy, sgn) = vp([lx + SWAY, BOBY - hy, sgn * 11.4 * sqrt(max(0, 1 - lx * lx / 400)) - 1])
+let FC = cos(YC)
+let FP = cos(YP)
+
+# ---- the head: a skull HA by HB by HC2 about its center, turned by the head's own heading.
+let HA = $head_w / 2
+let HB = $head * 0.435
+let HC2 = $head_w * 0.56
+let HCY = TOP - HB
+let HCL = [0, BOBY - HCY, LEAN * W * 1.1 + 0.5]
+let HC = vd(HCL)
+let FD = cos(YD)
+fn hl(lx, ly, lz) = vd(HCL + [lx, -ly, lz])
+# The skull's surface at lx across and ly up from its center, and a point `out` proud of it.
+fn sz(lx, ly) = HC2 * sqrt(max(0.02, 1 - lx * lx / (HA * HA) - ly * ly / (HB * HB)))
+fn hs(lx, ly, out) = hl(lx, ly, sz(lx, ly) + out)
+# How squarely the skull's surface at that point faces the camera, by the heading alone.
+fn nzs(lx, ly) = z(roty(unit([lx / (HA * HA), 0, sz(lx, ly) / (HC2 * HC2)]), YD))
+# A point of the hairline's ring, written on a ball of radius 1. One the camera cannot see is moved out past the
+# skull's edge on the side the face is turned to, so the ring, clipped to the skull, is the face that shows.
+fn rnz(ex, ez) = ez / HC2 * cos(YD) - ex / HA * sin(YD)
+fn rp(ex, ey, ez) = pt(hl(ex * HA, ey * HB, ez * HC2)) + [60 * S * sign(sin(YD)) * smooth(0, 0.012, -rnz(ex, ez)), 0]
+fn ring(m) = [rp(0, 0.7, 0.71), rp(0.5, 0.78, 0.37), rp(0.88, 0.36, 0.31), rp(0.985, -0.05, 0.16), rp(0.9, -0.43, 0.05), rp(0.5, -0.85, 0.15), rp(0, -0.99, 0.15), rp(-0.5, -0.85, 0.15), rp(-0.9, -0.43, 0.05), rp(-0.985, -0.05, 0.16), rp(-0.88, 0.36, 0.31), rp(-0.5, 0.78, 0.37)]
+# How squarely each ear's side of the head faces the camera.
+let EFL = -sin(YD)
+let EFR = sin(YD)
+# Where the head's lit part is, moved toward the light: the head less it is the crescent of shade.
+let HLIT = pt(HC) + unit([x(light_from), y(light_from)]) * 4.4 * S * kd(HC)
+
+# ---- flesh on a bone: its widths at the two joints, scaled by their nearness.
+fn wd(a, b, wa, wb) = [wa * S * kd(a), wb * S * kd(b)]
+fn sk(v, w) = w * S * kd(v)
+fn mid(a, b) = (dz(a) + dz(b)) * 0.5
+# A limb's depth against the body, and its color: the far tone where its root is behind the body.
+let SPINE = vc([0, BOBY - WAIY - 20, LEAN * W * 0.7])
+fn rel(v) = dz(v) - dz(SPINE)
+fn tone(c, d) = if d < FARD then shade(c, 1.25) else c
+# The order's own levels: the hips, the chest over them, the head over that.
+let ZP = dz(PB) + 2
+let ZC = dz(SPINE) + 4
+let ZH = dz(HC) + 8
+fn kneez(L) = max(mid(L[0], L[1]), mid(L[1], L[2])) + 0.01
+"""
+
+[params]
+tall = 240
+pitch = 12
+eye = 156
+camera = 750
+stride = 104
+# where the route starts and which way it faces there, how far along it the figure is, and the route
+x = 0
+z = 0
+yaw = 0
+u = 0.5
+r0 = [-1, 0]
+r1 = [0, 0]
+r2 = [0, 0]
+r3 = [0, 0]
+r4 = [0, 0]
+r5 = [0, 0]
+r6 = [0, 0]
+r7 = [0, 0]
+tread = 0
+# how far ahead the chest and the head look, 0 to 1 and past it, and the head's own turn besides
+lead = 1
+look = 0
+# the skeleton's lengths, the widths and the girths: the individual's, cast as this man
+head = 46
+head_w = 33
+chin = 21
+neck = 10
+neck_w = 12.5
+ribs = 41
+waist = 14
+pelvis = 19
+thigh = 47
+shin = 45
+foot = 12
+foot_l = 34
+arm = 37
+fore = 31
+hand = 22.5
+shoulder = 22
+chest = 20.5
+waist_w = 17
+hip = 10
+thigh_w = 19.5
+knee_w = 12.5
+ankle_w = 8.4
+arm_w = 10.5
+elbow_w = 8.8
+wrist_w = 6.4
+# his colors
+skin = "#e2aa88"
+hair = "#7b7c77"
+brows = "#2e2a26"
+eyes = "bakelite"
+lip = "#8c4a3e"
+frames = "#3a3835"
+top = "black"
+trousers = "#45638f"
+stitch = "#d2a85c"
+shoes = "#c4c5c0"
+sole = "#f4f1ea"
+
+# Flesh that takes the light: two tones along the bone.
+[template.limb]
+kind = "limb"
+shadow = false
+color = "$skin"
+lit = 0.6
+from = [0, 0]
+to = [0, 10]
+width = [10, 10]
+
+# A part in one tone.
+[template.part]
+kind = "limb"
+shadow = false
+color = "$skin"
+from = [0, 0]
+to = [0, 10]
+width = [10, 10]
+
+# A mark: a line from one point of a surface to another.
+[template.mark]
+kind = "line"
+shadow = false
+stroke = "$brows"
+stroke_width = "= 0.9 * S"
+cap = "round"
+from = [0, 0]
+to = [0, 10]
+
+# An outline through points, in a box laid on the member's own pixels, so a point is written as it is drawn.
+[template.patch]
+kind = "path"
+shadow = false
+color = "$skin"
+box = [2, 2]
+size = [2, 2]
+at = [1, 1]
+through = [[0, 0], [1, 0], [1, 1], [0, 1]]
+
+# ---- THE LEGS, in jeans: a thigh and a shin.
+[[shape]]
+like = "limb"
+frame = { from = "= pt(LL[0])", to = "= pt(LL[1])", width = "= wd(LL[0], LL[1], $thigh_w, $knee_w + 3)", color = "= tone('$trousers', rel(LL[0]))", z = "= mid(LL[0], LL[1])" }
+
+[[shape]]
+like = "limb"
+frame = { from = "= pt(LL[1])", to = "= pt(LL[2])", width = "= wd(LL[1], LL[2], $knee_w + 3, $ankle_w + 5.6)", color = "= tone('$trousers', rel(LL[0]))", z = "= mid(LL[1], LL[2])" }
+
+[[shape]]
+like = "limb"
+frame = { from = "= pt(LR[0])", to = "= pt(LR[1])", width = "= wd(LR[0], LR[1], $thigh_w, $knee_w + 3)", color = "= tone('$trousers', rel(LR[0]))", z = "= mid(LR[0], LR[1])" }
+
+[[shape]]
+like = "limb"
+frame = { from = "= pt(LR[1])", to = "= pt(LR[2])", width = "= wd(LR[1], LR[2], $knee_w + 3, $ankle_w + 5.6)", color = "= tone('$trousers', rel(LR[0]))", z = "= mid(LR[1], LR[2])" }
+
+# The knee's front, a patch worn pale, and its back, two creases.
+[[shape]]
+kind = "disc"
+shadow = false
+color = "= mix('$trousers', '#ffffff', 0.07)"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(LL[7])", size = "= [sk(LL[7], 2 + 6 * abs(KFL)), sk(LL[7], 9)]", opacity = "= KFL > 0.25", z = "= kneez(LL)" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "= mix('$trousers', '#ffffff', 0.07)"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(LR[7])", size = "= [sk(LR[7], 2 + 6 * abs(KFR)), sk(LR[7], 9)]", opacity = "= KFR > 0.25", z = "= kneez(LR)" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 1.8)"
+frame = { from = "= pt(LL[8]) + [sk(LL[8], -4.4 * abs(KFL)), sk(LL[8], -1.3)]", to = "= pt(LL[8]) + [sk(LL[8], 4.4 * abs(KFL)), sk(LL[8], -1.3)]", opacity = "= KFL < -0.25", z = "= kneez(LL)" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 1.8)"
+frame = { from = "= pt(LL[8]) + [sk(LL[8], -3.6 * abs(KFL)), sk(LL[8], 1.5)]", to = "= pt(LL[8]) + [sk(LL[8], 3.6 * abs(KFL)), sk(LL[8], 1.5)]", opacity = "= KFL < -0.25", z = "= kneez(LL)" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 1.8)"
+frame = { from = "= pt(LR[8]) + [sk(LR[8], -4.4 * abs(KFR)), sk(LR[8], -1.3)]", to = "= pt(LR[8]) + [sk(LR[8], 4.4 * abs(KFR)), sk(LR[8], -1.3)]", opacity = "= KFR < -0.25", z = "= kneez(LR)" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 1.8)"
+frame = { from = "= pt(LR[8]) + [sk(LR[8], -3.6 * abs(KFR)), sk(LR[8], 1.5)]", to = "= pt(LR[8]) + [sk(LR[8], 3.6 * abs(KFR)), sk(LR[8], 1.5)]", opacity = "= KFR < -0.25", z = "= kneez(LR)" }
+
+# ---- THE SHOES, sneakers: the upper, the sole under it, a toe cap and two laces in front, a tab at the heel.
+[[shape]]
+like = "limb"
+id = "foot-l"
+color = "$shoes"
+frame = { from = "= pt(LL[3])", to = "= pt(LL[4])", width = "= wd(LL[3], LL[4], 10.5, 8)", color = "= tone('$shoes', rel(LL[0]))", z = "= mid(LL[3], LL[4]) + 0.5" }
+
+[[shape]]
+like = "part"
+color = "$sole"
+frame = { from = "= pt(LL[5])", to = "= pt(LL[6])", width = "= wd(LL[5], LL[6], 2.6, 2.6)", z = "= mid(LL[3], LL[4]) + 0.6" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "$sole"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(LL[4])", size = "= [sk(LL[4], 6 + 2 * abs(FFL)), sk(LL[4], 6.6)]", opacity = "= FFL > -0.5", z = "= mid(LL[3], LL[4]) + 0.55" }
+
+[[shape]]
+like = "mark"
+stroke = "$sole"
+frame = { from = "= pt(LL[10])", to = "= pt(LL[11])", opacity = "= FFL > -0.2", z = "= mid(LL[3], LL[4]) + 0.7" }
+
+[[shape]]
+like = "mark"
+stroke = "$sole"
+frame = { from = "= pt(LL[12])", to = "= pt(LL[13])", opacity = "= FFL > -0.2", z = "= mid(LL[3], LL[4]) + 0.7" }
+
+[[shape]]
+like = "part"
+color = "= shade('$shoes', 2.2)"
+frame = { from = "= pt(LL[9])", to = "= pt(LL[9]) + [0, sk(LL[9], 4.6)]", width = "= wd(LL[9], LL[9], 2 + 2.6 * abs(FFL), 2 + 2.6 * abs(FFL))", opacity = "= FFL < 0.3", z = "= mid(LL[3], LL[4]) + 0.7" }
+
+[[shape]]
+like = "limb"
+id = "foot-r"
+color = "$shoes"
+frame = { from = "= pt(LR[3])", to = "= pt(LR[4])", width = "= wd(LR[3], LR[4], 10.5, 8)", color = "= tone('$shoes', rel(LR[0]))", z = "= mid(LR[3], LR[4]) + 0.5" }
+
+[[shape]]
+like = "part"
+color = "$sole"
+frame = { from = "= pt(LR[5])", to = "= pt(LR[6])", width = "= wd(LR[5], LR[6], 2.6, 2.6)", z = "= mid(LR[3], LR[4]) + 0.6" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "$sole"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(LR[4])", size = "= [sk(LR[4], 6 + 2 * abs(FFR)), sk(LR[4], 6.6)]", opacity = "= FFR > -0.5", z = "= mid(LR[3], LR[4]) + 0.55" }
+
+[[shape]]
+like = "mark"
+stroke = "$sole"
+frame = { from = "= pt(LR[10])", to = "= pt(LR[11])", opacity = "= FFR > -0.2", z = "= mid(LR[3], LR[4]) + 0.7" }
+
+[[shape]]
+like = "mark"
+stroke = "$sole"
+frame = { from = "= pt(LR[12])", to = "= pt(LR[13])", opacity = "= FFR > -0.2", z = "= mid(LR[3], LR[4]) + 0.7" }
+
+[[shape]]
+like = "part"
+color = "= shade('$shoes', 2.2)"
+frame = { from = "= pt(LR[9])", to = "= pt(LR[9]) + [0, sk(LR[9], 4.6)]", width = "= wd(LR[9], LR[9], 2 + 2.6 * abs(FFR), 2 + 2.6 * abs(FFR))", opacity = "= FFR < 0.3", z = "= mid(LR[3], LR[4]) + 0.7" }
+
+# ---- THE HIPS, in jeans: one mass from the waistband to the hip joints. In front a fly, a button and the two
+# front pockets' edges; behind, two pockets and the maker's patch on the waistband.
+[[shape]]
+like = "limb"
+color = "$trousers"
+flat = "from"
+frame = { from = "= pt(PT)", to = "= pt(PB)", width = "= wd(PT, PB, ew(2 * $waist_w, 20, YP), ew(2 * $hip + $thigh_w - 0.5, 23, YP))", z = "= ZP" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 2)"
+frame = { from = "= pt(psf(0, PELY, 1))", to = "= pt(psf(0.6, PELY - 13, 1))", opacity = "= FP > 0.15", z = "= ZP + 0.01" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 2)"
+frame = { from = "= pt(psf(7, PELY + 1, 1))", to = "= pt(psf(15.5, PELY - 7, 1))", opacity = "= FP > 0.15", z = "= ZP + 0.01" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$trousers', 2)"
+frame = { from = "= pt(psf(-7, PELY + 1, 1))", to = "= pt(psf(-15.5, PELY - 7, 1))", opacity = "= FP > 0.15", z = "= ZP + 0.01" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "$stitch"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(psf(0, PELY - 2.6, 1))", size = "= [sk(PT, 0.6 + 2.2 * abs(FP)), sk(PT, 2.8)]", opacity = "= FP > 0.15", z = "= ZP + 0.02" }
+
+[[shape]]
+like = "patch"
+color = "= mix('$trousers', '#ffffff', 0.09)"
+stroke = "$stitch"
+stroke_width = "= 0.45 * S"
+through = [[0, 0], [1, 0], [1, 1], [0.5, 1.2], [0, 1]]
+joins = 1
+frame = { through = "= [pt(psf(4, PELY - 6, -1)), pt(psf(15, PELY - 6, -1)), pt(psf(15.4, PELY - 16, -1)), pt(psf(9.6, PELY - 19, -1)), pt(psf(4.4, PELY - 16, -1))]", opacity = "= FP < -0.15", z = "= ZP + 11" }
+
+[[shape]]
+like = "patch"
+color = "= mix('$trousers', '#ffffff', 0.09)"
+stroke = "$stitch"
+stroke_width = "= 0.45 * S"
+through = [[0, 0], [1, 0], [1, 1], [0.5, 1.2], [0, 1]]
+joins = 1
+frame = { through = "= [pt(psf(-4, PELY - 6, -1)), pt(psf(-15, PELY - 6, -1)), pt(psf(-15.4, PELY - 16, -1)), pt(psf(-9.6, PELY - 19, -1)), pt(psf(-4.4, PELY - 16, -1))]", opacity = "= FP < -0.15", z = "= ZP + 11" }
+
+[[shape]]
+like = "patch"
+color = "#b88a5c"
+frame = { through = "= [pt(psf(-14, PELY - 0.4, -1)), pt(psf(-7.5, PELY - 0.4, -1)), pt(psf(-7.5, PELY - 4.6, -1)), pt(psf(-14, PELY - 4.6, -1))]", opacity = "= FP < -0.15", z = "= ZP + 11.01" }
+
+# ---- THE CHEST, in the black top: one mass from the shoulder line to the hem, a slope from the neck out to each
+# shoulder, and the collar standing up the neck. In front the collar's foot dips to the pit of the neck; behind
+# it runs straight, over a seam from shoulder to shoulder.
+[[shape]]
+like = "limb"
+color = "$top"
+flat = "both"
+frame = { from = "= pt(CT)", to = "= pt(CB)", width = "= wd(CT, CB, ew(2 * $chest - 2, 26, YC), ew(2 * $waist_w + 1.5, 23, YC))", z = "= ZC" }
+
+[[shape]]
+like = "part"
+color = "$top"
+frame = { from = "= pt(NK0)", to = "= pt(TRL)", width = "= wd(NK0, TRL, 12, $arm_w + 2)", z = "= ZC + 0.01" }
+
+[[shape]]
+like = "part"
+color = "$top"
+frame = { from = "= pt(NK0)", to = "= pt(TRR)", width = "= wd(NK0, TRR, 12, $arm_w + 2)", z = "= ZC + 0.01" }
+
+# The chest's top from front to back, which rounds the shoulder seen from the side.
+[[shape]]
+like = "part"
+color = "$top"
+frame = { from = "= pt(vc([0, BOBY - SJY - 1, LEAN * W + 6.5]))", to = "= pt(vc([0, BOBY - SJY - 1, LEAN * W - 6.5]))", width = "= wd(CT, CT, 13, 13)", z = "= ZC - 0.01" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$top', '#ffffff', 0.17)"
+frame = { from = "= pt(csf(-7, SHY + 1, 1))", to = "= pt(csf(0, SHY - 3.4, 1))", opacity = "= FC > 0.15", z = "= ZC + 0.05" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$top', '#ffffff', 0.17)"
+frame = { from = "= pt(csf(7, SHY + 1, 1))", to = "= pt(csf(0, SHY - 3.4, 1))", opacity = "= FC > 0.15", z = "= ZC + 0.05" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$top', '#ffffff', 0.17)"
+frame = { from = "= pt(csf(-18, SHY - 10, -1))", to = "= pt(csf(0, SHY - 11.5, -1))", opacity = "= FC < -0.15", z = "= ZC + 0.05" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$top', '#ffffff', 0.17)"
+frame = { from = "= pt(csf(18, SHY - 10, -1))", to = "= pt(csf(0, SHY - 11.5, -1))", opacity = "= FC < -0.15", z = "= ZC + 0.05" }
+
+# ---- THE NECK, and the collar on it: the chin's shade falls on the neck where the face shows.
+[[shape]]
+like = "part"
+id = "neck"
+frame = { from = "= pt(NK0)", to = "= pt(NK1)", width = "= wd(NK0, NK1, $neck_w, $neck_w - 0.6)", z = "= ZC + 0.02" }
+
+[[shape]]
+kind = "path"
+shadow = false
+cast = "jaw"
+onto = "neck"
+reach = 6
+frame = { opacity = "= FD > 0.2", z = "= ZC + 0.025" }
+
+[[shape]]
+like = "part"
+color = "$top"
+flat = "to"
+frame = { from = "= pt(vc([0, BOBY - SHY + 2.6, LEAN * W - 2]))", to = "= pt(vc([0, BOBY - SHY - $neck * 0.5 - 2, LEAN * W - 2.4]))", width = "= wd(NK0, NK0, $neck_w + 1.5, $neck_w + 1.5)", z = "= ZC + 0.03" }
+
+[[shape]]
+like = "part"
+color = "= mix('$top', '#ffffff', 0.13)"
+flat = "both"
+frame = { from = "= pt(vc([0, BOBY - SHY - $neck * 0.5 + 0.6, LEAN * W - 2.4]))", to = "= pt(vc([0, BOBY - SHY - $neck * 0.5 - 2, LEAN * W - 2.4]))", width = "= wd(NK0, NK0, $neck_w + 2.1, $neck_w + 1.7)", z = "= ZC + 0.04" }
+
+# ---- THE ARMS, in the top's sleeves: an upper arm, a forearm to its cuff.
+[[shape]]
+like = "limb"
+color = "$top"
+frame = { from = "= pt(AL[0])", to = "= pt(AL[1])", width = "= wd(AL[0], AL[1], $arm_w + 2, $elbow_w + 2)", color = "= tone('$top', rel(AL[0]))", z = "= mid(AL[0], AL[1])" }
+
+[[shape]]
+like = "limb"
+color = "$top"
+flat = "to"
+frame = { from = "= pt(AL[1])", to = "= pt(AL[2])", width = "= wd(AL[1], AL[2], $elbow_w + 2, $wrist_w + 2.2)", color = "= tone('$top', rel(AL[0]))", z = "= mid(AL[1], AL[2]) + 0.02" }
+
+[[shape]]
+like = "limb"
+color = "$top"
+frame = { from = "= pt(AR[0])", to = "= pt(AR[1])", width = "= wd(AR[0], AR[1], $arm_w + 2, $elbow_w + 2)", color = "= tone('$top', rel(AR[0]))", z = "= mid(AR[0], AR[1])" }
+
+[[shape]]
+like = "limb"
+color = "$top"
+flat = "to"
+frame = { from = "= pt(AR[1])", to = "= pt(AR[2])", width = "= wd(AR[1], AR[2], $elbow_w + 2, $wrist_w + 2.2)", color = "= tone('$top', rel(AR[0]))", z = "= mid(AR[1], AR[2]) + 0.02" }
+
+# ---- THE HANDS, hanging with the thumb forward: narrow seen on edge, wide seen flat. Its back has the knuckles'
+# line and the nails; its palm has a crease; the fingers part on both.
+[[shape]]
+like = "part"
+frame = { from = "= pt(AL[2])", to = "= pt(AL[3])", width = "= wd(AL[2], AL[3], handw(HNL, 9, 6.6), handw(HNL, 6.6, 4.6))", color = "= tone('$skin', rel(AL[0]))", z = "= mid(AL[2], AL[3])" }
+
+[[shape]]
+like = "part"
+frame = { from = "= pt(AL[4])", to = "= pt(AL[5])", width = "= wd(AL[4], AL[5], 4, 3)", color = "= tone('$skin', rel(AL[0]))", z = "= mid(AL[2], AL[3]) + (if HNL < 0 then 0.01 else -0.01)" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(1, 12, 0))", to = "= pt(hp(1, 20.5, 0))", opacity = "= abs(HNL) > 0.3", z = "= mid(AL[2], AL[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(1, 12.5, 2.1))", to = "= pt(hp(1, 19.5, 1.9))", opacity = "= abs(HNL) > 0.3", z = "= mid(AL[2], AL[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(1, 12.5, -2.1))", to = "= pt(hp(1, 19, -1.9))", opacity = "= abs(HNL) > 0.3", z = "= mid(AL[2], AL[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(1, 11, 3.2))", to = "= pt(hp(1, 10.4, -3.2))", opacity = "= HNL > 0.3", z = "= mid(AL[2], AL[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$skin', '#ffffff', 0.45)"
+stroke_width = "= 1.5 * S"
+frame = { from = "= pt(hp(1, 19.6, 1.1))", to = "= pt(hp(1, 20.6, 1.1))", opacity = "= HNL > 0.3", z = "= mid(AL[2], AL[3]) + 0.03" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$skin', '#ffffff', 0.45)"
+stroke_width = "= 1.5 * S"
+frame = { from = "= pt(hp(1, 19.2, -1.1))", to = "= pt(hp(1, 20.2, -1.1))", opacity = "= HNL > 0.3", z = "= mid(AL[2], AL[3]) + 0.03" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.7 * S"
+frame = { from = "= pt(hp(1, 4, 3))", to = "= pt(hp(1, 10.5, -2.8))", opacity = "= HNL < -0.3", z = "= mid(AL[2], AL[3]) + 0.02" }
+
+[[shape]]
+like = "part"
+frame = { from = "= pt(AR[2])", to = "= pt(AR[3])", width = "= wd(AR[2], AR[3], handw(HNR, 9, 6.6), handw(HNR, 6.6, 4.6))", color = "= tone('$skin', rel(AR[0]))", z = "= mid(AR[2], AR[3])" }
+
+[[shape]]
+like = "part"
+frame = { from = "= pt(AR[4])", to = "= pt(AR[5])", width = "= wd(AR[4], AR[5], 4, 3)", color = "= tone('$skin', rel(AR[0]))", z = "= mid(AR[2], AR[3]) + (if HNR < 0 then 0.01 else -0.01)" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(-1, 12, 0))", to = "= pt(hp(-1, 20.5, 0))", opacity = "= abs(HNR) > 0.3", z = "= mid(AR[2], AR[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(-1, 12.5, 2.1))", to = "= pt(hp(-1, 19.5, 1.9))", opacity = "= abs(HNR) > 0.3", z = "= mid(AR[2], AR[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(-1, 12.5, -2.1))", to = "= pt(hp(-1, 19, -1.9))", opacity = "= abs(HNR) > 0.3", z = "= mid(AR[2], AR[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.6 * S"
+frame = { from = "= pt(hp(-1, 11, 3.2))", to = "= pt(hp(-1, 10.4, -3.2))", opacity = "= HNR > 0.3", z = "= mid(AR[2], AR[3]) + 0.02" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$skin', '#ffffff', 0.45)"
+stroke_width = "= 1.5 * S"
+frame = { from = "= pt(hp(-1, 19.6, 1.1))", to = "= pt(hp(-1, 20.6, 1.1))", opacity = "= HNR > 0.3", z = "= mid(AR[2], AR[3]) + 0.03" }
+
+[[shape]]
+like = "mark"
+stroke = "= mix('$skin', '#ffffff', 0.45)"
+stroke_width = "= 1.5 * S"
+frame = { from = "= pt(hp(-1, 19.2, -1.1))", to = "= pt(hp(-1, 20.2, -1.1))", opacity = "= HNR > 0.3", z = "= mid(AR[2], AR[3]) + 0.03" }
+
+[[shape]]
+like = "mark"
+stroke = "= shade('$skin', 1.4)"
+stroke_width = "= 0.7 * S"
+frame = { from = "= pt(hp(-1, 4, 3))", to = "= pt(hp(-1, 10.5, -2.8))", opacity = "= HNR < -0.3", z = "= mid(AR[2], AR[3]) + 0.02" }
+
+# ---- THE HEAD. The skull is the hair. An ear is under the skull until its side of the head turns to the camera.
+[[shape]]
+kind = "disc"
+shadow = false
+color = "= shade('$skin', 0.45)"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hl(HA + 0.9, -6.5, -1.5))", size = "= [sk(HC, 3.4 + 4.6 * abs(EFL)), sk(HC, 12.5)]", z = "= ZH + (if EFL > 0.35 then 0.5 else -0.5)" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "= shade('$skin', 0.45)"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hl(-HA - 0.9, -6.5, -1.5))", size = "= [sk(HC, 3.4 + 4.6 * abs(EFR)), sk(HC, 12.5)]", z = "= ZH + (if EFR > 0.35 then 0.5 else -0.5)" }
+
+[[shape]]
+kind = "disc"
+id = "skull"
+shadow = false
+color = "$hair"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(HC)", size = "= [sk(HC, 2 * ew(HA, HC2, YD)), sk(HC, 2 * HB)]", z = "= ZH" }
+
+# The face: the skin inside the hairline, clipped to the skull, and the jaw under it, down to the chin.
+[[shape]]
+like = "patch"
+clip = "skull"
+through = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1], [0, 0.5], [0.5, 0.5], [1, 0.5], [1, 1]]
+joins = "smooth"
+frame = { through = "= ring(0)", opacity = "= FD > -0.92", z = "= ZH + 0.1" }
+
+[[shape]]
+like = "part"
+id = "jaw"
+frame = { from = "= pt(hl(0, -9, 5.5))", to = "= pt(hl(0, -17.5, 9))", width = "= wd(HC, HC, ew(30, 23, YD), ew($chin - 3, 15, YD))", opacity = "= FD > -0.8", z = "= ZH + (if FD > -0.1 then 0.2 else -0.2)" }
+
+# The ear's hollow, when the ear is seen from its side.
+[[shape]]
+kind = "disc"
+shadow = false
+color = "= shade('$skin', 1.3)"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hl(HA + 1, -6.5, -1))", size = "= [sk(HC, 3.2 * abs(EFL)), sk(HC, 6.4)]", opacity = "= EFL > 0.5", z = "= ZH + 0.51" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "= shade('$skin', 1.3)"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hl(-HA - 1, -6.5, -1))", size = "= [sk(HC, 3.2 * abs(EFR)), sk(HC, 6.4)]", opacity = "= EFR > 0.5", z = "= ZH + 0.51" }
+
+# The eyes: a white from corner to corner on the skull, the iris, and the lid that rests on it.
+[[shape]]
+like = "part"
+color = "#f4f1ea"
+frame = { from = "= pt(hs(3.9, -5.8, 0.2))", to = "= pt(hs(11.3, -5.8, 0.2))", width = "= wd(HC, HC, 5, 4.6)", opacity = "= nzs(7.6, -5.8) > 0.12", z = "= ZH + 0.3" }
+
+[[shape]]
+like = "part"
+color = "#f4f1ea"
+frame = { from = "= pt(hs(-3.9, -5.8, 0.2))", to = "= pt(hs(-11.3, -5.8, 0.2))", width = "= wd(HC, HC, 5, 4.6)", opacity = "= nzs(-7.6, -5.8) > 0.12", z = "= ZH + 0.3" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "$eyes"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hs(7.5, -6, 0.3))", size = "= [sk(HC, 4.4 * max(0.1, nzs(7.5, -6))), sk(HC, 4.4)]", opacity = "= nzs(7.6, -5.8) > 0.12", z = "= ZH + 0.31" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "$eyes"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hs(-7.5, -6, 0.3))", size = "= [sk(HC, 4.4 * max(0.1, nzs(-7.5, -6))), sk(HC, 4.4)]", opacity = "= nzs(-7.6, -5.8) > 0.12", z = "= ZH + 0.31" }
+
+[[shape]]
+like = "part"
+color = "= shade('$skin', 0.5)"
+frame = { from = "= pt(hs(3.7, -3.2, 0.3))", to = "= pt(hs(11.5, -3.4, 0.3))", width = "= wd(HC, HC, 2, 1.8)", opacity = "= nzs(7.6, -5.8) > 0.12", z = "= ZH + 0.32" }
+
+[[shape]]
+like = "part"
+color = "= shade('$skin', 0.5)"
+frame = { from = "= pt(hs(-3.7, -3.2, 0.3))", to = "= pt(hs(-11.5, -3.4, 0.3))", width = "= wd(HC, HC, 2, 1.8)", opacity = "= nzs(-7.6, -5.8) > 0.12", z = "= ZH + 0.32" }
+
+# The brows, heavy and low at the nose.
+[[shape]]
+like = "part"
+color = "$brows"
+frame = { from = "= pt(hs(3.6, -1.1, 0.2))", to = "= pt(hs(12, -1, 0.4))", width = "= wd(HC, HC, 2.6, 1.6)", opacity = "= nzs(7.6, -1) > 0.1", z = "= ZH + 0.33" }
+
+[[shape]]
+like = "part"
+color = "$brows"
+frame = { from = "= pt(hs(-3.6, -1.1, 0.2))", to = "= pt(hs(-12, -1, 0.4))", width = "= wd(HC, HC, 2.6, 1.6)", opacity = "= nzs(-7.6, -1) > 0.1", z = "= ZH + 0.33" }
+
+# The mouth, on the jaw: thin, one corner up.
+[[shape]]
+like = "mark"
+stroke = "$lip"
+stroke_width = "= 1.3 * S"
+frame = { from = "= pt(hl(-4.8, -17.3, 15.6))", to = "= pt(hl(4.6, -16.9, 15.6))", opacity = "= FD > -0.05", z = "= ZH + 0.34" }
+
+[[shape]]
+like = "mark"
+stroke = "$lip"
+stroke_width = "= 1.3 * S"
+frame = { from = "= pt(hl(4.6, -16.9, 15.6))", to = "= pt(hl(6.2, -15.6, 14.6))", opacity = "= FD > -0.05", z = "= ZH + 0.34" }
+
+# The nose: long, proud of the face, a tone deeper.
+[[shape]]
+like = "part"
+id = "nose"
+frame = { from = "= pt(hs(0, -4.5, -0.5))", to = "= pt(hl(0, -12.6, 20.5))", width = "= wd(HC, HC, 2.4 + 1.2 * abs(sin(YD)), 4.6 + 0.6 * abs(sin(YD)))", color = "= if abs(FD) > 0.55 then shade('$skin', 0.8) else '$skin'", z = "= ZH + (if FD > -0.3 then 0.5 else -0.5)" }
+
+# The head's crescent of shade, away from the light: the skull less a copy of it moved toward the light.
+[[shape]]
+kind = "disc"
+id = "head-lit"
+hide = true
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= HLIT", size = "= [sk(HC, 2 * ew(HA, HC2, YD) * 1.08), sk(HC, 2 * HB * 1.05)]" }
+
+[[shape]]
+kind = "path"
+shadow = false
+op = "subtract"
+of = ["skull", "head-lit"]
+color = "#1d1b182e"
+frame = { z = "= ZH + 0.4" }
+
+# The glasses: two round wire lenses, a bridge, and an arm back to each ear.
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#ffffff1c"
+stroke = "$frames"
+stroke_width = "= 1.05 * S"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hs(7.7, -5.8, 2.2))", size = "= [sk(HC, 12 * max(0.08, abs(FD))), sk(HC, 12)]", z = "= ZH + (if FD > 0 then 0.6 else -0.6)" }
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "#ffffff1c"
+stroke = "$frames"
+stroke_width = "= 1.05 * S"
+at = [0, 0]
+size = [10, 10]
+frame = { at = "= pt(hs(-7.7, -5.8, 2.2))", size = "= [sk(HC, 12 * max(0.08, abs(FD))), sk(HC, 12)]", z = "= ZH + (if FD > 0 then 0.6 else -0.6)" }
+
+[[shape]]
+like = "mark"
+stroke = "$frames"
+stroke_width = "= 1.05 * S"
+frame = { from = "= pt(hs(-1.9, -5.2, 2.4))", to = "= pt(hs(1.9, -5.2, 2.4))", opacity = "= FD > 0", z = "= ZH + 0.6" }
+
+[[shape]]
+like = "mark"
+stroke = "$frames"
+stroke_width = "= 1.05 * S"
+frame = { from = "= pt(hl(13.4, -5.4, sz(11.5, -5.8) + 1.6))", to = "= pt(hl(HA + 1, -4.4, -2.5))", z = "= ZH + (if EFL > 0 then 0.62 else -0.62)" }
+
+[[shape]]
+like = "mark"
+stroke = "$frames"
+stroke_width = "= 1.05 * S"
+frame = { from = "= pt(hl(-13.4, -5.4, sz(11.5, -5.8) + 1.6))", to = "= pt(hl(-HA - 1, -4.4, -2.5))", z = "= ZH + (if EFR > 0 then 0.62 else -0.62)" }

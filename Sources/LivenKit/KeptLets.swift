@@ -8,16 +8,17 @@ extension Bingo.Program {
     /// The names of the `let`s whose value cannot differ between two reads in one scope: each reads, itself and
     /// through every `let` it reads and `fn` it calls, nothing but its `fn`s' parameters and `sum`s' indices, other
     /// such `let`s, the beats in `beats`, `pi`, and the frame's size where `frame` says the scope has one; and calls
-    /// no reader, no list function, no moment and none of `spread`, `stagger` and `grid`, which read the copy. Each
-    /// name comes after every kept `let` its body reads, so they can be worked out in order.
+    /// no reader, no moment and none of `spread`, `stagger` and `grid`, which read the copy. A list function it may
+    /// call, of a list read by its name: a scope's lists are fixed when it is made, as its beats are. Each name comes
+    /// after every kept `let` its body reads, so they can be worked out in order.
     func keepable(beats: Set<String>, frame: Bool) -> [String] {
         keepableWalk(beats: beats, frame: frame, time: false)
     }
 
     /// The names of the `let`s that may be kept for a use for one moment (`FrameLets`): each reads what a kept `let`
     /// may, and may read `t` besides, itself or through what it reads. A `let` `keepable` names is not among them,
-    /// since it is kept for the whole movie; `pose`, `place`, `i`, `n`, a step's names, every reader, list function and
-    /// moment, and `spread`, `stagger` and `grid` stay refused, each read where it is used.
+    /// since it is kept for the whole movie; `pose`, `place`, `i`, `n`, a step's names, every reader and moment, and
+    /// `spread`, `stagger` and `grid` stay refused, each read where it is used.
     func frameKeepable(beats: Set<String>, frame: Bool) -> Set<String> {
         Set(keepableWalk(beats: beats, frame: frame, time: true)).subtracting(keepable(beats: beats, frame: frame))
     }
@@ -50,6 +51,27 @@ extension Bingo.Program {
             return ok
         }
 
+        /// Whether `e` is written as a list argument, which `Context.list(_:)` reads rather than works out: a name
+        /// bound to no parameter that is no `let` of the program, a list's own, checked when it is worked out; a
+        /// `let` whose body is a list argument; or `column(rows, 'field')` of a list argument.
+        func listArgument(_ e: Bingo.Expression, bound: Set<String>) -> Bool {
+            switch e.kind {
+            case .name(let symbol), .local(_, let symbol):
+                let s = symbol.text
+                if bound.contains(s) || s.hasPrefix("$") { return false }
+                guard let l = self.lets[s] else { return true }
+                guard !busy.contains("list " + s) else { return false }
+                busy.insert("list " + s)
+                defer { busy.remove("list " + s) }
+                return listArgument(l.body, bound: [])
+            case .call(let callee, let args):
+                guard callee.name == "column", functions["column"] == nil, args.count == 2, case .quoted = args[1].kind else { return false }
+                return listArgument(args[0], bound: bound)
+            default:
+                return false
+            }
+        }
+
         func keeps(_ e: Bingo.Expression, bound: Set<String>) -> Bool {
             switch e.kind {
             case .number, .quoted:
@@ -76,8 +98,12 @@ extension Bingo.Program {
                 let fnKeeps: Bool
                 if functions[f] != nil {
                     fnKeeps = keeps(fnNamed: f)
-                } else if Bingo.listFunctions.contains(f) || Bingo.outlineReaders.contains(f) || Bingo.pairReaders.contains(f)
-                            || ["vel", "spread", "stagger", "grid"].contains(f) {
+                } else if Bingo.listFunctions.contains(f) {
+                    // A list is fixed for its scope, so what reads one keeps where its other values do. `column`
+                    // called for a value gives none.
+                    guard f != "column", let first = args.first, listArgument(first, bound: bound) else { return false }
+                    return args.dropFirst().allSatisfy { keeps($0, bound: bound) }
+                } else if Bingo.outlineReaders.contains(f) || Bingo.pairReaders.contains(f) || ["vel", "spread", "stagger", "grid"].contains(f) {
                     return false
                 } else {
                     fnKeeps = Bingo.functions[f] != nil
@@ -125,6 +151,7 @@ extension Bingo.Scope {
         out.kept = table
         let frameLets = program.frameKeepable(beats: Set(beats.keys), frame: frame != nil)
         out.frameLets = frameLets.isEmpty ? nil : FrameLets(names: Set(frameLets.map { Bingo.Symbol($0) }))
+        out.keptToken = KeptToken()
         return out
     }
 
@@ -134,6 +161,7 @@ extension Bingo.Scope {
         var out = self
         out.kept = held.kept
         out.frameLets = held.frameLets
+        out.keptToken = held.keptToken
         return out
     }
 }
