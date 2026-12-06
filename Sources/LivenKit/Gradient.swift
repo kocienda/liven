@@ -77,21 +77,6 @@ public struct Gradient: Equatable {
         let half = (w * abs(dx) + h * abs(dy)) / 2
         return (CGPoint(x: -dx * half, y: -dy * half), CGPoint(x: dx * half, y: dy * half))
     }
-
-    /// Fills the clip with the gradient spread across the box `w` by `h` about the origin.
-    func draw(_ ctx: CGContext, _ g: CGGradient, w: Double, h: Double) {
-        let ends: CGGradientDrawingOptions = [.drawsBeforeStartLocation, .drawsAfterEndLocation]
-        if radial {
-            // From the center to the box's edge, an ellipse the box's own shape: a disc's edge is its last color.
-            ctx.saveGState()
-            ctx.scaleBy(x: max(w, 1e-9) / 2, y: max(h, 1e-9) / 2)
-            ctx.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 1, options: ends)
-            ctx.restoreGState()
-        } else {
-            let line = self.ends(w: w, h: h)
-            ctx.drawLinearGradient(g, start: line.start, end: line.end, options: ends)
-        }
-    }
 }
 
 /// What `color` and `stroke` take: a color, or a gradient spanning the shape's box.
@@ -115,19 +100,5 @@ public enum Fill {
         if let g = style.gradients[name] { return .gradient(g, try g.cgGradient(style)) }
         throw LivenError("\(here): no color or gradient `\(name)` in style `\(style.name)` (colors: \(style.palette.keys.sorted().joined(separator: ", "))"
                          + (style.gradients.isEmpty ? "; it has no gradients)" : "; gradients: \(style.gradients.keys.sorted().joined(separator: ", ")))"))
-    }
-
-    /// Fills the path already added to `ctx`, which this uses up.
-    func fillAdded(_ ctx: CGContext, rule: CGPathFillRule, w: Double, h: Double) {
-        switch self {
-        case .color(let c):
-            ctx.setFillColor(c)
-            ctx.fillPath(using: rule)
-        case .gradient(let gradient, let g):
-            ctx.saveGState()
-            ctx.clip(using: rule)
-            gradient.draw(ctx, g, w: w, h: h)
-            ctx.restoreGState()
-        }
     }
 }

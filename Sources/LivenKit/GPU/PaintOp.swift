@@ -34,8 +34,8 @@ public struct PaintShadow: Hashable {
     }
 }
 
-/// One mark a shape makes, as data: what `Shape.draw` tells Core Graphics, said so that any painter can make it.
-/// Paths are in the shape's own space, about its origin with y down, exactly where `draw` would add them. An
+/// One mark a shape makes, as data, which the GPU painter paints. Paths are in the shape's own space, about its
+/// origin with y down. An
 /// operation never carries time: a trimmed stroke is trimmed, and a bent outline bent, before it is made.
 public enum PaintOp {
     /// `path` filled by `rule` in `ink`; a gradient spans `box` about the origin.

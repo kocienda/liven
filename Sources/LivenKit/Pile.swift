@@ -147,99 +147,13 @@ final class Pile: Drawing {
     /// The numerals are set in the built-in IBM Plex Sans Bold, like every face Liven draws content in by default.
     let numeralFont: NSFont = FontCatalog.fallback(210)
 
-    func draw(_ ctx: CGContext, _ i: Int, _ p: Pose, scale: Double) {
-        ctx.saveGState()
-        ctx.translateBy(x: p.cx, y: p.cy)
-        ctx.rotate(by: p.angle * .pi / 180)
-        ctx.scaleBy(x: p.scale, y: p.scale)
-        ctx.setAlpha(p.alpha)
-        Window.paint(ctx, w: p.w, h: p.h, radius: p.radius, bar: p.bar, fill: wins[i].color, shadow: true, scale: scale)
-        if let n = p.numeral, let k = wins[i].slot {
-            let text = NSAttributedString(string: "\(k + 1)", attributes: [.font: numeralFont, .foregroundColor: NSColor(cgColor: ink)!.withAlphaComponent(n.alpha)])
-            let size = text.size()
-            ctx.translateBy(x: 0, y: p.bar / 2)
-            ctx.scaleBy(x: n.scale, y: n.scale)
-            text.draw(at: NSPoint(x: -size.width / 2, y: -size.height / 2))
-        }
-        ctx.restoreGState()
-    }
-
-    /// The deck's canvas, opening from a line across the tray's middle to the whole tray.
-    func drawTray(_ ctx: CGContext, _ t: Double) {
-        let open = outCubic((t - (snap - 0.04)) / 0.3)
-        if open <= 0 { return }
-        let tx = tray[0], ty = tray[1], tw = tray[2], th = tray[3]
-        let h = th * open
-        let rect = CGRect(x: tx, y: ty + (th - h) / 2, width: tw, height: h)
-        ctx.saveGState()
-        ctx.clip(to: rect)
-        ctx.setFillColor(rgb(env.style.ground.color))
-        ctx.fill(rect)
-        ctx.setFillColor(rgb(env.style.ground.line))
-        let period = 36.0, thick = 1.5
-        var x = tx + period / 2
-        while x < tx + tw { ctx.fill(CGRect(x: x, y: ty, width: thick, height: th)); x += period }
-        var y = ty + period / 2
-        while y < ty + th { ctx.fill(CGRect(x: tx, y: y, width: tw, height: thick)); y += period }
-        ctx.restoreGState()
-    }
-
-    /// One frame, in the bitmap this choreography has always been drawn in (device RGB, through AppKit, so the
-    /// numerals stand upright in a top-down space). `scale` is how many times its size it is drawn, and with
-    /// `ground` false the black it stands on is left out.
-    func bitmap(at t: Double, scale: Double = 1, ground: Bool = true) throws -> NSBitmapImageRep {
-        // Its windows cast shadows, so a frame of it is drawn alone (`ShadowGate`).
-        ShadowGate.enterAlone()
-        defer { ShadowGate.leave() }
-        let W = env.width, H = env.height
-        let px = scale == 1 ? (width: Int(W), height: Int(H)) : try pixels(scale: scale)
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: px.width, pixelsHigh: px.height, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else {
-            throw LivenError("could not make a \(px.width) × \(px.height) canvas")
-        }
-        if scale == 1 { rep.size = NSSize(width: W, height: H) }
-        guard let g = NSGraphicsContext(bitmapImageRep: rep) else { throw LivenError("could not make a \(px.width) × \(px.height) canvas") }
-        let ctx = g.cgContext
-        if scale == 1 {
-            ctx.translateBy(x: 0, y: H)
-            ctx.scaleBy(x: 1, y: -1)
-        } else {
-            ctx.translateBy(x: 0, y: Double(px.height))
-            ctx.scaleBy(x: Double(px.width) / W, y: -Double(px.height) / H)
-        }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-        if ground {
-            ctx.setFillColor(CGColor(gray: 0, alpha: 1))
-            ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
-        }
-        drawTray(ctx, t)
-        // The pile in landing order; from the snap the survivors ride over what is being thrown clear.
-        let order = t < snap ? Array(wins.indices) : wins.indices.filter { wins[$0].slot == nil } + wins.indices.filter { wins[$0].slot != nil }
-        for i in order {
-            if let p = pose(i, t) { draw(ctx, i, p, scale: scale) }
-        }
-        NSGraphicsContext.restoreGraphicsState()
-        return rep
-    }
-
     func image(at t: Double, panels: [Panel]) throws -> CGImage {
         guard panels.isEmpty else { throw LivenError("the pile draws whole frames only: a still of it takes `--at`, not `--panel`") }
         return try image(at: t, scale: 1, ground: true)
     }
 
     func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage {
-        if Painter.current == .gpu {
-            return try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: scale, ground: ground) }
-        }
-        guard let image = try bitmap(at: t, scale: scale, ground: ground).cgImage else { throw LivenError("could not make the frame at t = \(t)") }
-        return image
-    }
-
-    func writeFrame(at t: Double, to url: URL) throws {
-        guard let data = try bitmap(at: t).representation(using: .png, properties: [:]) else { throw LivenError("could not encode the frame at t = \(t)") }
-        try data.write(to: url)
+        try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: scale, ground: ground) }
     }
 
     var summary: [String] {

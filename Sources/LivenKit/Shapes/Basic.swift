@@ -1,7 +1,7 @@
 import AppKit
 
 /// A window silhouette: a flat round rect with a title bar and its three dots, all a window needs to be a window.
-/// The `pile` choreography draws its windows with `Window.paint`; a scene can use one as a plain shape.
+/// The `pile` choreography draws its windows with `Window.ops`; a scene can use one as a plain shape.
 struct Window: Shape {
     let fill: CGColor
     let radius: Double
@@ -21,25 +21,7 @@ struct Window: Shape {
         return ["body": CGRect(x: -w / 2, y: -h / 2 + bar, width: w, height: h - bar)]
     }
 
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        // The numeral is set as large as the window lets it be, and a long one is wider than the window.
-        numeral == nil ? CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized : nil
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let bar = min(f.h * 0.12, 66)
-        Window.paint(ctx, w: f.w, h: f.h, radius: radius, bar: bar, fill: f.tint?.color?.flat ?? fill, shadow: false)
-        if let numeral {
-            let size = min(f.w, f.h - bar) * 0.5
-            let font = FontCatalog.fallback(size)
-            ctx.saveGState()
-            ctx.translateBy(x: 0, y: bar / 2)
-            drawWord(ctx, numeral, font: font, color: NSColor(cgColor: ink) ?? .black, left: 0, right: 0, size: size)
-            ctx.restoreGState()
-        }
-    }
-
-    /// The window, then its numeral inside its outline, set where `draw` sets it.
+    /// The window, then its numeral inside its outline, centered under its bar.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
         let bar = min(f.h * 0.12, 66)
         var inside: [PaintOp] = []
@@ -56,7 +38,7 @@ struct Window: Shape {
         return Window.ops(w: f.w, h: f.h, radius: radius, bar: bar, fill: f.tint?.color?.flat ?? fill, shadow: nil, inside: inside)
     }
 
-    /// What `paint` paints, as operations: the window's flat, flattened over `shadow` where it casts one, then
+    /// A window about the origin, as operations: its flat, flattened over `shadow` where it casts one, then
     /// inside its outline its bar, its three dots and whatever `inside` holds.
     static func ops(w: Double, h: Double, radius: Double, bar: Double, fill: CGColor, shadow: PaintShadow?, inside: [PaintOp] = []) -> [PaintOp] {
         let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
@@ -75,29 +57,6 @@ struct Window: Shape {
         ops += inside
         ops.append(.endClip)
         return ops
-    }
-
-    /// The window about the origin, clipped to its outline on return (the caller restores the state). `scale` is
-    /// how many times its size the frame is drawn, which the shadow is multiplied by.
-    static func paint(_ ctx: CGContext, w: Double, h: Double, radius: Double, bar: Double, fill: CGColor, shadow: Bool, scale: Double = 1) {
-        let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
-        let path = CGPath(roundedRect: rect, cornerWidth: min(radius, w / 2), cornerHeight: min(radius, h / 2), transform: nil)
-        ctx.saveGState()
-        // A soft shadow so one flat reads apart from the flat under it.
-        if shadow { ctx.setShadow(offset: CGSize(width: 0, height: 14 * scale), blur: 36 * scale, color: CGColor(gray: 0, alpha: 0.5)) }
-        ctx.addPath(path)
-        ctx.setFillColor(fill)
-        ctx.fillPath()
-        ctx.restoreGState()
-        ctx.addPath(path)
-        ctx.clip()
-        ctx.setFillColor(CGColor(gray: 0, alpha: 0.17))
-        ctx.fill(CGRect(x: rect.minX, y: rect.minY, width: w, height: bar))
-        ctx.setFillColor(CGColor(gray: 0, alpha: 0.34))
-        let r = bar * 0.19
-        for k in 0..<3 {
-            ctx.fillEllipse(in: CGRect(x: rect.minX + bar * 0.42 + Double(k) * r * 3.1 - r, y: rect.minY + bar / 2 - r, width: 2 * r, height: 2 * r))
-        }
     }
 }
 
@@ -124,45 +83,6 @@ struct Block: Shape, Outlined {
         if disc { return CGPath(ellipseIn: rect, transform: nil) }
         let r = min(geometry == 1 ? radius : radius * geometry, w / 2, h / 2)
         return CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
-    }
-
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let reach = paint.at(f).reach + (f.wobble?.amplitude ?? 0)
-        return CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized.insetBy(dx: -reach, dy: -reach)
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let outline = outline(w: f.w, h: f.h, geometry: f.geometry)
-        if let hand = f.wobble, hand.amplitude > 0 {
-            // A hand's redrawing, by the shared paint path, of the outline it bends.
-            let bent = hand.displace(outline)
-            let paint = paint.at(f)
-            paint.fill(ctx, bent, w: f.w, h: f.h)
-            paint.stroke(ctx, bent, w: f.w, h: f.h, drawn: f.drawn)
-            return
-        }
-        if f.tint != nil {
-            // A paint a move or an accent has reached, drawn by the shared paint path.
-            let paint = paint.at(f)
-            paint.fill(ctx, outline, w: f.w, h: f.h)
-            paint.stroke(ctx, outline, w: f.w, h: f.h, drawn: f.drawn)
-            return
-        }
-        let paint = paint.at(f)
-        if case .color(let fill) = paint.fill {
-            // A color is drawn exactly as it was before a rect or a disc had a stroke, so no frame of one moves.
-            let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
-            ctx.setFillColor(fill)
-            if disc {
-                ctx.fillEllipse(in: rect)
-            } else {
-                ctx.addPath(outline)
-                ctx.fillPath()
-            }
-        } else {
-            paint.fill(ctx, outline, w: f.w, h: f.h)
-        }
-        paint.stroke(ctx, outline, w: f.w, h: f.h, drawn: f.drawn)
     }
 }
 
@@ -193,26 +113,6 @@ struct Symbol: Shape {
         guard let cg = symbol.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { throw LivenError("could not draw the SF Symbol `\(name)`") }
         image = cg
         fill = try env.style.color(try t.string("color") ?? "white")
-    }
-
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? { CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let k = min(f.w / Double(image.width), f.h / Double(image.height))
-        let w = Double(image.width) * k, h = Double(image.height) * k
-        // The symbol is a template: draw it, then keep the color only where it drew.
-        ctx.saveGState()
-        ctx.beginTransparencyLayer(in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h).standardized.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
-        ctx.saveGState()
-        ctx.translateBy(x: -w / 2, y: h / 2)
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        ctx.restoreGState()
-        ctx.setBlendMode(.sourceIn)
-        ctx.setFillColor(f.tint?.color?.flat ?? fill)
-        ctx.fill(CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
-        ctx.endTransparencyLayer()
-        ctx.restoreGState()
     }
 
     /// The symbol's picture fitted as `draw` fits it, in the color wherever it has alpha.
@@ -338,52 +238,6 @@ struct Word: Shape, Outlined {
         Double((face?.font(h) ?? type(h)).xHeight) / 2 + h * 0.02
     }
 
-    /// The whole line's box, typing on or not, with the reach of its stroke and of the pen a `draw` writes it with.
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let box = wordInk(text, font: face?.font(f.h) ?? type(f.h), left: 0, right: 0, size: f.h, kern: tracking * f.h / 1000, align: align)
-        let reach = painted(f).reach + abs(f.h) * Word.pen + (f.wobble?.amplitude ?? 0)
-        return box.insetBy(dx: -reach, dy: -reach)
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let paint = painted(f)
-        guard !outlined(f, paint), case .color(let fill) = paint.fill else { return drawOutline(ctx, f, paint) }
-        let color = NSColor(cgColor: fill) ?? .white
-        let font = face?.font(f.h) ?? env.type(f.h)
-        let kern = tracking * f.h / 1000
-        if let typed = f.typed {
-            drawWordStart(ctx, text, shown: typed, font: font, color: color, left: 0, right: 0, size: f.h, kern: kern, align: align)
-        } else {
-            drawWord(ctx, text, font: font, color: color, left: 0, right: 0, size: f.h, kern: kern, align: align)
-        }
-    }
-
-    /// The text painted from its outline. With no `draw` it is the outline filled and stroked. With one, the stroke
-    /// runs along the letters in order to the share drawn, and a letter is filled once all its contours are drawn;
-    /// text with no stroke of its own is written by a thin pen in its fill, which a finished letter no longer shows.
-    func drawOutline(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
-        if f.hand { return drawHand(ctx, f, paint) }
-        let (whole, finished, writing) = written(f)
-        guard f.draws else {
-            paint.fill(ctx, whole, w: f.w, h: f.h)
-            paint.stroke(ctx, whole, w: f.w, h: f.h)
-            return
-        }
-        if !finished.isEmpty { paint.fill(ctx, finished, w: f.w, h: f.h) }
-        if paint.stroke != nil {
-            paint.stroke(ctx, whole, w: f.w, h: f.h, drawn: f.drawn)
-        } else if let writing, let fill = paint.fill {
-            ctx.saveGState()
-            ctx.addPath(writing)
-            ctx.setLineWidth(max(1, f.h * Word.pen))
-            ctx.setLineCap(.round)
-            ctx.setLineJoin(.round)
-            ctx.replacePathWithStrokedPath()
-            fill.fillAdded(ctx, rule: .winding, w: f.w, h: f.h)
-            ctx.restoreGState()
-        }
-    }
-
     /// The line's outline in this frame, bent by the hand where one redraws it, and for a text with a `draw` the
     /// letters whose contours the share drawn has finished and the part of the next one's reached so far.
     func written(_ f: ShapeFrame) -> (whole: CGPath, finished: CGPath, writing: CGPath?) {
@@ -429,8 +283,10 @@ struct Word: Shape, Outlined {
         return paint.fillOps(glyphOutline(placed), w: f.w, h: f.h) + colorGlyphOps(placed)
     }
 
-    /// What `drawHand` paints: the letter being written, its fill and stroke inside the pen's line so far or the
-    /// wipe's box, then the finished letters whole.
+    /// The text written by hand to the share drawn: the letters in turn, each given time by its weight. The letter
+    /// being written is painted only under the pen's line so far, `handReach` times as wide as the letter is there,
+    /// or for one marked for the wipe, across its box from the left as far as its share has reached; then the
+    /// finished letters whole.
     func handOps(_ f: ShapeFrame, _ paint: Paint) -> [PaintOp] {
         let letters = handLetters(h: f.h, shown: f.typed).map { l in f.wobble.map { HandLetter(outline: $0.displace(l.outline), pen: l.pen, weight: l.weight) } ?? l }
         let total = letters.reduce(0) { $0 + $1.weight }
@@ -495,44 +351,6 @@ struct Word: Shape, Outlined {
             return HandLetter(outline: outline, pen: pen, weight: max(weight, 1e-6))
         }
     }
-
-    /// The text written by hand to the share drawn: the letters in turn, each given time by its weight. A finished
-    /// letter is painted whole; the one being written is painted only under the pen's line so far, `handReach`
-    /// times as wide as the letter is there, or for one marked for the wipe, across its box from the left as far
-    /// as its share has reached.
-    func drawHand(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
-        // Each letter bent by the hand; the pen's line is left as worked out, its reach a little over the letter.
-        let letters = handLetters(h: f.h, shown: f.typed).map { l in f.wobble.map { HandLetter(outline: $0.displace(l.outline), pen: l.pen, weight: l.weight) } ?? l }
-        let total = letters.reduce(0) { $0 + $1.weight }
-        guard f.drawn > 0, total > 0 else { return }
-        let reached = f.drawn * total
-        var before = 0.0
-        let finished = CGMutablePath()
-        for letter in letters {
-            defer { before += letter.weight }
-            let share = (reached - before) / letter.weight
-            if share >= 1 - 1e-9 {
-                finished.addPath(letter.outline)
-                continue
-            }
-            guard share > 0 else { break }
-            ctx.saveGState()
-            if letter.pen.wipe {
-                let box = letter.outline.boundingBoxOfPath
-                ctx.clip(to: CGRect(x: box.minX, y: box.minY, width: box.width * share, height: box.height))
-            } else {
-                ctx.addPath(letter.pen.covered(share, reach: Word.handReach))
-                ctx.clip(using: .winding)
-            }
-            paint.fill(ctx, letter.outline, w: f.w, h: f.h)
-            paint.stroke(ctx, letter.outline, w: f.w, h: f.h)
-            ctx.restoreGState()
-        }
-        if !finished.isEmpty {
-            paint.fill(ctx, finished, w: f.w, h: f.h)
-            paint.stroke(ctx, finished, w: f.w, h: f.h)
-        }
-    }
 }
 
 /// A PNG beside the scene file (or anywhere, by an absolute path). One a cast member file names is beside the cast member:
@@ -556,16 +374,6 @@ struct Picture: Shape {
     }
 
     var aspect: Double? { Double(image.height) / Double(image.width) }
-
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? { CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        ctx.saveGState()
-        ctx.translateBy(x: -f.w / 2, y: f.h / 2)
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: f.w, height: f.h))
-        ctx.restoreGState()
-    }
 
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
         [.image(image, in: CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized, tint: nil, opacity: 1)]

@@ -9,7 +9,7 @@ import Foundation
 //
 // The thresholds are all in `LookTolerance.standard`, one place. They were fixed by synthetic pictures (a sub-pixel
 // shift and antialiasing pass; a 6 px move, a color change, a missing 4×4 dot and a ground 10 levels off fail), and
-// the GPU painter is to recalibrate them against its first pictures beside the Core Graphics ones.
+// the GPU painter's first pictures passed under them beside the Core Graphics ones it replaced.
 
 /// How far two pictures may differ and still look the same.
 public struct LookTolerance: Equatable, Sendable {

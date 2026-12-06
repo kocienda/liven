@@ -67,7 +67,7 @@ final class FireworksTests: XCTestCase {
     /// A spark of the example is handed to the simulation partway through its burst at the speed its move gave it,
     /// then falls under its gravity, slowed by its drag: each step its velocity changes by `(g − drag · v) · dt`.
     func testTheSparksKeepTheirBurst() throws {
-        let firework = try XCTUnwrap(try loadDrawing(castMember: examples.appendingPathComponent("props/firework.toml"), scene: examples.appendingPathComponent("fireworks.liven"), use: "shape[0]") as? Scene)
+        let firework = try loadDrawing(castMember: examples.appendingPathComponent("props/firework.toml"), scene: examples.appendingPathComponent("fireworks.liven"), use: "shape[0]")
         // Drawn in its use, the cast member holds its shapes under that use: `<use>/outer-spark-1`.
         guard case .shape(let n)? = firework.named.first(where: { $0.key.hasSuffix("outer-spark-1") })?.value else { return XCTFail("no outer-spark-1 among \(firework.named.keys.sorted())") }
         let spark = firework.actors[n]

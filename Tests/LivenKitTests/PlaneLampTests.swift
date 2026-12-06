@@ -23,8 +23,8 @@ final class PlaneLampTests: XCTestCase {
         return s
     }
 
-    func picture(_ s: Scene, _ painter: Painter) throws -> LookBitmap {
-        try LookBitmap(try Painter.during(painter) { try s.image(at: 0, scale: 1, ground: true) })
+    func picture(_ s: Scene) throws -> LookBitmap {
+        try LookBitmap(try s.image(at: 0, scale: 1, ground: true))
     }
 
     func pixel(_ b: LookBitmap, _ p: (Double, Double)) -> [UInt8] {
@@ -57,12 +57,10 @@ final class PlaneLampTests: XCTestCase {
         for (faces, want) in [("right", dim), ("front", "#f3deb4"), ("up", "#f3deb4"), ("[0.2, 0, 0.8]", "#f3deb4"), ("[0.8, 0, 0.2]", dim)] {
             let value = faces.hasPrefix("[") ? faces : "\"\(faces)\""
             let s = try scene(head + light + wall("faces = \(value)\n"))
-            for painter in [Painter.coreGraphics, .gpu] {
-                XCTAssertTrue(near(pixel(try picture(s, painter), (300, 400)), want), "\(faces) \(painter)")
-            }
+            XCTAssertTrue(near(pixel(try picture(s), (300, 400)), want), faces)
         }
         // A wall turned from the light on a panel is dim too, by the manner's light from the upper left.
-        let panel = pixel(try picture(try scene(head + wall("faces = \"right\"\n")), .coreGraphics), (300, 400))
+        let panel = pixel(try picture(try scene(head + wall("faces = \"right\"\n"))), (300, 400))
         XCTAssertTrue(near(panel, dim), "\(panel) against \(dim)")
     }
 
@@ -70,22 +68,18 @@ final class PlaneLampTests: XCTestCase {
         let s = try scene(head + light + lamp + wall("lamp = \"lamp\"\n"))
         let tone = rgb("#f3deb4"), warm = rgb("#fff3cf")
         let outer = hex(Ink.mix(tone, warm, 1.0 / 3)), inner = hex(Ink.mix(tone, warm, 2.0 / 3))
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(s, painter)
-            XCTAssertTrue(near(pixel(b, (500, 400)), outer), "\(painter): 200 px out, the outer step, \(pixel(b, (500, 400))) against \(outer)")
-            XCTAssertTrue(near(pixel(b, (400, 400)), inner), "\(painter): 100 px out, the inner step")
-            XCTAssertTrue(near(pixel(b, (300, 100)), "#f3deb4"), "\(painter): 300 px out, the wall")
-        }
+        let b = try picture(s)
+        XCTAssertTrue(near(pixel(b, (500, 400)), outer), "200 px out, the outer step, \(pixel(b, (500, 400))) against \(outer)")
+        XCTAssertTrue(near(pixel(b, (400, 400)), inner), "100 px out, the inner step")
+        XCTAssertTrue(near(pixel(b, (300, 100)), "#f3deb4"), "300 px out, the wall")
     }
 
     func testAnUnlitGlassShowsTheWallAlone() throws {
         let bulb = "[[shape]]\nkind = \"disc\"\nid = \"bulb\"\nat = [300, 400]\nsize = 20\ncolor = \"#fff3cf\"\nopacity = 0\n"
         let s = try scene(head + light + lamp + "glass = \"bulb\"\n" + wall("lamp = \"lamp\"\n") + bulb)
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(s, painter)
-            XCTAssertTrue(near(pixel(b, (500, 400)), "#f3deb4"), "\(painter)")
-            XCTAssertTrue(near(pixel(b, (400, 400)), "#f3deb4"), "\(painter)")
-        }
+        let b = try picture(s)
+        XCTAssertTrue(near(pixel(b, (500, 400)), "#f3deb4"))
+        XCTAssertTrue(near(pixel(b, (400, 400)), "#f3deb4"))
     }
 
     func testAShotsLampFindsItsGlassAmongTheShotsThings() throws {
@@ -133,7 +127,7 @@ final class PlaneLampTests: XCTestCase {
         guard case .shape(let glass)? = s.actors[wall].glass else { return XCTFail("the lamp found no glass") }
         XCTAssertEqual(glass, bulb)
         // The bulb is out, so the wall shows alone.
-        XCTAssertTrue(near(pixel(try picture(s, .coreGraphics), (500, 400)), "#f3deb4"))
+        XCTAssertTrue(near(pixel(try picture(s), (500, 400)), "#f3deb4"))
     }
 
     func testTheRefusals() throws {

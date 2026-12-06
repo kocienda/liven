@@ -73,7 +73,7 @@ extension Scene {
 
     /// The outline a path built by `op` is posed with no copy of: a union read only as a clip, combined from its
     /// operands as they stand at `t`, about the center of the box `p` gives it, for what reads its outline all the
-    /// same (a clip in Core Graphics, the canvas, the box a sheet is fitted to). Kept for the pass in its `PoseMemo`.
+    /// same (the canvas, the box a sheet is fitted to). Kept for the pass in its `PoseMemo`.
     func clipOnlyOutline(_ n: Int, _ p: Pose, _ t: Double) -> CGPath {
         let key = PoseMemo.MeasureKey(scene: ObjectIdentifier(self), shape: n, t: t.bitPattern)
         if let known = PoseMemo.current?.unions[key] { return known }

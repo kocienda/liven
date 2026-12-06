@@ -221,12 +221,14 @@ final class StillImageTests: XCTestCase {
     /// A shadow's offset and blur do not follow a scaled space, so each of the four the engine casts is multiplied
     /// by the scale. Left unmultiplied, a 2× image halved differs from the 1× image by more than six levels in
     /// thousands of pixels where the shadow falls (5,928, 11,432 and 9,292 in these three scenes, 106,807 in the
-    /// pile); multiplied, in none of a scene's, and in the pile only along its windows' turned edges (1,100 of
-    /// its 2,073,600 pixels), which is held here to under a tenth of a percent.
+    /// pile); multiplied, only along the shapes' own edges, where the GPU's coverage of an edge at 1× is not the
+    /// average of its coverage at 2× (51, 82 and 5 pixels in the three scenes, each a few levels past six), which
+    /// is held here to under 300, and in the pile along its windows' turned edges, held to under a tenth of a
+    /// percent of its 2,073,600 pixels.
     func testATwiceSizeImageHalvedIsTheImageWhereShadowsFall() throws {
-        XCTAssertEqual(try halvedDifference(try shadowed(), at: 0), 0, "a shape's shadow")
-        XCTAssertEqual(try halvedDifference(try lit(), at: 1.51), 0, "a cell's light")
-        XCTAssertEqual(try halvedDifference(try cropped(), at: 0.2), 0, "a crop's shadow")
+        XCTAssertLessThan(try halvedDifference(try shadowed(), at: 0), 300, "a shape's shadow")
+        XCTAssertLessThan(try halvedDifference(try lit(), at: 1.51), 300, "a cell's light")
+        XCTAssertLessThan(try halvedDifference(try cropped(), at: 0.2), 300, "a crop's shadow")
         XCTAssertLessThan(try halvedDifference(try pile(), at: 3), 2073, "the pile's windows")
     }
 }

@@ -2,7 +2,7 @@
 # build — build Liven.app or Liven-debug.app and the liven command, and reopen the app if it was running.
 #
 #   ./build              optimized incremental build; if Liven is running from this bundle, quit it and open the new one
-#   ./build --full       full release build, whole-module optimized, as check-frames and Xcode's Release build it
+#   ./build --full       full release build, whole-module optimized, as Xcode's Release builds it
 #   ./build --debug      debug build (faster to compile), which is Liven-debug.app in .build/Debug
 #   ./build --no-launch  build and bundle only, leaving a running Liven alone
 #   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of where its identity puts it
@@ -11,7 +11,7 @@
 # module, so a change recompiles the files it touches instead of every file of LivenKit. Swift Build (SwiftPM's build
 # system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
 # debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
-# invalidate .build/debug or the whole-module build in .build/release, which --full, check-frames and Xcode share.
+# invalidate .build/debug or the whole-module build in .build/release, which --full, check-looks and Xcode share.
 #
 # A build is one of two apps, by its profile: `--debug` is the debug profile and everything else the release one.
 # Scripts/build-identity.sh says what each is, its bundle id, its name and its icon, and nothing here spells one:

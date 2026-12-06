@@ -106,7 +106,7 @@ final class AnimaticTests: XCTestCase {
         for style in ["neomod", "tooled"] {
             let text = try String(contentsOf: example, encoding: .utf8).replacingOccurrences(of: "name = \"neomod\"", with: "name = \"\(style)\"")
             let a = try Animatic(text: text, at: example)
-            XCTAssertEqual(a.slate.env.style.ground.color, a.drawing.env.style.ground.color, style)
+            XCTAssertEqual(try a.slate(2).env.style.ground.color, a.drawing.env.style.ground.color, style)
             let ground = try a.drawing.env.style.hex(a.drawing.env.style.ground.color).lowercased()
             let slate = try a.slateImage(shot: 2, frame: 0)
             XCTAssertNotEqual(try color(slate, 540, 960 - 173), ground, style)
@@ -160,6 +160,19 @@ final class AnimaticTests: XCTestCase {
         let fill = try style.hex(style.ground.second ?? style.ground.color).lowercased()
         XCTAssertEqual(try color(card, 40, 40), fill)
         XCTAssertNotEqual(try bytes(card), try bytes(try a.drawing.image(at: Double(ranges[2].lowerBound) / 10, panels: [])))
+    }
+
+    /// A slate's lines are text shapes of the slate's own movie, each saying what the shot says as written: a `$`
+    /// is no hole and a leading `=` no formula, even with a `'` in it.
+    func testASlatesWordsAreItsShotsAsWritten() throws {
+        for note in ["$5 a share, then Ana's $name", "= $5 a share, then Ana's $name"] {
+            let text = try String(contentsOf: try five(), encoding: .utf8).replacingOccurrences(of: "The logo, to be drawn", with: note)
+            let a = try Animatic(text: text, at: try five())
+            let slate = try XCTUnwrap(try a.slate(2) as? Scene)
+            let words = slate.actors.compactMap { ($0.shape as? Word)?.text }
+            XCTAssertEqual(words, ["SHOT 3 · GRAPHIC", "later", note])
+            XCTAssertNotEqual(try bytes(try a.slateImage(shot: 2, frame: 0)), try bytes(try a.slateImage(shot: 1, frame: 0)))
+        }
     }
 
     func testTheMovieHoldsEveryFrame() async throws {

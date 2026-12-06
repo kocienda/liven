@@ -10,7 +10,8 @@ import AppKit
 /// A slate is a small scene the engine writes and loads beside the shots, at its size and rate and in its own
 /// style, overrides and all: the cast's `clapperboard` in the scene's manner on the style's ground, playing its
 /// `clap` once, with the shot's scene, number and kind, its name and its note set under it in the style's face and the
-/// label's color, each line made smaller where it is wider than the frame allows.
+/// label's color as text shapes of the slate's own, each line made smaller where it is wider than the frame allows,
+/// so a slate is painted whole by the one painter.
 ///
 /// Where `[narration]` names a take and the words were heard from it (`Shots.heard`), the take is the
 /// animatic's sound: cut at each shot's bounds and at each stretch a `length` shot adds (`Shots.gaps`), and laid
@@ -32,8 +33,6 @@ public struct Animatic {
 
     /// The shots drawn with the cards on.
     public let drawing: Drawing
-    /// The slate's scene, the clapperboard alone; its words are set over it frame by frame.
-    public let slate: Drawing
     /// The video's frames of each shot.
     public let ranges: [Range<Int>]
     public let slateFrames: Int
@@ -42,6 +41,27 @@ public struct Animatic {
     let scenes: [Shots.Scene]
     /// The card standing for each drawn shot that holds nothing yet, by its index.
     let cards: [Int: CGImage]
+    /// How the slates are loaded, the file they are read as beside the movie and the style they carry.
+    let load: Loader
+    let slateURL: URL
+    let slateStyle: Any?
+    /// Each shot's slate, loaded the first time one of its frames is drawn.
+    let slates = Slates()
+
+    /// The slates loaded so far, by shot.
+    final class Slates: @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: [Int: Drawing] = [:]
+
+        func slate(_ shot: Int, _ make: () throws -> Drawing) rethrows -> Drawing {
+            lock.lock()
+            defer { lock.unlock() }
+            if let slate = kept[shot] { return slate }
+            let slate = try make()
+            kept[shot] = slate
+            return slate
+        }
+    }
 
     /// The take laid under the animatic: which file, and its pieces at the animatic's times.
     public struct Sound: Equatable, Sendable {
@@ -60,13 +80,13 @@ public struct Animatic {
     public let silence: String?
 
     /// The animatic of the shots scene file at `url`, loaded by `load`. Refused for a scene that has no shots.
-    public init(scene url: URL, load: Loader = Animatic.plainLoader) throws {
+    public init(scene url: URL, load: @escaping Loader = Animatic.plainLoader) throws {
         try self.init(text: try String(contentsOf: url, encoding: .utf8), at: url, load: load)
     }
 
     /// The animatic of a movie with shots, from its text as if it were the file at `url`, as an editor draws an unsaved edit:
     /// the shots and its slates' style are both read from `text`.
-    public init(text: String, at url: URL, load: Loader = Animatic.plainLoader) throws {
+    public init(text: String, at url: URL, load: @escaping Loader = Animatic.plainLoader) throws {
         drawing = try load(text, url, true)
         guard let scene = drawing as? Scene, let shots = drawing.shots, let ranges = drawing.shotFrames else {
             throw LivenError("the movie has no shots: it has no `[shot.<name>]` tables, so it has no animatic")
@@ -78,15 +98,12 @@ public struct Animatic {
         let env = drawing.env
         slateFrames = ShotList.slateFrames(fps: env.fps)
         let values = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url).values
-        let slateText = try Animatic.slateScene(width: env.width, height: env.height, fps: env.fps, frames: slateFrames, style: values["style"])
-        let slateURL = url.deletingLastPathComponent().appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".slate.json")
-        slate = try load(slateText, slateURL, false)
+        self.load = load
+        slateStyle = values["style"]
+        slateURL = url.deletingLastPathComponent().appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".slate.json")
         var cards: [Int: CGImage] = [:]
         for (i, shot) in shots.shots.enumerated() where Shots.isEmpty(shot) {
-            let ctx = try makeCanvas(env.width, env.height)
-            scene.paintCard(ctx, shot, in: CGRect(x: 0, y: 0, width: env.width, height: env.height), note: true)
-            guard let image = ctx.makeImage() else { throw LivenError("could not draw the card of shot \(shot.number)") }
-            cards[i] = image
+            cards[i] = try scene.cardImage(shot)
         }
         self.cards = cards
         let fps = env.fps, slates = slateFrames
@@ -131,10 +148,20 @@ public struct Animatic {
         return pieces
     }
 
+    /// A slate's line as a movie's value that reads as written: the line itself, but that one starting with `=`
+    /// would be read as a formula, so it is written as a formula that gives it, each `'` in it joined in from a
+    /// `"…"` literal, since a quoted literal has no escapes.
+    static func literal(_ line: String) -> String {
+        guard line.hasPrefix("=") else { return line }
+        let parts = line.components(separatedBy: "'")
+        if parts.count == 1 { return "= '\(line)'" }
+        return "= join(" + parts.map { "'\($0)'" }.joined(separator: ", \"'\", ") + ")"
+    }
+
     /// The slate's scene as JSON: the frame and rate, as long as a slate, the shots' own `style` table where it
     /// writes one, and the clapperboard a little above the middle, its height two fifths of the frame's short side,
-    /// clapping a quarter of a second in.
-    static func slateScene(width: Double, height: Double, fps: Double, frames: Int, style: Any?) throws -> String {
+    /// clapping a quarter of a second in, then `lines`, the shapes that set the shot's words under it.
+    static func slateScene(width: Double, height: Double, fps: Double, frames: Int, style: Any?, lines: [[String: Any]] = []) throws -> String {
         let m = min(width, height)
         var scene: [String: Any] = [
             "size": [width, height],
@@ -146,7 +173,7 @@ public struct Animatic {
                 "at": [width / 2, height / 2 - m * 0.16],
                 "size": m * 0.4,
                 "play": ["gesture": "clap", "at": 0.25],
-            ] as [String: Any]],
+            ] as [String: Any]] + lines,
         ]
         if let style, JSONSerialization.isValidJSONObject(["style": style]) { scene["style"] = style }
         let data = try JSONSerialization.data(withJSONObject: scene, options: [.sortedKeys])
@@ -187,25 +214,30 @@ public struct Animatic {
     /// Frame `k` of the slate before shot `shot`: the clapperboard at the slate's time `k / fps`, and the shot's
     /// lines set under it.
     public func slateImage(shot index: Int, frame k: Int) throws -> CGImage {
-        let env = drawing.env
-        let base = try slate.image(at: Double(k) / env.fps, panels: [])
-        let w = Int(env.width), h = Int(env.height)
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            throw LivenError("could not make a \(w) × \(h) slate")
+        try slate(index).image(at: Double(k) / drawing.env.fps, panels: [])
+    }
+
+    /// The slate before shot `shot`: the clapperboard, and the shot's lines under it as text shapes, each set
+    /// where a card's line is set (`Scene.laidLines`) and made smaller to fit as a card's is.
+    public func slate(_ index: Int) throws -> Drawing {
+        try slates.slate(index) {
+            let env = drawing.env
+            let shot = shots[index]
+            let m = CGFloat(min(env.width, env.height))
+            var lines: [(String, CGFloat)] = [(Animatic.slateHead(shot, scenes: scenes), m / 22), (shot.name, m / 11)]
+            if let note = shot.note, !note.isEmpty { lines.append((note, m / 26)) }
+            let ink = (try? env.style.hex(env.style.label.color)) ?? "#ffffff"
+            let middle = env.height / 2 + m * 0.24
+            let laid = scene.laidLines(lines, ink: ink, centeredIn: CGRect(x: 0, y: middle - 1, width: env.width, height: 2), room: env.width - m / 6, gap: m / 40)
+            let shapes: [[String: Any]] = zip(lines, laid).map { line, set in
+                // A text's place is its line's middle, its baseline below it by half the face's x-height and a fiftieth.
+                let h = Double(line.1) * set.fit
+                let below = Double(env.type(h).xHeight) / 2 + h * 0.02
+                return ["kind": "text", "text": Animatic.literal(line.0), "color": ink, "shadow": false, "at": [Double(env.width) / 2, set.baseline - below], "size": [Double(env.width), h]]
+            }
+            let text = try Animatic.slateScene(width: env.width, height: env.height, fps: env.fps, frames: slateFrames, style: slateStyle, lines: shapes)
+            return try load(text, slateURL, false)
         }
-        ctx.draw(base, in: CGRect(x: 0, y: 0, width: w, height: h))
-        ctx.translateBy(x: 0, y: env.height)
-        ctx.scaleBy(x: 1, y: -1)
-        let shot = shots[index]
-        let m = CGFloat(min(env.width, env.height))
-        var lines: [(String, CGFloat)] = [(Animatic.slateHead(shot, scenes: scenes), m / 22), (shot.name, m / 11)]
-        if let note = shot.note, !note.isEmpty { lines.append((note, m / 26)) }
-        let ink = (try? env.style.hex(env.style.label.color)) ?? "#ffffff"
-        let middle = env.height / 2 + m * 0.24
-        scene.setLines(ctx, lines, ink: ink, centeredIn: CGRect(x: 0, y: middle - 1, width: env.width, height: 2), room: env.width - m / 6, gap: m / 40)
-        guard let image = ctx.makeImage() else { throw LivenError("could not draw the slate of shot \(shot.number)") }
-        return image
     }
 
     /// The animatic's sound as a movie's, as long as its picture; nil where it is silent.

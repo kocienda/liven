@@ -44,8 +44,8 @@ final class DistancePullTests: XCTestCase {
         return s
     }
 
-    func picture(_ s: Scene, _ painter: Painter, at t: Double = 0) throws -> LookBitmap {
-        try LookBitmap(try Painter.during(painter) { try s.image(at: t, scale: 1, ground: true) })
+    func picture(_ s: Scene, at t: Double = 0) throws -> LookBitmap {
+        try LookBitmap(try s.image(at: t, scale: 1, ground: true))
     }
 
     func pixel(_ b: LookBitmap, _ p: (Double, Double)) -> [UInt8] {
@@ -71,12 +71,10 @@ final class DistancePullTests: XCTestCase {
         let blank = "[[shape]]\nkind = \"rect\"\nradius = 0\nin = \"back\"\nat = [0, 0]\nsize = [100, 100]\n"
         let s = try scene(head + light + "[group.back]\nat = [300, 600]\ndistance = 0.55\n" + plates("distance = 0.55\n") + blank)
         let blue = Pull(sky: "#b9dfea", share: 0.55).apply(hex: try s.env.style.hex("blue"))
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(s, painter)
-            XCTAssertTrue(near(pixel(b, (300, 250)), "#d5e5e1"), "\(painter): cream far, \(pixel(b, (300, 250)))")
-            XCTAssertTrue(near(pixel(b, (300, 350)), "#bbccc7"), "\(painter): cream-shade far, \(pixel(b, (300, 350)))")
-            XCTAssertTrue(near(pixel(b, (300, 600)), blue), "\(painter): a rect's default blue, pulled")
-        }
+        let b = try picture(s)
+        XCTAssertTrue(near(pixel(b, (300, 250)), "#d5e5e1"), "cream far, \(pixel(b, (300, 250)))")
+        XCTAssertTrue(near(pixel(b, (300, 350)), "#bbccc7"), "cream-shade far, \(pixel(b, (300, 350)))")
+        XCTAssertTrue(near(pixel(b, (300, 600)), blue), "a rect's default blue, pulled")
         // The style the movie is read in is the one as written, after.
         XCTAssertEqual(try s.env.style.hex("cream"), "#f7ecd7")
     }
@@ -84,9 +82,7 @@ final class DistancePullTests: XCTestCase {
     func testAFrameColorIsPulled() throws {
         let rect = "[[shape]]\nkind = \"rect\"\nradius = 0\nin = \"back\"\nat = [0, 0]\nsize = [100, 100]\ncolor = \"red\"\nframe = { color = \"= 'cream'\" }\n"
         let s = try scene("end = 1\n" + head + light + "[group.back]\nat = [300, 300]\ndistance = 0.55\n" + rect)
-        for painter in [Painter.coreGraphics, .gpu] {
-            XCTAssertTrue(near(pixel(try picture(s, painter), (300, 300)), "#d5e5e1"), "\(painter)")
-        }
+        XCTAssertTrue(near(pixel(try picture(s), (300, 300)), "#d5e5e1"))
     }
 
     func testNestedDistancesCombine() throws {
@@ -94,9 +90,7 @@ final class DistancePullTests: XCTestCase {
         let use = try XCTUnwrap(s.groups.firstIndex { $0.castMember == "plates" })
         XCTAssertEqual(try XCTUnwrap(s.groups[use].pull).share, 0.51, accuracy: 1e-9)
         let want = Pull(sky: "#b9dfea", share: 0.51).apply(hex: "#f7ecd7")
-        for painter in [Painter.coreGraphics, .gpu] {
-            XCTAssertTrue(near(pixel(try picture(s, painter), (300, 250)), want), "\(painter)")
-        }
+        XCTAssertTrue(near(pixel(try picture(s), (300, 250)), want))
     }
 
     func testTheContactShadowIsTheFloorsShadePulled() throws {
@@ -109,9 +103,7 @@ final class DistancePullTests: XCTestCase {
         let want = Pull(sky: "#b9dfea", share: 0.55).apply(hex: shade)
         let got = Ink.components(c.color).map { Int(($0 * 255).rounded()) }
         XCTAssertTrue(near(got.map { UInt8($0) }, want, by: 1), "\(got) against \(want)")
-        for painter in [Painter.coreGraphics, .gpu] {
-            XCTAssertTrue(near(pixel(try picture(s, painter), (322, 505)), want), "\(painter)")
-        }
+        XCTAssertTrue(near(pixel(try picture(s), (322, 505)), want))
     }
 
     func testAGradientsStopsArePulled() throws {
@@ -121,21 +113,19 @@ final class DistancePullTests: XCTestCase {
         }
         let far = try scene(head + light + "[group.back]\nat = [300, 400]\ndistance = 0.55\n" + rect("#000000", "red"))
         let byHand = try scene(head + light + "[group.back]\nat = [300, 400]\n" + rect(pull.apply(hex: "#000000"), pull.apply(hex: try far.env.style.hex("red"))))
-        for painter in [Painter.coreGraphics, .gpu] {
-            let result = LookComparison.compare(try picture(byHand, painter), try picture(far, painter))
-            XCTAssertTrue(result.passes, "\(painter): \(result)")
-        }
+        let result = LookComparison.compare(try picture(byHand), try picture(far))
+        XCTAssertTrue(result.passes, "\(result)")
     }
 
     func testFramesDrawnTogetherEqualFramesDrawnAlone() throws {
         let rect = "[[shape]]\nkind = \"rect\"\nradius = 0\nin = \"back\"\nat = [0, 0]\nsize = [200, 200]\ncolor = \"red\"\nframe = { color = \"= if t < 1 then 'cream' else 'blue'\", tilt = \"= 20 * t\" }\n"
         let s = try scene("end = 2\n" + head + light + "[group.back]\nat = [300, 400]\ndistance = 0.4\n" + plates("distance = 0.55\n") + rect)
         let times = (0..<12).map { Double($0) / 6 }
-        let alone = try times.map { try picture(s, .coreGraphics, at: $0).bytes }
+        let alone = try times.map { try picture(s, at: $0).bytes }
         var together = [[UInt8]?](repeating: nil, count: times.count)
         let lock = NSLock()
         DispatchQueue.concurrentPerform(iterations: times.count) { k in
-            let b = try? picture(s, .coreGraphics, at: times[k]).bytes
+            let b = try? picture(s, at: times[k]).bytes
             lock.lock(); together[k] = b; lock.unlock()
         }
         for k in times.indices { XCTAssertEqual(together[k], alone[k], "frame at \(times[k])") }

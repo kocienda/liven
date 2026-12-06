@@ -195,9 +195,7 @@ final class NeomodStyleTests: XCTestCase {
                 XCTAssertEqual(drawn.count, shapes, "\(name) at \(size)")
                 // Each shape in the frame the scene gives it at rest, which hands a path built by `op` its outline.
                 for a in s.actors where a.shape != nil {
-                    let (pose, since) = try XCTUnwrap(s.framePose(a, 0), "\(name) at \(size) has a shape not in the frame")
-                    let frame = s.shapeFrame(a, pose, since: since, at: 0, shown: nil, scale: 1)
-                    XCTAssertNotNil(a.shape?.extent(frame, s.env), "\(name) at \(size) has a shape with no extent")
+                    XCTAssertNotNil(s.framePose(a, 0), "\(name) at \(size) has a shape not in the frame")
                 }
                 XCTAssertNotNil(try s.image(at: 0, panels: []), "\(name) at \(size)")
             }

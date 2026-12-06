@@ -63,62 +63,11 @@ struct Mark: Shape {
         p < peak ? lerp(trough, 1, sine(p / peak)) : lerp(1, trough, sine((p - peak) / (1 - peak)))
     }
 
-    private func disc(_ ctx: CGContext, _ r: Double) { ctx.fillEllipse(in: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)) }
-    private func circle(_ ctx: CGContext, _ r: Double, _ stroke: Double) {
-        ctx.setLineWidth(stroke)
-        ctx.strokeEllipse(in: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r))
-    }
     private func diamond(_ r: Double) -> CGPath {
         let p = CGMutablePath()
         p.move(to: CGPoint(x: 0, y: -r)); p.addLine(to: CGPoint(x: r, y: 0)); p.addLine(to: CGPoint(x: 0, y: r)); p.addLine(to: CGPoint(x: -r, y: 0))
         p.closeSubpath()
         return p
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let s = f.w
-        // Each mark keeps its own count from its landing, so no two are in step.
-        let phase: Double? = f.sinceLand.map { (Mark.birth + $0 / Mark.period).truncatingRemainder(dividingBy: 1) }
-        ctx.setFillColor(rgb(ink))
-        ctx.setStrokeColor(rgb(ink))
-        ctx.setLineJoin(.round)
-        let b = live && phase != nil ? Mark.breath(phase!) : 1.0
-        // `g` is a live glyph's box: larger than the settled marks' so its figure at full breath is as wide as their rings.
-        let g = s * Mark.liveBox
-        switch state {
-        case .working, .awaiting:
-            disc(ctx, g * 0.30 * b)
-        case .background:
-            ctx.addPath(diamond(g * 0.30 * b))
-            ctx.fillPath()
-        case .done:
-            disc(ctx, s * 0.24)
-            circle(ctx, s * 0.38, s * 0.07)
-        case .idle:
-            disc(ctx, s * 0.13)
-            circle(ctx, s * 0.36, s * 0.07)
-        case .error:
-            disc(ctx, s * 0.25)
-            circle(ctx, s * 0.38, s * 0.07)
-        }
-        // The pulse a live mark sheds, the same figure as the mark: born on the mark's own edge (0.59 of the box
-        // across), out to the box's edge on an ease-out cubic, its stroke a hairline at birth that opens with the
-        // radius to a sixteenth of the box, its opacity falling in a line from 0.95 to nothing. Then nothing until
-        // the next birth.
-        if live, let p = phase, p >= Mark.birth {
-            let u = (p - Mark.birth) / (1 - Mark.birth)
-            let radius = g * lerp(0.295, 0.5, outCubic(u))
-            let stroke = g / 16 * (radius / (g * 0.5))
-            ctx.setStrokeColor(rgb(pulse, CGFloat(0.95 * (1 - u))))
-            if state == .background {
-                ctx.setLineJoin(.miter)
-                ctx.setLineWidth(stroke)
-                ctx.addPath(diamond(radius))
-                ctx.strokePath()
-            } else {
-                circle(ctx, radius, stroke)
-            }
-        }
     }
 
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {

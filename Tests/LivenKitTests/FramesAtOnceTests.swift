@@ -1,0 +1,71 @@
+import XCTest
+@testable import LivenKit
+
+/// Frames drawn on several threads at once, which the app does to fill its cache, are the frames drawn alone.
+final class FramesAtOnceTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    /// The bytes of an image's pixels.
+    func pixels(_ image: CGImage) throws -> Data {
+        try XCTUnwrap(image.dataProvider?.data) as Data
+    }
+
+    /// `frames` of a drawing drawn on many threads at once, each `times` over, are the frames drawn alone.
+    func assertAtOnce(_ drawing: Drawing, _ name: String, frames: [Double], times: Int, file: StaticString = #filePath, line: UInt = #line) throws {
+        let alone = try frames.map { try pixels(try drawing.image(at: $0, panels: [])) }
+        var wrong: Set<Int> = []
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: frames.count * times) { n in
+            let k = n % frames.count
+            if let data = try? self.pixels(try drawing.image(at: frames[k], panels: [])), data == alone[k] { return }
+            lock.lock()
+            wrong.insert(k)
+            lock.unlock()
+        }
+        for k in wrong.sorted() {
+            XCTFail("\(name) at \(frames[k]) s: drawn beside other frames it is not the frame drawn alone", file: file, line: line)
+        }
+    }
+
+    /// Every frame of a scene drawn on many threads at once is the frame drawn alone.
+    func testFramesDrawnAtOnceAreTheFramesDrawnOneAtATime() throws {
+        for name in ["bounce.liven", "fireworks.liven", "chirp.toml", "beads.liven", "spinner.liven", "walk.liven", "chart.liven", "leaderboard.liven", "narration.liven", "tooled.liven", "neomod.liven", "wobble.liven", "corners.liven", "ride.liven", "words.liven", "frame-keys.liven", "animals.liven", "flora.liven", "garden.liven"] {
+            let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples").appendingPathComponent(name))
+            let frames = stride(from: 0, to: drawing.frames, by: max(1, drawing.frames / 24)).map { Double($0) / drawing.env.fps }
+            // Each frame three times over, so the same moment is also drawn by two threads together.
+            try assertAtOnce(drawing, name, frames: frames, times: 3)
+        }
+    }
+
+    /// A Tooled scene's moving outlines, bent by a hand, are the same drawn beside other frames as drawn alone.
+    func testAWobblingSceneDrawnAtOnceIsTheSceneDrawnAlone() throws {
+        let text = """
+            size = [480, 320]
+            fps = 30
+            end = 2
+
+            [style]
+            name = "tooled"
+
+            [[shape]]
+            kind = "path"
+            d = "M 0 20 C 10 0 50 0 60 20 C 70 40 30 60 0 40 Z"
+            box = [60, 60]
+            size = [120, 120]
+            color = "cobalt"
+            stroke = "line"
+            at = [100, 160]
+            move = { at = 0, dur = 1, to = [380, 160] }
+
+            [[shape]]
+            cast-member = "rooster"
+            size = 96
+            at = [60, 80]
+            move = { at = 0.2, dur = 1.2, to = [420, 80], tilt = 30 }
+
+            """
+        let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
+        let frames = stride(from: 0, to: drawing.frames, by: 3).map { Double($0) / drawing.env.fps }
+        try assertAtOnce(drawing, "wobble", frames: frames, times: 3)
+    }
+}

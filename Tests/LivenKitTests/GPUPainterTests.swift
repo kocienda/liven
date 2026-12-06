@@ -103,8 +103,8 @@ final class GPUPainterTests: XCTestCase {
         func kept() throws -> [PaintStore.Kept?] { try XCTUnwrap(try scene.plan(at: t, scale: 1, ground: true, store: scene.paintStore).view).shapes }
         func data(_ image: CGImage) throws -> Data { try XCTUnwrap(image.dataProvider?.data as Data?) }
         // Twice, so everything that rests is kept and its masks' cells are published.
-        _ = try Painter.during(.gpu) { try scene.image(at: t, scale: 1, ground: true) }
-        let still = try data(Painter.during(.gpu) { try scene.image(at: t, scale: 1, ground: true) })
+        _ = try scene.image(at: t, scale: 1, ground: true)
+        let still = try data(try scene.image(at: t, scale: 1, ground: true))
         let before = try kept()
         // A kept shape the file writes, or one in a group the file writes.
         func address(_ n: Int) -> SceneFile.Address? {
@@ -136,9 +136,8 @@ final class GPUPainterTests: XCTestCase {
     func testSurface() throws {
         let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/chirp.toml"))
         let t = drawing.until / 2
-        XCTAssertNil(try Painter.during(.coreGraphics) { try drawing.surface(at: t) })
-        let image = try Painter.during(.gpu) { try drawing.image(at: t, scale: 1, ground: true) }
-        let surface = try XCTUnwrap(Painter.during(.gpu) { try drawing.surface(at: t) })
+        let image = try drawing.image(at: t, scale: 1, ground: true)
+        let surface = try XCTUnwrap(try drawing.surface(at: t))
         XCTAssertEqual(surface.width, image.width)
         XCTAssertEqual(surface.height, image.height)
         XCTAssertEqual(surface.pixelFormat, kCVPixelFormatType_32BGRA)
@@ -157,43 +156,38 @@ final class GPUPainterTests: XCTestCase {
         XCTAssertEqual(differing, 0)
     }
 
-    func testMatchesCoreGraphics() throws {
+    func testAPictureIsDrawsOfTriangles() throws {
         for example in ["hello.toml", "chirp.toml", "neomod.liven"] {
             let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/\(example)"))
             let scene = try XCTUnwrap(drawing as? Scene)
             let t = scene.schedule.stills.first?.time ?? scene.until / 2
-            let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: t, scale: 1, ground: true) })
             let timing = PaintTiming()
-            let now = try LookBitmap(PaintTiming.during(timing) { try Painter.during(.gpu) { try drawing.image(at: t, scale: 1, ground: true) } })
-            switch LookComparison.compare(reference, now, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("\(example) at \(t): \(other)")
-            }
+            _ = try PaintTiming.during(timing) { try drawing.image(at: t, scale: 1, ground: true) }
             let picture = try XCTUnwrap(timing.pictures.first)
-            XCTAssertGreaterThan(picture.draws, 0)
-            XCTAssertGreaterThanOrEqual(picture.triangles, picture.slots)
+            XCTAssertGreaterThan(picture.draws, 0, example)
+            XCTAssertGreaterThanOrEqual(picture.triangles, picture.slots, example)
         }
     }
 
-    func testAScaledPictureWithNoGroundMatchesCoreGraphics() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/neomod.liven"))
-        let t = drawing.until / 2
-        let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: t, scale: 0.5, ground: false) })
-        let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: t, scale: 0.5, ground: false) })
-        switch LookComparison.compare(reference, now, tolerance: .standard) {
-        case .identical, .within: break
-        case let other: XCTFail("neomod at half size: \(other)")
+    func testPanels() throws {
+        // A poster of two panels at half size: each panel's things at its own time, under its own transform, on
+        // the one ground. The disc is red in the first second and blue after it.
+        let text = "size = [200, 400]\nend = 2\n[style]\nname = \"tug\"\n[style.ground]\ncolor = \"#203040\"\npattern = \"plain\"\n"
+            + "[[shape]]\nkind = \"disc\"\ncolor = \"#ff0000\"\nshadow = false\nat = [100, 200]\nsize = [80, 80]\n"
+            + "frame = { color = \"= if t < 1 then '#ff0000' else '#0000ff'\" }\n"
+        let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
+        let panels = [Panel(t: 0.5, scale: 0.5, from: 200, to: 100), Panel(t: 1.5, scale: 0.5, from: 200, to: 300)]
+        let poster = try LookBitmap(try drawing.image(at: 0, panels: panels))
+        func at(_ x: Int, _ y: Int) -> [UInt8] {
+            let i = (y * poster.width + x) * 4
+            return Array(poster.bytes[i ..< i + 4])
         }
-    }
-
-    func testPanelsMatchCoreGraphics() throws {
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/chirp.toml"))
-        let panels = [Panel(t: 1, scale: 0.5, from: 540, to: 300), Panel(t: drawing.until, scale: 0.5, from: 540, to: 800)]
-        let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: 0, panels: panels) })
-        let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: 0, panels: panels) })
-        switch LookComparison.compare(reference, now, tolerance: .standard) {
-        case .identical, .within: break
-        case let other: XCTFail("chirp in two panels: \(other)")
+        XCTAssertEqual(at(100, 100), [255, 0, 0, 255], "the first panel's disc, as it is at its time")
+        XCTAssertEqual(at(100, 300), [0, 0, 255, 255], "the second panel's disc, as it is at its time")
+        // The disc is 80 px across and drawn at half size, so 20 px from its middle to its edge.
+        XCTAssertEqual(at(100, 115), [255, 0, 0, 255], "inside the disc at half size")
+        for (x, y) in [(100, 130), (130, 100), (100, 200), (100, 270)] {
+            XCTAssertEqual(at(x, y), [0x20, 0x30, 0x40, 255], "the ground at \(x), \(y)")
         }
     }
 
@@ -277,23 +271,14 @@ final class GPUPainterTests: XCTestCase {
             XCTAssertEqual(plan.routes.layered, 0, movie)
             XCTAssertGreaterThanOrEqual(plan.routes.direct, most, movie)
             XCTAssertTrue(plan.items.contains { if case .edge = $0.source { true } else { false } } == ["strokes", "clips"].contains(movie), movie)
-            for (scale, ground) in [(1.0, true), (0.5, false)] {
-                let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: 1, scale: scale, ground: ground) })
-                let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: 1, scale: scale, ground: ground) })
-                switch LookComparison.compare(reference, now, tolerance: .standard) {
-                case .identical, .within: break
-                case let other: XCTFail("\(movie) at \(scale): \(other)")
-                }
-            }
         }
     }
 
     /// The pixels of a movie of `text` on a 256 by 64 frame with no ground, painted on the GPU.
-    func painted(_ text: String, ground: Bool = false) throws -> (gpu: LookBitmap, reference: LookBitmap, plan: FramePlan) {
+    func painted(_ text: String, ground: Bool = false) throws -> (gpu: LookBitmap, plan: FramePlan) {
         let scene = try XCTUnwrap(try loadDrawing(text: "size = [256, 64]\nend = 1\n[style]\nname = \"tooled\"\n" + text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
-        let gpu = try LookBitmap(Painter.during(.gpu) { try scene.image(at: 0.5, scale: 1, ground: ground) })
-        let reference = try LookBitmap(Painter.during(.coreGraphics) { try scene.image(at: 0.5, scale: 1, ground: ground) })
-        return (gpu, reference, try scene.plan(at: 0.5, scale: 1, ground: ground))
+        let gpu = try LookBitmap(try scene.image(at: 0.5, scale: 1, ground: ground))
+        return (gpu, try scene.plan(at: 0.5, scale: 1, ground: ground))
     }
 
     func testGradients() throws {
@@ -329,12 +314,6 @@ final class GPUPainterTests: XCTestCase {
         let stroke = try painted("[[shape]]\nkind = \"line\"\nfrom = [0, 32]\nto = [256, 32]\ncap = \"butt\"\nstroke_width = 20\nstroke = { from = \"#000000\", to = \"#ffffff\" }\n")
         XCTAssertEqual(Double(stroke.gpu.bytes[(32 * 256 + 192) * 4]), 192.5 / 256 * 255, accuracy: 2)
         XCTAssertEqual(stroke.gpu.bytes[(4 * 256 + 192) * 4 + 3], 0)
-        for (name, pair) in [("linear", linear), ("down", down), ("radial", radial), ("clear", clear), ("stroke", stroke)] {
-            switch LookComparison.compare(pair.reference, pair.gpu, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("\(name): \(other)")
-            }
-        }
     }
 
     func testTheGroundIsItsOwnMarks() throws {
@@ -349,10 +328,6 @@ final class GPUPainterTests: XCTestCase {
             let pair = try painted(text, ground: true)
             XCTAssertEqual(pair.plan.items.map(\.source), [.ground], name)
             XCTAssertEqual(pair.plan.items[0].ops.count, ["dots": 2, "grid": 2, "plain": 1, "none": 0][name], name)
-            switch LookComparison.compare(pair.reference, pair.gpu, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("\(name): \(other)")
-            }
         }
         let plain = try painted(grounds["plain"]!, ground: true)
         XCTAssertEqual(Array(plain.gpu.bytes[0 ..< 4]), [0x20, 0x30, 0x40, 0xff])
@@ -442,28 +417,6 @@ final class GPUPainterTests: XCTestCase {
         XCTAssertEqual(at(10, 6), [0, 255, 0, 255])
     }
 
-    func testAClipAlongTheEdgeOfWhatIsUnderIt() throws {
-        // A dark disc inside a light disc's outline, covering its right edge: the clip's edge and the light
-        // disc's are one line, where Core Graphics lets the light disc show round the dark one, since it
-        // applies a clip by how much of a pixel it covers. So does the GPU painter, on any ground and on none.
-        let discs = "[[shape]]\nkind = \"disc\"\nid = \"body\"\ncolor = \"#f4ead2\"\nat = [128, 32]\nsize = [56, 56]\n"
-            + "[[shape]]\nkind = \"disc\"\ncolor = \"#101418\"\nat = [150, 32]\nsize = [56, 56]\nclip = \"body\"\n"
-        for (name, color) in [("a dark ground", "#20242c"), ("a light ground", "#e8e4da"), ("no ground", "")] {
-            let pair = try painted(color.isEmpty ? discs : "[style.ground]\ncolor = \"\(color)\"\npattern = \"plain\"\n" + discs, ground: !color.isEmpty)
-            switch LookComparison.compare(pair.reference, pair.gpu, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("\(name): \(other)")
-            }
-            // Along the shared line no pixel is far from Core Graphics' own.
-            for y in 0 ..< 64 {
-                for x in 129 ..< 256 {
-                    let p = (y * 256 + x) * 4
-                    for c in 0 ..< 4 { XCTAssertEqual(Double(pair.gpu.bytes[p + c]), Double(pair.reference.bytes[p + c]), accuracy: 24, "\(name) at \(x), \(y)") }
-                }
-            }
-        }
-    }
-
     func testClips() throws {
         // A split's half is a scissor, at a moment inside each example's splits, with the cards and without.
         for (example, times) in [("shots.liven", [15.0, 20.0]), ("shot-kinds.liven", [18.0, 24.0])] {
@@ -475,12 +428,6 @@ final class GPUPainterTests: XCTestCase {
                     XCTAssertEqual(shots.shots[shots.shot(at: t)].kind, .split, "\(example) at \(t)")
                     let plan = try scene.plan(at: t, scale: 1, ground: true)
                     XCTAssertTrue(plan.items.allSatisfy { $0.scissor != nil || $0.source == .ground || $0.source == .window }, "\(example) at \(t)")
-                    let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: t, scale: 1, ground: true) })
-                    let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: t, scale: 1, ground: true) })
-                    switch LookComparison.compare(reference, now, tolerance: .standard) {
-                    case .identical, .within: break
-                    case let other: XCTFail("\(example) at \(t), cards \(cards): \(other)")
-                    }
                 }
             }
         }
@@ -509,20 +456,10 @@ final class GPUPainterTests: XCTestCase {
         XCTAssertEqual(at(8, 32), [0, 0, 0, 0])
         XCTAssertEqual(at(32, 56), [0, 0, 0, 0])
 
-        // The look's movie: its fading things are flattened, and both painters
-        // make one picture of it, at its own size and at others.
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Looks/painter/layers.liven"))
-        let scene = try XCTUnwrap(drawing as? Scene)
+        // The look's movie: its fading things are flattened.
+        let scene = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Looks/painter/layers.liven")) as? Scene)
         let plan = try scene.plan(at: 1, scale: 1, ground: true)
         XCTAssertGreaterThanOrEqual(plan.routes.layered, 8)
-        for (scale, ground) in [(1.0, true), (0.5, false), (2.0, true)] {
-            let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: 1, scale: scale, ground: ground) })
-            let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: 1, scale: scale, ground: ground) })
-            switch LookComparison.compare(reference, now, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("layers at \(scale): \(other)")
-            }
-        }
     }
 
     func testALayerInsideAnItemsMarksIsSetDownAmongThem() throws {
@@ -571,76 +508,35 @@ final class GPUPainterTests: XCTestCase {
         XCTAssertEqual(at(32, 8), [0, 0, 0, 0])
     }
 
-    func testASoftShadowSpreadsAsCoreGraphicsSpreadsOne() throws {
-        // A square on a light ground under a shadow of each blur: down a column through the shadow's lower
-        // edge and along a row through its side, no pixel is far from Core Graphics' own. This is what
-        // `MetalPainter.shadowSigma` was set by.
+    func testASoftShadowIsOneFlattenedLayer() throws {
+        // A square on a light ground under a shadow of each blur, at three sizes: one layer, flattened and blurred.
         for (blur, scale) in [(8.0, 1.0), (20.0, 1.0), (40.0, 1.0), (20.0, 2.0), (20.0, 0.5)] {
             let text = "size = [256, 256]\nend = 1\n[style]\nname = \"tug\"\n[style.ground]\ncolor = \"#e8e4da\"\npattern = \"plain\"\n[style.shadow]\ndy = -10\nblur = \(blur)\nalpha = 0.7\n"
                 + "[[shape]]\nkind = \"rect\"\nradius = 0\ncolor = \"#2f7dd1\"\nat = [128, 110]\nsize = [100, 80]\n"
             let scene = try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
             let plan = try scene.plan(at: 0.5, scale: scale, ground: true)
             XCTAssertEqual(plan.routes.layered, 1)
-            let gpu = try LookBitmap(Painter.during(.gpu) { try scene.image(at: 0.5, scale: scale, ground: true) })
-            let reference = try LookBitmap(Painter.during(.coreGraphics) { try scene.image(at: 0.5, scale: scale, ground: true) })
-            switch LookComparison.compare(reference, gpu, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("blur \(blur) at \(scale): \(other)")
-            }
-            let side = Int(256 * scale)
-            var worst = 0.0
-            for i in 0 ..< side {
-                for p in [(i * side + side / 2) * 4, (Int(120 * scale) * side + i) * 4] {
-                    worst = max(worst, abs(Double(gpu.bytes[p]) - Double(reference.bytes[p])))
-                }
-            }
-            XCTAssertLessThanOrEqual(worst, 6, "blur \(blur) at \(scale)")
         }
     }
 
     func testShadows() throws {
-        // The looks' movie in a look with a hard shadow and in one with a soft one, at three sizes.
+        // The looks' movie in a look with a hard shadow and in one with a soft one.
         for style in ["neomod", "tug"] {
             let drawing = try loadDrawing(scene: package.appendingPathComponent("Looks/painter/shadows.liven"), style: style)
             let scene = try XCTUnwrap(drawing as? Scene)
             let plan = try scene.plan(at: 1, scale: 1, ground: true)
             XCTAssertGreaterThanOrEqual(plan.routes.layered, style == "tug" ? 17 : 3, style)
             XCTAssertGreaterThanOrEqual(plan.items.filter { $0.shadow != nil }.count, 17, style)
-            for scale in [1.0, 2.0, 0.5] {
-                let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: 1, scale: scale, ground: true) })
-                let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: 1, scale: scale, ground: true) })
-                switch LookComparison.compare(reference, now, tolerance: .standard) {
-                case .identical, .within: break
-                case let other: XCTFail("shadows in \(style) at \(scale): \(other)")
-                }
-            }
         }
         // Neomod's own example across its length.
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/neomod.liven"))
-        let scene = try XCTUnwrap(drawing as? Scene)
+        let neomod = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/neomod.liven")) as? Scene)
         for t in [0.4, 1.0, 1.6, 2.0] {
-            let plan = try scene.plan(at: t, scale: 1, ground: true)
+            let plan = try neomod.plan(at: t, scale: 1, ground: true)
             XCTAssertTrue(plan.items.contains { $0.shadow != nil }, "\(t)")
-            let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: t, scale: 1, ground: true) })
-            let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: t, scale: 1, ground: true) })
-            switch LookComparison.compare(reference, now, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("neomod at \(t): \(other)")
-            }
         }
     }
 
     // MARK: Text and cards
-
-    func assertSame(_ drawing: Drawing, at t: Double, scale: Double = 1, _ what: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: t, scale: scale, ground: true) })
-        let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: t, scale: scale, ground: true) })
-        switch LookComparison.compare(reference, now, tolerance: .standard) {
-        case .identical, .within: break
-        case let other: XCTFail("\(what) at \(t), \(scale): \(other)", file: file, line: line)
-        }
-    }
-
     func testText() throws {
         // The looks' movie as lines of type and, in Tooled, from their outlines. The line that holds an emoji
         // carries it as a picture where it is set as a line of type, and only there.
@@ -650,14 +546,7 @@ final class GPUPainterTests: XCTestCase {
             let plan = try scene.plan(at: 1, scale: 1, ground: true)
             XCTAssertEqual(plan.items.reduce(0) { $0 + $1.ops.filter { if case .image = $0 { true } else { false } }.count }, pictures, style)
             XCTAssertGreaterThanOrEqual(plan.items.count, 18, style)
-            for scale in [1.0, 2.0, 0.5] { try assertSame(drawing, at: 1, scale: scale, "text in \(style)") }
-            // The lines being written, early and late.
-            for t in [0.3, 1.7] { try assertSame(drawing, at: t, "text in \(style)") }
         }
-        let words = try loadDrawing(scene: package.appendingPathComponent("Examples/words.liven"))
-        let all = try XCTUnwrap(words as? Scene)
-        let still = all.schedule.stills.first?.time ?? all.until / 2
-        try assertSame(words, at: still, "words")
     }
 
     func testCards() throws {
@@ -678,20 +567,17 @@ final class GPUPainterTests: XCTestCase {
                         XCTAssertGreaterThanOrEqual(item.ops.count, 6, "\(example), \(shot.name)")
                     }
                 }
-                try assertSame(drawing, at: t, "\(example), \(shot.name)")
             }
             XCTAssertEqual(windows, example == "shot-kinds.liven" ? 1 : 0, example)
-            try assertSame(drawing, at: 1, scale: 0.5, example)
         }
     }
 
     func testACellsLightIsALineUnderItsGlow() throws {
         // A cell lights as its thing tucks into it: the light is planned as its line and the line's white
-        // shadow, flattened, and the two painters make one picture of it, coming up, lit and going down.
+        // shadow, flattened, coming up, lit and going down.
         let text = "size = [400, 300]\nclear = 9\n[style]\nname = \"tug\"\nground = { pattern = \"plain\" }\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nshadow = false\nat = [200, 150]\nsize = [160, 90]\n"
             + "tuck = { cell = [120, 105, 160, 90], at = 1, dur = 0.5, light = true }\n"
-        let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
-        let scene = try XCTUnwrap(drawing as? Scene)
+        let scene = try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
         var lit = 0
         for (t, scale) in [(0.5, 1.0), (1.45, 1.0), (1.5, 1.0), (1.5, 2.0), (1.6, 1.0), (1.7, 0.5)] {
             let plan = try scene.plan(at: t, scale: scale, ground: true)
@@ -702,12 +588,6 @@ final class GPUPainterTests: XCTestCase {
                 XCTAssertEqual(light.shadow?.blur, Scene.lightBlur * scale)
                 XCTAssertEqual(light.shadow?.dy, 0)
                 XCTAssertEqual(light.ops.count, 1)
-            }
-            let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: t, scale: scale, ground: true) })
-            let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: t, scale: scale, ground: true) })
-            switch LookComparison.compare(reference, now, tolerance: .standard) {
-            case .identical, .within: break
-            case let other: XCTFail("the light at \(t), \(scale): \(other)")
             }
         }
         XCTAssertGreaterThanOrEqual(lit, 4)
@@ -727,18 +607,6 @@ final class GPUPainterTests: XCTestCase {
             guard case .layered = item.route else { return false }
             return item.ops.contains { if case .image = $0 { true } else { false } }
         }.count, 4)
-        for scale in [1.0, 2.0, 0.5] { try assertSame(kinds, at: 1, scale: scale, "kinds") }
-        for t in [0.2, 0.7, 1.6] { try assertSame(kinds, at: t, "kinds") }
-
-        // The pile: in flight, piled, squeezing, snapping to its slots over the tray, numbered, and fading.
-        var bindings = Bindings()
-        for i in 0..<4 { bindings.cells["slots.\(i)"] = [Double(i) * 260 + 20, 470, 250, 520] }
-        bindings.cells["tray"] = [0, 430, 1080, 607.5]
-        let pile = try loadDrawing(scene: package.appendingPathComponent("Tests/LivenKitTests/Fixtures/vids/short-layout.toml"), styles: package.appendingPathComponent("Looks/shorts"), bindings: bindings)
-        XCTAssertTrue(pile is Pile)
-        for t in [0.2, 1.7, 3.3, 3.9, 4.1, 4.3, 5.0] { try assertSame(pile, at: t, "the pile") }
-        try assertSame(pile, at: 5, scale: 0.5, "the pile")
-
         // A crop of a capture, over its own shadow: landed, and fading out.
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-crop-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -755,20 +623,11 @@ final class GPUPainterTests: XCTestCase {
         let text = "size = [400, 300]\nend = 2\n[style]\nname = \"tug\"\nground = { pattern = \"plain\", color = \"#808080\" }\n"
             + "[[shape]]\nkind = \"crop\"\ncrop = [20, 20, 160, 90]\nspan = [0, 0.5]\nat = [200, 150]\nsize = 220\ntilt = 4\nmove = { at = 1, dur = 0.6, fade = 0, gone = true }\n"
         let crop = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"), bindings: capture)
-        for (t, scale) in [(0.5, 1.0), (0.5, 2.0), (1.3, 1.0)] { try assertSame(crop, at: t, scale: scale, "the crop") }
-    }
-
-    func testPanels() throws {
-        // A poster of two panels: each panel's things at its own time, under its own transform.
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/chirp.toml"))
-        let scene = try XCTUnwrap(drawing as? Scene)
-        let H = scene.env.height
-        let panels = [Panel(t: scene.until * 0.3, scale: 0.5, from: H / 2, to: H / 4), Panel(t: scene.until * 0.7, scale: 0.5, from: H / 2, to: H * 3 / 4)]
-        let reference = try LookBitmap(Painter.during(.coreGraphics) { try drawing.image(at: 0, panels: panels) })
-        let now = try LookBitmap(Painter.during(.gpu) { try drawing.image(at: 0, panels: panels) })
-        switch LookComparison.compare(reference, now, tolerance: .standard) {
-        case .identical, .within: break
-        case let other: XCTFail("two panels: \(other)")
-        }
+        // Landed, the crop's middle is the capture's at the middle of what it crops, which is orange; at twice the
+        // size it is twice the pixels a side.
+        let landed = try LookBitmap(try crop.image(at: 0.5, scale: 1, ground: true))
+        let p = (150 * 400 + 200) * 4
+        for (got, want) in zip(landed.bytes[p ..< p + 3], [230, 102, 26]) { XCTAssertEqual(Double(got), Double(want), accuracy: 12, "the crop's middle") }
+        XCTAssertEqual(try crop.image(at: 0.5, scale: 2, ground: true).width, 800)
     }
 }

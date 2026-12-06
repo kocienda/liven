@@ -25,8 +25,8 @@ final class MetalPainter {
         get throws { try made.get() }
     }
 
-    /// The picture of the plan `plan` builds, painted on the GPU: what a drawing gives for an image when the switch
-    /// says `.gpu`. The plan's time and the paint's are written into the thread's `PaintTiming` where there is one.
+    /// The picture of the plan `plan` builds, painted on the GPU: what a drawing gives for an image. The plan's
+    /// time and the paint's are written into the thread's `PaintTiming` where there is one.
     static func picture(store: PaintStore, _ plan: () throws -> FramePlan) throws -> CGImage {
         let painter = try shared
         var record = PaintTiming.Picture()

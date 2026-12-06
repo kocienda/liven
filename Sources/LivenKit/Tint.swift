@@ -30,7 +30,7 @@ enum Ink {
         case .gradient(let places, let colors, let angle, let radial):
             var locations = places.map { CGFloat($0) }
             let g = CGGradient(colorsSpace: Ink.space, colors: colors as CFArray, locations: &locations)!
-            // `Gradient.draw` reads only the angle and the kind; the colors are the `CGGradient`'s.
+            // The painter reads only the gradient's angle and kind; the colors are the `CGGradient`'s.
             return .gradient(Gradient(stops: places.map { Gradient.Stop(at: $0, color: "") }, angle: angle, radial: radial), g)
         }
     }

@@ -2788,65 +2788,6 @@ public final class Scene: Drawing {
         return (echo, edge, contact)
     }
 
-    /// The shapes as they stand at `t`, over whatever is already in `ctx`. `ground` is how much of the ground is
-    /// still there (the shadows go with it); `shadowScale` is for a still that draws the scene smaller. `scale` is
-    /// how many times its size the whole frame is drawn: `ctx` is already scaled by it, and since a shadow's
-    /// offset and blur are not, every shadow is multiplied by it here.
-    func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double, scale: Double = 1) throws {
-        // One memo of the things' motion for this frame, made here and never shared with another frame's drawing.
-        let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
-        // A split's things are drawn on its half alone; only one shot's things are drawn in a frame, so the clip is
-        // set once around them all.
-        let half = env.shots.flatMap { splitHalf($0.shots[$0.shot(at: t)]) }
-        if let half {
-            ctx.saveGState()
-            ctx.clip(to: half)
-        }
-        defer { if half != nil { ctx.restoreGState() } }
-        try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) {
-          // The order the frame draws its shapes in: by a `frame.z` where one gives it, else the array's.
-          let order = drawOrder(at: t)
-          // A frame in an order of its own starts each echo and light edge at its first shape drawn in that order.
-          let place = order.flatMap { o in echoGroups.isEmpty && edgedShapes.isEmpty && contactOwners.isEmpty ? nil : Scene.places(o) }
-          let starts = place.map { frameStarts(places: $0) }
-          let echoAt = starts?.echo ?? echoStarts, edgeAt = starts?.edge ?? edgeStarts, contactAt = starts?.contact ?? contactStarts
-          for k in actors.indices {
-            let n = order?[k] ?? k
-            let a = actors[n]
-            // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
-            if hidden(a) { continue }
-            // A thing in a movie's shot is drawn only in the shot's stretch: a cut is hard.
-            if let k = shotOf.isEmpty ? nil : shotOf[n], let shots = env.shots, k != shots.shot(at: t) { continue }
-            // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
-            for i in echoAt[n] ?? [] {
-                var shapes = actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }
-                if let place { shapes.sort { place[$0] < place[$1] } }
-                try paintEcho(ctx, groups[i].echo!, of: groups[i], shapes, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
-            }
-            if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo) }
-            // The contact shadows of the things it is the first drawn shape of, behind all of each.
-            for o in contactAt[n] ?? [] {
-                ShadowGate.enterBeside()
-                defer { ShadowGate.leave() }
-                paintContact(ctx, o, at: t)
-            }
-            // The light edges of its group's shapes, each behind every shape of the group.
-            for e in edgeAt[n] ?? [] {
-                ShadowGate.enterBeside()
-                defer { ShadowGate.leave() }
-                paintEdge(ctx, e, at: t, memo: memo)
-            }
-            // What casts a shadow is drawn alone (`ShadowGate`): the style's shadow, a cell's light, and a shape
-            // that is not composited, which may cast its own.
-            if drawnAlone(a) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
-            defer { ShadowGate.leave() }
-            if let light = light(a, t) { paintLight(ctx, light, scale: scale) }
-            try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
-            // A plane's lamp, its steps right over it.
-            if a.lamp != nil { paintLamp(ctx, n, at: t) }
-        } } } }
-    }
-
     /// The light of an actor's cell at `t`, for a `tuck` with `light`: its rect in the frame and how lit it is, up as
     /// its shape arrives, held, then down with every other cell's on one clock. Nil while it is dark. The frame it
     /// is drawn in is fixed, so the camera under it must be still until it is out.
@@ -2858,47 +2799,8 @@ public final class Scene: Drawing {
         return (CGRect(x: k.cell[0] - 6, y: k.cell[1] - 6, width: k.cell[2] + 12, height: k.cell[3] + 12), lit)
     }
 
-    /// A cell's light: a white rounded rect stroked 3 px, under a white glow.
-    func paintLight(_ ctx: CGContext, _ light: (rect: CGRect, lit: Double), scale: Double) {
-        ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: Scene.lightBlur * scale, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9 * light.lit))
-        ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit))
-        ctx.setLineWidth(3)
-        ctx.addPath(CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil))
-        ctx.strokePath()
-        ctx.restoreGState()
-    }
-
     /// The blur of a cell's light, in the picture's pixels at scale 1.
     static let lightBlur = 18.0
-
-    /// Shape `n`'s light edge at `t`: its outline as it stands in the frame, cut to what its `draw` has revealed,
-    /// moved by the style's edge offset in the frame (the light comes from one side, however the thing is turned) and
-    /// stroked in the palette's `edge` at the style's edge width, or at its own stroke's width where it has no fill,
-    /// with its own cap and join, clipped as the shape is and faded with it. Nothing while the shape is not drawn.
-    func paintEdge(_ ctx: CGContext, _ n: Int, at t: Double, memo: WobbleMemo? = nil) {
-        let a = actors[n]
-        guard let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t), typed(a, t) != 0 else { return }
-        let share = drawn(a, t, pose: p)
-        guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return }
-        if share < 1 {
-            guard let part = PathMeasure(path).trimmed(to: share) else { return }
-            path = part
-        }
-        let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
-        let lines = lineScale(a, p, t)
-        guard let color = (try? env.style.color("edge", p.alpha * lines.tone))?.pulled(by: a.pull) else { return }
-        ctx.saveGState()
-        defer { ctx.restoreGState() }
-        guard clip(ctx, a, t, memo: memo) else { return }
-        ctx.translateBy(x: lines.offset[0], y: lines.offset[1])
-        ctx.addPath(path)
-        ctx.setLineWidth(paint.fill == nil ? paint.width * lines.frame : lines.edge)
-        ctx.setLineCap(paint.cap)
-        ctx.setLineJoin(paint.join)
-        ctx.setStrokeColor(color)
-        ctx.strokePath()
-    }
 
     /// The shapes whose box a contact shadow is found from: a shape's own, or each shape under a group or a use
     /// that is not hidden and not its label, in the file's order.
@@ -2970,49 +2872,6 @@ public final class Scene: Drawing {
             let path = disc.intersection(outline, using: rule)
             guard !path.isEmpty else { return nil }
             return (path, Ink.mix(tone, warm, share).copy(alpha: p.alpha * lit) ?? tone)
-        }
-    }
-
-    /// A plane's lamp, its steps filled over it.
-    func paintLamp(_ ctx: CGContext, _ n: Int, at t: Double) {
-        for step in lampSteps(n, at: t) {
-            ctx.addPath(step.path)
-            ctx.setFillColor(step.color)
-            ctx.fillPath()
-        }
-    }
-
-    /// A thing's contact shadow, filled.
-    func paintContact(_ ctx: CGContext, _ o: Target, at t: Double) {
-        guard let c = contact(o, at: t) else { return }
-        ctx.saveGState()
-        defer { ctx.restoreGState() }
-        ctx.addPath(c.path)
-        ctx.setFillColor(c.color)
-        ctx.fillPath()
-    }
-
-    /// Whether an actor is drawn alone under `ShadowGate`: it casts the style's shadow, lights a cell, or is a shape
-    /// that is not composited, which may cast its own.
-    func drawnAlone(_ a: Actor) -> Bool {
-        (a.tuck?.light ?? false) || (a.shape.map { a.shadow || !$0.composited } ?? false)
-    }
-
-    /// The copies of an echo: the shapes `shapes` as they stood `j·gap` of `owner`'s own seconds ago, for `j` from
-    /// `count` down to 1, the farthest first, each faded by `(count + 1 − j) / (count + 1)` with `fade`, with no style
-    /// shadow, each under the gate its own shape is drawn under. Under a clock the gap is the thing's own time, looked
-    /// back through `sceneMoment` as `ago` looks, so a trail and a follower of the same number agree at any speed.
-    func paintEcho(_ ctx: CGContext, _ echo: Echo, of owner: Actor, _ shapes: [Int], at t: Double, ground: Double, shadowScale: Double, scale: Double, memo: WobbleMemo? = nil) throws {
-        let lt = owner.underClock ? ownTime(owner, t) : t
-        for j in stride(from: echo.count, through: 1, by: -1) {
-            let fade = echo.fade ? Double(echo.count + 1 - j) / Double(echo.count + 1) : 1
-            let back = Double(j) * echo.gap
-            let then = owner.underClock ? sceneMoment(owner, local: lt - back, t: t, lt: lt) : t - back
-            for n in shapes {
-                if drawnAlone(actors[n]) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
-                defer { ShadowGate.leave() }
-                try paintShape(ctx, actors[n], at: then, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: false, memo: memo)
-            }
         }
     }
 
@@ -3193,173 +3052,13 @@ public final class Scene: Drawing {
             : LineScale(frame: k, handed: k / s, geometry: 1, edge: edge, offset: offset, tone: tone)
     }
 
-    /// One shape as it stands at `t`, clipped and traced as it is then: nothing while it is not in the frame, dark
-    /// or not yet typed. `fade` multiplies its alpha; `castsShadow` false draws it with no style shadow.
-    func paintShape(_ ctx: CGContext, _ a: Actor, at t: Double, ground: Double, shadowScale: Double, scale: Double, fade: Double = 1, castsShadow: Bool = true, memo: WobbleMemo? = nil) throws {
-        let shadow = env.style.shadow
-        guard let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t), let shape = framedShape(a, posed) else { return }
-        var p = posed
-        if fade != 1 { p.alpha *= fade }
-        if a.blink != nil || a.parent != nil, dark(a, t) { return }
-        // A typing line: nothing of it before its first character, and once whole it is an untyped line.
-        let shown = typed(a, t)
-        if shown == 0 { return }
-        let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale, memo: memo)
-        ctx.saveGState()
-        if !clip(ctx, a, t, memo: memo) {
-            ctx.restoreGState()
-            return
-        }
-        if shape.composited {
-            if a.shadow && castsShadow {
-                ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale * scale), blur: shadow.blur * shadowScale * scale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
-            }
-            if p.isPlain {
-                ctx.translateBy(x: p.x, y: p.y)
-                if p.tilt != 0 { ctx.rotate(by: p.tilt * .pi / 180) }
-            } else {
-                ctx.concatenate(p.frameMatrix(group: false))
-            }
-            if p.alpha > 0 {
-                ctx.saveGState()
-                ctx.setAlpha(p.alpha)
-                // The layer is as large as what the shape draws, with room for the edges' soft pixels, where
-                // the shape can say; a layer the size of the frame for every shape is most of a frame's cost.
-                if let ink = shape.extent(frame, env) {
-                    ctx.beginTransparencyLayer(in: ink.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
-                } else {
-                    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                }
-                try shape.draw(ctx, frame, env)
-                ctx.endTransparencyLayer()
-                ctx.restoreGState()
-            }
-        } else {
-            if p.isPlain {
-                ctx.translateBy(x: p.x, y: p.y)
-                ctx.rotate(by: p.tilt * .pi / 180)
-            } else {
-                ctx.concatenate(p.frameMatrix(group: false))
-            }
-            try shape.draw(ctx, frame, env)
-        }
-        ctx.restoreGState()
-    }
-
-    /// Narrows `ctx` to the outlines an actor is drawn inside at `t`: its own `clip` and every group's it is in, each
-    /// shape's outline as it stands then, hidden or not; and to the lines it is drawn under, its own `trace` and
-    /// every group's, each the named shape's outline stroked `trace_width` wide as far as that shape's `draw` has
-    /// reached. False when a clipping or traced shape is not in the frame, or none of a traced line is drawn yet,
-    /// which leaves nothing of the actor to draw.
-    func clip(_ ctx: CGContext, _ a: Actor, _ t: Double, memo: WobbleMemo? = nil) -> Bool {
-        var masks = a.clip.map { [$0] } ?? []
-        var lines = a.trace.map { [$0] } ?? []
-        var up = a.parent
-        while let i = up {
-            if let c = groups[i].clip { masks.append(c) }
-            if let l = groups[i].trace { lines.append(l) }
-            up = groups[i].parent
-        }
-        // A union read only as a clip is combined here once a pass (`frameOutline`): Core Graphics clips each shape to
-        // one outline faster than to its operands, as one path or a shared mask, which the GPU painter does instead.
-        for n in masks {
-            guard let (path, rule) = frameOutline(n, t, wobbled: true, memo: memo) else { return false }
-            ctx.addPath(path)
-            ctx.clip(using: rule)
-        }
-        for (n, width) in lines {
-            // A traced shape whose share a formula gives is posed for it; any other's is its acts'.
-            let share = drawn(actors[n], t, pose: actors[n].frame["draw"] == nil ? nil : framePose(actors[n], t)?.0)
-            guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return false }
-            if share < 1 {
-                guard let part = PathMeasure(path).trimmed(to: share) else { return false }
-                path = part
-            }
-            let paint = (actors[n].shape as? Outlined)?.paint
-            ctx.addPath(path.copy(strokingWithWidth: width, lineCap: paint?.cap ?? .round, lineJoin: paint?.join ?? .round, miterLimit: 10))
-            ctx.clip()
-        }
-        return true
-    }
-
-    /// The ground under the frame at `t`. A scene with no shots has the one ground, drawn when `ground` is on. In a
-    /// shots it is the shot's: nothing for a camera or a footage shot, the style's ground over the frame for a
-    /// scene or a pip and over its half for a split, both only when `ground` is on, and an overlay's scrim over the
-    /// frame whether or not it is, since the scrim is the shot's content. With the cards on, the camera's place, the
-    /// whole frame for a camera shot or an overlay and the other half for a split, holds the shot's card, under an
-    /// overlay's scrim; a footage shot's card fills the frame, and a pip's window is drawn over its things
-    /// (`paintWindow`).
-    func paintGround(_ ctx: CGContext, _ t: Double, ground: Bool, alpha: Double) {
-        guard let shots = env.shots else {
-            if ground { ShadowGate.beside { drawGround(ctx, env, alpha) } }
-            return
-        }
-        let shot = shots.shots[shots.shot(at: t)]
-        let frame = CGRect(x: 0, y: 0, width: env.width, height: env.height)
-        switch shot.kind {
-        case .camera, .footage:
-            if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: frame) } }
-        case .graphic, .pip:
-            if ground { ShadowGate.beside { drawGround(ctx, env, alpha) } }
-        case .split:
-            guard let half = splitHalf(shot), let camera = Shots.cameraHalf(of: shot, width: env.width, height: env.height) else { break }
-            if ground { ShadowGate.beside { drawGround(ctx, env, alpha, in: half) } }
-            if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: camera) } }
-        case .overlay:
-            if env.cards { ShadowGate.beside { paintCard(ctx, shot, in: frame) } }
-            guard let scrim = shot.scrim, scrim.opacity > 0 else { break }
-            ShadowGate.beside {
-                ctx.setFillColor(rgb(scrim.color, scrim.opacity))
-                ctx.fill(frame)
-            }
-        }
-    }
-
-    /// A pip's window over its things at `t`, with the cards on: the shot's card in the window's box, clipped to its
-    /// rounded rectangle or circle, so the Stage and the animatic show where the speaker will be. Nothing with the
-    /// cards off, so a pip's movie is the scene alone.
-    func paintWindow(_ ctx: CGContext, _ t: Double) {
-        guard env.cards, let shots = env.shots else { return }
-        let shot = shots.shots[shots.shot(at: t)]
-        guard let box = Shots.window(of: shot, width: env.width, height: env.height),
-              let path = Shots.windowPath(of: shot, width: env.width, height: env.height) else { return }
-        ShadowGate.beside { paintCard(ctx, shot, in: box, outline: path) }
-    }
-
     /// A shot's card in `rect`: the style's second ground where it has one, else its ground, a rule inset 24 px in
     /// the label's color at 0.4, and three lines centered about the rect's middle in the style's face and the label's
     /// color: `<number> · <NAME>`, the first words in quotation marks where there are any, and the length.
     /// With `note`, the card of a drawn shot that holds nothing yet, its note stands in the first words' place. A
-    /// footage shot's card says Footage under its name, with its note, before the first words. With `outline`, a
-    /// pip's window, the card is clipped to that path and its rule is the path's own edge.
-    func paintCard(_ ctx: CGContext, _ shot: Shots.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil) {
-        let card = card(shot, in: rect, note: note)
-        let fill = card.fill, ink = card.ink
-        ctx.saveGState()
-        defer { ctx.restoreGState() }
-        if let outline {
-            ctx.addPath(outline)
-            ctx.clip()
-            ctx.setFillColor(rgb(fill))
-            ctx.fill(rect)
-            // Half the rule's width falls inside the clip: a 3 px edge, as the full card's rule is.
-            ctx.setStrokeColor(rgb(ink, 0.4))
-            ctx.setLineWidth(6)
-            ctx.addPath(outline)
-            ctx.strokePath()
-        } else {
-            ctx.clip(to: rect)
-            ctx.setFillColor(rgb(fill))
-            ctx.fill(rect)
-            ctx.setStrokeColor(rgb(ink, 0.4))
-            ctx.setLineWidth(3)
-            ctx.stroke(rect.insetBy(dx: 24, dy: 24))
-        }
-        setLines(ctx, card.lines, ink: ink, centeredIn: rect, room: card.room, gap: card.gap)
-    }
-
-    /// What a shot's card in `rect` is made of, as `paintCard` says: its ground and its ink as hex, its lines of
-    /// type, each with its size, the room a line is fitted to and the gap between two.
+    /// footage shot's card says Footage under its name, with its note, before the first words. What it is made of:
+    /// its ground and its ink as hex, its lines of type, each with its size, the room a line is fitted to and the gap
+    /// between two.
     struct Card {
         var fill: String, ink: String
         var lines: [(String, CGFloat)]
@@ -3386,25 +3085,8 @@ public final class Scene: Drawing {
         return Card(fill: fill, ink: ink, lines: lines, room: Double(rect.width) - 2 * (24 + m / 28), gap: m / 28)
     }
 
-    /// Lines of type, each `(text, size)`, in the style's face and `ink`, each centered on `rect`'s middle line and
-    /// the block centered about its middle, on a canvas that counts down from the top. A line wider than `room`, a
-    /// long quote on a split's half, is set smaller to fit; each line's box is its ascent and descent, with `gap`
-    /// between lines.
-    func setLines(_ ctx: CGContext, _ lines: [(String, CGFloat)], ink: String, centeredIn rect: CGRect, room: Double, gap: Double) {
-        ctx.textMatrix = .identity
-        for set in laidLines(lines, ink: ink, centeredIn: rect, room: room, gap: gap) {
-            ctx.saveGState()
-            // The canvas counts down from the top; type is set the right way up.
-            ctx.translateBy(x: set.x, y: set.baseline)
-            ctx.scaleBy(x: set.fit, y: -set.fit)
-            ctx.textPosition = .zero
-            CTLineDraw(set.line, ctx)
-            ctx.restoreGState()
-        }
-    }
-
-    /// A line `setLines` sets: where its origin stands, the left end of its baseline, and how many times its
-    /// size it is drawn to fit.
+    /// A line of a card or a slate as it is set: where its origin stands, the left end of its baseline, and how many
+    /// times its size it is drawn to fit.
     struct SetLine {
         var line: CTLine
         var font: CTFont
@@ -3412,7 +3094,10 @@ public final class Scene: Drawing {
         var fit: Double
     }
 
-    /// Where `setLines` sets each line: the one arithmetic both painters place a card's type by.
+    /// Where each line of type is set, each `(text, size)` in the style's face and `ink`, each centered on `rect`'s
+    /// middle line and the block centered about its middle, on a canvas that counts down from the top. A line wider
+    /// than `room`, a long quote on a split's half, is set smaller to fit; each line's box is its ascent and descent,
+    /// with `gap` between lines.
     func laidLines(_ lines: [(String, CGFloat)], ink: String, centeredIn rect: CGRect, room: Double, gap: Double) -> [SetLine] {
         let set = lines.map { text, size -> (CTLine, CTFont, Double, Double, Double, Double) in
             let font = env.type(size) as CTFont
@@ -3441,34 +3126,16 @@ public final class Scene: Drawing {
         Shots.half(of: shot, width: env.width, height: env.height)
     }
 
+    /// The frame at `t`, its things laid on `panels` where there are any.
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
         if panels.isEmpty { return try image(at: t, scale: 1, ground: true) }
-        if Painter.current == .gpu { return try MetalPainter.picture(store: paintStore) { try plan(at: t, panels: panels) } }
-        let ctx = try makeCanvas(env.width, env.height)
-        paintGround(ctx, t, ground: true, alpha: 1)
-        for panel in panels {
-            ctx.saveGState()
-            ctx.translateBy(x: env.width / 2, y: panel.to)
-            ctx.scaleBy(x: panel.scale, y: panel.scale)
-            ctx.translateBy(x: -env.width / 2, y: -panel.from)
-            try paint(ctx, panel.t, ground: 1, shadowScale: panel.scale)
-            ctx.restoreGState()
-        }
-        guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
-        return image
+        return try MetalPainter.picture(store: paintStore) { try plan(at: t, panels: panels) }
     }
 
     /// The frame at `t`, `scale` times its size. The ground a moment has is the ground as it stands then, partly
     /// clear if it is clearing; with `ground` false none is drawn, and the shapes keep the shadows they have.
     public func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage {
-        if Painter.current == .gpu { return try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: scale, ground: ground, store: paintStore) } }
-        let ctx = try scale == 1 ? makeCanvas(env.width, env.height) : makeCanvas(env.width, env.height, pixels: pixels(scale: scale))
-        let there = groundAlpha(t)
-        paintGround(ctx, t, ground: ground, alpha: there)
-        try paint(ctx, t, ground: there, shadowScale: 1, scale: scale)
-        paintWindow(ctx, t)
-        guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
-        return image
+        try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: scale, ground: ground, store: paintStore) }
     }
 
     /// Each move along a named track whose traveler does not stand at the track's start as the move begins, so it

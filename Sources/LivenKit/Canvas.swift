@@ -203,36 +203,6 @@ public final class Env {
     }
 }
 
-/// Who may draw at once, when frames are drawn on several threads. Core Graphics now and then draws a shadow wrongly
-/// while another thread, in a context of its own, fills translucent shapes under a clip: nothing of Liven's is shared
-/// between the two, and a frame drawn alone is always right (`ExtentTests` holds frames drawn at once to the frames
-/// drawn alone). So whatever casts a shadow is drawn `alone`, and everything else `beside` whatever else is.
-enum ShadowGate {
-    private static let lock: UnsafeMutablePointer<pthread_rwlock_t> = {
-        let lock = UnsafeMutablePointer<pthread_rwlock_t>.allocate(capacity: 1)
-        pthread_rwlock_init(lock, nil)
-        return lock
-    }()
-
-    /// Waits until nothing else is being drawn, and holds everything else off until `leave`.
-    static func enterAlone() { pthread_rwlock_wrlock(lock) }
-    /// Waits until nothing that casts a shadow is being drawn.
-    static func enterBeside() { pthread_rwlock_rdlock(lock) }
-    static func leave() { pthread_rwlock_unlock(lock) }
-
-    static func alone<T>(_ body: () throws -> T) rethrows -> T {
-        enterAlone()
-        defer { leave() }
-        return try body()
-    }
-
-    static func beside<T>(_ body: () throws -> T) rethrows -> T {
-        enterBeside()
-        defer { leave() }
-        return try body()
-    }
-}
-
 /// A frame to draw in: sRGB with alpha, top left origin, the scene's pixels. With `pixels`, the same frame on that
 /// many pixels: the space is still `width` by `height`, scaled to fill them.
 public func makeCanvas(_ width: Double, _ height: Double, pixels: (width: Int, height: Int)? = nil) throws -> CGContext {
@@ -256,49 +226,4 @@ public func writePNG(_ image: CGImage, to url: URL) throws {
     guard let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else { throw LivenError("cannot write \(url.path)") }
     CGImageDestinationAddImage(dest, image, nil)
     guard CGImageDestinationFinalize(dest) else { throw LivenError("cannot write \(url.path)") }
-}
-
-/// The ground: the style's color and pattern over the whole frame, at `alpha`.
-/// The ground drawn into `rect` alone, as the whole frame's would be there: a movie's split draws it on its half.
-public func drawGround(_ ctx: CGContext, _ env: Env, _ alpha: Double, in rect: CGRect) {
-    ctx.saveGState()
-    defer { ctx.restoreGState() }
-    ctx.clip(to: rect)
-    drawGround(ctx, env, alpha)
-}
-
-public func drawGround(_ ctx: CGContext, _ env: Env, _ alpha: Double) {
-    let g = env.style.ground
-    if alpha <= 0 || g.pattern == "none" { return }
-    let W = env.width, H = env.height
-    if let to = g.to {
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        if let gradient = CGGradient(colorsSpace: space, colors: [rgb(g.color, alpha), rgb(to, alpha)] as CFArray, locations: [0, 1]) {
-            ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: H), options: [])
-        }
-    } else {
-        ctx.setFillColor(rgb(g.color, alpha))
-        ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
-    }
-    switch g.pattern {
-    case "grid":
-        ctx.setStrokeColor(rgb(g.line, alpha * g.lineAlpha))
-        ctx.setLineWidth(g.lineWidth)
-        var x = g.pitch / 2
-        while x < W { ctx.move(to: CGPoint(x: x, y: 0)); ctx.addLine(to: CGPoint(x: x, y: H)); x += g.pitch }
-        var y = g.pitch / 2
-        while y < H { ctx.move(to: CGPoint(x: 0, y: y)); ctx.addLine(to: CGPoint(x: W, y: y)); y += g.pitch }
-        ctx.strokePath()
-    case "dots":
-        ctx.setFillColor(rgb(g.line, alpha * g.lineAlpha))
-        let r = max(g.lineWidth, 1) * 1.5
-        var y = g.pitch / 2
-        while y < H {
-            var x = g.pitch / 2
-            while x < W { ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)); x += g.pitch }
-            y += g.pitch
-        }
-    default:
-        break
-    }
 }

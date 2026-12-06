@@ -124,7 +124,7 @@ final class ReferFoldersTests: XCTestCase {
         try write("let wide = 64\n", "bingo/shared.bingo")
         let castMember = try write("[params]\nw = 10\n[[shape]]\nkind = \"disc\"\ncolor = \"red\"\nsize = \"$w\"\nat = [0, 0]\n", "shots/props/dot.toml")
         _ = try shot("\n[[shape]]\ncast-member = \"dot\"\neach = 2\nat = \"= [100 + i * 50, 100]\"\nwith = { w = \"= wide\" }\n")
-        let alone = try XCTUnwrap(loadDrawing(castMember: castMember, scene: scratch.appendingPathComponent("shots/a.liven")) as? Scene)
+        let alone = try loadDrawing(castMember: castMember, scene: scratch.appendingPathComponent("shots/a.liven"))
         XCTAssertEqual(alone.actors.first { $0.kind == "disc" }?.w ?? 0, 64, accuracy: 1e-9)
     }
 

@@ -205,7 +205,6 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
        liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy>] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
-       --painter cg|gpu says who paints, Core Graphics (the default) or the GPU, for still, render, sheet, storyboard, spike, looks, export-shots and timing
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -249,7 +248,6 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
     + (command == "timing" ? ["--repeat", "--moved"] : [])
-    + (["still", "render", "sheet", "storyboard", "spike", "looks", "export-shots", "timing"].contains(command) ? ["--painter"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
     + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load"] : [])
@@ -271,13 +269,6 @@ while i < args.count {
     }
 }
 
-// `--painter` says who paints every picture of the run, before anything draws.
-if let names = options["--painter"] {
-    guard names.count == 1, let painter = Painter(rawValue: names[0]) else {
-        fail("--painter is cg or gpu, not `\(names.joined(separator: "`, `"))`", code: 2)
-    }
-    Painter.use(painter)
-}
 // `take` copies a member of the library's cast beside a scene, and draws nothing. Its library is named once, so an
 // allow rule that names it holds the command to that library.
 if command == "take" {
@@ -345,7 +336,7 @@ func readTreeStyles() -> URL {
 // `spike` draws a spike's round as sheets, or lists every spike; the walk and the sheets are the engine's
 // (`Spike`, `SpikeRound`), and this prints what they did.
 if command == "spike" {
-    if let one = options.keys.sorted().first(where: { !["--spikes", "--round", "--list", "--painter"].contains($0) }) {
+    if let one = options.keys.sorted().first(where: { !["--spikes", "--round", "--list"].contains($0) }) {
         fail("\(one) is not for spike: it draws a spike's movies from the spike's own folder", code: 2)
     }
     let spikes = URL(fileURLWithPath: options["--spikes"]?.last ?? "spikes", isDirectory: true)
@@ -389,14 +380,12 @@ if command == "spike" {
 // `looks` checks the looks against their references, or accepts them; the run is the engine's (`LookSet`, `LookRun`),
 // and this prints what it says as each look finishes.
 if command == "looks" {
-    if let one = options.keys.sorted().first(where: { !["--set", "--references", "--out", "--only", "--accept", "--list", "--painter", "--sheets"].contains($0) }) {
+    if let one = options.keys.sorted().first(where: { !["--set", "--references", "--out", "--only", "--accept", "--list", "--sheets"].contains($0) }) {
         fail("\(one) is not for looks: each look says how it is drawn in the set", code: 2)
     }
     guard positional.isEmpty else { fail(usage, code: 2) }
     guard options["--accept"] == nil || options["--list"] == nil else { fail("--list draws nothing and --accept draws every look: give one", code: 2) }
     for key in ["--set", "--references", "--out", "--sheets"] where (options[key]?.count ?? 0) > 1 { fail("\(key) is given once", code: 2) }
-    // The references are Core Graphics' own until the GPU painter is accepted.
-    if options["--accept"] != nil, Painter.current == .gpu { fail("--accept draws the references, which Core Graphics paints: give it no --painter gpu", code: 2) }
     if options["--accept"] != nil, options["--sheets"] != nil { fail("--sheets is for a check: --accept compares nothing", code: 2) }
     let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let setFile = options["--set"].map { URL(fileURLWithPath: $0[0]) } ?? tree.appendingPathComponent("Looks/looks.toml")
@@ -434,7 +423,7 @@ if command == "looks" {
 // `sheet` draws members of the built-in cast together as one picture, from the carried styles of the tree this
 // `liven` was built from (`readTreeStyles`), and says which it read.
 if command == "sheet" {
-    if let one = options.keys.sorted().first(where: { !["--style", "--styles", "--library", "--out", "--size", "--sizes", "--category", "--columns", "--faces", "--painter"].contains($0) }) {
+    if let one = options.keys.sorted().first(where: { !["--style", "--styles", "--library", "--out", "--size", "--sizes", "--category", "--columns", "--faces"].contains($0) }) {
         fail("\(one) is not for sheet: it draws members of the cast together and nothing else", code: 2)
     }
     guard let out = options["--out"]?.last else { fail("sheet needs --out <png>", code: 2) }
@@ -684,7 +673,7 @@ func seconds(_ option: String) -> Double? {
 // `storyboard` draws a movie with shots as one picture of boards, read leniently as the Stage reads it so a broken shot's
 // board says why, with the camera's cards on so a camera shot's board is its card.
 if command == "storyboard" {
-    let allowed = ["--out", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words", "--painter"]
+    let allowed = ["--out", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
     if let one = options.keys.sorted().first(where: { !allowed.contains($0) }) {
         fail("\(one) is not for storyboard: it draws each shot at its board frame and says its own times", code: 2)
     }
@@ -973,21 +962,15 @@ do {
         if let moved = options["--moved"]?.last {
             let n = moved.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }
             guard n.count == 2, let dx = n[0], let dy = n[1] else { fail("--moved is <dx>,<dy>, two numbers of pixels, not `\(moved)`", code: 2) }
-            guard Painter.current == .gpu, drawing is Scene else { fail("--moved is the GPU painter's, of a movie of shapes: give --painter gpu", code: 2) }
+            guard drawing is Scene else { fail("--moved is for a movie of shapes", code: 2) }
             shift = CGAffineTransform(translationX: dx, y: dy)
         }
         for t in times {
             for pass in 0 ..< repeats {
-                if Painter.current == .gpu {
-                    let timing = PaintTiming()
-                    _ = try PaintTiming.during(timing) { try drawing.image(at: t, scale: 1, ground: true) }
-                    if let ms = timing.compile { print(PaintTiming.line(compile: ms)) }
-                    for picture in timing.pictures { print(PaintTiming.line(at: t, warm: pass > 0, picture)) }
-                } else {
-                    let start = DispatchTime.now().uptimeNanoseconds
-                    _ = try drawing.image(at: t, scale: 1, ground: true)
-                    print(PaintTiming.line(at: t, warm: pass > 0, image: Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000))
-                }
+                let timing = PaintTiming()
+                _ = try PaintTiming.during(timing) { try drawing.image(at: t, scale: 1, ground: true) }
+                if let ms = timing.compile { print(PaintTiming.line(compile: ms)) }
+                for picture in timing.pictures { print(PaintTiming.line(at: t, warm: pass > 0, picture)) }
             }
             if let shift, let scene = drawing as? Scene {
                 guard let address = scene.layout(at: t).items.first(where: { $0.parent == nil && $0.address != nil && $0.outline != nil })?.address else {

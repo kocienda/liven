@@ -24,7 +24,7 @@ extension Outlined {
 /// is today's drawing of a `rect` and a `disc`: their fill, and no stroke.
 ///
 /// `edge = true` draws the outline again in the palette's `edge` color, offset and behind every shape of its group
-/// (`Scene.paintEdge`): the light edge. `core` is a second, narrower line run down the stroke, `core_width` wide:
+/// (`Scene.edgeOp`): the light edge. `core` is a second, narrower line run down the stroke, `core_width` wide:
 /// a tube drawn as one shape.
 struct Paint {
     static let keys = ["color", "fill", "stroke", "stroke_width", "cap", "join", "dash", "edge", "core", "core_width"]
@@ -142,63 +142,10 @@ struct Paint {
         return paint
     }
 
-    /// How far past its outline this paint can draw: nothing without a stroke, else half the stroke's width, a
-    /// square cap's corner, or a miter's point at Core Graphics' limit of 10.
-    var reach: Double {
-        guard stroke != nil else { return 0 }
-        return (join == .miter ? width * 5 : width * 0.75) * (lineSpace.map(Paint.stretch) ?? 1)
-    }
-
     /// The most a transform lengthens anything: the larger of its two singular values.
     static func stretch(_ m: CGAffineTransform) -> Double {
         let a = Double(m.a), b = Double(m.b), c = Double(m.c), d = Double(m.d)
         let s = a * a + b * b + c * c + d * d, det = a * d - b * c
         return ((s + (max(0, s * s - 4 * det * det)).squareRoot()) / 2).squareRoot()
-    }
-
-    /// Fills `path` by `rule`, where the shape has a fill. A gradient spans the box `w` by `h` about the origin.
-    func fill(_ ctx: CGContext, _ path: CGPath, rule: CGPathFillRule = .winding, w: Double, h: Double) {
-        guard let fill else { return }
-        ctx.addPath(path)
-        fill.fillAdded(ctx, rule: rule, w: w, h: h)
-    }
-
-    /// Strokes `path`, where the shape has a stroke. The path is already in the frame's pixels, so the width is too.
-    /// A gradient stroke is the stroke's own outline filled with the gradient across the box `w` by `h`. `drawn` is
-    /// the share of the outline's length a `draw` has revealed, from its start: 1, the whole, draws it untouched.
-    /// A core is run down the same part of the outline after it, with the same cap, join and dash.
-    func stroke(_ ctx: CGContext, _ path: CGPath, w: Double, h: Double, drawn: Double = 1) {
-        // A width a formula has held to 0 draws nothing, where Core Graphics would draw its thinnest line.
-        guard let stroke, width > 0 else { return }
-        var path = path
-        if drawn < 1 {
-            guard let part = PathMeasure(path).trimmed(to: drawn) else { return }
-            path = part
-        }
-        line(ctx, path, stroke, width: width, w: w, h: h)
-        if let core { line(ctx, path, core, width: coreWidth, w: w, h: h) }
-    }
-
-    /// One line down `path`, `width` wide, in `ink`, with this paint's cap, join and dash.
-    private func line(_ ctx: CGContext, _ path: CGPath, _ ink: Fill, width: Double, w: Double, h: Double) {
-        ctx.saveGState()
-        ctx.addPath(path)
-        // The outline is in the context now, placed by the whole transform; the line is measured in the shape's own.
-        if let lineSpace { ctx.concatenate(lineSpace) }
-        ctx.setLineWidth(width)
-        ctx.setLineCap(cap)
-        ctx.setLineJoin(join)
-        if !dash.isEmpty { ctx.setLineDash(phase: 0, lengths: dash.map { CGFloat($0) }) }
-        switch ink {
-        case .color(let c):
-            ctx.setStrokeColor(c)
-            ctx.strokePath()
-        case .gradient:
-            ctx.replacePathWithStrokedPath()
-            // The gradient spans the shape's box, in the space the shape is drawn in.
-            if let lineSpace { ctx.concatenate(lineSpace.inverted()) }
-            ink.fillAdded(ctx, rule: .winding, w: w, h: h)
-        }
-        ctx.restoreGState()
     }
 }

@@ -98,7 +98,7 @@ final class ShapeListTests: XCTestCase {
         let plain = try SceneFile(text: "size = [100, 100]\n\n[[shape]]\nkind = \"rect\"\n")
         XCTAssertEqual(try ShapeList.target(in: plain, shots: nil, at: 0).get(), .root)
         // A footage shot draws nothing, so nothing goes into it.
-        var footage = try file
+        var footage = file
         try footage.set("footage", at: "shot.hello.kind")
         try footage.text.write(to: scene, atomically: true, encoding: .utf8)
         let changed = try XCTUnwrap(try drawing().shots)

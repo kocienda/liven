@@ -5,7 +5,7 @@ import Foundation
 /// half with the camera's half transparent, an `overlay` its scrim and content with the scrim's opacity in the
 /// alpha, and a `pip` the whole frame, opaque, with nothing in its window, since the editor lays the speaker over it
 /// there (the shot list gives the window's box); each as the drawing paints it with the cards off
-/// (`Scene.paintGround`). A `camera` or a `footage` shot has no movie, and nor has a drawn shot that holds nothing yet
+/// (`Scene.addGround`). A `camera` or a `footage` shot has no movie, and nor has a drawn shot that holds nothing yet
 /// or one too short to hold a frame; each is named in the plan's omissions. A shot's movie is the drawing's own frames
 /// for its stretch (`Shots.frames(fps:count:)`), so the movies, the camera's shots and the footage laid end to end
 /// are the video, no frame dropped or doubled.

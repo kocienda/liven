@@ -20,6 +20,10 @@ final class RestPoseTests: XCTestCase {
         "\n[[shape]]\nkind = \"rect\"\ncolor = \"#ff0000\"\nshadow = false\nat = \(at)\nsize = [20, 20]\n\(keys)\n"
     }
 
+    /// The pictures of a kept pose and a worked one: a pixel matched within 12 levels, and no 16 px tile with two
+    /// pixels off or a tone shifted by more than one level.
+    static let hair = LookTolerance(radius: 1, color: 12, tile: 16, count: 2, toneTile: 64, tone: 1)
+
     func testEveryFrameAndLayoutIsTheOneWorkedOutWithNothingKept() throws {
         var compared = 0
         for name in ChangeSpanTests.sweep {
@@ -31,9 +35,10 @@ final class RestPoseTests: XCTestCase {
             let step = max(1, kept.frames / 12)
             for f in stride(from: 0, to: kept.frames, by: step) {
                 let t = Double(f) / fps
-                let a = try XCTUnwrap(kept.image(at: t, panels: []).dataProvider?.data) as Data
-                let b = try XCTUnwrap(bare.image(at: t, panels: []).dataProvider?.data) as Data
-                XCTAssertEqual(a, b, "\(name): frame \(f)")
+                // A kept pose may differ from the one worked out by a rounding's hair, which the GPU's coverage of
+                // an edge pixel can show by a few levels; the outlines below are held exactly.
+                let ia = try kept.image(at: t, panels: []), ib = try bare.image(at: t, panels: [])
+                XCTAssertTrue(LookComparison.compare(try LookBitmap(ia), try LookBitmap(ib), tolerance: Self.hair).passes, "\(name): frame \(f)")
                 let la = kept.layout(at: t), lb = bare.layout(at: t)
                 XCTAssertEqual(la.items.count, lb.items.count, "\(name): frame \(f)")
                 for (x, y) in zip(la.items, lb.items) {
@@ -114,21 +119,21 @@ final class RestPoseTests: XCTestCase {
         XCTAssertEqual(rest.shapeOwn[1], 3, accuracy: 1e-9)
         XCTAssertEqual(rest.shapeFrame[1], 3, accuracy: 1e-9)
         // What is kept answers once the thing has settled, and nothing is kept for an earlier time.
-        XCTAssertNotNil(rest.inFrame(s.actors[0], 2))
-        XCTAssertNil(rest.inFrame(s.actors[0], 1.2))
-        XCTAssertNotNil(rest.local(s.actors[0], 0.5))
+        XCTAssertNotNil(rest.inFrame(s.actors[0], 2) as Any?)
+        XCTAssertNil(rest.inFrame(s.actors[0], 1.2) as Any?)
+        XCTAssertNotNil(rest.local(s.actors[0], 0.5) as Any?)
     }
 
     func testAKeptPoseKeepsItsLandingNotItsTimeAtRest() throws {
         let s = try scene(rect())
-        XCTAssertNotNil(s.restPoses?.inFrame(s.actors[0], 1))
+        XCTAssertNotNil(s.restPoses?.inFrame(s.actors[0], 1) as Any?)
         for t in [0.5, 1.5, 3.0] {
             XCTAssertEqual(try XCTUnwrap(s.framePose(s.actors[0], t)?.1), t, accuracy: 1e-12)
         }
 
         let clocked = try scene("\n[group.c]\nat = [0, 0]\nclock = { start = 1, speed = 2 }\n" + rect("in = \"c\""))
         let a = clocked.actors[0]
-        XCTAssertNotNil(clocked.restPoses?.inFrame(a, 2))
+        XCTAssertNotNil(clocked.restPoses?.inFrame(a, 2) as Any?)
         var kept: [Double] = []
         for t in [1.5, 2.0, 3.5] {
             let since = try XCTUnwrap(clocked.framePose(a, t)?.1)

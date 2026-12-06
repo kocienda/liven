@@ -22,8 +22,8 @@ final class TwoToneLimbTests: XCTestCase {
         return s
     }
 
-    func picture(_ s: Scene, _ painter: Painter) throws -> LookBitmap {
-        try LookBitmap(try Painter.during(painter) { try s.image(at: 0, scale: 1, ground: true) })
+    func picture(_ s: Scene, at t: Double = 0) throws -> LookBitmap {
+        try LookBitmap(try s.image(at: t, scale: 1, ground: true))
     }
 
     /// The pixel at `p` as its four bytes.
@@ -72,13 +72,11 @@ final class TwoToneLimbTests: XCTestCase {
             let angle = atan2(c.bone.1, c.bone.0) * 180 / .pi
             let half = "[[shape]]\nkind = \"rect\"\nid = \"half\"\nradius = 0\nhide = true\nat = [\(center.0), \(center.1)]\nsize = [2000, 1000]\ntilt = \(angle)\n"
             let reference = try scene(head + group(c) + half + limb(c, "color = \"\(shade)\"\n") + limb(c, "color = \"red\"\nclip = \"half\"\n"))
-            for painter in [Painter.coreGraphics, .gpu] {
-                let now = try picture(lit, painter), then = try picture(reference, painter)
-                let result = LookComparison.compare(then, now)
-                XCTAssertTrue(result.passes, "\(c.name) \(painter): \(result)")
-                XCTAssertTrue(near(pixel(now, (200 + n.0 * 20, 200 + n.1 * 20)), shade), "\(c.name) \(painter): the side away from the light")
-                XCTAssertTrue(near(pixel(now, (200 - n.0 * 20, 200 - n.1 * 20)), red), "\(c.name) \(painter): the side toward the light")
-            }
+            let now = try picture(lit), then = try picture(reference)
+            let result = LookComparison.compare(then, now)
+            XCTAssertTrue(result.passes, "\(c.name): \(result)")
+            XCTAssertTrue(near(pixel(now, (200 + n.0 * 20, 200 + n.1 * 20)), shade), "\(c.name): the side away from the light")
+            XCTAssertTrue(near(pixel(now, (200 - n.0 * 20, 200 - n.1 * 20)), red), "\(c.name): the side toward the light")
         }
     }
 
@@ -90,32 +88,27 @@ final class TwoToneLimbTests: XCTestCase {
         let following = try scene("end = 2\n" + head + group(c) + limb(c, framed))
         let written = try scene("end = 2\n" + head + group(c) + limb(c, framed + "shade = \"black\"\n"))
         let style = following.env.style
-        for painter in [Painter.coreGraphics, .gpu] {
-            func at(_ s: Scene, _ t: Double) throws -> LookBitmap { try LookBitmap(try Painter.during(painter) { try s.image(at: t, scale: 1, ground: true) }) }
-            XCTAssertTrue(near(pixel(try at(following, 0), (200, 220)), try style.hex("red-shade")), "\(painter): red's shade")
-            let later = try at(following, 1.5)
-            XCTAssertTrue(near(pixel(later, (200, 220)), try style.hex("cream-shade")), "\(painter): cream's shade, \(pixel(later, (200, 220)))")
-            XCTAssertTrue(near(pixel(later, (200, 180)), try style.hex("cream")), "\(painter): cream")
-            XCTAssertTrue(near(pixel(try at(written, 1.5), (200, 220)), try style.hex("black")), "\(painter): the written shade")
-        }
+        XCTAssertTrue(near(pixel(try picture(following), (200, 220)), try style.hex("red-shade")), "red's shade")
+        let later = try picture(following, at: 1.5)
+        XCTAssertTrue(near(pixel(later, (200, 220)), try style.hex("cream-shade")), "cream's shade, \(pixel(later, (200, 220)))")
+        XCTAssertTrue(near(pixel(later, (200, 180)), try style.hex("cream")), "cream")
+        XCTAssertTrue(near(pixel(try picture(written, at: 1.5), (200, 220)), try style.hex("black")), "the written shade")
     }
 
     func testAnUnlitLimbDrawsAsBeforeAndALightStraightOnDrawsItsColorAlone() throws {
         let plain = Case(name: "plain", from: [-100, 0], to: [100, 0], tilt: 0, scale: "1", bone: (1, 0))
         let unlit = try scene(head + group(plain) + limb(plain, "color = \"red\"\n"))
         let headOn = try scene(head + "[light]\nsky = \"#b9dfea\"\nfrom = [0, 0, 1]\n" + group(plain) + limb(plain, "color = \"red\"\nlit = 0.64\n"))
-        for painter in [Painter.coreGraphics, .gpu] {
-            XCTAssertEqual(try picture(unlit, painter), try picture(headOn, painter), "\(painter)")
-        }
+        XCTAssertEqual(try picture(unlit), try picture(headOn))
     }
 
     func testTheDefaultShadeIsTheColorsShadeAtTheLightsAmount() throws {
         let plain = Case(name: "plain", from: [-100, 0], to: [100, 0], tilt: 0, scale: "1", bone: (1, 0))
         let s = try scene(head + "[light]\nsky = \"#b9dfea\"\namount = 0.5\n" + group(plain) + limb(plain, "color = \"red\"\nlit = 0.64\n"))
         let shade = try Shade.of("red", depth: 0.5, style: s.env.style)
-        XCTAssertTrue(near(pixel(try picture(s, .coreGraphics), (220, 220)), shade))
+        XCTAssertTrue(near(pixel(try picture(s), (220, 220)), shade))
         let given = try scene(head + group(plain) + limb(plain, "color = \"red\"\nlit = 0.64\nshade = \"#123456\"\n"))
-        XCTAssertTrue(near(pixel(try picture(given, .coreGraphics), (220, 220)), "#123456"))
+        XCTAssertTrue(near(pixel(try picture(given), (220, 220)), "#123456"))
     }
 
     func testTheRefusals() throws {

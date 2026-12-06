@@ -22,8 +22,8 @@ final class CastShadeTests: XCTestCase {
         return s
     }
 
-    func picture(_ s: Scene, _ painter: Painter) throws -> LookBitmap {
-        try LookBitmap(try Painter.during(painter) { try s.image(at: 0, scale: 1, ground: true) })
+    func picture(_ s: Scene, at t: Double = 0) throws -> LookBitmap {
+        try LookBitmap(try s.image(at: t, scale: 1, ground: true))
     }
 
     func pixel(_ b: LookBitmap, _ p: (Double, Double)) -> [UInt8] {
@@ -67,14 +67,11 @@ final class CastShadeTests: XCTestCase {
             let made = try scene(head + light + group(scale: scale) + rect("arm", at: arm.at, size: arm.size, color: "red") + rect("chest", at: chest.at, size: chest.size, color: "cream") + cast())
             let shade = try made.env.style.hex("cream-shade")
             let by = try reference(light, scale: scale, moved: moved, color: shade)
-            for painter in [Painter.coreGraphics, .gpu] {
-                let now = try picture(made, painter), then = try picture(by, painter)
-                let result = LookComparison.compare(then, now)
-                XCTAssertTrue(result.passes, "scale \(scale) \(light.isEmpty ? "panel" : "head on") \(painter): \(result)")
-            }
+            let result = LookComparison.compare(try picture(by), try picture(made))
+            XCTAssertTrue(result.passes, "scale \(scale) \(light.isEmpty ? "panel" : "head on"): \(result)")
             // Inside the chest just past the arm's right edge: in shade where the light moves the arm's shade there.
             let edge = (200 + (arm.at.0 + arm.size.0 / 2 + 4) * scale, 200 + 20 * scale)
-            let p = pixel(try picture(made, .coreGraphics), edge)
+            let p = pixel(try picture(made), edge)
             if moved.0 > 0 {
                 XCTAssertTrue(near(p, shade), "scale \(scale): the shade reaches past the arm")
             } else {
@@ -85,11 +82,11 @@ final class CastShadeTests: XCTestCase {
 
     func testItsColor() throws {
         let made = try scene(head + group(scale: 1) + rect("arm", at: arm.at, size: arm.size, color: "red") + rect("chest", at: chest.at, size: chest.size, color: "cream") + cast())
-        XCTAssertTrue(near(pixel(try picture(made, .coreGraphics), (200 - 15 + 4, 200 + 20)), try made.env.style.hex("cream-shade")))
+        XCTAssertTrue(near(pixel(try picture(made), (200 - 15 + 4, 200 + 20)), try made.env.style.hex("cream-shade")))
         let given = try scene(head + group(scale: 1) + rect("arm", at: arm.at, size: arm.size, color: "red") + rect("chest", at: chest.at, size: chest.size, color: "cream") + cast("color = \"#123456\"\n"))
-        XCTAssertTrue(near(pixel(try picture(given, .coreGraphics), (200 - 15 + 4, 200 + 20)), "#123456"))
+        XCTAssertTrue(near(pixel(try picture(given), (200 - 15 + 4, 200 + 20)), "#123456"))
         let half = try scene(head + "[light]\nsky = \"#b9dfea\"\namount = 0.5\n" + group(scale: 1) + rect("arm", at: arm.at, size: arm.size, color: "red") + rect("chest", at: chest.at, size: chest.size, color: "cream") + cast())
-        XCTAssertTrue(near(pixel(try picture(half, .coreGraphics), (200 - 15 + 4, 200 + 20)), try Shade.of("cream", depth: 0.5, style: half.env.style)))
+        XCTAssertTrue(near(pixel(try picture(half), (200 - 15 + 4, 200 + 20)), try Shade.of("cream", depth: 0.5, style: half.env.style)))
     }
 
     /// A cast shade's `frame` fades it and sets its depth, which place nothing: one faded out draws nothing, and one
@@ -99,15 +96,12 @@ final class CastShadeTests: XCTestCase {
         let shade = (200 - 15 + 4.0, 200 + 20.0)
         let faded = try scene("end = 2\n" + head + body + cast("frame = { opacity = \"= if t < 1 then 1 else 0\" }\n"))
         let cream = try faded.env.style.hex("cream"), deep = try faded.env.style.hex("cream-shade")
-        for painter in [Painter.coreGraphics, .gpu] {
-            func at(_ s: Scene, _ t: Double) throws -> LookBitmap { try LookBitmap(try Painter.during(painter) { try s.image(at: t, scale: 1, ground: true) }) }
-            XCTAssertTrue(near(pixel(try at(faded, 0), shade), deep), "\(painter): shown")
-            XCTAssertTrue(near(pixel(try at(faded, 1.5), shade), cream), "\(painter): faded out")
-            // Written before the chest it would lie under it; its `z` puts it over the chest and under the arm.
-            let early = try scene("end = 1\n" + head + group(scale: 1) + cast("frame = { z = \"= 1\" }\n") + rect("chest", at: chest.at, size: chest.size, color: "cream") + rect("arm", at: arm.at, size: arm.size, color: "red", extra: "z = 2\n"))
-            XCTAssertTrue(near(pixel(try at(early, 0), shade), deep), "\(painter): over the chest by its z")
-            XCTAssertTrue(near(pixel(try at(early, 0), (200 - 30, 200 - 10)), try early.env.style.hex("red")), "\(painter): under the arm")
-        }
+        XCTAssertTrue(near(pixel(try picture(faded), shade), deep), "shown")
+        XCTAssertTrue(near(pixel(try picture(faded, at: 1.5), shade), cream), "faded out")
+        // Written before the chest it would lie under it; its `z` puts it over the chest and under the arm.
+        let early = try scene("end = 1\n" + head + group(scale: 1) + cast("frame = { z = \"= 1\" }\n") + rect("chest", at: chest.at, size: chest.size, color: "cream") + rect("arm", at: arm.at, size: arm.size, color: "red", extra: "z = 2\n"))
+        XCTAssertTrue(near(pixel(try picture(early), shade), deep), "over the chest by its z")
+        XCTAssertTrue(near(pixel(try picture(early), (200 - 30, 200 - 10)), try early.env.style.hex("red")), "under the arm")
         do { _ = try scene(head + body + cast("frame = { at = \"= [0, 0]\" }\n")); XCTFail("a frame.at") } catch {
             XCTAssertTrue("\(error)".contains("takes `opacity` and `z` alone"), "\(error)")
         }

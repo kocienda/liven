@@ -149,9 +149,9 @@ final class GestureAffineTests: XCTestCase {
             var file = try SceneFile(text: text)
             try Placing.edit(gesture, of: [address], in: l, file: file).get().make(&file)
             let edited = try loadDrawing(text: file.text, at: url)
-            let reference = try LookBitmap(Painter.during(.gpu) { try edited.image(at: 0.5, scale: 1, ground: true) })
+            let reference = try LookBitmap(try edited.image(at: 0.5, scale: 1, ground: true))
             // Warm, so what rests is kept and is set down moved from the store.
-            let still = try LookBitmap(Painter.during(.gpu) { try scene.image(at: 0.5, scale: 1, ground: true) })
+            let still = try LookBitmap(try scene.image(at: 0.5, scale: 1, ground: true))
             if case .identical = LookComparison.compare(reference, still, tolerance: .standard) { XCTFail("\(gesture) changed nothing") }
             let moved = try XCTUnwrap(Placing.affine(of: gesture, for: [address], in: l))
             let now = try LookBitmap(scene.image(at: 0.5, moved: moved))

@@ -99,7 +99,7 @@ public struct ShotsExport {
 
     /// The export of the shots scene `text`, as if it were the file at `url`, into `folder`, each scene loaded by
     /// `load`. Nothing is written.
-    public init(text: String, at url: URL, into folder: URL, choices: Choices, load: Animatic.Loader = Animatic.plainLoader) throws {
+    public init(text: String, at url: URL, into folder: URL, choices: Choices, load: @escaping Animatic.Loader = Animatic.plainLoader) throws {
         guard !choices.isEmpty else { throw LivenError("nothing to export: choose the shots' videos, the shot list or the animatic") }
         drawing = try load(text, url, false)
         guard drawing.shots != nil else {
@@ -115,7 +115,7 @@ public struct ShotsExport {
     }
 
     /// The scene file at `url`, read, exported into `folder`.
-    public init(scene url: URL, into folder: URL, choices: Choices, load: Animatic.Loader = Animatic.plainLoader) throws {
+    public init(scene url: URL, into folder: URL, choices: Choices, load: @escaping Animatic.Loader = Animatic.plainLoader) throws {
         try self.init(text: try String(contentsOf: url, encoding: .utf8), at: url, into: folder, choices: choices, load: load)
     }
 

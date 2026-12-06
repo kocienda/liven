@@ -69,13 +69,7 @@ public protocol Shape {
     /// True for a shape that draws differently as time passes while it stands, with no act of its own: a live
     /// mark's pulse, a wave's loop, a crop playing its capture. A scene that holds one is not a still.
     var moves: Bool { get }
-    /// The rect about the shape's origin that holds everything it draws at this moment, its stroke included, for a
-    /// shape that can say; nil for one that cannot. The engine flattens a shape in a layer no larger than this, so
-    /// a small shape costs what it covers and not the whole frame.
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect?
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws
-    /// The marks `draw` makes at this moment, as paint operations in the shape's own space about its origin, for
-    /// a painter other than Core Graphics. The two describe one picture, and every kind writes both.
+    /// The marks the shape makes at this moment, as paint operations in the shape's own space about its origin.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp]
 }
 
@@ -86,7 +80,6 @@ public extension Shape {
     func parts(w: Double, h: Double) -> [String: CGRect] { [:] }
     var characters: Int? { nil }
     var moves: Bool { false }
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? { nil }
 }
 
 public struct ShapeKind {
@@ -191,7 +184,7 @@ private func wordLine(_ string: String, font: NSFont, color: NSColor, kern: Doub
     return (line, kern != 0 && !string.isEmpty ? tw - kern : tw)
 }
 
-/// The width of the line `drawWord` draws, the width it is centered and aligned by: what a layout fits text with, so a
+/// The width of a line of text, the width it is centered and aligned by: what a layout fits text with, so a
 /// fitted line is exactly as wide as drawn.
 func wordWidth(_ string: String, font: NSFont, kern: Double = 0) -> Double {
     wordLine(string, font: font, color: .white, kern: kern).width
@@ -206,48 +199,7 @@ private func wordStart(_ tw: Double, left: Double, right: Double, align: WordAli
     }
 }
 
-/// A line of text centered between `left` and `right` of a top-down space (or, by `align`, starting at `left` or
-/// ending at `right`), the middle of its x-height on y = 0, drawn upright, with `kern` more between its letters.
-func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) {
-    let (line, tw) = wordLine(string, font: font, color: color, kern: kern)
-    ctx.saveGState()
-    ctx.translateBy(x: wordStart(tw, left: left, right: right, align: align), y: Double(font.xHeight) / 2 + size * 0.02)
-    ctx.scaleBy(x: 1, y: -1)
-    ctx.textPosition = .zero
-    CTLineDraw(line, ctx)
-    ctx.restoreGState()
-}
-
-/// A box that holds everything of the line `drawWord` draws, in the same top-down space: the line's advance from its
-/// ascent to its descent together with its glyphs' own bounds, and a quarter of `size` about that for a letter that
-/// reaches past both. It is for bounding what is drawn, never for placing anything.
-func wordInk(_ string: String, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> CGRect {
-    let (line, tw) = wordLine(string, font: font, color: .white, kern: kern)
-    var ascent: CGFloat = 0, descent: CGFloat = 0
-    let advance = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
-    var box = CGRect(x: 0, y: -descent, width: CGFloat(advance), height: ascent + descent)
-    let glyphs = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-    if !glyphs.isNull, !glyphs.isInfinite { box = box.union(glyphs) }
-    let x0 = wordStart(tw, left: left, right: right, align: align), y0 = Double(font.xHeight) / 2 + size * 0.02
-    let room = abs(size) * 0.25
-    return CGRect(x: x0 + Double(box.minX), y: y0 - Double(box.maxY), width: Double(box.width), height: Double(box.height)).insetBy(dx: -room, dy: -room)
-}
-
-/// The first `shown` characters of the line `drawWord` draws, each where it stands in the whole line: the line is
-/// measured whole and its start drawn from the whole line's left end, so a line that is typing on does not slide as
-/// it grows.
-func drawWordStart(_ ctx: CGContext, _ string: String, shown: Int, font: NSFont, color: NSColor, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) {
-    let tw = wordLine(string, font: font, color: color, kern: kern).width
-    let start = wordLine(String(string.prefix(shown)), font: font, color: color, kern: kern).line
-    ctx.saveGState()
-    ctx.translateBy(x: wordStart(tw, left: left, right: right, align: align), y: Double(font.xHeight) / 2 + size * 0.02)
-    ctx.scaleBy(x: 1, y: -1)
-    ctx.textPosition = .zero
-    CTLineDraw(start, ctx)
-    ctx.restoreGState()
-}
-
-/// The fonts the line `drawWord` draws is set in, each once: the one given, and any other Core Text sets a character
+/// The fonts a line of text is set in, each once: the one given, and any other Core Text sets a character
 /// in that the face lacks.
 func wordFonts(_ string: String, font: NSFont, kern: Double = 0) -> [CTFont] {
     var out: [CTFont] = []
@@ -260,9 +212,10 @@ func wordFonts(_ string: String, font: NSFont, kern: Double = 0) -> [CTFont] {
     return out
 }
 
-/// The outlines of the line `drawWord` draws, one path a glyph in reading order, each where the line sets it in the
-/// same top-down space; `shown` keeps the first so many characters, each where it stands in the whole line, as
-/// `drawWordStart` does. A glyph with no contours, a space or a color glyph, gives none.
+/// The outlines of a line of text centered between `left` and `right` of a top-down space (or, by `align`, starting at
+/// `left` or ending at `right`), the middle of its x-height on y = 0, one path a glyph in reading order; `shown` keeps
+/// the first so many characters, each where it stands in the whole line, so a line that is typing on does not slide
+/// as it grows. A glyph with no contours, a space or a color glyph, gives none.
 func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [CGPath] {
     wordGlyphs(string, shown: shown, font: font, left: left, right: right, size: size, kern: kern, align: align).compactMap { g in
         var place = g.place

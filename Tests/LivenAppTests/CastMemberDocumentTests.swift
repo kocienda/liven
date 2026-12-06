@@ -286,7 +286,7 @@ final class CastMemberDocumentTests: XCTestCase {
     /// Opened from a scene, the cast member is drawn in the scene's style and switched to that style's twin, here a style
     /// folder's two looks; a scene whose style has no twin, `tug` or Tooled, has nothing to switch to.
     func testACastMemberFromASceneSwitchesBetweenTheScenesStyleAndItsTwin() throws {
-        try folderCastMember()
+        _ = try folderCastMember()
         _ = try write("twin = \"ink-night\"\n[ground]\ncolor = \"#f0f0f0\"\n", to: "styles/ink/style.toml")
         _ = try write("twin = \"ink\"\n[ground]\ncolor = \"#101010\"\n", to: "styles/ink/style-night.toml")
         let styles = scratch.appendingPathComponent("styles")

@@ -59,18 +59,13 @@ public final class PaintTiming {
 
     static func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
 
-    /// The line `liven timing` prints for a GPU picture at `t`: `cold` for the first picture of a moment and `warm`
+    /// The line `liven timing` prints for a picture at `t`: `cold` for the first picture of a moment and `warm`
     /// for one after it.
     /// With `moved`, the picture is one painted with a thing set down elsewhere, as the Stage paints a gesture.
     public static func line(at t: Double, warm: Bool, moved: Bool = false, _ p: Picture) -> String {
         let total = p.plan + p.tessellate + p.encode + p.gpu + p.readback
         return head(t, warm, moved: moved) + String(format: "%8.2f ms: plan %.2f, tessellate %.2f, encode %.2f, gpu %.2f, readback %.2f", total, p.plan, p.tessellate, p.encode, p.gpu, p.readback)
             + "; items: \(p.direct) direct, \(p.layered) layered, \(p.kept) kept; \(p.draws) draws, \(p.slots) slots, \(p.triangles) triangles; \(p.clips) clips in \(p.clipPages) pages, \(p.layerPages) layer pages"
-    }
-
-    /// The line for a Core Graphics picture, which has the one number.
-    public static func line(at t: Double, warm: Bool, image ms: Double) -> String {
-        head(t, warm) + String(format: "%8.2f ms: image", ms)
     }
 
     /// The line for the shaders' compile.

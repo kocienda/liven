@@ -237,14 +237,7 @@ final class FrameKeysTests: XCTestCase {
         XCTAssertEqual(try bytes(word("text = \"0\"\nframe = { text = \"= floor(t * 10)\" }"), at: 1.5), try bytes(word("text = \"15\"")))
     }
 
-    func testTheExtentGrowsWithTheLine() throws {
-        let s = try scene(head + word("text = \"1\"\nframe = { text = \"= floor(t) * 999999999 + 1\" }"))
-        func width(_ t: Double) throws -> Double {
-            let p = try XCTUnwrap(try s.posed(s.actors[0], t, strict: true, frames: true)).0
-            let shape = try XCTUnwrap(s.framedShape(s.actors[0], p))
-            return try XCTUnwrap(shape.extent(s.shapeFrame(s.actors[0], p, since: nil, at: t, shown: nil, scale: 1), s.env)).width
-        }
-        XCTAssertLessThan(try width(0), try width(1.5) / 3, "\"1\" against \"1000000000\"")
+    func testALineLongerThanTheWrittenOneIsDrawnWhole() throws {
         // A line far longer than the written one is drawn whole, not cut to the written line's box.
         XCTAssertEqual(try bytes(word("text = \"1\"\nframe = { text = \"= '1,000,000'\" }")), try bytes(word("text = \"1,000,000\"")))
     }
@@ -335,10 +328,11 @@ final class FrameKeysTests: XCTestCase {
     }
 
     func testAnEchoDrawsEachEarlierSelfWithItsValuesThen() throws {
-        let formulas = "frame = { draw = \"= t / 2\", color = '= if t < 1 then \"red\" else \"blue\"' }"
+        let formulas = "frame = { draw = \"= t / 2\", color = '= if t < 1 then \"red\" else \"blue\"', at = \"= [100 + t * 100, 150]\" }"
         let echoed = try bytes(rect(formulas + "\necho = { count = 1, gap = 0.5, fade = false }"), at: 1.2)
-        // The copy is the thing as it stood half a second before: drawn to 0.35 and red, behind it drawn to 0.6 and blue.
-        let written = rect("frame = { draw = \"= 0.35\", color = '= \"red\"' }") + rect("frame = { draw = \"= 0.6\", color = '= \"blue\"' }")
+        // The copy is the thing as it stood half a second before: drawn to 0.35, red and 50 px back, behind it
+        // drawn to 0.6 and blue. It stands apart, so the thing does not cover it.
+        let written = rect("frame = { draw = \"= 0.35\", color = '= \"red\"' }", at: "[170, 150]") + rect("frame = { draw = \"= 0.6\", color = '= \"blue\"' }", at: "[220, 150]")
         XCTAssertEqual(echoed, try bytes(written, at: 1.2))
         XCTAssertNotEqual(echoed, try bytes(rect(formulas), at: 1.2), "the echo draws something")
     }

@@ -3,7 +3,7 @@ import XCTest
 
 /// A union read only as a `clip` (`Fixtures/union-clip.liven`): a hidden `op = "union"` path of ten moving shapes
 /// of five kinds, two with holes, which twelve stripes and two lines clip to and nothing reads as an outline,
-/// beside a union drawn as its own stroke. Under both painters, each frame looks as it does when the clipping
+/// beside a union drawn as its own stroke. Each frame looks as it does when the clipping
 /// union is combined, and the stroked union keeps the combined outline it is drawn by.
 final class UnionClipTests: XCTestCase {
     var scratch: URL!
@@ -25,8 +25,8 @@ final class UnionClipTests: XCTestCase {
         return s
     }
 
-    private func picture(_ s: Scene, _ t: Double, _ painter: Painter) throws -> LookBitmap {
-        try LookBitmap(try Painter.during(painter) { try s.image(at: t, scale: 1, ground: true) })
+    private func picture(_ s: Scene, _ t: Double) throws -> LookBitmap {
+        try LookBitmap(try s.image(at: t, scale: 1, ground: true))
     }
 
     private func pixel(_ b: LookBitmap, _ x: Int, _ y: Int) -> [UInt8] {
@@ -54,11 +54,9 @@ final class UnionClipTests: XCTestCase {
 
     func testEachFrameLooksAsItDoesWithTheUnionCombined() throws {
         let (clipped, combined) = try pair()
-        for painter in [Painter.coreGraphics, .gpu] {
-            for t in [0, 0.4, 0.9, 1.3, 2.0] {
-                let result = LookComparison.compare(try picture(combined, t, painter), try picture(clipped, t, painter))
-                XCTAssertTrue(result.passes, "t = \(t) \(painter): \(result)")
-            }
+        for t in [0, 0.4, 0.9, 1.3, 2.0] {
+            let result = LookComparison.compare(try picture(combined, t), try picture(clipped, t))
+            XCTAssertTrue(result.passes, "t = \(t): \(result)")
         }
     }
 
@@ -81,23 +79,21 @@ final class UnionClipTests: XCTestCase {
 
     func testTheClipCoversWhereAnyOperandCoversAndNowhereElse() throws {
         let (clipped, _) = try pair()
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(clipped, 0, painter)
-            let ground = pixel(b, 395, 150)
-            // On a stripe over the first rect: the stripe; on the same stripe past every operand: the ground.
-            XCTAssertTrue(near(pixel(b, 70, 62), rgb("#3050d0")), "\(painter): over an operand")
-            XCTAssertTrue(near(pixel(b, 20, 62), ground), "\(painter): over no operand")
-            // The even-odd square's hole and the square wound against itself both clip nothing; their frames do.
-            XCTAssertTrue(near(pixel(b, 250, 187), ground), "\(painter): the even-odd hole")
-            XCTAssertTrue(near(pixel(b, 222, 187), rgb("#30a050")), "\(painter): the even-odd frame")
-            XCTAssertTrue(near(pixel(b, 340, 190), ground), "\(painter): the hole wound against its frame")
-            XCTAssertTrue(near(pixel(b, 310, 190), rgb("#30a050")), "\(painter): the frame wound against its hole")
-        }
+        let b = try picture(clipped, 0)
+        let ground = pixel(b, 395, 150)
+        // On a stripe over the first rect: the stripe; on the same stripe past every operand: the ground.
+        XCTAssertTrue(near(pixel(b, 70, 62), rgb("#3050d0")), "over an operand")
+        XCTAssertTrue(near(pixel(b, 20, 62), ground), "over no operand")
+        // The even-odd square's hole and the square wound against itself both clip nothing; their frames do.
+        XCTAssertTrue(near(pixel(b, 250, 187), ground), "the even-odd hole")
+        XCTAssertTrue(near(pixel(b, 222, 187), rgb("#30a050")), "the even-odd frame")
+        XCTAssertTrue(near(pixel(b, 340, 190), ground), "the hole wound against its frame")
+        XCTAssertTrue(near(pixel(b, 310, 190), rgb("#30a050")), "the frame wound against its hole")
     }
 
     func testAWobbledUnionBendsItsPartsWhereItBendsItsOutline() throws {
         // In a look with a hand, the parts a moving union clips by are bent by the field its combined outline is
-        // bent by, in the union's own space, so both painters clip to the same bent silhouette.
+        // bent by, in the union's own space, so the painter clips to the bent silhouette the outline has.
         let text = try String(contentsOf: fixture, encoding: .utf8).replacingOccurrences(of: "name = \"neomod\"", with: "name = \"tooled\"")
         let s = try scene(text)
         let sil = try XCTUnwrap(s.actors.firstIndex { $0.address == (try? SceneFile.Address(parsing: "shape[10]")) })
@@ -116,13 +112,11 @@ final class UnionClipTests: XCTestCase {
 
     func testAUnionDrawnAsAStrokeKeepsItsCombinedOutline() throws {
         let (clipped, _) = try pair()
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(clipped, 0, painter)
-            let ground = pixel(b, 395, 150)
-            // The first disc's left edge is the union's, and is stroked; its right edge lies inside the second
-            // disc, so the union has no edge there and nothing is drawn.
-            XCTAssertTrue(near(pixel(b, 311, 25), rgb("#101010"), 40), "\(painter): the union's own edge")
-            XCTAssertTrue(near(pixel(b, 350, 25), ground), "\(painter): an operand's edge inside the union")
-        }
+        let b = try picture(clipped, 0)
+        let ground = pixel(b, 395, 150)
+        // The first disc's left edge is the union's, and is stroked; its right edge lies inside the second
+        // disc, so the union has no edge there and nothing is drawn.
+        XCTAssertTrue(near(pixel(b, 311, 25), rgb("#101010"), 40), "the union's own edge")
+        XCTAssertTrue(near(pixel(b, 350, 25), ground), "an operand's edge inside the union")
     }
 }

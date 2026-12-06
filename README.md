@@ -18,8 +18,8 @@ It comes as three things built on one engine:
   change is saved straight back to the scene file. An assistant in the sidebar
   makes changes from a sentence.
 
-It is Swift on AppKit and Core Graphics alone. There is no SwiftUI and nothing
-is fetched to build.
+It is Swift on AppKit, Core Graphics and Metal alone, and paints every picture
+on the GPU. There is no SwiftUI and nothing is fetched to build.
 
 ## Requirements
 
@@ -86,7 +86,7 @@ just app                         # builds and opens it, running or not
 ```
 
 `just` lists every recipe; each names a script (`./build`, `./check-looks`,
-`./check-frames`, `Scripts/make-icon.sh`) that says in its head what it does.
+`Scripts/make-icon.sh`) that says in its head what it does.
 `Liven.xcodeproj` builds the same app from the same sources.
 
 ## Layout
@@ -116,8 +116,3 @@ with this checkout's `liven`, and compares each with its reference by how it
 looks, in seconds; `./check-looks --accept` draws the references again when a
 look is meant to change. `docs/liven.md`, "Checking a change to the engine",
 says the rest.
-
-`just frames` (`./check-frames`) is no longer a gate. It draws a reference set
-of scenes with this checkout's `liven` and compares every frame byte for byte
-against a cache. It needs a checkout of the `vids` repo, which holds those
-scenes.

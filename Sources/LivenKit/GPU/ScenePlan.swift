@@ -1,28 +1,27 @@
 import AppKit
 import IOSurface
 
-/// A scene's pictures as plans. The walk is `Scene.paint`'s, step for step, so the two painters make one picture:
-/// a change to what `paint` draws, or in what order, is made here too.
+/// A scene's pictures as plans: the walk that says what each frame paints and in what order, which the GPU painter
+/// paints.
 ///
 /// The ground, a card, a scrim, a light edge, a cell's light and every shape are planned as paint operations, a
 /// shape's with the style's shadow where it casts it and the way they reach the picture: as they are, or
 /// flattened first (`FramePlan.way`). What clips one is carried with it as masks, and a split shot's half as a
 /// scissor.
 extension Scene {
-    /// The frame at `t` painted onto a surface by the GPU painter, as the movie has it; nil under Core Graphics.
+    /// The frame at `t` painted onto a surface by the GPU painter, as the movie has it.
     public func surface(at t: Double) throws -> IOSurface? { try surface(at: t, moved: [:]) }
 
-    /// The frame at `t` painted onto a surface by the GPU painter; nil under Core Graphics. Each thing `moved`
+    /// The frame at `t` painted onto a surface by the GPU painter. Each thing `moved`
     /// names by its address in the file stands where the affine, in the frame's space, takes it from where the
     /// movie puts it, with everything in it: what the Stage shows of a gesture before its edit is read. What is
     /// kept of the drawing stays kept, and only where it is set down changes. A thing placed `on` a moved one
     /// stays where the movie has it: an anchor is resolved when the movie is read.
     public func surface(at t: Double, moved: [SceneFile.Address: CGAffineTransform]) throws -> IOSurface? {
-        guard Painter.current == .gpu else { return nil }
-        return try MetalPainter.surface(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, moved: moved) }
+        try MetalPainter.surface(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, moved: moved) }
     }
 
-    /// The same frame as an image, by the GPU painter whatever the switch says.
+    /// The same frame as an image.
     public func image(at t: Double, moved: [SceneFile.Address: CGAffineTransform]) throws -> CGImage {
         try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, moved: moved) }
     }
@@ -84,9 +83,13 @@ extension Scene {
         return plan
     }
 
-    /// The ground, and with shots whatever `paintGround` draws in its place, as one item: the ground's own marks,
-    /// a scrim's and a card's, about the frame's middle. None where `paintGround` would draw nothing whatever the
-    /// moment.
+    /// The ground under the frame at `t`, as one item about the frame's middle. A scene with no shots has the one
+    /// ground, drawn when `ground` is on. In a movie with shots it is the shot's: nothing for a camera or a footage
+    /// shot, the style's ground over the frame for a graphic or a pip and over its half for a split, both only when
+    /// `ground` is on, and an overlay's scrim over the frame whether or not it is, since the scrim is the shot's
+    /// content. With the cards on, the camera's place, the whole frame for a camera shot or an overlay and the other
+    /// half for a split, holds the shot's card, under an overlay's scrim; a footage shot's card fills the frame, and a
+    /// pip's window is drawn over its things. None where nothing would be drawn whatever the moment.
     private func addGround(to plan: inout FramePlan, _ t: Double, ground: Bool, alpha: Double) {
         if env.shots == nil, !ground { return }
         let W = env.width, H = env.height
@@ -125,9 +128,23 @@ extension Scene {
         plan.items.append(item)
     }
 
-    /// A shot's card in `rect` as `paintCard` draws it, written in the frame and moved by `about`: inside the
-    /// rect, or a pip's window's `outline`, its ground, its rule inset from the rect's edge or along the
-    /// outline's own, and each line of type as its glyphs' outlines, set where `setLines` sets it.
+    /// A shot's card over the whole frame, its note in its first words' place, on a clear picture: what the
+    /// animatic shows for a drawn shot that holds nothing yet. One item of `cardOps`, painted by the GPU painter.
+    func cardImage(_ shot: Shots.Shot) throws -> CGImage {
+        let W = env.width, H = env.height
+        return try MetalPainter.picture(store: paintStore) {
+            var plan = FramePlan(width: W, height: H, pixels: (width: Int(W), height: Int(H)))
+            // Written in the frame and moved to stand about its middle, as the ground's card is.
+            var item = FramePlan.Item(source: .ground, transform: CGAffineTransform(translationX: W / 2, y: H / 2), route: .direct)
+            item.ops = cardOps(shot, in: CGRect(x: 0, y: 0, width: W, height: H), note: true, about: CGAffineTransform(translationX: -W / 2, y: -H / 2))
+            plan.items.append(item)
+            return plan
+        }
+    }
+
+    /// A shot's card in `rect` (`card`), written in the frame and moved by `about`: inside the rect, or a pip's
+    /// window's `outline`, its ground, its rule inset from the rect's edge or along the outline's own, and each line
+    /// of type as its glyphs' outlines, set where `laidLines` sets it.
     func cardOps(_ shot: Shots.Shot, in rect: CGRect, note: Bool = false, outline: CGPath? = nil, about: CGAffineTransform) -> [PaintOp] {
         let card = card(shot, in: rect, note: note)
         var about = about
@@ -157,7 +174,7 @@ extension Scene {
         return ops
     }
 
-    /// The style's ground at `alpha` as `drawGround` draws it, about the frame's middle: the frame filled in the
+    /// The style's ground at `alpha`, its color and pattern over the whole frame, about the frame's middle: the frame filled in the
     /// ground's color, or from it at the top to its `to` at the bottom, then its grid as one stroke over all its
     /// lines or its dots as one fill over all its discs. Nothing where the style has no ground.
     private func groundOps(alpha: Double) -> [PaintOp] {
@@ -328,7 +345,7 @@ extension Scene {
                     for n in shapes { try addShape(.echo(n, j), n, at: then, fade: fade, castsShadow: false) }
                 }
             }
-            /// A plane's lamp, as `paintLamp` fills it: each step right after the plane.
+            /// A plane's lamp, its steps filled right after the plane.
             func addLamp(_ n: Int) {
                 guard actors[n].lamp != nil else { return }
                 for (j, step) in lampSteps(n, at: t).enumerated() {
@@ -348,7 +365,7 @@ extension Scene {
                         try addEcho(groups[i].echo!, of: groups[i], shapes)
                     }
                     if let echo = actors[n].echo { try addEcho(echo, of: actors[n], [n]) }
-                    // Each contact shadow it starts, as `paintContact` fills it, behind all of its thing.
+                    // Each contact shadow it starts, filled behind all of its thing.
                     for (j, o) in (contactAt[n] ?? []).enumerated() {
                         guard let c = contact(o, at: t) else { continue }
                         out.append(FramePlan.Item(source: .contact(n, j), transform: outer, ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
@@ -368,7 +385,7 @@ extension Scene {
                                                   keep: stopped && mine == nil && !now.moved ? FramePlan.Keep(shape: e, edge: true, from: facts.from[e]) : nil, clipsMoved: now.moved))
                     }
                     if let light = light(actors[n], t) {
-                        // As `paintLight` draws it: a white line about the cell under a white glow, which is the
+                        // A white line 3 px wide about the cell under a white glow, which is the
                         // line's own shadow, with no offset.
                         let lit = Float(0.9 * light.lit)
                         let line = CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil)
@@ -457,7 +474,7 @@ extension Scene {
         return out
     }
 
-    /// How a shape stands at `t`, by `paintShape`'s own rules: nil where `paintShape` draws nothing because the
+    /// How a shape stands at `t`: nil where nothing of it is drawn because the
     /// shape is not posed, is dark, has typed nothing or stands inside a shape that is not in the frame, which is
     /// no item at all. It stands as its kind's marks, with the style's shadow where it casts one: in the
     /// picture's pixels, where Core Graphics' offset counts up and the picture's counts down, so a shadow written
@@ -495,9 +512,9 @@ extension Scene {
         return Standing(ops: ops, transform: m, opacity: p.alpha, clips: clips, shadow: cast, layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered)
     }
 
-    /// Shape `n`'s light edge at `t` as one stroke, by `paintEdge`'s own rules: its outline as it stands in the
+    /// Shape `n`'s light edge at `t` as one stroke: its outline as it stands in the
     /// frame, cut to what its `draw` has revealed, in the palette's `edge` at the shape's alpha times the edge's
-    /// tone, with the shift in the frame the style's edge offset moves it by. Nil where `paintEdge` draws none.
+    /// tone, with the shift in the frame the style's edge offset moves it by. Nil while the shape is not drawn.
     private func edgeOp(_ n: Int, at t: Double, memo: WobbleMemo?) -> (op: PaintOp, shift: CGAffineTransform)? {
         let a = actors[n]
         guard let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t), typed(a, t) != 0 else { return nil }
@@ -517,12 +534,12 @@ extension Scene {
 
 extension Pile {
     func surface(at t: Double) throws -> IOSurface? {
-        guard Painter.current == .gpu else { return nil }
-        return try MetalPainter.surface(store: paintStore) { try plan(at: t, scale: 1, ground: true) }
+        try MetalPainter.surface(store: paintStore) { try plan(at: t, scale: 1, ground: true) }
     }
 
-    /// The pile's frame at `t` as `bitmap(at:scale:ground:)` draws it: the black it stands on, the tray, and each
-    /// window in the order they are drawn, its flat over its own shadow and its numeral inside its outline.
+    /// The pile's frame at `t`, `scale` times its size: the black it stands on, unless `ground` is false, the tray,
+    /// and each window in landing order, the survivors over what is thrown clear from the snap, its flat over its
+    /// own shadow and its numeral inside its outline.
     func plan(at t: Double, scale: Double, ground: Bool) throws -> FramePlan {
         let W = env.width, H = env.height
         let px = scale == 1 ? (width: Int(W), height: Int(H)) : try pixels(scale: scale)
@@ -557,7 +574,8 @@ extension Pile {
         return plan
     }
 
-    /// What `drawTray` draws at `t`: inside the opening, the ground's color and its lines, down and then across.
+    /// The deck's canvas at `t`, opening from a line across the tray's middle to the whole tray: inside the opening,
+    /// the ground's color and its lines, down and then across.
     private func trayOps(_ t: Double) -> [PaintOp] {
         let open = outCubic((t - (snap - 0.04)) / 0.3)
         if open <= 0 { return [] }

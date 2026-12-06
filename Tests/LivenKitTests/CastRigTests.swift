@@ -419,7 +419,7 @@ final class CastRigTests: XCTestCase {
                 for (i, expression) in Self.expressions.enumerated() {
                     movie += "\n[[shape]]\ncast-member = \"\(name)\"\nid = \"p\(i)\"\nat = [\(100 + (i % 9) * 200), \(120 + (i / 9) * 200)]\nsize = 160\nexpression = \"\(expression)\"\n"
                 }
-                XCTAssertNoThrow(try XCTAssertNotNil(try load(movie).image(at: 0, panels: [])), "\(name) in \(style)")
+                XCTAssertNoThrow(try load(movie).image(at: 0, panels: []), "\(name) in \(style)")
             }
             XCTAssertGreaterThanOrEqual(people.count, 16, "the people and the emoji face of \(style): \(people)")
             XCTAssertTrue(people.contains("face") && people.contains("adult") && people.contains("crowd"), "\(people)")

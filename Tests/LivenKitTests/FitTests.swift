@@ -10,9 +10,9 @@ final class FitTests: XCTestCase {
             folder: FileManager.default.temporaryDirectory, lenient: false)
     }
 
-    /// The ink of `text` as drawn, less the quarter of the size `wordInk` pads it by.
+    /// The ink of `text` as drawn: the box its glyphs' outlines make.
     func ink(_ text: String, font: NSFont, size: Double, align: WordAlign) -> CGRect {
-        wordInk(text, font: font, left: 0, right: 0, size: size, align: align).insetBy(dx: size * 0.25, dy: size * 0.25)
+        wordOutlines(text, font: font, left: 0, right: 0, size: size, align: align).reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }
     }
 
     func testAFittedLineStaysInItsPlaceAsDrawn() throws {

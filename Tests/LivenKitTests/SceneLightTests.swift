@@ -31,9 +31,9 @@ final class SceneLightTests: XCTestCase {
         do { _ = try load(text); return "" } catch { return "\(error)" }
     }
 
-    /// The frame at `t`, as its painter lays out its bytes.
-    func bytes(_ s: Scene, _ t: Double, _ painter: Painter) throws -> Data {
-        let image = try Painter.during(painter) { try s.image(at: t, scale: 1, ground: true) }
+    /// The frame at `t`, as the painter lays out its bytes.
+    func bytes(_ s: Scene, _ t: Double) throws -> Data {
+        let image = try s.image(at: t, scale: 1, ground: true)
         return try XCTUnwrap(image.dataProvider?.data as Data?)
     }
 
@@ -88,14 +88,12 @@ final class SceneLightTests: XCTestCase {
             let flat = try scene(movie(look: look, light: false, member: "plant-flat", rectShadow: false))
             let panel = try scene(movie(look: look, light: false, member: "potted-plant", rectShadow: true))
             XCTAssertFalse(lit.actors.contains { $0.shadow }, look)
-            for painter in [Painter.coreGraphics, .gpu] {
-                for t in [0.0, 0.4, 1.0] {
-                    XCTAssertEqual(try bytes(lit, t, painter), try bytes(flat, t, painter), "\(look), \(painter), t = \(t)")
-                }
+            for t in [0.0, 0.4, 1.0] {
+                XCTAssertEqual(try bytes(lit, t), try bytes(flat, t), "\(look), t = \(t)")
             }
             if look == "neomod" {
                 // The panel's shadow is there to be turned off: the same movie with no light draws it.
-                XCTAssertNotEqual(try bytes(lit, 1, .coreGraphics), try bytes(panel, 1, .coreGraphics))
+                XCTAssertNotEqual(try bytes(lit, 1), try bytes(panel, 1))
             }
         }
     }
@@ -272,7 +270,7 @@ final class SceneLightTests: XCTestCase {
 
     func testALetThatReadsTheLightIsKept() throws {
         let program = try Bingo.Program(parsing: "let toward = light_from\nlet deep = light_amount * 2\nlet sky = light_sky\nlet now = t * light_shine\n", reserved: [], source: nil)
-        let kept = try program.keepable(beats: [], frame: false)
+        let kept = program.keepable(beats: [], frame: false)
         for name in ["toward", "deep", "sky"] { XCTAssertTrue(kept.contains(name), name) }
         XCTAssertFalse(kept.contains("now"))
         let s = try scene("""
@@ -351,7 +349,7 @@ final class SceneLightTests: XCTestCase {
         let one = try Cores.splitting(workers: 1, ignoringFloors: true) { try scene(text) }
         let many = try Cores.splitting(workers: 4, ignoringFloors: true) { try scene(text) }
         for t in [0.0, 0.5, 1.0] {
-            XCTAssertEqual(try bytes(one, t, .coreGraphics), try bytes(many, t, .coreGraphics), "t = \(t)")
+            XCTAssertEqual(try bytes(one, t), try bytes(many, t), "t = \(t)")
         }
     }
 }

@@ -10,7 +10,7 @@ final class GPUFrameIndependenceTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     func bytes(_ drawing: Drawing, at t: Double) throws -> Data {
-        let image = try Painter.during(.gpu) { try drawing.image(at: t, scale: 1, ground: true) }
+        let image = try drawing.image(at: t, scale: 1, ground: true)
         return try XCTUnwrap(image.dataProvider?.data as Data?)
     }
 

@@ -32,8 +32,8 @@ public protocol Drawing {
     /// panels.
     func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage
     /// The frame at `t` as `image(at:panels:)` with no panels gives it, painted onto a surface the window server
-    /// reads as it is: BGRA, 8 bits, premultiplied, with the sRGB color space attached. Nil where the painter
-    /// makes no surface, which is Core Graphics, and the caller asks for the image.
+    /// reads as it is: BGRA, 8 bits, premultiplied, with the sRGB color space attached. Nil for a drawing that
+    /// makes no surface, and the caller asks for the image.
     func surface(at t: Double) throws -> IOSurface?
     func writeFrame(at t: Double, to url: URL) throws
     /// What `--guides` draws over the frame at `t`: each path's points and each move's track. None for a drawing

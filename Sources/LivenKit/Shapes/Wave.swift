@@ -45,26 +45,6 @@ struct Wave: Shape {
         return track.last!.1
     }
 
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let w = abs(f.h) * Wave.across
-        return CGRect(x: -w / 2, y: -abs(f.h) / 2, width: w, height: abs(f.h))
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let h = f.h
-        let bar = h * Wave.barWidth, pitch = bar * (1 + Wave.gap)
-        let phase = f.sinceLand.map { ($0 / Wave.period).truncatingRemainder(dividingBy: 1) } ?? 0
-        ctx.setFillColor(f.tint?.color?.flat ?? ink)
-        for i in 0..<3 {
-            let bh = h * Wave.scale(i, phase)
-            let rect = CGRect(x: (Double(i) - 1) * pitch - bar / 2, y: -bh / 2, width: bar, height: bh)
-            // The real bar's corner is 1 px of a 16 px box.
-            let r = min(h / 16, bar / 2)
-            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil))
-        }
-        ctx.fillPath()
-    }
-
     /// The three bars as one fill.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
         let h = f.h

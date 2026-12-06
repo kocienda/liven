@@ -338,8 +338,8 @@ final class EachTests: XCTestCase {
         let fifth = try XCTUnwrap(try standsOn(text, "spark-5"))
         XCTAssertEqual(fifth[0], 200, accuracy: 1e-9)
         XCTAssertEqual(fifth[1], 300, accuracy: 1e-9)
-        XCTAssertTrue(refusal { try self.standsOn(text, "spark") }.contains("names `spark`, which no shape's `id` is"))
-        XCTAssertTrue(refusal { try self.standsOn(text, "spark-17") }.contains("spark-16"))
+        XCTAssertTrue(refusal { try self.standsOn(text, "spark") as Any }.contains("names `spark`, which no shape's `id` is"))
+        XCTAssertTrue(refusal { try self.standsOn(text, "spark-17") as Any }.contains("spark-16"))
     }
 
     func testAStaggerRunsAcrossTheCopies() throws {

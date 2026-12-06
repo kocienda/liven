@@ -16,7 +16,7 @@ final class FramePlanTests: XCTestCase {
         (scene.schedule.stills.map(\.time) + [0, scene.until / 2, scene.until]).sorted()
     }
 
-    /// The shapes `Scene.paint` draws at `t`, in its order, by its own rules: not hidden, in the shot, posed, not
+    /// The shapes a frame draws at `t`, in the file's order, by the engine's rules: not hidden, in the shot, posed, not
     /// dark, and with something typed.
     func painted(_ scene: Scene, at t: Double) -> [Int] {
         scene.actors.indices.filter { n in
@@ -276,7 +276,7 @@ final class FramePlanTests: XCTestCase {
         XCTAssertEqual(landed[1], true)
         XCTAssertEqual(landed[2], true)
         // A plan told what the store holds plans a kept shape as stored, with none of its marks.
-        _ = try Painter.during(.gpu) { try scene.image(at: 1.5, scale: 1, ground: false) }
+        _ = try scene.image(at: 1.5, scale: 1, ground: false)
         let stored = try scene.plan(at: 1.6, scale: 1, ground: false, store: scene.paintStore).items
         XCTAssertEqual(stored.map(\.stored), [true, true, true])
         XCTAssertTrue(stored.allSatisfy { $0.ops.isEmpty })
@@ -296,7 +296,7 @@ final class FramePlanTests: XCTestCase {
         try scene.plan(at: t, scale: 1, ground: false).items.map(\.source)
     }
 
-    /// A frame a `frame.z` reorders is planned in that order, as `Scene.paint` draws it, and so painted: the
+    /// A frame a `frame.z` reorders is planned in that order, and so painted: the
     /// thing in front is the one seen, cold and from what is kept.
     func testAPlanFollowsTheFramesOrder() throws {
         let scene = try ordered(disc("red", "#ff0000", "frame = { z = \"= if t < 1 then 1 else -1\" }") + disc("blue", "#0000ff"))
@@ -305,7 +305,7 @@ final class FramePlanTests: XCTestCase {
         XCTAssertEqual(try sources(scene, at: 1.5), [.shape(0), .shape(1)])
         try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal device")
         func middle(_ t: Double) throws -> [UInt8] {
-            let picture = try LookBitmap(Painter.during(.gpu) { try scene.image(at: t, scale: 1, ground: true) })
+            let picture = try LookBitmap(try scene.image(at: t, scale: 1, ground: true))
             let i = (200 * picture.width + 200) * 4
             return Array(picture.bytes[i ..< i + 3])
         }

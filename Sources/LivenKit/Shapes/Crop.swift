@@ -23,41 +23,6 @@ struct Crop: Shape {
     var aspect: Double? { crop[3] / crop[2] }
     var moves: Bool { true }
 
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let w = f.w, h = f.h
-        let need = max(f.gone - f.land, 0.001)
-        let rate = min(1, (span[1] - span[0]) / need)
-        let st = min(span[0] + max(f.t - f.land, 0) * rate, span[1])
-        guard let piece = try env.capture(st).cropping(to: CGRect(x: crop[0], y: crop[1], width: crop[2], height: crop[3])) else {
-            throw LivenError("the crop \(crop) is outside the capture's frame")
-        }
-        let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
-        let r = radius * w / f.restW
-        let path = CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
-        ctx.saveGState()
-        ctx.setAlpha(f.alpha)
-        // A shadow under the card, drawn by a filled shape the picture then covers.
-        ctx.saveGState()
-        let cast = w / f.restW * f.scale
-        ctx.setShadow(offset: CGSize(width: 0, height: -14 * cast), blur: 44 * cast, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.6))
-        ctx.setFillColor(rgb(env.style.ground.color))
-        ctx.addPath(path)
-        ctx.fillPath()
-        ctx.restoreGState()
-        ctx.addPath(path)
-        ctx.clip()
-        // Images draw bottom-up; turn this one the right way in the top-down space.
-        ctx.translateBy(x: rect.minX, y: rect.maxY)
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(piece, in: CGRect(x: 0, y: 0, width: w, height: h))
-        ctx.restoreGState()
-        // A hairline edge, so a dark panel reads against a dark ground.
-        ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.28 * f.alpha))
-        ctx.setLineWidth(2)
-        ctx.addPath(path)
-        ctx.strokePath()
-    }
-
     /// `draw`'s marks: the ground's color in the card's outline over the card's own shadow, the capture's piece
     /// inside the outline, and the hairline, each at the piece's alpha as `draw` sets it.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {

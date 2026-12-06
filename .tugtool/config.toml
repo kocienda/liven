@@ -1,16 +1,11 @@
-# The project's own runners, which Tug's hook knows by their leading words. check-frames reports for itself through
-# `tugtool report unit`, a unit for the build and one per scene; the row lets the hook hand it the call's id.
-[[tugtool.report.runner]]
-match = "./check-frames"
-unit = "scene"
-
-# check-looks reports for itself the same way, a unit for the build and one per look.
+# The project's own runners, which Tug's hook knows by their leading words. check-looks reports for itself through
+# `tugtool report unit`, a unit for the build and one per look; the row lets the hook hand it the call's id.
 [[tugtool.report.runner]]
 match = "./check-looks"
 unit = "picture"
 
-# The Justfile's runners. The `test*` recipes record their run through `tugtool test run` themselves, and `looks`,
-# `frames` and `ci` report units, so each row only lets the hook hand the recipe the call's id.
+# The Justfile's runners. The `test*` recipes record their run through `tugtool test run` themselves, and `looks`
+# and `ci` report units, so each row only lets the hook hand the recipe the call's id.
 [[tugtool.report.runner]]
 match = "just test"
 unit = "suite"
@@ -30,10 +25,6 @@ unit = "suite"
 [[tugtool.report.runner]]
 match = "just looks"
 unit = "picture"
-
-[[tugtool.report.runner]]
-match = "just frames"
-unit = "scene"
 
 [[tugtool.report.runner]]
 match = "just ci"

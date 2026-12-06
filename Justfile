@@ -1,6 +1,6 @@
 # Liven development commands
 #
-# The front door, not the machinery: `./build`, `./check-looks`, `./check-frames` and `Scripts/make-icon.sh` stay the
+# The front door, not the machinery: `./build`, `./check-looks` and `Scripts/make-icon.sh` stay the
 # scripts that do the work, each saying in its own head what it does, and a recipe here only names one. `just` lists
 # them.
 
@@ -13,7 +13,7 @@ default:
 build *ARGS:
     ./build {{ARGS}}
 
-# Build whole-module optimized, as check-frames and Xcode's Release build it.
+# Build whole-module optimized, as Xcode's Release builds it.
 [group('build')]
 build-full:
     ./build --full
@@ -144,11 +144,6 @@ _check-tests RECIPE *ARGS:
 [group('test')]
 looks *ARGS:
     ./check-looks {{ARGS}}
-
-# No longer a gate: the posted Shorts' frames, drawn with this checkout's liven and compared byte for byte (needs a vids checkout).
-[group('test')]
-frames:
-    ./check-frames
 
 # Every lane runs even after one goes red, and the reds are named together at the end, so one red lane never hides
 # the verdict of the next. Each lane is a unit on the call's block (declared in .tugtool/config.toml).

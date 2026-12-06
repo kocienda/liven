@@ -23,8 +23,8 @@ final class ContactShadowTests: XCTestCase {
         return s
     }
 
-    func picture(_ s: Scene, _ painter: Painter) throws -> LookBitmap {
-        try LookBitmap(try Painter.during(painter) { try s.image(at: 0, scale: 1, ground: true) })
+    func picture(_ s: Scene) throws -> LookBitmap {
+        try LookBitmap(try s.image(at: 0, scale: 1, ground: true))
     }
 
     func pixel(_ b: LookBitmap, _ p: (Double, Double)) -> [UInt8] {
@@ -58,13 +58,11 @@ final class ContactShadowTests: XCTestCase {
         XCTAssertEqual(box.height, 28, accuracy: 0.5)
         XCTAssertEqual(box.midX, 300 + 0.894427 * 35, accuracy: 0.5)
         XCTAssertEqual(box.midY, 500, accuracy: 0.5)
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(s, painter)
-            XCTAssertTrue(near(pixel(b, (322, 505)), shade), "\(painter): the ellipse's middle, below the block")
-            XCTAssertTrue(near(pixel(b, (322, 520)), "#e0b07a"), "\(painter): below the ellipse")
-            XCTAssertTrue(near(pixel(b, (410, 505)), "#e0b07a"), "\(painter): past its end")
-            XCTAssertTrue(near(pixel(b, (322, 450)), try s.env.style.hex("red")), "\(painter): the block over it")
-        }
+        let b = try picture(s)
+        XCTAssertTrue(near(pixel(b, (322, 505)), shade), "the ellipse's middle, below the block")
+        XCTAssertTrue(near(pixel(b, (322, 520)), "#e0b07a"), "below the ellipse")
+        XCTAssertTrue(near(pixel(b, (410, 505)), "#e0b07a"), "past its end")
+        XCTAssertTrue(near(pixel(b, (322, 450)), try s.env.style.hex("red")), "the block over it")
     }
 
     func testItLeansAwayFromTheLightWhereverItComesFrom() throws {
@@ -134,12 +132,10 @@ final class ContactShadowTests: XCTestCase {
         XCTAssertLessThan(order.firstIndex(of: back)!, order.firstIndex(of: front)!)
         let starts = s.frameStarts(order).contact
         XCTAssertEqual(starts.keys.sorted(), [back])
-        // Under both painters the shadow is under the block drawn first, so neither block lies under it.
-        for painter in [Painter.coreGraphics, .gpu] {
-            let b = try picture(s, painter)
-            XCTAssertTrue(near(pixel(b, (300, 450)), try s.env.style.hex("red")), "\(painter)")
-            XCTAssertTrue(near(pixel(b, (360, 450)), try s.env.style.hex("blue")), "\(painter)")
-        }
+        // The shadow is under the block drawn first, so neither block lies under it.
+        let b = try picture(s)
+        XCTAssertTrue(near(pixel(b, (300, 450)), try s.env.style.hex("red")))
+        XCTAssertTrue(near(pixel(b, (360, 450)), try s.env.style.hex("blue")))
     }
 
     func testTheRefusals() throws {

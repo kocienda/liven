@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// One picture as a list of things to paint, in painter's order: what `Scene.paint` walks, said as data, so a
-/// painter that is not Core Graphics can make the same picture. It holds no Metal.
+/// One picture as a list of things to paint, in painter's order: what a frame draws and in what order, said as
+/// data, which the painter paints. It holds no Metal.
 struct FramePlan {
     /// The frame's space.
     var width: Double, height: Double

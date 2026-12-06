@@ -217,7 +217,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A preview of it is drawn off the main thread (`Document.previewLater`); with no drag under way none is wanted,
     /// so one still being drawn is not shown.
     private var pending: Edit? { didSet { if pending == nil { doc.cancelPreview() } } }
-    /// The Stage's own answer to a gesture under the GPU painter: the frame painted again with the selection set
+    /// The Stage's own answer to a gesture: the frame painted again with the selection set
     /// down where the gesture puts it, from what is kept of the drawing, before the gesture's edit has been read.
     /// One is painted at a time on a queue of its own and only the newest gesture waits. `gestures` counts them,
     /// so a preview read from an older gesture is not shown over a newer place; `liveEpoch` moves when the
@@ -1210,26 +1210,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         perform(edit)
     }
 
-    /// View ▸ Paint on the GPU, for the whole app: the setting, the process's painter, and every window's frames
-    /// drawn again by it.
-    @objc func togglePainter(_ sender: Any?) {
-        let painter: Painter = Settings().painter == .gpu ? .coreGraphics : .gpu
-        Settings().painter = painter
-        Painter.use(painter)
-        for window in NSApp.windows { (window.windowController as? DocumentWindowController)?.repaint() }
-    }
-
-    /// Drops every frame drawn and draws the one shown again.
-    private func repaint() {
-        guard drawing != nil else { return }
-        generation += 1
-        scheduler.reset()
-        filling.removeAll()
-        cache.removeAll()
-        onion.removeAll()
-        go(to: playhead, reveal: false)
-    }
-
     /// View ▸ Onion Skin: the ghosts around the playhead while paused, in this window.
     @objc func toggleOnionSkin(_ sender: Any?) {
         onionSkin.toggle()
@@ -1773,11 +1753,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The frame at the playhead with the things at `addresses` set down where `gesture` puts them, painted from
     /// what is kept and shown as soon as it is painted, with their outlines moved the same way at once. False
-    /// where the Stage has no such answer: under Core Graphics, with a state shown, for a drawing that is no
+    /// where the Stage has no such answer: with a state shown, for a drawing that is no
     /// scene, and for a gesture `Placing.affine` gives nothing for.
     @discardableResult
     private func showOverride(_ gesture: Gesture, of addresses: [SceneFile.Address], from layout: SceneLayout) -> Bool {
-        guard Painter.current == .gpu, doc.state == nil, exporting == nil, let scene = drawing as? Scene,
+        guard doc.state == nil, exporting == nil, let scene = drawing as? Scene,
               let moved = Placing.affine(of: gesture, for: addresses, in: layout) else { return false }
         gestures += 1
         liveShown = true
@@ -3296,10 +3276,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if item.action == #selector(toggleInvisibles(_:)) {
             item.state = UnderlingInvisibles.shown ? .on : .off
             return !doc.isCastMember
-        }
-        if item.action == #selector(togglePainter(_:)) {
-            item.state = Painter.current == .gpu ? .on : .off
-            return true
         }
         if item.action == #selector(toggleOnionSkin(_:)) {
             item.state = onionSkin ? .on : .off

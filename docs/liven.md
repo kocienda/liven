@@ -2,7 +2,7 @@
 
 Full-frame graphics drawn frame by frame from two files: a **movie** (what is on
 screen and when) and a **style** (what it looks like). The engine is
-`Sources/LivenKit/` in this package (Swift; AppKit and Core Graphics, no
+`Sources/LivenKit/` in this package (Swift; AppKit, Core Graphics and Metal, no
 SwiftUI, nothing fetched to build), and `liven` is its command. In `vids`,
 which takes this package as a dependency, `vid scene` is the same command with
 the same arguments, and the movies and styles below are paths in that repo.
@@ -4109,11 +4109,10 @@ through another path built by `op`. Core Graphics does the geometry. A
 `union` that is hidden or paints nothing, with no `radius`, `echo`, `reach`
 or `physics`, and whose outline nothing else reads (no `trace`, further `op`,
 `floor`, move `along` it, or formula's `along`, `heading` or `length`), is
-read only as a `clip`: the GPU painter then clips to its operands' joint
+read only as a `clip`: the painter then clips to its operands' joint
 coverage, each filled by its own rule, and never combines them, which keeps a
 silhouette many lines are clipped to cheap while it moves. It stands at the
-box of its operands together, which is its union's box. Core Graphics still
-combines it once a frame. A
+box of its operands together, which is its union's box. A
 `radius` on the result rounds the straight corners of the combined outline,
 in the pixels of the space the path is written in (see "Rounded corners").
 
@@ -7356,16 +7355,12 @@ and exits 1. A new example gets an entry in `Looks/looks.toml`, or
 `swift test` fails naming it; the head of that file says how to choose its
 moment. `just looks` runs the check, and `just ci` runs the tests and then it.
 
-The engine has two painters, Core Graphics, the default, and the GPU painter,
-written in Metal, and a change to how something is drawn is checked under
-both: `./check-looks --painter gpu` draws every look with the GPU painter and
-compares each with the same references, which stay Core Graphics' own, so
-`--accept` is refused with it. `--sheets <dir>` also writes `<name>.png` for
-each look checked, its reference, how it draws now and where the two differ,
-side by side. A shape kind says how it is painted twice, in `draw`, which
-Core Graphics calls, and in `ops`, the marks the GPU painter paints, and a
-change to a kind is made in both until Core Graphics goes. `liven timing
-<movie> --painter gpu` says where a picture's time went.
+The engine has one painter, written in Metal, and the references are its
+own. `--sheets <dir>` also writes `<name>.png` for each look checked, its
+reference, how it draws now and where the two differ, side by side. A shape
+kind says how it is painted in `ops`, the marks the painter paints.
+`liven timing <movie>` says where a picture's time went. A picture asked of
+a Mac with no Metal device is refused with a plain error.
 
 `liven timing <movie> --load` says how long the movie takes to read, which is
 what opening it and every edit in the app wait on. It prints three lines, each
@@ -7375,19 +7370,6 @@ one), handed what the cold load worked out, as the app's window hands each
 load of its movie the one before it; and a cold load of the same edit. The
 warm line says how many cast member entries it took from the memory. `--at`
 and `--frames` still paint pictures, from the last load.
-
-`./check-frames` is no longer a gate, and goes when Core Graphics does. It
-still says whether a change that leaves the painter alone moved a frame of a
-posted Short, byte for byte, in about a minute.
-It builds this checkout's `liven` in release, draws the seven reference scenes
-below from a `vids` checkout (`VIDS_REPO`, default `/u/vids`, read only) with
-its `styles/overture`, and compares every PNG with `before/` in the reference
-cache (`LIVEN_BASELINE`, default `~/Library/Caches/vids/overture-baseline`),
-using the cache's `inputs/` for bindings. It prints `1149 frames, 0 differ`
-and exits 0 on a pass; a difference or a missing frame exits 1, lists each
-`DIFF`, and leaves what it drew in the temporary folder it names. The recipe
-through `vids` further down remains the way to check `vids`' own build of the
-package.
 
 `swift test` also holds `Examples/chirp.toml` to the movie it restates. The
 original `chirp`, 25 shapes placed by hand, is kept unedited as
@@ -7402,11 +7384,14 @@ not four rects fading. Everything else in the frame is a rigid restatement
 and may not move a pixel, so a failure outside the page is a defect in how
 the engine maps a group, an anchor or a cast member, and is fixed there.
 
+The posted Shorts are held by how they look, never byte for byte: a frame of
+each is a look of `./check-looks`, and a change that is not meant to alter
+how a posted Short looks must leave every one passing. The comparisons below
+are the record of how they were held while Core Graphics painted them, byte
+for byte; the GPU painter is not held to those bytes.
+
 The five Shorts' scenes were checked against the scripts they replaced
-(2026-11-19): 1,069 frames, every file byte for byte the same. A change to
-the engine or to a shape that is not meant to move a posted Short must
-keep that true: render the movies before and after to two folders and `cmp`
-every frame.
+(2026-11-19): 1,069 frames, every file byte for byte the same.
 
 The engine's move into this repository was checked that way (2026-11-20):
 the six Shorts' overtures (`short-atoms`, `short-git`, `short-language`,
@@ -7419,7 +7404,7 @@ through `vids` and 457 through `liven render`, every file the same. The movies a
 a movie that ends on the real picture needs its bindings, and the same
 bindings twice is all a before-and-after comparison asks, so where no
 recording is on disk fixed stand-in rects serve. The inputs and the script
-are kept in `~/Library/Caches/vids/overture-baseline/`: `inputs/<movie>.bind.json`
+were kept in `~/Library/Caches/vids/overture-baseline/`: `inputs/<movie>.bind.json`
 for each Short (`short-status` with capture frames in `inputs/capture/`), and
 `render.sh`, which draws every movie through a `vids` checkout's `vid scene`:
 
@@ -7436,9 +7421,10 @@ cmp /tmp/ov-before.txt /tmp/ov-after.txt && while read f; do
 done < /tmp/ov-before.txt
 ```
 
-The same file list and no `DIFF` line is a pass. A difference is a defect
-in the change, fixed in the engine, never accepted. This repo's own command
-draws the same frames given the same files:
+The same file list and no `DIFF` line was a pass. The recipe still draws
+every posted Short through a `vids` checkout, which is how `vids`' own build
+of the package is checked: look at what it drew rather than `cmp` it. This
+repo's own command draws the same frames given the same files:
 
 ```bash
 swift build -c release --product liven

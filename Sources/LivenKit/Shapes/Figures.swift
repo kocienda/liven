@@ -12,21 +12,6 @@ protocol Figure: Shape, Outlined, Tintable {}
 extension Figure {
     var written: Tint { Tint(color: paint.fillInk, stroke: paint.strokeInk, strokeWidth: paint.width) }
 
-    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let box = (f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)).boundingBox
-        guard !box.isNull, !box.isInfinite else { return nil }
-        let reach = paint.at(f).reach + (f.wobble?.amplitude ?? 0)
-        return box.insetBy(dx: -reach, dy: -reach)
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
-        let path = f.wobble.map { $0.displace(base) } ?? base
-        let paint = self.paint.at(f)
-        paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
-        paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)
-    }
-
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
         let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
         let path = f.wobble.map { $0.displace(base) } ?? base
@@ -206,24 +191,6 @@ struct LimbShape: Figure, TwoEnded {
         p.addLine(to: CGPoint(x: a.x, y: far))
         p.closeSubpath()
         return p
-    }
-
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
-        let path = f.wobble.map { $0.displace(base) } ?? base
-        let paint = self.paint.at(f)
-        if let shade = shadeAt(f), let band = litBand(f) {
-            ctx.addPath(path)
-            shade.fillAdded(ctx, rule: .winding, w: f.w, h: f.h)
-            ctx.saveGState()
-            ctx.addPath(band)
-            ctx.clip()
-            paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
-            ctx.restoreGState()
-        } else {
-            paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
-        }
-        paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)
     }
 
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {

@@ -4,7 +4,7 @@ This folder is the record the GPU painter is accepted by. It is not a spike in t
 
 ## The sheets
 
-The GPU painter (`Sources/LivenKit/GPU/`) paints every picture Core Graphics paints. Whether it paints them well enough to be the default is judged by eye, on one sheet per look of `Looks/looks.toml`, 58 of them: the look's Core Graphics reference at the left, the same look as the GPU painter paints it in the middle, and where the two differ at the right, the reference faint with every pixel off in red and every failing tile outlined.
+The GPU painter (`Sources/LivenKit/GPU/`) painted every picture Core Graphics painted. Whether it painted them well enough to be the default was judged by eye, on one sheet per look of `Looks/looks.toml`, 58 of them: the look's Core Graphics reference at the left, the same look as the GPU painter paints it in the middle, and where the two differ at the right, the reference faint with every pixel off in red and every failing tile outlined.
 
 The sheets are pictures, which `.gitignore` keeps out of the tree, so they are written beside the looks' references and not here:
 
@@ -12,13 +12,7 @@ The sheets are pictures, which `.gitignore` keeps out of the tree, so they are w
 ~/Library/Caches/liven/gpu-painter-sheets/<look>.png
 ```
 
-One command writes them again, from any checkout, after `./build --no-launch`:
-
-```bash
-./Liven.app/Contents/Resources/liven looks --painter gpu --sheets ~/Library/Caches/liven/gpu-painter-sheets
-```
-
-It also checks each look as `./check-looks --painter gpu` does, and ends on `58 looks, 0 differ` when every look passes. Empty the folder first where a look has been renamed or removed, since a check writes only the looks it draws.
+They were written by `liven looks --painter gpu --sheets ~/Library/Caches/liven/gpu-painter-sheets` against the Core Graphics references. Core Graphics is gone now, with `--painter`, and the references are the GPU painter's own, so the same command without `--painter` writes sheets of the painter against its own references, which is what `./check-looks --sheets <dir>` does.
 
 ## The readings
 
@@ -32,7 +26,7 @@ It also checks each look as `./check-looks --painter gpu` does, and ends on `58 
 | GPU warm, a frame with what rests kept | 8.3 ms median, 3.2 to 23.8 ms |
 | GPU moved, a kept sprite set down 40 px over (8.5 s) | 11 to 14 ms |
 
-The warm median is over all 271 frames, each painted a second time. The frames over 16.7 ms are the movie's first, where the most things move at once. The commands:
+The warm median is over all 271 frames, each painted a second time. The frames over 16.7 ms are the movie's first, where the most things move at once. The commands, from before `--painter` was removed with Core Graphics:
 
 ```bash
 liven timing spikes/target-frames/individual.liven --painter cg --frames 0..270
@@ -56,7 +50,7 @@ Before (frames 10 to 20):
 | of which gpu | 2.2 to 7.4 ms |
 | of which readback | 0.2 ms |
 
-Each GPU picture is 74 items, 11 draws, about 34,500 triangles and 33 clips in 9 pages. The commands:
+Each GPU picture is 74 items, 11 draws, about 34,500 triangles and 33 clips in 9 pages. The commands, from before `--painter` was removed:
 
 ```bash
 liven timing spikes/hand-in-depth/turning.liven --painter cg --frames 10..20
@@ -85,6 +79,8 @@ Each GPU picture is now 74 items, 3 draws and 2 clips in 1 page where it was 11 
 
 Under the GPU painter the Stage sets a dragged, nudged or typed-into sprite down at once, before its edit is read. Until the edit is read, a thing placed `on` the moved thing stays where it was, a sized box's rounded corners stretch with it, and a skew of a box already placed by a matrix, or a typed scale, fit or cast member size, shows nothing early.
 
-## Making it the default
+## Accepted, and the default
 
-The GPU painter is off unless asked for: `--painter gpu` on the command, `LIVEN_PAINTER=gpu` in the environment, or View ▸ Paint on the GPU in the app. Once the sheets are accepted, one change makes it the default everywhere: in `Sources/LivenKit/GPU/Painter.swift`, `Painter.named(in:)` gives `.coreGraphics` where the environment names no painter, and that fallback becomes `.gpu` (with `LIVEN_PAINTER=cg` then the way back). The app's own setting, `Settings.painter` in `Sources/LivenAppCore/SceneLoad.swift`, falls back to Core Graphics the same way and changes with it. The looks' references stay Core Graphics' until they are drawn again on purpose.
+The user looked over the sheets of all 58 looks, written on 2026-12-05 by `liven looks --painter gpu --sheets` and ending `58 looks, 0 differ`, and accepted the GPU painter on 2026-12-05.
+
+It was made the default everywhere, the looks' references were drawn again by it and accepted, and then Core Graphics was removed as a painter: the `Painter` switch, `LIVEN_PAINTER`, `--painter` and View ▸ Paint on the GPU went with it, and with them `./check-frames`. The GPU painter is now Liven's only painter, with no fallback: a Mac with no Metal device is refused with a plain error. Core Graphics stays as a bitmap library, for the readback, PNGs, the looks' comparison and the sheets.

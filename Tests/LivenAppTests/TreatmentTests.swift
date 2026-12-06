@@ -147,10 +147,10 @@ final class TreatmentTests: XCTestCase {
         try "size = [64, 36]\nfps = 10\nend = 1\n".write(to: source, atomically: true, encoding: .utf8)
         let movie = folder.appendingPathComponent("quiet.mp4")
         try writeMovie(try loadDrawing(scene: source, lenient: false), to: movie, format: .h264)
-        let reads = try await Importing.prepare(files: [(movie, .video)], scene: scene) { _, _ in
+        let reads = try await Importing.prepare(files: [(movie, .video)], scene: scene, hear: { _, _ in
             XCTFail("a movie with no sound was heard")
             return Narration(source: "", duration: 0, locale: "en-US", words: [])
-        }
+        })
         XCTAssertEqual(reads.flatMap(\.references).map(\.name), ["shot-1.png"])
         let told = Importing.prompt(files: reads, development: Development(), scene: scene, tool: Proposal.tool)
         XCTAssertTrue(told.contains("The reference is `quiet.mp4`, a video"))

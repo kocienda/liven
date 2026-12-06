@@ -37,51 +37,6 @@ struct Laptop: Shape {
 
     func parts(w: Double, h: Double) -> [String: CGRect] { ["screen": screenRect(w: w, h: h)] }
 
-    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let w = f.w, h = f.h
-        let (top, hinge, lidHalf, _) = lidLines(w: w, h: h)
-        let bottom = h / 2
-        let lip = w * 0.02
-        let front = bottom - lip
-        let r = w * 0.03
-        let body = f.tint?.color?.flat ?? self.body
-
-        // The lid, run on under the deck so its lower corners are covered.
-        ctx.setFillColor(body)
-        ctx.addPath(CGPath(roundedRect: CGRect(x: -lidHalf, y: top, width: 2 * lidHalf, height: hinge - top + r), cornerWidth: r, cornerHeight: r, transform: nil))
-        ctx.fillPath()
-        ctx.setFillColor(screen)
-        ctx.addPath(CGPath(roundedRect: screenRect(w: w, h: h), cornerWidth: r * 0.3, cornerHeight: r * 0.3, transform: nil))
-        ctx.fillPath()
-        guard tip > 0 else { return }
-
-        // A piece of the deck: `u` is across it (−1 to 1), `v` from the hinge (0) to the front edge (1).
-        func half(_ v: Double) -> Double { lidHalf + (w / 2 - lidHalf) * v }
-        func y(_ v: Double) -> Double { hinge + (front - hinge) * v }
-        func piece(_ u: Double, _ v0: Double, _ v1: Double, _ color: CGColor) {
-            ctx.move(to: CGPoint(x: -u * half(v0), y: y(v0)))
-            ctx.addLine(to: CGPoint(x: u * half(v0), y: y(v0)))
-            ctx.addLine(to: CGPoint(x: u * half(v1), y: y(v1)))
-            ctx.addLine(to: CGPoint(x: -u * half(v1), y: y(v1)))
-            ctx.closePath()
-            ctx.setFillColor(color)
-            ctx.fillPath()
-        }
-        piece(1, 0, 1, body)
-        piece(1, 0, 1, CGColor(gray: 0, alpha: 0.10))       // the deck is another plane than the lid
-        piece(0.88, 0.10, 0.58, CGColor(gray: 0, alpha: 0.45))   // the keyboard
-        piece(0.22, 0.68, 0.92, CGColor(gray: 0, alpha: 0.20))   // the trackpad
-
-        // The front edge.
-        let edge = CGPath(roundedRect: CGRect(x: -w / 2, y: front - lip * 0.2, width: w, height: lip * 1.2), cornerWidth: lip * 0.6, cornerHeight: lip * 0.6, transform: nil)
-        ctx.setFillColor(body)
-        ctx.addPath(edge)
-        ctx.fillPath()
-        ctx.setFillColor(CGColor(gray: 0, alpha: 0.28))
-        ctx.addPath(edge)
-        ctx.fillPath()
-    }
-
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
         let w = f.w, h = f.h
         let box = CGSize(width: w, height: h)
