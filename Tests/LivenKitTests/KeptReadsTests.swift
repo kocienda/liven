@@ -72,6 +72,59 @@ final class KeptReadsTests: XCTestCase {
         XCTAssertTrue(try Bingo.Kept(text: "= y", scope: Bingo.Scope(program: program), path: "test").readsPose)
     }
 
+    /// Whether a formula reads the clock or other things: `t` and the clocked calls are the clock, the readers of a
+    /// pose are things, and a file's own `fn along` replaces the outline reader and reads neither. A file may not name
+    /// a `fn` after one of the five readers, so none replaces them. Each answer is the walk's.
+    func testAFormulaReadsTheClockOrThingsAsWalked() throws {
+        func kept(_ text: String, _ block: String = "") throws -> Bingo.Kept {
+            let k = try Bingo.Kept(text: text, scope: Bingo.Scope(program: try Bingo.Program(parsing: block)), path: "test")
+            XCTAssertEqual(k.answers, k.walkedAnswers(), text)
+            return k
+        }
+        let cases: [(text: String, block: String, clock: Bool, things: Bool)] = [
+            ("= t", "", true, false),
+            ("= vel('a')", "", true, false),
+            ("= tilt('a')", "", false, true),
+            ("= along('a', 0.5)", "", false, true),
+            ("= p", "let p = at('a')", false, true),
+            ("= along('a', 0.5)", "fn along(x, f) = f * 2", false, false),
+            ("= pose + 1", "", false, false),
+        ]
+        for c in cases {
+            let k = try kept(c.text, c.block)
+            XCTAssertEqual(k.readsClock, c.clock, "\(c.text) with `\(c.block)`: the clock")
+            XCTAssertEqual(k.readsThings, c.things, "\(c.text) with `\(c.block)`: things")
+        }
+        // A file's own `along` with no clock in its body reads time all the same, as `timed` counts it, and neither.
+        XCTAssertTrue(try kept("= along('a', 0.5)", "fn along(x, f) = f * 2").readsTime)
+        XCTAssertThrowsError(try Bingo.Program(parsing: "fn at(x) = 3"), "a reader's name is not a file's own")
+    }
+
+    /// Whether a formula reads later and whether it calls a reader at all, each kept once when the formula is kept,
+    /// are what the walk gives: `hit`, `at_time` and an `ago` not plain and 0 or more read later, through a `let` or a
+    /// `fn` too, and a file's own `fn hit` does not; and `reads()` of a formula that calls no reader is empty.
+    func testAFormulaReadsLaterAndCallsReadersAsWalked() throws {
+        let cases: [(text: String, block: String, later: Bool, readers: Bool)] = [
+            ("= hit('a', 'b') - t", "", true, true),
+            ("= y(at_time(2, at('a')))", "", true, true),
+            ("= y(ago(-1, at('a')))", "", true, true),
+            ("= y(ago(0.5, at('a')))", "", false, true),
+            ("= y(ago(0.5, t))", "", false, false),
+            ("= q", "let q = hit('a', 'b')", true, true),
+            ("= g(1)", "fn g(x) = at_time(x + 1, t)", true, false),
+            ("= hit(1, 2)", "fn hit(a, b) = a + b + t", false, true),
+            ("= sin(t) + pose", "", false, false),
+            ("= 3", "", false, false),
+        ]
+        for c in cases {
+            let k = try Bingo.Kept(text: c.text, scope: Bingo.Scope(program: try Bingo.Program(parsing: c.block)), path: "test")
+            XCTAssertEqual(k.answers, k.walkedAnswers(), "\(c.text) with `\(c.block)`")
+            XCTAssertEqual(k.readsLater, c.later, "\(c.text) with `\(c.block)`: later")
+            XCTAssertEqual(k.callsReaders, c.readers, "\(c.text) with `\(c.block)`: readers")
+            if !k.callsReaders { XCTAssertTrue(k.reads().isEmpty, c.text) }
+        }
+    }
+
     func testEveryExamplesAnswersAreWalked() throws {
         var compared = 0
         for name in ChangeSpanTests.sweep {

@@ -71,17 +71,62 @@ public struct RunKeys: Equatable {
     public var isEmpty: Bool { formulas.isEmpty && !simulated }
 }
 
-/// One frame of the load's sweep of the `frame` formulas: each thing with a formula's whole pose in its group's space
-/// and its time at rest, as `Scene.posed` gave it, nil where it was not in the frame. Kept so it is never worked out
-/// again: the picture draws a swept frame from it (`Scene.pose`) and a run reads it.
+/// What one call of the load's sweep kept of a thing with a `frame` formula: the frames it was posed at, ascending and
+/// the first the call's first frame, and at each its whole pose in its group's space with its time at rest as
+/// `Scene.posed` gave it (nil where it was not in the frame) and that time at rest as a landing in its own time,
+/// `ownTime − since`. Between two of its frames nothing it depends on stirs, so the pose stands.
+struct SweptRun {
+    typealias Entry = (pose: (Scene.Pose, Double?)?, landing: Double?)
+    var frames: [Int] = []
+    var entries: [Entry] = []
+
+    mutating func append(_ frame: Int, _ entry: Entry) {
+        frames.append(frame)
+        entries.append(entry)
+    }
+
+    mutating func append(_ other: SweptRun) {
+        frames += other.frames
+        entries += other.entries
+    }
+
+    /// The entry standing at frame `k`, the last at or before it, and whether it was posed at `k` itself.
+    func entry(at k: Int) -> (entry: Entry, exact: Bool)? {
+        var lo = 0, hi = frames.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if frames[mid] <= k { lo = mid + 1 } else { hi = mid }
+        }
+        guard lo > 0 else { return nil }
+        return (entries[lo - 1], frames[lo - 1] == k)
+    }
+}
+
+/// What one call of the load's sweep of the `frame` formulas kept, a run a thing: made whole by the call and never
+/// changed after, so its frames read it with no lock.
+final class SweptSegment {
+    let first: Int
+    let runs: [Scene.Target: SweptRun]
+
+    init(first: Int, runs: [Scene.Target: SweptRun]) {
+        self.first = first
+        self.runs = runs
+    }
+}
+
+/// One frame of the load's sweep: its index, its draw order and the segment its poses are read from
+/// (`Scene.sweptPose`). Kept so nothing is worked out again: the picture draws a swept frame from it (`Scene.pose`)
+/// and a run reads it.
 final class SweptFrame {
-    let poses: [Scene.Target: (Scene.Pose, Double?)?]
+    let frame: Int
     /// The actors' indices in the order the frame draws them, nil where that is the array's order.
     let order: [Int]?
+    let segment: SweptSegment
 
-    init(_ poses: [Scene.Target: (Scene.Pose, Double?)?], order: [Int]? = nil) {
-        self.poses = poses
+    init(frame: Int, order: [Int]?, segment: SweptSegment) {
+        self.frame = frame
         self.order = order
+        self.segment = segment
     }
 }
 
@@ -171,7 +216,7 @@ extension Scene {
                 let rows = sweptFrames
                 storeLock.unlock()
                 let values = (0..<count).map { k -> Bingo.Value? in
-                    guard k < rows.count, let p = rows[k].poses[x] ?? nil else { return nil }
+                    guard k < rows.count, let p = sweptPose(rows[k], x, at: times[k], actor: a) ?? nil else { return nil }
                     return SweptPose(p.0).value(key)
                 }
                 return ValueRun(key: key, fps: fps, values: values)
@@ -230,8 +275,22 @@ extension Scene {
         storeLock.unlock()
         var view: [Target: [SweptPose?]] = [:]
         for row in rows {
-            for (x, p) in row.poses { view[x, default: []].append(p.map { SweptPose($0.0) }) }
+            let t = Double(row.frame) / env.fps
+            for x in row.segment.runs.keys {
+                view[x, default: []].append((sweptPose(row, x, at: t) ?? nil).map { SweptPose($0.0) })
+            }
         }
         return view
+    }
+
+    /// A thing's pose at a swept frame `row`, whose exact time is `t`, and its time at rest, as the sweep kept it: nil
+    /// where the thing has no `frame` formula, an inner nil where it was not in the frame. Posed at that frame, it is
+    /// the pose as worked out; else the pose it was last posed at, its time at rest `ownTime − landing`.
+    func sweptPose(_ row: SweptFrame, _ x: Target, at t: Double, actor given: Actor? = nil) -> (Pose, Double?)?? {
+        guard let (e, exact) = row.segment.runs[x]?.entry(at: row.frame) else { return nil }
+        guard let (p, since) = e.pose else { return .some(nil) }
+        if exact || since == nil { return .some((p, since)) }
+        guard let landing = e.landing else { return .some((p, nil)) }
+        return .some((p, ownTime(given ?? actor(x), t) - landing))
     }
 }

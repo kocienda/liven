@@ -396,7 +396,9 @@ extension Scene {
     /// Refuses, when the scene is read, a `frame` read `frameReads` refuses, and a loop of things that passes
     /// through a read: each thing's pose would be worked out from its own. A loop through a read made in a moment is
     /// a thing reading its own past, which has no end either, and the refusal says so.
-    func checkReads() throws {
+    /// Gives the read edges it checked (`readEdges(bake: false).reads`).
+    @discardableResult
+    func checkReads() throws -> [Target: [Target]] {
         let (reads, moments) = try readEdges(bake: false)
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         // A loop through a read edge `x → y` is a way back from `y` to `x`.
@@ -432,6 +434,7 @@ extension Scene {
                 throw LivenError("\(text): a thing cannot read itself, through others or not\(moment)")
             }
         }
+        return reads
     }
 
     /// Refuses, when the scene is read, every read the bake makes of a thing whose pose is worked out from the

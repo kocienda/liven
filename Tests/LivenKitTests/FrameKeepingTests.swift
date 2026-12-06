@@ -185,7 +185,7 @@ final class FrameKeepingTests: XCTestCase {
                 let row = try XCTUnwrap(s.sweptRow(t), "\(name) at frame \(k)")
                 for x in framed {
                     let a = s.actor(x)
-                    let kept = try XCTUnwrap(row.poses[x], "\(name): \(x) at frame \(k)")
+                    let kept = try XCTUnwrap(s.sweptPose(row, x, at: t), "\(name): \(x) at frame \(k)")
                     assertSamePose(kept, try s.posed(a, t, strict: false), "\(name): \(x) at frame \(k)")
                     if s.restPoses?.local(a, t) == nil { assertSamePose(s.pose(a, t), kept, "\(name): \(x) posed at frame \(k)") }
                 }
@@ -195,9 +195,100 @@ final class FrameKeepingTests: XCTestCase {
         let s = try load(resting)
         let x = Scene.Target.shape(0)
         XCTAssertTrue(s.actor(x).rests)
-        let at0 = try XCTUnwrap(s.sweptRow(0)?.poses[x] ?? nil), at10 = try XCTUnwrap(s.sweptRow(10 / s.env.fps)?.poses[x] ?? nil)
+        let at0 = try XCTUnwrap(s.sweptPose(try XCTUnwrap(s.sweptRow(0)), x, at: 0) ?? nil)
+        let at10 = try XCTUnwrap(s.sweptPose(try XCTUnwrap(s.sweptRow(10 / s.env.fps)), x, at: 10 / s.env.fps) ?? nil)
         XCTAssertNotEqual(at0.1, at10.1)
         XCTAssertEqual(at10.1, s.ownTime(s.actor(x), 10 / s.env.fps))
+    }
+
+    /// A segment built by hand: a thing posed at frames 0 and 5 answers frame 3 with frame 0's pose and its time at
+    /// rest from its landing, frame 5 with its own as posed; a thing not in the frame answers an inner nil; a thing
+    /// with no run answers nil.
+    func testASweptPoseReadsTheLastPoseAtOrBeforeItsFrame() throws {
+        let url = scratch.appendingPathComponent("resting.liven")
+        try Data(Self.restingMovie.utf8).write(to: url)
+        let s = try load(url)
+        let fps = s.env.fps
+        var p0 = Scene.Pose(x: 1, y: 2, w: 3, h: 4, tilt: 5, opacity: 1, skewX: 0, skewY: 0)
+        p0.alpha = 1
+        var p5 = p0
+        p5.x = 10
+        var moving = SweptRun()
+        moving.append(0, ((p0, 0.25), 0 - 0.25))
+        moving.append(5, ((p5, 0.5), 5 / fps - 0.5))
+        var gone = SweptRun()
+        gone.append(0, (nil, nil))
+        let (x, y) = (Scene.Target.shape(0), Scene.Target.group(7))
+        let segment = SweptSegment(first: 0, runs: [x: moving, y: gone])
+        func row(_ k: Int) -> SweptFrame { SweptFrame(frame: k, order: nil, segment: segment) }
+        let at3 = try XCTUnwrap(s.sweptPose(row(3), x, at: 3 / fps) ?? nil)
+        XCTAssertEqual(at3.0.x, 1)
+        XCTAssertEqual(at3.1, s.ownTime(s.actor(x), 3 / fps) - (0 - 0.25))
+        let at5 = try XCTUnwrap(s.sweptPose(row(5), x, at: 5 / fps) ?? nil)
+        XCTAssertEqual(at5.0.x, 10)
+        XCTAssertEqual(at5.1, 0.5)
+        let at8 = try XCTUnwrap(s.sweptPose(row(8), x, at: 8 / fps) ?? nil)
+        XCTAssertEqual(at8.0.x, 10)
+        XCTAssertEqual(at8.1, s.ownTime(s.actor(x), 8 / fps) - (5 / fps - 0.5))
+        let away = try XCTUnwrap(s.sweptPose(row(3), y, at: 3 / fps))
+        XCTAssertNil(away)
+        XCTAssertNil(s.sweptPose(row(3), .shape(9), at: 3 / fps))
+    }
+
+    /// Six discs whose `frame.tilt` reads a resting rect's: each rests where what it reads does, so the load's sweep
+    /// works each disc's formula out once, not once a frame. The bound is two, since the rest poses may pose a thing
+    /// once more off the frame grid; before a read of a resting thing rested it was 61, one a frame.
+    func testAReaderOfARestingThingIsWorkedOutOnce() throws {
+        let discs = (1...6).map { k in
+            "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\(k * 40), 100]\nframe = { tilt = \"= tilt('plate') + \(k)\" }\n"
+        }.joined()
+        let text = "size = [400, 300]\nfps = 30\nend = 2\n\n[[shape]]\nkind = \"rect\"\nid = \"plate\"\ncolor = \"red\"\nat = [200, 200]\nsize = [40, 40]\ntilt = 15\n" + discs
+        var scene: Scene?
+        let count = try FormulaCount.counting {
+            scene = try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
+        }
+        let s = try XCTUnwrap(scene)
+        XCTAssertEqual(s.frames, 61)
+        for n in s.actors.indices where s.actors[n].kind == "disc" { XCTAssertTrue(s.rests(.shape(n)), "disc \(n)") }
+        XCTAssertLessThanOrEqual(count, 6 * 2, "each disc's formula worked out at most twice")
+        XCTAssertGreaterThan(count, 0)
+    }
+
+    /// A use whose twelve shapes' `frame.tilt` reads a param a pose sets, taken to that pose by a go at 0 over 0.1 s:
+    /// the load's sweep works the formulas out only in the frames whose stretch from the frame before meets the go,
+    /// not once a frame, and each frame's kept pose is the one worked out alone at its time, time at rest included.
+    func testAParamThatStopsMovingIsSweptOnlyWhileItMoves() throws {
+        let member = "[params]\nlift = 0\n\n[pose.raised]\nparams = { lift = 30 }\n" + (1...12).map { k in
+            "\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nsize = [10, 4]\nat = [\(k * 10), 0]\nframe = { tilt = \"= $lift * \(k)\" }\n"
+        }.joined()
+        try Data(member.utf8).write(to: scratch.appendingPathComponent("props/lifter.toml"))
+        let movie = "size = [400, 300]\nfps = 30\nend = 2\n\n[[shape]]\ncast-member = \"lifter\"\nid = \"l\"\nat = [100, 100]\n"
+            + "\n[[go]]\nuse = \"l\"\nto = \"raised\"\nat = 0\ndur = 0.1\n"
+        let url = scratch.appendingPathComponent("lifter.liven")
+        try Data(movie.utf8).write(to: url)
+        var scene: Scene?
+        let count = try FormulaCount.counting { scene = try load(url) }
+        let s = try XCTUnwrap(scene)
+        XCTAssertEqual(s.frames, 61)
+        let framed = s.actors.indices.filter { !s.actors[$0].frame.isEmpty }.map { Scene.Target.shape($0) }
+        XCTAssertEqual(framed.count, 12)
+        // The go's stretch, 0 to 0.1 s, meets frames 0 to 3; frame 4's stretch from frame 3 meets it at its end. The
+        // rest poses work each formula out twice more, in the group's space and in the frame, just past the settle,
+        // which is off the frame grid. Swept once a frame, it was 61 · 12 and those 24.
+        XCTAssertLessThanOrEqual(count, (4 + 1) * 12 + 2 * 12, "each formula worked out only while the go runs")
+        XCTAssertGreaterThan(count, 0)
+        for k in [0, 2, 3, 4, 30, 60] {
+            let t = Double(k) / s.env.fps
+            let row = try XCTUnwrap(s.sweptRow(t), "frame \(k)")
+            for x in framed {
+                let kept = try XCTUnwrap(s.sweptPose(row, x, at: t), "\(x) at frame \(k)")
+                assertSamePose(kept, try s.posed(s.actor(x), t, strict: false), "\(x) at frame \(k)")
+            }
+        }
+        let x = try XCTUnwrap(framed.last)
+        let end = 60 / s.env.fps
+        XCTAssertNotEqual(Self.fingerprint(s.sweptPose(try XCTUnwrap(s.sweptRow(0)), x, at: 0) ?? nil),
+                          Self.fingerprint(s.sweptPose(try XCTUnwrap(s.sweptRow(end)), x, at: end) ?? nil))
     }
 
     func testASweptFrameIsPaintedWithNoFormula() throws {

@@ -164,3 +164,111 @@ Readback, laying and the wait come to 262 samples, 19% of the loop, under the 25
 | Export of the 301 frames, GPU painter, after the load | 4.7 s | 4.3 s | no slower |
 
 The lock wait and the export meet their targets. The two loads do not: what is left of a load is work every load does whatever its memory holds, the sweep of the `frame` formulas and the rest poses, already across the cores and worked out from the whole movie, and two passes over every shape that stay on one thread because they read through the scene's current shot and swap its style in place. Taking the loads further means making that shot and style each worker's own, or keeping the sweep and the rest poses across loads with a proof that an edit leaves them as they were.
+
+## The resting sprite's load
+
+The target movie's people now draw the hand in depth: each of the 620 hands is 69 shapes, each placed and colored by `frame` formulas that read a moving param and the light, so the sheet's 310 uses of `individual` are about four times the shapes they were, and 49 `[[go]]`s each put one use in a pose at 0 over 0.1 s. Every one of those things stops at 0.1 s; the readings below are of the work to make the load stop working them out again. The measure is a cold load at or under 3.0 s of wall time, with every picture unchanged: the sheet's twelve named stills are drawn from this base as references outside the tree and compared with `liven looks` at the end.
+
+### Before, 2026-12-06, on `a79c4e54`
+
+Three runs of `liven timing spikes/target-frames/individual.liven --load`:
+
+| Load | Wall, median (runs) | Processor, median (runs) |
+|---|---|---|
+| cold | 14,413 ms (14,468, 14,358, 14,413) | 107,380 ms (107,768, 107,380, 105,720) |
+| after the edit, warm (88,954 entries taken) | 13,555 ms (13,737, 12,563, 13,555) | 96,877 ms (97,274, 96,877, 96,828) |
+| after the edit, cold | 14,635 ms (14,633, 14,635, 14,675) | 106,588 ms (107,698, 106,588, 104,957) |
+
+The edit is `shape[222].with.tilt`. The memory saves under a second: almost all of a load is work every load does.
+
+A sample of a whole cold load (`liven check` on the target, sampled every millisecond until it exits) holds 9,398 samples on the main thread, every one inside `loadDrawing`. By the line of `Scene.init` it was in:
+
+| Phase | Main-thread samples |
+|---|---|
+| the sweep of the `frame` formulas, `sweepFrames` | 7,280 |
+| — waiting on the twelve workers sweeping frames 1 to 300 | 6,733 |
+| — waiting on the workers sweeping the first frame | 294 |
+| — each frame's draw order from its poses (`DrawOrder.apply`) | 235 |
+| the cast members' expansion, `CastMembers.expand` | 415 |
+| `clipOnlyUnions` | 255 |
+| `checkReads` (`readEdges`) | 214 |
+| the shapes built across the cores | 189 |
+| the `readsLater` walk over every thing | 188 |
+| placing the shapes and reading their `frame` tables | about 230 |
+| `readStates` | 62 |
+| `CastMembers.sortByZ` | 58 |
+
+The change spans and the rest poses took no samples the sample caught. One sweep worker, 6,733 samples in all, 6,727 of them in the later frames' sweep:
+
+| Function, counted where it is outermost | Samples |
+|---|---|
+| `Scene.posed` | 5,679 |
+| `Scene.applyFrame` | 5,636 |
+| `Scene.runChain` | 5,051 |
+| `Bingo.evaluate` | 3,679 |
+| `Shade.of` (`Shade.named` 909 of it) | 1,037 |
+| `swift_release`, `swift_retain` | 1,146, 649 |
+| `destroy for Bingo.Scope`, `initializeWithCopy for Bingo.Scope` | 772, 732 |
+| dictionary `find` | 509 |
+| `_platform_memmove` | 461 |
+| `initializeWithCopy for Scene.Actor` | 443 |
+
+Across every thread the top of the stack is `swift_release` (11,814), `swift_retain` (10,648), `_platform_memmove` (5,166), the dictionary's `find` (3,039), `initializeWithCopy for Scene.Actor` (1,811), `Bingo.Context.value` (1,398) and `initializeWithCopy for Bingo.Scope` (935). The process's peak footprint was 10.1 GB.
+
+So nine tenths of the load is the sweep working out, in each of 301 frames, poses of things that stopped at 0.1 s, and keeping a whole pose for every framed thing in every frame's row.
+
+### After each change, 2026-12-06
+
+Each change was read with the same three runs on a whole-module release build of the arc's branch. Medians, wall time first and processor time beside it where it was read:
+
+| After | Cold | Warm, after the edit | Cold, after the edit |
+|---|---|---|---|
+| nothing (the base) | 14,413 ms, 107,380 ms | 13,555 ms | 14,635 ms |
+| a thing whose formulas read only resting things rests with them, and stirs only where what it reads stirs | 15,356 ms | 13,521 ms | 15,261 ms |
+| the sweep poses a thing only in the frames a stir of it reaches | 8,769 ms, 39,035 ms (10,557, 8,697, 8,769) | 8,120 ms | 8,899 ms |
+| the sweep keeps one pose a thing for each still stretch, not a whole row a frame | 4,487 ms, 22,439 ms (4,680, 4,487, 4,475) | 3,654 ms | 4,522 ms |
+| the per-shape and per-formula costs the sample named | 3,497 ms, 17,359 ms (3,514, 3,497, 3,491) | 2,967 ms | 3,502 ms |
+
+The first change alone moves nothing: the formulas it lets rest were still worked out in every frame by the sweep, which decided by `Actor.rests` alone. It is what lets the second skip them.
+
+The per-shape and per-formula changes were each taken where a sample of the load put 3 in 100 of its busy samples or more on one call site: `Paint.init` copying the whole `Style` at each of its eight reads of `env.style` (14 in 100); every use of a member parsing each of its formulas again (16, now kept for the process by text in `Bingo.ParseMemo`); a program's symbol index remade whole at each definition set (11); `Kept.readsLater` walked at each read (3, now kept once); the reads walk of `clipOnlyUnions` and `checkReads` made of every formula, reader or not (4 and 4, now skipped for a formula that calls no reader's name); and a `Bingo.Scope` copied at each built-in call (5, now borrowed). `Shade.named` and `Scene.actor`'s copy held no samples once the sweep stopped working out resting things, and were left. `memoKey`, the key the load memory matches entries on (9 in 100), and `Program.reach(of:)`, each kept formula's join of what it reads (8 in 100), were above the share and left: the first is the memory's key, and the second wants a memo across programs. The parse memo is the process's, so `liven timing --load`'s warm load and cold load after the edit share the first load's parses; its first cold load does not.
+
+### The end, 2026-12-06, on `b8616954`
+
+Three runs of `liven timing spikes/target-frames/individual.liven --load`:
+
+| Load | Wall, median (runs) | Processor, median (runs) |
+|---|---|---|
+| cold | 3,534 ms (3,534, 3,522, 3,543) | 17,446 ms (17,446, 17,447, 17,406) |
+| after the edit, warm (88,954 entries taken) | 2,975 ms (2,966, 2,980, 2,975) | 11,923 ms (11,923, 12,049, 11,817) |
+| after the edit, cold | 3,585 ms (3,544, 3,595, 3,585) | 17,343 ms (17,216, 17,425, 17,343) |
+
+The process's peak footprint, read by `/usr/bin/time -l` over `liven check` on the sheet, is 2.9 GB, from 10.1 GB. The twelve named stills, drawn at the base before any change, compare equal by `liven looks`; `./check-looks` passes; no file of `spikes/target-frames/` or `spikes/hand-in-depth/` changed.
+
+A sample of a whole `liven check` of the sheet, every millisecond until it exits, holds 3,217 main-thread samples inside `loadDrawing`, every one in `Scene.init`. By the line it was in:
+
+| Phase | Main-thread samples |
+|---|---|
+| the sweep of the `frame` formulas, `sweepFrames` (waiting on its workers, the first frame 270 and the rest 293) | 640 |
+| the rest poses, `RestPoses.make` (waiting on its workers, 438) | 630 |
+| the cast members' expansion, `CastMembers.expand` (waiting on its workers) | 578 |
+| placing the shapes as actors and reading their tables | about 330 |
+| `clipOnlyUnions` | 132 |
+| the shapes built across the cores | 123 |
+| `checkReads` | 91 |
+| each thing's stirs, `workThingStirs` | 82 |
+| `readStates` | 60 |
+| `CastMembers.sortByZ` | 59 |
+
+The cold load is 3.5 s, not 3.0. The sweep no longer works out a resting hand after its go, and what is left is no longer one phase: about a fifth each in the sweep, the rest poses and the expansion, every one already across the cores, and the rest serial passes over every thing that each take about a tenth of a second. Within the expansion the largest sites are the load memory's key and each kept formula's join of what it reads, near a tenth of the busy samples each. Reaching 3.0 s takes a change of another kind than this arc's: posing a thing's rest once for the sweep and the rest poses together, since both now pose every framed thing at the first frame and again where it settles, or keeping a member's entries across its uses by a cheaper key than the text of the params each reads, which is the load memory's own design.
+
+### Where the resting sprite's targets stand
+
+| Gesture | When the work began | Reached | Target |
+|---|---|---|---|
+| The sheet's load, cold | 14.4 s wall, 107.4 s processor | 3.5 s wall, 17.4 s processor | at or under 3.0 s |
+| The sheet's load after an edit of one use, warm | 13.6 s | 3.0 s | read beside it |
+| The process's peak footprint | 10.1 GB | 2.9 GB | none set |
+| The twelve stills against the base | | equal | equal |
+
+The pictures meet their target and the warm load sits at 3.0 s. The cold load does not, for the reasons above.

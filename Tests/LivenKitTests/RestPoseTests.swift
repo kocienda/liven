@@ -27,29 +27,50 @@ final class RestPoseTests: XCTestCase {
     func testEveryFrameAndLayoutIsTheOneWorkedOutWithNothingKept() throws {
         var compared = 0
         for name in ChangeSpanTests.sweep {
-            let kept = try example(name)
-            let bare = try example(name)
-            bare.dropRestPoses()
-            XCTAssertNotNil(kept.restPoses, name)
-            let fps = kept.env.fps
-            let step = max(1, kept.frames / 12)
-            for f in stride(from: 0, to: kept.frames, by: step) {
-                let t = Double(f) / fps
-                // A kept pose may differ from the one worked out by a rounding's hair, which the GPU's coverage of
-                // an edge pixel can show by a few levels; the outlines below are held exactly.
-                let ia = try kept.image(at: t, panels: []), ib = try bare.image(at: t, panels: [])
-                XCTAssertTrue(LookComparison.compare(try LookBitmap(ia), try LookBitmap(ib), tolerance: Self.hair).passes, "\(name): frame \(f)")
-                let la = kept.layout(at: t), lb = bare.layout(at: t)
-                XCTAssertEqual(la.items.count, lb.items.count, "\(name): frame \(f)")
-                for (x, y) in zip(la.items, lb.items) {
-                    XCTAssertEqual(x.address, y.address, "\(name): frame \(f)")
-                    XCTAssertEqual(x.outline, y.outline, "\(name): frame \(f)")
-                    XCTAssertEqual(x.drawn, y.drawn, "\(name): frame \(f)")
-                }
-                compared += 1
-            }
+            compared += try assertKeptIsWorked(try example(name), try example(name), name)
         }
         XCTAssertGreaterThan(compared, 0)
+    }
+
+    /// Every twelfth of `kept`'s frames and layouts is the one `bare`, the same movie with its rest poses dropped, works
+    /// out; the count of frames compared.
+    func assertKeptIsWorked(_ kept: Scene, _ bare: Scene, _ name: String, file: StaticString = #filePath, line: UInt = #line) throws -> Int {
+        bare.dropRestPoses()
+        XCTAssertNotNil(kept.restPoses, name, file: file, line: line)
+        var compared = 0
+        let fps = kept.env.fps
+        let step = max(1, kept.frames / 12)
+        for f in stride(from: 0, to: kept.frames, by: step) {
+            let t = Double(f) / fps
+            // A kept pose may differ from the one worked out by a rounding's hair, which the GPU's coverage of
+            // an edge pixel can show by a few levels; the outlines below are held exactly.
+            let ia = try kept.image(at: t, panels: []), ib = try bare.image(at: t, panels: [])
+            XCTAssertTrue(LookComparison.compare(try LookBitmap(ia), try LookBitmap(ib), tolerance: Self.hair).passes, "\(name): frame \(f)", file: file, line: line)
+            let la = kept.layout(at: t), lb = bare.layout(at: t)
+            XCTAssertEqual(la.items.count, lb.items.count, "\(name): frame \(f)", file: file, line: line)
+            for (x, y) in zip(la.items, lb.items) {
+                XCTAssertEqual(x.address, y.address, "\(name): frame \(f)", file: file, line: line)
+                XCTAssertEqual(x.outline, y.outline, "\(name): frame \(f)", file: file, line: line)
+                XCTAssertEqual(x.drawn, y.drawn, "\(name): frame \(f)", file: file, line: line)
+            }
+            compared += 1
+        }
+        return compared
+    }
+
+    /// A thing whose formula reads only a resting thing rests, and one that reads a moving thing does not; both are
+    /// drawn in every frame as they are worked out with nothing kept.
+    func testAReaderOfARestingThingRests() throws {
+        let body = rect("id = \"still\"") + rect("id = \"mover\"\nmove = { at = 1, dur = 1, tilt = 90 }", at: "[60, 10]")
+            + rect("id = \"calm\"\nframe = { tilt = \"= tilt('still') + 10\" }", at: "[110, 10]")
+            + rect("id = \"follower\"\nframe = { tilt = \"= tilt('mover')\" }", at: "[160, 10]")
+        let s = try scene(body)
+        let calm = try XCTUnwrap(s.actors.firstIndex { $0.frame["tilt"]?.first?.text.contains("still") == true })
+        let follower = try XCTUnwrap(s.actors.firstIndex { $0.frame["tilt"]?.first?.text.contains("mover") == true })
+        XCTAssertFalse(s.actors[calm].rests, "rests only through what it reads")
+        XCTAssertTrue(s.rests(.shape(calm)))
+        XCTAssertFalse(s.rests(.shape(follower)))
+        XCTAssertGreaterThan(try assertKeptIsWorked(try scene(body), try scene(body), "readers"), 0)
     }
 
     func assertKept(_ a: [RestPoses.Kept??], _ b: [RestPoses.Kept??], _ s: Scene, _ what: String, file: StaticString = #filePath, line: UInt = #line) {

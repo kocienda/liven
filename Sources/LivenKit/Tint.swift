@@ -13,7 +13,11 @@ enum Ink {
         switch fill {
         case .color(let c): self = .color(c)
         case .gradient(let g, _):
-            self = .gradient(places: g.stops.map(\.at), colors: try g.stops.map { try style.color($0.color) }, angle: g.angle, radial: g.radial)
+            // A loop, not a closure: a closure that captures `style` copies it whole.
+            var colors: [CGColor] = []
+            colors.reserveCapacity(g.stops.count)
+            for stop in g.stops { colors.append(try style.color(stop.color)) }
+            self = .gradient(places: g.stops.map(\.at), colors: colors, angle: g.angle, radial: g.radial)
         }
     }
 

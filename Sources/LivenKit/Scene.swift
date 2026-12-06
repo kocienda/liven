@@ -439,6 +439,15 @@ public final class Scene: Drawing {
     /// The `op = "union"` paths read only as a `clip` (`clipOnlyUnions`), by index into `actors`: each stands at its
     /// operands' boxes and is never combined to be clipped to (`clipParts`). Set once in `init`, before the sweep.
     private(set) var clipOnly: Set<Int> = []
+    /// The things each thing's `frame` formulas read (`readEdges(bake: false).reads`), as `checkReads` found them;
+    /// empty for a movie with no `frame` formula. Set once in `init`, before the sweep, and never written after.
+    private(set) var frameReadEdges: [Target: [Target]] = [:]
+    /// The things that rest only because everything their formulas read rests (`restingReaders`), beside those whose
+    /// `Actor.rests` says so; read through `rests(_:)`. Set once in `init`, before the sweep, and never written after.
+    private(set) var readersAtRest: Set<Target> = []
+    /// Every shape's and group's stirs (`stirs(of:)`), worked out once in `init` before the sweep and read by every
+    /// reader of a thing's stirs after it, nil inside for a thing that stirs the whole movie. Nil until made.
+    private(set) var thingStirs: [Target: [ClosedRange<Double>]?]? = nil
     /// Every shape's and group's pose from the moment it has stopped (`RestPoses`), which the posing readers answer
     /// from. Set once at the end of `init` and never written after but by `dropRestPoses()`, for tests.
     var restPoses: RestPoses?
@@ -1809,11 +1818,17 @@ public final class Scene: Drawing {
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
         // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that
         // waits for the bake, which a formula may read; a loop of reads is refused here all the same.
-        if groups.contains(where: { !$0.frame.isEmpty }) || actors.contains(where: { !$0.frame.isEmpty }) { try checkReads() }
+        if groups.contains(where: { !$0.frame.isEmpty }) || actors.contains(where: { !$0.frame.isEmpty }) {
+            frameReadEdges = try checkReads()
+            // A thing whose formulas read only things that rest rests too; with no loop of reads, the walk ends.
+            readersAtRest = restingReaders(reads: frameReadEdges)
+        }
         try checkStability()
         try checkStepReads()
         try checkPhysicsReads()
         clipOnly = try clipOnlyUnions()
+        // Each thing's stirs, worked out once now every read is known, for the change spans and the rest poses.
+        thingStirs = workThingStirs()
         if let simulation { anchors = simulation.things.map(springAnchors) }
         // The draw order in time, built before the sweep, which keeps each frame's order on its row.
         let order = DrawOrder(
@@ -2007,7 +2022,7 @@ public final class Scene: Drawing {
     func pose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
         if let kept = restPoses?.local(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
         // At a frame the load swept, a thing with a `frame` formula is where the sweep found it.
-        if keepsFrames, let x = a.target, let row = sweptRow(t), let kept = row.poses[x] { return kept }
+        if keepsFrames, let x = a.target, let row = sweptRow(t), let kept = sweptPose(row, x, at: t, actor: a) { return kept }
         return try? posed(a, t, strict: false)
     }
 

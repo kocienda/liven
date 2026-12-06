@@ -586,6 +586,13 @@ public enum Bingo {
     /// expression. Offsets count from the start of `text`. `ownSum` is whether the file defines its own `fn sum`.
     /// With `template`, `$name` reads as the hole of a param a use moves in time (`Scope.liveParams`).
     static func expression(_ text: String, ownSum: Bool = false, template: Bool = false) throws -> Expression {
+        try ParseMemo.shared.expression(text, ownSum: ownSum, template: template) {
+            try parsed(text, ownSum: ownSum, template: template)
+        }
+    }
+
+    /// `text` parsed afresh, which `expression` keeps in the process's `ParseMemo`.
+    static func parsed(_ text: String, ownSum: Bool = false, template: Bool = false) throws -> Expression {
         let chars = Array(text)
         var start = 0
         while start < chars.count, chars[start] == " " || chars[start] == "\t" { start += 1 }
@@ -692,8 +699,29 @@ public enum Bingo {
             var signature: String { "\(name)(\(params.joined(separator: ", ")))" }
         }
 
-        var lets: [String: Let] = [:] { didSet { letIndex = Program.index(lets); reaches = nil } }
-        var functions: [String: Function] = [:] { didSet { functionIndex = Program.index(functions); reaches = nil } }
+        var lets: [String: Let] {
+            get { letTable }
+            set { letTable = newValue; letIndex = Program.index(newValue); reaches = nil }
+        }
+        var functions: [String: Function] {
+            get { functionTable }
+            set { functionTable = newValue; functionIndex = Program.index(newValue); reaches = nil }
+        }
+        private var letTable: [String: Let] = [:]
+        private var functionTable: [String: Function] = [:]
+        /// `l` set as the `let` called `name`, with its one entry of the index: setting `lets` remakes the whole
+        /// index, so a program read a definition at a time through it remade the index once for every definition.
+        mutating func setLet(_ name: String, _ l: Let) {
+            letTable[name] = l
+            letIndex[Symbol(name)] = l
+            reaches = nil
+        }
+        /// `f` set as the `fn` called `name`, as `setLet` sets a `let`.
+        mutating func setFunction(_ name: String, _ f: Function) {
+            functionTable[name] = f
+            functionIndex[Symbol(name)] = f
+            reaches = nil
+        }
         /// `lets` and `functions` by symbol, made again whenever either is set, so the evaluator reads no text.
         private(set) var letIndex: [Symbol: Let] = [:]
         private(set) var functionIndex: [Symbol: Function] = [:]
@@ -782,10 +810,10 @@ public enum Bingo {
         public func over(_ shared: Program, leaving names: Set<String> = []) throws -> Program {
             var out = self
             for (name, l) in shared.lets where !names.contains(name) && lets[name] == nil && functions[name] == nil {
-                out.lets[name] = l
+                out.setLet(name, l)
             }
             for (name, f) in shared.functions where !names.contains(name) && lets[name] == nil && functions[name] == nil {
-                out.functions[name] = f
+                out.setFunction(name, f)
             }
             try out.checkNothingReadsItself()
             if out.reaches == nil { out.keepReaches() }
@@ -839,9 +867,9 @@ public enum Bingo {
             let body = try parser.expression().resolved(isFunction ? params : [])
             guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
             if isFunction {
-                functions[name] = Function(name: name, params: params, body: body, line: line, source: source)
+                setFunction(name, Function(name: name, params: params, body: body, line: line, source: source))
             } else {
-                lets[name] = Let(name: name, body: body, line: line, source: source)
+                setLet(name, Let(name: name, body: body, line: line, source: source))
             }
         }
 
@@ -1012,7 +1040,12 @@ public enum Bingo {
 
     /// Every call whose value may differ from one time to the next with the same `pose` and `place`: the readers of
     /// another thing and the two moments. A formula that makes none and reads no `t` is `Kept.still`.
-    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(["vel", "ago", "at_time"])
+    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(clocked)
+
+    /// The calls whose value hangs on the clock itself rather than on another thing's pose: `vel`, a difference of
+    /// motion over time, the two pair readers, which read the simulation's record, and the two moments. A file's own
+    /// `fn` of one of these names is counted as the call all the same, as `timed` counts it.
+    static let clocked: Set<String> = ["vel", "hit", "overlaps", "ago", "at_time"]
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
@@ -1089,6 +1122,15 @@ public enum Bingo {
         private(set) var still = false
         /// Whether the formula reads `t`, another thing or another moment, itself or through a `let` or `fn` it reads.
         private(set) var readsTime = false
+        /// Whether the formula reads the clock: `t`, or a call of `Bingo.clocked`, itself or through a `let` or `fn` it
+        /// reads. Such a formula may change at any time, whatever else stands still.
+        private(set) var readsClock = false
+        /// Whether the formula reads another thing's pose: a call of the five readers, which no `fn` replaces, or of an
+        /// outline reader the program does not define itself, itself or through a `let` or `fn` it reads. Without
+        /// `readsClock`, such a formula changes only where what it reads, or a group above it or above the reader,
+        /// stirs (`Scene.stirs(of:)`). A formula that `readsTime` with neither calls only a file's own `along`,
+        /// `heading` or `length`, whose bodies it reaches, and reads neither.
+        private(set) var readsThings = false
         /// The params of its use that move in time which it reads, as `$name`, itself or through a `let` or `fn` it
         /// reads; by name, the `$` dropped. A formula that reads one is not `still`, but changes only as they do.
         private(set) var params: Set<String> = []
@@ -1114,6 +1156,8 @@ public enum Bingo {
             // program's table; each answer below is read off that one pair of sets.
             let reach = scope.program.reach(of: expression)
             self.readsTime = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.timed)
+            self.readsClock = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.clocked)
+            self.readsThings = Kept.callsThings(reach.calls, program: scope.program)
             var params = Set<String>()
             for s in reach.names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
             self.params = params
@@ -1121,6 +1165,12 @@ public enum Bingo {
             self.readsPose = reach.names.contains("pose")
             self.readsPlace = scope.program.lets["place"] == nil && reach.names.contains("place")
             self.callsMoment = reach.calls.contains("ago") || reach.calls.contains("at_time")
+            self.callsReaders = !reach.calls.isDisjoint(with: Kept.readerNames)
+            // Only a call of `hit` the file does not define, or a moment, can make it read later; the walk decides
+            // only for those, once, rather than at each read.
+            if !still && (callsMoment || (reach.calls.contains("hit") && scope.program.functions["hit"] == nil)) {
+                self.readsLater = walkedLater()
+            }
         }
 
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
@@ -1131,6 +1181,8 @@ public enum Bingo {
         func reads() -> [Call] {
             // A still formula makes no reader's call: every reader is among `Bingo.timed`.
             if still { return [] }
+            // Nor does one that calls no reader's name, itself or through what it reaches.
+            if !callsReaders { return [] }
             var out: [Call] = []
             var seen = Set<String>()
             /// `totals`: the `sum`s around `e`, outermost first, each its index and count. A `let`'s or a `fn`'s
@@ -1190,6 +1242,12 @@ public enum Bingo {
             return out
         }
 
+        /// Whether `calls` hold a reader of another thing's pose: one of the five readers, or an outline reader
+        /// `program` does not define itself.
+        private static func callsThings(_ calls: Set<String>, program: Program) -> Bool {
+            !calls.isDisjoint(with: Bingo.readers) || calls.contains { Bingo.outlineReaders.contains($0) && program.functions[$0] == nil }
+        }
+
         /// Whether the formula reads `pose`, itself or through a `let` or `fn` it reads: a drag of the resting key
         /// moves what such a formula starts from [P09].
         private(set) var readsPose = false
@@ -1199,12 +1257,19 @@ public enum Bingo {
         var readsMoment: Bool { !still && callsMoment }
         /// Whether it calls `ago` or `at_time`, itself or through a `let` or `fn` it reads.
         private var callsMoment = false
+        /// Whether it calls any name `reads()` gives a call for, itself or through a `let` or `fn` it reads.
+        private(set) var callsReaders = false
+        /// Every name `reads()` gives a call for: the readers of a pose, of an outline and of a pair, and `vel`.
+        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(["vel"])
 
         /// Whether the formula's value at a moment may hang on the simulation after it: it reads `hit`, when two
         /// things first touch in the whole scene, or works something out as of a moment that may be later than its
         /// own, with `at_time` or an `ago` whose seconds are not a plain number of 0 or more; itself or through a `let`
         /// or `fn` it reads. A scene with such a formula bakes to its end whatever moment is asked for.
-        var readsLater: Bool {
+        private(set) var readsLater = false
+
+        /// `readsLater` by a walk of the formula and every `let` and `fn` it reaches.
+        func walkedLater() -> Bool {
             // A still formula calls neither `hit` nor a moment: both are among `Bingo.timed`.
             if still { return false }
             let ownHit = scope.program.functions["hit"] != nil
@@ -1243,15 +1308,20 @@ public enum Bingo {
         struct Answers: Equatable {
             var still: Bool
             var readsTime: Bool
+            var readsClock: Bool
+            var readsThings: Bool
             var params: Set<String>
             var readsPose: Bool
             var readsPlace: Bool
             var readsMoment: Bool
+            var readsLater: Bool
+            var callsReaders: Bool
         }
 
         /// The answers this formula holds.
         var answers: Answers {
-            Answers(still: still, readsTime: readsTime, params: params, readsPose: readsPose, readsPlace: readsPlace, readsMoment: readsMoment)
+            Answers(still: still, readsTime: readsTime, readsClock: readsClock, readsThings: readsThings, params: params,
+                    readsPose: readsPose, readsPlace: readsPlace, readsMoment: readsMoment, readsLater: readsLater, callsReaders: callsReaders)
         }
 
         /// The answers worked out by walking the formula and every `let` and `fn` it reaches, one walk a question:
@@ -1264,10 +1334,15 @@ public enum Bingo {
                 return false
             }
             let still = !time && params.isEmpty
-            return Answers(still: still, readsTime: time, params: params,
+            return Answers(still: still, readsTime: time,
+                           readsClock: walkedReads { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.clocked) },
+                           readsThings: walkedReads { _, calls in Kept.callsThings(calls, program: scope.program) },
+                           params: params,
                            readsPose: walkedReads { names, _ in names.contains("pose") },
                            readsPlace: scope.program.lets["place"] == nil && walkedReads { names, _ in names.contains("place") },
-                           readsMoment: !still && walkedReads { _, calls in calls.contains("ago") || calls.contains("at_time") })
+                           readsMoment: !still && walkedReads { _, calls in calls.contains("ago") || calls.contains("at_time") },
+                           readsLater: !still && walkedLater(),
+                           callsReaders: walkedReads { _, calls in !calls.isDisjoint(with: Kept.readerNames) })
         }
 
         /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads: the walk of
@@ -1334,7 +1409,7 @@ public enum Bingo {
 
     /// `e` worked out in `scope`, with each of `binding`'s locals bound at its slot as a `fn`'s parameters are: a
     /// formula written inside a `sum`, worked out alone with its indices given.
-    static func evaluate(_ e: Expression, in scope: Scope, binding: [(slot: Int, name: String, value: Value)] = []) throws -> Value {
+    static func evaluate(_ e: Expression, in scope: consuming Scope, binding: [(slot: Int, name: String, value: Value)] = []) throws -> Value {
         var context = Context(scope: scope)
         if let top = binding.map(\.slot).max() {
             context.stack = Array(repeating: nil, count: top + 1)
@@ -1353,7 +1428,7 @@ public enum Bingo {
         /// of a load, and their counts retained and released from many cores at once hold every core up.
         final class Held {
             let scope: Scope
-            init(_ scope: Scope) { self.scope = scope }
+            init(_ scope: consuming Scope) { self.scope = scope }
         }
         var held: Held
         var scope: Scope { _read { yield held.scope } }
@@ -1373,7 +1448,8 @@ public enum Bingo {
         /// Lists of values put back once read, for a call's values to be worked out into.
         var buffers: [[Value]] = []
 
-        init(scope: Scope, active: [Active] = []) {
+        /// `scope` is taken, not copied, where the caller's is a last use, as `Kept.evaluate`'s frame scope is.
+        init(scope: consuming Scope, active: [Active] = []) {
             self.held = Held(scope)
             self.active = active
         }
@@ -1683,7 +1759,9 @@ public enum Bingo {
             var given = try values(args)
             defer { recycle(&given) }
             do {
-                return try builtIn.apply(given, scope)
+                // Borrowed from the box: through the `scope` accessor the call took a copy of the whole scope.
+                let box = held
+                return try builtIn.apply(given, box.scope)
             } catch let refusal as Refusal {
                 throw Failure(offset: offset, expected: "`\(builtIn.signature)` \(refusal.text)")
             }

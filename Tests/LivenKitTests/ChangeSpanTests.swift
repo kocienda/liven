@@ -131,6 +131,24 @@ final class ChangeSpanTests: XCTestCase {
         XCTAssertNil(looped.stirs(of: try XCTUnwrap(looped.actors.first { $0.kind == "path" })))
     }
 
+    /// A formula that reads another thing, and not the clock, stirs where that thing does, and where a group above the
+    /// reader does: a reader of a resting thing stirs nothing, and one that reads the time as well stirs the whole movie.
+    func testAReaderStirsWhereWhatItReadsDoes() throws {
+        let reader = "\n[[shape]]\nkind = \"disc\"\ncolor = \"#0000ff\"\nshadow = false\nsize = 10\nat = [50, 50]\nframe = { tilt = \"= tilt('mover')\" }\n"
+        let moved = try scene(rect("id = \"mover\"\nmove = { at = 1, dur = 1, tilt = 90 }") + reader)
+        let follower = try XCTUnwrap(moved.actors.first { $0.kind == "disc" })
+        XCTAssertEqual(try XCTUnwrap(moved.stirs(of: follower)), [1...2])
+        assertStirs(moved, [1...2])
+        let resting = try scene(rect("id = \"mover\"") + reader)
+        XCTAssertEqual(try XCTUnwrap(resting.stirs(of: try XCTUnwrap(resting.actors.first { $0.kind == "disc" }))), [])
+        assertStirs(resting, [])
+        let carried = try scene("\n[group.g]\nat = [200, 150]\nmove = { at = 2, dur = 0.5, to = [50, 0] }\n" + rect("id = \"mover\"")
+                                + disc("frame = { tilt = \"= tilt('mover')\" }"))
+        let inGroup = try XCTUnwrap(carried.actors.first { $0.kind == "disc" })
+        XCTAssertEqual(try XCTUnwrap(carried.stirs(of: inGroup)), [2...2.5])
+        assertWhole(try scene(rect("id = \"mover\"") + "\n[[shape]]\nkind = \"disc\"\ncolor = \"#0000ff\"\nshadow = false\nsize = 10\nat = [50, 50]\nframe = { tilt = \"= tilt('mover') + t\" }\n"))
+    }
+
     func testAStillFormulaStirsNothingOfItsOwn() throws {
         let s = try scene(rect("frame = { at = \"= pose + [5, 0]\" }\nmove = { at = 1, dur = 1, to = [300, 100] }"))
         assertStirs(s, [1...2])

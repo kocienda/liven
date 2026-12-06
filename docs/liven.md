@@ -2785,10 +2785,13 @@ param given a formula of `t` makes just the formulas that read it run in
 each frame.
 
 A thing that rests throughout, one with no act but a plain `appear`, no
-`physics`, no `op` and no formula that reads the time, another thing or
-another moment, is worked out at the movie's first frame alone: nothing
-can change it, so that frame's values are its values at every frame, which
-is what `liven trace` prints for it. Uses of one cast member that give a
+`physics`, no `op` and no formula that reads the time, another thing that
+itself moves, or another moment, is worked out at the movie's first frame
+alone: nothing can change it, so that frame's values are its values at
+every frame, which is what `liven trace` prints for it. A formula that
+reads another thing changes only while that thing, a group above it or a
+group above the reader moves, so one that reads only things at rest rests
+with them. Uses of one cast member that give a
 shape's params the same values share that shape's work when the movie is
 read, whatever the other params are, so a sheet of the same figure used
 many times is read about as fast as its distinct poses are many. A use

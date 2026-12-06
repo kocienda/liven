@@ -52,15 +52,17 @@ struct Paint {
 
     /// `color` is the fill where the scene gives none: `blue` for a `rect` or a `disc`, nil for a `path`.
     init(_ t: Table, _ env: Env, color fallback: String?) throws {
+        // One copy of the look for the whole paint: each read of `env.style`, a class's stored struct, copies it.
+        let style = env.style
         let filled = try t.bool("fill", or: true)
-        let color = try Fill.read(t, "color", env.style) ?? fallback.map { .color(try env.style.color($0)) }
+        let color = try Fill.read(t, "color", style) ?? fallback.map { .color(try style.color($0)) }
         fill = filled ? color : nil
-        if let s = try Fill.read(t, "stroke", env.style) {
+        if let s = try Fill.read(t, "stroke", style) {
             stroke = s
         } else {
-            stroke = fill == nil ? .color(try env.style.color("ink")) : nil
+            stroke = fill == nil ? .color(try style.color("ink")) : nil
         }
-        width = try Paint.width(t, "stroke_width", env.style) ?? Paint.width
+        width = try Paint.width(t, "stroke_width", style) ?? Paint.width
         switch try t.string("cap") ?? "round" {
         case "butt": cap = .butt
         case "round": cap = .round
@@ -83,17 +85,17 @@ struct Paint {
             dash = []
         }
         edge = try t.bool("edge")
-        if edge { _ = try env.style.hex("edge") }
-        core = try Fill.read(t, "core", env.style)
-        coreWidth = try Paint.width(t, "core_width", env.style) ?? width / 2
+        if edge { _ = try style.hex("edge") }
+        core = try Fill.read(t, "core", style)
+        coreWidth = try Paint.width(t, "core_width", style) ?? width / 2
         if core != nil {
             guard stroke != nil else { throw LivenError("\(t.here("core")) runs down a line; give the shape a `stroke`") }
             guard coreWidth < width else { throw LivenError("\(t.here("core_width")) is \(Style.Drawing.shown(coreWidth)), not narrower than the stroke's \(Style.Drawing.shown(width)): a core is narrower than its line") }
         } else if t.has("core_width") {
             throw LivenError("\(t.here("core_width")) is the width of a `core`, and the shape has none")
         }
-        fillInk = try fill.map { try Ink($0, env.style) }
-        strokeInk = try stroke.map { try Ink($0, env.style) }
+        fillInk = try fill.map { try Ink($0, style) }
+        strokeInk = try stroke.map { try Ink($0, style) }
     }
 
     /// A width `key` gives in pixels: a number above 0, or `line`, `detail` or `fine`, the style's widths at the

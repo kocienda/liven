@@ -263,9 +263,11 @@ final class LoadSplitTests: XCTestCase {
         XCTAssertEqual(a.count, b.count)
         XCTAssertTrue(one.actors.contains(where: \.rests))
         for (k, (p, q)) in zip(a, b).enumerated() {
-            XCTAssertEqual(Set(p.poses.keys), Set(q.poses.keys), "frame \(k)")
-            for (x, u) in p.poses {
-                let v = q.poses[x] ?? nil
+            XCTAssertEqual(Set(p.segment.runs.keys), Set(q.segment.runs.keys), "frame \(k)")
+            let t = Double(k) / one.env.fps
+            for x in p.segment.runs.keys {
+                let u = one.sweptPose(p, x, at: t) ?? nil
+                let v = many.sweptPose(q, x, at: t) ?? nil
                 XCTAssertEqual(u.map { [$0.0.x, $0.0.y, $0.0.w, $0.0.h, $0.0.tilt, $0.0.alpha] }, v.map { [$0.0.x, $0.0.y, $0.0.w, $0.0.h, $0.0.tilt, $0.0.alpha] }, "\(x) at frame \(k)")
                 XCTAssertEqual(u.map { $0.1 }, v.map { $0.1 }, "\(x)'s time at rest at frame \(k)")
             }

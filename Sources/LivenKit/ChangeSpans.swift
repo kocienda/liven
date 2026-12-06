@@ -81,14 +81,48 @@ extension Scene {
     /// the whole movie: a `frame` formula that is not still, a simulation, a shape kind that moves while it stands,
     /// an echo, a move along another shape, or a clock above it whose times do not map back to the movie's.
     func stirs(of a: Actor) -> [ClosedRange<Double>]? {
-        guard var own = actStirs(of: a) else { return nil }
+        if let x = a.target, let kept = thingStirs, let s = kept[x] { return s }
+        var memo: [Target: [ClosedRange<Double>]?] = [:]
+        var path = Set<Target>()
+        return stirs(of: a, memo: &memo, path: &path)
+    }
+
+    /// Every shape's and group's stirs (`stirs(of:)`), worked out once, each thing read many times by the things
+    /// that read it sharing one walk.
+    func workThingStirs() -> [Target: [ClosedRange<Double>]?] {
+        var memo: [Target: [ClosedRange<Double>]?] = [:]
+        var path = Set<Target>()
+        for a in groups + actors {
+            guard let x = a.target, memo[x] == nil else { continue }
+            let s = stirs(of: a, memo: &memo, path: &path)
+            // `updateValue`, since a subscript set to nil would take the key out rather than keep the whole movie.
+            memo.updateValue(s, forKey: x)
+        }
+        return memo
+    }
+
+    /// `stirs(of:)`, each answer kept in `memo` by thing; `path` holds the things whose stirs are being worked out,
+    /// so a thing met again on its own walk answers nil, the whole movie, and every walk ends.
+    private func stirs(of a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
+        guard let x = a.target else { return work(a, memo: &memo, path: &path) }
+        if let kept = thingStirs, let s = kept[x] { return s }
+        if let s = memo[x] { return s }
+        guard path.insert(x).inserted else { return nil }
+        let s = work(a, memo: &memo, path: &path)
+        path.remove(x)
+        memo.updateValue(s, forKey: x)
+        return s
+    }
+
+    private func work(_ a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
+        guard var own = actStirs(of: a, memo: &memo, path: &path) else { return nil }
         // The read refuses an operand built, however far down, from the path it builds, so this walk ends.
         for m in a.operands {
-            guard let operand = stirs(of: actors[m]) else { return nil }
+            guard let operand = stirs(of: actors[m], memo: &memo, path: &path) else { return nil }
             own += operand
             var up = actors[m].parent, steps = 0
             while let g = up, steps <= groups.count {
-                guard let above = actStirs(of: groups[g]) else { return nil }
+                guard let above = actStirs(of: groups[g], memo: &memo, path: &path) else { return nil }
                 own += above
                 up = groups[g].parent
                 steps += 1
@@ -98,19 +132,44 @@ extension Scene {
     }
 
     /// A thing's stirs from its own acts alone, or nil where it stirs the whole movie.
-    private func actStirs(of a: Actor) -> [ClosedRange<Double>]? {
-        // A formula that reads the time stirs the whole movie; one that reads only params its use's gos ease, only
-        // while each of those gos runs.
+    private func actStirs(of a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
+        // A formula that reads the clock stirs the whole movie; one that reads params its use's gos ease, while each
+        // of those gos runs; one that reads other things, where each thing it reads, a group above that thing or a
+        // group above the reader stirs, since a reader answers in the reader's group's space from the read thing's
+        // pose in the frame.
         let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
         var eased: [ClosedRange<Double>] = []
+        var readsThings = false
         for chain in a.frame.values {
             for kept in chain where !kept.still {
-                if kept.readsTime { return nil }
+                if kept.readsClock { return nil }
+                if kept.readsThings { readsThings = true }
+                if kept.params.isEmpty { continue }
                 guard let use = a.paramUse, let tracks = paramTracks[use] else { return nil }
                 for p in kept.params {
                     guard let track = tracks[p], track.formula == nil else { return nil }
                     eased += track.segments.map { $0.scene.lowerBound...($0.scene.upperBound + push) }
                 }
+            }
+        }
+        if readsThings {
+            guard let x = a.target else { return nil }
+            func above(_ start: Int?) -> Bool {
+                var up = start, steps = 0
+                while let g = up, steps <= groups.count {
+                    guard let s = stirs(of: groups[g], memo: &memo, path: &path) else { return false }
+                    eased += s
+                    up = groups[g].parent
+                    steps += 1
+                }
+                return true
+            }
+            guard above(a.parent) else { return nil }
+            var seen = Set<Target>()
+            for y in frameReadEdges[x] ?? [] where seen.insert(y).inserted {
+                guard let s = stirs(of: actor(y), memo: &memo, path: &path) else { return nil }
+                eased += s
+                guard above(actor(y).parent) else { return nil }
             }
         }
         if a.simulation != nil { return nil }

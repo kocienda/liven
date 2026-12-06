@@ -684,49 +684,60 @@ extension Scene {
         let fps = env.fps
         let count = Simulation.whole((min(through, until) * fps).rounded(.up)) + 1
         guard count > swept else { return }
-        /// One frame's poses by thing, as the sweep works them out.
-        typealias Row = [Target: (Pose, Double?)?]
-        // Kept as they are worked out, a row a frame, so what the sweep finds is drawn and looked at and never worked
-        // out again.
-        var kept: [Row] = []
-        // A thing no act moves, whose formulas are all still, has one pose for the whole movie: it is worked out at
-        // the first frame swept and stands for the rest, so a rig of still formulas is swept once and not once a
-        // frame.
-        let resting = Set(framed.filter { actor($0).rests })
+        /// What the sweep keeps of each thing it poses, as it works it out: a run a thing.
+        typealias Runs = [Target: SweptRun]
+        // A thing is posed again at a frame only where one of its stirs meets the stretch since the frame before;
+        // between them its pose stands, as `ChangeSpans` and the rest poses hold, so a thing that moves for a tenth of
+        // a second is worked out in the frames that tenth meets and not once a frame, and kept once for the stretch it
+        // stands still (`SweptRun`). A thing that rests throughout has one quiet span for the whole movie, whatever
+        // clock it runs under: its one pose is worked out at the first frame swept and stands for the rest. Its stirs
+        // nil, it stirs the whole movie and is posed in every frame.
+        let quiet: [ChangeSpans] = framed.map { x in
+            if rests(x) { return ChangeSpans(stirs: [], whole: false) }
+            guard let s = stirs(of: actor(x)) else { return .unknown }
+            return ChangeSpans(stirs: s, whole: false)
+        }
         let first = swept
         // Read once here and carried into every worker, which never reads its own thread's switch.
         let keeps = keepsFrames
         /// The poses of `things` at frame `k`, in one pass: a time-reading `let` is worked out once for a use at this
-        /// moment, and a thing's pose, a reader's answer and an outline's measure once for the pass. A resting thing
-        /// past the first frame is left to `sweep`.
-        func pose(_ things: ArraySlice<Target>, at k: Int, into row: inout Row) throws {
+        /// moment, and a thing's pose, a reader's answer and an outline's measure once for the pass.
+        func pose<C: Collection>(_ things: C, at k: Int, into runs: inout Runs) throws where C.Element == Target {
             let at = Double(k) / fps
             try PoseMemo.fresh { try FrameLetMemo.during(keeps) { for x in things {
-                if k > first, resting.contains(x) { continue }
+                let a = actor(x)
+                let p: (Pose, Double?)?
                 do {
-                    row[x] = .some(try posed(actor(x), at, strict: true))
+                    p = try posed(a, at, strict: true)
                 } catch let e as LivenError {
                     throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
                 }
+                runs[x, default: SweptRun()].append(k, (p, p?.1.map { ownTime(a, at) - $0 }))
             } } }
         }
-        /// The rows of the frames `frames`: a resting thing posed only at the first frame swept, its one pose standing
-        /// in every later row with the time at rest `posed` gives at that row's time (its enter is `still`, so it has
-        /// been at rest since its own time began). `base` is the first frame's row where another call made it.
-        func sweep(_ frames: Range<Int>, base: Row?, into kept: inout [Row]) throws {
+        /// The runs of the frames `frames`, and the frames at which some thing was posed anew: every thing at the
+        /// call's first frame, and after it a thing where a stir of it meets the stretch from the frame before. That
+        /// frame may be another chunk's: the runs are joined in frame order, so a frame reads the last pose at or
+        /// before it whichever chunk made it. A frame not posed has the same inputs as the one before, so it would
+        /// give the same pose or the same failure.
+        func sweep(_ frames: Range<Int>, into runs: inout Runs, anew: inout [Int]) throws {
             for k in frames {
-                let at = Double(k) / fps
-                var row = Row(minimumCapacity: framed.count)
-                // Each frame is a pass of its own.
-                try pose(framed[...], at: k, into: &row)
-                if k > first, let base = base ?? kept.first {
-                    for x in resting {
-                        guard let pose = base[x] else { continue }
-                        let a = actor(x)
-                        row[x] = .some(pose.map { ($0.0, $0.1 == nil ? nil : ownTime(a, at)) })
-                    }
+                guard k > first else {
+                    // Each frame is a pass of its own.
+                    try pose(framed, at: k, into: &runs)
+                    anew.append(k)
+                    continue
                 }
-                kept.append(row)
+                let (was, at) = (Double(k - 1) / fps, Double(k) / fps)
+                var moved: [Target] = []
+                for (i, x) in framed.enumerated() {
+                    let q = quiet[i]
+                    if let s = q.span(at: was), s == q.span(at: at) { continue }
+                    moved.append(x)
+                }
+                guard !moved.isEmpty else { continue }
+                try pose(moved, at: k, into: &runs)
+                anew.append(k)
             }
         }
         // Frames are split across the cores only where nothing ties one frame to another: a simulation's frames
@@ -734,33 +745,50 @@ extension Scene {
         let workers = Cores.workers
         let split = simulation == nil && !hasMoments && workers > 1
             && ((count - swept) * framed.count >= Scene.sweepFloor || Cores.ignoresFloors)
+        var runs = Runs(minimumCapacity: framed.count)
+        var anew: [Int] = []
         if split {
-            // The first frame is swept before the rest, so every chunk has the resting things' poses to stand in its
-            // rows: its things split across the workers, each part a pass of its own, and each part stopped at its own
-            // first failure, so the earliest part's is the first thing's in the order one thread meets them.
-            let parts = Cores.chunks(framed.count, workers: workers) { range -> Result<Row, Error> in
-                var row = Row(minimumCapacity: range.count)
-                return Result { try pose(framed[range], at: first, into: &row); return row }
+            // The first frame's things are split across the workers, each part a pass of its own, and each part
+            // stopped at its own first failure, so the earliest part's is the first thing's in the order one thread
+            // meets them.
+            let parts = Cores.chunks(framed.count, workers: workers) { range -> Result<Runs, Error> in
+                var part = Runs(minimumCapacity: range.count)
+                return Result { try pose(framed[range], at: first, into: &part); return part }
             }
-            var row = Row(minimumCapacity: framed.count)
-            for part in parts { row.merge(try part.get()) { a, _ in a } }
-            kept.append(row)
-            let base = kept[0]
-            let chunks = Cores.chunks(count - first - 1, workers: workers) { range -> Result<[Row], Error> in
-                var rows: [Row] = []
+            for part in parts { runs.merge(try part.get()) { a, _ in a } }
+            anew.append(first)
+            let chunks = Cores.chunks(count - first - 1, workers: workers) { range -> Result<(Runs, [Int]), Error> in
+                var (part, posed) = (Runs(), [Int]())
                 return Result {
-                    try sweep((range.lowerBound + first + 1)..<(range.upperBound + first + 1), base: base, into: &rows)
-                    return rows
+                    try sweep((range.lowerBound + first + 1)..<(range.upperBound + first + 1), into: &part, anew: &posed)
+                    return (part, posed)
                 }
             }
-            // Each chunk stopped at its own first failure, so the earliest chunk's is the earliest frame's.
-            for chunk in chunks { kept.append(contentsOf: try chunk.get()) }
+            // Each chunk stopped at its own first failure, so the earliest chunk's is the earliest frame's; joined in
+            // frame order, each run stays ascending.
+            for chunk in chunks {
+                let (part, posed) = try chunk.get()
+                for (x, run) in part { runs[x, default: SweptRun()].append(run) }
+                anew += posed
+            }
         } else {
-            try MomentMemo.during(hasMoments) { try sweep(swept..<count, base: nil, into: &kept) }
+            try MomentMemo.during(hasMoments) { try sweep(swept..<count, into: &runs, anew: &anew) }
         }
-        // Each frame's draw order, from the poses just kept: a `frame.z` is worked out once, in the sweep.
-        let rows = kept.map { row in
-            SweptFrame(row, order: depthOrder?.frameOrder { thing in Scene.depth(row[Scene.target(thing)]??.0) })
+        let segment = SweptSegment(first: first, runs: runs)
+        // Each frame's draw order, from the poses just kept: a `frame.z` is worked out once, in the sweep, and only at
+        // a frame where some thing was posed anew, the frame before's standing otherwise.
+        var order: [Int]? = nil
+        var next = anew.makeIterator(), due = next.next()
+        var rows: [SweptFrame] = []
+        rows.reserveCapacity(count - first)
+        for k in first..<count {
+            if k == due {
+                if let depthOrder {
+                    order = depthOrder.frameOrder { thing in Scene.depth(segment.runs[Scene.target(thing)]?.entry(at: k)?.entry.pose?.0) }
+                }
+                due = next.next()
+            }
+            rows.append(SweptFrame(frame: k, order: order, segment: segment))
         }
         storeLock.lock()
         sweptFrames.append(contentsOf: rows)
@@ -770,10 +798,48 @@ extension Scene {
 
     /// Whether a thing's pose is the same at every time: no act moves it, no simulation or outline of other shapes
     /// places it, and each of its `frame` formulas is still (`Bingo.Kept.still`), so `posed` reads no time for it.
-    static func restsThroughout(_ a: Actor) -> Bool {
+    /// With `reads`, a formula that reads other things but neither the clock nor a moving param passes too: the thing
+    /// then rests where everything it reads does (`widenRests`).
+    static func restsThroughout(_ a: Actor, reads: Bool = false) -> Bool {
         guard case .still = a.enter else { return false }
         guard a.moves.isEmpty, a.accents.isEmpty, a.tuck == nil, a.exit == nil, a.simulation == nil else { return false }
         if let path = a.shape as? PathShape, path.op != nil { return false }
-        return a.frame.values.allSatisfy { $0.allSatisfy(\.still) }
+        return a.frame.values.allSatisfy { $0.allSatisfy { $0.still || (reads && !$0.readsClock && $0.params.isEmpty) } }
+    }
+
+    /// Each thing that `restsThroughout` refuses only for formulas that read other things, where every thing it reads
+    /// rests, with every group above that thing and above it: a reader answers from the read thing's pose in the
+    /// frame, in the reader's group's space, so when none of those moves its answer is one value. Worked out once the
+    /// loops of reads are refused (`checkReads`), with its edges; a thing met again on its own walk does not rest.
+    func restingReaders(reads: [Target: [Target]]) -> Set<Target> {
+        var memo: [Target: Bool] = [:]
+        var path = Set<Target>()
+        func rests(_ x: Target) -> Bool {
+            let a = actor(x)
+            if a.rests { return true }
+            if let r = memo[x] { return r }
+            guard path.insert(x).inserted else { return false }
+            defer { path.remove(x) }
+            func above(_ start: Int?) -> Bool {
+                var up = start, steps = 0
+                while let g = up, steps <= groups.count {
+                    guard rests(.group(g)) else { return false }
+                    up = groups[g].parent
+                    steps += 1
+                }
+                return true
+            }
+            let r = Scene.restsThroughout(a, reads: true) && above(a.parent)
+                && (reads[x] ?? []).allSatisfy { rests($0) && above(actor($0).parent) }
+            memo[x] = r
+            return r
+        }
+        return Set((groups.indices.map(Target.group) + actors.indices.map(Target.shape)).filter { !actor($0).rests && rests($0) })
+    }
+
+    /// Whether a thing's pose is the same at every time: it rests throughout (`Actor.rests`), or reads only things
+    /// that do (`restingReaders`).
+    func rests(_ x: Target) -> Bool {
+        actor(x).rests || readersAtRest.contains(x)
     }
 }

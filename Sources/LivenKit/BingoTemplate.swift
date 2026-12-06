@@ -121,11 +121,11 @@ extension Bingo {
             var out = program
             for name in holedLets {
                 let l = program.lets[name]!
-                out.lets[name] = Program.Let(name: l.name, body: filled(l.body), line: l.line, source: l.source)
+                out.setLet(name, Program.Let(name: l.name, body: filled(l.body), line: l.line, source: l.source))
             }
             for name in holedFunctions {
                 let f = program.functions[name]!
-                out.functions[name] = Program.Function(name: f.name, params: f.params, body: filled(f.body), line: f.line, source: f.source)
+                out.setFunction(name, Program.Function(name: f.name, params: f.params, body: filled(f.body), line: f.line, source: f.source))
             }
             if failed { return nil }
             // Filling changed only holed bodies, each bare hole not `live` made a number and each quoted one a
