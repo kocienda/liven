@@ -10,7 +10,7 @@ The figure is bare on purpose: no face, no clothes, no hair. An artist's jointed
 
 ## References
 
-None. No outside picture was used. The technique of a skeleton in depth seen through one view was taken from the hand prototype kept in `spikes/target-frames/reference/hand-prototype/` (`props/hand3.toml`), which was posed when the movie was read; this figure moves in time.
+None. No outside picture was used. The technique of a skeleton in depth seen through one view was taken from the hand prototype kept in `spikes/target-frames/hand-prototype/` (`props/hand3.toml`), which was posed when the movie was read; this figure moves in time.
 
 ## Round 1
 

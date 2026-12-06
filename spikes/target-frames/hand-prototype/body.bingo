@@ -1,0 +1,196 @@
+# ---- THE HAND IN THREE DIMENSIONS.
+# The hand's own space: x across the palm (the thumb's side negative), y along the fingers from the wrist at 0,
+# z out of the back of the hand. The hand is 25 long. A VIEW turns the whole hand about the forearm's axis (T: 0
+# its back to us, 90 its thumb's edge, 180 its palm) and tips its fingers toward us (P), and projects it flat.
+# A vector of the hand's space is carried as what the view makes of it: a point in the picture and a depth. The
+# picture is the box of 240, the wrist at its middle (O), four to a unit: EX, EY and EZ are the hand's three axes
+# as the view shows them there, DXY and DZ their depths.
+#
+# THE SETTINGS: a hand's word is a preset of thirteen (s0 to s12 above, written by gen.sh from presets.txt).
+#   0 k1  the first finger's knuckle bend      1 p1  its finger bend (the tip joint follows at two thirds)
+#   2 kk  the other fingers' knuckle bend      3 pp  their finger bend          4 st  the step each finger adds
+#   5 sp  the spread between two fingers       6 ab  the thumb out from the first finger, in the palm's plane
+#   7 op  the thumb across the palm, which also rolls it     8 t1  the thumb's knuckle     9 t2  its tip joint
+#   10 T  the view's turn    11 P  the view's tip    12 whether the hand holds something
+#
+# HOW IT IS WRITTEN. A value is worked out by a chain of functions, each working a few things out ONCE and handing
+# them to the next as arguments. An `if` that gives a word works out BOTH its branches, so no chain chooses between
+# two words but at its very end, between two short ones; everything else is chosen as numbers and points.
+let vT = if $turn > -900 then $turn else h10(wi, wj)
+let vP = if $tip > -900 then $tip else h11(wi, wj)
+fn vEX(T, P) = [cos(T), sin(T) * sin(P)] * 4
+fn vEY(T, P) = [0, cos(P)] * 4
+fn vEZ(T, P) = [sin(T), 0 - cos(T) * sin(P)] * 4
+fn vDXY(T, P) = [0 - sin(T) * cos(P), sin(P)]
+fn vDZ(T, P) = cos(T) * cos(P)
+# What turns a slot off without working its value out: a number that cannot be worked out when the slot is on.
+fn zz(on) = 0 / (1 - on)
+
+# One finger's two numbers and its spread. A finger drags its neighbors: the first is pulled a tenth of the way
+# to the others, and the middle finger an eighth of the way to the first. clo3 is how far the hand is closed, 0
+# to 1: the palm's far side cups forward with it.
+fn fa1n(f, k1, kk, st) = clamp((if f == 0 then k1 + 0.1 * (kk - k1) else if f == 1 then kk + 0.12 * (k1 - kk) else kk + (f - 1) * st) + $curl * 90 - 9 * max(0, $staff - 1.6), -15, 92)
+fn fa2n(f, p1, pp, st) = clamp((if f == 0 then p1 + 0.1 * (pp - p1) else if f == 1 then pp + 0.12 * (p1 - pp) else pp + (f - 1) * 1.2 * st) + $curl * 105 - 16 * max(0, $staff - 1.6), 0, 110)
+fn fspn(f, sp, a1) = (f - 1.4) * sp * (1 - 0.85 * clamp(a1 / 70, 0, 1))
+fn clo3(k1, kk, st) = clamp((fa1n(1, k1, kk, st) + fa1n(2, k1, kk, st)) / 170, 0, 1)
+
+# ---- the measures, in the hand's units (radii in the box's, four to a unit).
+fn kx(f) = -5 + 3.3 * f
+fn ky(f) = if f == 0 then 11.5 else if f == 1 then 12.8 else if f == 2 then 12.3 else 10.6
+fn kz(f, c) = if f < 2 then 0 else if f == 2 then -0.5 * c else -1.3 * c
+fn fl(f) = if f == 0 then 9.8 else if f == 1 then 11 else if f == 2 then 10.3 else 8.2
+fn fr(f) = if f == 3 then 6.4 else 7.2
+fn rk(k) = if k == 0 then 1 else if k == 1 then 0.91 else if k == 2 then 0.8 else 0.68
+fn bl(f, b) = if b == 0 then 0.44 * fl(f) else if b == 1 then 0.3 * fl(f) else 0.26 * fl(f) - 0.18 * fr(f)
+# What is held lies across the palm through this point.
+let gy = 10.4
+let gz = 0 - (2.0 + $staff)
+let O = [120, 120]
+fn pv(X, Y, Z, EX, EY, EZ) = EX * X + EY * Y + EZ * Z
+fn pd(X, Y, Z, DXY, DZ) = X * x(DXY) + Y * y(DXY) + Z * DZ
+
+# ---- paths.
+fn sc(p) = join(x(p), ' ', y(p))
+fn nrm(A, B) = if dist(A, B) < 0.05 then [0, 1] else nr1(unit(B - A))
+fn nr1(u) = [0 - y(u), x(u)]
+# A capsule, the flesh on one bone, from a round of ra about A to a round of rb about B; or (what 1) its line:
+# its two sides, and round its end where it is a tip.
+fn arcw(r) = join(' A ', r, ' ', r, ' 0 0 0 ')
+fn cap1(what, tip, A, B, ra, rb, nn) = join('M ', x(A + nn * ra), ' ', y(A + nn * ra), ' L ', x(B + nn * rb), ' ', y(B + nn * rb), if (if what == 0 then 1 else tip) == 1 then arcw(rb) else ' M ', x(B - nn * rb), ' ', y(B - nn * rb), ' L ', x(A - nn * ra), ' ', y(A - nn * ra), if what == 0 then join(arcw(ra), x(A + nn * ra), ' ', y(A + nn * ra), ' Z ') else ' ')
+fn capl(what, tip, A, B, ra, rb) = cap1(what, tip, A, B, ra, rb, nrm(A, B))
+fn caps(A, B, ra, rb) = cap1(0, 0, A, B, ra, rb, nrm(A, B))
+fn cw(A, B, C) = x(B - A) * y(C - A) - y(B - A) * x(C - A)
+
+# ---- form: a bone's tone, from the side of it we see (the view's line less what lies along the bone) and a
+# light. as is the bone's direction in the picture, four times over, and ad its depth.
+let L4 = polar(0.2, -108 - $light)
+fn lit(as, ad) = 0.6 - ad * dot(as, L4) / max(0.25, sqrt(max(0, 1 - ad * ad)))
+fn shade(l) = mix('$skin', '$deep', 0.2 * (1 - smooth(0.2, 0.5, l)))
+
+# ---- which bone a slot draws. sel 0, 1, 2: the bone that is that far from the back among the three; 3: the
+# first bone; 4, 5: the farther and the nearer of the other two; 6: the last bone.
+fn b3lo(q0, q1, q2) = if q0 <= q1 then (if q0 <= q2 then 0 else 2) else (if q1 <= q2 then 1 else 2)
+fn b3hi(q0, q1, q2) = if q2 >= q1 then (if q2 >= q0 then 2 else 0) else (if q1 >= q0 then 1 else 0)
+fn bsel(sel, q0, q1, q2) = if sel == 0 then b3lo(q0, q1, q2) else if sel == 2 then b3hi(q0, q1, q2) else if sel == 1 then 3 - b3lo(q0, q1, q2) - b3hi(q0, q1, q2) else if sel == 3 then 0 else if sel == 6 then 2 else if sel == 4 then (if q1 <= q2 then 1 else 2) else (if q1 <= q2 then 2 else 1)
+
+# ---- A FINGER. Twelve slots, far to near, draw the twelve bones. A hand that holds nothing draws finger by
+# finger, the far finger first, each finger's bones far to near. A hand that holds something draws what lies behind
+# the held thing in its first slots and what lies before it in its last: seen from the back, eight slots of the
+# fingers' two far bones and then the four first bones; seen from the palm, the four first bones and then eight.
+# A slot of 100 and up is a nail's.
+fn sla(s, hold, DZ) = if s >= 100 then (if hold < 0.5 then (if s < 104 then s - 100 else -1) else if DZ >= 0 then (if s < 104 then s - 100 else -1) else s - 101) else if hold < 0.5 then floor(s / 3) else if DZ >= 0 then (if s < 8 then floor(s / 2) else s - 8) else (if s < 4 then s else floor((s - 4) / 2))
+fn sls(s, hold, DZ) = if s >= 100 then 6 else if hold < 0.5 then s - 3 * floor(s / 3) else if DZ >= 0 then (if s < 8 then 4 + s - 2 * floor(s / 2) else 3) else (if s < 4 then 3 else 4 + s - 2 * floor(s / 2))
+# Its knuckle Ks on the palm's arc; Us the way it points when straight and Ws the way it curls, toward the palm;
+# its three bones turn in that one plane, so the chain is worked out flat (v1, v2, v3: along U and along W) and
+# stood in the picture by Ks, Us and Ws, its depths by dv. X0 is its knuckle's x.
+fn fgo@(what, s) = fga@(what, s, wi, wj)
+fn fga@(what, s, g, g2) = fgb@(what, s, vT, vP, h12(g, g2), h0(g, g2), h1(g, g2), h2(g, g2), h3(g, g2), h4(g, g2), h5(g, g2) + $spread)
+fn fgb@(what, s, T, P, hold, k1, p1, kk, pp, st, sp) = fgb2@(what, s, hold, k1, p1, kk, pp, st, sp, cos(T), sin(T), cos(P), sin(P))
+fn fgb2@(what, s, hold, k1, p1, kk, pp, st, sp, cT, sT, cP, sP) = fgc@(what, s, sla(s, hold, cT * cP), sls(s, hold, cT * cP), clo3(k1, kk, st), k1, p1, kk, pp, st, sp, [4 * cT, 4 * sT * sP], [0, 4 * cP], [4 * sT, -4 * cT * sP], [0 - sT * cP, sP], cT * cP)
+fn fgc@(what, s, a, sel, c, k1, p1, kk, pp, st, sp, EX, EY, EZ, DXY, DZ) = fgd@(if s >= 100 then (if a < 0 then 0 else 1) else what, if x(DXY) > 0 then max(a, 0) else 3 - max(a, 0), sel, c, k1, p1, kk, pp, st, sp, EX, EY, EZ, DXY, DZ)
+fn fgd@(what, f, sel, c, k1, p1, kk, pp, st, sp, EX, EY, EZ, DXY, DZ) = fge@(what, f, sel, c, fa1n(f, k1, kk, st), fa2n(f, p1, pp, st), fspn(f, sp, fa1n(f, k1, kk, st)), kx(f), EX, EY, EZ, DXY, DZ)
+fn fge@(what, f, sel, c, a1, a2, s, X0, EX, EY, EZ, DXY, DZ) = fgf@(what, f, sel, O + EX * (X0 * (1 - 0.05 * c)) + EY * ky(f) + EZ * kz(f, c), EX * sin(s) + EY * cos(s), EZ * -1 - EX * (0.035 * X0), [x(DXY) * sin(s) + y(DXY) * cos(s), 0 - DZ - 0.035 * X0 * x(DXY)], EX * cos(s) - EY * sin(s), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2), a1, a2)
+fn fgf@(what, f, sel, Ks, Us, Ws, dv, Xs, v1, v2, v3, a1, a2) = fgg@(what, f, bsel(sel, dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)), Ks, Us, Ws, dv, Xs, v1, v2, v3, a1, a2)
+fn pj(Us, Ws, j) = Us * x(j) + Ws * y(j)
+fn fgg@(what, f, b, Ks, Us, Ws, dv, Xs, v1, v2, v3, a1, a2) = fgz@(what, f, b, Ks + pj(Us, Ws, if b == 0 then [0, 0] else if b == 1 then v1 else v1 + v2), Ks + pj(Us, Ws, if b == 0 then v1 else if b == 1 then v1 + v2 else v1 + v2 + v3), if b == 0 then a1 else if b == 1 then a1 + a2 else a1 + 1.67 * a2, Us, Ws, dv, Xs)
+fn fgz_d(what, f, b, A, B, an, Us, Ws, dv, Xs) = capl(what, if b == 2 then 1 else 0, A, B, fr(f) * rk(b), fr(f) * rk(b + 1))
+fn fgz_c(what, f, b, A, B, an, Us, Ws, dv, Xs) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
+fn fgz_n(what, f, b, A, B, an, Us, Ws, dv, Xs) = nail(A, B, Us * sin(an) - Ws * cos(an), if what < 0.5 then -1 else x(dv) * sin(an) - y(dv) * cos(an), Xs, fr(f) * 0.19)
+
+# A NAIL: a patch on the back of the last bone, as the view shows it: across by the bone's own cross axis, off
+# the bone's middle line by how far its back is turned from us, and not drawn when the back is turned away.
+# ns, Xs: the back's normal and the cross axis in the picture; r the bone's half width in the hand's units.
+fn nail(A, B, ns, nd, Xs, r) = if nd < 0.22 then 'M 0 0' else nl1(A + (B - A) * 0.52 + ns * (0.8 * r), (B - A) * 0.46, Xs * (0.6 * r))
+fn nl1(C, hv, wv) = join('M ', sc(C - hv - wv), ' L ', sc(C + hv * 0.5 - wv), ' Q ', sc(C + hv * 1.25 - wv), ' ', sc(C + hv * 1.25), ' Q ', sc(C + hv * 1.25 + wv), ' ', sc(C + hv * 0.5 + wv), ' L ', sc(C - hv + wv), ' Q ', sc(C - hv * 1.2), ' ', sc(C - hv - wv), ' Z')
+
+# All of one finger's flesh, for the hand's outline.
+fn fsil(f, c, k1, p1, kk, pp, st, sp, EX, EY, EZ) = fs2(f, c, fa1n(f, k1, kk, st), fa2n(f, p1, pp, st), sp, kx(f), EX, EY, EZ)
+fn fs2(f, c, a1, a2, sp, X0, EX, EY, EZ) = fs3(f, O + EX * (X0 * (1 - 0.05 * c)) + EY * ky(f) + EZ * kz(f, c), EX * sin(fspn(f, sp, a1)) + EY * cos(fspn(f, sp, a1)), EZ * -1 - EX * (0.035 * X0), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
+fn fs3(f, Ks, Us, Ws, v1, v2, v3) = fs4(f, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3))
+fn fs4(f, J0, J1, J2, J3) = join(caps(J0, J1, fr(f), fr(f) * rk(1)), caps(J1, J2, fr(f) * rk(1), fr(f) * rk(2)), caps(J2, J3, fr(f) * rk(2), fr(f) * rk(3)))
+
+# ---- THE THUMB. Its root Cs on the wrist's thumb side, and three turns: out from the first finger in the palm's
+# plane (ab), across the palm about the forearm's axis (op), which also rolls it so that it bends across the
+# palm (r), and its two joints' bend (t1, t2). U is the way its first bone points, W the way it bends, X its
+# cross axis. Its first bone carries the ball of the thumb and the web to the first finger. It is drawn before
+# everything (pos 0) or after everything (pos 1), by whether it is nearer than the first finger's root (ton).
+# sel 7: all its flesh, for the outline.
+fn tux(ab, op) = 0 - sin(ab) * cos(op)
+fn tuz(ab, op) = 0 - sin(ab) * sin(op)
+fn trl(op) = 30 + 0.8 * op
+let ton = tn1(wi, wj)
+fn tn1(g, g2) = tn2(vT, vP, h6(g, g2) + $thumb, h7(g, g2), h8(g, g2), clo3(h0(g, g2), h2(g, g2), h4(g, g2)))
+fn tn2(T, P, ab, op, t1, c) = tn3(ab, op, t1, c, vDXY(T, P), vDZ(T, P))
+fn tn3(ab, op, t1, c, DXY, DZ) = if pd(-4.2, 2.2, -1, DXY, DZ) + (4.6 + 1.75 * cos(t1)) * pd(tux(ab, op), cos(ab), tuz(ab, op), DXY, DZ) + 1.75 * sin(t1) * (cos(trl(op)) * pd(cos(ab) * cos(op), sin(ab), cos(ab) * sin(op), DXY, DZ) + sin(trl(op)) * pd(sin(op), 0, 0 - cos(op), DXY, DZ)) > pd(-3.3, 9 + 3 * c, -3.5 * c, DXY, DZ) then 1 else 0
+fn tgo@(what, sel) = tga@(what, sel, wi, wj)
+fn tga@(what, sel, g, g2) = tgb@(what, sel, vT, vP, h6(g, g2) + $thumb, h7(g, g2), h8(g, g2), h9(g, g2), clo3(h0(g, g2), h2(g, g2), h4(g, g2)))
+fn tgb@(what, sel, T, P, ab, op, t1, t2, c) = tgb2@(what, sel, ab, op, t1, t2, c, cos(T), sin(T), cos(P), sin(P))
+fn tgb2@(what, sel, ab, op, t1, t2, c, cT, sT, cP, sP) = tgc@(what, sel, ab, op, t1, t2, c, [4 * cT, 4 * sT * sP], [0, 4 * cP], [4 * sT, -4 * cT * sP], [0 - sT * cP, sP], cT * cP)
+fn tgc@(what, sel, ab, op, t1, t2, c, EX, EY, EZ, DXY, DZ) = tgd@(what, sel, op, O + pv(-4.2, 2.2, -1, EX, EY, EZ), pv(tux(ab, op), cos(ab), tuz(ab, op), EX, EY, EZ), pd(tux(ab, op), cos(ab), tuz(ab, op), DXY, DZ), pv(cos(ab) * cos(op), sin(ab), cos(ab) * sin(op), EX, EY, EZ), pd(cos(ab) * cos(op), sin(ab), cos(ab) * sin(op), DXY, DZ), pv(sin(op), 0, 0 - cos(op), EX, EY, EZ), pd(sin(op), 0, 0 - cos(op), DXY, DZ), trl(op), t1, t2, O + pv(-4.8, 8.8 - 2.2 * clamp(op / 90, 0, 1), -0.4, EX, EY, EZ), O + pv(-2.7, 2.2, 0, EX, EY, EZ))
+fn tgd@(what, sel, op, Cs, Us, Ud, W0s, W0d, Ns, Nd, r, t1, t2, Kw, C0) = tge@(what, sel, op, Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [4.6, 0], polar(3.5, t1), polar(2.3, t1 + t2), t1, t2, Kw, C0)
+fn tge@(what, sel, op, Cs, Us, Ws, dv, Xs, v1, v2, v3, t1, t2, Kw, C0) = tgf@(what, bsel(sel, dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)), op, Cs, Us, Ws, dv, Xs, v1, v2, v3, t1, t2, Kw, C0)
+fn tra(b, op) = if b == 0 then 8.2 + 1.5 * clamp(op / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 6.6 else 5.2
+fn tgf@(what, b, op, Cs, Us, Ws, dv, Xs, v1, v2, v3, t1, t2, Kw, C0) = tgz@(what, b, op, Cs + pj(Us, Ws, if b == 0 then [0, 0] else if b == 1 then v1 else v1 + v2), Cs + pj(Us, Ws, if b == 0 then v1 else if b == 1 then v1 + v2 else v1 + v2 + v3), if b == 0 then 0 else if b == 1 then t1 else t1 + t2, Us, Ws, dv, Xs, Kw, C0)
+fn tgz_d(what, b, op, A, B, an, Us, Ws, dv, Xs, Kw, C0) = join(capl(what, if b == 2 then 1 else 0, A, B, tra(b, op), tra(b + 1, op)), web(if b == 0 then 1 - what else 0, A, B, Kw, C0))
+fn tgz_c(what, b, op, A, B, an, Us, Ws, dv, Xs, Kw, C0) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an))
+fn tgz_n(what, b, op, A, B, an, Us, Ws, dv, Xs, Kw, C0) = nail(A, B, Us * sin(an) - Ws * cos(an), x(dv) * sin(an) - y(dv) * cos(an), Xs, 1.35)
+# The web: from the thumb's knuckle B in a curve to the first finger's side Kw, and back by the palm to the root;
+# written round the way the capsules go, whichever side of it we see. on 0: nothing.
+fn web(on, A, B, Kw, C0) = wb1(A, O + (B - O) * on, O + (Kw - O) * on, O + (C0 - O) * on, O + ((B + Kw) * 0.5 + ((A + C0) * 0.5 - (B + Kw) * 0.5) * 0.42 - O) * on, on, cw(B, Kw, A))
+fn wb1(A0, B, Kw, C0, Q, on, turn) = wb2(O + (A0 - O) * on, if turn < 0 then B else Kw, if turn < 0 then Kw else B, C0, Q)
+fn wb2(A, P1, P2, C0, Q) = join('M ', sc(P1), ' Q ', sc(Q), ' ', sc(P2), ' L ', sc(if dist(P2, A) < dist(P1, A) then A else C0), ' L ', sc(if dist(P2, A) < dist(P1, A) then C0 else A), ' Z ')
+# All the thumb's flesh, for the outline.
+fn tsl(g, g2) = ts1(vT, vP, h6(g, g2) + $thumb, h7(g, g2), h8(g, g2), h9(g, g2), clo3(h0(g, g2), h2(g, g2), h4(g, g2)))
+fn ts1(T, P, ab, op, t1, t2, c) = ts2(op, t1, t2, c, O + pv(-4.2, 2.2, -1, vEX(T, P), vEY(T, P), vEZ(T, P)), pv(tux(ab, op), cos(ab), tuz(ab, op), vEX(T, P), vEY(T, P), vEZ(T, P)), pv(cos(ab) * cos(op), sin(ab), cos(ab) * sin(op), vEX(T, P), vEY(T, P), vEZ(T, P)) * cos(trl(op)) + pv(sin(op), 0, 0 - cos(op), vEX(T, P), vEY(T, P), vEZ(T, P)) * sin(trl(op)), O + pv(-4.8, 8.8 - 2.2 * clamp(op / 90, 0, 1), -0.4, vEX(T, P), vEY(T, P), vEZ(T, P)), O + pv(-2.7, 2.2, 0, vEX(T, P), vEY(T, P), vEZ(T, P)))
+fn ts2(op, t1, t2, c, Cs, Us, Ws, Kw, C0) = ts3(op, Cs, Cs + Us * 4.6, Cs + Us * 4.6 + pj(Us, Ws, polar(3.5, t1)), Cs + Us * 4.6 + pj(Us, Ws, polar(3.5, t1) + polar(2.3, t1 + t2)), Kw, C0)
+fn ts3(op, J0, J1, J2, J3, Kw, C0) = join(caps(J0, J1, tra(0, op), tra(1, op)), web(1, J0, J1, Kw, C0), caps(J1, J2, tra(1, op), tra(2, op)), caps(J2, J3, tra(2, op), tra(3, op)))
+
+# ---- THE PALM: the flesh on the four bones from the wrist to the knuckles, each knuckle a soft bump that grows
+# with its finger's bend, the wrist, and the pad of the heel on the little finger's side. It is drawn before the
+# fingers when we see the palm (pos 0) and after them when we see the back (pos 1): `pon` is which. Its line is the
+# knuckles' ridge, an arc over each finger that is bent.
+let pon = if cos(vT) * cos(vP) < 0 then 0 else 1
+fn pgo(what) = pg1(what, wi, wj)
+fn pg1(what, g, g2) = pg2(what, h0(g, g2), h2(g, g2), h4(g, g2), h7(g, g2), vEX(vT, vP), vEY(vT, vP), vEZ(vT, vP), vDXY(vT, vP), vDZ(vT, vP))
+fn pg2(what, k1, kk, st, op, EX, EY, EZ, DXY, DZ) = pg3(if what == 3 then 0 else what, if what == 2 then 1 else if what == 3 then 1 else if what == 0 then (if DZ >= 0 then 1 else 0) else 0, clo3(k1, kk, st), fa1n(0, k1, kk, st), fa1n(1, k1, kk, st), fa1n(2, k1, kk, st), fa1n(3, k1, kk, st), op, EX, EY, EZ, DXY, DZ)
+fn pg3(what, hf, c, b0, b1, b2, b3, op, EX, EY, EZ, DXY, DZ) = join('0 ', mc(what, 0, c, b0, EX, EY, EZ, DXY, DZ), mc(what, 1, c, b1, EX, EY, EZ, DXY, DZ), mc(what, 2, c, b2, EX, EY, EZ, DXY, DZ), mc(what, 3, c, b3, EX, EY, EZ, DXY, DZ), caps(O + pv(-2.5, 0.4, 0, EX, EY, EZ) * hf, O + pv(2.5, 0.4, 0, EX, EY, EZ) * hf, 7.8 * hf, 7.8 * hf), caps(O + pv(3, 2.4, -0.7, EX, EY, EZ) * hf, O + pv(4.4, 8.2, -0.6 - 0.6 * c, EX, EY, EZ) * hf, 8.8 * hf, 8.8 * hf), pedge(if what == 1 then (if op > 40 then (if DZ > 0.2 then 1 else 0) else 0) else 0, O + pv(-2.7, 2.2, 0, EX, EY, EZ), O + pv(-5 * (1 - 0.05 * c), 11.5, 0, EX, EY, EZ)))
+fn pedge(on, C, K) = cap1(1, 0, K + (C - K) * on, K, 8 * on, 8.6 * on, nrm(C, K))
+fn kr(f, e) = fr(f) * (1 + 0.2 * abs(e))
+# One of the palm's four bones (what 0), or the arc of its knuckle (what 1), which is nothing for a finger held out.
+fn mce(a1, DXY, DZ) = if DZ < 0 then -1 else clamp(mix(-0.5, cos(a1 / 2) * y(DXY) - sin(a1 / 2) * DZ - 0.5, smooth(10, 50, a1)), -1, -0.25)
+fn mc(what, f, c, a1, EX, EY, EZ, DXY, DZ) = mc1(what, a1, mce(a1, DXY, DZ), O + pv(0.5 * kx(f) - 0.2, 2.2, 0, EX, EY, EZ), O + pv(kx(f) * (1 - 0.05 * c), ky(f), kz(f, c), EX, EY, EZ), kr(f, mce(a1, DXY, DZ)), DZ)
+fn mc1(what, a1, e, C, K, r, DZ) = mc2(what, if what == 0 then C else K, K, if what == 0 then 8 else 0, if what == 0 then r else if what == 2 then 0 else if a1 < 28 then 0 else if abs(DZ) < 0.3 then 0 else r, nrm(C, K), e)
+fn mc2(what, A, B, ra, rb, nn, e) = join('M ', sc(A + nn * ra), ' L ', sc(B + nn * rb), ' A ', rb, ' ', max(0.01, rb * abs(e)), ' ', angle(nn), ' 0 ', if e > 0 then 1 else 0, ' ', sc(B - nn * rb), ' L ', sc(A - nn * ra), if what == 0 then join(arcw(ra), sc(A + nn * ra), ' Z ') else ' ')
+# The palm's creases, on its surface, drawn when the palm is toward us.
+fn cr0(EX, EY, EZ) = join('M ', sc(O + pv(4.9, 9.2, -2, EX, EY, EZ)), ' Q ', sc(O + pv(1.2, 8.3, -2, EX, EY, EZ)), ' ', sc(O + pv(-2.4, 10.4, -2, EX, EY, EZ)), ' M ', sc(O + pv(-4.9, 8.4, -2, EX, EY, EZ)), ' Q ', sc(O + pv(-0.8, 8.4, -2, EX, EY, EZ)), ' ', sc(O + pv(2.8, 6.2, -2, EX, EY, EZ)), ' M ', sc(O + pv(-4.6, 8.9, -2, EX, EY, EZ)), ' Q ', sc(O + pv(-0.6, 7.2, -2.3, EX, EY, EZ)), ' ', sc(O + pv(-1, 1.8, -2, EX, EY, EZ)))
+let cloo = clo3(h0(wi, wj), h2(wi, wj), h4(wi, wj))
+let ptone = lit(vEY(vT, vP), sin(vP)) * (if cos(vT) * cos(vP) < 0 then 1 - 0.9 * smooth(0.3, 0.8, cloo) else 1)
+let creases = if cos(vT) * cos(vP) > -0.25 then 'M 0 0' else if cloo > 0.5 then 'M 0 0' else cr0(vEX(vT, vP), vEY(vT, vP), vEZ(vT, vP))
+
+# ---- THE FOREARM, in the hand's space: the wrist bends two ways, to a side ($wrist) and toward the palm ($flex).
+# Two bones side by side, so it is wider across than it is thick, narrowing to the wrist; and a sleeve. It is drawn
+# before everything, or after everything when it comes toward us (aon).
+let afx = sin($wrist) * cos($flex)
+let afy = 0 - cos($wrist) * cos($flex)
+let afz = 0 - sin($flex)
+let aon = if $arm < 0.5 then -1 else if pd(afx, afy, afz, vDXY(vT, vP), vDZ(vT, vP)) > 0.35 then 1 else 0
+fn aflesh(fx, fy, fz, EX, EY, EZ) = join('0 ', caps(O + pv(-1.3, 0.6, 0, EX, EY, EZ), O + pv(-1.6 + 10 * fx, 0.6 + 10 * fy, 10 * fz, EX, EY, EZ), 7.8, 9.2), caps(O + pv(1.3, 0.6, 0, EX, EY, EZ), O + pv(1.6 + 10 * fx, 0.6 + 10 * fy, 10 * fz, EX, EY, EZ), 7.8, 9.2))
+fn asleeve(fx, fy, fz, EX, EY, EZ) = join('0 M ', sc(O + pv(7 * fx, 0.6 + 7 * fy, 7 * fz, EX, EY, EZ)), ' L ', sc(O + pv(14 * fx, 0.6 + 14 * fy, 14 * fz, EX, EY, EZ)))
+fn armw(T, P) = 8 * (2.75 + 1.5 * len([cos($wrist) * cos(T), cos($wrist) * sin(T) * sin(P) + sin($wrist) * cos(P)]))
+
+# ---- what is held: a staff across the palm. It is drawn after the fingers' fourth slot when we see the palm and
+# after their eighth when we see the back (hon).
+let hon = if $staff <= 0 then -1 else if cos(vT) * cos(vP) < 0 then 0 else 1
+fn staffd(EX, EY, EZ) = join('0 ', caps(O + pv(-30, gy, gz, EX, EY, EZ), O + pv(30, gy, gz, EX, EY, EZ), 4 * $staff, 4 * $staff))
+
+# ---- THE OUTLINE: every piece of flesh in one path, all written round the same way. The lines are clipped to it,
+# so a line shows only where a nearer piece lies over a farther one and never against the ground.
+let sil = sl1(wi, wj)
+fn sl1(g, g2) = sl2(g, g2, h0(g, g2), h1(g, g2), h2(g, g2), h3(g, g2), h4(g, g2), h5(g, g2) + $spread, vEX(vT, vP), vEY(vT, vP), vEZ(vT, vP), vDXY(vT, vP), vDZ(vT, vP))
+fn sl2(g, g2, k1, p1, kk, pp, st, sp, EX, EY, EZ, DXY, DZ) = join('M 0 0 L 0 ', pg2(3, k1, kk, st, 0, EX, EY, EZ, DXY, DZ), fsil(0, clo3(k1, kk, st), k1, p1, kk, pp, st, sp, EX, EY, EZ), fsil(1, clo3(k1, kk, st), k1, p1, kk, pp, st, sp, EX, EY, EZ), fsil(2, clo3(k1, kk, st), k1, p1, kk, pp, st, sp, EX, EY, EZ), fsil(3, clo3(k1, kk, st), k1, p1, kk, pp, st, sp, EX, EY, EZ), tsl(g, g2), if $arm < 0.5 then ' ' else join('M 0 0 L 0 ', aflesh(afx, afy, afz, EX, EY, EZ)))
+fn w0(wd) = join('0 ', wd)
+# A thumb's slot, on or off by `ton`, read once.
+fn tsl_d(pos, what, k) = tsd2(pos, what, k, ton)
+fn tsd2(pos, what, k, on) = if on != pos then zz(if on == pos then 1 else 0) else w0(tgo_d(what, k))
+fn tsl_n(pos) = tsn2(pos, ton)
+fn tsn2(pos, on) = if on != pos then zz(if on == pos then 1 else 0) else w0(tgo_n(1, 6))

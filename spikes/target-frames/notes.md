@@ -888,7 +888,7 @@ Started 2026-12-04. Two more known people on the rig, Lincoln and Napoleon; a se
 
 ### The hand: what the prototype found
 
-A prototype of a hand built in three dimensions was made outside the rig. It is kept in `reference/hand-prototype/` (our own work, kept there only so the round does not draw it): the member `props/hand3.toml`, its source `body.bingo`, the sheets `fa.liven` to `ff.liven` and their pictures in `final/`.
+A prototype of a hand built in three dimensions was made outside the rig. It is kept in `hand-prototype/` (our own work, kept there only so the round does not draw it): the member `props/hand3.toml`, its source `body.bingo`, the sheets `fa.liven` to `ff.liven` and their pictures in `final/`.
 
 - **The diagnosis holds.** Today's hand is a flat skeleton: every bone turns in the picture's plane, and a curl seen from the back is a finger drawn shorter and blunter. A fist is fingers folded in depth, and nothing flat says that.
 - **The model:** joints as points in the hand's own space (across the palm, along the fingers, out of its back); each finger a knuckle on an arc that cups as the hand closes, then three bones that bend toward the palm, the last following the middle one at two thirds; a thumb with a root that goes out, across and rolls; one view, a turn from back to thumb's edge to palm and a tip; everything drawn from the projected points and their depths. A word is thirteen numbers, with its own view.

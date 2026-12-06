@@ -1,0 +1,93 @@
+size = [1864, 700]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [932, 350]
+size = [1864, 700]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [316, 326]
+size = [600, 620]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w0"
+at = [316, 156]
+scale = 7
+tilt = 0
+with = { px = 7, light = 0, hand = "fist" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIST FROM ITS BACK"
+color = "#2b3a4a"
+at = [316, 666]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [932, 326]
+size = [600, 620]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w1"
+at = [972, 96]
+scale = 7
+tilt = 0
+with = { px = 7, light = 0, hand = "fist", turn = 105, tip = 0 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FROM THE THUMB'S SIDE"
+color = "#2b3a4a"
+at = [932, 666]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1548, 326]
+size = [600, 620]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w2"
+at = [1548, 96]
+scale = 7
+tilt = 0
+with = { px = 7, light = 0, hand = "fist", turn = 180, tip = 0 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FROM THE FRONT (PALM)"
+color = "#2b3a4a"
+at = [1548, 666]
+size = 22
+

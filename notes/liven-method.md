@@ -4,7 +4,7 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 
 ## Where the work stands
 
-Updated 2026-12-04, after the review of round 8 and with round 9 drawn, and on 2026-12-05 with the depth mannequin spike's round 2 reviewed ("The depth mannequin spike", below). This section is the place to pick the work up from.
+Updated 2026-12-05, after the review of the depth mannequin spike's round 3, with everything of 2026-12-04 and 05 consolidated. This section is the place to pick the work up from. Read "The inventory", "Where the pieces do not join", "The next spike, proposed" and "How it joins back" first: they were written from the files, and where an older paragraph of this section disagrees with them, they are right.
 
 ### Done
 
@@ -16,8 +16,8 @@ Updated 2026-12-04, after the review of round 8 and with round 9 drawn, and on 2
 Everything is in `spikes/target-frames/notes.md`: the question, each round's direction, what each sheet showed, the user's answers, the build's needs, and the Faked list, which is the raw material for the engine briefs. Read it first.
 
 - Its movies: `delphi.liven`, `pythia.liven`, `demo.liven`, `map.liven` and `individual.liven`.
-- Its cast members, in `props/`: `individual.toml` (the build and the face rig, about 3,000 lines), `demo-jobs.toml`, `pythia-priestess.toml`, `pythia-tripod.toml`, and the map's `map-rose.toml`, `map-serpent.toml` and `map-whale.toml`.
-- Its sheets: `out/r1/index.png` to `out/r6/index.png`. The individual's own sheet is `out/r6/individual.png`, with four stills: `sheet` (the bodies and poses), `hands_faces` (the hand words, the man's moods, six people from the menu), `faces` (one woman through the moods, parts by amount, a blend, turn and tilt) and `jobs`. The rounds' sheets are untracked: draw one again with `liven spike target-frames`, or a still with `liven still spikes/target-frames/individual.liven --still <name>`.
+- Its cast members, in `props/`: `individual.toml` (the build, the hand and the face rig, 4,425 lines and 310 shapes), `demo-jobs.toml`, `pythia-priestess.toml`, `pythia-tripod.toml`, and the map's `map-rose.toml`, `map-serpent.toml` and `map-whale.toml`.
+- Its sheets: `out/r1/index.png` to `out/r9/index.png`. The individual's own sheet is `out/r9/individual.png`, with twelve stills (below); round 6's had four: `sheet` (the bodies and poses), `hands_faces` (the hand words, the man's moods, six people from the menu), `faces` (one woman through the moods, parts by amount, a blend, turn and tilt) and `jobs`. The rounds' sheets are untracked: draw one again with `liven spike target-frames`, or a still with `liven still spikes/target-frames/individual.liven --still <name>`.
 - `spike.toml` says round 9, which is drawn (`out/r9/`). The individual's stills are now twelve: `sheet`, `hands_faces`, `faces`, `jobs`, `body`, `structure`, `bone`, `features`, `random`, `caricature`, `lincoln` and `napoleon`. A round is drawn with `liven spike target-frames` after `swift build -c release --product liven`; the release build loads the sheet in about a third of the debug build's time. The map is drawn to `notes/liven-cartography.md`, whose rule keys its comments cite.
 - Round 1's `demo.liven`, with the larger head of Jobs the user praised, is in git at `a690f1ee`: `git show a690f1ee:spikes/target-frames/demo.liven`.
 
@@ -53,15 +53,27 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 
 28. **Round 8 is drawn and not yet reviewed.** Its findings and six questions are in the spike's notes, "Round 8". In short: the engine now lets a member's `bingo` block read its `$params` (a `fn` takes 32 parameters), merged with the performance session's shared expansion, and the sheet of 282 uses checks in 9.7 s; a pose or a `[[go]]` that sets a param was not built, since it needs a way to name a member's shapes by position and a move that carries a limb's `width` first; the hand is bones, flesh and one skin; Jobs's forehead is down; `seed` draws a whole person; `caricature` is an amount and `type` is one of eight personalities, all through one layer of effective measures in the member's block.
 
-29. **The review of round 8, and round 9.** Jobs is accepted ("Steve Jobs is in good shape now. Let's go with this."). The randomizer, caricature as an amount and the eight types are accepted ("Yes!"), and a seed now also draws a head's shape and a height. Lincoln and Napoleon were added as `with`s to test the design: Lincoln holds, bare head included; Napoleon's bare head points at him without being unmistakable, and wants a nose's profile and a lid's weight as measures. The user's correction: a hat sits on the head, never above it, and France's coat is blue; a hat is now worn on a fit line worked out from the skull. The hand: "much improved", "pretty okay" at a figure's distance, but "if we zoom in on hands and look at, say, a fist, it doesn't look at all like a fist yet", and one more pass on hands comes before the brief. A prototype (`spikes/target-frames/reference/hand-prototype/`) showed why and how: the hand's skeleton is flat, and a hand built from joints in three dimensions with one view, segments drawn in depth order, two tones, lines where one segment lies over another and nails draws a fist that reads from its back and its front. It costs 25 ms a hand and leans on tricks until the engine has four small tools: a member's block parsed once and a `let` kept for a use; a draw order by a formula; a word `if` that works out one branch; a shape hidden by a formula. The proposal is those tools, then the hand rebuilt on them with shaped segments, webs and a real thumb, then the rig's hand replaced, with its detail shed by size. It waits for the user's go-ahead. All of it is in the spike's notes, "Round 9".
+29. **The review of round 8, and round 9.** Jobs is accepted ("Steve Jobs is in good shape now. Let's go with this."). The randomizer, caricature as an amount and the eight types are accepted ("Yes!"), and a seed now also draws a head's shape and a height. Lincoln and Napoleon were added as `with`s to test the design: Lincoln holds, bare head included; Napoleon's bare head points at him without being unmistakable, and wants a nose's profile and a lid's weight as measures. The user's correction: a hat sits on the head, never above it, and France's coat is blue; a hat is now worn on a fit line worked out from the skull. The hand: "much improved", "pretty okay" at a figure's distance, but "if we zoom in on hands and look at, say, a fist, it doesn't look at all like a fist yet", and one more pass on hands comes before the brief. A prototype (`spikes/target-frames/hand-prototype/`) showed why and how: the hand's skeleton is flat, and a hand built from joints in three dimensions with one view, segments drawn in depth order, two tones, lines where one segment lies over another and nails draws a fist that reads from its back and its front. It costs 25 ms a hand and leans on tricks until the engine has four small tools: a member's block parsed once and a `let` kept for a use; a draw order by a formula; a word `if` that works out one branch; a shape hidden by a formula. The proposal is those tools, then the hand rebuilt on them with shaped segments, webs and a real thumb, then the rig's hand replaced, with its detail shed by size. It waits for the user's go-ahead. All of it is in the spike's notes, "Round 9".
 
 ### Next
 
-1. **The hand, on the user's go-ahead** (point 29): the four engine tools, the hand rebuilt on them, the rig's hand replaced.
-2. **Then a brief,** with the pose that sets a param, a nose's profile and a lid's weight in it.
-3. **The depth mannequin spike's round 3** ("The depth mannequin spike", above): the individual on the skeleton in depth, then its graduation into a cast. It may change how the hand pass is done, since the hand prototype was already a hand in depth.
-4. Then the scenes again, with the approved individual and desaturated backgrounds: `demo.liven` with Jobs on the new build, `pythia.liven`, `delphi.liven`. The user expects a brief before the work goes back into the scenes.
-5. When the spike is answered, it graduates: its rules into a world chapter of `docs/neomod.md`, `notes/liven-cartography.md` with them, its drawings into the cast, and its Faked list and "What fought" lists into the briefs for sub-projects 1 to 5.
+Rewritten 2026-12-05, on the user's answers to the consolidation. **This is one ordered list, and it is the whole of what is planned.** Each item is finished, or dropped by the user's word, before the next opens; nothing branches off it. An item that turns up more work puts that work in the list, at a place, and never beside it.
+
+The user's answers that shape it: the hand prototype "looks great! We need to pick this up and run with it", and hands come early ("we half dropped the ball on the excellent prototype... Let's not do that again"); the two waiting briefs are updated and acted on first; the depth spike waits until they are done; Jobs is the first individual taken into depth; round 3's body and turn are "fine for now"; and "we must be able to turn heads smoothly at every angle", so a head is built in depth and never swapped between drawn views.
+
+1. **Brief: the hand in depth.** Revise `briefs/liven-individual-up-close-brief.md` (cycle "A person up close", entry 2) into the hand's brief alone. Kept: its [B01] to [B03] and [B10] to [B12], the prototype rebuilt on the four tools, every hand word and param, shaped flesh, detail shed by size. Added: a hand whose turn, tip and curl are read under `frame`, so it follows a wrist and closes in time, which `liven-params-in-time` and `liven-outlines-by-formula` now allow. Moved out: its light ([B04] to [B06], governed since by the lighting plan and item 5's brief), the hat that clips and the lid's weight (to item 5), the nose's profile (to item 7), the likenesses (to items 5 and 8). Struck: its non-goal on body angles.
+2. **Spike `hand-in-depth`, round 1: the prototype on the engine as it stands.** Its first files are the prototype's own (`spikes/target-frames/hand-prototype/`: `props/hand3.toml`, `body.bingo`, `presets.txt`, the six sheets), carried and not rewritten. The tricks come out: order by `frame.z`, a shape off by `hide`, a word `if`, kept `let`s. It shows the prototype's six sheets again, as good or better, the cost of a hand against the prototype's 25 ms, and the first finding: whether the flesh can move in time.
+3. **`hand-in-depth`, round 2 and on: the flesh.** Fingers that taper, webs, the thumb's ball, the palm's pads, knuckles, nails; the fist from the thumb's side; a hand at rest as clean as today's at a figure's size; open to fist and a turn of the wrist, in time. Rounds until the user approves a fist up close.
+4. **`target-frames`, round 10: the new hand replaces the rig's hand** in `props/individual.toml`, with every word, param and slot kept. The twelve stills are compared, and only the hands may differ. `hand-in-depth` closes.
+5. **Brief and round: the swoop, and what else a face owes up close.** Revise `briefs/liven-face-swoop-brief.md` (cycle "Figures in depth", entry 7; what it waited on has landed) to take in the hat that clips the hair it covers, the lid's weight as a measure of the person, and Lincoln and Napoleon judged bare-headed against their portraits. Then `target-frames`, round 11: the swoop and the shine worked out by the rig for the front view. After items 4 and 5 the flat individual is whole, and it is that file that goes into depth.
+6. **Close `depth-mannequin`; open spike `individual-in-depth`, round 1: the mount.** As "The next spike, proposed" has it: a byte copy of the flat individual with a `depth` param, the twelve stills held unchanged, Jobs first, the skeleton, camera, route, footsteps and turn carried from round 3, the body round 3's as it stands, the real head mounted where its front drawing holds, and the hands of item 4 following the arms.
+7. **`individual-in-depth`, round 2 and on: a head that turns smoothly at every angle.** The head built in depth as the hand is: the skull a form from its landmarks, with the depths a front view never needed (the brow ridge, the nose's profile, the chin, the back of the skull), the features standing on its surface, hair, ears and glasses with their arms as forms, and the outline worked out at every heading. Its test is the approved front: at heading 0 it draws Jobs as the flat rig does. The swoop is carried round it. This is the largest risk in the list. If a pass finds the engine short, the engine's work is done here, as an arc inside this item.
+8. **`individual-in-depth`, round 3: everyone.** The rest of the menu at every heading, the moods, a woman, Lincoln and Napoleon, people from seeds, and the cost.
+9. **Brief and arc: a scene's camera and a route** (sub-project 1's first part), from both Faked lists and items 6 to 8: a camera stated once as the light is, `project` giving a place and a scale, a `let` that reads a list kept or a route as a thing, `lit` on a disc, a mark that knows its part's front from its back. The member's own camera is then taken out.
+10. **`individual-in-depth`: the poses in depth,** `sit` and `present` first, since the Jobs demo needs both.
+11. **Brief and arc: the individual graduates into Neomod's cast,** with its chapter in `docs/neomod.md`, its looks and its tests. `individual-in-depth` closes.
+12. **`target-frames`: the scenes again,** with the individual and desaturated backgrounds: `demo.liven` with Jobs, `pythia.liven`, `delphi.liven`. Then that spike graduates: its rules into the world chapter of `docs/neomod.md`, `notes/liven-cartography.md` with them, and what is left of its Faked list into the briefs for sub-projects 1, 2 and 5.
+
 
 ### The depth mannequin spike
 
@@ -76,13 +88,239 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
   4. *One more round, then it graduates into a cast.*
 - **Round 3's direction:** the target-frames individual (`spikes/target-frames/props/individual.toml`, about 4,400 lines, drawn flat with a head `turn` that only slides the features) rebuilt on the depth mannequin's skeleton and camera. One known, approved person is the first subject: Jobs, whose `with` is `[template.jobs]` in `spikes/target-frames/individual.liven` (turtleneck, jeans, sneakers, glasses). The individual's proportions (five or six heads, a larger head), measures and look come across; its head becomes a skull in depth whose features stand on it and show by facing, so the face turns all the way round, and the hair, ears and glasses read from the back. The garment, trousers and shoes are worn over the limbs in depth. Each part with a front and a back shows it (point 2), and turns are the natural turn (point 3): separate yaws for head, chest and hips that lag one another, and footsteps placed in the world. The three movies stay: the turnaround, the walk sheet and the scene, with the scene's turns redone. The cost is measured again as in round 2. The mannequin's blocks are not refined further; its `props/mannequin.toml` stays as the reference for the skeleton and camera.
 - **Round 3 is drawn and reviewed (2026-12-05): the motion is right and the character is lost.** The user: "The head and nose for these figures is *terrible*. Hands are awful too... we were way better with these earlier renderings... and by *a lot*." The round drew a new crude figure in Jobs's measures instead of carrying the flat individual's drawing, so the next round must use the flat individual's own head and hands, posed by the depth skeleton; it does not graduate yet. What was drawn: `props/individual.toml` is the individual in depth, cast as Jobs: his measures and colors, the trunk as two limbs whose width follows the heading, a skull in depth whose face is a patch inside the hairline and whose features show by facing, and a front and back mark on the head, top, jeans, knees, shoes and hands. The natural turn is a route: the sprite writes up to eight stretches on the floor, a movie eases one param `u` along it, and the member works out the root, the hips', chest's and head's headings (each looking farther ahead, so the head leads) and footsteps set down on the route that hold the floor (a traced heel moves 0.3 px while planted, against round 2's 15). It reads as him at every yaw and costs 2.9 ms of wall and 29 ms of CPU a frame to read and about 1 ms to draw. Weak: the head in profile, the hands (paddles; the hand rig did not come across), and the face's one fixed expression. Found on the way: a `let` that reads a list is never kept, which made the route as a list param a hundred times slower, so it is eight point params. The five questions for the user are in the spike's notes.
-- **A tension with decision 3** ("Body angles are front, side and back. Three-quarter is for an individual's head only, since every body angle multiplies the drawing across the whole cast"): a skeleton in depth draws every angle from one rig, so the cost that decision guarded against goes away. It is for the user to confirm when round 3 is reviewed.
-- **After round 3, it graduates:** the individual in depth into a cast, and the camera, a solid with faces, a disc's `lit` and anything else on its Faked list into a brief.
+- **Decision 3 is amended** ("Decisions", below): a body on a skeleton in depth stands at any angle from one rig, so the cost that decision guarded against is gone for the body. It is not gone for the head, whose views are drawn.
+- **It does not graduate on round 3.** The user: "We can't lose track of all the progress we've made and go off as if we're starting from scratch on anything." What graduating needs is in "How it joins back", below.
+
+### The inventory (2026-12-05)
+
+Every piece of work of 2026-12-04 and 05, read from the files and not from memory. A state is one of four: **approved** (the user said so; the round is named), **unreviewed** (drawn, and the user has not judged it), **rejected**, or **superseded**. The rule the inventory serves: approved work is carried forward as its own files, shapes and code, and never redrawn "in its measures".
+
+Short names: FLAT is `spikes/target-frames/props/individual.toml` (4,425 lines, 310 shapes, last changed in `70108aa2`); SHEET is `spikes/target-frames/individual.liven`; DEPTH is `spikes/depth-mannequin/props/individual.toml` (888 lines, 89 shapes); MANNEQUIN is `spikes/depth-mannequin/props/mannequin.toml`.
+
+**The flat individual.** One file, drawn front on, in a space whose origin is the pit of the neck with y down.
+
+| Piece | Where, and the names in it | State | Depends on |
+|---|---|---|---|
+| The skeleton as measures | FLAT `[params]`: lengths `head neck ribs waist pelvis thigh shin foot foot_l arm fore hand`, half widths `head_w chin shoulder chest waist_w hip`, girths `neck_w arm_w elbow_w wrist_w thigh_w knee_w calf ankle_w`. Parts `ground hips roll sink settle waist slump chest neck head`, `leg- shin- foot-`, `arm- forearm- hand-`, the left side in the mirrors `legs-left`, `side-left`, `face-left`, `ears-left` | approved (round 4, the user's own direction) | `limb` |
+| The skeleton drawn | FLAT from line 4001, shown by `bones = 1`; templates `bone`, `fine` | approved (round 4) | the skeleton |
+| The body's flesh, one body | FLAT lines 2188 to 2776 and 3713 to 4000: templates `flesh`, `skin`, `cut`; legs, trunk, neck, arms. No shade stripe on a part and no shade side on the trunk | approved (round 7: "across the board, this is really excellent progress") | the skeleton |
+| Clothes | FLAT: `cut` (`plain jeans slacks breeches`) with templates `mark thread fold seam-thigh seam-shin crease-thigh crease-shin hem-break hem-thread pocket pocket-scoop knee-band`; `collar` (`crew mock shirt`); `shoe` (`oxford flat sneaker boot`) on `foot_l`, `toe_out`; `robe`, `gown`, the skirt; `belt`, `marks`, `stitch` | approved (round 7, drawn to the user's complaints and passed in its review) | the body |
+| Coat, tie, hat | FLAT: `coat` (`frock cutaway`), `tie`, `hat` (`stovepipe bicorne`) on `hat_fit` | the hat's fit corrected by the user and redrawn (round 9); then "Lincoln looks like he's wearing a headband": open, waits on the light | the skull, the swoop |
+| The head's outline from a skull | FLAT bingo `skull`, `sK sZ sJ sC spt stn`; shape `skull` in template `head-cut`; measures `head head_w forehead temple cheek cheek_y jaw_w jaw_y chin chin_l chin_point`; `head_shape` (`egg round long square heart`) as presets; `full`, `age`, `freckles` | approved (round 7: "really, really great... for a V one... quite sufficient") | the bingo block reading params |
+| Eyes | FLAT parts `eye-right`, `eye-left` (13 shapes each: white, iris, pupil, highlight, lids), from line 3027; `eye eye_y eye_gap eye_shape eye_slant eye_deep lash eyes` | approved (round 5: "this particular problem has been solved") | `op` paths |
+| Brows, nose, mouth, ears | FLAT parts `brow-right`, `brow-left` (from line 3279), `features`; `brow_shape brow brow_y ridge brows`; `nose_shape nose nose_l nose_w bridge`; `lips mouth_y mouth_w lip_up lip_low lip`; `ears ear ear_out ear_y` | approved (rounds 5 and 6) | the skull |
+| Hair | FLAT templates `hair`, `hair-light`; `hairdo` (`short side-part crop curly receding balding bob long pony bun bald forelock tousled`), `shine`; the backs of long hairdos from line 2122 | approved from the front (round 6). No side and no back of a head is drawn | the head's box |
+| Glasses, beard, marks | FLAT `glasses` (`none round square`), `frames`; `beard` (`none stubble short close full goatee mustache curtain`) with `beard_density beard_cover beard_color`, shapes `beard-mass`, `beard`; `mole`, `chin_mark` | approved (rounds 7 and 8, on Jobs) | the skull |
+| Expression | FLAT `mood` (fifteen words), `eyes_state brows_state mouth_state` each with `_amount`, `mood2`, `blend`, `blink`, `talk`, `tilt`, `look_x`, `look_y` | approved (round 6: "the expressivity in the Steve Jobs face is really actually pretty great") | `frame` formulas |
+| The head's `turn` | FLAT part `features`, `frame.at` slid by `turn` | a hint only, and said so in round 6. Tested today: past about 1 the features slide off the skull, with nothing clipped and nothing foreshortened | |
+| The hand | FLAT bingo from line 374; parts `r-i1` to `r-t2` and `l-i1` to `l-t2`; flesh `palm-flesh-*`, `f0-*` to `f3-*`, `thumb-flesh-*` (`pd fd td`); skin `mitt-*`, `skin-*`, `over-*`; lines (`fline tline`); words `relaxed cupped open point grip fist thumb`; `right_to right_blend right_curl right_spread right_thumb` and the `left_` set; slots `held-right`, `held-left` | approved at a figure's size (round 8: "much improved... really actually pretty okay"); not up close ("it doesn't look at all like a fist yet") | `op` union, path `d` by formula |
+| The hand built in depth, a prototype | `spikes/target-frames/hand-prototype/` (`props/hand3.toml`, `body.bingo`, sheets `fa` to `ff`, `final/`) | approved as the direction (round 9: "I want all this"); not built into the rig. Moved on 2026-12-05 out of the ignored `reference/` folder, so git keeps it | the four rig tools, which have landed |
+| The measures as they stand | FLAT bingo from line 736: 64 measures and 18 words as `*_x` `let`s; `seed`, `vary`, `sex`; `caricature`; `type` (eight) and `type_amount` | approved (round 8: "Yes!" three times; round 9 added a seed's head shape and height) | the bingo block reading params, kept `let`s |
+| Poses and weight | FLAT `[pose.*]`: `square show point hold greet present think tuck stride sit`, and `rest`; `weight` through `roll sink settle slump`; `stand` | `sit` approved (round 7: "good enough for now... call that done"); the rest shown on approved sheets; `stride` is weak and unreviewed since round 6 | parts' tilts |
+| Jobs | SHEET `[template.jobs]`, a `with` and nothing else | approved (round 8: "Steve Jobs is in good shape now. Let's go with this.") | all of the above |
+| Lincoln, Napoleon | SHEET `[template.lincoln]`, `[template.napoleon]` | drawn (round 9); the user: Napoleon "doesn't really look enough like he does", Lincoln's structure "could probably" be better. Open, and wait on the light's planes | `briefs/liven-individual-up-close-brief.md` |
+| Earlier people | `props/demo-jobs.toml` (round 2, seated), round 1's Jobs in `demo.liven` at `a690f1ee`, `props/pythia-priestess.toml` (round 2) | superseded by FLAT | |
+| The scenes | `delphi.liven`, `pythia.liven`, `demo.liven` | round 2's, "the background fights the foreground"; they wait for the individual | rules 4 and 10 |
+| The map | `map.liven`, `props/map-*.toml`, `notes/liven-cartography.md` | approved as good enough and set aside (round 6) | |
+
+**The figure in depth.**
+
+| Piece | Where, and the names in it | State | Depends on |
+|---|---|---|---|
+| A skeleton in depth, posed once a frame | MANNEQUIN (round 2) and DEPTH lines 38 to 236: every joint a `let`, kept as `[sx, sy, depth, scale]` and read by `pt`, `dz`, `kd` | approved as the foundation (the review of round 2: stop refining the mannequin, put the individual on it, "I do want this to graduate into a cast") | kept `let`s, points in depth |
+| The camera | DEPTH `cam1`, `cam2`, `vw vp vc vd`; params `camera`, `eye`, `pitch`; the depth for order and tone taken before the pitch | the same; it is the member's own and a fake (Faked 2) | |
+| Light and three tones | `[light]` in the three movies; `lit = 0.6` on a `limb`; the far tone (`tone`, `FARD`, `shade(…, 1.25)`) | approved in the lighting spike ("gimme the third tone") | `liven-scene-light` |
+| The contact shadow | `floor = "floor"` on the sprite | approved in the lighting spike ("good enough... kinda quirky, and in a good way") | `liven-scene-light` |
+| Draw order by depth | `frame.z` on every shape (`ZP ZC ZH`, `kneez`) | works; read as numbers and by eye | `liven-draw-order-in-time` |
+| A leg in depth | DEPTH `hj clampA knee3 knee2 knee legD legC legB legA`, `LL LR`, `TOEOUT` | unreviewed | |
+| The mannequin's blocks | MANNEQUIN: a chest and pelvis as solids of five faces, an egg head, a peg nose | superseded ("I don't want to refine the mannequin"); the file stays as reference | |
+| The route | DEPTH `r0` to `r7`, `sf hdg dsp seg pos`, `x z yaw` | unreviewed. The user's review of round 3 judged the drawing and said nothing of the motion | point params |
+| One moving param | DEPTH `u`, eased by a `[[go]]` with `params`; `tread` for a walk on the spot | unreviewed | `liven-params-in-time` |
+| Footsteps fixed on the floor | DEPTH `plant swf foot3 foot2 foot`, `FR FL`, `DUTY LIFT`; a planted heel holds to 0.3 px | unreviewed; correct by the numbers | the route |
+| The head leads a turn | DEPTH `YH YP YC YD`, `lead`, `look`: hips, chest and head each look farther along the route | unreviewed | the route |
+| The walk's amount | DEPTH `G GT W W2`, `BOB SWAY SWING TWIST LEAN ARM` | unreviewed | |
+| Round 3's body | DEPTH lines 338 to 608: thighs, shins, shoes, hips and chest as limbs whose width follows the heading (`ew csf psf`), sleeves, and a front and back mark on the top, jeans, knees and shoes | unreviewed. The user named the head, the nose and the hands; the trunk's seams are my own complaint | the skeleton |
+| Round 3's head | DEPTH lines 197 to 220 and 711 to 888: `skull` a disc, a face as a ring `through` twelve points, `nose` and `jaw` as limbs, features shown by facing, `head-lit` | **rejected** ("terrible"). Usable: the head's center, the neck's top (`NK1`) and the head's heading (`YD`), which are skeleton. Not usable: every shape | |
+| Round 3's hands | DEPTH lines 609 to 710: one limb, wide flat and narrow on edge, with a thumb | **rejected** ("awful"). Usable: the wrist and the hand's facing (`AL AR`, `HNL HNR`). Not usable: every shape | |
+| The three movies | `turnaround.liven` (eight yaws), `walk.liven` (three rows of eight phases), `scene.liven` (a route, two gos, twelve stills) | the staging is reusable as it stands | DEPTH |
+
+**The engine, 2026-12-04 and 05.** Each landed with its tests and docs.
+
+| Arc or change | Commit | What it made possible |
+|---|---|---|
+| Spikes (`liven spike`) | `2601598b` | every round since |
+| `limb`, the flesh on a bone | `468ed710` | a body as measures (round 4) |
+| A `frame` formula that reads no time is kept; a shape finds its group by a table | `f5498eac` | the sheet at 30 frames a second |
+| A member's `bingo` block reads its `$params`; a `fn` of 32 parameters | `019490b4` | the layer of measures as they stand: the seed, caricature, the types |
+| `instant-frames` | `bebf171a` | a frame shown at once where nothing changed |
+| `looks-check` | `017723b9` | `./check-looks` in seconds, in place of a byte check |
+| `instant-load` | `5f96ffd7` | a load across the cores and off the app's main thread |
+| `liven-rig-engine-tools` | `fbd7ea78` | a word `if` that works out one branch, a block parsed once, a `let` kept for a use, `hide` by formula, `z` |
+| `liven-frame-once` | `3c1315c7` | a `let` kept once a frame: the skeleton posed once |
+| `liven-draw-order-in-time` | `40173529` | `frame.z` |
+| `gpu-painter` | `6d7f1823` | every picture in Metal behind a switch |
+| `liven-outlines-by-formula` | `d473f552` | a limb's ends and widths and a path `through` points by formula; points in depth; lists |
+| `liven-params-in-time` | `c1b9e391` | a `[[go]]` or a pose that moves a number or point param |
+| `liven-scene-light` | `ac2c7ff7` | `[light]`, `lit`, `floor`, `cast`, `distance`, `faces`, `lamp`, `shade` |
+| `check-tests` across the cores | `ed5cda05` | the tests in about a minute |
+| `load-memory-export` | `30506dfe` | an edit's load works out only the entries it touched |
+
+Briefed and not landed: `briefs/liven-individual-up-close-brief.md` (the hand in depth, a face's planes for the light, a nose's profile, a lid's weight; its own text says it is to be revised once the skeleton in depth is judged) and `briefs/liven-face-swoop-brief.md`. The lighting spike is closed, with its rules in `docs/neomod.md`, "Light".
+
+What these bought the flat individual: `liven check` on SHEET (310 uses, twelve pages) took 12.1 s at round 9 and takes 2.9 s today, with no change to the file.
+
+**Both Faked lists, entry by entry.** T is `spikes/target-frames/notes.md` (its four tables and the fakes named in rounds 5 to 8); D is `spikes/depth-mannequin/notes.md` (items 1 to 9).
+
+*Answered since, by an arc or by the rig:* a person drawn large, a likeness's face, a seated person and a seated figure (T, by FLAT and its `sit`); depth by tone (T, by `distance`); light that picks a side and light on planes (T, by `lit`, `faces` and `lamp`); floor shadows (T, by `floor`, with a scene's `[light]` turning the style's shadow off); a shadow one part throws on another (T, by `cast`, which FLAT does not yet use); a far leg in a stride and an arm behind the trunk (T, by `frame.z` and the third tone); a hand's and a face's pose as params (T, for numbers and points, by `liven-params-in-time`; a word still cannot change in time); foreshortening, the stride's side-on legs under a front-on trunk, the scales that shorten a finger, a foot and a pelvis, and the foot's turn-out (T, by a skeleton in depth, for the body); the relaxed hand swapped in and the two views of a hand as two words (T, by round 7's one hand rig); the skirt of three limbs (T, by round 6's one path); folds and shades that wait at opacity 0 (T, by `hide` and a pose's params); two sizes of one marker (T, by round 4's drawing); a route's head that does not turn (T, by `heading`); draw order in time, no point in depth, nothing kept for a frame, a limb by its ends, a param in time, and the contact shadow (D, "Gone since round 1").
+
+*Still open, for the camera and sets (sub-projects 1 and 2):* a camera; detail by zoom; names and marks that hold their size; a symbol's or a mark's size by zoom; canted planes and things on them; a scene's backdrop; a figure sized by depth; a second building; a shaft of light; a mirrored part; the camera written in the member with the set outside it (D 2); a joint as four numbers (D 3); the set's flats (D 6).
+
+*Still open, for the individual (sub-projects 3 and 4):* a back view of a head; `turn` as a slide; a hand turned over and a curled finger that is shorter and not folded (the hand in depth); the fingers drawn twice over a held thing; a held thing that keeps its own angle; a slot placed by a formula; a member that sits on another; the trunk's sink and the flat underside of a seat; a trance, the eyes rolled under the lid; the eye's lids as hidden rounds; the open mouth and the shut eye hidden by geometry; teeth as one band; stubble as a flat tone; the mock collar as a neck limb; hair scaled with the head's box; a skirt's `d` written for each pose; a word that counts as written only when it is not the default; a seeded figure's sex written by hand; hair that follows a skin only where the skin was drawn; skins as hex; a mass that is wide and deep as a limb whose width is worked out (D 1); a head's crescent as a veil (D 4); a route as eight point params (D 5); a face as a ring pushed past the skull's edge (D 7, gone with the rejected head); a mark shown by a test written on each mark (D 8); the hand as a paddle (D 9, gone with the rejected hands).
+
+*Still open, for maps (sub-project 5):* a coastline typed by hand; placing by latitude and longitude; a head on a drawn stroke; dashes under zoom; text on a curve and a text's measure; a graticule; a name's entry.
+
+**What the engine was found to do.** From both notes' "What fought" lists and today's tests.
+
+- A `let` that reads a list function (`column`, `item`) is never kept, and everything downstream of it loses its keeping too: the movie draws, a hundred times slower, and nothing says so. Open.
+- A moving param is read under `frame` alone. A key read once (a part's `tilt`, a path's `d`) refuses one, so the hand's settings and every word are fixed for a use. Confirmed today: a go on `right_curl` or `right_blend` is refused, with a clear message.
+- `hide` by formula is worked out when the movie is read. A thing shown and hidden in time is `frame.opacity`.
+- A path built by `op` takes one written color and no `frame.color`.
+- A `limb`'s `swell` above about 1 makes a corner; `radius` on an `op` union of a limb and a disc does not round it.
+- A slot's `at` takes no formula. A slot that is `in` a part moves with the part (today).
+- A cast member's shape cannot carry `cast-member`: one member cannot hold another. Two members meet only in a movie.
+- Depth taken after the camera's pitch orders the parts wrong.
+- Small ones: `n` may not name a `fn`'s parameter; `x()`, `y()` and `z()` take a point and not a list; `liven check` prints a line a shape; `liven trace` wants `--every`; a `#` in a `bingo` block is a comment outside quotes; a still's name takes no hyphen; a param named `robe-color` is read as `$robe`.
+- Fixed since they were found: a read of `at('name')` worked out again at every read; a word `if` working out both branches; a `let` worked out at every read.
+
+**Where the notes and the files disagree.** The files are right.
+
+1. This document said FLAT was "about 3,000 lines" and that the sheets ran to `out/r6/` with four stills. It is 4,425 lines, and the sheets run to `out/r9/` with twelve. Corrected above.
+2. This document's point 29 and its old "Next" say the hand waits on the user's go-ahead and on four engine tools. The user said "I want all this", the tools landed in `fbd7ea78`, and the hand is briefed and not built.
+3. `spikes/depth-mannequin/notes.md`, round 3, says under "What was built" that the round is "the target-frames individual on the skeleton", and under "The answer so far" that "the individual... reads as himself at every angle". DEPTH carries FLAT's measures and colors and none of its shapes. The review section beneath says so; the two paragraphs above it stand as written at the time.
+4. `spikes/depth-mannequin/spike.toml` still asks about "a bare mannequin". Round 2 answered that question. Round 3 asked another.
+5. "How the rounds have been drawn", below, said `./check-frames` must print `1149 frames, 0 differ` before a round is drawn. Since 2026-12-04 the check is `./check-looks`. Corrected there.
+6. `briefs/liven-individual-up-close-brief.md` says it is to be revised once round 2 of the depth mannequin is judged. It has not been.
+
+### Where the pieces do not join
+
+The flat individual and the skeleton in depth are two files that share nothing but numbers. For each gap, what is known and what is not. "Tested today" means a throwaway file under `/tmp/mount/`, with the release build, on 2026-12-05; nothing in the tree was drawn.
+
+**What a cast member can take from another.** Nothing. A member's shape cannot say `cast-member` (`docs/liven.md`, "Cast members"), `take` and `refer` are for movies, and a `bingo/` folder shares definitions, not shapes. Two members meet in a movie in two ways, both tested today and both working: a movie puts a sprite `in` a slot of another sprite, or `in` one of its parts, and it then follows that part's place, scale and tilt, including a part moved by a `frame` formula that reads a `let` of a moving param. So a head and two hands could ride a skeleton as three more sprites. That costs three more uses of a 4,425-line member for each person, each with everything hidden but one part, and FLAT has no way to hide all but its head: the head is `in` the neck, the chest and the hips, and a hidden part hides what is in it.
+
+**What a part can hold, and how it moves.** A part holds its shapes and its child parts, and takes `frame` formulas for `at`, `tilt`, `scale`, `opacity` and `z`. Tested today on a byte copy of FLAT with two lines changed: its real `head` part (105 shapes with its children) and its real `hand-right` part (32 shapes) each moved, grew, turned and tilted whole by moving params, with every feature, the glasses and the fingers intact; and a `frame.z` on the `head` part put the whole head behind the trunk or in front of it. Reading and drawing stay cheap: Jobs with his head and hand driven in time loads in 0.12 s and paints in 2.5 ms a picture.
+
+So the mount exists in the engine today: **a part is posed whole by formula, and placed whole in depth.** That is the rule "depth only poses them" as the engine's own mechanism.
+
+**The head on the neck.**
+
+- *Known.* The skeleton gives the neck's top, the head's center, its heading and its scale by nearness (`NK1`, `HC`, `YD`, `kd`). FLAT's `head` part stands at a joint and can be put there. The two bingo blocks merge into one file with almost no clash: of 309 and 152 definitions one name is shared (`hp`), and one param means two things (`eye`, an eye's size in FLAT and the camera's height in DEPTH).
+- *Known, and bad news.* FLAT draws one view of a head, the front. Its `turn` cannot be stretched into a three-quarter view (tested: at 2.5 the far eye and lens hang off the head). Squeezing the whole head by a scale is a card turning, not a head. So of a full turn, FLAT covers only a head facing within a few degrees of the camera.
+- *Not known.* How the three-quarter, the profile and the back are drawn from the same skull measures and the same menu so that they are plainly the same person; whether the change from one drawn view to the next reads as a turn or as a pop; where the features must be clipped; how the head meets a neck in depth, with the chin's shade on it; whether the back of a head can be put together from what FLAT has (the skull's outline in the hair's color, the backs of the long hairdos, the ears). None of this exists, and it is drawing, not plumbing.
+
+**The hands on the wrists.**
+
+- *Known.* The skeleton gives each wrist, the forearm's direction on screen, the scale and which way the back of the hand faces (`AL`, `AR`, `HNL`, `HNR`). FLAT's `hand-right` and `hand-left` parts stand at the wrist's joint and can be put there, turned to the forearm, scaled and flipped.
+- *Known, and a limit.* A hand's view (its back, or toward its thumb's edge) is one of its eight settings, read once when the movie is read. It cannot follow an arm that turns in time, and FLAT has no palm side at all. A hand mounted today is one view for the whole shot.
+- *Not known.* Whether one resting view holds through a turn at a figure's size, which is where the flat hand was approved. If it does not, the answer is the hand built in depth, which is already the approved direction and already briefed.
+
+**The body.**
+
+- *Known.* The skeleton, the camera, the route, the footsteps and the turn stand on their own and read no drawing. FLAT's body is drawn front on, as limbs inside parts that tilt in the picture's plane, with its clothes' marks drawn for the front.
+- *Not known.* Which body the user wants in depth. Round 3's limbs with a lit and a shade side and marks front and back were drawn and never judged. FLAT's body has no shade side on the trunk and has cuts, folds, a calf and a deltoid that round 3 does not. FLAT's own limbs can in principle be given their ends by formula, as round 3's are, but its marks are paths drawn for one view.
+- *Not known.* FLAT's poses (`sit`, `present` and the rest) are tables of flat tilts. What a pose is on a skeleton in depth has not been asked.
+
+**What does not work, in one list.** A member inside a member. A slot placed by a formula. Hiding FLAT's body and keeping its head, as the file stands. `turn` past about 1. A hand's view, a hand's word, a mood's word or a hairdo changed in time. A head squeezed by a scale as a turn. Any head view but the front.
+
+### The next spike, proposed
+
+Not started. Reviewed by the user on 2026-12-05; the answers are at this section's end, and its place in the order is items 6 to 8 of "Next", above.
+
+**The question.** Does the approved flat individual, with its own head, face and hands, keep its fidelity when the skeleton in depth poses it and walks it along a route, with a head that turns smoothly all the way round?
+
+**A new spike, not round 4 of `depth-mannequin`.** That spike asked whether a bare mannequin in depth reads and what it costs, and round 2 answered it. A spike holds one question (`spikes/README.md`). This is another question with another subject, and its first file is a copy of another spike's member. So: `depth-mannequin` closes, with its findings pointing here and at the new spike, and its Faked list waiting for the camera's brief; the new spike is `spikes/individual-in-depth/`. Closing a spike is the user's word.
+
+**One member, not three sprites.** The new spike's `props/individual.toml` begins as a byte copy of FLAT. Everything added is behind one new param, `depth`, 0 by default, so that with `depth = 0` the copy draws the twelve approved stills of SHEET exactly as FLAT does. That is the test that nothing approved was touched, and it is run before anything else: SHEET drawn with `--props` naming the new folder, compared with SHEET drawn as it stands.
+
+**Reused unchanged.**
+
+- All of FLAT: every shape, template, pose, slot and line of its bingo block.
+- `[template.jobs]`, copied as written. Jobs is the first subject, because he is approved.
+- From DEPTH lines 38 to 236, the skeleton's block: the camera (`cam1 cam2 vw vp vc vd pt kd dz`), the route (`sf hdg dsp seg pos`), where the figure is (`U PH P0 YH G GT W W2`, `YC YD YP`), the feet (`plant swf foot3 foot2 foot FR FL`), the legs (`hj` to `LR`), the arms (`armA armB elb armJ AL AR`), the trunk's joints (`CT CB PT PB NK0 NK1`), and the depths for order (`ZP ZC ZH`).
+- The three movies' staging: the turnaround, the walk sheet, and the scene with its route and two gos.
+- `[light]`, `lit`, the third tone and `floor`, as approved in the lighting spike.
+
+**Adapted, and how.**
+
+- The skeleton's block reads FLAT's measures as they stand (`head_x`, `thigh_x` and the rest) in place of raw params, so a seed, a build and a caricature pose in depth as they draw flat. `hp` and the camera's `eye` are renamed.
+- About a dozen of FLAT's part tables gain a formula that applies only where `depth` is 1: `head`, `hand-right` and `hand-left` take their place, scale, tilt and `z` from the skeleton, and the spine's and the arms' parts stand untilted so those three are placed in the member's own space.
+- FLAT's flat body is left out where `depth` is 1, by `hide`.
+- Round 3's body (DEPTH lines 338 to 608) is carried as the body in depth for the first round, as written, pending the user's word on it (question 3).
+
+**New.**
+
+- The head at every heading, built in depth from the same skull measures and menu as the front, and turning smoothly (the user's answer 4, below). For Jobs first: his receding hair, his glasses' arms, his ears, his nose in profile (the measure Napoleon also wanted), his stubble, the mock collar.
+- The depths a front view never needed: the brow ridge, the nose's profile, the chin, the back of the skull.
+- The back of a hand, its edge and its palm as the arm turns, if one view does not hold.
+- Nothing else. No new body, no new face, no new hand.
+
+**Its size, honestly.** At least three rounds, and the second is the risk.
+
+| Round | What it does | What it shows the user |
+|---|---|---|
+| 1. The mount | The copy, the `depth` param, the skeleton merged, the real head and the real hands mounted and ordered by depth. Mostly wiring, on shapes that exist | Jobs with his approved head and hands on the walking body, only where the front drawing holds: standing, walking toward the camera, and a still row beside flat Jobs at the same size to compare. No profile and no back: nothing is drawn for them yet, and the sheet says so. Also the hands at every yaw in their one resting view, to judge whether one view holds |
+| 2. The head turns | The head built in depth for Jobs, turning smoothly through every heading, and drawing the approved front at heading 0 | A head turnaround, large, of eight headings beside the flat front; then the scene's own turn, where the head leads. This is where it may take a second pass, as faces took rounds 4 to 7 |
+| 3. Everyone | The rest of the menu (hairdos, beards, glasses, hats) at every heading, the moods, a woman and Lincoln from the sheet, the cost measured as before | Three people walking the route; a page of heads from seeds in profile |
+
+Round 1 is about a session. Round 2 is one to three. Round 3 is one or two.
+
+**The user's answers (2026-12-05).**
+
+1. A new spike, with `depth-mannequin` closed: it waits until the hand and the two briefs are done.
+2. One member that begins as a byte copy of the flat individual: it waits too, and "the Steve Jobs individual should be the first individual we use to move on to a 3D version".
+3. Round 3's turn and body: "This is fine for now."
+4. The head: "We must be able to turn heads smoothly at every angle." So no drawn views changed at set headings: a head in depth.
+5. The hands: earlier. "We half dropped the ball on the excellent prototype... Let's not do that again. We need to phase this in."
+6. The hand prototype is moved out of the ignored folder, to `spikes/target-frames/hand-prototype/`, where git keeps it.
+
+
+### How it joins back
+
+**Each piece against this document's decisions and sub-projects.**
+
+| Piece | Answers |
+|---|---|
+| The flat individual: skeleton, flesh, face rig, hand, seed, caricature, types, Jobs | Decision 9 and sub-project 3, for one view. Rules 5, 6, 10, 11, 14, 17, 20, 22 and 26 of "What the rounds settled" |
+| A skeleton in depth through one camera | Sub-project 1's "a sprite standing on a floor is sized by how deep it stands", for a figure, by a camera written in the member. It is also the first evidence for the camera's brief: what `project` must give (a place and a scale), and that depth is taken before the pitch |
+| The route, the footsteps, the turn from the head down, the walk | Sub-project 4, "actions": `turn`, and a walk, which that list did not name. They are the first actions that are not a pose |
+| `[light]`, `lit`, the third tone, `floor`, the swoop | Decision 8, rule 3, and the "light" lines of sub-projects 1 and 2; written into `docs/neomod.md`, "Light", which is sub-project 7 begun |
+| The head's back view | Sub-project 6, the first-person shot, which needs the back of a head, and the Faked entry "a back view of a head" |
+| The hand in depth | Sub-project 3's "real hands" and sub-project 4's hold, give and take |
+| The rig's engine arcs | The engine row of "How they stack", none of which that table foresaw: a rig needs kept values, order in time and outlines by formula before it needs a camera |
+| The map and the cartography | Sub-project 5's look, with its import still to do |
+
+**Decisions the two days changed.**
+
+- *Decision 3,* amended above: an individual's body stands at any angle; its head's views are drawn.
+- *Decision 9* grows: the individual is built from the bones out (rule 10), everything in it is rigged (rule 20), and it is posed in depth.
+- *Round 5's "no shade on the skin"* became "no shade that is not the light's" (the lighting plan), and on a face the light's one shade is the swoop.
+- *"The order"* (below) said the camera and the individuals go side by side. The individual went first and reached depth by itself; the camera's brief now follows it and takes its evidence from it.
+- *A new standing rule,* from the review of round 3: approved work is carried forward as its own files, shapes and code. A port that is larger than its task is said so before anything is substituted.
+
+**What graduating into a cast requires.** None of it is met yet.
+
+1. The individual at its approved fidelity in depth: the next spike answered, for more than one person.
+2. Every head view for the whole menu, with the moods in each.
+3. A hand that reads as the arm turns: the hand in depth, built into the rig with every hand word kept.
+4. The poses on the skeleton in depth, `sit` and `present` first, since the Jobs demo needs both.
+5. The engine's part, in a brief: a scene's camera stated once; a route, or a `let` that reads a list kept; `lit` on a disc; a mark that knows its part's front from its back. The camera and the route are sub-project 1's.
+6. The rules in `docs/neomod.md`: the individual's chapter, with the light's.
+7. The files in `Sources/LivenKit/Styles/neomod/props/`, with a look in `Looks/looks.toml` for each view and a test that holds the member's rig.
+8. Then `spikes/target-frames/` can take the individual back into its scenes, which is "Next", item 4.
 
 ### How the rounds have been drawn
 
 Each movie is drawn by its own background agent, to a direction written into the spike's notes before the agents start, so the frames read as one look. Each agent draws, looks at its own stills and fixes, then reports what worked, what it faked and what fought it. The reports are folded into the notes, `liven spike` draws the round, and the index sheet is looked at before the user is asked anything. A frame that depends on another's files (the Pythia on the individual's build) is drawn after it. Agents are told to touch only their own movie and `props/<prefix>-*.toml`, to edit with the edit tools and never the shell, and not to build or to run `liven spike`.
- A full pass on the individual takes an agent about 25 minutes; a map change about 5. An agent that drew a file can be sent a follow-up while the session lasts; after a compact a fresh agent is briefed from the notes. Each brief quotes the user's words, says what I read as the causes, and asks for an honest list of what is still weak. Pictures an agent makes while working go under `/tmp/r<n>-<name>/`. After an engine change, `swift test` and `./check-frames` (which must print `1149 frames, 0 differ`) are run before the round is drawn. Three things learned in rounds 5 and 6: an agent is told what is approved and must not change (round 6's map agent restyled the approved place names on a rule and had to restore them); I draw the stills and look at them myself before reporting, cropped to the part the user will look at; and outside material (guides, text, figures, data) has its license checked before it is used, and a file built from reading is checked by a separate reader against the sources for close wording and order.
+ A full pass on the individual takes an agent about 25 minutes; a map change about 5. An agent that drew a file can be sent a follow-up while the session lasts; after a compact a fresh agent is briefed from the notes. Each brief quotes the user's words, says what I read as the causes, and asks for an honest list of what is still weak. Pictures an agent makes while working go under `/tmp/r<n>-<name>/`. After an engine change, the tests and the looks check are run before the round is drawn: `./check-tests` and `./check-looks` since 2026-12-04, where the earlier rounds ran `swift test` and `./check-frames` (which printed `1149 frames, 0 differ`). Three things learned in rounds 5 and 6: an agent is told what is approved and must not change (round 6's map agent restyled the approved place names on a rule and had to restore them); I draw the stills and look at them myself before reporting, cropped to the part the user will look at; and outside material (guides, text, figures, data) has its license checked before it is used, and a file built from reading is checked by a separate reader against the sources for close wording and order.
 
 ## The concern
 
@@ -124,7 +362,7 @@ Settled with Ken on 2026-12-04.
 
 1. **Grow Neomod, not a third manner.** The name `liven` is already the old dark look, and Neomod is the default with a full cast. "The Liven style" becomes a world chapter of `docs/neomod.md`.
 2. **Neomod grows up.** Its "few large blocks, no line" was settled for objects and types at small sizes. It must grow to carry a likeness at head-and-shoulders size and a room that reads as a room. How it grows is the first spike's question, not a doubt about whether it can.
-3. **Body angles are front, side and back.** Three-quarter is for an individual's head only, since every body angle multiplies the drawing across the whole cast.
+3. **Body angles are front, side and back.** Three-quarter is for an individual's head only, since every body angle multiplies the drawing across the whole cast. *Amended 2026-12-05, by the depth mannequin spike:* this holds for the cast's flat people. An individual's body is posed by a skeleton in depth and stands at any angle from one rig, at no cost in drawing. What is still drawn view by view, and so still multiplies, is the head: front, three-quarter, profile and back.
 4. **Characters speak in bubbles.** They are never lip-synced to the take. The narrator is the voice, and the characters are the comic.
 5. **Map data is imported.** It is never fetched to build and never carried in the engine, except one world map in the built-in cast.
 6. **An interior is a box of a few flat planes in simple perspective.** See the next section.
@@ -196,7 +434,7 @@ A place as a cast member of a new kind, built on the cast member's existing slot
 A new kind of person-based cast member, the individual: a particular person and not a type.
 
 - A head of its own in place of the shared face set's blank: hair, nose, ears, glasses and beard as parts.
-- Three head angles: front, three-quarter and back. The back is what the first-person shot needs.
+- Head angles: front, three-quarter, profile and back. The back is what the first-person shot needs, and the profile is what a walk across the frame needs (2026-12-05). Only the front is drawn today.
 - Better facial treatments for emotion, and mouth shapes that carry speech beside a bubble.
 - The likeness is carried by a few known things.
 - The proving set: Lincoln, Napoleon and Shakespeare redrawn in Neomod from the Carved portraits, then Steve Jobs, Ken, the violin teacher and the Pythia.

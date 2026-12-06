@@ -1,0 +1,22 @@
+
+[params]
+hand = "relaxed"
+to = "same"
+blend = 0
+curl = 0
+spread = 0
+thumb = 0
+turn = -999
+tip = -999
+staff = 0
+light = 0
+wrist = 0
+flex = 0
+arm = 1
+skin = "#e3a57c"
+deep = "#7a3b1e"
+nail = "#f6d9c4"
+sleeve = "#e5262d"
+wood = "#7a4a2b"
+px = 1
+

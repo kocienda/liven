@@ -1,0 +1,268 @@
+size = [1896, 1184]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [948, 592]
+size = [1896, 1184]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [196, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w0"
+at = [196, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "relaxed", turn = 0 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · TURN 0"
+color = "#2b3a4a"
+at = [196, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [572, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w1"
+at = [572, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "relaxed", turn = 45 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "45"
+color = "#2b3a4a"
+at = [572, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [948, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w2"
+at = [968, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "relaxed", turn = 90 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 90"
+color = "#2b3a4a"
+at = [948, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w3"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1324, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w3"
+at = [1324, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "relaxed", turn = 135 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "135"
+color = "#2b3a4a"
+at = [1324, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w4"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1700, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w4"
+at = [1700, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "relaxed", turn = 180 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "PALM · 180"
+color = "#2b3a4a"
+at = [1700, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w5"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [196, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w5"
+at = [196, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "fist", turn = 0, tip = 30 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIST · 0"
+color = "#2b3a4a"
+at = [196, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w6"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [572, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w6"
+at = [572, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "fist", turn = 45, tip = 30 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "45"
+color = "#2b3a4a"
+at = [572, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w7"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [948, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w7"
+at = [968, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "fist", turn = 90, tip = 30 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "90"
+color = "#2b3a4a"
+at = [948, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w8"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1324, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w8"
+at = [1324, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "fist", turn = 135, tip = 30 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "135"
+color = "#2b3a4a"
+at = [1324, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w9"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1700, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand3"
+clip = "w9"
+at = [1700, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, light = 0, hand = "fist", turn = 180, tip = 30 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "180"
+color = "#2b3a4a"
+at = [1700, 1150]
+size = 22
+
