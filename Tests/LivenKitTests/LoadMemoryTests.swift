@@ -152,7 +152,7 @@ final class LoadMemoryTests: XCTestCase {
     }
 
     /// The movie, its style, frame and shot length as given, loaded from the scratch folder, and its context.
-    func context(style: String = "tooled", size: Int = 400, shot: Double = 2) throws -> LoadContext {
+    func context(style: String = "tug", size: Int = 400, shot: Double = 2) throws -> LoadContext {
         let text = """
         size = [\(size), 400]
         style = { name = "\(style)" }

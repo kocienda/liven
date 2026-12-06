@@ -241,7 +241,7 @@ public enum AnthropicAPI {
                 "type": "object",
                 "properties": [
                     "name": ["type": "string", "description": "The cast member's name, its file's name in `props/` beside the movie without `.toml`."],
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Neomod has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "expression": ["type": "string", "description": "An expression to draw its face in, one of its face set's, such as `worried`; for a member whose file holds `[face]`. Its resting face when not given."],
@@ -322,7 +322,7 @@ public enum AnthropicAPI {
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the movie's manner, and `night` in its night look; a manner with one look, as Neomod has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "expression": ["type": "string", "description": "An expression to draw its face in, one of its face set's, such as `worried`; for a member whose file holds `[face]`. Its resting face when not given."],

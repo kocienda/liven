@@ -5,7 +5,7 @@
 # this tall frame. The package's tests read it in every built-in look.
 #
 #     liven still Examples/states-diagram.liven --out /tmp/states.png
-#     liven still Examples/states-diagram.liven --out /tmp/states-tooled.png --style tooled
+#     liven still Examples/states-diagram.liven --out /tmp/states-tug.png --style tug
 
 size = [1080, 1920]
 fps = 30

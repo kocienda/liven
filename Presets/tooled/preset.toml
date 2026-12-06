@@ -1,0 +1,7 @@
+# The Tooled preset: Tooled, Liven's house manner before Neomod, retired from the app on 2026-12-06 and kept here so it
+# can come back. Installing it copies its style folder `styles/tooled/` (its look, its cast in `props/`, its face set,
+# its manner and its starter) into the library, where a movie that names `tooled` finds it again. `docs/tooled.md` is
+# the manner's text, which the style folder carries as `manner.md`; nothing installs it.
+
+name = "Tooled"
+about = "Tooled, the retired tooled-leather manner: its one look on a hide ground, and the whole cast drawn in it."

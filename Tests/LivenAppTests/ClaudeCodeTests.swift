@@ -296,7 +296,7 @@ final class ClaudeCodeTests: XCTestCase {
     }
 
     /// Tooled's manner, the subject of these tests, named by its style rather than read as the fallback.
-    var tooledManner: Manner? { Manner.of(style: "tooled", styles: nil) }
+    var tooledManner: Manner? { Manner.of(style: "tooled", styles: TooledPreset.styles) }
 
     /// Tooled's manner, its text `text` in place of its `manner.md`.
     func tooled(_ text: String) throws -> Manner {
@@ -329,7 +329,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(carried.contains("# Tooled, the drawing manner\n\n# Tooled\n\n## The rules\n\nevery line is a cut\n\n# The kinds of shape"))
         XCTAssertFalse(carried.contains("No `wobble`"))
         // The manner as it stands has the heading, and what is cut is the one part a thing is not drawn from.
-        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/tooled.md")
+        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Presets/tooled/docs/tooled.md")
         let whole = try String(contentsOf: docs, encoding: .utf8)
         let part = Reference.manner(whole)
         XCTAssertTrue(whole.contains("\n" + Reference.gaps + "\n"))
@@ -607,7 +607,7 @@ final class ClaudeCodeTests: XCTestCase {
         // With the reference, the part a cast member is drawn from, Tooled, the kinds of shape and three members whole.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let whole = try String(contentsOf: root.appendingPathComponent("docs/liven.md"), encoding: .utf8)
-        let manner = try String(contentsOf: root.appendingPathComponent("docs/tooled.md"), encoding: .utf8)
+        let manner = try String(contentsOf: root.appendingPathComponent("Presets/tooled/docs/tooled.md"), encoding: .utf8)
         let full = ClaudeCode.castMemberPrompt(castMember: castMember, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: try tooled(manner))
         XCTAssertTrue(full.contains("# The reference for a cast member\n\n" + Reference.castMember(whole)))
         XCTAssertTrue(full.contains("# Tooled, the drawing manner\n\n" + Reference.manner(manner)))
@@ -623,7 +623,7 @@ final class ClaudeCodeTests: XCTestCase {
     /// and the rest by name: Tooled's, the cast that has all three.
     func testTheCastMemberBranchCarriesThreeBuiltInMembersWhole() throws {
         let members = ClaudeCode.members(tooledManner)
-        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" })
+        let tooled = try TooledPreset.folder
         for name in ClaudeCode.examples {
             let text = try String(contentsOf: try XCTUnwrap(tooled.member(name)), encoding: .utf8)
             XCTAssertTrue(members.contains(text.trimmingCharacters(in: .whitespacesAndNewlines)), name)

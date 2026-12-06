@@ -103,11 +103,11 @@ final class StyleFolderLibraryTests: XCTestCase {
         XCTAssertEqual(Inserting.castMembers(scene: scene, library: library).last?.first { $0.name == "document" }?.file.path, document.file.path)
         // A use of `document` reads its params from ink's member.
         XCTAssertEqual(Params.source(of: "document", sceneAt: scene, styles: styles).path, document.file.path)
-        // In `tooled` the same name is tooled's own member, not the fallback's.
-        let tooled = try self.scene("tooled")
-        let tooleds = StyleFolder.carried.first { $0.name == "tooled" }?.member("document")
-        XCTAssertNotNil(tooleds)
-        XCTAssertEqual(Cast.builtIns(besides: tooled, styles: styles).first { $0.name == "document" }?.file, tooleds)
+        // In `neomod` the same name is neomod's own member, not ink's.
+        let neomod = try self.scene("neomod")
+        let neomods = StyleFolder.carried.first { $0.name == "neomod" }?.member("document")
+        XCTAssertNotNil(neomods)
+        XCTAssertEqual(Cast.builtIns(besides: neomod, styles: styles).first { $0.name == "document" }?.file, neomods)
         // Taking the name answers that it is used by name.
         XCTAssertTrue(try Cast.take("document", into: try self.scene("ink"), library: library).hasPrefix("`document` is a built-in cast member"))
     }

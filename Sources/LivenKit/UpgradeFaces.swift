@@ -12,7 +12,9 @@ extension Upgrade {
     /// written and nothing is said of it, since a member with a face of its own drawing is not an old file.
     ///
     /// The outlines it compares with are `legacy`, the adult's as the files wrote them, and never a set's file: a
-    /// set redrawn later does not change what an old file converts to.
+    /// set redrawn later does not change what an old file converts to. Only Neomod's face is carried: since Tooled
+    /// was retired to a preset, a face of lines as Tooled's people drew it cannot be worn exactly in Neomod's set,
+    /// so it is left as written, and draws as it always did.
     enum Faces {
         /// One style's face as its adult drew it before the sets, moved into a set's space (a 240 px box, the point
         /// between the eyes at its center).
@@ -39,14 +41,6 @@ extension Upgrade {
                    paint: ["lids": ["color": "$skin", "shadow": false], "brows": ["color": "black", "shadow": false],
                            "mouth": ["color": "black", "shadow": false]],
                    ink: "color"),
-            Legacy(set: "tooled", eyeSpan: 40, eyeSize: 7, eye: ["color": "line"],
-                   lids: ["M 89 115 H 110", "M 130 115 H 151"],
-                   brows: ["M 87 105 L 109 103", "M 129 99 L 153 95"],
-                   mouth: "M 103 154 H 125 Q 134 154 138 145",
-                   paint: Dictionary(uniqueKeysWithValues: ["lids", "brows", "mouth"].map {
-                       ($0, ["stroke": "line", "stroke_width": "detail", "fill": false, "cap": "round"] as [String: Any])
-                   }),
-                   ink: "stroke"),
         ]
 
         /// The ids a member's features went by.
@@ -196,9 +190,10 @@ extension Upgrade {
                 }, paint: shape.filter { !placing.contains($0.key) }, part: shape["in"] as? String, ratio: ratio)
             }
 
-            // A face of filled outlines is Neomod's and one of lines Tooled's.
+            // A face of filled outlines is Neomod's; one of lines, Tooled's, is left as written.
             let all = read.values.flatMap(\.sides)
-            guard let old = all.allSatisfy(\.closed) ? legacy[0] : all.allSatisfy({ !$0.closed }) ? legacy[1] : nil else { return nil }
+            guard all.allSatisfy(\.closed) else { return nil }
+            let old = legacy[0]
             let scale = span / old.eyeSpan
             guard let size = number(eye["size"]), abs(size - old.eyeSize * scale) <= within,
                   read.values.allSatisfy({ abs($0.ratio - scale) <= within }) else { return nil }

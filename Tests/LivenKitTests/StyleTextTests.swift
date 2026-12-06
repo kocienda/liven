@@ -64,7 +64,7 @@ final class StyleTextTests: XCTestCase {
         // A wobble is written only where a look has one.
         XCTAssertFalse(tug.contains("wobble"))
         XCTAssertFalse(try Style.load(name: "liven", dir: nil, overrides: [:]).toml.contains("wobble"))
-        XCTAssertTrue(try Style.load(name: "tooled", dir: nil, overrides: [:]).toml.contains("\nedge_tone = 0.85\nwobble = 3.0\n"))
+        XCTAssertTrue(try TooledPreset.style().toml.contains("\nedge_tone = 0.85\nwobble = 3.0\n"))
     }
 
     func testAStyleIsNamedByAFileByALibraryNameOrByTheSceneDrawnInIt() throws {

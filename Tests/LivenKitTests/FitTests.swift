@@ -16,7 +16,7 @@ final class FitTests: XCTestCase {
     }
 
     func testAFittedLineStaysInItsPlaceAsDrawn() throws {
-        for (style, mono) in [("tug", false), ("neomod", false), ("tooled", false), ("tug", true)] {
+        for (style, mono) in [("tug", false), ("neomod", false), (TooledPreset.name, false), ("tug", true)] {
             let e = try env(style)
             for size in [14.0, 40.0] {
                 let font = Fit.font(e, size: size, mono: mono)

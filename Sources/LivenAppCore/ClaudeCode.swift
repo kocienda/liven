@@ -460,7 +460,7 @@ public enum ClaudeCode {
     static func grounds(_ manner: Manner?) -> (day: String, night: String) { (manner?.day ?? "tug", manner?.night ?? "tug") }
 
     /// Whether a member is drawn alone on two grounds, a day and a night: where the manner's style folder has two
-    /// looks. Tooled has one, and with no manner there is `tug` alone.
+    /// looks. Neomod has one, and with no manner there is `tug` alone.
     static func twoGrounds(_ manner: Manner?) -> Bool { manner?.twoGrounds ?? false }
 
     /// The loop a cast member's assistant works by, the same through either connection but for how it draws: `day` and
@@ -833,7 +833,7 @@ public enum Reference {
     /// The heading of the manner's part a thing is not drawn from: what the engine does not yet do.
     public static let gaps = "## Known gaps in the engine"
 
-    /// The part of Tooled's text (`docs/tooled.md`) a thing is drawn from: the whole of it before "Known gaps in the
+    /// The part of a manner's text (its `manner.md`) a thing is drawn from: the whole of it before "Known gaps in the
     /// engine", which says what the engine lacks and nothing a drawing is made by. The whole text when the heading
     /// is not found.
     public static func manner(_ text: String) -> String {

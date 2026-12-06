@@ -415,9 +415,8 @@ public struct Style {
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
-    /// the `underlay` (the folders of `StyleCast.underlayOrder` in turn: `tooled`'s whole palette, then the roles of
-    /// `neomod`'s own that neither `tooled` nor `tug` has), but for the pair a light ground takes (`lightPair`). A
-    /// role is looked up in `palette` first and here
+    /// the `underlay` (`neomod`'s whole palette, then `formerRoles`), but for the pair a light ground takes
+    /// (`lightPair`). A role is looked up in `palette` first and here
     /// after it, so a thing drawn in those colors, a member of the fallback cast or a cast member of the user's own, loads
     /// and looks right in any look, and a style's own color wins.
     public var borrowed: [String: String] {
@@ -435,7 +434,7 @@ public struct Style {
     /// folder, so giving another folder a cast moves no color: the first palette's roles are never displaced and no
     /// shared role moves; only a role no style had before is added, at its one value whatever the ground. A name the
     /// carried folders lack is skipped. Read from the files once; empty where the engine's resource bundle is not
-    /// found.
+    /// found, but for `formerRoles`, which are written here.
     public static let underlay: [String: String] = {
         let folders = StyleCast.underlayFolders
         var out = folders.first.map { $0.palette(of: $0.name) } ?? [:]
@@ -445,8 +444,17 @@ public struct Style {
                 out[role] = hex
             }
         }
+        for (role, hex) in formerRoles where out[role] == nil { out[role] = hex }
         return out
     }()
+
+    /// The roles of Tooled's palette that Neomod's lacks, at the values Tooled gave them, laid under every style
+    /// beneath the carried folders' so a member painted in them, from before Tooled was retired to a preset, still
+    /// loads in any look. `line` and `cream` are also the pair a light ground reads (`lightPair`).
+    public static let formerRoles: [String: String] = [
+        "hide": "#d39a55", "line": "#2a1708", "edge": "#b48c5a", "cobalt": "#4a78f0", "barn": "#ec4a36",
+        "sun": "#ffd23c", "leaf": "#3cbf6e", "peony": "#f5a8c8", "walnut": "#a65a2c", "coal": "#1e1914",
+    ]
 
     /// The roles a light ground reads from other roles of the underlay, so a name and a light edge stay readable on
     /// it: `letter` in the underlay's cut, `line`, and `edge` in its `cream`. The underlay is drawn for a dark ground.
@@ -624,24 +632,25 @@ public struct Style {
 
     /// The looks built into the package, which a scene names with no file: the looks of the carried style folders
     /// in the engine's bundle (`StyleFolder.carried`), `neomod` first and each folder's own look before its night
-    /// look, less those `withheld`, then `tug`, the values written in this type. Today `neomod`, `tooled` and `tug`.
+    /// look, less those `withheld`, then `tug`, the values written in this type. Today `neomod` and `tug`.
     public static let builtIn = StyleFolder.carried.flatMap(\.looks).filter { !withheld.contains($0) } + ["tug"]
 
     /// The carried looks loaded by name and never offered: `liven`, the old dark look Liven once fell back to.
     /// A scene that names one draws in it; no list of looks to choose from names it.
     public static let withheld: Set<String> = ["liven"]
 
-    /// The names the carried looks were once given, each the look it is now: `carved`, from when Tooled was called
-    /// Carved, and `tooled-night` and `carved-night`, from when Tooled had a night look, both now its one look. A
-    /// scene or a command that still names one, with no file of that name to read, draws in the look it is now.
-    /// Never offered, never listed.
+    /// The names looks were once given, each the look it is now: `carved`, from when Tooled was called Carved, and
+    /// `tooled-night` and `carved-night`, from when Tooled had a night look, both now its one look. A scene or a
+    /// command that still names one, with no file of that name to read, draws in the look it is now, which since
+    /// Tooled was retired is found only where a library holds the Tooled preset's style folder. Never offered, never
+    /// listed.
     static let formerNames = ["carved": "tooled", "carved-night": "tooled", "tooled-night": "tooled"]
 
     /// The style a scene is drawn in, under the scene's own `[style]` overrides, its name `name` read in order:
     /// `name` as a path to a style file when it ends in `.toml` (read from `folder`, a scene's own, when it is not
     /// absolute, or else from the working directory); the flat file `<name>.toml` in `dir`; a style folder in `dir`
     /// that holds the look (`<name>/style.toml`, or `<name less -night>/style-night.toml`); the same in the carried
-    /// folders of the engine's bundle; a former name in `formerNames`, as the carried look it became; and `tug`,
+    /// folders of the engine's bundle; a former name in `formerNames`, as the look it became, in `dir` or carried; and `tug`,
     /// the values written in this type. A flat file's own `name` key wins over `name`; a folder's look is named by
     /// its folder, `<folder>` or `<folder>-night`, whatever its file says. With `standIn`, as for the style a scene
     /// names, a name found nowhere is drawn in `fallbackLook` instead, under the same overrides, with `missing` the
@@ -679,7 +688,7 @@ public struct Style {
             try readLook(found, named: name)
         } else if let found = StyleFolder.find(look: name, in: StyleFolder.carriedRoot) {
             try readLook(found, named: name)
-        } else if let new = formerNames[name], let found = StyleFolder.find(look: new, in: StyleFolder.carriedRoot) {
+        } else if let new = formerNames[name], let found = StyleFolder.find(look: new, in: dir) ?? StyleFolder.find(look: new, in: StyleFolder.carriedRoot) {
             try readLook(found, named: new)
         } else if name != "tug" {
             let looked = dir.map { " (looked for \($0.appendingPathComponent("\(name).toml").path))" } ?? " (no styles folder given)"

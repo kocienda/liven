@@ -348,7 +348,7 @@ final class OutlinesByFormulaTests: XCTestCase {
     }
 
     func testTheHandBendsAPathWhosePointsMoveWithinItsAmplitude() throws {
-        let moving = "\n[style]\nname = \"tooled\"\n\n[[shape]]\nkind = \"path\"\nid = \"chest\"\nshadow = false\nat = [200, 150]\nsize = [200, 240]\nbox = [100, 120]\ncolor = \"blue\"\nthrough = \(chestPoints(0))\n\(chestJoins)\nframe = { at = \"= [100 + 200 * t, 150]\", through = \"= [[16, 0], [84, 0], [98 - 30 * t, 46 + 20 * t], [80, 120], [20, 120], [2, 46]]\" }\n"
+        let moving = "\n[style]\nname = \"\(TooledPreset.name)\"\n\n[[shape]]\nkind = \"path\"\nid = \"chest\"\nshadow = false\nat = [200, 150]\nsize = [200, 240]\nbox = [100, 120]\ncolor = \"blue\"\nthrough = \(chestPoints(0))\n\(chestJoins)\nframe = { at = \"= [100 + 200 * t, 150]\", through = \"= [[16, 0], [84, 0], [98 - 30 * t, 46 + 20 * t], [80, 120], [20, 120], [2, 46]]\" }\n"
         let s = try scene(moving)
         let n = try XCTUnwrap(s.actors.firstIndex { $0.kind == "path" })
         for t in [0.4, 0.8] {

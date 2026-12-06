@@ -364,8 +364,9 @@ public struct FaceSet {
 
     // MARK: Finding a set
 
-    /// The set a member wears: the one of the style folder `named`, looked for in the styles folder and then among
-    /// the carried folders; where the member names none, the set of the movie's style folder, else of the first
+    /// The set a member wears: the one of the style folder `named`, looked for in the styles folder, then the movie's
+    /// own style folder where it is the one named (a library's style read by path), and then among the carried
+    /// folders; where the member names none, the set of the movie's style folder, else of the first
     /// folder of the fallback chain that has one. Refused, with where it looked, where there is none.
     public static func find(named: String?, style: Style?, styles: URL?) throws -> FaceSet {
         var looked: [String] = []
@@ -376,7 +377,8 @@ public struct FaceSet {
         }
         if let named {
             let own = styles.flatMap { StyleFolder(url: $0.appendingPathComponent(named, isDirectory: true)) }
-            if let found = try set(of: own) ?? set(of: StyleFolder.carried.first { $0.name == named }) { return found }
+            let movies = style?.folder.flatMap { $0.name == named ? $0 : nil }
+            if let found = try set(of: own) ?? set(of: movies) ?? set(of: StyleFolder.carried.first { $0.name == named }) { return found }
             throw LivenError("no face set `\(named)`: no style folder of that name holds a `\(file)`" + (looked.isEmpty ? "" : " (looked in \(looked.joined(separator: ", ")))"))
         }
         if let found = try set(of: style?.folder) { return found }

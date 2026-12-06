@@ -2,10 +2,10 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// No list in the engine requires a carried style: with any one carried folder taken out of a copy of the carried
-/// styles, which `liven` is pointed at by `StyleFolder.rootVariable`, every remaining look draws the whole cast and
-/// its people in each skin, a scene in the look taken out opens in the fallback look with its note, and the scene
-/// New writes opens with no note.
+/// No list in the engine requires a carried style but Neomod's, which holds the one carried cast since Tooled was
+/// retired to a preset: with any other carried folder taken out of a copy of the carried styles, which `liven` is
+/// pointed at by `StyleFolder.rootVariable`, every remaining look draws the whole cast and its people in each skin, a
+/// scene in the look taken out opens in the fallback look with its note, and the scene New writes opens with no note.
 final class CarriedStyleRemovedTests: XCTestCase {
     var scratch: URL!
 
@@ -55,8 +55,8 @@ final class CarriedStyleRemovedTests: XCTestCase {
     func testNoCarriedFolderIsRequired() throws {
         let carried = try XCTUnwrap(StyleFolder.carriedRoot, "the carried styles")
         let names = StyleFolder.carried.map(\.name)
-        XCTAssertEqual(Set(names), ["liven", "neomod", "tooled"])
-        for removed in names {
+        XCTAssertEqual(Set(names), ["liven", "neomod"])
+        for removed in names where removed != "neomod" {
             let place = scratch.appendingPathComponent("without-\(removed)", isDirectory: true)
             let root = place.appendingPathComponent("Styles", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

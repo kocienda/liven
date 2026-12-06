@@ -9,7 +9,7 @@ final class WobbleSceneTests: XCTestCase {
     /// A scene in `tooled` of the shapes given, or the same scene drawn by a hand that never strays.
     func scene(_ shapes: String, wobble: Double? = nil, end: Double = 2) throws -> Scene {
         let drawing = wobble.map { "[style.drawing]\nwobble = \($0)\n" } ?? ""
-        let text = "size = [480, 320]\nfps = 30\nend = \(end)\n\n[style]\nname = \"tooled\"\n\(drawing)\n" + shapes
+        let text = "size = [480, 320]\nfps = 30\nend = \(end)\n\n[style]\nname = \"\(TooledPreset.name)\"\n\(drawing)\n" + shapes
         return try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
     }
 
@@ -335,7 +335,7 @@ final class WobbleSceneTests: XCTestCase {
     }
 
     func testWobbleIsTrueOrFalse() throws {
-        let text = "size = [480, 320]\nfps = 30\nend = 2\n\n[style]\nname = \"tooled\"\n\n" + flying + "\nwobble = 3"
+        let text = "size = [480, 320]\nfps = 30\nend = 2\n\n[style]\nname = \"\(TooledPreset.name)\"\n\n" + flying + "\nwobble = 3"
         XCTAssertThrowsError(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))) { error in
             XCTAssertTrue("\(error)".contains("wobble") && "\(error)".contains("must be true or false"), "\(error)")
         }

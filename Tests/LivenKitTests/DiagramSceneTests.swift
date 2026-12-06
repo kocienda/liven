@@ -27,7 +27,7 @@ final class DiagramSceneTests: XCTestCase {
     }
 
     func testTheFixtureDrawsInEveryLookAndIsAddressedAtItsEntryAlone() throws {
-        for style in ["tug", "neomod", "tooled"] {
+        for style in ["tug", "neomod", TooledPreset.name] {
             let s = try scene(try fixture(tail: "\n[[shape]]\nkind = \"rect\"\nid = \"marker\"\nat = [540, 100]\nsize = [40, 40]\n"), style: style)
             XCTAssertNoThrow(try s.image(at: 0, panels: []), style)
             let stack = try XCTUnwrap(s.groups.first { $0.name == "stack" })
@@ -74,7 +74,7 @@ final class DiagramSceneTests: XCTestCase {
         size = [60, 80]
 
         """
-        let s = try scene(try fixture(tail: tail), style: "tooled")
+        let s = try scene(try fixture(tail: tail), style: TooledPreset.name)
         let letter = try XCTUnwrap(s.actors.first { $0.address == SceneFile.Address([.key("shape"), .index(1)]) })
         XCTAssertFalse(s.diagramThings.contains(letter.name))
         let parts = s.actors.filter { s.diagramThings.contains($0.name) }
@@ -128,7 +128,7 @@ final class DiagramSceneTests: XCTestCase {
 
     func testTheExampleDrawsInEveryLookWithNothingNoted() throws {
         let example = package.appendingPathComponent("Examples/layers.liven")
-        for style in ["tug", "neomod", "tooled"] {
+        for style in ["tug", "neomod", TooledPreset.name] {
             let s = try XCTUnwrap(try loadDrawing(text: String(contentsOf: example, encoding: .utf8), at: example, style: style) as? Scene)
             XCTAssertEqual(s.diagramNotes, [], style)
             XCTAssertEqual(s.diagrams.map(\.id), ["save"], style)
@@ -138,7 +138,7 @@ final class DiagramSceneTests: XCTestCase {
 
     func testTheStatesExampleDrawsDownTheFrameInEveryLookWithNothingNoted() throws {
         let example = package.appendingPathComponent("Examples/states-diagram.liven")
-        for style in ["tug", "neomod", "tooled"] {
+        for style in ["tug", "neomod", TooledPreset.name] {
             let s = try XCTUnwrap(try loadDrawing(text: String(contentsOf: example, encoding: .utf8), at: example, style: style) as? Scene)
             XCTAssertEqual(s.diagramNotes, [], style)
             XCTAssertEqual(s.diagrams.map(\.id), ["link"], style)

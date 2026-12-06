@@ -276,7 +276,7 @@ final class GPUPainterTests: XCTestCase {
 
     /// The pixels of a movie of `text` on a 256 by 64 frame with no ground, painted on the GPU.
     func painted(_ text: String, ground: Bool = false) throws -> (gpu: LookBitmap, plan: FramePlan) {
-        let scene = try XCTUnwrap(try loadDrawing(text: "size = [256, 64]\nend = 1\n[style]\nname = \"tooled\"\n" + text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
+        let scene = try XCTUnwrap(try loadDrawing(text: "size = [256, 64]\nend = 1\n[style]\nname = \"\(TooledPreset.name)\"\n" + text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
         let gpu = try LookBitmap(try scene.image(at: 0.5, scale: 1, ground: ground))
         return (gpu, try scene.plan(at: 0.5, scale: 1, ground: ground))
     }
@@ -540,7 +540,7 @@ final class GPUPainterTests: XCTestCase {
     func testText() throws {
         // The looks' movie as lines of type and, in Tooled, from their outlines. The line that holds an emoji
         // carries it as a picture where it is set as a line of type, and only there.
-        for (style, pictures) in [("neomod", 1), ("tooled", 0)] {
+        for (style, pictures) in [("neomod", 1), (TooledPreset.name, 0)] {
             let drawing = try loadDrawing(scene: package.appendingPathComponent("Looks/painter/text.liven"), style: style)
             let scene = try XCTUnwrap(drawing as? Scene)
             let plan = try scene.plan(at: 1, scale: 1, ground: true)

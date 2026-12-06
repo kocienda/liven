@@ -1,14 +1,14 @@
 import XCTest
 @testable import LivenKit
 
-/// Tooled's one built-in look, `tooled`, on its dark hide ground, the names it was once given, and a style's twin,
-/// the other half it names, which Tooled no longer has but any other style may.
+/// Tooled's one look, `tooled`, on its dark hide ground, retired from the carried styles to the preset
+/// `Presets/tooled/` and read from a library's styles folder that holds it; the names it was once given; and a
+/// style's twin, the other half it names, which Tooled no longer has but any other style may.
 final class TooledStyleTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
 
     override func setUpWithError() throws {
-        try requireCarried("tooled")
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-tooled-\(UUID().uuidString)").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
     }
@@ -22,7 +22,7 @@ final class TooledStyleTests: XCTestCase {
     }
 
     func testTheLookLoadsWithTooledsHandTypeAndNoShadow() throws {
-        let style = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        let style = try TooledPreset.style()
         XCTAssertEqual(style.name, "tooled")
         XCTAssertEqual(style.font, "IBMPlexSerif-Bold")
         XCTAssertEqual(style.shadow.alpha, 0)
@@ -36,17 +36,26 @@ final class TooledStyleTests: XCTestCase {
         XCTAssertEqual(style.palette["blue"], style.palette["cobalt"])
         XCTAssertEqual(style.palette["red"], style.palette["barn"])
         XCTAssertEqual(style.palette["ink"], style.palette["coal"])
-        XCTAssertTrue(Style.builtIn.contains("tooled"))
-        XCTAssertFalse(Style.builtIn.contains("tooled-night"), "Tooled has one look")
-        XCTAssertNil(StyleFolder.find(look: "tooled-night", in: StyleFolder.carriedRoot))
+        XCTAssertFalse(Style.builtIn.contains("tooled"), "Tooled is retired: no longer built in")
+        XCTAssertNil(StyleFolder.find(look: "tooled", in: StyleFolder.carriedRoot))
+        XCTAssertNil(StyleFolder.find(look: "tooled-night", in: TooledPreset.styles), "Tooled has one look")
         // Only Tooled draws by a hand that strays in motion.
-        for name in ["liven", "tug"] { XCTAssertEqual(try Style.load(name: name, dir: nil, overrides: [:]).drawing.wobble, 0, name) }
+        for name in ["liven", "tug", "neomod"] { XCTAssertEqual(try Style.load(name: name, dir: nil, overrides: [:]).drawing.wobble, 0, name) }
+    }
+
+    /// With no library holding the preset, a movie that names `tooled` draws in Neomod, the fallback look, with the
+    /// note that says so; a name given on the command line is refused.
+    func testWithoutThePresetTooledStandsInAsNeomod() throws {
+        let standing = try Style.load(name: "tooled", dir: nil, overrides: [:], standIn: true)
+        XCTAssertEqual(standing.name, "neomod")
+        XCTAssertEqual(standing.missing, "tooled")
+        XCTAssertThrowsError(try Style.load(name: "tooled", dir: nil, overrides: [:]))
     }
 
     /// The one look's ground is a plain dark hide, hsb(34, 45, 35); the bare hide is a lighter piece on it, the
     /// names cream, and the light edge dims as a thing shrinks.
     func testTheGroundIsADarkHideAndTheLightEdgeDimsBySize() throws {
-        let style = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        let style = try TooledPreset.style()
         XCTAssertEqual(style.ground.color, "#594831")
         XCTAssertEqual(style.ground.pattern, "plain")
         XCTAssertLessThan(Style.lightness(style.ground.color), 0.5, "the ground is a dark one")
@@ -64,12 +73,12 @@ final class TooledStyleTests: XCTestCase {
         XCTAssertFalse(style.toml.contains("twin = "))
     }
 
-    /// The names Tooled was once given still draw: `carved`, and `tooled-night` and `carved-night`, from when it had
-    /// a night look, all load as its one look, by its name, and are never offered.
+    /// The names Tooled was once given still draw where a library holds the preset: `carved`, and `tooled-night`
+    /// and `carved-night`, from when it had a night look, all load as its one look, by its name, and are never offered.
     func testTheFormerNamesLoadAsTooled() throws {
-        let tooled = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        let tooled = try TooledPreset.style()
         for old in ["carved", "tooled-night", "carved-night"] {
-            let style = try Style.load(name: old, dir: nil, overrides: [:])
+            let style = try Style.load(name: old, dir: TooledPreset.styles, overrides: [:])
             XCTAssertEqual(style.name, "tooled", old)
             XCTAssertEqual(style.palette, tooled.palette, old)
             XCTAssertEqual(style.ground.color, tooled.ground.color, old)
@@ -89,7 +98,7 @@ final class TooledStyleTests: XCTestCase {
     func testASceneDrawsInTheLook() throws {
         for name in ["tooled", "tooled-night"] {
             let text = "size = [800, 600]\nend = 1\n[style]\nname = \"\(name)\"\n\n[[shape]]\ncast-member = \"flamingo\"\nat = [400, 300]\nsize = 320\n"
-            let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/tooled-test.liven"))
+            let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/tooled-test.liven"), styles: TooledPreset.styles)
             XCTAssertEqual(drawing.env.style.name, "tooled")
             let image = try drawing.image(at: 0, scale: 0.25, ground: true)
             let w = image.width, h = image.height

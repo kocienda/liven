@@ -2,13 +2,13 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// New Cast Member…: where it writes, the name it refuses, and the starter it writes, which draws on both of Tooled's
-/// grounds.
+/// New Cast Member…: where it writes, the name it refuses, and the starter it writes, which draws on Tooled's
+/// ground, from its preset, and on `tug`'s.
 final class NewCastMemberTests: XCTestCase {
     var scratch: URL!
-    /// Tooled's starter, `starter.toml` of its style folder, the starter these tests hold to its oracle; named by its
-    /// style, since the fallback manner is Neomod's.
-    var starter: String { Manner.of(style: "tooled", styles: nil)?.starter ?? "" }
+    /// Tooled's starter, `starter.toml` of its style folder in the preset it was retired to, the starter these tests
+    /// hold to its oracle; named by its style, since the fallback manner is Neomod's.
+    var starter: String { Manner.of(style: "tooled", styles: TooledPreset.styles)?.starter ?? "" }
 
     override func setUpWithError() throws {
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("NewCastMemberTests-\(UUID().uuidString)", isDirectory: true)
@@ -88,7 +88,7 @@ final class NewCastMemberTests: XCTestCase {
     /// shed.
     func testTheStarterDrawsAndShedsItsMarksSmall() throws {
         let file = try NewCastMember.write(named: "lamp", in: scratch.appendingPathComponent("props", isDirectory: true), starter: starter)
-        for style in ["tooled", "tug"] {
+        for style in [TooledPreset.name, "tug"] {
             let s = try loadDrawing(castMember: file, style: style)
             XCTAssertNotNil(try s.image(at: 0, panels: []), style)
             let full = s.layout(at: 0).items.count

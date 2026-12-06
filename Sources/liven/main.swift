@@ -88,8 +88,8 @@
 //                                             small form at 24 beside its mark at 24, each form forced and its 2×
 //                                             pixels enlarged; a form the member does not have is left empty
 //                                             `--faces` draws one style's face set instead: a column a member (the
-//                                             people `adult`, `kid`, `elder`, `lady` and `face` unless named, and in
-//                                             `tooled` `gent` and `grandpa` too), a row each state of each part over
+//                                             people `adult`, `kid`, `elder`, `lady` and `face` unless named), a row
+//                                             each state of each part over
 //                                             the neutral face and then a row each expression, each cell the
 //                                             member's head drawn large
 //     liven spike <name> [--round] [--spikes <dir>]

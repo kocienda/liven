@@ -257,7 +257,7 @@ final class DrawOrderInTimeTests: XCTestCase {
             trace = "a"
             """
         }
-        let text = head + "\n[style]\nname = \"tooled\"\n" + "\n[[shape]]\ncast-member = \"m\"\nid = \"u\"\nat = [200, 200]\nmove = { to = [240, 200], at = 0, dur = 2 }\n"
+        let text = head + "\n[style]\nname = \"\(TooledPreset.name)\"\n" + "\n[[shape]]\ncast-member = \"m\"\nid = \"u\"\nat = [200, 200]\nmove = { to = [240, 200], at = 0, dur = 2 }\n"
         let framed = try scene(text, props: ["m": member("frame = { z = \"\(swap)\" }")])
         let plain = try scene(text, props: ["m": member("")])
         XCTAssertNotNil(framed.drawOrder(at: 0.5), "the order does change")

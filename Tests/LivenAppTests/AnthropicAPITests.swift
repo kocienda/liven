@@ -56,7 +56,7 @@ final class AnthropicAPITests: XCTestCase {
     /// Tooled's manner, named by its style rather than read as the fallback, its text `text` in place of its
     /// `manner.md`.
     func tooled(_ text: String) throws -> Manner {
-        let tooled = try XCTUnwrap(Manner.of(style: "tooled", styles: nil))
+        let tooled = try XCTUnwrap(Manner.of(style: "tooled", styles: TooledPreset.styles))
         return Manner(name: tooled.name, rules: tooled.rules, shape: tooled.shape, text: text, folder: tooled.folder)
     }
 
@@ -238,7 +238,7 @@ final class AnthropicAPITests: XCTestCase {
         try Data(sceneText.utf8).write(to: scene)
         var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
         // Tooled's folder, a member whose small form is drawn 48 px tall.
-        let member = try String(contentsOf: try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }?.member("folder")), encoding: .utf8)
+        let member = try String(contentsOf: try XCTUnwrap(try TooledPreset.folder.member("folder")), encoding: .utf8)
 
         XCTAssertTrue(tools.run("draw_cast_member", ["name": "crate"]).answer.hasPrefix("Not drawn: there is no cast member `crate` beside the movie"))
         let written = tools.run("write_member", ["name": "crate", "text": member])

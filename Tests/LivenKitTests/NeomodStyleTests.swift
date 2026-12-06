@@ -49,7 +49,7 @@ final class NeomodStyleTests: XCTestCase {
         XCTAssertEqual(second.ground.color, "#5f7b86")
         XCTAssertEqual(second.ground.first, "#2f4f5a")
         XCTAssertEqual(try second.hex("hood"), try style.hex("hood"))
-        XCTAssertEqual(try Style.load(name: "tooled", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#2f3d33")
+        XCTAssertEqual(try TooledPreset.style(overrides: ["ground": ["use": "second"]]).ground.color, "#2f3d33")
         // A style with one ground is drawn on it whichever is asked for.
         let one = try Style.load(name: "tug", dir: nil, overrides: ["ground": ["use": "second"]])
         XCTAssertNil(one.ground.second)
@@ -203,10 +203,11 @@ final class NeomodStyleTests: XCTestCase {
     }
 
     /// A scene in `neomod` draws the style's own member for each of its names, which cover every built-in name. Neomod
-    /// heads the fallback chain, so a look with no cast of its own draws Neomod's, and `tooled` draws its own.
+    /// is the fallback chain, so a look with no cast of its own draws Neomod's, and `tooled`, from the preset in a
+    /// library, draws its own.
     func testAStylesOwnMemberWinsOverTheFallbacks() throws {
         let neomod = StyleCast.of(look: "neomod", styles: nil)
-        XCTAssertEqual(neomod.folders.map(\.name), ["neomod", "tooled"], "its own folder heads the fallback chain, then Tooled's")
+        XCTAssertEqual(neomod.folders.map(\.name), ["neomod"], "its own folder is the fallback chain")
         for name in Self.cast { XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "neomod", name) }
         func chainHolder(_ name: String) -> String? { StyleCast.fallback.folders.first { $0.member(name) != nil }?.name }
         // Neomod holds every name of the fallback cast, so a Neomod scene draws none of the built-in names from the
@@ -216,9 +217,10 @@ final class NeomodStyleTests: XCTestCase {
             XCTAssertFalse(try use(name, in: "neomod").actors.compactMap(\.shape).isEmpty, name)
         }
         // A look draws its own folder's member where it has one, else the fallback chain's, which is Neomod's.
-        for look in ["tooled", "tug"] {
+        XCTAssertEqual(StyleCast.of(look: "tooled", styles: TooledPreset.styles).folders.map(\.name), ["tooled", "neomod"])
+        for look in ["tug"] {
             let cast = StyleCast.of(look: look, styles: nil)
-            XCTAssertEqual(cast.folders.map(\.name), look == "tooled" ? ["tooled", "neomod"] : ["neomod", "tooled"], look)
+            XCTAssertEqual(cast.folders.map(\.name), ["neomod"], look)
             for name in ["clock", "document", "folder", "lock", "robot"] {
                 let own = StyleFolder.carried.first { $0.name == look }?.member(name) != nil ? look : nil
                 let holder = try XCTUnwrap(own ?? chainHolder(name), "\(name) in \(look)")

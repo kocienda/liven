@@ -36,7 +36,7 @@ final class PenStyleTests: XCTestCase {
     }
 
     func testTooledsPenIsCutHideWithItsLightEdgeAndTubes() throws {
-        let pen = try Style.load(name: "tooled", dir: nil, overrides: [:]).pen
+        let pen = try TooledPreset.style().pen
         var expected = Style.Pen()
         expected.band = "hide"; expected.cell = "cream"; expected.chip = "cream"; expected.name = "line"
         expected.sub = "walnut"; expected.text = "line"; expected.cellSub = "walnut"; expected.rule = "line"

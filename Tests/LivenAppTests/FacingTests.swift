@@ -87,7 +87,8 @@ final class FacingTests: XCTestCase {
     }
 
     func testAMemberListsOnlyThePartsItWears() throws {
-        let text = movie().replacingOccurrences(of: "name = \"neomod\"", with: "name = \"tooled\"").replacingOccurrences(of: "\"adult\"", with: "\"grandpa\"")
+        // Tooled, from its preset, read by path: its grandpa wears no mouth under his moustache.
+        let text = movie().replacingOccurrences(of: "name = \"neomod\"", with: "name = \"\(TooledPreset.name)\"").replacingOccurrences(of: "\"adult\"", with: "\"grandpa\"")
         let (_, _, listing) = try read(text)
         XCTAssertEqual(listing.families.map(\.key), ["eyes", "lids", "brows"], "he has no mouth under his moustache")
         XCTAssertTrue(try family("brows", listing).sides[0].states.contains("own"))

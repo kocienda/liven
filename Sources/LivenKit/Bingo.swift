@@ -898,7 +898,7 @@ public enum Bingo {
         /// The lists the list functions read, by name: the scene's data, or a cast member's list params. A list is never a
         /// value; only `count`, `item`, `total`, `most`, `least` and `column` read one.
         public var lists: [String: DataList] = [:]
-        /// The style a color word is read in, as a paint key reads it: a role of its palette, with Tooled's under it.
+        /// The style a color word is read in, as a paint key reads it: a role of its palette, with the underlay's under it.
         /// Nil where no scene is read, where `mix` takes hex colors alone.
         public var style: Style? = nil { didSet { kept = [:]; frameLets = nil } }
         /// A movie's shots' lengths by name, which `shot_length` reads; nil for a scene with no shots.
@@ -2200,7 +2200,7 @@ public enum Bingo {
         return sign + digits + (name == "percent" ? "%" : "")
     }
 
-    /// A color word as a paint key reads it: a hex color, or a role of the scope's style, Tooled's under its own.
+    /// A color word as a paint key reads it: a hex color, or a role of the scope's style, the underlay's under its own.
     static func color(_ word: String, _ scope: Scope) throws -> CGColor {
         if word.hasPrefix("#") {
             let digits = word.dropFirst()

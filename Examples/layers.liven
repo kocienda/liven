@@ -4,7 +4,7 @@
 # package's tests read it in every built-in look.
 #
 #     liven still Examples/layers.liven --out /tmp/layers.png
-#     liven still Examples/layers.liven --out /tmp/layers-tooled.png --style tooled
+#     liven still Examples/layers.liven --out /tmp/layers-tug.png --style tug
 
 size = [1080, 1920]
 fps = 30

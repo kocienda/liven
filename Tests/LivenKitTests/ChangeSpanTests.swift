@@ -143,7 +143,7 @@ final class ChangeSpanTests: XCTestCase {
 
     func testAHandThatBendsWhatMovesStirsAFrameLonger() throws {
         let plain = try scene(rect("move = { at = 1, dur = 1, to = [300, 100] }"), style: "neomod")
-        let tooled = try scene(rect("move = { at = 1, dur = 1, to = [300, 100] }"), style: "tooled")
+        let tooled = try scene(rect("move = { at = 1, dur = 1, to = [300, 100] }"), style: TooledPreset.name)
         XCTAssertEqual(plain.env.style.drawing.wobble, 0)
         XCTAssertGreaterThan(tooled.env.style.drawing.wobble, 0)
         assertStirs(plain, [1...2])

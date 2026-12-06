@@ -66,9 +66,9 @@ final class BuiltInCastTests: XCTestCase {
         let theirs = BuiltInCastMembers.names.filter { $0 != "gear" }
         XCTAssertEqual(Set(members.map(\.name)), Set(theirs + ours))
 
-        try write("size = [960, 540]\n[style]\nname = \"tooled\"\n", to: scene)
+        try write("size = [960, 540]\n[style]\nname = \"tug\"\n", to: scene)
         XCTAssertEqual(Cast.builtIns(besides: scene).map(\.name), theirs)
-        XCTAssertEqual(StyleFolder.holding(member: Cast.builtInFile(named: "clock", scene: scene))?.name, "tooled")
+        XCTAssertEqual(StyleFolder.holding(member: Cast.builtInFile(named: "clock", scene: scene))?.name, "neomod", "a look with no cast draws the fallback chain's")
     }
 
     /// The three parts in order, and a scene's own cast member of a built-in's name listed under This Scene alone.

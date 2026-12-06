@@ -84,13 +84,14 @@ final class KeptReadsTests: XCTestCase {
     /// The cast drawn alone keeps whatever its members keep; today they move by acts and poses, so this holds the
     /// answers of any formula a member comes to carry.
     func testTheBuiltInCastsAnswersAreWalked() throws {
-        try requireCarried("neomod", "tooled")
+        try requireCarried("neomod")
         var members = 0
-        for style in ["neomod", "tooled"] {
-            let folder = try XCTUnwrap(StyleFolder.carried.first { $0.name == style })
+        // Neomod's carried cast, and Tooled's from the preset it was retired to, drawn in its look by path.
+        for (folder, look) in [(try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }), "neomod"), (try TooledPreset.folder, TooledPreset.name)] {
+            let style = folder.name
             for name in folder.members {
                 let url = try XCTUnwrap(folder.member(name))
-                let scene = try loadDrawing(castMember: url, style: style)
+                let scene = try loadDrawing(castMember: url, style: look)
                 assertAnswersWalked(scene, "\(style)/\(name)")
                 members += 1
             }

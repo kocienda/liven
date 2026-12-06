@@ -128,11 +128,11 @@ public enum Styling {
 
     // MARK: Choosing a style
 
-    /// The looks the pop-up offers as built in: Neomod's one, `neomod`, first, then Tooled's one, `tooled`,
-    /// and `tug`, the engine's fallback, only to a scene that names it or is drawn in it (`current`). A former name,
-    /// such as `tooled-night` (Tooled's night look, now its one look), is never offered, and nor is `liven`, the old
-    /// look, which is carried but withheld (`Style.withheld`); a scene that names either still loads and keeps its
-    /// name until another is chosen.
+    /// The looks the pop-up offers as built in: Neomod's one, `neomod`, and `tug`, the engine's fallback, only to a
+    /// scene that names it or is drawn in it (`current`). A former name, such as `carved`, is never offered, and nor
+    /// is `liven`, the old look, which is carried but withheld (`Style.withheld`); a scene that names either still
+    /// loads and keeps its name until another is chosen. Tooled, retired to a preset, is offered as any look of the
+    /// library's styles folder is, once the preset is installed.
     public static func builtIn(current: String? = nil) -> [String] {
         Style.builtIn.filter { $0 != "tug" || $0 == current }
     }

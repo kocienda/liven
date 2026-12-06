@@ -45,7 +45,7 @@ final class FramesAtOnceTests: XCTestCase {
             end = 2
 
             [style]
-            name = "tooled"
+            name = "\(TooledPreset.name)"
 
             [[shape]]
             kind = "path"

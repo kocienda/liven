@@ -1,8 +1,8 @@
 import XCTest
 
 /// The registry of the Complete Cast Milestones, `notes/ccm/registry.tsv`, held
-/// against the built-in cast as it stands in the two styles' `props/`. A
-/// member has landed when it has a file in both; no list says so by hand,
+/// against the built-in cast as it stands in the carried style's `props/`. A
+/// member has landed when it has a file there; no list says so by hand,
 /// so this is where landed is worked out. A member added to the cast without a
 /// registry row is a red test here.
 final class CastRegistryTests: XCTestCase {
@@ -14,7 +14,7 @@ final class CastRegistryTests: XCTestCase {
 
     static let ccm = root.appendingPathComponent("notes/ccm")
 
-    static let styles = ["tooled", "neomod"]
+    static let styles = ["neomod"]
 
     /// Whether m2 has had its naming pass, which its names are then held to.
     static let m2Named = true
@@ -64,7 +64,7 @@ final class CastRegistryTests: XCTestCase {
             print("CastRegistryTests: \(milestone) \(count.landed) of \(count.all) landed")
         }
         let m1 = rows.filter { $0.milestone == "m1" }
-        XCTAssertEqual(counts["m1"]?.landed, m1.count, "m1 is complete: every m1 member has a file in both styles")
+        XCTAssertEqual(counts["m1"]?.landed, m1.count, "m1 is complete: every m1 member has a file in the carried style")
         XCTAssertEqual(Set(try Self.table("m1.tsv").map { $0[0] }), Set(m1.map(\.name)), "`m1.tsv` and the registry's m1 rows name the same members")
     }
 

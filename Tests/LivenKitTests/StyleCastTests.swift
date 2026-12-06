@@ -14,7 +14,7 @@ final class StyleCastTests: XCTestCase {
         let ink = styles.appendingPathComponent("ink/props", isDirectory: true)
         try FileManager.default.createDirectory(at: ink, withIntermediateDirectories: true)
         try "[ground]\ncolor = \"#f0f0f0\"\n".write(to: styles.appendingPathComponent("ink/style.toml"), atomically: true, encoding: .utf8)
-        // `ink`'s document: one disc, where `tooled`'s is a page of many shapes.
+        // `ink`'s document: one disc, where `neomod`'s is a page of many shapes.
         try "label = \"document\"\n[params]\n[[shape]]\nkind = \"disc\"\ncolor = \"#00ff00\"\nat = [0, 0]\nsize = 40\n"
             .write(to: ink.appendingPathComponent("document.toml"), atomically: true, encoding: .utf8)
     }
@@ -31,8 +31,8 @@ final class StyleCastTests: XCTestCase {
 
     private func drawn(_ s: Scene) -> Int { s.actors.filter { $0.shape != nil }.count }
 
-    /// How many shapes `tooled`'s own member of the name draws, alone in a scene in `tooled`.
-    private func tooleds(_ name: String) throws -> Int { drawn(try scene("tooled", name)) }
+    /// How many shapes `neomod`'s own member of the name draws, alone in a scene in `neomod`.
+    private func neomods(_ name: String) throws -> Int { drawn(try scene("neomod", name)) }
 
     /// The shapes the member `name` draws in the look of the fallback chain's first folder that holds it: what a style
     /// lacking the member draws.
@@ -43,9 +43,9 @@ final class StyleCastTests: XCTestCase {
 
     func testAStylesOwnMemberWins() throws {
         XCTAssertEqual(drawn(try scene("ink")), 1, "ink's document, one disc")
-        XCTAssertGreaterThan(try tooleds("document"), 1, "tooled's document, a page of shapes")
+        XCTAssertGreaterThan(try neomods("document"), 1, "neomod's document, a page of shapes")
         XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).file(named: "document")?.path, styles.appendingPathComponent("ink/props/document.toml").path)
-        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).folders.map(\.name), ["ink", "neomod", "tooled"])
+        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).folders.map(\.name), ["ink", "neomod"])
     }
 
     func testAMissingMemberFallsBack() throws {
@@ -65,7 +65,7 @@ final class StyleCastTests: XCTestCase {
     /// One scene file, its `style.name` switched, draws the two styles' documents: a member's name is one member.
     func testSwitchingStyleSwitchesTheCast() throws {
         let url = scratch.appendingPathComponent("scene.liven")
-        for (style, ink) in [("ink", true), ("tooled", false), ("ink", true)] {
+        for (style, ink) in [("ink", true), ("neomod", false), ("ink", true)] {
             try "size = [400, 400]\nend = 1\n[style]\nname = \"\(style)\"\n[[shape]]\ncast-member = \"document\"\nat = [200, 200]\n"
                 .write(to: url, atomically: true, encoding: .utf8)
             let s = try XCTUnwrap(try loadDrawing(scene: url, styles: styles) as? Scene)
@@ -79,8 +79,8 @@ final class StyleCastTests: XCTestCase {
     func testALibraryMemberIsASource() throws {
         let ink = try scene("ink")
         XCTAssertTrue(ink.sources.map(\.standardizedFileURL.path).contains(styles.appendingPathComponent("ink/props/document.toml").standardizedFileURL.path))
-        let tooled = try scene("tooled")
-        XCTAssertFalse(tooled.sources.contains { StyleFolder.isCarried($0) })
+        let neomod = try scene("neomod")
+        XCTAssertFalse(neomod.sources.contains { StyleFolder.isCarried($0) })
     }
 
     /// A scene folder that happens to hold a `style.toml` does not make its own `props/` a style's cast.

@@ -60,12 +60,14 @@ name = "painter-text"
 movie = "painter/text.liven"
 at = 1
 
-# The same lines in Tooled, where every one is painted from its outline.
+# The same lines in Tooled, where every one is painted from its outline, read from the Tooled preset's style folder
+# as a library holding it would.
 [[look]]
 name = "painter-text-outlined"
 movie = "painter/text.liven"
 at = 1
 style = "tooled"
+styles = "../Presets/tooled/styles"
 
 # The painter's other kinds: pills, pages, marks, a wave, windows, a laptop, symbols, pictures and an echo.
 [[look]]
@@ -313,11 +315,7 @@ name = "series-closing"
 movie = "../Examples/series/shots/closing.liven"
 at = 1.5
 
-# The built-in cast, whole, in each manner.
-[[look]]
-name = "cast-tooled"
-sheet = "tooled"
-
+# The built-in cast, whole, in its manner.
 [[look]]
 name = "cast-neomod"
 sheet = "neomod"

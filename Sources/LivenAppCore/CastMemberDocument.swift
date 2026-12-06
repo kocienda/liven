@@ -169,7 +169,7 @@ public enum CastMemberDocument {
     /// The ground's two halves: the fallback manner's day and night for a cast member standing alone (`Manner.fallback`), or
     /// the style of the scene it was opened from and that style's twin. Nil for a scene whose style names no twin
     /// that can be found, and for a cast member standing alone where no manner is found or the manner has one look, as
-    /// Tooled's has: there the cast member is drawn on that look's one ground, with nothing to switch to.
+    /// Neomod's has: there the cast member is drawn on that look's one ground, with nothing to switch to.
     public static func grounds(in setting: Setting) -> Styling.Twins? {
         guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
             guard let manner = Manner.fallback, manner.twoGrounds else { return nil }

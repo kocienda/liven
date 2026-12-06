@@ -21,7 +21,7 @@ final class CastSheetTests: XCTestCase {
     }
 
     func testACategoryIsItsMembersAlone() throws {
-        let animals = try CastSheet.select(.category("Animals"), casts: [try cast("tooled")])
+        let animals = try CastSheet.select(.category("Animals"), casts: [try cast("neomod")])
         XCTAssertFalse(animals.isEmpty)
         XCTAssertEqual(animals, animals.sorted())
         for name in animals {
@@ -33,7 +33,7 @@ final class CastSheetTests: XCTestCase {
     }
 
     func testNamesAreKeptInTheirOrderAndEachMustBeInEveryCast() throws {
-        XCTAssertEqual(try CastSheet.select(.names(["horse", "cat"]), casts: [try cast("neomod"), try cast("tooled")]), ["horse", "cat"])
+        XCTAssertEqual(try CastSheet.select(.names(["horse", "cat"]), casts: [try cast("neomod"), try cast("tug")]), ["horse", "cat"])
         XCTAssertThrowsError(try CastSheet.select(.names(["horse", "my-unicorn"]), casts: [try cast("neomod")])) { error in
             XCTAssertTrue("\(error)".contains("`my-unicorn`"), "\(error)")
         }
@@ -66,7 +66,7 @@ final class CastSheetTests: XCTestCase {
     }
 
     func testTheSheetDrawsEachMemberOnItsStylesGround() throws {
-        let sheet = try CastSheet(looks: ["tooled", "neomod"], members: .names(["horse", "sprout"]), size: 80)
+        let sheet = try CastSheet(looks: ["tug", "neomod"], members: .names(["horse", "sprout"]), size: 80)
         XCTAssertEqual(sheet.layout.columns, 2)
         let drawn = try sheet.image()
         XCTAssertEqual(drawn.failures, [])
@@ -136,7 +136,7 @@ final class CastSheetTests: XCTestCase {
     // MARK: The faces sheet
 
     func testAFacesSheetsRowsAreTheSetsStatesAndThenItsExpressions() throws {
-        for look in ["neomod", "tooled"] {
+        for look in ["neomod"] {
             let sheet = try CastSheet.Faces(look: look)
             let set = sheet.set
             var expected: [CastSheet.Faces.Row] = []
@@ -156,7 +156,7 @@ final class CastSheetTests: XCTestCase {
 
     func testAFacesSheetDrawsThePeopleUnlessMembersAreNamed() throws {
         XCTAssertEqual(try CastSheet.Faces(look: "neomod").names, ["adult", "kid", "elder", "lady", "face"])
-        XCTAssertEqual(try CastSheet.Faces(look: "tooled").names, ["adult", "kid", "elder", "lady", "face", "gent", "grandpa"])
+
         XCTAssertEqual(try CastSheet.Faces(look: "neomod", members: ["lady", "kid"]).names, ["lady", "kid"])
         XCTAssertThrowsError(try CastSheet.Faces(look: "neomod", members: ["my-unicorn"])) { error in
             XCTAssertTrue("\(error)".contains("`my-unicorn`"), "\(error)")

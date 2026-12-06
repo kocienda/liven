@@ -9,12 +9,13 @@ final class UpgradeFacesTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
 
-    static let people = [("neomod", "adult"), ("neomod", "boy"), ("neomod", "bust"), ("neomod", "elder"),
-                         ("tooled", "adult"), ("tooled", "lady"), ("tooled", "grandma"), ("tooled", "grandpa")]
+    static let people = [("neomod", "adult"), ("neomod", "boy"), ("neomod", "bust"), ("neomod", "elder")]
+
+    /// Tooled's people as their files stood, whose faces of lines the rule no longer carries since Tooled was retired.
+    static let tooledPeople = ["adult", "lady", "grandma", "grandpa"]
 
     override func setUpWithError() throws {
         try requireCarried("neomod")
-        try requireCarried("tooled")
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-upgrade-faces-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
     }
@@ -129,20 +130,20 @@ final class UpgradeFacesTests: XCTestCase {
             "own": ["brow-left": "M 101 108 L 115 107 L 115 104 L 101 105 Z", "brow-right": "M 125 104 L 139 101 L 139 98 L 125 101 Z"],
             "paint": ["brows": "cream"],
         ])
-        XCTAssertEqual(try face(try fixture("tooled", "adult")), ["set": "tooled", "at": [1, -139], "in": "head", "before": ["brows": "nose"]])
-        // A face that is the set's mirrored whole is flipped, its own brows written as they are before the flip.
-        let lady = try face(try fixture("tooled", "lady"))
-        XCTAssertEqual(lady["flip"] as? Bool, true)
-        XCTAssertEqual(lady["at"] as? [Double], [-1, -139])
-        XCTAssertEqual((lady["own"] as? [String: String])?.keys.sorted(), ["brow-left", "brow-right"])
-        // A mouth alone mirrored is a mouth of her own, and no flip.
-        let grandma = try face(try fixture("tooled", "grandma"))
-        XCTAssertNil(grandma["flip"])
-        XCTAssertEqual((grandma["own"] as? [String: String])?["mouth"], "M 135 153 L 113 153 Q 104 153 100 144")
-        // A member with no mouth lacks one.
-        let grandpa = try face(try fixture("tooled", "grandpa"))
-        XCTAssertEqual(grandpa["lacks"] as? [String], ["mouth"])
-        XCTAssertEqual((grandpa["own"] as? [String: String])?.keys.sorted(), ["brow-left", "brow-right", "lid-left", "lid-right"])
+    }
+
+    /// A face of lines, as Tooled's people drew theirs, is not carried: it cannot be worn exactly in Neomod's set,
+    /// the one the rule writes now Tooled is retired, so the file is left as written, draws as it always did, and
+    /// nothing is said of it.
+    func testATooledFaceOfLinesIsLeftAsWritten() throws {
+        for name in Self.tooledPeople {
+            let text = try fixture("tooled", name)
+            var file = try SceneFile(text: text)
+            XCTAssertNil(Upgrade.Faces.plan(file.values), name)
+            XCTAssertTrue(try Upgrade.report(file.values).isEmpty, name)
+            XCTAssertTrue(try Upgrade.apply(&file).isEmpty, name)
+            XCTAssertEqual(file.text, text, name)
+        }
     }
 
     func testTheFeaturesTheEyesPartAndThePosesEntriesAreTakenOut() throws {
@@ -175,7 +176,7 @@ final class UpgradeFacesTests: XCTestCase {
             "an eye placed by a param": king(eyeAt: "[\"= -12 + i * $gap\", -70]"),
             "a face between two shapes with no id": king(skull: "", crown: ""),
             "a gesture that plays on the eye by its id": king().replacingOccurrences(of: "eyes = { at = 0, dur = 0.16, fade = 1 }", with: "eye = { at = 0, dur = 0.16, fade = 1 }"),
-            "a face of its own drawing": try String(contentsOf: package.appendingPathComponent("Sources/LivenKit/Styles/tooled/props/robot.toml"), encoding: .utf8),
+            "a face of its own drawing": try String(contentsOf: package.appendingPathComponent("Presets/tooled/styles/tooled/props/robot.toml"), encoding: .utf8),
         ]
         for (what, text) in left {
             var file = try SceneFile(text: text)
@@ -250,7 +251,7 @@ final class UpgradeFacesTests: XCTestCase {
     }
 
     func testTheBuiltInPeopleAllWearAFace() throws {
-        for style in ["neomod", "tooled"] {
+        for style in ["neomod"] {
             let props = package.appendingPathComponent("Sources/LivenKit/Styles/\(style)/props")
             for url in try FileManager.default.contentsOfDirectory(at: props, includingPropertiesForKeys: nil) where url.pathExtension == "toml" {
                 let text = try String(contentsOf: url, encoding: .utf8)

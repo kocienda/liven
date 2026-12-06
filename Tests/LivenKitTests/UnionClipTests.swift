@@ -94,7 +94,7 @@ final class UnionClipTests: XCTestCase {
     func testAWobbledUnionBendsItsPartsWhereItBendsItsOutline() throws {
         // In a look with a hand, the parts a moving union clips by are bent by the field its combined outline is
         // bent by, in the union's own space, so the painter clips to the bent silhouette the outline has.
-        let text = try String(contentsOf: fixture, encoding: .utf8).replacingOccurrences(of: "name = \"neomod\"", with: "name = \"tooled\"")
+        let text = try String(contentsOf: fixture, encoding: .utf8).replacingOccurrences(of: "name = \"neomod\"", with: "name = \"\(TooledPreset.name)\"")
         let s = try scene(text)
         let sil = try XCTUnwrap(s.actors.firstIndex { $0.address == (try? SceneFile.Address(parsing: "shape[10]")) })
         var bent = 0

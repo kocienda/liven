@@ -88,7 +88,7 @@ final class SharingTests: XCTestCase {
     /// A color param is chosen from a pop-up: a skin from the three skins, any other color from the style's roles less
     /// the skins and the dark tones. A param whose default is no color is typed.
     func testAColorParamIsChosenFromTheStylesColorsAndASkinFromTheSkins() throws {
-        for name in ["neomod", "tooled"] {
+        for name in ["neomod"] {
             let style = try Style.load(name: name, dir: nil, overrides: [:])
             let param = { (n: String, d: String) in Params.Param(name: n, fallback: d) }
             XCTAssertEqual(Params.colors(for: param("skin", "skin"), in: style), ["skin", "skin-yellow", "skin-gray"], name)

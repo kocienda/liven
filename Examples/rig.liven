@@ -3,7 +3,7 @@ fps = 30
 end = 8
 
 [style]
-name = "tooled"
+name = "neomod"
 
 # Rigged members (`props/rig-kid.toml`, `props/rig-folder.toml`): each says its parts, poses, gestures and slots
 # once, and every use is moved by name. Two kids in different poses, one nodding and one walking, one holding a

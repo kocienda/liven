@@ -4,7 +4,9 @@ import XCTest
 /// A style's face set, `face-set.toml`: the two carried sets as they ship, a state's picture at an amount and on
 /// each side, a face table read against a set, and what the reader refuses.
 final class FaceSetTests: XCTestCase {
+    /// A carried style's set, or Tooled's, from the preset it was retired to.
     private func carried(_ name: String) throws -> FaceSet {
+        if name == "tooled" { return try FaceSet(contentsOf: try XCTUnwrap(try TooledPreset.folder.faceSet, "the Tooled preset carries a face set")) }
         try requireCarried(name)
         let folder = try XCTUnwrap(StyleFolder.carried.first { $0.name == name })
         return try FaceSet(contentsOf: try XCTUnwrap(folder.faceSet, "\(name) carries a face set"))
@@ -83,7 +85,8 @@ final class FaceSetTests: XCTestCase {
 
     // MARK: The carried sets
 
-    func testBothCarriedSetsReadAndRest() throws {
+    /// Neomod's carried set and Tooled's, from its preset, read and rest alike.
+    func testBothSetsReadAndRest() throws {
         for name in ["neomod", "tooled"] {
             let set = try carried(name)
             XCTAssertEqual(set.name, name)
@@ -144,10 +147,10 @@ final class FaceSetTests: XCTestCase {
 
     func testFindingASet() throws {
         try requireCarried("neomod")
-        try requireCarried("tooled")
-        XCTAssertEqual(try FaceSet.find(named: "tooled", style: nil, styles: nil).name, "tooled")
+        XCTAssertEqual(try FaceSet.find(named: "tooled", style: nil, styles: TooledPreset.styles).name, "tooled", "a library's style folder's")
+        XCTAssertThrowsError(try FaceSet.find(named: "tooled", style: nil, styles: nil), "Tooled's set is not carried")
         XCTAssertEqual(try FaceSet.find(named: nil, style: nil, styles: nil).name, "neomod", "the fallback chain's first")
-        let tooled = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        let tooled = try TooledPreset.style()
         XCTAssertEqual(try FaceSet.find(named: nil, style: tooled, styles: nil).name, "tooled", "the movie's style folder's")
         XCTAssertEqual(try FaceSet.find(named: "neomod", style: tooled, styles: nil).name, "neomod", "the member's own wins")
         XCTAssertThrowsError(try FaceSet.find(named: "nowhere", style: tooled, styles: nil)) {

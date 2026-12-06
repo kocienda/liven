@@ -25,7 +25,7 @@ final class AuditionRequestTests: XCTestCase {
     }
 
     private var member: String {
-        get throws { try String(contentsOf: try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }?.member("folder")), encoding: .utf8) }
+        get throws { try String(contentsOf: try XCTUnwrap(try TooledPreset.folder.member("folder")), encoding: .utf8) }
     }
 
     /// One of each part: the movie's own `crate`, the library's `lamp` and the built-in `cat`.

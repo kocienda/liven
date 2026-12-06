@@ -82,7 +82,7 @@ final class SceneLightTests: XCTestCase {
     }
 
     func testALightDrawsAsShadowFalseWrittenOnEveryShape() throws {
-        for look in ["neomod", "tooled"] {
+        for look in ["neomod"] {
             try flatPlant(look: look)
             let lit = try scene(movie(look: look, light: true, member: "potted-plant", rectShadow: true))
             let flat = try scene(movie(look: look, light: false, member: "plant-flat", rectShadow: false))

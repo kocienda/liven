@@ -2766,7 +2766,7 @@ public final class Scene: Drawing {
     }
 
     func frameStarts(places place: [Int]) -> (echo: [Int: [Int]], edge: [Int: [Int]], contact: [Int: [Target]]) {
-        // Worked out once a group: a Tooled cast edges most of its shapes, and they share a few groups.
+        // Worked out once a group: a cast drawn with `edge` edges most of its shapes, and they share a few groups.
         var firsts: [Int: Int?] = [:]
         func first(under g: Int) -> Int? {
             if let known = firsts[g] { return known }

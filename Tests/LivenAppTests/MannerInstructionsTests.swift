@@ -209,7 +209,7 @@ final class MannerInstructionsTests: XCTestCase {
     /// keys with the face set's states and expressions, how a member's file places its face, and the sentence on the
     /// face of a person a movie's assistant makes.
     var faced: [(String, String)] {
-        let tooled = Manner.of(style: "tooled", styles: nil)
+        let tooled = Manner.of(style: "tooled", styles: TooledPreset.styles)
         return [
             ("\n\n" + ClaudeCode.facing(tooled, listing: "`/fixed/liven check <member>`, given a member's file or a built-in member's name, lists the face it wears in its `face:` line, and `/fixed/liven still <member> --expression <name>` draws it in one."), ""),
             ("\n\n" + ClaudeCode.facing(tooled, listing: "To see a member beside the movie in an expression, call draw_cast_member with its name and `expression`."), ""),
@@ -223,10 +223,10 @@ final class MannerInstructionsTests: XCTestCase {
     /// carry whole as it was before the cast was rigged (`tooled-<name>.toml` beside the goldens, where the member
     /// has been rigged since), then each rewritten sentence.
     func asBefore(_ text: String) throws -> String {
-        let manner = try XCTUnwrap(Manner.of(style: "tooled", styles: nil)).text
+        let manner = try XCTUnwrap(Manner.of(style: "tooled", styles: TooledPreset.styles)).text
         let was = Reference.manner(try golden("tooled-manner.md"))
         var then = text.replacingOccurrences(of: Reference.manner(manner), with: was)
-        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" })
+        let tooled = try TooledPreset.folder
         for name in ClaudeCode.examples where FileManager.default.fileExists(atPath: fixtures.appendingPathComponent("tooled-\(name).toml").path) {
             let now = try String(contentsOf: try XCTUnwrap(tooled.member(name)), encoding: .utf8)
             let before = try golden("tooled-\(name).toml")
@@ -248,7 +248,7 @@ final class MannerInstructionsTests: XCTestCase {
     func blocks(_ b: [[String: Any]]) -> String { b.compactMap { $0["text"] as? String }.joined(separator: "\n\n<<<block>>>\n\n") }
 
     func testATooledScenesInstructionsAreTodays() throws {
-        let tooled = try XCTUnwrap(Manner.of(style: "tooled", styles: nil))
+        let tooled = try XCTUnwrap(Manner.of(style: "tooled", styles: TooledPreset.styles))
         XCTAssertEqual(tooled.name, "Tooled")
         let now = [
             "system-prompt.txt": ClaudeCode.systemPrompt(scene: scene, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled, own: true),
@@ -269,7 +269,7 @@ final class MannerInstructionsTests: XCTestCase {
     /// of every part and every expression of the set its people wear, its manner's or, with no manner, the fallback's.
     func testAMoviesInstructionsListEveryStateAndExpressionOfItsFaceSet() throws {
         for style in ["neomod", "tooled"] {
-            let manner = try XCTUnwrap(Manner.of(style: style, styles: nil))
+            let manner = try XCTUnwrap(Manner.of(style: style, styles: style == "tooled" ? TooledPreset.styles : nil))
             let set = try FaceSet(contentsOf: try XCTUnwrap(manner.folder.faceSet))
             XCTAssertEqual(set.name, style)
             let told = ClaudeCode.facing(manner)
@@ -306,7 +306,7 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(api.contains(ClaudeCode.memberFaces(check: "draw it in one by calling draw_cast_member with `expression` `worried`")))
         // The manner's text, sent after the reference, says where the built-in people put theirs.
         XCTAssertTrue(Reference.manner(manner.text).contains("## A person's face"))
-        XCTAssertTrue(Reference.manner(try XCTUnwrap(Manner.of(style: "tooled", styles: nil)).text).contains("## A person's face"))
+        XCTAssertTrue(Reference.manner(try XCTUnwrap(Manner.of(style: "tooled", styles: TooledPreset.styles)).text).contains("## A person's face"))
         XCTAssertTrue(ClaudeCode.casting(manner).hasSuffix(ClaudeCode.makingFaces))
     }
 

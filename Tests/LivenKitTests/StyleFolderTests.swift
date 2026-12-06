@@ -1,7 +1,8 @@
 import XCTest
 @testable import LivenKit
 
-/// The carried style folders, `neomod` and `tooled`, as they ship in the engine's resource bundle beside the fonts:
+/// The carried style folder, `neomod`, as it ships in the engine's resource bundle beside the fonts, and Tooled's,
+/// retired to the preset `Presets/tooled/`:
 /// each look file the look it was written from, each member file its member, the manner the reference's copy, and
 /// the starter a cast member that loads.
 final class StyleFolderTests: XCTestCase {
@@ -15,15 +16,12 @@ final class StyleFolderTests: XCTestCase {
 
     func text(_ url: URL) throws -> String { try String(contentsOf: url, encoding: .utf8) }
 
-    /// The carried cast is the built-in members, each a file of `neomod`'s `props/` and of `tooled`'s, and the
-    /// built-in names are those files' names, in order.
+    /// The carried cast is the built-in members, each a file of `neomod`'s `props/`, and the built-in names are
+    /// those files' names, in order.
     func testTheCarriedCastIsItsFiles() throws {
-        let props = try styles().appendingPathComponent("tooled/props", isDirectory: true)
-        let files = try FileManager.default.contentsOfDirectory(atPath: props.path).sorted()
         let names = try FileManager.default.contentsOfDirectory(atPath: styles().appendingPathComponent("neomod/props").path)
             .filter { $0.hasSuffix(".toml") }.map { String($0.dropLast(5)) }.sorted()
         XCTAssertFalse(names.isEmpty)
-        XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
         XCTAssertEqual(BuiltInCastMembers.names, names)
     }
 
@@ -59,41 +57,35 @@ final class StyleFolderTests: XCTestCase {
     }
 
     func testBuiltInOrder() {
-        XCTAssertEqual(Style.builtIn, ["neomod", "tooled", "tug"], "Neomod, the fallback look, is offered first")
-        XCTAssertEqual(StyleFolder.carried.map(\.name), ["neomod", "liven", "tooled"])
+        XCTAssertEqual(Style.builtIn, ["neomod", "tug"], "Neomod, the fallback look, is offered first")
+        XCTAssertEqual(StyleFolder.carried.map(\.name), ["neomod", "liven"], "Tooled is a preset, not carried")
         // The fallback cast's folder is `neomod`'s, the first of the chain with a `props/`.
         XCTAssertEqual(StyleCast.fallbackFolder?.name, "neomod")
     }
 
-    /// The roles laid under every style hold Tooled's one palette, whatever the ground and whichever folder holds the
-    /// fallback cast: on a dark ground as it is, cream names and the dim light edge.
-    func testUnderlayIsTooledsOnePaletteOnADarkGround() throws {
+    /// The roles laid under every style hold Neomod's one palette, whatever the ground: on a dark ground as it is.
+    /// Under it lie the roles of Tooled's that Neomod lacks (`Style.formerRoles`), so a member from before Tooled
+    /// was retired still loads in any look.
+    func testUnderlayIsNeomodsOnePaletteThenTheFormerRoles() throws {
         XCTAssertFalse(Style.underlay.isEmpty)
-        // Tooled's own palette, as its file writes it: a loaded look also holds `tug`'s roles its file leaves out.
-        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }).palette(of: "tooled")
-        XCTAssertFalse(tooled.isEmpty)
-        for (role, hex) in tooled { XCTAssertEqual(Style.underlay[role], hex, role) }
+        // Neomod's own palette, as its file writes it: a loaded look also holds `tug`'s roles its file leaves out.
+        let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }).palette(of: "neomod")
+        XCTAssertFalse(neomod.isEmpty)
+        for (role, hex) in neomod { XCTAssertEqual(Style.underlay[role], hex, role) }
+        XCTAssertEqual(Set(Style.underlay.keys), Set(neomod.keys).union(Style.formerRoles.keys))
+        XCTAssertTrue(Set(neomod.keys).isDisjoint(with: Style.formerRoles.keys), "a former role never displaces Neomod's")
+        // The former roles are Tooled's, as the preset's look file writes them.
+        let tooled = try TooledPreset.folder.palette(of: "tooled")
+        for (role, hex) in Style.formerRoles { XCTAssertEqual(tooled[role], hex, role) }
         for name in ["tug", "liven"] {
             let style = try Style.load(name: name, dir: nil, overrides: [:])
             XCTAssertLessThan(Style.lightness(style.ground.color), 0.5, name)
             XCTAssertEqual(try style.hex("hide"), "#d39a55", name)
-            XCTAssertEqual(try style.hex("letter"), "#f6efe0", name)
+            XCTAssertEqual(try style.hex("letter"), neomod["letter"], name)
             XCTAssertEqual(try style.hex("edge"), "#b48c5a", name)
             XCTAssertEqual(try style.hex("cobalt"), "#4a78f0", name)
+            XCTAssertEqual(try style.hex("brass"), neomod["brass"], name)
         }
-    }
-
-    /// After Tooled's palette, the underlay adds the roles that are Neomod's own and no other style's, so a member
-    /// drawn in Neomod's enamels loads in any look; no role Tooled or `tug` has moves.
-    func testUnderlayAddsNeomodsOwnRolesAfterTooleds() throws {
-        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }).palette(of: "tooled")
-        let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }).palette(of: "neomod")
-        let shared = Style().palette
-        XCTAssertEqual(Set(Style.underlay.keys), Set(tooled.keys).union(neomod.keys.filter { shared[$0] == nil }))
-        XCTAssertEqual(Style.underlay["steel"], neomod["steel"])
-        XCTAssertEqual(Style.underlay["brass"], neomod["brass"])
-        XCTAssertEqual(Style.underlay["letter"], tooled["letter"])
-        XCTAssertEqual(Style.underlay["blue"], tooled["blue"])
     }
 
     /// The manner and the cast fall back together: a style with no manner of its own is told the manner of the
@@ -109,9 +101,9 @@ final class StyleFolderTests: XCTestCase {
         let light = try Style(Table(try TOML.parse("[ground]\ncolor = \"#f4f1ea\"\n"), path: "style"))
         XCTAssertGreaterThanOrEqual(Style.lightness(light.ground.color), 0.5)
         XCTAssertEqual(try light.hex("letter"), "#2a1708")
-        XCTAssertEqual(try light.hex("edge"), "#fbf4e6")
+        XCTAssertEqual(try light.hex("edge"), Style.underlay["cream"])
         XCTAssertEqual(light.borrowed["letter"], "#2a1708")
-        XCTAssertEqual(light.borrowed["edge"], "#fbf4e6")
+        XCTAssertEqual(light.borrowed["edge"], Style.underlay["cream"])
         let dark = try Style.load(name: "tug", dir: nil, overrides: [:])
         for role in Style.underlay.keys where Style.lightPair[role] == nil && light.palette[role] == nil && dark.palette[role] == nil {
             XCTAssertEqual(try light.hex(role), try dark.hex(role), role)
@@ -129,12 +121,13 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertNil(paper.palette["letter"])
         XCTAssertNil(paper.palette["edge"])
         XCTAssertEqual(try paper.hex("letter"), "#2a1708")
-        XCTAssertEqual(try paper.hex("edge"), "#fbf4e6")
+        XCTAssertEqual(try paper.hex("edge"), Style.underlay["cream"])
     }
 
-    func testMannerIsTheDocsCopy() throws {
-        let tooled = try styles().appendingPathComponent("tooled", isDirectory: true)
-        XCTAssertEqual(try text(tooled.appendingPathComponent("manner.md")), try text(root.appendingPathComponent("docs/tooled.md")))
+    /// The Tooled preset's style folder carries its manner, a copy of the preset's `docs/tooled.md`.
+    func testTheTooledPresetsMannerIsItsDocsCopy() throws {
+        let tooled = TooledPreset.styles.appendingPathComponent("tooled", isDirectory: true)
+        XCTAssertEqual(try text(tooled.appendingPathComponent("manner.md")), try text(root.appendingPathComponent("Presets/tooled/docs/tooled.md")))
         let manner = try TOML.parse(try text(tooled.appendingPathComponent("manner.toml")))
         XCTAssertEqual(Set(manner.keys), ["name", "rules", "shape"])
         XCTAssertEqual(manner["name"] as? String, "Tooled")
@@ -145,7 +138,7 @@ final class StyleFolderTests: XCTestCase {
     }
 
     func testStarterLoadsAsACastMember() throws {
-        let starter = try text(try styles().appendingPathComponent("tooled/starter.toml"))
+        let starter = try text(try styles().appendingPathComponent("neomod/starter.toml"))
         XCTAssertTrue(starter.contains("label = \"{{name}}\""))
         let castMember = try CastMemberFile(name: "lamp", text: starter.replacingOccurrences(of: "{{name}}", with: "lamp"))
         XCTAssertEqual(castMember.label, "lamp")
@@ -161,8 +154,10 @@ final class StyleFolderTests: XCTestCase {
             XCTAssertEqual(resolved.manner.name, "Neomod", "\(style) has no manner of its own and is told the fallback's, Neomod's")
             XCTAssertFalse(resolved.own, style)
         }
-        let tooled = try XCTUnwrap(Manner.resolve(style: "tooled", styles: nil))
+        // Tooled, retired, has its manner again where a library holds the preset's style folder, and Neomod's where not.
+        let tooled = try XCTUnwrap(Manner.resolve(style: "tooled", styles: TooledPreset.styles))
         XCTAssertEqual(tooled.manner.name, "Tooled")
         XCTAssertTrue(tooled.own)
+        XCTAssertEqual(Manner.resolve(style: "tooled", styles: nil)?.manner.name, "Neomod")
     }
 }

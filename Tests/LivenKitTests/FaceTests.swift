@@ -8,7 +8,6 @@ final class FaceTests: XCTestCase {
 
     override func setUpWithError() throws {
         try requireCarried("neomod")
-        try requireCarried("tooled")
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-face-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
     }
@@ -17,13 +16,14 @@ final class FaceTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    /// `text` written as a movie in the scratch folder beside `props/kid.toml` holding `member`, and read.
+    /// `text` written as a movie in the scratch folder beside `props/kid.toml` holding `member`, and read with a
+    /// library's styles folder that holds the Tooled preset, so a member may name Tooled's set.
     func scene(_ member: String, use: String = "", more: String = "") throws -> Scene {
         try Data(member.utf8).write(to: scratch.appendingPathComponent("props/kid.toml"))
         let at = scratch.appendingPathComponent("s-\(UUID().uuidString).liven")
         let text = "size = [400, 300]\nfps = 30\nend = 2\n\n[style]\nname = \"neomod\"\n\n[[shape]]\ncast-member = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\n\(use)\n\(more)"
         try Data(text.utf8).write(to: at)
-        guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a movie") }
+        guard let s = try loadDrawing(scene: at, styles: TooledPreset.styles) as? Scene else { throw LivenError("not a movie") }
         return s
     }
 
@@ -207,7 +207,7 @@ final class FaceTests: XCTestCase {
     }
 
     func testAMemberMayNameAnotherStylesSet() throws {
-        // A Tooled-drawn member in a Neomod movie wears Tooled's lines.
+        // A Tooled-drawn member in a Neomod movie, with the Tooled preset in the library, wears Tooled's lines.
         let s = try scene(kid(face: "set = \"tooled\"\nat = [0, -40]"))
         let face = try XCTUnwrap(s.expandedFaces.first)
         XCTAssertEqual(face.face.set.name, "tooled")
@@ -302,10 +302,9 @@ final class FaceTests: XCTestCase {
         let file = try CastMemberFile(name: "kid", text: kid())
         XCTAssertEqual(file.parts, ["eyes", "head"])
         // The converted adults read as they did while they wrote the group.
-        for style in ["neomod", "tooled"] {
-            let folder = try XCTUnwrap(StyleFolder.carried.first { $0.name == style })
+        for folder in [try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }), try TooledPreset.folder] {
             let adult = try CastMemberFile(contentsOf: try XCTUnwrap(folder.member("adult")))
-            XCTAssertTrue(adult.parts.contains("eyes"), style)
+            XCTAssertTrue(adult.parts.contains("eyes"), folder.name)
         }
     }
 
@@ -318,7 +317,7 @@ final class FaceTests: XCTestCase {
             try Data(member.utf8).write(to: scratch.appendingPathComponent("props/kid.toml"))
             let at = scratch.appendingPathComponent("s-\(UUID().uuidString).liven")
             try Data("size = [400, 300]\nfps = 30\nend = 2\n\n[style]\nname = \"tooled\"\n\n[[shape]]\ncast-member = \"kid\"\nid = \"kid-a\"\nat = [200, 150]\n".utf8).write(to: at)
-            guard let s = try loadDrawing(scene: at) as? Scene else { throw LivenError("not a movie") }
+            guard let s = try loadDrawing(scene: at, styles: TooledPreset.styles) as? Scene else { throw LivenError("not a movie") }
             return s.actors.indices.filter { s.actors[$0].kind != "rect" }.map { s.wobbleSeed[$0] ?? -1 }
         }
         // The same head with its features written as a member wrote them before: two eyes with no `id` in a part

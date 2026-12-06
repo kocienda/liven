@@ -924,7 +924,7 @@ final class CastMemberRigTests: XCTestCase {
         XCTAssertTrue(s.groups.filter { $0.rig != nil }.allSatisfy { $0.accents.isEmpty })
     }
 
-    let tooled = "size = [400, 300]\nfps = 30\nend = 2\n\n[style]\nname = \"tooled\"\n\n"
+    let tooled = "size = [400, 300]\nfps = 30\nend = 2\n\n[style]\nname = \"\(TooledPreset.name)\"\n\n"
 
     /// The amplitude the `n`th shape drawn is redrawn at, at `t`.
     func amplitude(_ s: Scene, _ n: Int, at t: Double = 0.5) throws -> Double {

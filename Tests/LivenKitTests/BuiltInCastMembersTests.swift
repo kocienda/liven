@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// The cast members Liven carries: found by name after the scene's own, drawn in Tooled's colors in any look, and their
+/// The cast members Liven carries: found by name after the scene's own, drawn in the underlay's colors in any look, and their
 /// name drawn under a use that asks for it.
 final class BuiltInCastMembersTests: XCTestCase {
     var scratch: URL!
@@ -62,9 +62,9 @@ final class BuiltInCastMembersTests: XCTestCase {
 
     func testABuiltInIsFoundFromASceneWithNoCastMembersFolder() throws {
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("props").path))
-        // Tooled's flamingo, whose feathers are shed below 160 px; `liven`'s members are the fallback chain's, Neomod's first.
-        let s = try scene(style: "tooled")
-        XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 21, "Tooled's flamingo's twenty-one shapes, its feathers among them at 320 px")
+        // Neomod's flamingo, the fallback chain's, in `liven`, which has no cast of its own.
+        let s = try scene(style: "liven")
+        XCTAssertGreaterThan(s.actors.filter { $0.shape != nil }.count, 1, "Neomod's flamingo, its shapes drawn at 320 px")
         // Every built-in reads as a cast member file and loads in each built-in look.
         for name in BuiltInCastMembers.names {
             let castMember = try CastMemberFile(name: name, text: try XCTUnwrap(BuiltInCastMembers.text(name)))
@@ -82,7 +82,7 @@ final class BuiltInCastMembersTests: XCTestCase {
     func testAMemberAndAShapeKindShareTheNameStar() throws {
         XCTAssertTrue(BuiltInCastMembers.names.contains("star"))
         XCTAssertTrue(ShapeKinds.all.contains { $0.name == "star" })
-        for look in ["tooled", "neomod"] {
+        for look in ["neomod"] {
             let text = "size = [600, 300]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\ncast-member = \"star\"\nat = [150, 150]\nsize = 240\n[[shape]]\nkind = \"star\"\npoints = 5\ncolor = \"blue\"\nat = [450, 150]\nsize = [200, 200]\n"
             let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene, look)
             let shapes = s.actors.compactMap(\.shape)
@@ -95,7 +95,7 @@ final class BuiltInCastMembersTests: XCTestCase {
     /// by `cast-member`, so a use of the member `play` plays its own `press` in every style.
     func testAMemberNamedPlayPlaysItsGestures() throws {
         XCTAssertTrue(BuiltInCastMembers.names.contains("play"))
-        for look in ["tooled", "neomod"] {
+        for look in ["neomod"] {
             let text = "size = [300, 300]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\ncast-member = \"play\"\nid = \"button\"\nat = [150, 150]\nsize = 240\nplay = [{ gesture = \"press\", at = 0.2 }]\n"
             let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene, look)
             XCTAssertEqual(s.rigNotes, [], look)
@@ -125,34 +125,35 @@ final class BuiltInCastMembersTests: XCTestCase {
         XCTAssertEqual(BuiltInCastMembers.names, BuiltInCastMembers.names.sorted())
     }
 
-    /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.
-    func testABuiltInBorrowsTooledsColorsAndTheStylesOwnWin() throws {
+    /// In a look without the underlay's colors, a built-in takes them from under the style: Neomod's, and Tooled's
+    /// former roles under them; a style's own color wins.
+    func testABuiltInBorrowsTheUnderlaysColorsAndTheStylesOwnWin() throws {
         for look in ["liven", "tug"] {
             let s = try scene(style: look)
             XCTAssertEqual(try s.env.style.hex("hide"), "#d39a55", look)
             XCTAssertEqual(try s.env.style.hex("peony"), "#f5a8c8", look)
-            // On a dark ground the borrowed letters are Tooled's cream, and the light edge Tooled's.
+            // On a dark ground the borrowed letters are Neomod's, and the light edge Tooled's former one.
             XCTAssertEqual(try s.env.style.hex("edge"), "#b48c5a", look)
-            XCTAssertEqual(try s.env.style.hex("letter"), "#f6efe0", look)
+            XCTAssertEqual(try s.env.style.hex("letter"), Style.underlay["letter"], look)
+            XCTAssertEqual(try s.env.style.hex("brass"), Style.underlay["brass"], look)
             // The look's own roles are not touched.
             XCTAssertEqual(try s.env.style.hex("blue"), try Style.load(name: look, dir: nil, overrides: [:]).hex("blue"), look)
             XCTAssertNil(s.env.style.palette["hide"], "a borrowed color is not the palette's")
         }
         let own = try scene(more: "[style.palette]\npeony = \"#00ff00\"\n")
         XCTAssertEqual(try own.env.style.hex("peony"), "#00ff00")
-        // Tooled borrows none of its own roles, only Neomod's own, which it lacks.
-        let tooled = try scene(style: "tooled").env.style
-        let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" }).palette(of: "neomod")
-        let shared = Style().palette
-        XCTAssertEqual(Set(tooled.borrowed.keys), Set(neomod.keys.filter { tooled.palette[$0] == nil && shared[$0] == nil }))
+        // Tooled, from the preset, borrows only the roles it lacks, Neomod's own among them.
+        let tooled = try scene(style: TooledPreset.name).env.style
+        XCTAssertEqual(Set(tooled.borrowed.keys), Set(Style.underlay.keys).subtracting(tooled.palette.keys))
         XCTAssertTrue(tooled.borrowed.keys.contains("brass"))
-        XCTAssertTrue(Set(tooled.borrowed.keys).isDisjoint(with: tooled.palette.keys))
+        XCTAssertNil(tooled.borrowed["hide"], "Tooled's own `hide` is its palette's")
     }
 
-    /// A cast member of the user's own drawn in Tooled's colors loads in any look, with no built-in beside it: the colors
+    /// A cast member of the user's own drawn in Tooled's colors, from before Tooled was retired, loads in any look,
+    /// with no built-in beside it: the colors
     /// are every style's, under its own. (Before, such a cast member was refused unless the scene also used a built-in
     /// member; the rule was reversed, since New Cast Member… and the assistant write members in these colors.) A color
-    /// neither the style nor Tooled has is refused as ever.
+    /// neither the style nor the underlay has is refused as ever.
     func testAUserCastMemberInTooledsColorsDrawsInAnyLookAndAnUnknownColorIsRefused() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
@@ -168,26 +169,27 @@ final class BuiltInCastMembersTests: XCTestCase {
         XCTAssertTrue(said.contains("no color or gradient `mauve` in style `liven`"), said)
     }
 
-    /// A copy of a built-in member beside the scene, edited, still draws in a look without Tooled's colors.
+    /// A copy of a built-in member beside the scene, edited, still draws in a look without Neomod's colors.
     func testAnEditedCopyOfABuiltInDrawsInAnyLook() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         let edited = try XCTUnwrap(BuiltInCastMembers.text("lock")) + "\n# edited\n"
         try edited.write(to: props.appendingPathComponent("lock.toml"), atomically: true, encoding: .utf8)
-        for look in ["liven", "tug", "tooled"] {
+        for look in ["liven", "tug", "neomod"] {
             let text = "size = [400, 400]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\ncast-member = \"lock\"\nat = [200, 200]\n"
             XCTAssertNoThrow(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")), look)
             XCTAssertNoThrow(try loadDrawing(castMember: props.appendingPathComponent("lock.toml"), style: look), "alone in \(look)")
         }
     }
 
-    /// A use inside a scaled group is drawn that much smaller, which counts toward the form it takes.
+    /// A use inside a scaled group is drawn that much smaller, which counts toward the form it takes. Drawn in Tooled,
+    /// from the preset, whose flamingo sheds its feathers below 160 px.
     func testAUseInAScaledGroupTakesTheFormOfTheHeightItIsDrawnAt() throws {
         func shapes(_ scale: String) throws -> Int {
-            let text = "size = [960, 540]\nend = 1\n[style]\nname = \"tooled\"\n[group.row]\nat = [480, 270]\n\(scale)\n[[shape]]\ncast-member = \"flamingo\"\nin = \"row\"\nat = [0, 0]\nsize = 320\n"
+            let text = "size = [960, 540]\nend = 1\n[style]\nname = \"\(TooledPreset.name)\"\n[group.row]\nat = [480, 270]\n\(scale)\n[[shape]]\ncast-member = \"flamingo\"\nin = \"row\"\nat = [0, 0]\nsize = 320\n"
             return try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene).actors.filter { $0.shape != nil }.count
         }
-        let small = try scene(style: "tooled", size: 48).actors.filter { $0.shape != nil }.count
+        let small = try scene(style: TooledPreset.name, size: 48).actors.filter { $0.shape != nil }.count
         XCTAssertEqual(try shapes(""), 21, "the full form in an unscaled group")
         XCTAssertNotEqual(small, 21)
         XCTAssertEqual(try shapes("scale = 0.15"), small, "320 px in a group at 0.15 is 48 px in the frame: the small form")
@@ -212,7 +214,7 @@ final class BuiltInCastMembersTests: XCTestCase {
         XCTAssertEqual(words(try scene(size: 95, use: "label = true")), [])
         XCTAssertEqual(words(try scene(size: 48, use: "label = true")), [])
         // It stands under Tooled's flamingo's foot, not over it: the foot is 150 px below the cast member's origin at 320 px.
-        let s = try scene(style: "tooled", use: "label = true")
+        let s = try scene(style: TooledPreset.name, use: "label = true")
         let label = try XCTUnwrap(s.actors.first { $0.shape is Word })
         XCTAssertGreaterThan(label.y, 150)
         XCTAssertLessThan(label.y, 200)
@@ -246,7 +248,7 @@ final class BuiltInCastMembersTests: XCTestCase {
     /// serves every height under 80 and a kept mark under 32.
     func testEveryMemberLoadsAtEverySizeInEveryLookAndPicksItsForm() throws {
         for name in BuiltInCastMembers.names {
-            for look in ["tug", "neomod", "tooled"] {
+            for look in ["tug", "neomod"] {
                 // The member the look draws: its own folder's where it has one, else the fallback chain's.
                 let file = try XCTUnwrap(StyleCast.of(look: look, styles: nil).file(named: name), "\(name) in \(look)")
                 let castMember = try CastMemberFile(contentsOf: file)

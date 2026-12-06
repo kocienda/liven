@@ -41,7 +41,7 @@ styles=$root/Sources/LivenKit/Styles
 mkdir -p "$out"
 export LIVEN_CARRIED_STYLES="$styles"
 failed=0
-for style in neomod tooled; do
+for style in neomod; do
     for file in "$styles/$style/props"/*.toml; do
         name=$(basename "$file" .toml)
         if [ "$name" != face ] && ! grep -q '^category = "people"' "$file"; then continue; fi

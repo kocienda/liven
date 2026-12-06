@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// The built-in cast's contract: a member of one name in `tooled` and `neomod` carries the same label,
+/// The built-in cast's contract: a member of one name in every carried style, today `neomod` alone, carries the same label,
 /// params, parts, slots, poses and gestures, the names its contract in `Fixtures/cast/` gives, so one scene that
 /// moves the cast by name loads in any of them.
 final class CastRigTests: XCTestCase {
@@ -183,7 +183,7 @@ final class CastRigTests: XCTestCase {
         XCTAssertFalse(Self.rows.isEmpty, "the contracts are at \(Self.contracts.path)")
     }
 
-    /// The contracts are the cast: Tooled's and Neomod's casts and the built-in cast each hold exactly the
+    /// The contracts are the cast: Neomod's cast and the built-in cast each hold exactly the
     /// names the contract folder does, so a member with no contract, or a contract with no member, is red, and a scene
     /// in `neomod` draws none of the built-in names from the fallback chain.
     func testTheContractsAreTheCast() throws {
@@ -347,7 +347,7 @@ final class CastRigTests: XCTestCase {
     ]
 
     /// The styles whose face set is complete.
-    static let faced = ["neomod", "tooled"]
+    static let faced = ["neomod"]
 
     func testAFaceSetWritesTheWholeVocabulary() throws {
         XCTAssertEqual(Self.expressions.count, 42)
@@ -376,7 +376,7 @@ final class CastRigTests: XCTestCase {
     /// member's own features had, whatever state each is in.
     func testAMovingTooledPersonsFaceKeepsItsSeeds() throws {
         func seeds(_ more: String) throws -> [Double] {
-            let s = try load("size = [600, 600]\nfps = 30\nend = 2\n[style]\nname = \"tooled\"\n\n[[shape]]\ncast-member = \"adult\"\nid = \"ann\"\nat = [300, 560]\nsize = 480\n\(more)fly = { from = [-200, 0], land = 1 }\n")
+            let s = try load("size = [600, 600]\nfps = 30\nend = 2\n[style]\nname = \"\(TooledPreset.name)\"\n\n[[shape]]\ncast-member = \"adult\"\nid = \"ann\"\nat = [300, 560]\nsize = 480\n\(more)fly = { from = [-200, 0], land = 1 }\n")
             return s.actors.indices.map { s.wobbleSeed[$0] ?? -1 }
         }
         let rest = try seeds("")
@@ -474,12 +474,12 @@ final class CastRigTests: XCTestCase {
             XCTAssertNotNil(try s.image(at: 4.2, panels: []), style)
         }
         // The one text, its style name alone changed, loads in a style with no cast, which draws the fallback chain's.
-        let text = scene("tooled", size: 240, rows: Self.drawn)
-        let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"tug\"")
+        let text = scene("neomod", size: 240, rows: Self.drawn)
+        let other = text.replacingOccurrences(of: "name = \"neomod\"", with: "name = \"tug\"")
         XCTAssertNotEqual(text, other)
         XCTAssertEqual(try load(other).rigNotes, [])
-        // And in Neomod, whose cast holds every built-in name.
-        XCTAssertEqual(try load(text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"neomod\"")).rigNotes, [])
+        // And in Tooled, from the preset, whose cast was rigged to the same contract when it was retired.
+        XCTAssertEqual(try load(text.replacingOccurrences(of: "name = \"neomod\"", with: "name = \"\(TooledPreset.name)\"")).rigNotes, [])
     }
 
     /// The shapes of a drawing that show at its start: those whose opacity there is above 0.
@@ -507,7 +507,7 @@ final class CastRigTests: XCTestCase {
         fps = 30
         end = 1
         [style]
-        name = "tooled"
+        name = "neomod"
 
         [[shape]]
         cast-member = "document"
@@ -524,7 +524,7 @@ final class CastRigTests: XCTestCase {
         size = 24
         """
         for style in Self.styles {
-            let s = try load(text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"\(style)\""))
+            let s = try load(text.replacingOccurrences(of: "name = \"neomod\"", with: "name = \"\(style)\""))
             XCTAssertEqual(s.rigNotes, [], style)
             XCTAssertNotNil(try s.image(at: 0.5, panels: []), style)
         }

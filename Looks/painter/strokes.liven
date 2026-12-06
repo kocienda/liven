@@ -6,7 +6,7 @@ size = [1280, 720]
 end = 2
 
 [style]
-name = "tooled"
+name = "../../Presets/tooled/styles/tooled/style.toml"   # Tooled, retired to a preset: no shadow, a wobble and light edges
 
 # ---- the first row: caps and joins
 

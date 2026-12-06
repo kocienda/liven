@@ -92,7 +92,7 @@ final class MissingStyleTests: XCTestCase {
     }
 
     func testAFoundStyleCarriesNoNote() throws {
-        for look in ["neomod", "tooled", "tug"] {
+        for look in ["neomod", "tug"] {
             let drawing = try loadDrawing(scene: try scene(look, file: "\(look).liven"))
             XCTAssertNil(drawing.env.style.missing, look)
             XCTAssertNil(drawing.env.style.missingNote, look)

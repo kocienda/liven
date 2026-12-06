@@ -172,14 +172,15 @@ public struct StyleCast {
         self.init(folders: [style.folder].compactMap { $0 } + Self.chain)
     }
 
-    /// The carried styles a style lacking a member falls back to, in order: `neomod`'s cast first, and `tooled`'s
-    /// for the members `neomod`'s lacks. Neomod is the fallback look, cast and manner, the look New writes.
-    public static let fallbacks = ["neomod", "tooled"]
+    /// The carried styles a style lacking a member falls back to, in order. Neomod is the one carried manner, and
+    /// the fallback look, cast and manner, the look New writes. A style folder a library holds, such as the Tooled
+    /// preset's, adds its own cast before this chain; it is never in it.
+    public static let fallbacks = ["neomod"]
 
     /// The carried folders whose palettes are laid under every style (`Style.underlay`), in order: the first whole,
-    /// then each later one's roles that are neither laid already nor one of `tug`'s shared ones. The first is the
-    /// dark-ground palette the light pair (`Style.lightPair`) reads from, whichever folder holds the fallback cast.
-    public static let underlayOrder = ["tooled", "neomod"]
+    /// then each later one's roles that are neither laid already nor one of `tug`'s shared ones. Under them all lie
+    /// `Style.formerRoles`, the roles of retired manners a member may still be painted in.
+    public static let underlayOrder = ["neomod"]
 
     /// The carried folders `underlayOrder` names, in its order, those not found skipped.
     public static var underlayFolders: [StyleFolder] {
@@ -234,7 +235,7 @@ public struct Manner: Equatable {
     public var day: String { folder.day }
     public var night: String { folder.night }
     /// Whether a member is drawn alone on two grounds: where the folder holds two looks. A manner with one look,
-    /// as Tooled's, draws a member on its one ground, which is both `day` and `night`.
+    /// as Neomod's, draws a member on its one ground, which is both `day` and `night`.
     public var twoGrounds: Bool { folder.looks.count > 1 }
 
     /// The starter New Cast Member… writes for a member of this manner, `starter.toml` with `{{name}}` where the name goes;

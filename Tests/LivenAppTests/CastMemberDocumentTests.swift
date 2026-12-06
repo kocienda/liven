@@ -229,10 +229,10 @@ final class CastMemberDocumentTests: XCTestCase {
 
     // MARK: How the canvas looks at it
 
-    /// A built-in-shaped cast member beside a scene: Tooled's folder, copied into `props/folder.toml`, a member whose small
+    /// A built-in-shaped cast member beside a scene: Tooled's folder, from its preset, copied into `props/folder.toml`, a member whose small
     /// and mark forms are drawn at 48 and 24.
     func folderCastMember() throws -> URL {
-        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }?.member("folder"))
+        let tooled = try XCTUnwrap(try TooledPreset.folder.member("folder"))
         return try write(try String(contentsOf: tooled, encoding: .utf8), to: "props/folder.toml")
     }
 

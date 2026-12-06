@@ -28,7 +28,7 @@ final class LabelRuleTests: XCTestCase {
         XCTAssertEqual(rule.color, "letter")
         XCTAssertEqual(rule.least, 96)
         // Tooled's look file writes the default out.
-        XCTAssertEqual(try Style.load(name: "tooled", dir: nil, overrides: [:]).label, rule)
+        XCTAssertEqual(try TooledPreset.style().label, rule)
     }
 
     func testAStylesTableChangesTheLabel() throws {

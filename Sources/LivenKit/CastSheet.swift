@@ -374,12 +374,11 @@ extension CastSheet {
             public var label: String { part.map { "\($0) \(name)" } ?? name }
         }
 
-        /// The people a faces sheet draws where none is named, and those Tooled adds, whose faces are their own.
+        /// The people a faces sheet draws where none is named.
         public static let people = ["adult", "kid", "elder", "lady", "face"]
-        public static let tooledPeople = ["gent", "grandpa"]
 
-        /// The members a sheet in `look` draws where none is named.
-        public static func standard(look: String) -> [String] { people + (look == "tooled" ? tooledPeople : []) }
+        /// The members a sheet in `look` draws where none is named: `people`, whatever the look.
+        public static func standard(look: String) -> [String] { people }
 
         /// The height each member is drawn at before its head is cut out.
         public static let height = 480.0

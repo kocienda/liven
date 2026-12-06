@@ -70,7 +70,7 @@ final class FramePlanTests: XCTestCase {
     }
 
     /// A movie of one shape, and the route its shape's item takes at `t`.
-    func route(_ shape: String, style: String = "tooled", head: String = "", at t: Double = 0.5) throws -> String {
+    func route(_ shape: String, style: String = TooledPreset.name, head: String = "", at t: Double = 0.5) throws -> String {
         let text = "size = [400, 300]\nend = 1\n[style]\nname = \"\(style)\"\n" + head + "[[shape]]\n" + shape
         let scene = try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
         let plan = try scene.plan(at: t, scale: 1, ground: false)
@@ -173,7 +173,7 @@ final class FramePlanTests: XCTestCase {
         XCTAssertEqual(soft.dy, 5)
         XCTAssertEqual(soft.blur, 15)
         // None where the look casts none, and none for a shape that says so.
-        XCTAssertNil(try shadow("tooled", scale: 1))
+        XCTAssertNil(try shadow(TooledPreset.name, scale: 1))
         XCTAssertNil(try shadow("neomod", scale: 1, shape: "shadow = false\n"))
     }
 
@@ -198,7 +198,7 @@ final class FramePlanTests: XCTestCase {
     }
 
     func testALightEdgeIsOneStrokeMovedByTheStylesOffset() throws {
-        let text = "size = [400, 300]\nend = 1\n[style]\nname = \"tooled\"\n[[shape]]\nkind = \"rect\"\nedge = true\nat = [200, 150]\nsize = [100, 60]\n"
+        let text = "size = [400, 300]\nend = 1\n[style]\nname = \"\(TooledPreset.name)\"\n[[shape]]\nkind = \"rect\"\nedge = true\nat = [200, 150]\nsize = [100, 60]\n"
         let scene = try XCTUnwrap(try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml")) as? Scene)
         let plan = try scene.plan(at: 0.5, scale: 1, ground: false)
         XCTAssertEqual(plan.items.map(\.source), [.edge(0), .shape(0)])
@@ -214,7 +214,7 @@ final class FramePlanTests: XCTestCase {
 
     func testClips() throws {
         // A shape with a clip and a trace of its own, in a group with a clip, in a group with a trace.
-        let head = "size = [400, 300]\nend = 2\n[style]\nname = \"tooled\"\n"
+        let head = "size = [400, 300]\nend = 2\n[style]\nname = \"\(TooledPreset.name)\"\n"
         let hidden = { (id: String, more: String) in "[[shape]]\nkind = \"disc\"\nid = \"\(id)\"\nat = [200, 150]\nsize = [80, 80]\nhide = true\n\(more)" }
         let line = { (id: String, more: String) in "[[shape]]\nkind = \"path\"\nid = \"\(id)\"\nd = \"M 0 50 L 200 50\"\nstroke_width = 10\ncap = \"butt\"\nat = [200, 150]\nsize = [200, 100]\nhide = true\n\(more)" }
         let text = head
@@ -255,7 +255,7 @@ final class FramePlanTests: XCTestCase {
 
     func testKeep() throws {
         // One thing that rests, one that flies in, and one drawn inside the one that flies.
-        let text = "size = [400, 300]\nend = 2\n[style]\nname = \"tooled\"\n"
+        let text = "size = [400, 300]\nend = 2\n[style]\nname = \"\(TooledPreset.name)\"\n"
             + "[[shape]]\nkind = \"rect\"\nat = [100, 150]\nsize = [60, 60]\n"
             + "[[shape]]\nkind = \"disc\"\nid = \"flier\"\nat = [300, 150]\nsize = [80, 80]\nfly = { land = 1, from = [0, -200], flight = 0.5 }\n"
             + "[[shape]]\nkind = \"rect\"\nat = [300, 150]\nsize = [100, 40]\nclip = \"flier\"\n"
