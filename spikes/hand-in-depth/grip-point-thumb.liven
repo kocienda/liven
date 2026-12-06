@@ -1,0 +1,223 @@
+size = [1856, 1264]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+# The prototype's light: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [928, 632]
+size = [1856, 1264]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [238, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w0"
+at = [278, 86]
+scale = 4.6
+tilt = 0
+with = { px = 4.6, lean = 0, hand = "grip", staff = 1.6 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "GRIP, THUMB'S EDGE"
+color = "#2b3a4a"
+at = [238, 606]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [698, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w1"
+at = [738, 86]
+scale = 4.6
+tilt = 0
+with = { px = 4.6, lean = 0, hand = "grip", staff = 1.6, turn = 35 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "GRIP, 3/4 PALM"
+color = "#2b3a4a"
+at = [698, 606]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1158, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w2"
+at = [1158, 86]
+scale = 4.6
+tilt = 0
+with = { px = 4.6, lean = 0, hand = "grip", staff = 1.6, turn = -70, tip = 20 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "GRIP, BACK"
+color = "#2b3a4a"
+at = [1158, 606]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w3"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1618, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w3"
+at = [1618, 86]
+scale = 4.6
+tilt = 0
+with = { px = 4.6, lean = 0, hand = "grip", staff = 1.6, turn = 90 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "GRIP, PALM"
+color = "#2b3a4a"
+at = [1618, 606]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w4"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [238, 920]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w4"
+at = [278, 710]
+scale = 4.6
+tilt = 0
+with = { px = 4.6, lean = 0, hand = "grip", staff = 2.6 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "GRIP, THICK STAFF"
+color = "#2b3a4a"
+at = [238, 1230]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w5"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [698, 920]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w5"
+at = [518, 950]
+scale = 4.6
+tilt = -90
+with = { px = 4.6, lean = -90, hand = "point" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "POINT"
+color = "#2b3a4a"
+at = [698, 1230]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w6"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1158, 920]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w6"
+at = [1008, 990]
+scale = 4.6
+tilt = -90
+with = { px = 4.6, lean = -90, hand = "thumb" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB UP"
+color = "#2b3a4a"
+at = [1158, 1230]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w7"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1618, 920]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+clip = "w7"
+at = [1438, 920]
+scale = 4.6
+tilt = -90
+with = { px = 4.6, lean = -90, hand = "point", turn = -70, tip = 20 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "POINT, FROM THE BACK"
+color = "#2b3a4a"
+at = [1618, 1230]
+size = 22
+

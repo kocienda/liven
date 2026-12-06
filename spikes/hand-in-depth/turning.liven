@@ -1,0 +1,63 @@
+# A fist turns over in time: from its back, the fist's own view, round by the thumb's side to its front, by one
+# go that eases `turn` and `tip`.
+size = [632, 700]
+fps = 30
+end = 2.6
+
+[style]
+name = "neomod"
+
+# The prototype's light: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+back = 0.2
+a = 0.5
+b = 0.8
+thumb_side = 1.1
+c = 1.4
+d = 1.7
+e = 2.0
+front = 2.3
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [316, 350]
+size = [632, 700]
+
+[[shape]]
+kind = "rect"
+id = "cell"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [316, 326]
+size = [600, 620]
+
+[[shape]]
+cast-member = "hand"
+id = "fist"
+clip = "cell"
+at = [336, 120]
+scale = 7
+with = { px = 7, hand = "fist" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "A FIST TURNED FROM ITS BACK TO ITS FRONT"
+color = "#2b3a4a"
+at = [316, 666]
+size = 22
+
+[[go]]
+use = "fist"
+at = 0.2
+dur = 2.1
+ease = "linear"
+params = { turn = 165, tip = -55 }

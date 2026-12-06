@@ -1,0 +1,132 @@
+# Does what a movie puts in the hand's slot sort between the palm and the fingers? The staff here is the
+# movie's own: a limb in the slot `held`, with `z = 0`, its ends read from the member's `staff`, which the
+# member does not draw (`held = 0`). The three views are `grip-point-thumb`'s, where the member draws it.
+size = [1400, 656]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [700, 328]
+size = [1400, 656]
+
+[[shape]]
+kind = "rect"
+id = "cell-palm34"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [238, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+id = "a"
+clip = "cell-palm34"
+at = [278, 86]
+scale = 4.6
+with = { px = 4.6, hand = "grip", staff = 1.6, held = 0, turn = 35 }
+
+[[shape]]
+kind = "limb"
+in = "a/held"
+z = 0
+shadow = false
+color = "#2f6f8f"
+from = [-10, 0]
+to = [10, 0]
+width = 12.8
+frame = { from = "= at('a/staff') - polar(x(size('a/staff')) * 0.5, tilt('a/staff'))", to = "= at('a/staff') + polar(x(size('a/staff')) * 0.5, tilt('a/staff'))" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "HELD IN THE SLOT, 3/4 PALM"
+color = "#2b3a4a"
+at = [238, 606]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "cell-back"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [700, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+id = "b"
+clip = "cell-back"
+at = [700, 86]
+scale = 4.6
+with = { px = 4.6, hand = "grip", staff = 1.6, held = 0, turn = -70, tip = 20 }
+
+[[shape]]
+kind = "limb"
+in = "b/held"
+z = 0
+shadow = false
+color = "#2f6f8f"
+from = [-10, 0]
+to = [10, 0]
+width = 12.8
+frame = { from = "= at('b/staff') - polar(x(size('b/staff')) * 0.5, tilt('b/staff'))", to = "= at('b/staff') + polar(x(size('b/staff')) * 0.5, tilt('b/staff'))" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK"
+color = "#2b3a4a"
+at = [700, 606]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "cell-palm"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1162, 296]
+size = [444, 560]
+
+[[shape]]
+cast-member = "hand"
+id = "c"
+clip = "cell-palm"
+at = [1162, 86]
+scale = 4.6
+with = { px = 4.6, hand = "grip", staff = 1.6, held = 0, turn = 90 }
+
+[[shape]]
+kind = "limb"
+in = "c/held"
+z = 0
+shadow = false
+color = "#2f6f8f"
+from = [-10, 0]
+to = [10, 0]
+width = 12.8
+frame = { from = "= at('c/staff') - polar(x(size('c/staff')) * 0.5, tilt('c/staff'))", to = "= at('c/staff') + polar(x(size('c/staff')) * 0.5, tilt('c/staff'))" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "PALM"
+color = "#2b3a4a"
+at = [1162, 606]
+size = 22

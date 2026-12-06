@@ -1,0 +1,173 @@
+size = [1888, 480]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+# The prototype's light: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [944, 240]
+size = [1888, 480]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [164, 216]
+size = [296, 400]
+
+[[shape]]
+cast-member = "hand"
+clip = "w0"
+at = [164, 112]
+scale = 3.2
+tilt = 0
+with = { px = 3.2, lean = 0, hand = "open", turn = 90, flex = -35 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "WRIST FLEX -35"
+color = "#2b3a4a"
+at = [164, 446]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [476, 216]
+size = [296, 400]
+
+[[shape]]
+cast-member = "hand"
+clip = "w1"
+at = [476, 112]
+scale = 3.2
+tilt = 0
+with = { px = 3.2, lean = 0, hand = "open", turn = 90 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FLEX 0"
+color = "#2b3a4a"
+at = [476, 446]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [788, 216]
+size = [296, 400]
+
+[[shape]]
+cast-member = "hand"
+clip = "w2"
+at = [788, 112]
+scale = 3.2
+tilt = 0
+with = { px = 3.2, lean = 0, hand = "open", turn = 90, flex = 45 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FLEX 45"
+color = "#2b3a4a"
+at = [788, 446]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w3"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1100, 216]
+size = [296, 400]
+
+[[shape]]
+cast-member = "hand"
+clip = "w3"
+at = [1100, 112]
+scale = 3.2
+tilt = 0
+with = { px = 3.2, lean = 0, hand = "open", wrist = -25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "WRIST SIDE -25"
+color = "#2b3a4a"
+at = [1100, 446]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w4"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1412, 216]
+size = [296, 400]
+
+[[shape]]
+cast-member = "hand"
+clip = "w4"
+at = [1412, 112]
+scale = 3.2
+tilt = 0
+with = { px = 3.2, lean = 0, hand = "open" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "SIDE 0"
+color = "#2b3a4a"
+at = [1412, 446]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w5"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1724, 216]
+size = [296, 400]
+
+[[shape]]
+cast-member = "hand"
+clip = "w5"
+at = [1724, 112]
+scale = 3.2
+tilt = 0
+with = { px = 3.2, lean = 0, hand = "open", wrist = 25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "SIDE 25"
+color = "#2b3a4a"
+at = [1724, 446]
+size = 22
+

@@ -1,0 +1,323 @@
+size = [1888, 924]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+# The prototype's light: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [944, 462]
+size = [1888, 924]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [164, 211]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w0"
+at = [164, 66]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0, turn = 10, tip = 35 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · 0"
+color = "#2b3a4a"
+at = [164, 436]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [476, 211]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w1"
+at = [476, 66]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.2, turn = 7, tip = 24 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · 0.2"
+color = "#2b3a4a"
+at = [476, 436]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [788, 211]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w2"
+at = [788, 66]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.4, turn = 4, tip = 13 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · 0.4"
+color = "#2b3a4a"
+at = [788, 436]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w3"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1100, 211]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w3"
+at = [1100, 66]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.6, turn = 1, tip = 2 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · 0.6"
+color = "#2b3a4a"
+at = [1100, 436]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w4"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1412, 211]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w4"
+at = [1412, 66]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.8, turn = -2, tip = -9 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · 0.8"
+color = "#2b3a4a"
+at = [1412, 436]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w5"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1724, 211]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w5"
+at = [1724, 66]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 1, turn = -5, tip = -20 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · 1"
+color = "#2b3a4a"
+at = [1724, 436]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w6"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [164, 665]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w6"
+at = [194, 520]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0, turn = 90, tip = 0 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 0"
+color = "#2b3a4a"
+at = [164, 890]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w7"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [476, 665]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w7"
+at = [506, 520]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.2, turn = 87, tip = -11 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 0.2"
+color = "#2b3a4a"
+at = [476, 890]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w8"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [788, 665]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w8"
+at = [818, 520]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.4, turn = 84, tip = -22 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 0.4"
+color = "#2b3a4a"
+at = [788, 890]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w9"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1100, 665]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w9"
+at = [1130, 520]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.6, turn = 81, tip = -33 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 0.6"
+color = "#2b3a4a"
+at = [1100, 890]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w10"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1412, 665]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w10"
+at = [1442, 520]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 0.8, turn = 78, tip = -44 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 0.8"
+color = "#2b3a4a"
+at = [1412, 890]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w11"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1724, 665]
+size = [296, 390]
+
+[[shape]]
+cast-member = "hand"
+clip = "w11"
+at = [1754, 520]
+scale = 3.4
+tilt = 0
+with = { px = 3.4, lean = 0, hand = "open", to = "fist", blend = 1, turn = 75, tip = -55 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 1"
+color = "#2b3a4a"
+at = [1724, 890]
+size = 22
+

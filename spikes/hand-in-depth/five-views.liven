@@ -1,0 +1,273 @@
+size = [1896, 1184]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+# The prototype's light: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [948, 592]
+size = [1896, 1184]
+
+[[shape]]
+kind = "rect"
+id = "w0"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [196, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w0"
+at = [196, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "relaxed", turn = -44 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "BACK · TURN 0"
+color = "#2b3a4a"
+at = [196, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w1"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [572, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w1"
+at = [572, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "relaxed", turn = 1 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "45"
+color = "#2b3a4a"
+at = [572, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w2"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [948, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w2"
+at = [968, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "relaxed", turn = 46 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "THUMB'S EDGE · 90"
+color = "#2b3a4a"
+at = [948, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w3"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1324, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w3"
+at = [1324, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "relaxed", turn = 91 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "135"
+color = "#2b3a4a"
+at = [1324, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w4"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1700, 276]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w4"
+at = [1700, 86]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "relaxed", turn = 136 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "PALM · 180"
+color = "#2b3a4a"
+at = [1700, 566]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w5"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [196, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w5"
+at = [196, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "fist", turn = -15, tip = -25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIST · 0"
+color = "#2b3a4a"
+at = [196, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w6"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [572, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w6"
+at = [572, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "fist", turn = 30, tip = -25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "45"
+color = "#2b3a4a"
+at = [572, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w7"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [948, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w7"
+at = [968, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "fist", turn = 75, tip = -25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "90"
+color = "#2b3a4a"
+at = [948, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w8"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1324, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w8"
+at = [1324, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "fist", turn = 120, tip = -25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "135"
+color = "#2b3a4a"
+at = [1324, 1150]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "w9"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1700, 860]
+size = [360, 520]
+
+[[shape]]
+cast-member = "hand"
+clip = "w9"
+at = [1700, 710]
+scale = 3.8
+tilt = 0
+with = { px = 3.8, lean = 0, hand = "fist", turn = 165, tip = -25 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "180"
+color = "#2b3a4a"
+at = [1700, 1150]
+size = 22
+

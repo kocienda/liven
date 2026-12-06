@@ -1,0 +1,95 @@
+# A hand closes in time: open to fist by one go that eases `blend`, with the view held where the sheet
+# `open-to-fist` holds it: on the left from its back, on the right from the thumb's edge.
+size = [1248, 700]
+fps = 30
+end = 2.2
+
+[style]
+name = "neomod"
+
+# The prototype's light: from above and a little left, well off the viewer's line.
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+open = 0.2
+fifth = 0.52
+two_fifths = 0.84
+three_fifths = 1.16
+four_fifths = 1.48
+fist = 1.8
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [624, 350]
+size = [1248, 700]
+
+[[shape]]
+kind = "rect"
+id = "cell-back"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [316, 326]
+size = [600, 620]
+
+[[shape]]
+cast-member = "hand"
+id = "back"
+clip = "cell-back"
+at = [316, 70]
+scale = 6
+with = { px = 6, hand = "open", to = "fist", turn = 10, tip = 35 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "CLOSING, FROM ITS BACK"
+color = "#2b3a4a"
+at = [316, 666]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "cell-edge"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [932, 326]
+size = [600, 620]
+
+[[shape]]
+cast-member = "hand"
+id = "edge"
+clip = "cell-edge"
+at = [985, 70]
+scale = 6
+with = { px = 6, hand = "open", to = "fist", turn = 90, tip = 0 }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "CLOSING, FROM THE THUMB'S EDGE"
+color = "#2b3a4a"
+at = [932, 666]
+size = 22
+
+# Each go eases the blend from open to fist, and takes the fist's own view off as it comes, so the hand is
+# seen from one side throughout: the turn and the tip a use gives are added to its word's.
+[[go]]
+use = "back"
+at = 0.2
+dur = 1.6
+ease = "linear"
+params = { blend = 1, turn = -5, tip = -20 }
+
+[[go]]
+use = "edge"
+at = 0.2
+dur = 1.6
+ease = "linear"
+params = { blend = 1, turn = 75, tip = -55 }

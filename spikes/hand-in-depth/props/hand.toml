@@ -1,0 +1,596 @@
+about = "a hand built in three dimensions: joints as points in the hand's own space, one view, a limb on every bone, placed, toned and ordered by depth in each frame"
+category = "people"
+
+bingo = """
+# ---- THE HAND IN THREE DIMENSIONS.
+# The hand's own space: x across the palm (the thumb's side negative), y along the fingers from the wrist at 0,
+# z out of the back of the hand. The hand is 25 long. A VIEW turns the whole hand about the forearm's axis (T: 0
+# its back to us, 90 its thumb's edge, 180 its palm) and tips its fingers toward us (P), and projects it flat.
+# A vector of the hand's space is carried as what the view makes of it: a point in the picture and a depth. The
+# picture is four to a unit, the wrist at the member's own origin: EX, EY and EZ are the hand's three axes as the
+# view shows them there, DXY and DZ their depths. A limb is written in that space; a path through points is
+# written in a box of 240 with the wrist at its middle, O.
+#
+# THE SETTINGS: a hand's word is thirteen numbers, a row of WORDS.
+#   0 k1  the first finger's knuckle bend      1 p1  its finger bend (the tip joint follows at two thirds)
+#   2 kk  the other fingers' knuckle bend      3 pp  their finger bend          4 st  the step each finger adds
+#   5 sp  the spread between two fingers       6 ab  the thumb out from the first finger, in the palm's plane
+#   7 op  the thumb across the palm, which also rolls it     8 t1  the thumb's knuckle     9 t2  its tip joint
+#   10 T  the view's turn    11 P  the view's tip    12 whether the hand holds something
+# In the order relaxed, cupped, open, point, grip, fist, thumb.
+#
+# HOW IT IS WRITTEN. Every setting that may move in time (blend, curl, spread, thumb, turn, tip) is read by `let`s
+# that only `frame` formulas read, so a go or a pose eases any of them. Each finger and the thumb is one `let`
+# that holds a list, worked out once a frame, and every shape takes its numbers from that list by place.
+let wi = if '$hand' == 'relaxed' then 0 else if '$hand' == 'cupped' then 1 else if '$hand' == 'open' then 2 else if '$hand' == 'point' then 3 else if '$hand' == 'grip' then 4 else if '$hand' == 'fist' then 5 else if '$hand' == 'thumb' then 6 else 0
+let wj = if '$to' == 'relaxed' then 0 else if '$to' == 'cupped' then 1 else if '$to' == 'open' then 2 else if '$to' == 'point' then 3 else if '$to' == 'grip' then 4 else if '$to' == 'fist' then 5 else if '$to' == 'thumb' then 6 else wi
+let WORDS = [[12, 22, 17, 28, 4, 3, 34, 24, 6, 12, 44, 0, 0], [12, 22, 17, 28, 4, 3, 38, 18, 6, 12, 0, 14, 0], [0, 2, 0, 2, 0, 9, 34, 6, -12, -4, 0, 0, 0], [0, 4, 86, 104, 0, 0, 42, 80, 42, 45, 80, 0, 0], [50, 86, 52, 88, 1, 0, 40, 85, 25, 40, 90, 0, 1], [84, 104, 86, 104, 0, 0, 40, 62, 50, 50, 15, 55, 0], [84, 104, 86, 104, 0, 0, 52, 10, 0, -6, 160, 0, 0]]
+let S = WORDS[wi]
+let S2 = WORDS[wj]
+fn h(k) = S[k] + $blend * (S2[k] - S[k])
+let K1 = h(0)
+let P1 = h(1)
+let KK = h(2)
+let PP = h(3)
+let ST = h(4)
+let SP = h(5) + $spread
+let AB = h(6) + $thumb
+let OP = h(7)
+let T1 = h(8)
+let T2 = h(9)
+# The view: the word's own, and the use's turn and tip added to it.
+let T = h(10) + $turn
+let P = h(11) + $tip
+let HOLD = h(12)
+let EX = [cos(T), sin(T) * sin(P)] * 4
+let EY = [0, cos(P)] * 4
+let EZ = [sin(T), 0 - cos(T) * sin(P)] * 4
+let DXY = [0 - sin(T) * cos(P), sin(P)]
+let DZ = cos(T) * cos(P)
+let O = [120, 120]
+fn pv(X, Y, Z) = EX * X + EY * Y + EZ * Z
+fn pd(X, Y, Z) = X * x(DXY) + Y * y(DXY) + Z * DZ
+
+# One finger's two numbers and its spread. A finger drags its neighbors: the first is pulled a tenth of the way
+# to the others, and the middle finger an eighth of the way to the first. CLO is how far the hand is closed, 0
+# to 1: the palm's far side cups forward with it.
+fn fa1n(f) = clamp((if f == 0 then K1 + 0.1 * (KK - K1) else if f == 1 then KK + 0.12 * (K1 - KK) else KK + (f - 1) * ST) + $curl * 90 - 9 * max(0, $staff - 1.6), -15, 92)
+fn fa2n(f) = clamp((if f == 0 then P1 + 0.1 * (PP - P1) else if f == 1 then PP + 0.12 * (P1 - PP) else PP + (f - 1) * 1.2 * ST) + $curl * 105 - 16 * max(0, $staff - 1.6), 0, 110)
+fn fspn(f, a1) = (f - 1.4) * SP * (1 - 0.85 * clamp(a1 / 70, 0, 1))
+let CLO = clamp((fa1n(1) + fa1n(2)) / 170, 0, 1)
+
+# ---- the measures, in the hand's units (radii in the picture's, four to a unit).
+fn kx(f) = -5 + 3.3 * f
+fn ky(f) = if f == 0 then 11.5 else if f == 1 then 12.8 else if f == 2 then 12.3 else 10.6
+fn kz(f, c) = if f < 2 then 0 else if f == 2 then -0.5 * c else -1.3 * c
+fn fl(f) = if f == 0 then 9.8 else if f == 1 then 11 else if f == 2 then 10.3 else 8.2
+fn fr(f) = if f == 3 then 6.4 else 7.2
+fn rk(k) = if k == 0 then 1 else if k == 1 then 0.91 else if k == 2 then 0.8 else 0.68
+fn bl(f, b) = if b == 0 then 0.44 * fl(f) else if b == 1 then 0.3 * fl(f) else 0.26 * fl(f) - 0.18 * fr(f)
+# What is held lies across the palm through this point.
+let GY = 10.4
+let GZ = 0 - (2.0 + $staff)
+
+fn nrm(A, B) = if dist(A, B) < 0.05 then [0, 1] else nr1(unit(B - A))
+fn nr1(u) = [0 - y(u), x(u)]
+fn pj(Us, Ws, j) = Us * x(j) + Ws * y(j)
+
+# ---- form: a bone's tone, from the side of it we see (the view's line less what lies along the bone) and the
+# light the hand stands under. as is the bone's direction in the picture, four times over, and ad its depth.
+# The light is the scene's, turned into the hand's own space by `lean`, the angle the use is tilted in the frame.
+# A tone is the skin's own shade, half a tone deep at its deepest.
+let L4 = polar(0.25 * len([x(light_from), y(light_from)]), angle([x(light_from), y(light_from)]) - $lean)
+let LZ = z(light_from)
+fn lit(as, ad) = LZ - ad * dot(as, L4) / max(0.25, sqrt(max(0, 1 - ad * ad)))
+fn tone(l) = shade('$skin', 0.5 * (1 - smooth(0.2, 0.5, l)))
+let LINE = shade('$skin', 0.75)
+
+# ---- A FINGER. Its knuckle Ks on the palm's arc; Us the way it points when straight and Ws the way it curls,
+# toward the palm; its three bones turn in that one plane, so the chain is worked out flat (v1, v2, v3: along U
+# and along W) and stood in the picture by Ks, Us and Ws, its depths by dv. X0 is its knuckle's x, Xs its cross
+# axis. What a finger's list holds, by place:
+#   0 to 3  its four joints, the knuckle first      4  its three bones' depths, each from the knuckle's
+#   5  its three bones' tones      6  its nail's six points      7  how far the nail's back is turned to us
+#   8  its knuckle's bend          9  how flat its knuckle's bump is drawn
+fn fin(f) = fin1(f, fa1n(f), fa2n(f), kx(f))
+fn fin1(f, a1, a2, X0) = fin2(f, a1, a2, X0, fspn(f, a1), pv(X0 * (1 - 0.05 * CLO), ky(f), kz(f, CLO)))
+fn fin2(f, a1, a2, X0, s, Ks) = fin3(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, EX * sin(s) + EY * cos(s), EZ * -1 - EX * (0.035 * X0), [x(DXY) * sin(s) + y(DXY) * cos(s), 0 - DZ - 0.035 * X0 * x(DXY)], EX * cos(s) - EY * sin(s), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
+fn fin3(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)])
+fn fin4(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone(a1, Us, Ws, dv), ftone(a12, Us, Ws, dv), ftone(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce(a1)]
+fn ftone(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
+let F0 = fin(0)
+let F1 = fin(1)
+let F2 = fin(2)
+let F3 = fin(3)
+
+# A NAIL: a patch on the back of the last bone, as the view shows it: across by the bone's own cross axis, off
+# the bone's middle line by how far its back is turned from us, and not drawn when the back is turned away.
+# ns, Xs: the back's normal and the cross axis in the picture; r the bone's half width in the hand's units.
+# Six points: its two sides, its round end through the end's middle, and its root.
+fn nailp(A, B, ns, Xs, r) = nl1(A + (B - A) * 0.52 + ns * (0.8 * r), (B - A) * 0.46, Xs * (0.6 * r))
+fn nl1(C, hv, wv) = [O + C - hv - wv, O + C + hv * 0.5 - wv, O + C + hv * 1.25, O + C + hv * 0.5 + wv, O + C - hv + wv, O + C - hv * 1.1]
+
+# ---- THE ORDER, far to near, as `z`. A hand that holds nothing draws finger by finger, the far finger first,
+# each finger's bones far to near and its nail after them. A hand that holds something draws what lies behind
+# the held thing below 0 and what lies before it above: seen from the back, the fingers' two far bones and then
+# the four first bones; seen from the palm, the four first bones and then the far ones. The held thing is at 0.
+# The palm is under the fingers when we see the palm and over them when we see the back (PZ); the thumb is
+# under everything or over everything, by whether it is nearer than the first finger's root (TZ); the forearm
+# is over everything only when it comes toward us (AZ).
+let RS = if x(DXY) > 0 then 1 else 0
+fn rank(f) = if RS == 1 then f else 3 - f
+let HS = if HOLD < 0.5 then 0 else if DZ >= 0 then 1 else -1
+fn fz(f, b, q) = if HS == 0 then rank(f) * 4 + q * 0.1 else if b == 0 then HS * 20 + rank(f) else rank(f) * 4 + q * 0.1 - HS * 20
+fn nz(f) = rank(f) * 4 + 1.9 - HS * 20
+let PZ = if DZ >= 0 then 50 else -50
+
+# ---- THE THUMB. Its root Cs on the wrist's thumb side, and three turns: out from the first finger in the palm's
+# plane (ab), across the palm about the forearm's axis (op), which also rolls it so that it bends across the
+# palm (r), and its two joints' bend (t1, t2). U is the way its first bone points, W the way it bends, X its
+# cross axis. Its first bone carries the ball of the thumb and the web to the first finger. Its list holds what
+# a finger's does in places 0 to 7, then: 8 its depths' two numbers (dv), 9 the web's five points.
+fn tra(b) = if b == 0 then 8.2 + 1.5 * clamp(OP / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 6.6 else 5.2
+let TUX = 0 - sin(AB) * cos(OP)
+let TUZ = 0 - sin(AB) * sin(OP)
+fn thm(Cs, Us, Ud, W0s, W0d, Ns, Nd, r) = thm2(Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [4.6, 0], polar(3.5, T1), polar(2.3, T1 + T2))
+fn thm2(Cs, Us, Ws, dv, Xs, v1, v2, v3) = thm3(Us, Ws, dv, Xs, Cs, Cs + pj(Us, Ws, v1), Cs + pj(Us, Ws, v1 + v2), Cs + pj(Us, Ws, v1 + v2 + v3), [dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)])
+fn thm3(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone(0, Us, Ws, dv), ttone(T1, Us, Ws, dv), ttone(T1 + T2, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1 + T2) - Ws * cos(T1 + T2), Xs, 1.35), x(dv) * sin(T1 + T2) - y(dv) * cos(T1 + T2), dv, webp(J0, J1, pv(-4.8, 8.8 - 2.2 * clamp(OP / 90, 0, 1), -0.4), pv(-2.7, 2.2, 0))]
+fn ttone(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an))
+let TH = thm(pv(-4.2, 2.2, -1), pv(TUX, cos(AB), TUZ), pd(TUX, cos(AB), TUZ), pv(cos(AB) * cos(OP), sin(AB), cos(AB) * sin(OP)), pd(cos(AB) * cos(OP), sin(AB), cos(AB) * sin(OP)), pv(sin(OP), 0, 0 - cos(OP)), pd(sin(OP), 0, 0 - cos(OP)), 30 + 0.8 * OP)
+let TON = if pd(-4.2, 2.2, -1) + (4.6 + 1.75 * cos(T1)) * x(TH[8]) + 1.75 * sin(T1) * y(TH[8]) > pd(-3.3, 9 + 3 * CLO, -3.5 * CLO) then 1 else 0
+let TZ = if TON == 1 then 100 else -100
+# The web: from the thumb's knuckle B in a curve to the first finger's side Kw, and back by the palm to the root.
+# M is the middle of that curve.
+fn webp(A, B, Kw, C0) = web2(A, B, Kw, C0, B * 0.25 + Kw * 0.25 + ((B + Kw) * 0.5 + ((A + C0) * 0.5 - (B + Kw) * 0.5) * 0.42) * 0.5)
+fn web2(A, B, Kw, C0, M) = [O + B, O + M, O + Kw, O + (if dist(Kw, A) < dist(B, A) then A else C0), O + (if dist(Kw, A) < dist(B, A) then C0 else A)]
+
+# ---- THE PALM: the flesh on the four bones from the wrist to the knuckles, each knuckle a soft bump that grows
+# with its finger's bend, the wrist, and the pad of the heel on the little finger's side. Its line is the
+# knuckles' ridge, an arc over each finger that is bent. A palm's bone is a limb cut square at its knuckle, and
+# the bump an ellipse about the knuckle, through eight points: R across the bone and H along it.
+fn kr(f, e) = fr(f) * (1 + 0.2 * abs(e))
+fn mce(a1) = if DZ < 0 then -1 else clamp(mix(-0.5, cos(a1 / 2) * y(DXY) - sin(a1 / 2) * DZ - 0.5, smooth(10, 50, a1)), -1, -0.25)
+fn pc(f) = pv(0.5 * kx(f) - 0.2, 2.2, 0)
+fn kn(K, C, R, H) = kn2(K, nrm(C, K) * R, nr1(nrm(C, K)) * H)
+fn kn2(K, a, b) = [O + K + a, O + K + (a + b) * 0.7071, O + K + b, O + K + (b - a) * 0.7071, O + K - a, O + K - (a + b) * 0.7071, O + K - b, O + K + (a - b) * 0.7071]
+let PT = lit(EY, sin(P))
+let PTONE = PT * (if DZ < 0 then 1 - 0.9 * smooth(0.3, 0.8, CLO) else 1)
+let KLON = if abs(DZ) < 0.3 then 0 else 1
+let PEON = if OP > 40 then (if DZ > 0.2 then 1 else 0) else 0
+# The palm's creases, on its surface, drawn when the palm is toward us: each a curve through three points.
+fn crs(a, b, c) = [O + a, O + a * 0.25 + b * 0.5 + c * 0.25, O + c]
+let CRON = if DZ > -0.25 then 0 else if CLO > 0.5 then 0 else 1
+
+# ---- THE FOREARM, in the hand's space: the wrist bends two ways, to a side ($wrist) and toward the palm ($flex).
+# Two bones side by side, so it is wider across than it is thick, narrowing to the wrist; and a sleeve.
+let AFX = sin($wrist) * cos($flex)
+let AFY = 0 - cos($wrist) * cos($flex)
+let AFZ = 0 - sin($flex)
+let AZ = if pd(AFX, AFY, AFZ) > 0.35 then 150 else -150
+let AR = if $arm < 0.5 then 0 else 1
+let ATONE = lit(pv(AFX, AFY, AFZ), pd(AFX, AFY, AFZ))
+let ARMW = 8 * (2.75 + 1.5 * len([cos($wrist) * cos(T), cos($wrist) * sin(T) * sin(P) + sin($wrist) * cos(P)]))
+"""
+
+[params]
+hand = "relaxed"
+to = "same"
+blend = 0
+curl = 0
+spread = 0
+thumb = 0
+turn = 0
+tip = 0
+staff = 0
+held = 1
+lean = 0
+wrist = 0
+flex = 0
+arm = 1
+skin = "#e3a57c"
+nail = "#f6d9c4"
+sleeve = "#e5262d"
+wood = "#7a4a2b"
+px = 1
+
+# The flesh on one bone. Its ends, and what else moves, are its `frame`'s.
+[template.bone]
+kind = "limb"
+shadow = false
+from = [0, 0]
+to = [0, 10]
+width = [14, 13]
+color = "$skin"
+
+# A bone's line: the same limb under it, wider by the line and cut square at its joints, so only its two sides
+# show, and only over flesh that lies behind.
+[template.under]
+like = "bone"
+color = "= LINE"
+clip = "sil"
+
+# A patch through points, in the box of 240.
+[template.patch]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+color = "$skin"
+
+[template.nail]
+like = "patch"
+through = [[0, 0], [0, 4], [3, 8], [6, 4], [6, 0], [3, -1]]
+joins = ["corner", "smooth", "smooth", "smooth", "corner", "smooth"]
+color = "$nail"
+clip = "sil"
+
+[template.round]
+like = "patch"
+through = [[8, 0], [6, 6], [0, 8], [-6, 6], [-8, 0], [-6, -6], [0, -8], [6, -6]]
+joins = "smooth"
+
+[template.crease]
+like = "patch"
+fill = false
+through = [[0, 0], [5, 2], [10, 0]]
+joins = ["corner", "smooth", "corner"]
+closed = false
+stroke = "= LINE"
+stroke_width = "= 1.3 * $px"
+cap = "round"
+clip = "sil"
+
+# ---- THE OUTLINE: every piece of flesh in one. The lines and the nails are clipped to it, so a line shows only
+# where a nearer piece lies over a farther one and never against the ground.
+[[shape]]
+kind = "path"
+id = "sil"
+shadow = false
+hide = true
+color = "#000000"
+op = "union"
+of = ["arma", "armb", "th0", "web", "th1", "th2", "m0", "m1", "m2", "m3", "kn0", "kn1", "kn2", "kn3", "wr", "heel", "f00", "f01", "f02", "f10", "f11", "f12", "f20", "f21", "f22", "f30", "f31", "f32"]
+
+# ---- the forearm and the sleeve.
+[[shape]]
+like = "bone"
+id = "arma"
+width = "= [15.6 * max(AR, 0.001), 18.4 * max(AR, 0.001)]"
+frame = { from = "= pv(-1.3, 0.6, 0)", to = "= pv(-1.6 + 10 * AFX, 0.6 + 10 * AFY, 10 * AFZ)", color = "= tone(ATONE)", opacity = "= AR", z = "= AZ" }
+
+[[shape]]
+like = "bone"
+id = "armb"
+width = "= [15.6 * max(AR, 0.001), 18.4 * max(AR, 0.001)]"
+frame = { from = "= pv(1.3, 0.6, 0)", to = "= pv(1.6 + 10 * AFX, 0.6 + 10 * AFY, 10 * AFZ)", color = "= tone(ATONE)", opacity = "= AR", z = "= AZ" }
+
+[[shape]]
+like = "bone"
+flat = "both"
+color = "$sleeve"
+frame = { from = "= pv(7 * AFX, 0.6 + 7 * AFY, 7 * AFZ)", to = "= pv(14 * AFX, 0.6 + 14 * AFY, 14 * AFZ)", width = "= [ARMW, ARMW]", opacity = "= AR", z = "= AZ + 1" }
+
+# ---- the thumb: three bones, each over its line, the web with the first, and the nail.
+[[shape]]
+like = "under"
+flat = "both"
+frame = { from = "= TH[0]", to = "= TH[1]", width = "= [2 * tra(0) + 1.9, 2 * tra(1) + 1.9]", z = "= TZ + TH[4][0] * 0.1 - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "th0"
+frame = { from = "= TH[0]", to = "= TH[1]", width = "= [2 * tra(0), 2 * tra(1)]", color = "= tone(TH[5][0])", z = "= TZ + TH[4][0] * 0.1" }
+
+[[shape]]
+like = "patch"
+id = "web"
+through = [[0, 0], [5, 2], [10, 0], [10, 10], [0, 10]]
+joins = ["corner", "smooth", "corner", "corner", "corner"]
+frame = { through = "= TH[9]", color = "= tone(TH[5][0])", z = "= TZ + TH[4][0] * 0.1 + 0.0005" }
+
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * tra(1) + 1.9, 2 * tra(2) + 1.9]"
+frame = { from = "= TH[1]", to = "= TH[2]", z = "= TZ + TH[4][1] * 0.1 - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "th1"
+width = "= [2 * tra(1), 2 * tra(2)]"
+frame = { from = "= TH[1]", to = "= TH[2]", color = "= tone(TH[5][1])", z = "= TZ + TH[4][1] * 0.1" }
+
+[[shape]]
+like = "under"
+flat = "from"
+width = "= [2 * tra(2) + 1.9, 2 * tra(3) + 1.9]"
+frame = { from = "= TH[2]", to = "= TH[3]", z = "= TZ + TH[4][2] * 0.1 - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "th2"
+width = "= [2 * tra(2), 2 * tra(3)]"
+frame = { from = "= TH[2]", to = "= TH[3]", color = "= tone(TH[5][2])", z = "= TZ + TH[4][2] * 0.1" }
+
+[[shape]]
+like = "nail"
+frame = { through = "= TH[6]", opacity = "= if TH[7] < 0.22 then 0 else 1", z = "= TZ + 5" }
+
+# ---- the palm: the knuckles' ridge and the thumb side's edge as lines, the four bones and their bumps, the
+# wrist, the heel, and the creases.
+[[shape]]
+like = "round"
+color = "= LINE"
+clip = "sil"
+frame = { through = "= kn(F0[0], pc(0), kr(0, F0[9]) + 0.95, kr(0, F0[9]) * abs(F0[9]) + 0.95)", opacity = "= if F0[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+
+[[shape]]
+like = "round"
+color = "= LINE"
+clip = "sil"
+frame = { through = "= kn(F1[0], pc(1), kr(1, F1[9]) + 0.95, kr(1, F1[9]) * abs(F1[9]) + 0.95)", opacity = "= if F1[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+
+[[shape]]
+like = "round"
+color = "= LINE"
+clip = "sil"
+frame = { through = "= kn(F2[0], pc(2), kr(2, F2[9]) + 0.95, kr(2, F2[9]) * abs(F2[9]) + 0.95)", opacity = "= if F2[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+
+[[shape]]
+like = "round"
+color = "= LINE"
+clip = "sil"
+frame = { through = "= kn(F3[0], pc(3), kr(3, F3[9]) + 0.95, kr(3, F3[9]) * abs(F3[9]) + 0.95)", opacity = "= if F3[8] < 28 then 0 else KLON", z = "= PZ - 1" }
+
+[[shape]]
+like = "under"
+flat = "both"
+width = [17.9, 19.1]
+frame = { from = "= pv(-2.7, 2.2, 0)", to = "= pv(-5 * (1 - 0.05 * CLO), 11.5, 0)", opacity = "= PEON", z = "= PZ - 1" }
+
+[[shape]]
+like = "bone"
+id = "m0"
+flat = "to"
+frame = { from = "= pc(0)", to = "= F0[0]", width = "= [16, 2 * kr(0, F0[9])]", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "bone"
+id = "m1"
+flat = "to"
+frame = { from = "= pc(1)", to = "= F1[0]", width = "= [16, 2 * kr(1, F1[9])]", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "bone"
+id = "m2"
+flat = "to"
+frame = { from = "= pc(2)", to = "= F2[0]", width = "= [16, 2 * kr(2, F2[9])]", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "bone"
+id = "m3"
+flat = "to"
+frame = { from = "= pc(3)", to = "= F3[0]", width = "= [16, 2 * kr(3, F3[9])]", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "round"
+id = "kn0"
+frame = { through = "= kn(F0[0], pc(0), kr(0, F0[9]), kr(0, F0[9]) * abs(F0[9]))", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "round"
+id = "kn1"
+frame = { through = "= kn(F1[0], pc(1), kr(1, F1[9]), kr(1, F1[9]) * abs(F1[9]))", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "round"
+id = "kn2"
+frame = { through = "= kn(F2[0], pc(2), kr(2, F2[9]), kr(2, F2[9]) * abs(F2[9]))", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "round"
+id = "kn3"
+frame = { through = "= kn(F3[0], pc(3), kr(3, F3[9]), kr(3, F3[9]) * abs(F3[9]))", color = "= tone(PTONE)", z = "= PZ" }
+
+[[shape]]
+like = "bone"
+id = "wr"
+width = 15.6
+frame = { from = "= pv(-2.5, 0.4, 0)", to = "= pv(2.5, 0.4, 0)", color = "= tone(PT)", z = "= PZ + 1" }
+
+[[shape]]
+like = "bone"
+id = "heel"
+width = 17.6
+frame = { from = "= pv(3, 2.4, -0.7)", to = "= pv(4.4, 8.2, -0.6 - 0.6 * CLO)", color = "= tone(PT)", z = "= PZ + 1" }
+
+[[shape]]
+like = "crease"
+frame = { through = "= crs(pv(4.9, 9.2, -2), pv(1.2, 8.3, -2), pv(-2.4, 10.4, -2))", opacity = "= CRON", z = "= PZ + 2" }
+
+[[shape]]
+like = "crease"
+frame = { through = "= crs(pv(-4.9, 8.4, -2), pv(-0.8, 8.4, -2), pv(2.8, 6.2, -2))", opacity = "= CRON", z = "= PZ + 2" }
+
+[[shape]]
+like = "crease"
+frame = { through = "= crs(pv(-4.6, 8.9, -2), pv(-0.6, 7.2, -2.3), pv(-1, 1.8, -2))", opacity = "= CRON", z = "= PZ + 2" }
+
+# ---- the first finger: three bones, each over its line, and its nail.
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(0) * rk(0) + 1.9, 2 * fr(0) * rk(1) + 1.9]"
+frame = { from = "= F0[0]", to = "= F0[1]", z = "= fz(0, 0, F0[4][0]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f00"
+width = "= [2 * fr(0) * rk(0), 2 * fr(0) * rk(1)]"
+frame = { from = "= F0[0]", to = "= F0[1]", color = "= tone(F0[5][0])", z = "= fz(0, 0, F0[4][0])" }
+
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(0) * rk(1) + 1.9, 2 * fr(0) * rk(2) + 1.9]"
+frame = { from = "= F0[1]", to = "= F0[2]", z = "= fz(0, 1, F0[4][1]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f01"
+width = "= [2 * fr(0) * rk(1), 2 * fr(0) * rk(2)]"
+frame = { from = "= F0[1]", to = "= F0[2]", color = "= tone(F0[5][1])", z = "= fz(0, 1, F0[4][1])" }
+
+[[shape]]
+like = "under"
+flat = "from"
+width = "= [2 * fr(0) * rk(2) + 1.9, 2 * fr(0) * rk(3) + 1.9]"
+frame = { from = "= F0[2]", to = "= F0[3]", z = "= fz(0, 2, F0[4][2]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f02"
+width = "= [2 * fr(0) * rk(2), 2 * fr(0) * rk(3)]"
+frame = { from = "= F0[2]", to = "= F0[3]", color = "= tone(F0[5][2])", z = "= fz(0, 2, F0[4][2])" }
+
+[[shape]]
+like = "nail"
+frame = { through = "= F0[6]", opacity = "= if F0[7] < 0.22 then 0 else 1", z = "= nz(0)" }
+
+# ---- the second finger.
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(1) * rk(0) + 1.9, 2 * fr(1) * rk(1) + 1.9]"
+frame = { from = "= F1[0]", to = "= F1[1]", z = "= fz(1, 0, F1[4][0]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f10"
+width = "= [2 * fr(1) * rk(0), 2 * fr(1) * rk(1)]"
+frame = { from = "= F1[0]", to = "= F1[1]", color = "= tone(F1[5][0])", z = "= fz(1, 0, F1[4][0])" }
+
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(1) * rk(1) + 1.9, 2 * fr(1) * rk(2) + 1.9]"
+frame = { from = "= F1[1]", to = "= F1[2]", z = "= fz(1, 1, F1[4][1]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f11"
+width = "= [2 * fr(1) * rk(1), 2 * fr(1) * rk(2)]"
+frame = { from = "= F1[1]", to = "= F1[2]", color = "= tone(F1[5][1])", z = "= fz(1, 1, F1[4][1])" }
+
+[[shape]]
+like = "under"
+flat = "from"
+width = "= [2 * fr(1) * rk(2) + 1.9, 2 * fr(1) * rk(3) + 1.9]"
+frame = { from = "= F1[2]", to = "= F1[3]", z = "= fz(1, 2, F1[4][2]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f12"
+width = "= [2 * fr(1) * rk(2), 2 * fr(1) * rk(3)]"
+frame = { from = "= F1[2]", to = "= F1[3]", color = "= tone(F1[5][2])", z = "= fz(1, 2, F1[4][2])" }
+
+[[shape]]
+like = "nail"
+frame = { through = "= F1[6]", opacity = "= if F1[7] < 0.22 then 0 else 1", z = "= nz(1)" }
+
+# ---- the third finger.
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(2) * rk(0) + 1.9, 2 * fr(2) * rk(1) + 1.9]"
+frame = { from = "= F2[0]", to = "= F2[1]", z = "= fz(2, 0, F2[4][0]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f20"
+width = "= [2 * fr(2) * rk(0), 2 * fr(2) * rk(1)]"
+frame = { from = "= F2[0]", to = "= F2[1]", color = "= tone(F2[5][0])", z = "= fz(2, 0, F2[4][0])" }
+
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(2) * rk(1) + 1.9, 2 * fr(2) * rk(2) + 1.9]"
+frame = { from = "= F2[1]", to = "= F2[2]", z = "= fz(2, 1, F2[4][1]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f21"
+width = "= [2 * fr(2) * rk(1), 2 * fr(2) * rk(2)]"
+frame = { from = "= F2[1]", to = "= F2[2]", color = "= tone(F2[5][1])", z = "= fz(2, 1, F2[4][1])" }
+
+[[shape]]
+like = "under"
+flat = "from"
+width = "= [2 * fr(2) * rk(2) + 1.9, 2 * fr(2) * rk(3) + 1.9]"
+frame = { from = "= F2[2]", to = "= F2[3]", z = "= fz(2, 2, F2[4][2]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f22"
+width = "= [2 * fr(2) * rk(2), 2 * fr(2) * rk(3)]"
+frame = { from = "= F2[2]", to = "= F2[3]", color = "= tone(F2[5][2])", z = "= fz(2, 2, F2[4][2])" }
+
+[[shape]]
+like = "nail"
+frame = { through = "= F2[6]", opacity = "= if F2[7] < 0.22 then 0 else 1", z = "= nz(2)" }
+
+# ---- the little finger.
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(3) * rk(0) + 1.9, 2 * fr(3) * rk(1) + 1.9]"
+frame = { from = "= F3[0]", to = "= F3[1]", z = "= fz(3, 0, F3[4][0]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f30"
+width = "= [2 * fr(3) * rk(0), 2 * fr(3) * rk(1)]"
+frame = { from = "= F3[0]", to = "= F3[1]", color = "= tone(F3[5][0])", z = "= fz(3, 0, F3[4][0])" }
+
+[[shape]]
+like = "under"
+flat = "both"
+width = "= [2 * fr(3) * rk(1) + 1.9, 2 * fr(3) * rk(2) + 1.9]"
+frame = { from = "= F3[1]", to = "= F3[2]", z = "= fz(3, 1, F3[4][1]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f31"
+width = "= [2 * fr(3) * rk(1), 2 * fr(3) * rk(2)]"
+frame = { from = "= F3[1]", to = "= F3[2]", color = "= tone(F3[5][1])", z = "= fz(3, 1, F3[4][1])" }
+
+[[shape]]
+like = "under"
+flat = "from"
+width = "= [2 * fr(3) * rk(2) + 1.9, 2 * fr(3) * rk(3) + 1.9]"
+frame = { from = "= F3[2]", to = "= F3[3]", z = "= fz(3, 2, F3[4][2]) - 0.001" }
+
+[[shape]]
+like = "bone"
+id = "f32"
+width = "= [2 * fr(3) * rk(2), 2 * fr(3) * rk(3)]"
+frame = { from = "= F3[2]", to = "= F3[3]", color = "= tone(F3[5][2])", z = "= fz(3, 2, F3[4][2])" }
+
+[[shape]]
+like = "nail"
+frame = { through = "= F3[6]", opacity = "= if F3[7] < 0.22 then 0 else 1", z = "= nz(3)" }
+
+# ---- what is held: a staff across the palm, between the fingers' first bones and their far ones. With `held`
+# 0 it is not drawn, and stands as the place of what a movie puts in the slot `held`: the movie's thing reads
+# its ends from `staff` and gives itself `z = 0`, which is where the fingers part.
+[[shape]]
+like = "bone"
+id = "staff"
+color = "$wood"
+width = "= 8 * max($staff, 0.01)"
+frame = { from = "= pv(-30, GY, GZ)", to = "= pv(30, GY, GZ)", opacity = "= if $staff * $held > 0 then 1 else 0", z = "= if HS == 0 then 6 else 0" }
+
+[slot.held]
+at = [0, 0]
+size = [240, 240]

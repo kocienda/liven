@@ -108,8 +108,53 @@ The prototype, moving. Brief: [B13] to [B18], and the first row of its Exit tabl
 
 ## Round 1
 
-Not drawn yet.
+Drawn 2026-12-05, release build. The index is `out/r1/index.png`. Its cells are small, so beside it (untracked, written by hand with `liven still` after the round) are `out/r1/full/`, each sheet at its own size and the two strips, and `out/r1/compare/`, each of the six sheets under the prototype's picture of it.
+
+**What was done, in the direction's order.**
+
+1. *The baseline.* The prototype's member and six sheets were copied in and drawn unchanged: they drew the pictures in `final/`. The sheets are `fist-three-views`, `open-to-fist`, `seven-words`, `grip-point-thumb`, `five-views` and `wrist` (`fa` to `ff`).
+2. *The member is its own source.* `props/hand.toml` is written by hand. The seven words are one list of seven rows, `WORDS`, taken apart by place; each finger is one `let` holding a list (`F0` to `F3`), the thumb another (`TH`), each worked out once a frame. The three copies of every chain are gone.
+3. *The flesh moves.* Every bone is a `limb` with its ends, tone and `z` under `frame` (twelve for the fingers, three for the thumb, four for the palm, the wrist, the heel, two for the forearm, the sleeve and the staff). Nails, the web, the knuckles' bumps and the creases are paths `through` points. The model is the prototype's, formula for formula: the measures, the words' numbers, the drag between fingers, the cupping, the last bone at two thirds, the thumb's three turns, the view, the wrist's two bends. Gone: the twelve slots that pick a bone, the second copies of the thumb, palm and forearm, `zz`.
+4. *Every setting is read under `frame`.* `turn` and `tip` are 0 by default and added to the word's view. The sheets' `with`s were rewritten as differences and each cell draws what it drew.
+5. *Tone from the light.* `light` and `deep` are gone. A bone's tone is `shade` of the skin, half a tone deep at its deepest, by the prototype's own rule of facing, read against `light_from`.
+6. *Two movies in time.* `closing.liven`: two hands go open to fist by one go each on `blend`, seen from the back and from the thumb's edge. `turning.liven`: a fist turns from its back to its front by one go on `turn` and `tip`.
+7. *The two open questions*, below, with `held.liven`.
+8. *The costs*, below.
+
+**What the sheets show.** The six sheets match the prototype's pictures cell for cell: the same outlines, the same lines in the same places, the same order. The differences found by looking: the deeper tone is the skin's own shade and is a little less red than the prototype's `deep` mix; a knuckle's bump is an ellipse through eight points and a nail's end a curve through three, each within a pixel of the arc it replaces. Nothing is improved and nothing is worse: the lobe of the fist from the thumb's side, the dashes in the edge view and the muddle at 135 are all still there, for round 2. Both movies in time move without a break in the flesh; the order changes in steps where the prototype's rule changes it (the palm passes from over the fingers to under them as the hand's edge passes the viewer).
+
+**The first open question: how a parting line is written.** Each bone has a second limb under it: the same ends, wider by the line (1.9), cut square at its joints by `flat` so only its two sides show (a tip keeps its round end), in the line's color, clipped to `sil`, with a `z` just under its bone's. `sil` is an `op` union of the twenty-eight pieces of flesh and follows them in each frame. A knuckle's arc is the same idea: the bump's ellipse again, larger by half the line, under the palm. It costs one more limb a bone, which is what the prototype's line shapes cost. The engine needed nothing.
+
+**The second open question: whether a held thing sorts.** It does, with nothing new. The member's `z` for a hand that holds is written about 0: what lies behind the held thing is below 0 and what lies before it above. `held.liven` puts the movie's own limb in the slot `held` with `z = 0` and it is drawn between the palm and the fingers from all three sides. A slot's `at` takes no formula, so the movie's thing finds its place by reading the member's undrawn `staff` with `at`, `size` and `tilt`; that works, and it is a line of formula on the held thing that a slot placed by formula would save.
+
+**The costs.**
+
+| | The prototype | Round 1 |
+|---|---|---|
+| A hundred distinct hands, `liven check` | 0.33 s wall, 2.5 s processor | 0.79 s wall, 6.0 s processor |
+| A hundred hands alike | 0.21 s wall, 1.3 s processor | 0.42 s wall, 2.0 s processor |
+| A picture while one hand moves (`turning`, 632 by 700, the hand at 7 times) | cannot move | 6.5 ms under Core Graphics, about 7 ms on the GPU |
+| A picture while two hands move (`closing`, 1248 by 700) | cannot move | 14 ms under either |
+| Shapes | 56 | 59 |
+
+The sheet of the individual still checks in 3.0 s; the hand is not in it yet.
+
+**The load is 2.4 times the prototype's, and the cause is the engine's, not the geometry's.** A sample of a thousand hands loading shows the time in `Bingo.Kept.init`, which works out what a `frame` formula reads (`readsAny`) four times for every formula of every use, each time walking every `let` and `fn` the formula reaches with fresh sets of names. This hand has about 240 `frame` formulas and each reaches nearly the whole block. Taking the union and every clip out of the member changed the load by a tenth; the formulas themselves are worked out once a hand. What each name of a block reads could be worked out once for the block. Until it is, two of these hands on each of the sheet's 310 figures would add to its 3.0 s, by as much as the figures' hands differ. This is [B11]'s warning, said with the numbers before the rig's hand is replaced.
+
+**The light.** The prototype's fist reads from the back because its light comes from above, well off the viewer's line (`[-0.25, -0.76, 0.6]`). The six sheets state that light in `[light]`. On a panel the manner's light is `[-0.35, -0.17, 0.92]`, nearly along the viewer's line, and by the same rule every bone the viewer sees is turned to it: `fist-panel-light.liven` is the fist sheet with no light stated, and the first bones' faces are the skin's own tone. The fist still reads by its lines and its crest, less well.
+
+**The answer so far.** The prototype moves. Written as limbs and paths through points it draws its own six sheets, closes and turns in time at 6.5 ms a picture, orders a held thing, and keeps every word and param. Two things stand in the way of "at a cost the individual can carry" and "from every side": the load, which is the engine's to fix, and the light on a panel.
+
+**Questions for the user.**
+
+1. Do the six sheets read as well as the prototype's pictures (`out/r1/compare/`)?
+2. The load: is working out a block's reads once an arc to open now, before round 10, or is it measured again on the sheet first?
+3. The light: is a hand's form to follow the scene's light truly, so that on a panel a fist's first bones are not deeper, or should a hand's tones keep a light of their own from above, as the prototype had?
+4. Round 2 is the flesh ([B03]). Is there anything in the two strips in time to fix first?
 
 ## Faked
 
-Nothing yet.
+1. **The hand is told how it is tilted.** A bone's tone is worked out in the hand's own space, and `light_from` is the frame's. A use tilted in the frame (`point` and `thumb` on the sheets, at -90) is given `lean`, the same angle, by its `with`, so the light stays where the scene has it. The engine would have to give a member's formula the light in the member's own space, as `lit` on a limb already works it out for itself.
+2. **What is held is placed by reading a shape.** A slot's `at` takes no formula, so the slot `held` stands at the wrist and the movie's thing reads its ends from the member's undrawn `staff`. The engine would have to let a slot's place be a formula.
+3. **A forearm that is not drawn is a hair wide.** `sil` names the forearm's limbs, a thing left out by `hide` cannot be named, and a limb's width may not be 0, so with `arm = 0` they are 0.001 times their width at opacity 0. The engine would have to let an `of` skip a thing that is left out.
+4. **The light of the sheets is stated to match the prototype's.** See "The light" above; it is a choice for the user, written here so it is not taken for the manner's.
